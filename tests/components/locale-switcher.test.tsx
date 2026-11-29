@@ -5,8 +5,17 @@ import { serverLocale } from "./server-intl";
 
 const { setLocale } = vi.hoisted(() => ({ setLocale: vi.fn<(fd: FormData) => Promise<void>>(async () => undefined) }));
 vi.mock("@/lib/actions/locale", () => ({ setLocale }));
-const page = vi.hoisted(() => ({ current: null as { locale: "en" | "fr"; path: "/" | "/pricing"; query: string } | null }));
+const page = vi.hoisted(() => ({
+  current: null as { locale: "en" | "fr"; path: "/" | "/pricing"; query: string } | null,
+  /** The browser's address when it moved on since the server rendered the layout. */
+  address: null as string | null,
+}));
 vi.mock("@/lib/i18n/public-page", () => ({ currentPublicPage: async () => page.current }));
+// The address in the browser, which the switcher reads once the page moved on the client.
+vi.mock("next/navigation", () => ({
+  usePathname: () => page.address ?? (page.current ? `/${page.current.locale}${page.current.path === "/" ? "" : page.current.path}` : "/dashboard"),
+  useSearchParams: () => new URLSearchParams(page.current?.query ?? ""),
+}));
 vi.mock("next-intl/server", async () => {
   const m = await import("./server-intl");
   return { getTranslations: m.getTranslationsMock, getLocale: async () => m.serverLocale.current };
@@ -18,6 +27,7 @@ beforeEach(() => {
   setLocale.mockClear();
   serverLocale.current = "en";
   page.current = null;
+  page.address = null;
 });
 
 describe("LocaleSwitcher", () => {
@@ -66,5 +76,15 @@ describe("LocaleSwitcher", () => {
     await vi.waitFor(() => expect(setLocale).toHaveBeenCalledOnce());
     const data = setLocale.mock.calls[0]![0] as FormData;
     expect([data.get("locale"), data.get("path"), data.get("certification")]).toEqual(["en", "/pricing", "az-104"]);
+  });
+
+  it("sends a page reached on the client, not the one first rendered (a blog post opened from the list)", async () => {
+    page.current = { locale: "en", path: "/", query: "" };
+    page.address = "/en/blog/az-104-tips";
+    render(await LocaleSwitcher());
+    await userEvent.click(screen.getByRole("button", { name: "fr" }));
+    await vi.waitFor(() => expect(setLocale).toHaveBeenCalledOnce());
+    const data = setLocale.mock.calls[0]![0] as FormData;
+    expect(data.getAll("path")).toEqual(["/blog/az-104-tips"]);
   });
 });

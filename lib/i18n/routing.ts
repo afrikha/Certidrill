@@ -9,7 +9,22 @@ import { defaultLocale, isLocale, locales, type Locale } from "./config";
  * single address and its language comes from the cookies (lib/i18n/cookie.ts).
  */
 export const PUBLIC_PATHS = ["/", "/pricing"] as const;
-export type PublicPath = (typeof PUBLIC_PATHS)[number];
+/**
+ * The blog (lib/blog.ts) is public too: its list, /en/blog, and each post,
+ * /en/blog/<slug>, whose slug is lowercase words joined by hyphens.
+ */
+export const BLOG_PATH = "/blog";
+export type PublicPath = (typeof PUBLIC_PATHS)[number] | typeof BLOG_PATH | `${typeof BLOG_PATH}/${string}`;
+
+export const BLOG_SLUG_MAX = 80;
+const BLOG_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function isBlogSlug(value: unknown): value is string {
+  return typeof value === "string" && value.length <= BLOG_SLUG_MAX && BLOG_SLUG.test(value);
+}
+
+/** The path of a blog post: blogPostPath("az-104-tips") is "/blog/az-104-tips". */
+export const blogPostPath = (slug: string): PublicPath => `${BLOG_PATH}/${slug}`;
 
 /** Set by the proxy on a prefixed public page: its language, then its path without prefix. */
 export const LOCALE_HEADER = "x-certidrill-locale";
@@ -37,7 +52,9 @@ export function keptQuery(get: (name: string) => unknown): string {
 }
 
 export function isPublicPath(value: unknown): value is PublicPath {
-  return typeof value === "string" && (PUBLIC_PATHS as readonly string[]).includes(value);
+  if (typeof value !== "string") return false;
+  if ((PUBLIC_PATHS as readonly string[]).includes(value) || value === BLOG_PATH) return true;
+  return value.startsWith(`${BLOG_PATH}/`) && isBlogSlug(value.slice(BLOG_PATH.length + 1));
 }
 
 /** The address of a public page in one language: localizedPath("fr", "/") is "/fr". */
@@ -63,10 +80,16 @@ export function preferredLocale(cookie: string | undefined, acceptLanguage: stri
   return defaultLocale;
 }
 
-/** Language → address of a public page, for hreflang links and the sitemap. x-default is the English page. */
-export function languageAlternates(path: PublicPath): Record<Locale | "x-default", string> {
-  const entries = locales.map((l) => [l, localizedPath(l, path)] as const);
-  return { ...Object.fromEntries(entries), "x-default": localizedPath(defaultLocale, path) } as Record<Locale | "x-default", string>;
+/**
+ * Language → address of a public page, for hreflang links and the sitemap.
+ * x-default is the English page, else the first language offered: a blog post
+ * may exist in some languages only (`offered`).
+ */
+export function languageAlternates(path: PublicPath, offered: readonly Locale[] = locales): Partial<Record<Locale | "x-default", string>> {
+  const available = locales.filter((l) => offered.includes(l));
+  const entries = available.map((l) => [l, localizedPath(l, path)] as const);
+  const fallback = available.includes(defaultLocale) ? defaultLocale : available[0];
+  return { ...Object.fromEntries(entries), ...(fallback && { "x-default": localizedPath(fallback, path) }) };
 }
 
 /** Open Graph locale tags (language_TERRITORY). */

@@ -30,23 +30,35 @@ export const activeCodes = cache(async (): Promise<string> => {
  * image is named here, its text in the page's language: an openGraph object
  * set by a page replaces the one that app/opengraph-image.tsx adds at the root.
  */
-export function publicPageMetadata({ locale, path, title, description, imageAlt }: { locale: Locale; path: PublicPath; title: string; description: string; imageAlt: string }): Metadata {
+export function publicPageMetadata({ locale, path, title, description, imageAlt, languages = locales, article }: {
+  locale: Locale;
+  path: PublicPath;
+  title: string;
+  description: string;
+  imageAlt: string;
+  /** The languages the page exists in (a blog post may have only some). */
+  languages?: readonly Locale[];
+  /** A blog post: an Open Graph article, with its dates. */
+  article?: { publishedAt: Date; updatedAt: Date };
+}): Metadata {
   const url = localizedPath(locale, path);
   const image = { ...SHARE_IMAGE, alt: imageAlt };
+  const common = {
+    siteName: SITE_NAME,
+    url,
+    title,
+    description,
+    locale: OG_LOCALE[locale],
+    alternateLocale: locales.filter((l) => l !== locale && languages.includes(l)).map((l) => OG_LOCALE[l]),
+    images: [image],
+  };
   return {
     title,
     description,
-    alternates: { canonical: url, languages: languageAlternates(path) },
-    openGraph: {
-      type: "website",
-      siteName: SITE_NAME,
-      url,
-      title,
-      description,
-      locale: OG_LOCALE[locale],
-      alternateLocale: locales.filter((l) => l !== locale).map((l) => OG_LOCALE[l]),
-      images: [image],
-    },
+    alternates: { canonical: url, languages: languageAlternates(path, languages) },
+    openGraph: article
+      ? { ...common, type: "article", publishedTime: article.publishedAt.toISOString(), modifiedTime: article.updatedAt.toISOString() }
+      : { ...common, type: "website" },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
