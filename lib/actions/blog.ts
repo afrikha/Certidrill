@@ -48,8 +48,8 @@ export async function saveBlogPostAction(_prev: BlogFormState, formData: FormDat
 }
 
 /**
- * Back-office: publishes a post now, at a date and time (Paris time; to come:
- * scheduled), or puts it back in draft; recorded in the audit log.
+ * Back-office: publishes a post now or at a date and time (Paris time; a date
+ * to come schedules it), or puts it back in draft; recorded in the audit log.
  */
 export async function setBlogStatusAction(_prev: BlogFormState, formData: FormData): Promise<BlogFormState> {
   const admin = await requireAdmin();

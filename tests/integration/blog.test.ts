@@ -116,6 +116,10 @@ describe("blog back-office", () => {
     const first = (await setBlogStatus(db, adminId, post.id, "published", new Date("2026-01-10T08:00:00Z"))).publishedAt;
     await setBlogStatus(db, adminId, post.id, "draft");
     expect((await setBlogStatus(db, adminId, post.id, "published")).publishedAt).toEqual(first);
+    // Seen: not scheduled again in the future (it would unlock its address); an earlier date is fine.
+    expect(await code(setBlogStatus(db, adminId, post.id, "published", new Date(Date.now() + 86_400_000)))).toBe("seen_future");
+    expect((await db.blogPost.findUniqueOrThrow({ where: { id: post.id } })).publishedAt).toEqual(first);
+    expect((await setBlogStatus(db, adminId, post.id, "published", new Date("2026-01-05T08:00:00Z"))).publishedAt).toEqual(new Date("2026-01-05T08:00:00Z"));
 
     const later = await saveBlogPost(db, adminId, input("later"));
     await setBlogStatus(db, adminId, later.id, "published", new Date("2027-01-01T08:00:00Z"));

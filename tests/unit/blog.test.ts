@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blogInputSchema, completeLanguages, isBlogSlug, type BlogInput } from "@/lib/blog";
+import { blogInputSchema, completeLanguages, isBlogSlug, type BlogError, type BlogInput } from "@/lib/blog";
 import { parisDateTime, parisInput } from "@/lib/blog-dates";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
@@ -64,5 +64,8 @@ describe("blog messages", () => {
   it("has every blog and back-office text in both languages", () => {
     for (const ns of ["blog", "blogAdmin"] as const) expect(Object.keys(fr[ns]).sort()).toEqual(Object.keys(en[ns]).sort());
     expect(en.common.blog && fr.common.blog && en.admin.blog && fr.admin.blog).toBeTruthy();
+    // Every error the back-office can return has its message.
+    const codes: BlogError["code"][] = ["invalid", "slug_taken", "slug_locked", "unknown_certification", "no_language", "not_found", "published", "seen_future"];
+    for (const c of codes) expect(en.blogAdmin, c).toHaveProperty(`error_${c}`);
   });
 });

@@ -21,7 +21,7 @@ export const BLOG_PAGE_SIZE = 12;
 export type BlogText = Partial<Record<Locale, string>>;
 
 export class BlogError extends Error {
-  constructor(readonly code: "invalid" | "slug_taken" | "slug_locked" | "unknown_certification" | "no_language" | "not_found" | "published") {
+  constructor(readonly code: "invalid" | "slug_taken" | "slug_locked" | "unknown_certification" | "no_language" | "not_found" | "published" | "seen_future") {
     super(code);
   }
 }
@@ -54,11 +54,6 @@ export function completeLanguages(post: Pick<BlogInput, "title" | "description" 
 const keep = (t: BlogText): Prisma.InputJsonObject => Object.fromEntries(locales.flatMap((l) => (t[l] ? [[l, t[l]]] : [])));
 
 /**
- * Creates a post (no `id`) or updates one, as a draft or as it stands. The slug
- * may change until readers saw the post (wasSeen): from then on its address is known.
- * Certification codes must exist. Returns the post.
- */
-/**
  * A post readers have seen: its publication date reached. A post scheduled
  * then put back in draft before its date loses that date (setBlogStatus), so a
  * draft with a date was seen. Its address is then fixed and it is kept.
@@ -67,6 +62,11 @@ export function wasSeen(post: { publishedAt: Date | null }, now = new Date()): b
   return !!post.publishedAt && post.publishedAt <= now;
 }
 
+/**
+ * Creates a post (no `id`) or updates one, as a draft or as it stands. The slug
+ * may change until readers saw the post (wasSeen): from then on its address is known.
+ * Certification codes must exist. Returns the post.
+ */
 export async function saveBlogPost(db: PrismaClient, actorId: string, input: BlogInput, id?: string): Promise<BlogPost> {
   const parsed = blogInputSchema.safeParse(input);
   if (!parsed.success) throw new BlogError("invalid");
@@ -114,6 +114,8 @@ export async function setBlogStatus(db: PrismaClient, actorId: string, id: strin
     // Back in draft before its date: never seen, the date goes (the post can still be renamed, deleted).
     const now = new Date();
     const seen = wasSeen(current, now) ? current.publishedAt : null;
+    // Seen: not hidden again behind a date to come (its address and its keeping rest on it).
+    if (status === "published" && seen && publishedAt && publishedAt > now) throw new BlogError("seen_future");
     const at = status === "published" ? (publishedAt ?? seen ?? now) : seen;
     const post = await tx.blogPost.update({ where: { id }, data: { status, publishedAt: at } });
     await audit(tx, { actorId, action: "blog.status", details: { postId: id, slug: post.slug, status, publishedAt: at?.toISOString() ?? null } });
