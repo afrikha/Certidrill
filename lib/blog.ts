@@ -101,7 +101,10 @@ export async function setBlogStatus(db: PrismaClient, actorId: string, id: strin
     const current = await tx.blogPost.findUnique({ where: { id } });
     if (!current) throw new BlogError("not_found");
     if (status === "published" && current.languages.length === 0) throw new BlogError("no_language");
-    const at = status === "published" ? (publishedAt ?? current.publishedAt ?? new Date()) : current.publishedAt;
+    // Published again without a date: its first publication date, if readers saw it; else now.
+    const now = new Date();
+    const seen = current.publishedAt && current.publishedAt <= now ? current.publishedAt : null;
+    const at = status === "published" ? (publishedAt ?? seen ?? now) : current.publishedAt;
     const post = await tx.blogPost.update({ where: { id }, data: { status, publishedAt: at } });
     await audit(tx, { actorId, action: "blog.status", details: { postId: id, slug: post.slug, status, publishedAt: at?.toISOString() ?? null } });
     return post;

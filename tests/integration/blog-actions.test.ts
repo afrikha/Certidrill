@@ -114,6 +114,11 @@ describe("blog actions", () => {
 
     expect(await setBlogStatusAction(undefined, form({ id: now.id, intent: "draft" }))).toEqual({ ok: true });
     expect(await prisma.blogPost.findUniqueOrThrow({ where: { id: now.id } })).toMatchObject({ status: "draft" });
+    // Published again: its first publication date kept (its readers' order, its JSON-LD).
+    const first = (await prisma.blogPost.findUniqueOrThrow({ where: { id: now.id } })).publishedAt;
+    expect(await setBlogStatusAction(undefined, form({ id: now.id, intent: "publish" }))).toEqual({ ok: true });
+    expect((await prisma.blogPost.findUniqueOrThrow({ where: { id: now.id } })).publishedAt).toEqual(first);
+    expect(await setBlogStatusAction(undefined, form({ id: now.id, intent: "draft" }))).toEqual({ ok: true });
 
     // Published once: kept (put back in draft instead).
     expect(await deleteBlogPostAction(undefined, form({ id: now.id }))).toEqual({ error: "published" });

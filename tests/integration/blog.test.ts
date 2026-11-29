@@ -116,6 +116,13 @@ describe("blog back-office", () => {
     expect((await publishedPosts(db, "en", { now })).posts.map((p) => p.slug)).toEqual(["dated"]);
     expect((await sitemapPosts(db, now)).map((p) => p.slug)).toEqual(["dated"]);
     expect((await blogPostsForAdmin(db)).map((p) => p.slug).sort()).toEqual(["dated", "later"]);
+
+    // Scheduled, then back in draft before its date: never seen, published again now.
+    await setBlogStatus(db, adminId, later.id, "draft");
+    const before = Date.now();
+    const again = (await setBlogStatus(db, adminId, later.id, "published")).publishedAt!.getTime();
+    expect(again).toBeGreaterThanOrEqual(before);
+    expect(again).toBeLessThanOrEqual(Date.now());
   });
 });
 

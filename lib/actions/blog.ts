@@ -57,7 +57,8 @@ export async function setBlogStatusAction(_prev: BlogFormState, formData: FormDa
   const intent = formString(formData, "intent");
   try {
     if (intent === "draft") await setBlogStatus(prisma, admin.id, id, "draft");
-    else if (intent === "publish") await setBlogStatus(prisma, admin.id, id, "published", new Date());
+    // No date: a post put back in draft keeps its first publication date (lib/blog.ts).
+    else if (intent === "publish") await setBlogStatus(prisma, admin.id, id, "published");
     else if (intent === "schedule") {
       const at = parisDateTime(formString(formData, "publishedAt"));
       if (!at) return { error: "invalid" };
