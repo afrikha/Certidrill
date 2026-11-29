@@ -55,9 +55,18 @@ const keep = (t: BlogText): Prisma.InputJsonObject => Object.fromEntries(locales
 
 /**
  * Creates a post (no `id`) or updates one, as a draft or as it stands. The slug
- * may change only while the post was never published: its address is then known.
+ * may change until readers saw the post (wasSeen): from then on its address is known.
  * Certification codes must exist. Returns the post.
  */
+/**
+ * A post readers have seen: its publication date reached. A post scheduled
+ * then put back in draft before its date loses that date (setBlogStatus), so a
+ * draft with a date was seen. Its address is then fixed and it is kept.
+ */
+export function wasSeen(post: { publishedAt: Date | null }, now = new Date()): boolean {
+  return !!post.publishedAt && post.publishedAt <= now;
+}
+
 export async function saveBlogPost(db: PrismaClient, actorId: string, input: BlogInput, id?: string): Promise<BlogPost> {
   const parsed = blogInputSchema.safeParse(input);
   if (!parsed.success) throw new BlogError("invalid");
@@ -74,7 +83,7 @@ export async function saveBlogPost(db: PrismaClient, actorId: string, input: Blo
       if (id) {
         const current = await tx.blogPost.findUnique({ where: { id } });
         if (!current) throw new BlogError("not_found");
-        if (current.slug !== data.slug && current.publishedAt) throw new BlogError("slug_locked");
+        if (current.slug !== data.slug && wasSeen(current)) throw new BlogError("slug_locked");
         // A published post keeps at least one language: emptying it would leave its address blank.
         if (current.status === "published" && languages.length === 0) throw new BlogError("no_language");
         const post = await tx.blogPost.update({ where: { id }, data: values });
@@ -102,21 +111,22 @@ export async function setBlogStatus(db: PrismaClient, actorId: string, id: strin
     if (!current) throw new BlogError("not_found");
     if (status === "published" && current.languages.length === 0) throw new BlogError("no_language");
     // Published again without a date: its first publication date, if readers saw it; else now.
+    // Back in draft before its date: never seen, the date goes (the post can still be renamed, deleted).
     const now = new Date();
-    const seen = current.publishedAt && current.publishedAt <= now ? current.publishedAt : null;
-    const at = status === "published" ? (publishedAt ?? seen ?? now) : current.publishedAt;
+    const seen = wasSeen(current, now) ? current.publishedAt : null;
+    const at = status === "published" ? (publishedAt ?? seen ?? now) : seen;
     const post = await tx.blogPost.update({ where: { id }, data: { status, publishedAt: at } });
     await audit(tx, { actorId, action: "blog.status", details: { postId: id, slug: post.slug, status, publishedAt: at?.toISOString() ?? null } });
     return post;
   });
 }
 
-/** Deletes a post that was never published (a published address stays: put it back in draft instead). */
+/** Deletes a post readers never saw (an address they saw stays: put it back in draft instead). */
 export async function deleteBlogPost(db: PrismaClient, actorId: string, id: string): Promise<void> {
   await db.$transaction(async (tx) => {
     const current = await tx.blogPost.findUnique({ where: { id } });
     if (!current) throw new BlogError("not_found");
-    if (current.publishedAt) throw new BlogError("published");
+    if (wasSeen(current)) throw new BlogError("published");
     await tx.blogPost.delete({ where: { id } });
     await audit(tx, { actorId, action: "blog.delete", details: { postId: id, slug: current.slug } });
   });

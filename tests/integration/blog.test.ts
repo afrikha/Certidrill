@@ -99,7 +99,16 @@ describe("blog back-office", () => {
     expect(await code(saveBlogPost(db, adminId, input("moved"), post.id))).toBe("slug_locked");
     expect(await code(deleteBlogPost(db, adminId, post.id))).toBe("published");
     expect(await publishedPost(db, "fixed", "en")).toEqual({ post: null, languages: [] });
-    expect((await db.auditLog.findMany({ where: { action: "blog.delete" } })).map((l) => l.details)).toEqual([{ postId: empty.id, slug: "renamed" }]);
+
+    // Scheduled, not yet seen by readers: its address can change; back in draft, its date goes; it can be deleted.
+    const soon = await saveBlogPost(db, adminId, input("soon"));
+    await setBlogStatus(db, adminId, soon.id, "published", new Date(Date.now() + 86_400_000));
+    expect((await saveBlogPost(db, adminId, input("sooner"), soon.id)).slug).toBe("sooner");
+    expect((await setBlogStatus(db, adminId, soon.id, "draft")).publishedAt).toBeNull();
+    await setBlogStatus(db, adminId, soon.id, "published", new Date(Date.now() + 86_400_000));
+    await deleteBlogPost(db, adminId, soon.id);
+    expect(await db.blogPost.findUnique({ where: { id: soon.id } })).toBeNull();
+    expect((await db.auditLog.findMany({ where: { action: "blog.delete" } })).map((l) => l.details)).toEqual([{ postId: empty.id, slug: "renamed" }, { postId: soon.id, slug: "sooner" }]);
   });
 
   it("keeps the first publication date when republished; a date to come schedules the post", async () => {

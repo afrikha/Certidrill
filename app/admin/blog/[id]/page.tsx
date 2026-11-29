@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireAdmin } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
-import { blogPostForAdmin } from "@/lib/blog";
+import { blogPostForAdmin, wasSeen } from "@/lib/blog";
 import { parisInput } from "@/lib/blog-dates";
 import { courseHtml } from "@/lib/course/render";
 import { locales, type Locale } from "@/lib/i18n/config";
@@ -31,7 +31,8 @@ export default async function AdminBlogPostPage({ params, searchParams }: Readon
   const html = Object.fromEntries(await Promise.all(post.languages.map(async (l) => [l, await preview(post.id, post.updatedAt, post.body[l]!, l)] as const))) as Partial<Record<Locale, string>>;
   const published = post.status === "published";
   const now = new Date();
-  const live = published && !!post.publishedAt && post.publishedAt <= now;
+  const seen = wasSeen(post, now);
+  const live = published && seen;
   const date = (d: Date) => format.dateTime(d, { dateStyle: "long", timeStyle: "short" });
 
   return (
@@ -65,7 +66,7 @@ export default async function AdminBlogPostPage({ params, searchParams }: Readon
 
       <BlogPostForm
         key={post.updatedAt.toISOString()}
-        values={{ id: post.id, slug: post.slug, slugLocked: !!post.publishedAt, certifications: post.certifications, title: post.title, description: post.description, body: post.body }}
+        values={{ id: post.id, slug: post.slug, slugLocked: seen, certifications: post.certifications, title: post.title, description: post.description, body: post.body }}
       />
 
       {post.languages.length > 0 && (
@@ -84,7 +85,7 @@ export default async function AdminBlogPostPage({ params, searchParams }: Readon
         </section>
       )}
 
-      {!post.publishedAt && (
+      {!seen && (
         <Card className="space-y-3">
           <h2 className="font-semibold">{t("deleteTitle")}</h2>
           <BlogDeleteForm id={post.id} />
