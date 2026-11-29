@@ -3,7 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { serverLocale } from "./server-intl";
 
-const { auth, signOut, hasVisibleCourse, active, readSwitches } = vi.hoisted(() => ({
+const { auth, signOut, hasVisibleCourse, active, readSwitches, posts } = vi.hoisted(() => ({
+  // Published blog posts in the page's language (the Blog link shows only then).
+  posts: { current: 0 },
   auth: vi.fn(),
   readSwitches: vi.fn(async () => ({ signupOpen: false })),
   signOut: vi.fn(async () => undefined),
@@ -12,7 +14,7 @@ const { auth, signOut, hasVisibleCourse, active, readSwitches } = vi.hoisted(() 
   active: { current: [{ code: "az-104", title: "Azure Administrator", vendor: "Microsoft", blueprints: [] }] as { code: string; title: string; vendor: string; blueprints: unknown[] }[] },
 }));
 vi.mock("@/auth", () => ({ auth, signOut }));
-vi.mock("@/lib/db", () => ({ prisma: { certification: { findMany: async () => active.current } } }));
+vi.mock("@/lib/db", () => ({ prisma: { certification: { findMany: async () => active.current }, blogPost: { count: async () => posts.current } } }));
 vi.mock("@/lib/course/read", () => ({ hasVisibleCourse }));
 vi.mock("@/lib/settings", () => ({ readSwitches }));
 vi.mock("next-intl/server", async () => {
@@ -32,6 +34,7 @@ beforeEach(() => {
   readSwitches.mockReset();
   readSwitches.mockResolvedValue({ signupOpen: false });
   serverLocale.current = "en";
+  posts.current = 0;
   active.current = [{ code: "az-104", title: "Azure Administrator", vendor: "Microsoft", blueprints: [] }];
 });
 
@@ -128,6 +131,22 @@ describe("SiteFooter", () => {
     active.current = [];
     render(await SiteFooter());
     expect(screen.getAllByTestId("disclaimer")[1]).toHaveTextContent("Certidrill is an independent website. All questions are original and written from public documentation; none comes from a real exam.");
+  });
+
+  it("links to the blog in the header and the footer only once a post is published in the language", async () => {
+    auth.mockResolvedValue(null);
+    const header = render(await SiteHeader());
+    const footer = render(await SiteFooter());
+    expect(screen.queryByRole("link", { name: "Blog" })).not.toBeInTheDocument();
+    header.unmount();
+    footer.unmount();
+    posts.current = 1;
+    serverLocale.current = "fr";
+    render(await SiteHeader());
+    render(await SiteFooter());
+    const links = screen.getAllByRole("link", { name: "Blog" });
+    expect(links).toHaveLength(2);
+    for (const l of links) expect(l).toHaveAttribute("href", "/fr/blog");
   });
 
   it("links to the privacy policy", async () => {

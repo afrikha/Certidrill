@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const h = vi.hoisted(() => ({ codes: [] as string[], headers: new Headers(), planAt: null as Date | null, examAt: null as Date | null, dbDown: false }));
+const h = vi.hoisted(() => ({
+  codes: [] as string[],
+  headers: new Headers(),
+  planAt: null as Date | null,
+  examAt: null as Date | null,
+  dbDown: false,
+  posts: [] as { slug: string; languages: string[]; updatedAt: Date }[],
+}));
 vi.mock("@/lib/db", () => ({
   prisma: {
     certification: { findMany: async () => h.codes.map((code) => ({ code })) },
@@ -12,6 +19,12 @@ vi.mock("@/lib/db", () => ({
       },
     },
     blueprint: { aggregate: async () => ({ _max: { createdAt: h.examAt } }) },
+    blogPost: {
+      findMany: async () => {
+        if (h.dbDown) throw new Error("Can't reach database server");
+        return h.posts;
+      },
+    },
   },
 }));
 vi.mock("next/headers", () => ({ headers: async () => h.headers }));
@@ -59,9 +72,23 @@ describe("localized public addresses", () => {
     expect(languageAlternates("/pricing")).toEqual({ en: "/en/pricing", fr: "/fr/pricing", "x-default": "/en/pricing" });
   });
 
-  it("covers in the proxy matcher exactly the public pages, bare and prefixed", () => {
+  it("covers in the proxy matcher exactly the public pages and the blog, bare and prefixed", () => {
     const pages = publicPages().map((p) => p.url);
-    expect([...config.matcher].sort()).toEqual([...pages, "/", "/pricing"].sort());
+    const blog = ["/blog", "/blog/:slug", "/en/blog", "/en/blog/:slug", "/fr/blog", "/fr/blog/:slug"];
+    expect([...config.matcher].sort()).toEqual([...pages, "/", "/pricing", ...blog].sort());
+  });
+
+  it("maps the blog list and its posts to one address per language, checking the slug", () => {
+    expect(parseLocalizedPath("/fr/blog")).toEqual({ locale: "fr", path: "/blog" });
+    expect(parseLocalizedPath("/en/blog/az-104-exam-tips")).toEqual({ locale: "en", path: "/blog/az-104-exam-tips" });
+    expect(localizedPath("fr", "/blog/az-104-exam-tips")).toBe("/fr/blog/az-104-exam-tips");
+    for (const bad of ["/fr/blog/", "/fr/blog/A-B", "/fr/blog/a--b", "/fr/blog/-a", "/fr/blog/a/b", "/fr/blog/a_b", `/fr/blog/${"a".repeat(81)}`]) expect(parseLocalizedPath(bad), bad).toBeNull();
+  });
+
+  it("lists only the languages a post exists in, x-default being English, else the first one", () => {
+    expect(languageAlternates("/blog/x", ["fr"])).toEqual({ fr: "/fr/blog/x", "x-default": "/fr/blog/x" });
+    expect(languageAlternates("/blog/x", ["fr", "en"])).toEqual({ en: "/en/blog/x", fr: "/fr/blog/x", "x-default": "/en/blog/x" });
+    expect(languageAlternates("/blog/x", [])).toEqual({});
   });
 });
 
@@ -105,6 +132,25 @@ describe("proxy", () => {
     const res = proxy(req("/en/pricing", { cookie: "NEXT_LOCALE=fr" }));
     expect(res.cookies.get("NEXT_LOCALE")).toBeUndefined();
     expect(res.cookies.get("NEXT_LOCALE_PAGE")?.value).toBe("en");
+  });
+
+  it("leaves the language as it is for a page only prefetched by a link (the back-office's View in EN / FR)", () => {
+    const res = proxy(req("/en/blog/az-104-exam-tips", { cookie: "NEXT_LOCALE_PAGE=fr", "next-router-prefetch": "1" }));
+    expect(res.headers.get("x-middleware-rewrite")).toBe("https://certidrill.com/blog/az-104-exam-tips");
+    expect(res.cookies.getAll()).toEqual([]);
+  });
+
+  it("serves the blog in a language and redirects a bare blog address to the visitor's", () => {
+    const post = proxy(req("/fr/blog/az-104-exam-tips"));
+    expect(post.headers.get("x-middleware-rewrite")).toBe("https://certidrill.com/blog/az-104-exam-tips");
+    expect(post.headers.get("x-middleware-request-x-certidrill-locale")).toBe("fr");
+    expect(post.headers.get("x-middleware-request-x-certidrill-path")).toBe("/blog/az-104-exam-tips");
+    const bare = proxy(req("/blog/az-104-exam-tips", { "accept-language": "fr" }));
+    expect(bare.status).toBe(307);
+    expect(bare.headers.get("location")).toBe("https://certidrill.com/fr/blog/az-104-exam-tips");
+    expect(proxy(req("/blog?page=2", { "accept-language": "en" })).headers.get("location")).toBe("https://certidrill.com/en/blog?page=2");
+    // Not a slug: let through, to the page's own "not found".
+    expect(proxy(req("/blog/Not_A_Slug")).headers.get("x-middleware-next")).toBe("1");
   });
 
   it("lets any other address through", () => {
@@ -178,6 +224,55 @@ describe("robots.txt and sitemap.xml", () => {
     expect(entries.every((e) => (e.lastModified as Date).toISOString() === "2026-11-14T10:00:00.000Z")).toBe(true);
     vi.stubEnv("AUTH_URL", "");
     expect(await sitemap()).toEqual([]);
+  });
+
+  it("adds the blog list of each language that has a post, and each post in its own languages", async () => {
+    vi.stubEnv("AUTH_URL", "https://certidrill.com");
+    vi.stubEnv("CERTIDRILL_BUILT_AT", "2026-11-14T10:00:00.000Z");
+    h.posts = [
+      { slug: "az-104-tips", languages: ["en", "fr"], updatedAt: new Date("2026-11-20T00:00:00Z") },
+      { slug: "cka-only-en", languages: ["en"], updatedAt: new Date("2026-11-25T00:00:00Z") },
+    ];
+    try {
+      const entries = await sitemap();
+      const blog = entries.filter((e) => e.url.includes("/blog"));
+      expect(blog.map((e) => e.url)).toEqual([
+        "https://certidrill.com/en/blog",
+        "https://certidrill.com/fr/blog",
+        "https://certidrill.com/en/blog/az-104-tips",
+        "https://certidrill.com/fr/blog/az-104-tips",
+        "https://certidrill.com/en/blog/cka-only-en",
+      ]);
+      // Each list dated by the last change of its posts; a post by its own.
+      expect(blog.map((e) => (e.lastModified as Date).toISOString().slice(0, 10))).toEqual(["2026-11-25", "2026-11-20", "2026-11-20", "2026-11-20", "2026-11-25"]);
+      expect(blog[4]!.alternates?.languages).toEqual({ en: "https://certidrill.com/en/blog/cka-only-en", "x-default": "https://certidrill.com/en/blog/cka-only-en" });
+      expect(blog[2]!.alternates?.languages).toEqual({ en: "https://certidrill.com/en/blog/az-104-tips", fr: "https://certidrill.com/fr/blog/az-104-tips", "x-default": "https://certidrill.com/en/blog/az-104-tips" });
+      // Without the database, the pages without the blog: the sitemap still answers.
+      h.dbDown = true;
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        expect((await sitemap()).map((e) => e.url)).toEqual(["https://certidrill.com/en", "https://certidrill.com/fr", "https://certidrill.com/en/pricing", "https://certidrill.com/fr/pricing"]);
+      } finally {
+        h.dbDown = false;
+        quiet.mockRestore();
+      }
+    } finally {
+      h.posts = [];
+    }
+  });
+
+  it("gives a blog post its own languages and an article card with its dates", () => {
+    const m = publicPageMetadata({
+      locale: "fr",
+      path: "/blog/az-104-tips",
+      title: "Conseils",
+      description: "D",
+      imageAlt: "A",
+      languages: ["fr"],
+      article: { publishedAt: new Date("2026-11-20T08:00:00Z"), updatedAt: new Date("2026-11-21T08:00:00Z") },
+    });
+    expect(m.alternates).toEqual({ canonical: "/fr/blog/az-104-tips", languages: { fr: "/fr/blog/az-104-tips", "x-default": "/fr/blog/az-104-tips" } });
+    expect(m.openGraph).toMatchObject({ type: "article", alternateLocale: [], publishedTime: "2026-11-20T08:00:00.000Z", modifiedTime: "2026-11-21T08:00:00.000Z" });
   });
 
   it("dates the public pages from the last version built or the last price added", async () => {

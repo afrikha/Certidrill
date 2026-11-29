@@ -334,6 +334,14 @@ Les pages publiques ont une adresse par langue : `/en`, `/fr`, `/en/pricing`, `/
 
 `/robots.txt` et `/sitemap.xml` sont construits à partir de `AUTH_URL`, qui doit donc être l'adresse publique (`https://certidrill.com`). Après un déploiement, déclarer `certidrill.com` dans Google Search Console (validation par un enregistrement `TXT` dans la zone Ionos) et y soumettre `https://certidrill.com/sitemap.xml`.
 
+### Blog
+
+Les articles s'écrivent dans le back-office, `/admin/blog`, sans redéploiement : ils sont en base (`blog_post`), et les pages du blog sont lues à chaque requête. Un article a une adresse (`slug`, minuscules, chiffres et tirets), des certifications liées (codes, facultatives, à la tarification de chacune), et par langue un titre, une description (la meta description et la carte de partage) et un texte en Markdown. Une langue est remplie entièrement ou laissée vide : l'article n'est proposé que dans les langues remplies. L'aperçu montre l'article tel que les lecteurs le verront. Le Markdown est rendu comme le cours (titres, tableaux, code avec bouton de copie) ; les images ne sont pas affichées, même distantes, et les liens externes s'ouvrent dans un nouvel onglet. Aucun nom d'auteur : l'article est signé Certidrill.
+
+Publication : « Publier maintenant », ou à une date et une heure de Paris (l'article apparaît à cette heure, sans autre action), ou « Remettre en brouillon » (l'article disparaît, sa première date de publication est gardée). L'adresse ne change plus une fois l'article publié, et un article déjà publié ne se supprime pas : on le remet en brouillon. Chaque enregistrement, publication et suppression est inscrit au journal d'audit (`blog.save`, `blog.status`, `blog.delete`).
+
+Pages publiques : `/en/blog` et `/fr/blog` (12 articles par page, filtre `?certification=az-104`, ces vues filtrées et les pages suivantes en `noindex, follow`), `/en/blog/<slug>` et `/fr/blog/<slug>`. Un article déclare son adresse canonique, des hreflang limités à ses langues, une carte Open Graph `article` et un JSON-LD `BlogPosting` et `BreadcrumbList` ; ouvert dans une langue qu'il n'a pas, il redirige vers une langue qu'il a. Le lien « Blog » de l'en-tête et du pied de page n'apparaît que lorsqu'un article est publié dans la langue de la page, et `/sitemap.xml` liste les listes et les articles publiés (le sitemap répond sans eux si la base est indisponible).
+
 ## E-mails (liens magiques)
 
 Les liens de connexion partent par SMTP (`EMAIL_SERVER`), dans la langue du compte, en texte et en HTML. Ils expirent au bout de 15 minutes. La connexion SMTP est toujours chiffrée : `smtps://` (port 465), ou `smtp://` avec STARTTLS obligatoire (port 587).

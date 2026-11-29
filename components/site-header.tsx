@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { hasVisibleCourse } from "@/lib/course/read";
 import { readSwitches } from "@/lib/settings";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
-import { localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, localizedPath } from "@/lib/i18n/routing";
+import { hasPublishedPosts } from "@/lib/blog";
 import { activeCatalog, joinNames } from "@/lib/catalog";
 import { buttonClasses } from "@/components/ui/button";
 import { LocaleSwitcher } from "./locale-switcher";
@@ -37,9 +38,10 @@ export async function SiteHeader() {
   const current = await getLocale();
   const locale = isLocale(current) ? current : defaultLocale;
   const user = session?.user;
-  const [course, { signupOpen }] = await Promise.all([
+  const [course, { signupOpen }, blog] = await Promise.all([
     user?.id ? hasVisibleCourse(prisma, { userId: user.id, isAdmin: user.role === "admin" }) : false,
     user ? { signupOpen: false } : readSwitches(prisma),
+    hasPublishedPosts(prisma, locale),
   ]);
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
@@ -50,6 +52,7 @@ export async function SiteHeader() {
         {/* On a phone, the links scroll sideways on their own line rather than widening the page. */}
         <div className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-1 overflow-x-auto px-4 pb-1 text-sm [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:p-0">
           <Link href={localizedPath(locale, "/pricing")} className={navLink}>{t("pricing")}</Link>
+          {blog && <Link href={localizedPath(locale, BLOG_PATH)} className={navLink}>{t("blog")}</Link>}
           {user ? (
             <>
               <Link href="/dashboard" className={navLink}>{t("dashboard")}</Link>
@@ -83,6 +86,7 @@ export async function SiteFooter() {
   const t = await getTranslations("common");
   const [tp, tl, tt, tv, current, { vendors }] = await Promise.all([getTranslations("privacy"), getTranslations("legal"), getTranslations("terms"), getTranslations("vendors"), getLocale(), activeCatalog()]);
   const locale = isLocale(current) ? current : defaultLocale;
+  const blog = await hasPublishedPosts(prisma, locale);
   // The vendors of the active certifications, and their trademark notices.
   const trademarks = vendors.map((v) => tv(v.key + ".trademark") + " ").join("");
   const disclaimer = t("disclaimer", { vendors: joinNames(locale, vendors.map((v) => v.name), "disjunction"), trademarks });
@@ -100,6 +104,7 @@ export async function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm">
               <li><Link href={`${localizedPath(locale, "/")}#certifications`} className={link}>{t("footerCatalog")}</Link></li>
               <li><Link href={localizedPath(locale, "/pricing")} className={link}>{t("pricing")}</Link></li>
+              {blog && <li><Link href={localizedPath(locale, BLOG_PATH)} className={link}>{t("blog")}</Link></li>}
             </ul>
           </div>
           <div>

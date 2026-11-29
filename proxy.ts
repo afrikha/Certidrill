@@ -14,6 +14,7 @@ import { LOCALE_HEADER, PATH_HEADER, QUERY_HEADER, isPublicPath, keptQuery, loca
  *   read; the language the visitor chose is left as it is (lib/i18n/cookie.ts).
  * - /pricing is redirected (307: it depends on the visitor) to the visitor's
  *   language, the query kept.
+ * - The blog likewise: /fr/blog/<slug> is served by /blog/<slug>.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -37,13 +38,15 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = localized.path;
   const response = NextResponse.rewrite(url, { request: { headers } });
-  if (cookieLocale((n) => request.cookies.get(n)?.value) !== localized.locale) {
+  // A page prefetched by a link (the back-office's "View in EN / FR") is not a page read: the language stays.
+  const prefetch = request.headers.has("next-router-prefetch");
+  if (!prefetch && cookieLocale((n) => request.cookies.get(n)?.value) !== localized.locale) {
     response.cookies.set(PAGE_LOCALE_COOKIE, localized.locale, localeCookieOptions({ chosen: false }));
   }
   return response;
 }
 
 export const config = {
-  // Static list (read at build time): PUBLIC_PATHS, bare and under each locale.
-  matcher: ["/", "/pricing", "/en", "/en/pricing", "/fr", "/fr/pricing"],
+  // Static list (read at build time): PUBLIC_PATHS and the blog, bare and under each locale.
+  matcher: ["/", "/pricing", "/blog", "/blog/:slug", "/en", "/en/pricing", "/en/blog", "/en/blog/:slug", "/fr", "/fr/pricing", "/fr/blog", "/fr/blog/:slug"],
 };
