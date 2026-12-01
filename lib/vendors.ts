@@ -126,8 +126,13 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "kubeflow.org", "www.tensorflow.org", "docs.ray.io",
     ],
     // github.com is shared: only Google's own repositories (Cloud Foundation Fabric and FAST, MCP Toolbox for Databases)
-    // and the Terraform provider for Google Cloud.
-    docsPaths: { "github.com": ["/GoogleCloudPlatform/", "/googleapis/", "/hashicorp/terraform-provider-google/"] },
+    // and the Terraform provider for Google Cloud. www.google.com: only the Google Workspace status page (§3.1);
+    // code.claude.com: only its documentation (Claude Code on Vertex AI, cited by gcp-paa).
+    docsPaths: {
+      "github.com": ["/GoogleCloudPlatform/", "/googleapis/", "/hashicorp/terraform-provider-google/"],
+      "www.google.com": ["/appsstatus/"],
+      "code.claude.com": ["/docs/"],
+    },
     // Google's documentation has no French version to point to (gcp-cdl, the one exam offered in French, links to the English pages).
     localizeDocsUrl: (url) => url,
     docsPage: (url) => url,
@@ -200,15 +205,15 @@ export function vendorsOf(certifications: readonly { vendor: string }[]): Vendor
 }
 
 /** Certifications grouped by vendor, in the order of VENDORS, each group in the vendor's catalogue order (else its given order). */
-export function groupByVendor<T extends { vendor: string; code?: string }>(certifications: readonly T[]): { vendor: Vendor; certifications: T[] }[] {
+export function groupByVendor<T extends { vendor: string; code: string }>(certifications: readonly T[]): { vendor: Vendor; certifications: T[] }[] {
   return vendorsOf(certifications).map((vendor) => ({ vendor, certifications: inCatalogOrder(vendor, certifications.filter((c) => vendorOf(c.vendor).key === vendor.key)) }));
 }
 
-function inCatalogOrder<T extends { code?: string }>(vendor: Vendor, certifications: T[]): T[] {
+function inCatalogOrder<T extends { code: string }>(vendor: Vendor, certifications: T[]): T[] {
   const order = vendor.catalogOrder;
   if (!order) return certifications;
   const rank = (c: T) => {
-    const i = c.code === undefined ? -1 : order.indexOf(c.code);
+    const i = order.indexOf(c.code);
     return i === -1 ? order.length : i;
   };
   return certifications.toSorted((a, b) => rank(a) - rank(b));

@@ -42,9 +42,11 @@ describe("the Google Cloud vendor", () => {
       "https://sre.google/sre-book/table-of-contents/",
       "https://github.com/googleapis/mcp-toolbox",
       "https://github.com/hashicorp/terraform-provider-google/blob/main/README.md",
+      "https://www.google.com/appsstatus/dashboard/",
+      "https://code.claude.com/docs/en/google-vertex-ai",
     ])
       expect(isDocsUrl(url, google), url).toBe(true);
-    for (const url of ["http://cloud.google.com/x", "https://example.com/", "https://github.com/someone/fabric", "https://github.com/hashicorp/terraform", "https://learn.microsoft.com/en-us/azure/"])
+    for (const url of ["http://cloud.google.com/x", "https://example.com/", "https://github.com/someone/fabric", "https://github.com/hashicorp/terraform", "https://www.google.com/url?q=https://example.com", "https://code.claude.com/", "https://learn.microsoft.com/en-us/azure/"])
       expect(isDocsUrl(url, google), url).toBe(false);
     expect(vendorOfUrl("https://docs.cloud.google.com/run/docs")?.key).toBe("google");
     // A CNCF repository stays the CNCF's.
