@@ -35,6 +35,12 @@ export interface Vendor {
    * reports its `avoid` variants); null for content/glossary.yaml.
    */
   glossary: string | null;
+  /**
+   * The order of its certifications in the catalogue, by code (from the
+   * entry level to the most advanced); codes not listed follow, in their given order.
+   * Without it, the given order (by code).
+   */
+  catalogOrder?: readonly string[];
 }
 
 const LEARN_LOCALE = /^https:\/\/learn\.microsoft\.com\/[a-z]{2}-[a-z]{2}\//i;
@@ -102,21 +108,38 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     name: "Google Cloud",
     docsName: "Google Cloud Documentation",
     // The Google Cloud docs, the exam guides (services.google.com), Google's developer sites, Terraform,
-    // and the tools the Associate Cloud Engineer exam guide names (Gemini CLI, Google Antigravity).
+    // the tools the Associate Cloud Engineer exam guide names (Gemini CLI, Google Antigravity),
+    // and for the other certifications (docs/SPECS-GOOGLE-CLOUD.md §3.1): the Agent Development Kit,
+    // Google Workspace, Google's AI and safety sites, security operations, SRE and DevOps tools, agent protocols, ML frameworks.
     docsHosts: [
       "cloud.google.com", "docs.cloud.google.com", "services.google.com", "support.google.com",
       "ai.google.dev", "developers.google.com", "firebase.google.com",
       "registry.terraform.io", "developer.hashicorp.com",
       "github.com", "geminicli.com", "antigravity.google",
+      "google.github.io", "adk.dev", "codelabs.developers.google.com",
+      "knowledge.workspace.google.com", "workspace.google.com", "workspaceupdates.googleblog.com", "toolbox.googleapps.com", "www.google.com",
+      "transparencyreport.google.com", "saif.google", "safety.google", "research.google", "google.aip.dev", "dora.dev", "helm.sh",
+      "ai.google", "deepmind.google", "gemini.google",
+      "gtidocs.virustotal.com", "docs.bindplane.com", "attack.mitre.org",
+      "sre.google", "opentelemetry.io", "slsa.dev", "skaffold.dev", "kustomize.io", "kubernetes.io", "fluxcd.io", "argo-cd.readthedocs.io", "kpt.dev",
+      "modelcontextprotocol.io", "a2a-protocol.org", "code.claude.com",
+      "kubeflow.org", "www.tensorflow.org", "docs.ray.io",
     ],
-    // github.com is shared: only Google Cloud's own repositories (Cloud Foundation Fabric, FAST).
-    docsPaths: { "github.com": ["/GoogleCloudPlatform/"] },
-    // English only: the Google Cloud certifications are not offered in French.
+    // github.com is shared: only Google's own repositories (Cloud Foundation Fabric and FAST, MCP Toolbox for Databases)
+    // and the Terraform provider for Google Cloud.
+    docsPaths: { "github.com": ["/GoogleCloudPlatform/", "/googleapis/", "/hashicorp/terraform-provider-google/"] },
+    // Google's documentation has no French version to point to (gcp-cdl, the one exam offered in French, links to the English pages).
     localizeDocsUrl: (url) => url,
     docsPage: (url) => url,
     // Google publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
+    // Foundational, then Associate, then Professional (docs/SPECS-GOOGLE-CLOUD.md §2.3).
+    catalogOrder: [
+      "gcp-cdl", "gcp-gail",
+      "gcp-ace", "gcp-adp", "gcp-gwa",
+      "gcp-pca", "gcp-paa", "gcp-pdbe", "gcp-pcd", "gcp-pde", "gcp-pcde", "gcp-pcse", "gcp-pcne", "gcp-pmle", "gcp-psoe",
+    ],
   },
 };
 
@@ -176,9 +199,19 @@ export function vendorsOf(certifications: readonly { vendor: string }[]): Vendor
   return Object.values(VENDORS).filter((v) => keys.has(v.key));
 }
 
-/** Certifications grouped by vendor, in the order of VENDORS, each group in its given order. */
-export function groupByVendor<T extends { vendor: string }>(certifications: readonly T[]): { vendor: Vendor; certifications: T[] }[] {
-  return vendorsOf(certifications).map((vendor) => ({ vendor, certifications: certifications.filter((c) => vendorOf(c.vendor).key === vendor.key) }));
+/** Certifications grouped by vendor, in the order of VENDORS, each group in the vendor's catalogue order (else its given order). */
+export function groupByVendor<T extends { vendor: string; code?: string }>(certifications: readonly T[]): { vendor: Vendor; certifications: T[] }[] {
+  return vendorsOf(certifications).map((vendor) => ({ vendor, certifications: inCatalogOrder(vendor, certifications.filter((c) => vendorOf(c.vendor).key === vendor.key)) }));
+}
+
+function inCatalogOrder<T extends { code?: string }>(vendor: Vendor, certifications: T[]): T[] {
+  const order = vendor.catalogOrder;
+  if (!order) return certifications;
+  const rank = (c: T) => {
+    const i = c.code === undefined ? -1 : order.indexOf(c.code);
+    return i === -1 ? order.length : i;
+  };
+  return certifications.toSorted((a, b) => rank(a) - rank(b));
 }
 
 /**
