@@ -1,0 +1,314 @@
+chapter: 25-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-25-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL for MySQL instance stores web session records. Every night at 03:00, rows older than 30 days must be deleted. The DBA wants the job to run inside the instance, without any other Google Cloud service.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the `cloudsql.enable_pg_cron` flag to `on` and schedule the `DELETE` with a cron job" } }
+        - { id: b, text: { en: "Create a Cloud Scheduler job that runs the `DELETE` through a Cloud Run function" } }
+        - { id: c, text: { en: "Set the `event_scheduler` flag to `on` and create a MySQL event that runs the `DELETE`" } }
+        - { id: d, text: { en: "Create a SQL Server Agent job on the instance that runs the `DELETE` every night" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          MySQL's Event Scheduler runs scheduled SQL inside the server. On Cloud SQL, you turn it on with the `event_scheduler` flag, which doesn't need a restart, and the instance must keep the `ALWAYS` activation policy so that events run.
+      options:
+        a: { en: "`pg_cron` and its flag exist only on Cloud SQL for PostgreSQL, not on a MySQL instance." }
+        b: { en: "Cloud Scheduler and Cloud Run are other services, which the DBA wants to avoid." }
+        d: { en: "SQL Server Agent is available only on Cloud SQL for SQL Server instances." }
+    references:
+      - title: Configure database flags
+        url: https://docs.cloud.google.com/sql/docs/mysql/flags
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-25-02
+    objective: "2.5.4"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An SRE team creates a windows-based availability SLO for a database-backed API in Cloud Monitoring: 1-minute windows, a goal of 99.95 % and a rolling 30-day compliance period.
+
+        How many bad minutes does the error budget allow over the compliance period?
+    body:
+      options:
+        - { id: a, text: { en: "About 4.3 minutes" } }
+        - { id: b, text: { en: "About 21.6 minutes" } }
+        - { id: c, text: { en: "About 43.2 minutes" } }
+        - { id: d, text: { en: "About 216 minutes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The error budget is 1 minus the goal, here 0.05 % of the windows. A rolling 30-day period has 43,200 one-minute windows, and 0.05 % of 43,200 is 21.6, so about 21.6 bad minutes are allowed.
+      options:
+        a: { en: "4.3 minutes is the budget of a 99.99 % goal over 30 days." }
+        c: { en: "43.2 minutes is the budget of a 99.9 % goal over 30 days." }
+        d: { en: "216 minutes is the budget of a 99.5 % goal over 30 days." }
+    references:
+      - title: Concepts in service monitoring
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-25-03
+    objective: "2.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data team needs a SQL dump of the `orders` database of a Cloud SQL for MySQL instance in a Cloud Storage bucket every night at 01:00. The instance's service account can already write to the bucket. The DBA wants no code to write or maintain.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the automated backup window to 01:00 and give the data team access to the backups" } }
+        - { id: b, text: { en: "Create a Cloud Scheduler HTTP job that calls the Admin API `export` method with an OAuth token" } }
+        - { id: c, text: { en: "Create a Cloud Scheduler HTTP job that calls the Admin API `export` method with an OIDC token" } }
+        - { id: d, text: { en: "Create a Pub/Sub topic and a Cloud Run function that calls `export`, triggered by Cloud Scheduler" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud SQL has automated backups but no built-in export schedule, so a Cloud Scheduler HTTP job can call the export method of the Cloud SQL Admin API directly, with no code. Targets on `*.googleapis.com` expect an OAuth token, so the job uses `--oauth-service-account-email`.
+      options:
+        a: { en: "Backups are managed by Cloud SQL and restored to instances; they aren't SQL dump files in the team's bucket." }
+        c: { en: "Google APIs hosted on `*.googleapis.com` expect OAuth tokens; OIDC tokens are for other targets, so the call would be rejected." }
+        d: { en: "This pattern works, but the function is code to write and maintain, which the DBA wants to avoid." }
+    references:
+      - title: Use authentication with HTTP targets
+        url: https://docs.cloud.google.com/scheduler/docs/http-target-auth
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-25-04
+    objective: "2.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL for MySQL instance runs version 8.0.31. The DBA team wants future MySQL 8.0 minor versions to be applied automatically during the instance's scheduled maintenance, with the least ongoing effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `gcloud sql instances patch` with `--enable-auto-upgrade-minor-version` on the instance now" } }
+        - { id: b, text: { en: "Apply the latest maintenance version with self-service maintenance, which also upgrades the minor version" } }
+        - { id: c, text: { en: "Upgrade the instance in place to MySQL 8.4, which receives its minor versions automatically" } }
+        - { id: d, text: { en: "Upgrade manually to 8.0.35 or later with `--database-version`, then enable automatic minor upgrades" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Automatic minor version upgrades during scheduled maintenance are available only from MySQL 8.0.35. An instance on 8.0.34 or earlier must first be upgraded manually with `gcloud sql instances patch --database-version`; after that, the team can enable automatic minor upgrades.
+      options:
+        a: { en: "Automatic minor upgrades can't be enabled while the instance runs 8.0.34 or earlier; the manual upgrade must come first." }
+        b: { en: "Automatic minor upgrades are applied during scheduled maintenance, not by self-service maintenance, and they aren't available on 8.0.31." }
+        c: { en: "A major version upgrade is a different, riskier change that the team didn't ask for; the requirement is about 8.0 minor versions." }
+    references:
+      - title: Upgrade the database minor version of MySQL 8.0
+        url: https://docs.cloud.google.com/sql/docs/mysql/upgrade-minor-db-version
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-25-05
+    objective: "2.5.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team wants to track an availability SLO, with an error budget, for a Cloud SQL for PostgreSQL instance, based on its `database/up` metric. In Cloud Monitoring, the list of services offered for SLOs shows the team's GKE workloads and Cloud Run services, but not the database.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a custom service in Cloud Monitoring and define the SLO on it" } }
+        - { id: b, text: { en: "Wait for Cloud Monitoring to detect the instance as a service" } }
+        - { id: c, text: { en: "Create an alerting policy when `database/up` is below 1" } }
+        - { id: d, text: { en: "Define the SLO on one of the GKE workloads instead" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud Monitoring proposes candidate services only for types such as GKE, Cloud Run, App Engine, Istio and Cloud Service Mesh. For anything else, you create a custom service and attach SLOs to it, here a windows-based SLO on the instance's availability metric.
+      options:
+        b: { en: "A Cloud SQL instance isn't one of the service types that Cloud Monitoring detects, so it will never appear on its own." }
+        c: { en: "A threshold alert reports outages but tracks no SLO and no error budget, which the team needs." }
+        d: { en: "A GKE workload's SLO measures that workload, not the database's availability that the team wants to track." }
+    references:
+      - title: Defining a microservice
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/ui/define-svc
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-25-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online retailer's Cloud SQL for PostgreSQL Enterprise edition instance has automated backups and point-in-time recovery with 7 days of transaction logs. A nightly maintenance job already exports the database as a SQL dump to Cloud Storage for the data lake team. To cut costs, the FinOps team proposes to disable automated backups and rely on the nightly dumps. The DBA must still be able to recover the data as it was a few minutes before an accidental deletion during the last 7 days.
+
+        What should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Accept the proposal, and restore the latest nightly dump into a new instance after an accidental deletion." } }
+        - { id: b, text: { en: "Keep automated backups and point-in-time recovery, and keep the nightly dump only for the data lake team." } }
+        - { id: c, text: { en: "Accept the proposal, and schedule serverless exports every 15 minutes to replace the transaction logs." } }
+        - { id: d, text: { en: "Replace automated backups with nightly on-demand backups started by Cloud Scheduler, and keep the dump." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An export is a logical copy for archiving or other systems; it doesn't provide point-in-time recovery. Recovering to a few minutes before a deletion requires automated backups and point-in-time recovery, which restores to a new instance at the chosen moment, so the backups must stay.
+      options:
+        a: { en: "The latest dump can be up to a day old, so restoring it loses every change made since, far more than a few minutes." }
+        c: { en: "Only one export runs at a time per instance, frequent exports load the instance and add cost, and the result is still a series of dumps without point-in-time recovery." }
+        d: { en: "Nightly on-demand backups give one recovery point per day; without automated backups, point-in-time recovery to the minute is lost." }
+    references:
+      - title: Cloud SQL backups overview
+        url: https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/backups
+      - title: Perform point-in-time recovery (PITR)
+        url: https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/pitr
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-25-07
+    objective: "2.5.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company exports the `sales`, `stock` and `hr` databases of one Cloud SQL for MySQL instance every night. Three Cloud Scheduler jobs, one per database, all start at 01:00 and call the Admin API `export` method with an OAuth token. Every night, one export succeeds and the other two fail with HTTP 409. Each export takes about 25 minutes, the automated backup starts at 05:00, and one file per database or a single file for all three is acceptable. You want no code.
+
+        Which two solutions meet the requirement? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the three jobs with one job whose export request lists the three databases in its `databases` field." } }
+        - { id: b, text: { en: "Change the three jobs to authenticate with OIDC tokens of the same service account." } }
+        - { id: c, text: { en: "Grant the Cloud SQL Admin role to the service account that the three jobs use." } }
+        - { id: d, text: { en: "Change the jobs to export CSV files instead of SQL dumps, which are lighter operations." } }
+        - { id: e, text: { en: "Keep the three jobs but schedule them at 01:00, 01:40 and 02:20." } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          Cloud SQL runs only one import or export at a time per instance, and a second request returns HTTP 409. One SQL export can include several databases of a MySQL instance, so a single job avoids the conflict; staggering the three jobs by more than an export's duration does too, and both finish before the 05:00 backup.
+      options:
+        b: { en: "The jobs already authenticate, since one export succeeds; and Admin API targets on `*.googleapis.com` expect OAuth tokens, not OIDC tokens." }
+        c: { en: "HTTP 409 reports a conflicting operation, not a permission problem; a broader role doesn't let two exports run together." }
+        d: { en: "A CSV export is still an export operation on the instance, so concurrent requests still conflict." }
+    references:
+      - title: Best practices for importing and exporting data
+        url: https://docs.cloud.google.com/sql/docs/mysql/import-export
+      - title: Export and import using SQL dump files
+        url: https://docs.cloud.google.com/sql/docs/mysql/import-export/import-export-sql
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-25-08
+    objective: "2.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company runs a Cloud SQL for MySQL 5.7 primary instance with two read replicas. It must reach MySQL 8.4 with in-place upgrades, so that the instance names and IP addresses don't change. The team uses the console and doesn't want to recreate the replicas.
+
+        Which upgrade plan should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Upgrade the primary directly to MySQL 8.4, which upgrades its read replicas in the same operation." } }
+        - { id: b, text: { en: "Upgrade both replicas directly to MySQL 8.4, then upgrade the primary directly to MySQL 8.4." } }
+        - { id: c, text: { en: "Upgrade the primary to 8.0, then the replicas to 8.0; repeat in the same order to reach 8.4." } }
+        - { id: d, text: { en: "Upgrade the replicas to 8.0, then the primary to 8.0; repeat in the same order to reach 8.4." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Cloud SQL upgrades MySQL one major version at a time, so 5.7 must go to 8.0 before 8.4. Unless the replicas are included in the primary's upgrade, which recreates them and is available only with gcloud or the API, the read replicas must be upgraded before their primary at each step.
+      options:
+        a: { en: "MySQL 5.7 can't be upgraded directly to 8.4, and including the replicas recreates them, which the team wants to avoid." }
+        b: { en: "Skipping 8.0 isn't supported: an in-place upgrade from 5.7 to 8.4 is rejected for the replicas and the primary alike." }
+        c: { en: "When the replicas aren't included in the primary's upgrade, they must be upgraded before the primary, not after it." }
+    references:
+      - title: Upgrade the database major version in-place
+        url: https://docs.cloud.google.com/sql/docs/mysql/upgrade-major-db-version-inplace
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-25-09
+    objective: "2.5.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company runs a single-zone Cloud SQL for MySQL 8.0.41 Enterprise edition instance that handles all reads and writes of its checkout service. A new partner contract requires the database to be covered by a Google SLA of at least 99.99 % monthly uptime. The application must keep its current connection endpoint.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Upgrade the instance in place to Cloud SQL Enterprise Plus edition." } }
+        - { id: b, text: { en: "Add a read pool with two nodes and keep the primary in a single zone." } }
+        - { id: c, text: { en: "Enable high availability on the instance." } }
+        - { id: d, text: { en: "Create a cross-region read replica to use for disaster recovery." } }
+        - { id: e, text: { en: "Configure deny maintenance periods for the partner's peak months." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The 99.99 % Cloud SQL SLA covers Enterprise Plus edition instances with high availability; Enterprise edition with HA is covered at 99.95 %, and single-zone instances are excluded. The in-place edition upgrade has near-zero downtime and keeps the endpoints, and enabling HA completes the covered configuration.
+      options:
+        b: { en: "A two-node read pool is covered at 99.99 % only for its own read endpoint; the single-zone primary that serves the writes stays excluded." }
+        d: { en: "A cross-region replica helps disaster recovery, but it isn't part of the SLA-covered configuration and the primary stays single-zone." }
+        e: { en: "Deny periods move maintenance, but they don't change which configurations the SLA covers." }
+    references:
+      - title: Cloud SQL Service Level Agreement (SLA)
+        url: https://cloud.google.com/sql/sla
+      - title: Upgrade an instance to Cloud SQL Enterprise Plus edition by using in-place upgrade
+        url: https://docs.cloud.google.com/sql/docs/mysql/upgrade-cloud-sql-instance-to-enterprise-plus-in-place
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-25-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank migrated an application from an on-premises database to Spanner and kept its maintenance script: every night, it drops and recreates the six secondary indexes of the `Transactions` table to "defragment" them. Since the migration, the index backfills take hours, other schema changes from the development team are delayed, and the DBA receives warnings about schema update throttling. You need to keep the indexes efficient with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Submit the six drops and six creations in a single schema update batch every night." } }
+        - { id: b, text: { en: "Spread the rebuilds over the week, so that at most one index is recreated each night." } }
+        - { id: c, text: { en: "Stop the nightly rebuilds, because Spanner updates the secondary indexes with each write." } }
+        - { id: d, text: { en: "Run the rebuild script with Data Boost, so that the backfills use independent compute." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Spanner updates a table's secondary indexes in the same writes that change its rows, and there is no index rebuild to schedule. Each index creation with a backfill takes a long time and consumes several schema versions, and Google advises creating no more than about three backfilled indexes per day, so the script only causes the throttling.
+      options:
+        a: { en: "Batching doesn't remove the backfills, and six of them every day still exceed the recommended rate of new indexes." }
+        b: { en: "Fewer rebuilds per night still run backfills that bring no benefit, and the index is missing or incomplete while it is recreated." }
+        d: { en: "Data Boost runs eligible read queries and exports; it doesn't run schema changes or index backfills." }
+    references:
+      - title: Schema update best practices
+        url: https://docs.cloud.google.com/spanner/docs/schema-updates-best-practices
+      - title: Secondary indexes
+        url: https://docs.cloud.google.com/spanner/docs/secondary-indexes

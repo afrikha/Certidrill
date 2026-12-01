@@ -1,0 +1,311 @@
+chapter: 44-ncc-hybrid
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-44-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team created an NCC hub in project `net-hub`. The Dedicated Interconnect VLAN attachments to the data center are also in `net-hub`, in VPC network `transit-vpc`. An engineer wants to create the VLAN attachment spoke in the team's sandbox project.
+
+        Where must the VLAN attachment spoke be created?
+    body:
+      options:
+        - { id: a, text: "In any project of the organization, as long as it has the NCC API enabled" }
+        - { id: b, text: "In the project `net-hub`, the same project as the hub" }
+        - { id: c, text: "In the sandbox project, which then shares the spoke with the hub" }
+        - { id: d, text: "In a Shared VPC service project attached to `net-hub`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A hybrid spoke (HA VPN tunnels, VLAN attachments or router appliances) must be in the same project as the NCC hub. Here the hub and the attachments are both in `net-hub`, so the spoke goes there.
+      options:
+        a: { en: "Enabling the API doesn't lift the rule: hybrid spokes must be in the hub's project." }
+        c: { en: "Hybrid spokes aren't created in another project and shared with the hub; they belong to the hub's project." }
+        d: { en: "A service project is a different project from the hub's, which hybrid spokes don't allow." }
+    references:
+      - title: NCC overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-44-02
+    objective: "4.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs a third-party virtual router image on a Compute Engine VM that connects to its branch offices. The VM supports BGP, and VMs in the VPC network must learn the branch prefixes dynamically from it, without any IPsec tunnel inside Google Cloud.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Configure a BGP session from the VM directly to a Cloud Router, without any hub or spoke." }
+        - { id: b, text: "Create custom static routes for the branch prefixes with the VM as the next hop instance." }
+        - { id: c, text: "Attach the VM to an NCC hub as a router appliance spoke, and peer it with a Cloud Router." }
+        - { id: d, text: "Enable IP forwarding on the VM and let the VPC network learn its routes automatically." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A router appliance is a BGP-capable VM attached to an NCC hub as a spoke; it exchanges routes with Cloud Router over BGP sessions on Cloud Router interfaces in the VM's subnet. The VPC network then gets the branch prefixes as dynamic routes.
+      options:
+        a: { en: "Cloud Router peers with a VM only when the VM is part of a router appliance spoke; there is no standalone VM peering." }
+        b: { en: "Static routes work but are not learned dynamically: every branch change would need a manual route update." }
+        d: { en: "IP forwarding lets the VM route packets, but VPC networks don't learn routes from a VM without BGP to Cloud Router." }
+    references:
+      - title: Router appliance overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/ra-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-44-03
+    objective: "4.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company will use NCC site-to-site data transfer between its Lyon and Turin offices, both connected to `wan-vpc` in a supported region. Lyon uses an HA VPN gateway with two tunnels, one on each interface. To save cost, Turin uses an HA VPN gateway with a single tunnel on interface 0.
+
+        What should you change before enabling data transfer for Turin?
+    body:
+      options:
+        - { id: a, text: "Add a second Turin tunnel on interface 1 of the HA VPN gateway, with its own BGP session." }
+        - { id: b, text: "Replace the Turin HA VPN gateway with a Classic VPN gateway that uses dynamic routing." }
+        - { id: c, text: "Put the Turin tunnel in the same VPN spoke as the two Lyon tunnels of the hub." }
+        - { id: d, text: "Enable BFD on the BGP session of the Turin tunnel to detect failures in seconds." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Every connectivity resource of a spoke that uses site-to-site data transfer must be in a high availability configuration. For HA VPN, that means two tunnels on the two gateway interfaces, each with its BGP session.
+      options:
+        b: { en: "Classic VPN tunnels can't be NCC spokes at all, and Classic VPN with dynamic routing is deprecated." }
+        c: { en: "Each site needs its own spoke for data transfer between them, and a single tunnel would still not be highly available." }
+        d: { en: "BFD isn't supported on HA VPN BGP sessions, and it wouldn't make one tunnel highly available." }
+    references:
+      - title: Site-to-site data transfer overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/data-transfer
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-44-04
+    objective: "4.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `ops-vpc` has subnets in `us-east4` and `us-west1` and connects to the data center through HA VPN tunnels and a Cloud Router in `us-east4`. VMs in `us-east4` reach the data center, but VMs in `us-west1` have no route to it. The network uses the default dynamic routing mode.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Add the data center prefixes as custom advertised ranges on the Cloud Router." }
+        - { id: b, text: "Set the dynamic routing mode of `ops-vpc` to global." }
+        - { id: c, text: "Create a VPN spoke for the tunnels in an NCC hub of the project." }
+        - { id: d, text: "Switch the network to the standard best path selection mode." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With regional dynamic routing, the default, routes learned by a Cloud Router are programmed only in its own region. Global dynamic routing makes the `us-east4` Cloud Router's learned routes available to VMs in every region of the network.
+      options:
+        a: { en: "Custom advertisement changes what the data center receives, not which regions of the VPC network get the learned routes." }
+        c: { en: "A hybrid spoke shares routes with other spokes; it doesn't remove the regional limit inside `ops-vpc` itself." }
+        d: { en: "The best path selection mode ranks next hops; it doesn't extend learned routes to other regions." }
+    references:
+      - title: Learned routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-44-05
+    objective: "4.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL instance uses private services access with the allocated range `10.100.0.0/20` in VPC network `app-vpc`. `app-vpc` connects to the data center through HA VPN, and its Cloud Router uses the default advertisement mode. VMs in `app-vpc` reach the instance, but on-premises clients can't.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Advertise `10.100.0.0/20` from the Cloud Router, and keep the private connection with its default route exchange." }
+        - { id: b, text: "Export custom routes on the private connection's peering, and keep the default Cloud Router advertisement." }
+        - { id: c, text: "Advertise `10.100.0.0/20` from the Cloud Router, and export custom routes on the private connection's peering." }
+        - { id: d, text: "Create a Cloud NAT gateway in `app-vpc` so that on-premises clients use the VPC network's addresses." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The private connection is a VPC Network Peering that exchanges only subnet routes by default, so the producer network has no route back to the data center, and the data center doesn't learn the allocated range. You need both directions: a custom advertisement of `10.100.0.0/20` and the export of custom routes (the learned dynamic routes) to the producer.
+      options:
+        a: { en: "On-premises would send packets to the instance, but replies would fail: the producer network still has no route to the data center." }
+        b: { en: "The producer would learn the on-premises routes, but the default advertisement mode never sends the allocated range to the data center." }
+        d: { en: "Cloud NAT translates outbound traffic to the internet or to other networks; it doesn't create routes between on-premises and the producer." }
+    references:
+      - title: Private services access | Virtual Private Cloud | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vpc/docs/private-services-access
+      - title: Advertised routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-44-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company has a Cross-Cloud Interconnect to AWS, with redundant VLAN attachments and their Cloud Router in `transit-vpc`. Eight VPC networks in four projects must reach the AWS workloads, and they must also reach one another. The company wants the least operational overhead as the number of VPC networks grows.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Peer `transit-vpc` with the eight networks, and export custom routes from it to each of them." }
+        - { id: b, text: "Create a VLAN attachment spoke for the attachments, and add the eight networks as VPC spokes." }
+        - { id: c, text: "Create HA VPN between `transit-vpc` and each network, and advertise the AWS prefixes on each tunnel." }
+        - { id: d, text: "Deploy router appliances in `transit-vpc`, and peer each of the eight networks with `transit-vpc`." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          VLAN attachment spokes accept Cross-Cloud Interconnect attachments. VPC spokes import the dynamic routes the hybrid spoke exports, and they also exchange subnet routes with one another, so one hub gives both cloud-to-AWS and VPC-to-VPC connectivity, with one spoke per new network.
+      options:
+        a: { en: "Peering isn't transitive: the eight networks would reach AWS through `transit-vpc` but not one another." }
+        c: { en: "One HA VPN per network multiplies gateways, tunnels and BGP sessions, and still gives no VPC-to-VPC connectivity." }
+        d: { en: "Appliances add VMs to operate, and peering with the transit network still doesn't connect the eight networks to one another." }
+    references:
+      - title: NCC overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview
+      - title: VPC spokes overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-44-07
+    objective: "4.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An SD-WAN vendor's appliance runs on two VMs in different zones of `europe-west1`. Each VM has `nic0` in subnet `untrust-subnet` of `edge-vpc`, which faces the internet, and `nic1` in subnet `wan-subnet` (`10.30.0.0/24`) of `wan-vpc`. The VMs are already in a router appliance spoke with their `nic1` addresses. VMs in `wan-vpc` must learn the branch prefixes from the appliances, with redundancy during Cloud Router maintenance.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Create a Cloud Router in `wan-vpc` in `europe-west1`." }
+        - { id: b, text: "Create a Cloud Router in `edge-vpc` in `europe-west1`." }
+        - { id: c, text: "Add two redundant Cloud Router interfaces in `wan-subnet`, each with a BGP session to both appliances." }
+        - { id: d, text: "Add one Cloud Router interface in `wan-subnet`, with a BGP session to each appliance." }
+        - { id: e, text: "Add two redundant Cloud Router interfaces in another `wan-vpc` subnet, each with a BGP session to both appliances." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A multi-NIC appliance peers with Cloud Routers in the subnet of each interface, so the routes must come over `nic1` to a Cloud Router of `wan-vpc` in the region of `wan-subnet`. Google recommends that each appliance peer with a redundant pair of Cloud Router interfaces placed in the appliance's subnet.
+      options:
+        b: { en: "A Cloud Router in `edge-vpc` would program routes in `edge-vpc`, not in `wan-vpc`, and the spoke uses the `nic1` addresses." }
+        d: { en: "With a single interface, Cloud Router maintenance on that interface would remove the appliances' routes." }
+        e: { en: "Cloud Router interfaces for a router appliance must be in the appliance's own subnet." }
+    references:
+      - title: Router appliance overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/ra-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-44-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A manufacturer connects its data center to `transit-vpc` with Dedicated Interconnect, and with HA VPN as a backup. Every on-premises edge router uses ASN 65001. The company must bring both the Interconnect and the VPN connections into its NCC hub so that the VPC spokes keep a backup path, while following the hub's spoke rules.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Create one hybrid spoke that references both the VLAN attachments and the HA VPN tunnels, keeping ASN 65001." }
+        - { id: b, text: "Create a VLAN attachment spoke and a VPN spoke, keeping ASN 65001 on all on-premises routers." }
+        - { id: c, text: "Create a VLAN attachment spoke and a VPN spoke, and give the VPN routers a different ASN, such as 65002." }
+        - { id: d, text: "Create a VLAN attachment spoke only, and keep the HA VPN tunnels outside the hub as an unmanaged backup." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A hybrid spoke holds one resource type, so the attachments and the tunnels need two spokes. The peer routers of one spoke share an ASN, and different spokes must use different ASNs, so the VPN routers need an ASN other than 65001.
+      options:
+        a: { en: "A hybrid spoke can't mix resource types such as VLAN attachments and HA VPN tunnels." }
+        b: { en: "Two spokes whose peers use the same ASN break the rule that different spokes use different ASNs." }
+        d: { en: "Routes learned over tunnels outside the hub aren't exported to the VPC spokes, which lose their backup path." }
+    references:
+      - title: NCC overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-44-09
+    objective: "4.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three sites exchange traffic through NCC site-to-site data transfer. Site A uses a VLAN attachment spoke and site B a router appliance spoke; both advertise the disaster recovery range `10.30.0.0/16` with MED 100. Site C must send its traffic for `10.30.0.0/16` to site B while site B is available, and to site A otherwise. You can change the configuration of the on-premises routers and of the Cloud Routers.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Raise the base advertised route priority on the BGP sessions of site A's Cloud Router." }
+        - { id: b, text: "Add `10.30.0.0/16` as a custom learned route range on the BGP sessions of site B." }
+        - { id: c, text: "Lower the base advertised route priority on the BGP sessions of site C's Cloud Router." }
+        - { id: d, text: "Configure site A's routers to advertise `10.30.0.0/16` with a MED higher than site B's." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With the same priority, data transfer prefers VLAN attachments over router appliances, so site A wins today. The MED received from each site becomes the priority of its dynamic route; a higher MED from site A makes site B's route preferred, and site A takes over when site B withdraws the range.
+      options:
+        a: { en: "The base priority is the MED sent to site A's own routers; it doesn't change how site-to-site routes are re-advertised to site C." }
+        b: { en: "Custom learned routes aren't honored for site-to-site data transfer and aren't propagated to other sites." }
+        c: { en: "Site C's base priority only influences how site C's routers rank Google Cloud paths, not which site the hub uses for the range." }
+    references:
+      - title: Site-to-site data transfer overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/data-transfer
+      - title: Advertised routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-44-10
+    objective: "4.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An NCC hub in mesh topology has VPC spokes `prod-vpc` and `shared-vpc`, and a VLAN attachment spoke for the data center. The team now wants to add `dev-vpc` as a VPC spoke. Today `dev-vpc` is peered with `prod-vpc`, and with `lab-vpc`, a network that isn't in NCC and that only `dev-vpc` needs to reach.
+
+        Which two statements about the target design are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "The peering between `dev-vpc` and `prod-vpc` must be removed, because two VPC spokes of the same mesh hub can't be peered." }
+        - { id: b, text: "The peering between `dev-vpc` and `lab-vpc` can stay, and the `dev-vpc` spoke won't export the `lab-vpc` subnets to the hub." }
+        - { id: c, text: "`lab-vpc` can also join the hub as a VPC spoke while keeping its peering with `dev-vpc`, to reach the data center." }
+        - { id: d, text: "VMs in `prod-vpc` will reach `lab-vpc` through the `dev-vpc` spoke once `dev-vpc` joins the hub." }
+        - { id: e, text: "The peering between `dev-vpc` and `prod-vpc` can stay, because routes learned from the hub take precedence over it." }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          VPC Network Peering between two VPC spokes of the same hub isn't allowed, except for edge spokes of a star topology, so the `dev-vpc`–`prod-vpc` peering must go. A VPC spoke can stay peered with a network outside NCC, but it doesn't export the subnet routes it imported from that peer to the hub.
+      options:
+        c: { en: "A network peered with a VPC spoke can't also join the hub as a spoke." }
+        d: { en: "The `dev-vpc` spoke doesn't export `lab-vpc` routes to the hub, and peering isn't transitive, so `prod-vpc` can't reach `lab-vpc`." }
+        e: { en: "Peering between two VPC spokes of the same mesh hub isn't allowed, whatever the route preference." }
+    references:
+      - title: VPC spokes overview | Network Connectivity Center | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview

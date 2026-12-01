@@ -1,0 +1,46 @@
+id: gcppcd-4a-pubsub-wait-publish-futures
+objective: "4.1.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A Python Cloud Run job reads a file of 50,000 records and publishes one Pub/Sub message per record with `publisher.publish()`. The job logs "done" and exits right after the loop. The downstream team regularly finds that the last few hundred records of each file never arrive, and no error is logged.
+
+    What should the developer do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Create the topic with a longer message retention duration so that late messages are kept.
+    - id: b
+      text:
+        en: |-
+          Disable batching by setting `max_messages` to 1 so that each record is sent immediately.
+    - id: c
+      text:
+        en: |-
+          Enable exactly-once delivery on the downstream subscription.
+    - id: d
+      text:
+        en: |-
+          Keep the futures returned by `publish()` and wait for all of them to complete before the job exits.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      The client library batches messages and sends them asynchronously; `publish()` returns a future that resolves to the message ID or an error. If the process exits before the futures complete, the messages still queued in the client are lost, so the job must wait for all futures (for example with `futures.wait`) and check for errors before exiting.
+  options:
+    a:
+      en: |-
+        The lost messages never reached Pub/Sub, so topic retention can't keep them.
+    b:
+      en: |-
+        Even unbatched publishes are asynchronous; exiting before they complete still loses messages, and throughput drops.
+    c:
+      en: |-
+        Exactly-once delivery applies to messages that Pub/Sub received; it can't deliver messages that were never published.
+references:
+  - title: "Batch messaging | Pub/Sub | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/pubsub/docs/batch-messaging

@@ -1,0 +1,48 @@
+id: gcppcne-2b-ilbnh-all-unhealthy
+objective: "2.2.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In VPC network `out-vpc`, a static route for 0.0.0.0/0 with priority 500 points to an internal passthrough Network Load Balancer of egress proxies. The system-generated default route (priority 1000) was kept as a fallback, so that VMs reach the internet directly if every proxy fails. During a test, all proxies failed their health checks, but VMs lost internet access instead of using the fallback.
+
+    What explains this behavior?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          The route through the load balancer stays in effect when all backends are unhealthy, so packets are still sent to the backends.
+    - id: b
+      text:
+        en: |-
+          The system-generated default route is disabled while a better-priority 0.0.0.0/0 route exists.
+    - id: c
+      text:
+        en: |-
+          Health check failures withdraw the load balancer route, but route changes take up to 24 hours to propagate.
+    - id: d
+      text:
+        en: |-
+          The fallback works only if the load balancer has failover backends configured with a failover ratio.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Google Cloud doesn't remove a static route whose next hop is an internal passthrough Network Load Balancer when its backends fail health checks. If every backend is unhealthy, packets are still distributed to the backends, so the lower-priority default route is never used. A fallback must come from making the appliances themselves healthy or from another design.
+  options:
+    b:
+      en: |-
+        The default route isn't disabled; it simply loses to the priority 500 route because that route stays usable.
+    c:
+      en: |-
+        Health checks never withdraw the route, and VPC route changes don't take hours to apply.
+    d:
+      en: |-
+        Failover backends change which backends receive traffic inside the load balancer; they don't make the route fall back to the default internet gateway.
+references:
+  - title: "Internal passthrough Network Load Balancers as next hops | Cloud Load Balancing | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+  - title: "Static routes | Virtual Private Cloud | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/vpc/docs/static-routes

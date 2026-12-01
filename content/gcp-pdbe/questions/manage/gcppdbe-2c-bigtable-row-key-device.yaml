@@ -1,0 +1,46 @@
+id: gcppdbe-2c-bigtable-row-key-device
+objective: "2.4.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An IoT company stores sensor readings in Bigtable with the row key timestamp#sensorId. The main query returns the 100 most recent readings of one sensor, and it is slow and expensive because it reads many rows that belong to other sensors. Monitoring also shows that most writes go to a single node. You need to redesign the row key to fix both problems.
+
+    Which row key should you use?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          reversedTimestamp#sensorId, where reversedTimestamp is the maximum long value minus the timestamp
+    - id: b
+      text:
+        en: |-
+          A hash of sensorId and timestamp, so that rows are spread evenly across all nodes
+    - id: c
+      text:
+        en: |-
+          sensorId#reversedTimestamp, where reversedTimestamp is the maximum long value minus the timestamp
+    - id: d
+      text:
+        en: |-
+          timestamp#sensorId, with a value filter on the sensor ID column added to the main query
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Leading with the sensor ID groups all readings of a sensor in one contiguous row range, so the query becomes a prefix scan, and spreads concurrent writes from many sensors across the key space. The reversed timestamp sorts the newest readings first within that prefix, so the query reads only the first 100 rows of the range.
+  options:
+    a:
+      en: |-
+        The key still starts with a value derived from time, so concurrent writes stay in a narrow key range, and the readings of one sensor are scattered across the table.
+    b:
+      en: |-
+        Hashing spreads writes but destroys the sort order, so the readings of one sensor can't be read with a prefix or range scan.
+    d:
+      en: |-
+        A value filter is applied after the rows are read, so the query still scans other sensors' rows, and the timestamp prefix keeps the write hotspot.
+references:
+  - title: "Schema design best practices | Bigtable | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigtable/docs/schema-design

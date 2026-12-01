@@ -1,0 +1,17 @@
+# Q-gcp-pdbe-3b — report
+
+72 standalone questions in `content/gcp-pdbe/questions/migrate/`, prefix `gcppdbe-3b-`: 3.1.3 = 36, 3.1.4 = 36; single 58, multi 14 ("Choose two.", 5 options, no scoring NOTE since gcp-pdbe scores multi all-or-nothing); difficulty 14 / 35 / 23 (easy / medium / hard). Answer positions for singles: a 14, b 15, c 14, d 15. Validators: `CERT=gcp-pdbe npx tsx factory/validate.ts --prefix gcppdbe-3b-` and `npm run content:validate -- --cert gcp-pdbe --prefix gcppdbe-3b-` both give 0 problem(s).
+
+## Overlap with Q-gcp-pdbe-3a (written in parallel)
+The 3a files showed up while this batch was being written. I replaced 12 of my questions that tested the same decision with the same answer as a 3a question: pglogical.replicate_ddl_command, adding primary keys, .trn.final, GTID with existing replicas, binlog ROW, recreating users and pg_cron, on-premises MySQL to DMS continuous, MongoDB to Firestore live, HBase live migration, on-premises SQL Server backups, Cloud SQL to AlloyDB through DMS. Some topics are still close but test a different decision: the AWS multi (RDS SQL Server backups) and the Spanner live migration tool choice compared with 3a's step order.
+
+## Doubts and points to check
+- **Course chapter 31 (3.1.3 section)** says "Only DML is replicated during a continuous migration". That holds for PostgreSQL and Oracle sources only. The DMS MySQL known-limitations page says DDL is unsafe during the full dump but **permitted during CDC**. Question `mysql-ddl-full-dump` follows the docs. The chapter should say that the rule applies to PostgreSQL only.
+- **Preview features, never used as correct answers**: DMS PostgreSQL quick-start migrations (Preview), Spanner Cassandra migration tools (Preview). The docs do not state a launch stage for the DMS Gemini conversion features (auto-conversion, conversion assistant), so I left them out of answers. One distractor mentions them.
+- **Memorystore for Valkey managed migration** (used by 3a): its launch stage is not stated on the page I fetched. I did not use it.
+- `oracle-fallback-cdc`: the answer names "a third-party CDC product ... such as Oracle GoldenGate". I did not verify on Google docs that GoldenGate supports AlloyDB as a source. The phrasing is generic on purpose.
+- `oracle-empty-string-null` and `tsql-to-plpgsql` rely on general Oracle/SQL Server/PostgreSQL semantics: '' is NULL in Oracle, TOP vs LIMIT, ISNULL vs COALESCE, DATETIME vs timestamp. The reference, the conversion-workspaces page, covers conversion in general, not these rules.
+- `spanner-pg-assessment`: the Spanner migration-tools page recommends Database Migration Assessment for a direct connection to PostgreSQL. The Spanner migration tool also does assessments, so I left it out of the options to avoid two defensible answers.
+- The DMS pricing page has an internal inconsistency (one sentence says 50 GiB free backfill, while the table and the example say 500 GiB). The question `dms-pricing-facts` states no figure.
+- **Reference titles**: some were rebuilt from fetch summaries using the docs' usual pattern "Page | Product | Google Cloud Documentation", for example the MySQL continuous source-configuration page and the DEFINER page. Check them against the live pages during review.
+- **SQL Server homogeneous sources**: the supported-databases page lists no Azure source for SQL Server to Cloud SQL for SQL Server (Azure SQL Database and MI are listed only for the heterogeneous paths). No question relies on this beyond a distractor in `azure-sqldb-s3-tier`.

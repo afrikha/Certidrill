@@ -1,0 +1,46 @@
+id: gcppcde-1b-script-adc-attached-sa
+objective: "1.2.3"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    An operations team runs a Python cleanup script as a Cloud Run job. The container image contains a JSON service account key, and the GOOGLE_APPLICATION_CREDENTIALS environment variable points to that file. The script creates its clients with the Cloud Client Libraries without passing any credentials explicitly. A security review requires that no service account key exist for this workload, and you must make as few code changes as possible.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Store the key in Secret Manager, mount the secret as a volume in the job, and point the GOOGLE_APPLICATION_CREDENTIALS variable at the mounted file.
+    - id: b
+      text:
+        en: |-
+          Create an API key restricted to the APIs that the script calls, and pass the key to the client libraries through an environment variable.
+    - id: c
+      text:
+        en: |-
+          Attach a dedicated service account that has the required roles to the job, remove the key file and the GOOGLE_APPLICATION_CREDENTIALS variable from the image, and delete the key.
+    - id: d
+      text:
+        en: |-
+          Add a `gcloud auth login` command with the service account's email address to the container entrypoint before the script starts.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Application Default Credentials (ADC) check the GOOGLE_APPLICATION_CREDENTIALS variable first, then the local file created by `gcloud auth application-default login`, and finally the service account attached to the resource through the metadata server. Once the variable and the key are removed, the unchanged client libraries use the job's attached service account, which Google describes as the preferred method in production. No code change is needed, and the key can be deleted.
+  options:
+    a:
+      en: |-
+        The workload still authenticates with a long-lived service account key; moving the key to Secret Manager changes where it is stored, not the fact that a key exists.
+    b:
+      en: |-
+        An API key isn't an IAM principal that can hold the roles the script needs, and passing it to the clients requires code changes; it is also a long-lived credential.
+    d:
+      en: |-
+        `gcloud auth login` is an interactive login for the gcloud CLI; it doesn't give the client libraries Application Default Credentials and would itself need a credential to work.
+references:
+  - title: "How Application Default Credentials works | Authentication | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/docs/authentication/application-default-credentials

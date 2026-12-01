@@ -1,0 +1,311 @@
+chapter: 15-gke-network-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-15-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company creates a GKE Standard cluster with private nodes in its own VPC network (not a Shared VPC). No Cloud NAT gateway and no other NAT solution exists in the network.
+
+        Which traffic from the cluster's workloads works without further configuration?
+    body:
+      options:
+        - { id: a, text: { en: "Pulling container images from a public registry on the internet" } }
+        - { id: b, text: { en: "Calling a partner's REST API on a public internet address" } }
+        - { id: c, text: { en: "Pulling container images from Artifact Registry" } }
+        - { id: d, text: { en: "Downloading operating system packages from public mirrors" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Private nodes have no external IP addresses, but GKE enables Private Google Access automatically on the subnet of a cluster that isn't in a Shared VPC network. Traffic to Google APIs such as Artifact Registry therefore works, while internet destinations need Cloud NAT or another NAT solution.
+      options:
+        a: { en: "A public registry is an internet destination; without external IPs, workloads on private nodes need Cloud NAT to reach it." }
+        b: { en: "An internet API needs an egress path through Cloud NAT or another NAT solution when the nodes are private." }
+        d: { en: "Public package mirrors are internet destinations, unreachable from private nodes without NAT." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-15-02
+    objective: "1.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE cluster exposes its control plane on IP-based endpoints with authorized networks enabled. The security team reviews the list of authorized networks and asks which sources can reach the control plane even though they aren't listed.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "Every internal address of the cluster's VPC network and of its peered networks" } }
+        - { id: b, text: { en: "Google-reserved IP addresses and the IP address ranges of the GKE cluster" } }
+        - { id: c, text: { en: "The on-premises ranges that Cloud Router learns over Cloud Interconnect" } }
+        - { id: d, text: { en: "Any external address of a VM in the same Google Cloud project" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Whatever the authorized networks list, Google-reserved IP addresses and the cluster's own IP address ranges can always reach the IP-based endpoints. Every other source, internal or external, must be allowlisted.
+      options:
+        a: { en: "Internal addresses outside the cluster's ranges must be listed in authorized networks; peered networks get no implicit access." }
+        c: { en: "On-premises ranges learned over Cloud Interconnect are ordinary sources that must be added to authorized networks." }
+        d: { en: "External addresses of other VMs are not implicitly allowed; they must be allowlisted, and only while the external endpoint is enabled." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-15-03
+    objective: "1.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software company is planning a VPC-native GKE Standard cluster on a current version for a multi-tenant platform. Capacity planning shows that the cluster will host up to 6,000 Kubernetes Services within two years. The company wants to size the Services range once and never migrate the cluster for this reason.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create the cluster with the default GKE-managed Services range, and add a second Services range when it is full." } }
+        - { id: b, text: { en: "Create the cluster with a user-managed Services secondary range of /20, the size of the GKE-managed default." } }
+        - { id: c, text: { en: "Create the cluster with a /22 Services range, and expand the secondary range when the number of Services grows." } }
+        - { id: d, text: { en: "Create the cluster with a user-managed Services secondary range of /19 in the node subnet." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A /20 holds 4,096 Services, so 6,000 Services need a /19 (8,192 addresses), which is within the allowed sizes for a user-managed range (/28 to /16). The Services range can't be changed after the cluster is created, so it must be large enough from the start.
+      options:
+        a: { en: "The GKE-managed range is a /20 (4,096 Services), and the Services range of a cluster can't be changed or extended after creation." }
+        b: { en: "A /20 holds only 4,096 Services, fewer than the 6,000 planned." }
+        c: { en: "The Services range can't be changed after creation, so it can't grow from a /22 later." }
+    references:
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-15-04
+    objective: "1.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team is adding a dual-stack GKE cluster to its IPv6 address plan. The cluster's subnet already has a /64 IPv6 range. The team asks where the IPv6 addresses of the cluster's ClusterIP Services will come from.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "A /112 that GKE takes from a reserved Google range, so no block of the company plan is needed" } }
+        - { id: b, text: { en: "A /96 carved from the subnet's /64, next to the /96 ranges assigned to the nodes" } }
+        - { id: c, text: { en: "A /112 from a second IPv6 secondary range that the team must add to the subnet before creation" } }
+        - { id: d, text: { en: "A /64 that GKE allocates from the 2600:1900::/28 block of external IPv6 addresses" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In a dual-stack cluster, GKE assigns Services a /112 from the reserved range 2600:2D00:0:4::0:0/64, so the Services need no block from the company plan. The subnet's /64 provides a /96 per node, and each node's Pods get a /112.
+      options:
+        b: { en: "The /96 blocks of the subnet's /64 go to nodes (with their Pod /112), not to Services." }
+        c: { en: "Dual-stack Services don't use a subnet secondary range; GKE takes their /112 from a reserved range." }
+        d: { en: "2600:1900::/28 is the source of external IPv6 addresses for subnets, not of ClusterIP Service addresses." }
+    references:
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-15-05
+    objective: "1.4.7"
+    difficulty: 2
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        A platform team adds a node pool to a VPC-native GKE Standard cluster with `--max-pods-per-node=64`. The other node pools use the default of 110 Pods per node, so each of their nodes takes a /24 from the Pod range.
+
+        What size of block will GKE reserve in the Pod range for each node of the new pool?
+    body:
+      options:
+        - { id: a, text: "/23" }
+        - { id: b, text: "/24" }
+        - { id: c, text: "/25" }
+        - { id: d, text: "/26" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The per-node mask is 31 − ⌈log₂(max Pods per node)⌉. With 64 Pods, ⌈log₂ 64⌉ = 6, so each node gets a /25 (128 addresses), twice the number of Pods, which leaves room for Pods being replaced.
+      options:
+        a: { en: "A /23 is the block for 129 to 256 Pods per node, twice what the new pool needs." }
+        b: { en: "A /24 is the block for 65 to 128 Pods per node, such as the default of 110." }
+        d: { en: "A /26 is the block for 17 to 32 Pods per node, such as the Autopilot value of 32." }
+    references:
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-15-06
+    objective: "1.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A GKE cluster in europe-west1 has both IP-based endpoints enabled. Its authorized networks list the corporate egress range 203.0.113.0/24 and the node VPC range 10.10.0.0/16. A new policy requires that the control plane not be exposed on any public IP address and that only internal addresses reach it, including the on-premises admin subnet 192.168.10.0/24, which connects through Cloud Interconnect VLAN attachments in europe-west1. The cluster must keep using IP-based endpoints.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Remove 203.0.113.0/24 from the authorized networks and keep the external endpoint, so that no public range is allowlisted." } }
+        - { id: b, text: { en: "Create an ingress VPC firewall rule that denies TCP port 443 to the control plane from every source outside 10.0.0.0/8." } }
+        - { id: c, text: { en: "Disable the cluster's IP-based external endpoint so that the control plane keeps only its internal endpoint." } }
+        - { id: d, text: { en: "Set the authorized networks to internal ranges only: 10.10.0.0/16 and the on-premises admin subnet 192.168.10.0/24." } }
+        - { id: e, text: { en: "Enable the DNS-based endpoint, and add 192.168.10.0/24 to the authorized networks of that DNS-based endpoint." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Disabling the external endpoint removes the control plane's public exposure, and Google recommends doing it before restricting authorized networks to internal addresses; otherwise allowlisted external addresses can still reach the internal endpoint. The authorized networks must then list the internal sources, including the on-premises admin subnet, which isn't one of the always-allowed ranges. The attachments are in the cluster's region, so no access from other regions is needed.
+      options:
+        a: { en: "The external endpoint would still expose the control plane on a public IP address, which the policy forbids." }
+        b: { en: "VPC firewall rules don't control access to the GKE control plane; authorized networks do." }
+        e: { en: "The cluster must keep IP-based endpoints, and the DNS-based endpoint is controlled by IAM, not by authorized networks." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-15-07
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer exposes a public HTTPS customer portal from a single GKE cluster in europe-west3. A regulator requires that customer TLS connections be terminated only by infrastructure in europe-west3. Requests must be routed to different services by URL path, the platform team uses the Gateway API, and only generally available, Google-recommended GatewayClasses may be used.
+
+        Which GatewayClass should you use?
+    body:
+      options:
+        - { id: a, text: "`gke-l7-global-external-managed`" }
+        - { id: b, text: "`gke-l7-regional-external-managed`" }
+        - { id: c, text: "`gke-l7-gxlb`" }
+        - { id: d, text: "`gke-l7-rilb`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `gke-l7-regional-external-managed` creates a regional external Application Load Balancer: the proxies that terminate TLS run in the cluster's region, it serves internet clients, and HTTPRoutes provide path-based routing. The class is GA.
+      options:
+        a: { en: "This class creates a global external Application Load Balancer, whose proxies at Google's edge worldwide terminate the connections, which breaks the regional requirement." }
+        c: { en: "This class creates the classic global external Application Load Balancer, global like the previous one, and Google recommends the managed classes over it." }
+        d: { en: "This class creates an internal Application Load Balancer, which isn't reachable by customers on the internet." }
+    references:
+      - title: About Gateway API
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-15-08
+    objective: "1.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has exhausted its RFC 1918 space. For a new VPC-native GKE cluster in `apps-vpc`, the network team proposes 11.0.0.0/14 as a privately used public IPv4 (PUPI) Pod range; the company doesn't own this block. `apps-vpc` is peered with `analytics-vpc`, whose VMs must reach the Pods directly by their Pod addresses. Default peering settings are in place on both sides.
+
+        Which two statements about this design are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The design is invalid because a PUPI range must be a public block that the company has registered." } }
+        - { id: b, text: { en: "`analytics-vpc` must enable the import of subnet routes with public IP addresses to receive the Pod range." } }
+        - { id: c, text: { en: "Firewall rules in `apps-vpc` can't use 11.0.0.0/14 as a source because the range isn't an RFC 1918 range." } }
+        - { id: d, text: { en: "Workloads in `apps-vpc` can no longer reach internet hosts whose public addresses are in 11.0.0.0/14." } }
+        - { id: e, text: { en: "`apps-vpc` must first enable the export of subnet routes with public IP addresses, which is off by default." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Subnet routes that use privately used public IPv4 ranges are exported by default but not imported by default, so `analytics-vpc` must turn on their import. Once 11.0.0.0/14 is used privately in `apps-vpc`, traffic to that range stays inside the network, so the internet hosts that really own those addresses become unreachable from it.
+      options:
+        a: { en: "PUPI ranges don't have to be owned by the company; reusing a block it doesn't own is allowed, with the reachability caveat." }
+        c: { en: "Pod ranges of VPC-native clusters are alias IP ranges of the VPC network, and firewall rules can use them as sources whether they are RFC 1918 or PUPI ranges." }
+        e: { en: "The export of PUPI subnet routes is on by default; only the import side is off by default." }
+    references:
+      - title: VPC Network Peering
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-15-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE Standard cluster in a service project uses a subnet of a Shared VPC network in `net-host`; Private Google Access is off on that subnet. All its node pools have public nodes. Security now requires that no node have an external IP address. The workloads write to Cloud Storage and pull images from a public registry on the internet. The cluster must not be recreated.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Recreate the node pools with private nodes, let GKE enable Private Google Access on the shared subnet, and add Cloud NAT in `net-host`." } }
+        - { id: b, text: { en: "Enable private nodes on each node pool, have a `net-host` network admin enable Private Google Access, and add Cloud NAT in `net-host`." } }
+        - { id: c, text: { en: "Enable private nodes on each node pool, let GKE enable Private Google Access on the shared subnet, and add Cloud NAT in `net-host`." } }
+        - { id: d, text: { en: "Enable private nodes on each node pool, have a `net-host` network admin enable Private Google Access, and add a PSC endpoint for Google APIs." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Private nodes can be enabled per node pool at any time without recreating the cluster. In a Shared VPC, GKE doesn't enable Private Google Access on the shared subnet, so a host project network administrator must do it for the Cloud Storage traffic. The public registry is an internet destination, which private nodes reach through Cloud NAT on the host project's network.
+      options:
+        a: { en: "Network isolation settings can be changed in place, so recreating node pools is unnecessary, and GKE doesn't enable Private Google Access on a Shared VPC subnet." }
+        c: { en: "GKE enables Private Google Access automatically only outside Shared VPC; here a host project administrator must enable it." }
+        d: { en: "An endpoint for Google APIs doesn't reach a public registry on the internet; that traffic needs Cloud NAT." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-15-10
+    objective: "1.4.3"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: multi
+    stem:
+      en: |
+        A company is planning the subnet of a VPC-native GKE Standard cluster. The cluster autoscales up to 500 nodes, node pool upgrades add up to 20 surge nodes at the same time, and every node pool uses a maximum of 64 Pods per node. The subnet holds no internal load balancers, and the cluster uses the GKE-managed Services range. Both ranges must be the smallest that support the maximum node count including surge nodes.
+
+        Which two ranges should you plan? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A /23 primary range" } }
+        - { id: b, text: { en: "A /22 primary range" } }
+        - { id: c, text: { en: "A /16 Pod secondary range" } }
+        - { id: d, text: { en: "A /15 Pod secondary range" } }
+        - { id: e, text: { en: "A /14 Pod secondary range" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The cluster needs 520 nodes. A primary range supports 2^(32 − prefix) − 4 nodes: a /22 gives 1,020, a /23 only 508. At 64 Pods per node each node takes a /25, so a Pod range supports 2^(25 − prefix) nodes: a /15 gives 1,024, a /16 only 512.
+      options:
+        a: { en: "A /23 supports 508 nodes, fewer than the 520 needed during a surge upgrade at maximum scale." }
+        c: { en: "With a /25 per node, a /16 Pod range supports 512 nodes, fewer than 520." }
+        e: { en: "A /14 supports 2,048 nodes; it works but isn't the smallest range that meets the requirement." }
+    references:
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips

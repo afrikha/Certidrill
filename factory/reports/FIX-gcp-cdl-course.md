@@ -1,0 +1,27 @@
+# FIX-gcp-cdl-course — correction pass, course chapters (2026-12-01)
+
+Scope: `content/gcp-cdl/course/chapters/*` (EN and FR kept in step), `factory/profiles/gcp-cdl.md`, plus one bank question flagged by a QZ report. Ids, objectives, section markers, callout counts and `status: draft` unchanged.
+Checks: `npm run -s content:validate -- --cert gcp-cdl` → 628 files, 0 problem(s), 0 warning(s); course 14 chapters, 69/69 objectives, 0 problem(s). `npx tsx factory/check-cert.ts gcp-cdl` → 0. `npx tsx factory/check-quiz.ts gcp-cdl` → 0 problem(s), 0 warning(s).
+
+## Chapter changes (source checked with WebFetch on 2026-12-01)
+- **11-cloud-revolution**: added Google's framing "agentic AI is a subset of generative AI", with human oversight (QZ-11) — cloud.google.com/discover/what-is-agentic-ai (as verified by QZ-11/QZ-31).
+- **12-cloud-concepts**: bandwidth trap now names Cloud Interconnect (QZ-12).
+- **22-data-products**: note on the zonal **Rapid** class, outside the exam guide (Q-2b) — storage/docs/storage-classes. Bigtable "from HBase" nuanced: HBase apps keep the HBase API through Bigtable's HBase client, minor differences (QZ-22) — bigtable/docs/hbase-bigtable.
+- **23-analytics**: "Looker sends its queries to BigQuery each time" was wrong: Looker reuses cached results per caching policy (default one hour) — looker/docs/caching-and-datagroups (Q-2c). Added BI connectors (Connected Sheets, Data Studio, Tableau, Power BI, Excel) that open the semantic layer, as quiz 23 Q6 relies on it (QZ-23) — looker/docs/bi-connectors.
+- **31-ai-ml-concepts**: Agent Garden (Preview, Pre-GA terms on gemini-enterprise-agent-platform/build/agent-garden) replaced as the pre-built-agents example by Gemini Enterprise (prebuilt agents, connectors — gemini/enterprise/docs) (Q-3a, Q-3b). Imagen removed (not on the Agent Platform models page; image generation is under Gemini) → Gemini incl. image generation, Veo, Lyria (Q-3a). Timeliness row notes Knowledge Catalog's "freshness" (QZ-31, Q-3b). BI vs analytics overlap stated (QZ-31). Agentic = subset of generative AI (QZ-31).
+- **32-ai-offerings**: Agent Garden marked Preview. Not changed: Agent Studio "tune" is confirmed by the Agent Platform overview ("Agent Studio for prompt design, model tuning"), contrary to the C-2/Q-3c doubt. Govern row kept: the overview lists Agent Registry, Agent Identity, Agent Gateway with no stage; only some Agent Gateway deployment options (Cloud Run agents, cross-cloud) are Limited Preview.
+- **41-migration-apis**: Exam trap adds that the Architecture Center calls monolith → microservices "re-architect" (not in the guide, count as refactor) (QZ-41). "Many organizations rehost first" reworded to the docs' point (rehosted workloads not cloud-optimized; several steps). Apigee postpaid: provider bills, "Apigee does not provide any specific invoice generation functionality" — apigee monetization overview (QZ-41).
+- **42-infrastructure**: added **network-optimized** machine family — compute/docs/machine-resource (QZ-42). Autopilot billing nuance (Pods requesting specific hardware billed by node). Cloud Run functions: not a separate resource, deploys a Cloud Run service from source (QZ-42).
+- **51-security-concepts**: responsibility table, Cloud Run OS/runtime row → Google for hosts and its own base images, customer for a container image it builds — run/docs/securing/security (QZ-51). In-transit row: traffic to VMs via external IPs leaves Google's network and is not encrypted automatically — docs/security/encryption-in-transit (QZ-51, QZ-52).
+- **52-google-security**: SCC tiers: Standard (no additional charge, basic posture) vs Premium (threat detection, attack paths, advanced posture/compliance) — security-command-center/docs/service-tiers. AI Protection: most capabilities need Premium; Standard keeps baseline findings and Model Armor — ai-protection-overview (QZ-52). Secure-by-design encryption bullet: external-IP nuance.
+- **61-cost-control**: Looker Studio → Data Studio (formerly Looker Studio) (Q-6a). People/process/technology now attributed to the exam guide and Google's getting-started FinOps guide, with the four building blocks of the current "What is Cloud FinOps?" page (QZ-61, Q-6a). Kept: CUD "one- or three-year" (committed-use-discounts-overview: "either 1 year or 3 years"; QZ-61's "up to six years" not confirmed); spend cap budgets kept (GA per Google Cloud blog "spend caps now generally available"; docs page shows no stage).
+
+## Bank
+- `security/gcpcdl-5c-ai-gemini-natural-language` (flagged by QZ-52): the feature it relies on, "Generate search queries with Gemini" (natural language → UDM search), carries no Preview/pre-GA notice; only SecOps Chat was flagged pre-GA. Answer kept; explanation aligned with the doc (request turned into a search query the analyst reviews and runs); doc page added as second reference. No other bank question was flagged wrong by the QZ reports.
+
+## Profile
+- `factory/profiles/gcp-cdl.md` last bullet: added Agent Garden (Preview), Looker Studio → Data Studio, Imagen no longer listed, SCC Premium needed for threat detection and most AI Protection.
+
+## Not changed / doubts
+- Conversational Analytics API (ch 23): v1 for BigQuery/Looker/Data Studio, database sources Preview in v1beta; chapter doesn't depend on database sources.
+- French terms added: « optimisée pour le réseau », « règle de mise en cache », « connecteurs BI », building-block translations with English in parentheses — not checked on Google FR pages.

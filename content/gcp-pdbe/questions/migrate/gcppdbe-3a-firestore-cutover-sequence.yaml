@@ -1,0 +1,46 @@
+id: gcppdbe-3a-firestore-cutover-sequence
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A live migration from MongoDB to Firestore with MongoDB compatibility is in steady state: the Dataflow pipeline has no backlog and the Datastream data freshness is close to live traffic. The application can tolerate a short write outage but no data loss.
+
+    Which cutover sequence should you follow?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Move writes to Firestore first, and move reads after the Datastream data freshness reaches zero.
+    - id: b
+      text:
+        en: |-
+          Move reads and writes to Firestore together while the source accepts writes, and then pause the stream.
+    - id: c
+      text:
+        en: |-
+          Pause the Datastream stream, drain the Dataflow job, and then stop the writes on the source database.
+    - id: d
+      text:
+        en: |-
+          Stop source writes, wait for the last changes and check the DLQ, move reads to Firestore, and then move writes.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Source writes stop first, which causes a short write outage. You wait for the final change events to be fetched, inspect the dead-letter queue for documents that failed to write, move the reads to Firestore, and then direct writes to Firestore. Only then do you pause the stream and drain the Dataflow job.
+  options:
+    a:
+      en: |-
+        Writes would reach Firestore while reads still come from the source, and source changes still in flight could overwrite the new writes.
+    b:
+      en: |-
+        Writes that reach the source after the switch aren't guaranteed to replicate, which risks data loss.
+    c:
+      en: |-
+        Pausing the stream before writes stop leaves the last source changes uncaptured, so they never reach Firestore.
+references:
+  - title: "Migrate traffic to Firestore | Firestore with MongoDB compatibility | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/migrate-traffic

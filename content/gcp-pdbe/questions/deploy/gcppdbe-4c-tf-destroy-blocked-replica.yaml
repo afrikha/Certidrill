@@ -1,0 +1,46 @@
+id: gcppdbe-4c-tf-destroy-blocked-replica
+objective: "4.1.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A nightly pipeline runs terraform destroy to remove a test environment that contains a Cloud SQL for MySQL instance. The module sets deletion_protection = false and settings.deletion_protection_enabled = false. Since Monday, the destroy fails when it tries to delete the instance. On Monday, a tester created a read replica of this instance with the gcloud CLI to try reporting queries.
+
+    What should you do so that the nightly destroy succeeds?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Run terraform force-unlock before each destroy, because a lock left by the tester blocks the deletion.
+    - id: b
+      text:
+        en: |-
+          Disable high availability on the instance before the destroy, because HA instances can't be deleted directly.
+    - id: c
+      text:
+        en: |-
+          Delete the instance's automated backups before the destroy, because an instance with backups can't be deleted.
+    - id: d
+      text:
+        en: |-
+          Delete the replica, or define replicas in the module, because an instance that has replicas can't be deleted.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Cloud SQL doesn't allow deleting an instance that has replicas: all replicas must be deleted first. A replica created outside Terraform is unknown to the configuration, so Terraform can't delete it before the primary; deleting it, or declaring replicas in the module so that Terraform orders the deletions, fixes the destroy.
+  options:
+    a:
+      en: |-
+        A state lock would block the whole run with a lock error, and the gcloud CLI doesn't take Terraform state locks.
+    b:
+      en: |-
+        High availability doesn't prevent deletion of an instance.
+    c:
+      en: |-
+        Deleting an instance deletes its backups; backups don't block the deletion.
+references:
+  - title: "Delete instances | Cloud SQL for MySQL | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/sql/docs/mysql/delete-instance

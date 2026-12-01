@@ -1,0 +1,315 @@
+chapter: 22-ml-models
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcpadp-qz-22-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online retailer stores 3 million product reviews in a BigQuery table. The marketing team wants each review tagged as positive, neutral or negative. No review has ever been labeled, and the team wants the least effort.
+
+        What should you use?
+    body:
+      options:
+        - { id: a, text: { en: "An `AUTOML_CLASSIFIER` model in BigQuery ML trained on the review text" } }
+        - { id: b, text: { en: "A `LOGISTIC_REG` model with `INPUT_LABEL_COLS = ['sentiment']`" } }
+        - { id: c, text: { en: "A remote model over a Gemini model, with `AI.GENERATE_TEXT` and a prompt" } }
+        - { id: d, text: { en: "A `KMEANS` model with `NUM_CLUSTERS = 3` on the review table" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A pretrained Gemini model can classify sentiment from a prompt, so nothing has to be labeled or trained. A remote model in BigQuery points to the Gemini model, and `AI.GENERATE_TEXT` sends each review with the classification instruction and returns the answer as a column.
+      options:
+        a: { en: "AutoML is supervised: it needs reviews already labeled with their sentiment, which don't exist, and training adds effort and cost." }
+        b: { en: "Logistic regression needs a label column of known sentiments to learn from; there is none." }
+        d: { en: "K-means groups similar rows without labels, but nothing makes its three clusters mean positive, neutral and negative." }
+    references:
+      - title: The AI.GENERATE_TEXT function
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate-text
+      - title: Introduction to ML in BigQuery
+        url: https://docs.cloud.google.com/bigquery/docs/bqml-introduction
+
+  # ------------------------------------------------------------------ 2
+  - id: gcpadp-qz-22-02
+    objective: "2.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank plans a BigQuery ML model that predicts whether a loan applicant will repay. The training table has one row per past loan, with the columns `income`, `loan_amount`, `employment_years` and `repaid` (TRUE or FALSE, the known outcome).
+
+        In this supervised learning project, what is the `repaid` column?
+    body:
+      options:
+        - { id: a, text: { en: "A feature that the model uses as an input" } }
+        - { id: b, text: { en: "The label that the model learns to predict" } }
+        - { id: c, text: { en: "A hyperparameter that controls the training" } }
+        - { id: d, text: { en: "The metric used to evaluate the model" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In supervised learning, the label is the known outcome that the model learns to predict, here `repaid`. The other columns are features, the inputs from which the model makes its prediction; in BigQuery ML the label is named with `INPUT_LABEL_COLS`.
+      options:
+        a: { en: "`income`, `loan_amount` and `employment_years` are the features; the outcome to predict isn't an input." }
+        c: { en: "Hyperparameters are training settings, such as the number of iterations, not columns of the training data." }
+        d: { en: "Evaluation metrics, such as precision or recall, are computed by comparing predictions with the label; the label itself isn't a metric." }
+    references:
+      - title: Introduction to ML in BigQuery
+        url: https://docs.cloud.google.com/bigquery/docs/bqml-introduction
+
+  # ------------------------------------------------------------------ 3
+  - id: gcpadp-qz-22-03
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data practitioner trained the `BOOSTED_TREE_CLASSIFIER` model `crm.upsell_model` with the default data split options. She then runs `SELECT * FROM ML.EVALUATE(MODEL crm.upsell_model)`, with no input data.
+
+        On which data are the returned metrics computed?
+    body:
+      options:
+        - { id: a, text: { en: "All rows returned by the training query, including the rows used to fit the model" } }
+        - { id: b, text: { en: "The current content of the training table, read again when `ML.EVALUATE` runs" } }
+        - { id: c, text: { en: "A random sample of the training rows, drawn each time `ML.EVALUATE` runs" } }
+        - { id: d, text: { en: "The evaluation rows that the data split options held out from training" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without input data, `ML.EVALUATE` returns the evaluation metrics generated for the model during training. For a boosted tree classifier, the evaluation data is set by the `DATA_SPLIT_METHOD`, `DATA_SPLIT_EVAL_FRACTION` and `DATA_SPLIT_COL` options, so the metrics come from rows held out from training.
+      options:
+        a: { en: "This holds for models such as k-means or PCA, which use all input data for training; supervised models like boosted trees are evaluated on a held-out split." }
+        b: { en: "The metrics were computed during training; the training table isn't read again, so later changes to it aren't reflected." }
+        c: { en: "No new sample is drawn: the metrics are the ones generated during training on the split defined by the options." }
+    references:
+      - title: BigQuery ML model evaluation overview
+        url: https://docs.cloud.google.com/bigquery/docs/evaluate-overview
+      - title: The ML.EVALUATE function
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-evaluate
+
+  # ------------------------------------------------------------------ 4
+  - id: gcpadp-qz-22-04
+    objective: "2.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The model `demand_forecast` in Model Registry has versions 1, 2 and 3. Nobody has assigned or moved any alias since version 1 was registered. A batch prediction job references the model without specifying a version or an alias.
+
+        Which version does the job use?
+    body:
+      options:
+        - { id: a, text: { en: "Version 3, because the default alias moves to each new version" } }
+        - { id: b, text: { en: "Version 1, because it still carries the default alias" } }
+        - { id: c, text: { en: "The version whose evaluation metrics are the best" } }
+        - { id: d, text: { en: "None, because the job must name a version or an alias" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The first version of a model automatically gets the `default` alias, and the default alias identifies the version used when a command doesn't specify one. Adding versions doesn't move it: you reassign it explicitly, for example with Set as default.
+      options:
+        a: { en: "New versions don't take the default alias automatically; it stays on version 1 until someone moves it." }
+        c: { en: "Model Registry doesn't pick a version from its metrics; the default alias decides." }
+        d: { en: "A model always has exactly one version with the default alias, and that version is used when none is specified." }
+    references:
+      - title: How to use model version aliases
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-registry/model-alias
+
+  # ------------------------------------------------------------------ 5
+  - id: gcpadp-qz-22-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A news website stores the number of page views per hour for the last two years in a BigQuery table. The operations team wants to flag the hours whose traffic is unusual compared with the usual daily and weekly patterns. No hour has ever been labeled as normal or abnormal, and the team works only in SQL.
+
+        Which approach should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Train an `ARIMA_PLUS` model on the hourly series, then run `ML.DETECT_ANOMALIES`" } }
+        - { id: b, text: { en: "Train a `BOOSTED_TREE_CLASSIFIER` model on the hourly rows, then run `ML.PREDICT`" } }
+        - { id: c, text: { en: "Train a `LINEAR_REG` model on the hourly series, then run `ML.EVALUATE`" } }
+        - { id: d, text: { en: "Train a `MATRIX_FACTORIZATION` model on the hourly rows, then run `ML.RECOMMEND`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For time series data without labels, BigQuery ML detects anomalies with an `ARIMA_PLUS` (or `ARIMA_PLUS_XREG`) model and `ML.DETECT_ANOMALIES`. The model learns the trend and the seasonal patterns of the series and flags the points that fall outside them.
+      options:
+        b: { en: "A classifier is supervised: it needs hours already labeled as anomalous, and the team has none." }
+        c: { en: "`ML.EVALUATE` returns overall model metrics; it doesn't flag individual unusual hours." }
+        d: { en: "Matrix factorization builds recommendations from user-item interactions; it has nothing to do with traffic anomalies." }
+    references:
+      - title: Anomaly detection overview
+        url: https://docs.cloud.google.com/bigquery/docs/anomaly-detection-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcpadp-qz-22-06
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The model `crm.churn_model` was trained in BigQuery ML, without a `TRANSFORM` clause, on the features `tenure_months`, `plan_type` and `monthly_charges`. The new table `crm.customers_dec` holds the same information for current customers, but its columns are named `customer_id`, `tenure`, `plan` and `monthly_fee`, and it has no churn column. The scores must include `customer_id`, and the table must not be modified.
+
+        Which query should you run?
+    body:
+      options:
+        - { id: a, text: "`SELECT * FROM ML.PREDICT(MODEL crm.churn_model, TABLE crm.customers_dec)`" }
+        - { id: b, text: "`SELECT * FROM ML.PREDICT(MODEL crm.churn_model, (SELECT tenure AS tenure_months, plan AS plan_type, monthly_fee AS monthly_charges FROM crm.customers_dec))`" }
+        - { id: c, text: "`SELECT * FROM ML.PREDICT(MODEL crm.churn_model, (SELECT customer_id, tenure AS tenure_months, plan AS plan_type, monthly_fee AS monthly_charges FROM crm.customers_dec))`" }
+        - { id: d, text: "`CREATE OR REPLACE MODEL crm.churn_model OPTIONS (MODEL_TYPE = 'LOGISTIC_REG') AS SELECT * FROM crm.customers_dec`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The input column names of `ML.PREDICT` must match the column names used to train the model, so the query renames each column to its feature name. Columns that the model doesn't use, such as `customer_id`, are passed through to the output, which identifies each score.
+      options:
+        a: { en: "The table's column names don't match the model's features, so the model can't find `tenure_months`, `plan_type` and `monthly_charges`." }
+        b: { en: "The aliases are right, but without `customer_id` in the input, the output can't be tied to a customer." }
+        d: { en: "Retraining replaces the model and needs a label column; the current customers' table has no churn outcome to learn from." }
+    references:
+      - title: The ML.PREDICT function
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-predict
+
+  # ------------------------------------------------------------------ 7
+  - id: gcpadp-qz-22-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A grocery chain keeps three years of daily sales for each of its 150 stores in BigQuery, together with each store's daily average temperature and a promotion flag. Planners want a 14-day sales forecast for each store from a time series model of trend and seasonality, and the forecast must take temperature and promotions into account. The team works only in SQL.
+
+        Which BigQuery ML model should you create?
+    body:
+      options:
+        - { id: a, text: { en: "`ARIMA_PLUS` with `TIME_SERIES_ID_COL = 'store_id'` and `HOLIDAY_REGION` set to the chain's country" } }
+        - { id: b, text: { en: "`BOOSTED_TREE_REGRESSOR` with `store_id`, the date, the temperature and the promotion flag as features" } }
+        - { id: c, text: { en: "`ARIMA_PLUS_XREG` with `TIME_SERIES_ID_COL = 'store_id'` and the temperature and promotion columns" } }
+        - { id: d, text: { en: "`LINEAR_REG` with `store_id`, the temperature and the promotion flag as features of each day" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `ARIMA_PLUS_XREG` is an `ARIMA_PLUS` model with linear external regressors: it forecasts the time series while using other columns, such as temperature and promotions, as inputs. With `TIME_SERIES_ID_COL`, one statement forecasts every store's series.
+      options:
+        a: { en: "`ARIMA_PLUS` models trend, seasonality and holidays, but it can't use external variables such as temperature or promotions." }
+        b: { en: "A boosted tree regressor uses the features but isn't a time series model; it doesn't model the trend and seasonality the planners asked for." }
+        d: { en: "Linear regression treats each day independently and doesn't model trend and seasonality as a time series model does." }
+    references:
+      - title: The CREATE MODEL statement for ARIMA_PLUS_XREG models
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-multivariate-time-series
+
+  # ------------------------------------------------------------------ 8
+  - id: gcpadp-qz-22-08
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A telecom company trained a churn classifier in BigQuery ML and reported a ROC AUC of 0.99. After the model went into use, it catches far fewer churners than this figure suggested. The customer base, the offers and the prices haven't changed since training.
+
+        Which two causes could explain the gap? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The model was trained with `AUTO_CLASS_WEIGHTS = TRUE` because churners are a small share of the rows." } }
+        - { id: b, text: { en: "Customers changed their behavior after a new pricing plan was launched, so the data drifted after training." } }
+        - { id: c, text: { en: "A feature records whether the customer returned their equipment, which happens only after they cancel." } }
+        - { id: d, text: { en: "In production, current customers are scored with `ML.PREDICT` instead of being passed to `ML.EVALUATE`." } }
+        - { id: e, text: { en: "The reported metrics came from `ML.EVALUATE` run on the full training table, including the rows used for training." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          A feature known only after the outcome is data leakage: it makes the evaluation look excellent, but the value doesn't exist yet when current customers are scored. Evaluating on the rows the model was trained on also gives optimistic metrics, because the model has already seen them; a fair estimate needs data held out from training.
+      options:
+        a: { en: "Class weights counter imbalance during training; they don't inflate the evaluation metrics." }
+        b: { en: "Drift can degrade a model, but the scenario states that customers, offers and prices haven't changed." }
+        d: { en: "`ML.PREDICT` is the right function to score new customers; `ML.EVALUATE` needs known outcomes and returns metrics, not scores." }
+    references:
+      - title: BigQuery ML model evaluation overview
+        url: https://docs.cloud.google.com/bigquery/docs/evaluate-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcpadp-qz-22-09
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software company routes 500,000 support tickets stored in BigQuery with `AI.GENERATE_TEXT` and a remote model over a Gemini model. The prompt is `CONCAT('What is this ticket about? ', body) AS prompt`, with `temperature` set to 0.9. The `result` column contains free-form sentences that the routing query can't match to its four queue names, and two runs on the same tickets often disagree.
+
+        Which two changes should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `max_output_tokens` to 8192 so that the model has room to name the right queue" } }
+        - { id: b, text: { en: "Rewrite the prompt to list the four queue names and ask for exactly one of them, with no other text" } }
+        - { id: c, text: { en: "Set `ground_with_google_search` to TRUE so that the answers are based on current web results" } }
+        - { id: d, text: { en: "Set `temperature` to 0.0 so that the model always selects its most probable response" } }
+        - { id: e, text: { en: "Train an `AUTOML_CLASSIFIER` model on the `result` column and use it to route the tickets" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The prompt decides the answer's format: listing the allowed queue names and asking for one of them only makes `result` directly matchable. Temperature controls randomness: high values give more diverse answers, and a temperature of 0 is deterministic, always selecting the highest-probability response, so reruns agree.
+      options:
+        a: { en: "A higher token limit allows longer answers; it doesn't constrain them to a queue name, and answers aren't being cut off." }
+        c: { en: "Grounding with Google Search adds web information for factual questions; it doesn't help classify internal tickets into fixed queues." }
+        e: { en: "The `result` values are free-form sentences, not correct queue labels, so they can't train a classifier; a constrained prompt needs no training." }
+    references:
+      - title: The AI.GENERATE_TEXT function
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate-text
+
+  # ------------------------------------------------------------------ 10
+  - id: gcpadp-qz-22-10
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To segment customers, a data practitioner trained four BigQuery ML `KMEANS` models on the same features, with `NUM_CLUSTERS` set to 3, 4, 5 and 6, and ran `ML.EVALUATE` on each one:
+
+        - 3 clusters: `davies_bouldin_index` 1.42, `mean_squared_distance` 2.10
+        - 4 clusters: `davies_bouldin_index` 0.88, `mean_squared_distance` 1.65
+        - 5 clusters: `davies_bouldin_index` 1.05, `mean_squared_distance` 1.31
+        - 6 clusters: `davies_bouldin_index` 1.19, `mean_squared_distance` 1.12
+
+        The marketing team wants the model whose clusters are the most compact and the best separated from each other. Which model should you keep?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "The model with 3 clusters" } }
+        - { id: b, text: { en: "The model with 4 clusters" } }
+        - { id: c, text: { en: "The model with 5 clusters" } }
+        - { id: d, text: { en: "The model with 6 clusters" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Davies-Bouldin index compares the spread inside each cluster with the distance between clusters, so a lower value means compact, well-separated clusters. The 4-cluster model has the lowest index. The mean squared distance to the centroids tends to fall as clusters are added, so on its own it would always favor more clusters.
+      options:
+        a: { en: "The 3-cluster model has the highest Davies-Bouldin index of the four, so its clusters are the least well separated." }
+        c: { en: "The 5-cluster model has a lower mean squared distance than the 4-cluster model, but a higher Davies-Bouldin index." }
+        d: { en: "The 6-cluster model has the lowest mean squared distance only because it has the most clusters; its Davies-Bouldin index is higher." }
+    references:
+      - title: BigQuery ML model evaluation overview
+        url: https://docs.cloud.google.com/bigquery/docs/evaluate-overview

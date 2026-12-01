@@ -1,0 +1,51 @@
+id: gcppde-4a-pre-hll-sketches
+objective: "4.1.2"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A streaming platform's dashboard shows the number of distinct viewers for any date range that users pick. Counting distinct `viewer_id` values over the raw 40 TB events table is too slow. An approximate count is acceptable, and the precomputed data must allow any range of days to be combined without double-counting viewers.
+
+    Which two actions should you take? Choose two.
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Store one row per day with `APPROX_COUNT_DISTINCT(viewer_id)`, and sum the daily values for the selected range.
+    - id: b
+      text:
+        en: |-
+          Store one row per day with `COUNT(DISTINCT viewer_id)`, and sum the daily values for the selected range.
+    - id: c
+      text:
+        en: |-
+          Store one row per day with `HLL_COUNT.INIT(viewer_id)` in a daily summary table.
+    - id: d
+      text:
+        en: |-
+          At query time, combine the stored values of the selected days with `HLL_COUNT.MERGE`.
+    - id: e
+      text:
+        en: |-
+          At query time, apply `HLL_COUNT.EXTRACT` to each stored day and sum the results.
+answer: { optionIds: [ c, d ] }
+explanation:
+  correct:
+    en: |-
+      `HLL_COUNT.INIT` builds a HyperLogLog++ sketch per day, a compact summary that can be stored. `HLL_COUNT.MERGE` computes the cardinality of the union of several sketches, so viewers who appear on several days in the range are counted once.
+  options:
+    a:
+      en: |-
+        `APPROX_COUNT_DISTINCT` doesn't support re-aggregation; summing daily counts counts returning viewers several times.
+    b:
+      en: |-
+        Summing exact daily distinct counts double-counts every viewer who watched on more than one day.
+    e:
+      en: |-
+        `EXTRACT` returns each day's count separately, so summing them double-counts viewers like any daily count.
+references:
+  - title: "HyperLogLog++ functions | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/hll_functions

@@ -1,0 +1,46 @@
+id: gcppde-4a-perf-partition-pruning-function
+objective: "4.1.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A utility company's `meter_readings` table is partitioned by day on the `reading_ts` column. A monthly report filters with `WHERE FORMAT_TIMESTAMP('%Y-%m', reading_ts) = '2026-10'` and scans the whole table. You must reduce the bytes processed without changing the results.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Cluster the table on `reading_ts` in addition to the partitioning.
+    - id: b
+      text:
+        en: |-
+          Set the table option `require_partition_filter` to `true`.
+    - id: c
+      text:
+        en: |-
+          Rewrite the filter as `reading_ts >= '2026-10-01' AND reading_ts < '2026-11-01'`.
+    - id: d
+      text:
+        en: |-
+          Add `LIMIT 1000000` to the report query.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      BigQuery prunes partitions only when it can determine them from the filter, which requires the partitioning column isolated on one side of the comparison or wrapped in supported functions. `FORMAT_TIMESTAMP` on the column prevents pruning; a constant range on `reading_ts` lets BigQuery read only October's partitions.
+  options:
+    a:
+      en: |-
+        Clustering doesn't make an unsupported function on the column prunable, and the partitions already split by day.
+    b:
+      en: |-
+        With this option the current query would be rejected because its filter can't eliminate partitions; it doesn't fix it.
+    d:
+      en: |-
+        `LIMIT` doesn't reduce the data read, and it could change the report's results.
+references:
+  - title: "Query partitioned tables | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/querying-partitioned-tables

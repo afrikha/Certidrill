@@ -1,0 +1,46 @@
+id: gcppde-2b-logic-combine-vs-groupbykey
+objective: "2.2.5"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A batch Dataflow pipeline computes the total bytes downloaded per user from 30 TB of access logs. It uses GroupByKey on the user ID, then a ParDo that sums each user's list of values. The shuffle stage moves almost the whole dataset and is the slowest part of the job. No user dominates the data.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Replace GroupByKey and the ParDo with CombinePerKey(sum).
+    - id: b
+      text:
+        en: |-
+          Add a Reshuffle step before the GroupByKey step.
+    - id: c
+      text:
+        en: |-
+          Pass the access logs to the ParDo as a side input.
+    - id: d
+      text:
+        en: |-
+          Replace GroupByKey with CoGroupByKey on the user ID.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      CombinePerKey lets the runner partially sum the values on each worker before the shuffle, so only one partial result per user and worker is moved instead of every log record. GroupByKey must shuffle all the values before the ParDo can sum them.
+  options:
+    b:
+      en: |-
+        A Reshuffle adds another shuffle and doesn't reduce the data moved by the grouping.
+    c:
+      en: |-
+        A 30 TB collection can't be a side input; side inputs are for small data that fits in worker memory.
+    d:
+      en: |-
+        CoGroupByKey joins several collections; with one input it shuffles the same data as GroupByKey.
+references:
+  - title: "Dataflow pipeline best practices | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/dataflow/docs/guides/pipeline-best-practices

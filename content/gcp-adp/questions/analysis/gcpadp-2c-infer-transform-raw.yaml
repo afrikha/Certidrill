@@ -1,0 +1,61 @@
+id: gcpadp-2c-infer-transform-raw
+objective: "2.3.5"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A conversion model was created with the following statement:
+
+    ```sql
+    CREATE OR REPLACE MODEL `web.conv_model`
+    TRANSFORM (
+      ML.QUANTILE_BUCKETIZE(income, 4) OVER () AS income_bucket,
+      EXTRACT(DAYOFWEEK FROM visit_ts) AS visit_dow,
+      converted
+    )
+    OPTIONS (MODEL_TYPE = 'LOGISTIC_REG', INPUT_LABEL_COLS = ['converted']) AS
+    SELECT income, visit_ts, converted FROM `web.visits_history`;
+    ```
+
+    The table `web.new_visits` has the columns `visitor_id`, `income` and `visit_ts`. The predictions must include `visitor_id`.
+
+    What should the `ML.PREDICT` input query select?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `income_bucket` and `visit_dow` only, because `visitor_id` isn't a feature of the model.
+    - id: b
+      text:
+        en: |-
+          `visitor_id`, `income` and `visit_ts`, because the transformations are applied automatically.
+    - id: c
+      text:
+        en: |-
+          `visitor_id`, plus `income_bucket` and `visit_dow` computed with the same expressions in the query.
+    - id: d
+      text:
+        en: |-
+          `visitor_id` only, because the model looks up the features from `web.visits_history`.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      When a model has a `TRANSFORM` clause, `ML.PREDICT` needs only the original columns that the clause uses, and the stored transformations, including the quantile boundaries learned in training, are applied automatically. Extra columns such as `visitor_id` are passed through to the output.
+  options:
+    a:
+      en: |-
+        This omits the raw inputs of `TRANSFORM` and drops `visitor_id`, which the output must include.
+    c:
+      en: |-
+        The model expects the raw columns, and recomputing quantile buckets on the new rows would give boundaries that differ from training.
+    d:
+      en: |-
+        A model doesn't look up features from its training table; the input must contain the columns that `TRANSFORM` uses.
+references:
+  - title: "The ML.PREDICT function | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-predict
+  - title: "The CREATE MODEL statement | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create

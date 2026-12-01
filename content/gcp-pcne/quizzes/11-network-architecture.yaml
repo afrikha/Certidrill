@@ -1,0 +1,311 @@
+chapter: 11-network-architecture
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software publisher serves a download portal from a regional external passthrough Network Load Balancer in europe-west1. The forwarding rule uses a Standard Tier IP address. A user in Singapore starts a download.
+
+        Where does the user's request enter Google's network?
+    body:
+      options:
+        - { id: a, text: { en: "At the point of presence closest to the user in Singapore" } }
+        - { id: b, text: { en: "At a Cloud CDN cache close to the user, which forwards it to europe-west1" } }
+        - { id: c, text: { en: "At a point of presence near europe-west1, the region of the address" } }
+        - { id: d, text: { en: "At the Google Cloud region closest to the user, asia-southeast1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With Standard Tier, Google advertises the address only from points of presence near the region of the IP address. The request crosses the public internet up to a point of presence close to europe-west1 and enters Google's network there. Premium Tier is the tier where traffic enters at the point of presence closest to the user.
+      options:
+        a: { en: "Entering at the point of presence closest to the user is the Premium Tier behavior, not Standard Tier." }
+        b: { en: "Cloud CDN always uses Premium Tier and isn't available for a Standard Tier address or for a passthrough Network Load Balancer." }
+        d: { en: "Traffic doesn't enter through a Google Cloud region; it enters at a point of presence, and with Standard Tier that point of presence is near the address's own region." }
+    references:
+      - title: "Network Service Tiers overview | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-tiers/docs/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-11-02
+    objective: "1.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company keeps the records of its Google Cloud workloads in the Cloud DNS private zone `gcp.example.internal`, authorized for the VPC network `prod-vpc`. The data center is connected to `prod-vpc` through HA VPN. The on-premises DNS servers must now resolve the names of this zone.
+
+        What should you configure?
+    body:
+      options:
+        - { id: a, text: { en: "A forwarding zone for `gcp.example.internal` in `prod-vpc` that targets the on-premises DNS servers" } }
+        - { id: b, text: { en: "An inbound server policy on `prod-vpc`, with on-premises servers forwarding the zone to its entry points" } }
+        - { id: c, text: { en: "A DNS peering zone in `prod-vpc` that targets the on-premises network for `gcp.example.internal`" } }
+        - { id: d, text: { en: "A response policy on `prod-vpc` that returns the records of the zone to the on-premises servers" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An inbound server policy creates entry points, internal addresses taken from the subnets of `prod-vpc`, that accept queries arriving over Cloud VPN, VLAN attachments or router appliances. The on-premises DNS servers then conditionally forward `gcp.example.internal` to these addresses, and Cloud DNS answers from the private zone.
+      options:
+        a: { en: "A forwarding zone sends queries out of Google Cloud to other servers; it doesn't let on-premises servers query Cloud DNS." }
+        c: { en: "A DNS peering zone targets another VPC network, never an on-premises network, and it also works only for clients inside Google Cloud." }
+        d: { en: "A response policy changes the answers given to clients of the authorized networks; it doesn't open Cloud DNS to queries from on-premises." }
+    references:
+      - title: "DNS server policies | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dns/docs/server-policies-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-11-03
+    objective: "1.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS provider runs its reporting service behind an internal load balancer in its own VPC network. Twelve customers, each in its own organization, must reach the service privately from their VPC networks. Several customer networks use 10.0.0.0/16, a range that the provider's network also uses, and nobody can renumber.
+
+        Which design should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Private services access, with each customer allocating a range and connecting to the provider's network" } }
+        - { id: b, text: { en: "A Private Service Connect service attachment in the provider's network and an endpoint in each customer network" } }
+        - { id: c, text: { en: "VPC Network Peering between the provider's network and each customer network, with custom route export" } }
+        - { id: d, text: { en: "A Network Connectivity Center hub with the provider's network and every customer network as VPC spokes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With Private Service Connect, the provider publishes the load balancer through a service attachment, and each customer creates an endpoint, one internal IP address in its own subnet. Traffic is translated through the producer's NAT subnet, so the two networks need no address coordination and overlapping ranges don't matter. Customers reach only the service, not the provider's whole network.
+      options:
+        a: { en: "Private services access is a VPC Network Peering connection with a service producer, and the two networks must use distinct ranges, which fails with the shared 10.0.0.0/16." }
+        c: { en: "VPC Network Peering refuses overlapping subnet ranges, so the networks that use 10.0.0.0/16 can't be peered with the provider." }
+        d: { en: "VPC spokes exchange subnet routes, so overlapping subnet ranges conflict in the hub; it would also connect customers to each other." }
+    references:
+      - title: "Private Service Connect | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/private-service-connect
+      - title: "Private services access | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/private-services-access
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-11-04
+    objective: "1.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A central network team administers the Shared VPC host project `net-host`. The orders team holds the Compute Network User role on the subnet `orders-euw1` and built an internal Application Load Balancer in its service project `orders-prod`. The backends are reported unhealthy because no firewall rule allows the health check probes. Only the central team may create or change firewall rules for the shared network.
+
+        What should be done?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the orders team Compute Security Admin on `orders-prod`, and let it create the allow rule in `orders-prod`." } }
+        - { id: b, text: { en: "Grant the orders team Compute Network Admin on `net-host`, and let it create the allow rule in `net-host`." } }
+        - { id: c, text: { en: "Grant the orders team Compute Network User on all of `net-host`, so that health check probes reach the backends." } }
+        - { id: d, text: { en: "Have a Compute Security Admin of the central team create the allow rule for the probes in `net-host`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Shared VPC network lives in the host project, so its firewall rules are created in `net-host`, and Compute Security Admin on the host project is the role that manages them. A member of the central team with this role adds an ingress rule that allows the Google health check ranges to the backends, and the orders team gets no new permission.
+      options:
+        a: { en: "Firewall rules of a Shared VPC network are created in the host project; a rule in the service project doesn't apply to the shared network, and the orders team would be managing firewall rules." }
+        b: { en: "Compute Network Admin doesn't include firewall rules or SSL certificates, and the requirement reserves firewall changes to the central team." }
+        c: { en: "Compute Network User only lets the team use subnets; it grants no firewall permission and doesn't open any traffic." }
+    references:
+      - title: "Shared VPC | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/shared-vpc
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-11-05
+    objective: "1.1.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The VPC network `hub-vpc` is peered directly with 14 other VPC networks, and each of them contains many subnets. Creating one more subnet in `hub-vpc` fails with a quota error, although the per-network quota for subnetwork ranges of `hub-vpc` still shows a lot of room.
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The subnetwork ranges per peering group quota, counted over `hub-vpc` and its peers, is reached" } }
+        - { id: b, text: { en: "The fixed limit of 170 secondary IPv4 ranges per subnet is reached in one subnet of `hub-vpc`" } }
+        - { id: c, text: { en: "The peerings per VPC network quota of `hub-vpc` is reached, which blocks new subnets in it" } }
+        - { id: d, text: { en: "The static routes per network quota is reached, because peered subnet routes count as static routes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A network's peering group contains the network and every network directly peered with it, and some quotas, such as subnetwork ranges per peering group, are enforced over that whole group. The effective limit takes the peers' limits into account, so subnets created in the 14 peers consume room that `hub-vpc` needs even when its own per-network quota is far from reached.
+      options:
+        b: { en: "The secondary range limit applies within one subnet; it doesn't prevent creating a new subnet." }
+        c: { en: "The peerings per network quota limits the number of peering connections; it has no effect on subnet creation." }
+        d: { en: "Subnet routes imported through peering are peering subnet routes, not static routes, and they don't consume the static route quota." }
+    references:
+      - title: "Quotas and limits | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/quota
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-11-06
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VPC-native GKE Standard cluster uses the subnet `gke-euw1`, whose /22 primary range still has many free addresses. Its only node pool uses the default maximum of 110 Pods per node and the /21 Pod secondary range `pods-a`; the cluster has 8 nodes and can't add more. The team needs 40 more nodes for workloads that run at most 30 Pods per node. The cluster must not be recreated, and the existing nodes must not be disrupted.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the maximum Pods per node of the existing node pool to 32 so that `pods-a` can hold 32 nodes." } }
+        - { id: b, text: { en: "Add the /20 secondary range `pods-b` to the subnet, and create a node pool that uses it with the default maximum Pods per node." } }
+        - { id: c, text: { en: "Expand the primary range of `gke-euw1` from /22 to /20 so that the cluster has addresses for 40 more nodes." } }
+        - { id: d, text: { en: "Add the /20 secondary range `pods-b` to the subnet, and create a node pool that uses it with a maximum of 32 Pods per node." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With 110 Pods per node, each node takes a /24 from the Pod range, so a /21 holds 2^(24-21) = 8 nodes: the Pod range, not the subnet, is exhausted. Discontiguous multi-Pod CIDR lets a new node pool use another secondary range; with a maximum of 32 Pods, each node takes a /26, so a /20 holds 2^(26-20) = 64 nodes, enough for 40.
+      options:
+        a: { en: "The maximum Pods per node of an existing node pool can't be changed; a new node pool is needed." }
+        b: { en: "With the default 110 Pods per node, each node still takes a /24, so the /20 range holds only 2^(24-20) = 16 nodes." }
+        c: { en: "Node addresses aren't the bottleneck; new nodes also need a Pod range, and `pods-a` is full whatever the size of the primary range." }
+    references:
+      - title: "Adding Pod IPv4 address ranges | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/multi-pod-cidr
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-11-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a licensed TCP service behind an internal passthrough Network Load Balancer in us-east1. The backend service has a primary instance group of four VMs in us-east1-b and a failover instance group of four VMs in us-east1-c. Traffic must move to the failover group as soon as fewer than three primary VMs are healthy. If every VM of both groups is unhealthy, new connections must be dropped instead of being sent to unhealthy VMs.
+
+        How should you configure the failover policy of the backend service?
+    body:
+      options:
+        - { id: a, text: { en: "Set the failover ratio to 0.5, and enable dropping traffic when all backends are unhealthy" } }
+        - { id: b, text: { en: "Set the failover ratio to 0.75, and enable dropping traffic when all backends are unhealthy" } }
+        - { id: c, text: { en: "Set the failover ratio to 0.75, and keep the default for traffic when all backends are unhealthy" } }
+        - { id: d, text: { en: "Set the failover ratio to 0.25, and disable connection draining on failover and failback" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Failover happens when the ratio of healthy primary VMs to all primary VMs falls below the failover ratio. With 0.75 and four primaries, three healthy VMs (0.75) keep traffic on the primary group and two healthy VMs (0.5) trigger failover. Dropping traffic must be enabled explicitly; otherwise, when no VM is healthy, the load balancer distributes new connections to the unhealthy primary VMs.
+      options:
+        a: { en: "With 0.5, two healthy primaries out of four give a ratio of 0.5, which isn't below the threshold, so traffic stays on the primary group." }
+        c: { en: "By default, when all VMs are unhealthy, new connections go to the unhealthy primary VMs instead of being dropped." }
+        d: { en: "With 0.25, failover waits until no primary VM is healthy, and connection draining doesn't control what happens when everything is unhealthy." }
+    references:
+      - title: "Traffic distribution for internal passthrough Network Load Balancers | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/failover-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-11-08
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company runs an internal HTTP inventory API on managed instance groups in us-central1, in the VPC network `ops-vpc`. New clients are VMs in europe-west1 in the same network, in addition to the existing clients in us-central1. Requests for `/stock` and for `/orders` must go to different backend services, the backends must stay in us-central1, and the API must not be reachable from the internet.
+
+        Which two designs meet these requirements? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A regional internal Application Load Balancer in us-central1 with global access enabled on its forwarding rule" } }
+        - { id: b, text: { en: "An internal passthrough Network Load Balancer in us-central1 with global access enabled on its forwarding rule" } }
+        - { id: c, text: { en: "A regional internal Application Load Balancer in us-central1, with one more proxy-only subnet in europe-west1" } }
+        - { id: d, text: { en: "A cross-region internal Application Load Balancer with forwarding rules in both regions and backends in us-central1" } }
+        - { id: e, text: { en: "A global external Application Load Balancer with a Cloud Armor policy that allows only the company's ranges" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Both designs route by URL path and use internal IP addresses only. A regional internal Application Load Balancer accepts clients from other regions of the network once global access is enabled on its forwarding rule. A cross-region internal Application Load Balancer can have a forwarding rule in each region of its clients while its global backend service keeps the backends in us-central1.
+      options:
+        b: { en: "A passthrough Network Load Balancer works at layer 4, so it can't send `/stock` and `/orders` to different backend services." }
+        c: { en: "The proxy-only subnet is used by the load balancer's proxies in its own region; without global access, clients in europe-west1 still can't reach the forwarding rule." }
+        e: { en: "An external load balancer has a public IP address, so the API would be reachable from the internet even if Cloud Armor denies most requests." }
+    references:
+      - title: "Internal Application Load Balancer overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/l7-internal
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-11-09
+    objective: "1.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer uses private services access in the VPC network `retail-vpc` with the allocated range 10.200.0.0/16, and its Cloud SQL instances in us-central1 have private IP addresses from that range. The data center connects to `retail-vpc` through Dedicated Interconnect VLAN attachments in us-central1, with a Cloud Router in the default advertisement mode. VMs in `retail-vpc` reach the databases, but on-premises applications can't.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Update the private connection's peering in `retail-vpc` to import custom routes from the producer network" } }
+        - { id: b, text: { en: "Change the dynamic routing mode of `retail-vpc` to global so that every region learns the routes" } }
+        - { id: c, text: { en: "Update the private connection's peering in `retail-vpc` to export custom routes to the producer network" } }
+        - { id: d, text: { en: "Enable Private Google Access on the subnets of us-central1 so that the databases accept the traffic" } }
+        - { id: e, text: { en: "Set the Cloud Router to custom advertisement, advertising all subnets and also 10.200.0.0/16" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          A private connection is a VPC Network Peering connection with the producer network, and by default only subnet routes are exchanged, so the producer has no route back to on-premises. Exporting custom routes from `retail-vpc` sends the dynamic routes learned from the data center to the producer. In the other direction, the allocated range isn't a subnet of `retail-vpc`, so the Cloud Router must advertise 10.200.0.0/16 with a custom advertisement.
+      options:
+        a: { en: "Importing routes from the producer doesn't give the producer a route to on-premises, and it doesn't make the data center learn the allocated range." }
+        b: { en: "The VLAN attachments and the instances are in the same region, so regional dynamic routing already covers them." }
+        d: { en: "Private Google Access lets VMs without external IP addresses reach Google APIs; it doesn't route on-premises traffic to Cloud SQL private IP addresses." }
+    references:
+      - title: "Configure private services access | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/configure-private-services-access
+      - title: "Private services access | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/private-services-access
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-11-10
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses a DNS hub design. The VPC network `dns-hub` holds a forwarding zone for `corp.example.com` whose targets are the on-premises DNS servers 10.50.0.10 and 10.50.0.11, reached through HA VPN tunnels in europe-west1. Ten spoke VPC networks use DNS peering zones for `corp.example.com` that target `dns-hub`. The on-premises firewall allows DNS from 35.199.192.0/19, and the on-premises routers learn routes only from the Cloud Router of `dns-hub`, which uses the default advertisement mode. Every query for `corp.example.com`, from the hub and from the spokes, times out.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a forwarding zone for `corp.example.com` in each spoke network that targets the two on-premises DNS servers." } }
+        - { id: b, text: { en: "Create an inbound server policy in `dns-hub` so that the on-premises DNS servers can send their answers back." } }
+        - { id: c, text: { en: "Set the Cloud Router of `dns-hub` in europe-west1 to custom advertisement with all subnets and 35.199.192.0/19." } }
+        - { id: d, text: { en: "Configure the two targets of the forwarding zone with private routing so that the answers return through the VPC." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud DNS sends forwarded queries from 35.199.192.0/19, and the on-premises network needs a route for this range whose next hop is in the VPC network and region that sent the query. The default advertisement mode announces only subnet ranges, so the answers have no way back. With DNS peering, the spokes' queries are resolved and forwarded by `dns-hub`, so one custom advertisement on its Cloud Router fixes every network.
+      options:
+        a: { en: "Spoke forwarding zones would also send queries from 35.199.192.0/19, which still has no return route, and the spokes have no hybrid connection of their own." }
+        b: { en: "An inbound server policy lets on-premises clients send queries to Cloud DNS; it doesn't give the answers to forwarded queries a route back." }
+        d: { en: "RFC 1918 targets are already reached through the VPC network with standard routing; private routing changes nothing on the on-premises side, where the return route is missing." }
+    references:
+      - title: "DNS server policies | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dns/docs/server-policies-overview
+      - title: "DNS zones overview | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dns/docs/zones/zones-overview

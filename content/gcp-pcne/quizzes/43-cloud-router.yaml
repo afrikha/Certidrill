@@ -1,0 +1,305 @@
+chapter: 43-cloud-router
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a BGP interface and peer on a Cloud Router for a new HA VPN tunnel to a branch office that uses IPv4 BGP.
+
+        From which range must the BGP peering addresses of the Cloud Router interface and the branch router come?
+    body:
+      options:
+        - { id: a, text: "`10.0.0.0/8`, from a subnet of the VPC network" }
+        - { id: b, text: "`169.254.0.0/16`, the link-local range" }
+        - { id: c, text: "`100.64.0.0/10`, the shared address space" }
+        - { id: d, text: "`35.199.192.0/19`, a Google-owned range" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BGP sessions over HA VPN tunnels and Interconnect VLAN attachments use IPv4 link-local addresses from `169.254.0.0/16`. Each HA VPN tunnel gets its own pair, either chosen by you or allocated automatically.
+      options:
+        a: { en: "Internal RFC 1918 interfaces in a subnet are used for router appliance sessions, not for HA VPN tunnels." }
+        c: { en: "The shared address space is not the range Cloud Router uses for BGP peering addresses." }
+        d: { en: "`35.199.192.0/19` is the source range of Cloud DNS forwarding queries, not a BGP peering range." }
+    references:
+      - title: Establish BGP sessions | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/how-to/configuring-bgp
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-43-02
+    objective: "4.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team creates a BGP session on Cloud Router for a new Dedicated Interconnect VLAN attachment that uses dataplane version 2. It doesn't set any BFD option.
+
+        What is the state of Bidirectional Forwarding Detection (BFD) on this session?
+    body:
+      options:
+        - { id: a, text: "Active: Cloud Router starts the BFD session with default timers" }
+        - { id: b, text: "Passive: Cloud Router waits for the peer to start the BFD session" }
+        - { id: c, text: "Disabled: failures are detected only when the BGP hold timer expires" }
+        - { id: d, text: "Echo: Cloud Router loops BFD packets back through the peer router" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The BFD session initialization mode is `DISABLED` by default, so the session relies on BGP alone and a silent failure is detected only when the hold timer expires, about 60 seconds. You must set `ACTIVE` or `PASSIVE` on each BGP session to use BFD.
+      options:
+        a: { en: "`ACTIVE` is a mode you set explicitly; it isn't the default." }
+        b: { en: "`PASSIVE` is also an explicit choice, and it works only if the peer side is active." }
+        d: { en: "Cloud Router supports only asynchronous mode with control packets; echo mode isn't supported." }
+    references:
+      - title: Bidirectional Forwarding Detection (BFD) overview | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/bfd
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-43-03
+    objective: "4.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `core-vpc` uses a Cloud DNS forwarding zone that sends queries for `corp.example.com` to the on-premises DNS servers over HA VPN. The on-premises servers receive the queries but their answers never reach Cloud DNS. The Cloud Router uses the default advertisement mode, and the on-premises firewall allows DNS.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Advertise `35.199.192.0/19` as a custom range on the Cloud Router, together with all subnets." }
+        - { id: b, text: "Advertise `199.36.153.8/30` as a custom range on the Cloud Router, together with all subnets." }
+        - { id: c, text: "Add `35.199.192.0/19` as a custom learned route range on the Cloud Router BGP sessions." }
+        - { id: d, text: "Switch the VPC network to global dynamic routing so that all subnets are advertised." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud DNS sends forwarded queries from `35.199.192.0/19`. That range isn't a subnet, so the default advertisement mode never sends it to on-premises, and the answers have no return route. A custom advertisement with the `ALL_SUBNETS` group plus `35.199.192.0/19` fixes the return path without losing the subnets.
+      options:
+        b: { en: "`199.36.153.8/30` is the `private.googleapis.com` range for Google APIs; it doesn't give the DNS answers a return path." }
+        c: { en: "Custom learned routes add routes in the VPC network toward on-premises; the missing route is the one on-premises needs toward Google Cloud." }
+        d: { en: "Global dynamic routing advertises subnets of every region, but `35.199.192.0/19` is not a subnet, so it would still not be advertised." }
+    references:
+      - title: Advertised routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-43-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Router has two BGP sessions to the same data center router, one on HA VPN tunnel `tun-0` and one on `tun-1`, both with advertised route priority 100. Traffic from the data center to the VPC subnets must use `tun-0` while it's up, and `tun-1` only as a backup. The data center router applies no local policy.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Set the advertised route priority of the `tun-1` session to 200 and keep 100 on the `tun-0` session." }
+        - { id: b, text: "Set the advertised route priority of the `tun-0` session to 200 and keep 100 on the `tun-1` session." }
+        - { id: c, text: "Add the VPC subnets as custom learned routes with priority 200 on the `tun-1` session." }
+        - { id: d, text: "Ask the data center router to send its routes with MED 200 on the `tun-1` session." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The advertised route priority is the base priority Cloud Router sends to the peer as MED, and the lower value is preferred. Advertising 200 on `tun-1` and 100 on `tun-0` makes the data center router prefer `tun-0` for traffic toward Google Cloud, with `tun-1` taking over if `tun-0` is withdrawn.
+      options:
+        b: { en: "This makes `tun-1` the preferred path, because the lower MED (100) wins." }
+        c: { en: "Custom learned routes create routes in the VPC network toward the peer; they don't change what the data center receives." }
+        d: { en: "The MED the data center sends steers traffic from Google Cloud to the data center, the opposite direction." }
+    references:
+      - title: Advertised routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-43-05
+    objective: "4.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `glb-vpc` uses global dynamic routing. The data center advertises `10.0.0.0/8` with the same AS path over Interconnect attachments in `us-east4` (MED 200) and `europe-west1` (MED 100). VMs in `us-east4` must send this traffic through `europe-west1` while those attachments are up, whatever the distance between the regions.
+
+        How should you configure the network's best path selection?
+    body:
+      options:
+        - { id: a, text: "Keep the legacy mode, which adds the inter-region cost to the MED of remote next hops." }
+        - { id: b, text: "Use the standard mode with the inter-region cost set to `ADD_COST_TO_MED`." }
+        - { id: c, text: "Use the standard mode with the inter-region cost set to `DEFAULT`." }
+        - { id: d, text: "Keep the legacy mode and switch the network to regional dynamic routing." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In standard mode with `bgpInterRegionCost` set to `DEFAULT`, Cloud Router compares the original MED values of next hops in other regions, so MED 100 in `europe-west1` beats MED 200 in `us-east4`. Ties would still go to the smallest inter-region cost, but here the MEDs differ.
+      options:
+        a: { en: "Legacy mode adds an inter-region cost, which changes over time, to the remote MED; `europe-west1` could lose against the local MED 200." }
+        b: { en: "`ADD_COST_TO_MED` keeps the same distance penalty as legacy mode, so the original MEDs aren't what decides." }
+        d: { en: "With regional dynamic routing, VMs in `us-east4` don't learn routes from the `europe-west1` Cloud Routers at all." }
+    references:
+      - title: Learned routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-43-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company is connecting its data center to `us-central1` with Partner Interconnect through a layer 2 service provider. The network team created Cloud Router `cr-pi` with ASN 65010, following the private numbering plan used for its HA VPN routers, and configured the on-premises router with remote ASN 65010. Creating the Partner Interconnect VLAN attachments that use `cr-pi` fails. The company wants the attachments working with the fewest changes and must manage the BGP sessions itself.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Create a Cloud Router with ASN 16550 for the attachments, and set the on-premises remote ASN to 16550." }
+        - { id: b, text: "Keep `cr-pi`, and ask the service provider to establish the BGP sessions with the Cloud Router for you." }
+        - { id: c, text: "Create a Cloud Router with the 4-byte private ASN 4200000010, and use it as the on-premises remote ASN." }
+        - { id: d, text: "Keep `cr-pi`, and set the on-premises router's own ASN to 16550 so that the provider accepts it." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Partner Interconnect requires the Cloud Router to use the public ASN 16550, while other interface types use private ASNs. With a layer 2 provider, you configure BGP on your own router toward the Cloud Router's link-local address with remote ASN 16550.
+      options:
+        b: { en: "Having the provider run BGP is the layer 3 model; it doesn't fix the Cloud Router ASN, and the company must manage BGP itself." }
+        c: { en: "A 4-byte private ASN is valid for HA VPN or Dedicated Interconnect, not for a Partner Interconnect Cloud Router." }
+        d: { en: "The on-premises ASN isn't the problem, and it must differ from the Cloud Router ASN; the Cloud Router still needs 16550." }
+    references:
+      - title: Establish BGP sessions | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/how-to/configuring-bgp
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-43-07
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A broker connects its data center to `europe-west3` with two Dedicated Interconnect VLAN attachments (dataplane version 2) in different edge availability domains, and with two HA VPN tunnels as a last-resort backup. Today a silent attachment failure takes about a minute to fail over. The broker wants a failed attachment detected in about five seconds, without failovers during Cloud Router software maintenance. Its routers support BFD down to 50 ms.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Enable BFD in active mode with default timers on all four BGP sessions, and enable graceful restart on the on-premises routers." }
+        - { id: b, text: "Enable BFD in active mode with default timers on both attachment sessions, and enable graceful restart on the on-premises routers." }
+        - { id: c, text: "Enable BFD in active mode with 300 ms intervals on both attachment sessions, and keep graceful restart off on the on-premises routers." }
+        - { id: d, text: "Enable BFD in active mode with default timers on both attachment sessions, and disable graceful restart on the on-premises routers." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BFD runs only on Interconnect VLAN attachment sessions; the default 1,000 ms interval and multiplier 5 give about five seconds of detection on each attachment. With graceful restart on the peer, Cloud Router sends BFD `AdminDown` during maintenance and the peer keeps BGP up instead of failing over.
+      options:
+        a: { en: "BFD isn't supported on BGP sessions over HA VPN tunnels, so it can't be enabled on all four sessions." }
+        c: { en: "Cloud Router intervals start at 1,000 ms, and without graceful restart, maintenance would tear BGP down and cause failovers." }
+        d: { en: "Without graceful restart, the peer drops BGP when Cloud Router stops BFD for maintenance, which causes the failovers the broker wants to avoid." }
+    references:
+      - title: Bidirectional Forwarding Detection (BFD) overview | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/bfd
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-43-08
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        VPC network `hub-vpc` (subnets in `10.10.0.0/16`) connects to the data center over HA VPN; its Cloud Router uses the default advertisement mode. `hub-vpc` is peered with `analytics-vpc` (`10.20.0.0/16`), which has no hybrid connectivity of its own. Hosts in the data center must reach VMs in `analytics-vpc`, in both directions, and must keep reaching `hub-vpc`.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Set the Cloud Router to custom advertisement with the `ALL_SUBNETS` group plus `10.20.0.0/16`." }
+        - { id: b, text: "On the peering, export custom routes from `hub-vpc` and import custom routes into `analytics-vpc`." }
+        - { id: c, text: "Add `10.20.0.0/16` as a custom learned route range on the Cloud Router BGP sessions." }
+        - { id: d, text: "Switch `hub-vpc` to global dynamic routing so that the peered subnets are advertised." }
+        - { id: e, text: "Set the Cloud Router to custom advertisement with the range `10.20.0.0/16` and no subnet group." }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Cloud Router never advertises the subnets of a peered network by default, so the custom advertisement must add `10.20.0.0/16` and keep `ALL_SUBNETS` for `hub-vpc`. For the return path, the dynamic routes toward the data center are custom routes of `hub-vpc` and reach `analytics-vpc` only if the peering exports them from the hub and imports them on the other side.
+      options:
+        c: { en: "Custom learned routes add routes toward the peer inside the VPC network; they don't advertise anything to the data center." }
+        d: { en: "Global dynamic routing changes which regions' subnets are advertised and learned, not whether peered subnets are advertised." }
+        e: { en: "Without the `ALL_SUBNETS` group, the Cloud Router would stop advertising the `hub-vpc` subnets, breaking access to `hub-vpc`." }
+    references:
+      - title: Advertised routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-43-09
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `trade-vpc` uses the standard best path selection mode because the company relies on AS path prepending between regions. In `us-east4`, Cloud Routers learn `10.0.0.0/8` from two data centers with different ASNs: DC1 (ASN 65010, MED 50) and DC2 (ASN 65020, MED 200), with the same AS path length and origin. VMs don't consistently send this traffic to DC1, although DC1 must be preferred while it's available.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Switch `trade-vpc` to the legacy best path selection mode so that the smallest MED always wins." }
+        - { id: b, text: "Set the advertised route priority of the DC2 BGP sessions to 200, higher than the DC1 sessions." }
+        - { id: c, text: "Set the inter-region cost of `trade-vpc` to `DEFAULT` so that the original MED values are compared." }
+        - { id: d, text: "Enable always-compare MED on `trade-vpc` so that MEDs are compared across neighbor ASNs." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In standard mode, `bgpAlwaysCompareMed` is unset by default, so MEDs are compared only between routes from the same neighbor ASN; routes from 65010 and 65020 aren't ranked by MED. Setting it to true ignores the neighbor ASN and the lowest MED (DC1) wins, while keeping standard mode for prepending.
+      options:
+        a: { en: "Legacy mode compares AS path only within one Cloud Router task, so the company would lose the cross-region prepending it relies on." }
+        b: { en: "The advertised route priority is the MED sent to the data centers; it steers traffic toward Google Cloud, not from VMs to on-premises." }
+        c: { en: "The inter-region cost setting matters for next hops in other regions; it doesn't make MEDs from different neighbor ASNs comparable." }
+    references:
+      - title: Learned routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-43-10
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Cloud Router `cr-west` has two BGP sessions, to routers `dc1` and `dc2` in two sites; the router and both sessions use the default advertisement mode. The VPC subnets are all inside `10.64.0.0/14`. Site `dc1` must start receiving `199.36.153.8/30` for Private Google Access in addition to every subnet. Site `dc2`, whose routers accept few prefixes, must receive only `10.64.0.0/14`. You must make the fewest configuration changes.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Set the `dc2` session to custom mode with the range `10.64.0.0/14` only." }
+        - { id: b, text: "Set the router to custom mode with the `ALL_SUBNETS` group and `199.36.153.8/30`." }
+        - { id: c, text: "Set the `dc2` session to custom mode with `ALL_SUBNETS` and `10.64.0.0/14`." }
+        - { id: d, text: "Set the router to custom mode with the ranges `10.64.0.0/14` and `199.36.153.8/30`." }
+        - { id: e, text: "Add `199.36.153.8/30` as a custom learned route range on the `dc1` session." }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          A session in default mode inherits the router's advertisements, so a router-level custom mode with `ALL_SUBNETS` plus `199.36.153.8/30` serves `dc1`. A session in custom mode ignores the router's configuration, so setting `dc2` to custom mode with only the summary sends it that single prefix.
+      options:
+        c: { en: "With `ALL_SUBNETS`, `dc2` would still receive every subnet in addition to the summary, which its routers can't take." }
+        d: { en: "Without the `ALL_SUBNETS` group, `dc1` would receive the summary instead of every subnet." }
+        e: { en: "Custom learned routes create routes in the VPC network toward `dc1`; they don't advertise anything to the site." }
+    references:
+      - title: Advertised routes | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes

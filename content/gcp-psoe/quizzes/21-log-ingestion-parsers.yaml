@@ -1,0 +1,311 @@
+chapter: 21-log-ingestion-parsers
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppsoe-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC architect is drawing the Bindplane design for a new Google SecOps deployment. A colleague asks what the Bindplane Server component does in that design.
+
+        What should the architect answer?
+    body:
+      options:
+        - { id: a, text: { en: "It receives the logs of every collector and forwards them to Google SecOps." } }
+        - { id: b, text: { en: "It manages the configuration of the collector fleet, and its use is optional." } }
+        - { id: c, text: { en: "It is the agent installed on each host to read local event logs and files." } }
+        - { id: d, text: { en: "It parses raw logs into UDM events before they are sent to Google SecOps." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Bindplane Server is the management platform for OpenTelemetry collector deployments; the collectors connect to it to get their configuration, and a deployment can run without it. The logs themselves flow from the collectors (or gateway collectors) to Google SecOps.
+      options:
+        a: { en: "Log traffic goes from collectors to gateway collectors or directly to Google SecOps; Bindplane Server manages collectors, it isn't on the data path." }
+        c: { en: "The agent on each host is the Bindplane collector, built on the OpenTelemetry Collector, not Bindplane Server." }
+        d: { en: "Normalization into UDM is done by the parser selected by the log type inside Google SecOps, not by Bindplane Server." }
+    references:
+      - title: Deploy the Bindplane agent for collection
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/use-bindplane-agent
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppsoe-qz-21-02
+    objective: "2.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC ingests process telemetry from two EDR products. A detection engineer wants one rule that selects process launches from both products, without listing any vendor-specific event code.
+
+        Which UDM field should the rule filter on?
+    body:
+      options:
+        - { id: a, text: "`metadata.product_event_type`" }
+        - { id: b, text: "`metadata.log_type`" }
+        - { id: c, text: "`metadata.event_type`" }
+        - { id: d, text: "`metadata.description`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `metadata.event_type` identifies the type of action, independently of vendor, product or platform. Both parsers set it to `PROCESS_LAUNCH` for a process start, so one condition covers every EDR product.
+      options:
+        a: { en: "`metadata.product_event_type` keeps the vendor's own event code (for example `4624` for a Windows logon), so the rule would need one value per product." }
+        b: { en: "`metadata.log_type` tells which source and parser produced the event; it doesn't say which action happened." }
+        d: { en: "`metadata.description` is free text that differs by vendor; it can't select an action type reliably." }
+    references:
+      - title: UDM overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/udm-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppsoe-qz-21-03
+    objective: "2.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every feed and collector of a company's Google SecOps instance sets the ingestion label `region` (`emea`, `amer`, `apac`). The EMEA SOC team has a data RBAC scope that allows `region: emea`. The platform team now adds a second ingestion label, `env`, with the values `prod` and `nonprod`. EMEA analysts must stop seeing non-production data, and their access to EMEA production data must not change.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the scope's allow label `region: emea` with the allow label `env: prod`." } }
+        - { id: b, text: { en: "Assign the namespace `nonprod` to the non-production collectors and feeds." } }
+        - { id: c, text: { en: "Add `env: nonprod` as a deny label to the scope that allows `region: emea`." } }
+        - { id: d, text: { en: "Give the EMEA analysts global access, and filter on `env` in saved searches." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A data RBAC scope combines allow labels with deny labels, and deny labels override allow labels. Keeping `region: emea` as the allow label and adding `env: nonprod` as a deny label leaves the team with EMEA production data only.
+      options:
+        a: { en: "Replacing the allow label drops the region restriction, so the team would see the production data of every region." }
+        b: { en: "Namespaces separate overlapping address spaces; a namespace that the scope doesn't deny restricts nothing." }
+        d: { en: "Global access overrides scoped access, so the analysts would see every region; a saved search filter is not an access control." }
+    references:
+      - title: Data RBAC overview
+        url: https://docs.cloud.google.com/chronicle/docs/administration/datarbac-overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppsoe-qz-21-04
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Automatic updates were turned off for the prebuilt parser of a firewall log type while it was at version 17.0. Months later, an engineer manually updated the parser to the latest version, 24.0. Rules now miss events, so the engineer rolls the parser back.
+
+        Which version does the parser run after the rollback?
+    body:
+      options:
+        - { id: a, text: { en: "Version 17.0, the version that the parser used before the update" } }
+        - { id: b, text: { en: "Version 23.0, the release just before the current one" } }
+        - { id: c, text: { en: "Any version from 17.0 to 23.0 that the engineer selects" } }
+        - { id: d, text: { en: "Version 24.0, because a manual update can't be rolled back" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A rollback returns the parser to the version that was last used, whatever the auto-update setting. Moving from 17.0 to 24.0 and rolling back restores 17.0, not 23.0, and only one consecutive rollback is possible.
+      options:
+        b: { en: "Rollback doesn't step back one release; it returns to the last used version, which here is 17.0." }
+        c: { en: "No intermediate version can be chosen: manual updates go only to the latest version, and rollback only to the last used one." }
+        d: { en: "Rollback is available regardless of whether the update was automatic or manual." }
+    references:
+      - title: Manage prebuilt parsers
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/manage-parser-updates
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppsoe-qz-21-05
+    objective: "2.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company with Security Command Center Standard plans to turn on the Cloud Asset Metadata toggle of Google SecOps direct ingestion, to enrich detections with Compute Engine and IAM context. Its data warehouse projects contain thousands of BigQuery datasets, tables and jobs. The SIEM ingestion budget is tight.
+
+        What should the security engineer tell the budget owner before enabling the toggle?
+    body:
+      options:
+        - { id: a, text: { en: "Only the Compute Engine and IAM context types are exported, so BigQuery adds no volume." } }
+        - { id: b, text: { en: "Asset metadata isn't billed as SIEM ingestion, because it is entity data and not event data." } }
+        - { id: c, text: { en: "The toggle exports every supported context type at once, so BigQuery context can raise volume a lot." } }
+        - { id: d, text: { en: "The BigQuery context type can be removed later by adding an exclusion to the export filter." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Enabling Cloud Asset Metadata exports all supported context log types simultaneously, including `GCP_BIGQUERY_CONTEXT`. In environments with many BigQuery datasets, tables or jobs, this can significantly increase ingestion volume, which the budget owner must expect.
+      options:
+        a: { en: "The toggle can't select individual context types; BigQuery, Compute Engine, IAM, Cloud Storage and the other types come together." }
+        b: { en: "Context data is ingested into Google SecOps like other data; the documentation explicitly warns about the ingestion volume it adds." }
+        d: { en: "Export filters apply to Google Cloud log types; Cloud Asset Metadata is a separate toggle with no per-type filter." }
+    references:
+      - title: Ingest Google Cloud logs
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/ingest-gcp-logs
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppsoe-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank protects its data projects with VPC Service Controls perimeters. The SOC must write Google SecOps rules that alert when an identity repeatedly triggers perimeter violations. Cloud Audit Logs reach Google SecOps through direct ingestion with the default export filters, and the audit log configuration of the organization was never changed. The team wants no extra infrastructure.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable `DATA_READ` Data Access audit logs for the protected services, and add the `data_access` log to the export filters." } }
+        - { id: b, text: { en: "Create an aggregated sink of the denied requests to Cloud Storage, and ingest it with a Google SecOps Cloud Storage feed." } }
+        - { id: c, text: { en: "Nothing: the default export filters already send these entries, which are part of the Admin Activity audit logs." } }
+        - { id: d, text: { en: "Add the Cloud Audit Logs `policy` log to the direct ingestion export filters, as Policy Denied logs are already written." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Requests denied because of a security policy violation, such as a VPC Service Controls perimeter, are written as Policy Denied audit logs, which are generated by default. Direct ingestion exports only Admin Activity, System Event and Cloud DNS logs by default, so adding the `cloudaudit.googleapis.com/policy` log to the export filters sends them to Google SecOps.
+      options:
+        a: { en: "Perimeter violations are recorded in Policy Denied audit logs, not in Data Access logs, and enabling Data Access logs adds a large volume that the rules don't need." }
+        b: { en: "Direct ingestion supports the Policy Denied log type; a sink, a bucket and a feed add infrastructure and Cloud Storage charges for no benefit." }
+        c: { en: "Policy Denied is a separate audit log type, and the default export filters don't include it." }
+    references:
+      - title: Cloud Audit Logs overview
+        url: https://docs.cloud.google.com/logging/docs/audit
+      - title: Ingest Google Cloud logs
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/ingest-gcp-logs
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppsoe-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Bindplane collectors on Windows servers have two `windowseventlog` receivers: one for the `security` channel and one for `Microsoft-Windows-Sysmon/Operational`. Both receivers feed a single pipeline whose only exporter is a Google SecOps exporter with `log_type: WINEVTLOG`. Security events are normalized correctly, but most Sysmon events reach Google SecOps poorly normalized, and the Sysmon detections never fire.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep one exporter, and create a parser extension for `WINEVTLOG` that maps the Sysmon fields to UDM fields." } }
+        - { id: b, text: { en: "Add a second pipeline for the Sysmon receiver with its own exporter set to `log_type: WINDOWS_SYSMON`." } }
+        - { id: c, text: { en: "Keep one exporter, and add the ingestion label `source: sysmon` so that the parser recognizes the Sysmon events." } }
+        - { id: d, text: { en: "Change the exporter to `log_type: WINDOWS_SYSMON`, which parses both Security and Sysmon events." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The log type set on the exporter selects the parser, and each log type requires its own exporter. Routing the Sysmon receiver through a separate pipeline and exporter with the `WINDOWS_SYSMON` log type sends those events to the Sysmon parser, while the Security channel stays on `WINEVTLOG`.
+      options:
+        a: { en: "Patching the Windows event parser to read Sysmon records works around a wrong log type; it doesn't make the Sysmon parser apply, and the extension can't fix what the base parser gets wrong." }
+        c: { en: "Parsers see only the raw log, not ingestion labels, so a label can't change which parser normalizes the events." }
+        d: { en: "One log type for both streams would move the problem to the Security events, which need the `WINEVTLOG` parser." }
+    references:
+      - title: Deploy the Bindplane agent for collection
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/use-bindplane-agent
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppsoe-qz-21-08
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A firewall appliance sends XML logs to Google SecOps, and its prebuilt parser works except that it doesn't map the `rule_uuid` element. Threat hunters need `rule_uuid` in UDM for new events and for the events of the last two weeks, which are part of an open investigation. No parser extension exists for the log type yet, and the team wants to keep receiving Google's parser updates.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a no-code parser extension that maps the `rule_uuid` element to a UDM field." } }
+        - { id: b, text: { en: "Create a code snippet parser extension that extracts `rule_uuid` and maps it to a UDM field." } }
+        - { id: c, text: { en: "Create a custom parser from the prebuilt one with the extra mapping, then roll back to reparse." } }
+        - { id: d, text: { en: "Request a log replay of the last two weeks through Google Cloud Support after activation." } }
+        - { id: e, text: { en: "Turn off automatic updates for the parser so that the extension isn't overwritten." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          No-code mode isn't supported for XML logs, so the extension must use a code snippet, which keeps the prebuilt parser and its updates. Extensions apply only to logs ingested after activation; reparsing the two weeks of past logs requires a log replay request through Google Cloud Support.
+      options:
+        a: { en: "The no-code approach doesn't support XML; the code snippet method is required for this log." }
+        c: { en: "A custom parser stops Google's prebuilt updates for the log type, and a parser rollback never reparses logs that are already ingested." }
+        e: { en: "Turning automatic updates off isn't a prerequisite of a parser extension, and it would stop the prebuilt fixes that the team wants to keep." }
+    references:
+      - title: Develop parser extensions
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/using-parser-extensions
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppsoe-qz-21-09
+    objective: "2.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC detects password spraying with one YARA-L rule on `USER_LOGIN` events that groups failed sign-ins by `target.user.userid` and `principal.ip`. The rule works for two identity providers. For a newly onboarded VPN, the prebuilt parser sets `USER_LOGIN` but maps the account to `principal.user.userid` and the client IP to `target.ip`. The rule must stay vendor-neutral, and Google's parser updates must keep applying.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a branch to the rule for the VPN log type that groups on `principal.user.userid` and `target.ip`." } }
+        - { id: b, text: { en: "Write a custom parser for the VPN that copies the prebuilt mappings with the account and IP in the right nouns." } }
+        - { id: c, text: { en: "Add an ingestion label to the VPN feed, and use it in the rule to swap the two fields for this source." } }
+        - { id: d, text: { en: "Create a parser extension for the VPN that maps the account to `target.user.userid` and the IP to `principal.ip`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In UDM, the principal is the actor or device that originates the activity and, for a login, the account being signed in to is in `target.user`. A parser extension adds these mappings on top of the prebuilt parser, and its values take precedence, so the VPN events fit the existing rule while prebuilt updates keep applying.
+      options:
+        a: { en: "A vendor-specific branch breaks the vendor-neutral requirement, and every other search and rule would still read the wrong nouns." }
+        b: { en: "A custom parser replaces the prebuilt parser, so Google's updates would stop applying to the log type." }
+        c: { en: "Labels tag where data came from; making the rule depend on a label adds source-specific logic and leaves the events badly normalized." }
+    references:
+      - title: UDM overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/udm-overview
+      - title: Develop parser extensions
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/using-parser-extensions
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppsoe-qz-21-10
+    objective: "2.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer ingests Cloud Audit Logs, including Cloud Storage Data Access logs, through Google SecOps direct ingestion, and on-premises Linux syslog through Bindplane (Google Edition) collectors. Most SIEM volume comes from routine Cloud Storage object get and list calls of a data lake, and from debug-level syslog messages that no rule uses. Auditors require every Data Access entry to stay in Cloud Logging, and SecOps rules on object deletions and permission changes must keep working. The team wants the least operational overhead.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add an exclusion filter to the `_Default` sink for the Cloud Storage get and list Data Access entries." } }
+        - { id: b, text: { en: "Tune the direct ingestion export filter to exclude the Cloud Storage get and list Data Access methods." } }
+        - { id: c, text: { en: "Add a filter to the Bindplane collectors that drops the debug-level syslog messages before export." } }
+        - { id: d, text: { en: "Route Cloud Audit Logs through a sink, a Cloud Storage bucket and a feed with regex exclusions instead." } }
+        - { id: e, text: { en: "Disable Data Access audit logs for Cloud Storage, and rely on Admin Activity logs for the rules." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          The direct ingestion export filter controls what is sent to Google SecOps without changing what Cloud Logging stores; Google's tuning example keeps Data Access logs but excludes routine Cloud Storage get and list calls. Bindplane (Google Edition) includes basic regex filtering, which drops unused debug messages at the source before they are ingested.
+      options:
+        a: { en: "A `_Default` exclusion stops the entries from being stored in Cloud Logging, which breaks the auditors' requirement." }
+        d: { en: "Direct ingestion can already be tuned with its export filter; the sink, bucket and feed path adds Cloud Storage charges and more components to run." }
+        e: { en: "Object deletions are Data Access write entries; disabling the logs removes data that the rules and the auditors need." }
+    references:
+      - title: Ingest Google Cloud logs
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/ingest-gcp-logs
+      - title: Deploy the Bindplane agent for collection
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/use-bindplane-agent

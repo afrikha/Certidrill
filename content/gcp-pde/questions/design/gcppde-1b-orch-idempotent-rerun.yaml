@@ -1,0 +1,46 @@
+id: gcppde-1b-orch-idempotent-rerun
+objective: "1.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A DAG in Managed Service for Apache Airflow loads each day's sales files into the BigQuery table sales.daily, which is partitioned by sale date, with WRITE_APPEND. When a task is retried or a past date is rerun after a fix, the rows of that day are loaded twice. Retries and reruns must stay possible.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Set retries to 0 in the default arguments of the DAG, and rerun failed dates by hand.
+    - id: b
+      text:
+        en: |-
+          Set catchup to False on the DAG so that the scheduler doesn't create runs for past dates.
+    - id: c
+      text:
+        en: |-
+          Keep WRITE_APPEND, and add a task after the load that deletes the rows loaded in the previous run.
+    - id: d
+      text:
+        en: |-
+          Load each run into the partition of its date with the partition decorator and the WRITE_TRUNCATE disposition.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Writing each run to its own date partition with WRITE_TRUNCATE makes the task idempotent: a retry or a rerun replaces that day's partition instead of appending to it. The DAG can then be retried and backfilled without duplicating rows.
+  options:
+    a:
+      en: |-
+        Removing retries loses automatic recovery from transient errors, and a manual rerun still appends the rows a second time.
+    b:
+      en: |-
+        catchup only controls whether runs are created automatically for missed intervals; a retry or a manual rerun still appends duplicates.
+    c:
+      en: |-
+        A cleanup task adds a second step that can itself fail between the load and the delete, leaving duplicates; the load isn't idempotent.
+references:
+  - title: "Choose Workflows or Managed Airflow for service orchestration | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/workflows/docs/choose-orchestration

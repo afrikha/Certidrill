@@ -4,10 +4,11 @@
 
 Ajouter un quatrième éditeur au catalogue, après Microsoft, AWS et la CNCF : Google Cloud.
 
-Deux certifications sont livrées :
+Quinze certifications sont livrées, soit tout le catalogue Google Cloud de novembre 2026 au format QCM :
 
 - la **Professional Cloud Architect** (`gcp-pca`), la certification Google Cloud la plus demandée sur le marché de l'emploi ;
-- l'**Associate Cloud Engineer** (`gcp-ace`), la plus passée, orientée pratique (commandes `gcloud`, `kubectl` et `bq`, rôles IAM, réglages).
+- l'**Associate Cloud Engineer** (`gcp-ace`), la plus passée, orientée pratique (commandes `gcloud`, `kubectl` et `bq`, rôles IAM, réglages) ;
+- les treize autres, décrites au §2.3.
 
 ## 2. Contenu livré
 
@@ -37,10 +38,32 @@ Deux certifications sont livrées :
 
 Résultats : `content:validate`, `check-cert` et `check-quiz` donnent 0 problème et 0 avertissement. Sur 10 examens simulés, de 50 à 59 questions, aucune question n'a été répétée et les poids des domaines étaient respectés à ±1 point. Deux passes de correction ont été faites contre la documentation : 25 chapitres corrigés au total, et environ 220 fichiers de questions modifiés, dont 7 doublons réécrits et les titres de référence complétés. Les points non vérifiés sont dans `factory/reports/*gcp-ace*.md`.
 
-### 2.3 Points communs
+### 2.3 Les treize autres certifications
+
+Même format et même chaîne de production que `gcp-ace` : cours, banque de questions isolées (sans étude de cas), quiz de fin de chapitre, puis deux passes de correction contre la documentation (banque, puis cours). Les examens durent 120 minutes (90 pour `gcp-cdl` et `gcp-gail`) et comptent 50 à 60 questions (40 à 50 pour `gcp-pde`).
+
+| Code | Certification | Objectifs | Chapitres (mots) | Banque (`single`/`multi`) | Quiz |
+| --- | --- | --- | --- | --- | --- |
+| `gcp-cdl` | Cloud Digital Leader (anglais **et français**) | 69 | 14 (≈ 20 300) | 628 (503/125) | 13 |
+| `gcp-gail` | Generative AI Leader | 57 | 13 (≈ 20 000) | 629 (598/31) | 12 |
+| `gcp-adp` | Associate Data Practitioner | 44 | 10 (≈ 21 800) | 630 (505/125) | 9 |
+| `gcp-gwa` | Associate Google Workspace Administrator | 136 | 27 (≈ 57 500) | 629 (562/67) | 26 |
+| `gcp-paa` | Professional Agentic Architect | 31 | 9 (≈ 19 200) | 630 (566/64) | 8 |
+| `gcp-pdbe` | Professional Cloud Database Engineer | 46 | 11 (≈ 24 800) | 631 (508/123) | 10 |
+| `gcp-pcd` | Professional Cloud Developer | 53 | 11 (≈ 26 000) | 630 (504/126) | 10 |
+| `gcp-pde` | Professional Data Engineer | 70 | 17 (≈ 35 600) | 525 (426/99) | 16 |
+| `gcp-pcde` | Professional Cloud DevOps Engineer | 79 | 17 (≈ 40 500) | 630 (507/123) | 16 |
+| `gcp-pcse` | Professional Cloud Security Engineer | 70 | 14 (≈ 33 500) | 631 (505/126) | 13 |
+| `gcp-pcne` | Professional Cloud Network Engineer | 131 | 26 (≈ 65 000) | 630 (534/96) | 25 |
+| `gcp-pmle` | Professional Machine Learning Engineer | 52 | 12 (≈ 27 200) | 629 (502/127) | 11 |
+| `gcp-psoe` | Professional Security Operations Engineer | 86 | 15 (≈ 32 800) | 629 (506/123) | 14 |
+
+Pour chacune, `content:validate`, `check-cert` et `check-quiz` donnent 0 problème et 0 avertissement. Les préfixes des questions sont `gcp<code>-<n><lettre>-` (par exemple `gcppcne-2b-`) et ceux des quiz `gcp<code>-qz-<ch>-NN`. Les plans de production sont dans `factory/plans/`, les profils (noms actuels, produits en Preview ou retirés) dans `factory/profiles/`, et les points non vérifiés de chaque passe dans `factory/reports/*gcp-<code>*.md`.
+
+### 2.4 Points communs
 
 - `vendor: Google Cloud`, `active: false`, tout en `draft` jusqu'à relecture humaine.
-- **Anglais seulement** (`certification.languages: [en]`) : aucun des deux examens n'est proposé en français. Le format de données « anglais seul » est décrit dans `docs/SPECS-AWS.md` §3.7.
+- **Anglais seulement** (`certification.languages: [en]`), sauf `gcp-cdl` : seule la Cloud Digital Leader est proposée en français par Google, son cours et sa banque sont donc bilingues (`[en, fr]`). Le format de données « anglais seul » est décrit dans `docs/SPECS-AWS.md` §3.7.
 - **Score** : Google ne publie qu'un résultat réussi/échoué, sans score ni seuil.
   - Le blueprint compte en pourcentage : `maxScore: 100`, `passScore: 70`. Le seuil de 70 % est une hypothèse de Certidrill.
   - Les seuils de préparation et de progression sont alignés sur ce seuil (`minScore` 76, échelle 55–82, maîtrise 62/70/82).
@@ -63,7 +86,8 @@ Nouvelle entrée `google`, alias `google cloud`, `google` et `gcp` :
   - services.google.com (exam guides) et support.google.com ;
   - ai.google.dev, developers.google.com et firebase.google.com ;
   - registry.terraform.io et developer.hashicorp.com (Terraform) ;
-  - github.com (Fabric FAST), geminicli.com et antigravity.google (outils cités par l'exam guide de l'Associate Cloud Engineer).
+  - github.com (Fabric FAST), geminicli.com et antigravity.google (outils cités par l'exam guide de l'Associate Cloud Engineer) ;
+  - pour les autres certifications : google.github.io, adk.dev, codelabs.developers.google.com ; Google Workspace (knowledge.workspace.google.com, workspace.google.com, workspaceupdates.googleblog.com, toolbox.googleapps.com, www.google.com pour la page d'état) ; transparencyreport.google.com, saif.google, safety.google, research.google, google.aip.dev, dora.dev, helm.sh, ai.google, deepmind.google, gemini.google ; gtidocs.virustotal.com, docs.bindplane.com, attack.mitre.org ; sre.google, opentelemetry.io, slsa.dev, skaffold.dev, kustomize.io, kubernetes.io, fluxcd.io, argo-cd.readthedocs.io, kpt.dev ; modelcontextprotocol.io, a2a-protocol.org, code.claude.com ; kubeflow.org, www.tensorflow.org, docs.ray.io.
 - `localizeDocsUrl` et `docsPage` : identité.
 - `scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing" }` : Google ne donne pas de crédit partiel connu.
 - `glossary: null`.
@@ -74,7 +98,7 @@ Le correctif exact est dans `factory/gcp-local.diff`. Il a servi localement à v
 
 Sous `vendors.google`, avec la traduction française pour chaque texte :
 
-- `trademark` : « Google Cloud, Professional Cloud Architect and Associate Cloud Engineer are trademarks of Google LLC. Certidrill is not affiliated with or endorsed by Google. »
+- `trademark` : « Google Cloud, Google Workspace and the Google Cloud certification names are trademarks of Google LLC. Certidrill is not affiliated with or endorsed by Google. »
 - `scoreNote` : « Google reports pass or fail only and publishes no passing score. Here, score = 100 × points earned / points possible, and 70% is Certidrill's practice threshold. »
 
 ### 3.3 Examen blanc
@@ -108,30 +132,36 @@ La règle « au moins deux formats autres que `single` en positions 6 à 10 » n
   - Les explications donnent l'ancien nom (« formerly … »).
 - **ACE, outils récents** : l'exam guide cite Gemini CLI, Google Antigravity et Application Design Center. Leur stade de lancement n'est pas toujours affiché ; les questions les testent sur des faits stables, et Gemini Cloud Assist (Preview) n'est une bonne réponse que là où un objectif le nomme. Les budgets à plafond de dépenses (spend cap) sont une bonne réponse dans une question : ils ne couvrent qu'une liste courte de services.
 - **Mention de « Claude »** : le chapitre 14 cite Claude parmi les modèles partenaires de Model Garden. C'est un fait du catalogue Google, pas un identifiant de modèle.
+- **Produits en Preview ou pré-GA cités par un objectif** : même règle que Gemini Cloud Assist, le produit est couvert avec son stade indiqué, et il n'est une bonne réponse que là où l'objectif le nomme. Cas principaux : Content Hub, agents et transformateurs personnalisés des playbooks, tumbling windows YARA-L (`gcp-psoe`) ; Directory Sync en bêta publique (`gcp-gwa`) ; graphe de sécurité SCC (`gcp-pcse`, `gcp-psoe`).
+- **Imagen** : retiré de Google Cloud le 30 juin 2026 ; gardé avec une note de retrait là où un objectif le nomme (`gcp-gail`, `gcp-pmle`).
+- **Agent Development Kit** (`gcp-paa`) : `SequentialAgent`, `ParallelAgent` et `LoopAgent` sont dépréciés au profit des graph workflows ; le cours et les questions enseignent les graph workflows.
+- **Objectifs sans réglage correspondant** (`gcp-gwa`) : « security questions » (4.1.2), « booking rules » (2.3.2) et « Vault settings for export location » (3.1.6) n'existent pas tels quels dans la console ; les chapitres couvrent le réglage le plus proche (récupération de compte, partage et disponibilité, choix de la région à chaque export). L'objectif 6.3.3 est tronqué dans l'exam guide.
+- **Objectifs reconstruits** (`gcp-psoe`) : 22 objectifs ont été reconstitués à partir d'extraits de l'exam guide ; à relire contre la version officielle.
+- **Labs pratiques** (`gcp-paa`) : l'examen comprend 2 labs pratiques que Certidrill ne simule pas ; seule la partie QCM est préparée.
+- **Réponse à trancher** (`gcp-pcne`) : `gcppcne-2b-pbr-loop-exemption` et la question 3 du quiz 65 donnent `DEFAULT_ROUTING` sur le sous-réseau de l'appliance comme parade aux boucles de policy-based routes ; la documentation ne le présente pas ainsi, et les chapitres enseignent désormais tags réseau plus `DEFAULT_ROUTING`.
+- **Chapitres longs** : plusieurs chapitres dépassent la cible de 2 200 mots (7 chapitres de `gcp-pcne`, le chapitre 32 de `gcp-paa`, les chapitres 14 et 52 de `gcp-pcde`).
 
 ## 5. Suite possible
 
-- Les autres certifications Google Cloud ont le même format QCM et peuvent suivre le même modèle :
-  - Professional Data Engineer ;
-  - Professional Cloud DevOps Engineer ;
-  - Professional Cloud Security Engineer.
-- À décider selon la demande.
+- Le catalogue Google Cloud est complet. La suite est la relecture humaine, par certification, en commençant par les points du §4 et les rapports `factory/reports/`.
+- Activer les certifications une par une après relecture (`active: true`).
 
 ## 6. Procédure
 
 1. Implémenter le §3, avec le format anglais seul du §3.7 de `docs/SPECS-AWS.md`.
-2. Lancer `npm run content:validate -- --cert gcp-pca` et `--cert gcp-ace`, puis `npx tsx factory/check-cert.ts` et `npx tsx factory/check-quiz.ts` pour chacune.
+2. Lancer `npm run content:validate -- --cert <code>` pour les quinze codes, puis `npx tsx factory/check-cert.ts <code>` et `npx tsx factory/check-quiz.ts <code>` pour chacun.
 3. Lancer les tests unitaires et e2e : un examen blanc `gcp-pca` de bout en bout, avec 2 études de cas, un examen `gcp-ace` sans étude de cas, un score en pourcentage et l'interface en français.
 
 ## 7. Critères d'acceptation
 
-- `content:validate` : 0 problème et 0 avertissement sur `gcp-pca` et `gcp-ace`.
+- `content:validate` : 0 problème et 0 avertissement sur les quinze certifications.
   - Aucun « vendor has no entry ».
   - Aucune référence hors des hôtes de l'éditeur Google.
-- Le catalogue affiche le groupe Google Cloud. Les deux certifications restent inactives jusqu'à relecture.
+- Le catalogue affiche le groupe Google Cloud. Les quinze certifications restent inactives jusqu'à relecture.
 - Un examen blanc se passe de bout en bout :
   - 50 à 60 questions en 120 minutes ;
   - exactement 2 études de cas différentes, affichées à côté de leurs questions ;
   - score en pourcentage, réussite à 70 % ;
   - note de score et mention de marque Google affichées.
-- Avec l'interface en français, le cours et l'examen s'affichent en anglais, avec la mention prévue au §3.7 de `docs/SPECS-AWS.md`.
+- `gcp-cdl` s'affiche en français avec l'interface en français.
+- Pour les autres, avec l'interface en français, le cours et l'examen s'affichent en anglais, avec la mention prévue au §3.7 de `docs/SPECS-AWS.md`.

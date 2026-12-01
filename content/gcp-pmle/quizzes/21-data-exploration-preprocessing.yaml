@@ -1,0 +1,309 @@
+chapter: 21-data-exploration-preprocessing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppmle-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before starting a churn project, a data scientist wants per-column statistics for 25 BigQuery tables: null percentage, approximate distinct values, top values and numeric ranges. She wants the results refreshed every week and visible on each table's page in BigQuery, without writing SQL or Python.
+
+        What should she use?
+    body:
+      options:
+        - { id: a, text: { en: "`ML.FEATURE_INFO` on each table, run by a weekly scheduled query" } }
+        - { id: b, text: { en: "Knowledge Catalog data profile scans, scheduled weekly and published to BigQuery" } }
+        - { id: c, text: { en: "A Colab Enterprise notebook that loads each table into pandas and calls `describe()`" } }
+        - { id: d, text: { en: "Sensitive Data Protection data profiles generated for the 25 tables" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A data profile scan in Knowledge Catalog (formerly Dataplex Universal Catalog) computes column statistics such as null percentage, approximate distinct percentage, top values, and numeric averages, quartiles, minimum and maximum. Scans can run on a schedule, and their results can be published to the table's Data profile tab in BigQuery, with no code to write.
+      options:
+        a: { en: "`ML.FEATURE_INFO` takes a BigQuery ML model, not a table, and a scheduled query is SQL that the data scientist wanted to avoid." }
+        c: { en: "A notebook means writing Python, and loading whole tables into pandas doesn't scale; nothing would appear on the table pages in BigQuery." }
+        d: { en: "Sensitive Data Protection data profiles describe the sensitivity and the infoTypes found in the data, not the statistical distribution of each column." }
+    references:
+      - title: About data profiling | Knowledge Catalog | Google Cloud Documentation
+        url: https://docs.cloud.google.com/dataplex/docs/data-profiling-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppmle-qz-21-02
+    objective: "2.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hotel chain prepares guest reviews for training a sentiment model. Sensitive Data Protection detects email addresses and phone numbers in the text. Labelers who review the de-identified text must still see what kind of value was removed at each place, for example `[EMAIL_ADDRESS]`. Nobody needs the original values.
+
+        Which de-identification transformation should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Redaction, which removes each detected value from the text" } }
+        - { id: b, text: { en: "Character masking, which covers each detected value with `#`" } }
+        - { id: c, text: { en: "Replace with infoType, which writes the infoType name instead" } }
+        - { id: d, text: { en: "Deterministic encryption, which writes a consistent token instead" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The replace with infoType transformation replaces each detected value with the name of its infoType, such as `EMAIL_ADDRESS` or `PHONE_NUMBER`. Labelers know what kind of data was there, and the original value cannot be recovered.
+      options:
+        a: { en: "Redaction removes the value and leaves nothing in its place, so labelers can't tell what kind of data was removed." }
+        b: { en: "Masking hides the characters with a fixed symbol, but `#####` doesn't tell labelers whether it was an email address or a phone number." }
+        d: { en: "Deterministic encryption produces a reversible token, which isn't needed here and doesn't show the kind of value either." }
+    references:
+      - title: Transformation reference | Sensitive Data Protection | Google Cloud Documentation
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppmle-qz-21-03
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A grocery chain computes demand features in a BigQuery table with one row per store and product, identified by the columns `store_id` and `product_id`. It is registering the table as a feature group in Agent Platform Feature Store so that a replenishment model can read the features of a given store and product pair. The team wants no extra data engineering work.
+
+        How should the team define the entity of the feature group?
+    body:
+      options:
+        - { id: a, text: { en: "Create one feature group per store, each with `product_id` as its entity ID column" } }
+        - { id: b, text: { en: "Set `store_id` as the entity ID column and register `product_id` as one of the features" } }
+        - { id: c, text: { en: "Add a column that concatenates both IDs, then set that column as the entity ID column" } }
+        - { id: d, text: { en: "Set both `store_id` and `product_id` as the entity ID columns of the feature group" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A feature group's BigQuery source needs at least one entity ID column of string or integer type, and you can specify one column or several. Declaring both `store_id` and `product_id` identifies each store and product pair directly, with no change to the table.
+      options:
+        a: { en: "One feature group per store multiplies the resources to manage and splits one table into many registrations for no benefit." }
+        b: { en: "With `store_id` alone, every product of a store shares the same entity, so the pair can't be looked up." }
+        c: { en: "A concatenated key works but adds a transformation and a column to maintain, which multiple entity ID columns make unnecessary." }
+    references:
+      - title: Create a feature group | Gemini Enterprise Agent Platform | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/create-featuregroup
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppmle-qz-21-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ride-hailing company trains a TensorFlow model on 2 TB of trips. Its serving container normalizes each numeric feature with the mean and standard deviation of the requests in the current batch. The same trip gets a different prediction depending on the other trips sent with it, and online quality is below offline evaluation.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the serving batch size so that the batch statistics come closer to those of the training set" } }
+        - { id: b, text: { en: "Compute the statistics once with `tf.Transform` analyzers on Dataflow and attach the transform graph to the model" } }
+        - { id: c, text: { en: "Retrain the model every day so that its weights follow the statistics observed in recent serving batches" } }
+        - { id: d, text: { en: "Normalize each feature at serving with the statistics of the requests received during the last hour instead" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Normalization needs full-pass statistics of the training data. `tf.Transform` analyzers compute them over the whole dataset (with Apache Beam on Dataflow at this size) and store them as constants in a transform graph that is embedded into the serving graph, so every request is transformed exactly as in training.
+      options:
+        a: { en: "Larger batches only reduce the variation; predictions still depend on the batch and on serving data rather than on the training statistics." }
+        c: { en: "Retraining doesn't remove the skew: serving still uses statistics that differ from those applied to the training data." }
+        d: { en: "Hourly statistics still differ from the training statistics and drift over time, so the skew remains." }
+    references:
+      - title: Get Started with TensorFlow Transform | TFX
+        url: https://www.tensorflow.org/tfx/transform/get_started
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppmle-qz-21-05
+    objective: "2.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A BigQuery table used for fraud training has a `card_number` column. Analysts query the rest of the table every day but must not receive card numbers in any form, not even hashed or masked values. The fraud investigation team must read the real numbers. The company doesn't want a second copy of the table to maintain.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Attach a policy tag to `card_number` and grant Fine-Grained Reader on it to the fraud investigation team" } }
+        - { id: b, text: { en: "Add a data masking rule with a hash to `card_number` and grant analysts the Masked Reader role on it" } }
+        - { id: c, text: { en: "De-identify `card_number` with Sensitive Data Protection into a separate table that analysts can query" } }
+        - { id: d, text: { en: "Grant analysts BigQuery Data Viewer on the dataset and grant the investigators BigQuery Data Owner" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Column-level access control restricts a column with a policy tag: only principals with Fine-Grained Reader on the tag see its data. Analysts keep querying the other columns (a `SELECT *` returns an error listing the restricted column, so they use `SELECT * EXCEPT (card_number)`), and no copy of the table is needed.
+      options:
+        b: { en: "Dynamic data masking returns null, default or hashed content instead of the value; the requirement forbids analysts from receiving even hashed values." }
+        c: { en: "A de-identified copy is a second table to keep in sync, which the company wants to avoid." }
+        d: { en: "Dataset-level roles apply to whole tables; Data Viewer would let analysts read the card numbers." }
+    references:
+      - title: Introduction to column-level access control | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/column-level-security-intro
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppmle-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online travel agency retrains a ranking model every week in a serverless training job. The training data is a 900 MB BigQuery table that grows by about 1 % a month. Preprocessing calls an internal Python package that normalizes hotel names; the online prediction service imports the same package version. The ML lead wants the lowest cost and operational overhead without risking training-serving skew.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run a Dataflow pipeline before each training job that applies the package and writes TFRecord files to Cloud Storage" } }
+        - { id: b, text: { en: "In the training job, read the table with the BigQuery Storage Read API into pandas and apply the package before fitting" } }
+        - { id: c, text: { en: "Run the package as PySpark UDFs on a Managed Service for Apache Spark cluster that writes Parquet files for the training job" } }
+        - { id: d, text: { en: "Rewrite the normalization as SQL in a weekly scheduled query and keep the Python package only in the prediction service" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          At under 1 GB, the data fits in the memory of the training job, so in-memory Python is the simplest and cheapest tool. Reading the table through the BigQuery Storage Read API is fast, and applying the same package version that the prediction service imports keeps one preprocessing path for training and serving.
+      options:
+        a: { en: "Dataflow is built for data that doesn't fit in memory or for streaming; here it adds a pipeline to run and pay for with no benefit." }
+        c: { en: "A Spark cluster adds infrastructure to manage, and the team has no Spark code to reuse, so it fails the overhead requirement." }
+        d: { en: "Two implementations of the same normalization, SQL for training and Python for serving, are a classic cause of training-serving skew." }
+    references:
+      - title: Use the BigQuery Storage Read API to read table data
+        url: https://docs.cloud.google.com/bigquery/docs/reference/storage
+      - title: Dataflow overview | Google Cloud Documentation
+        url: https://docs.cloud.google.com/dataflow/docs/overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppmle-qz-21-07
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer builds a claims-cost training dataset in BigQuery by joining the `policies` and `claims` tables on `holder_id`. The `claims` table also has an `adjuster_notes` text column that is a valuable feature, but adjusters sometimes type customer names, phone numbers and email addresses in it. Data scientists must be able to join the tables but must never see real holder IDs or personal details, and nobody will ever need the original IDs back.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Pseudonymize `holder_id` in both tables with a cryptographic hash that uses one key, before loading the dataset" } }
+        - { id: b, text: { en: "Mask all but the last two characters of `holder_id` in both tables with `#` before loading the training dataset" } }
+        - { id: c, text: { en: "Inspect `adjuster_notes` with Sensitive Data Protection and replace each detected name, phone number and email address" } }
+        - { id: d, text: { en: "Drop the email and phone columns of `policies` and keep `adjuster_notes` unchanged, because it is free text" } }
+        - { id: e, text: { en: "Apply format-preserving encryption to the whole `adjuster_notes` column so that its length and alphabet are kept" } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          A keyed cryptographic hash (HMAC-SHA-256) gives the same token for the same ID in both tables, so joins still work, and it can't be reversed, which matches "never need the original IDs". The notes are unstructured, so they must be inspected for infoTypes and only the detected personal values replaced, which keeps the rest of the text usable as a feature.
+      options:
+        b: { en: "Partial masking leaves many IDs with the same visible suffix, so masked values no longer join reliably, and it still exposes part of each ID." }
+        d: { en: "Removing structured columns doesn't help when the same personal data appears inside free text; the notes would reach training unchanged." }
+        e: { en: "Encrypting the whole column turns every note into an unreadable token, which destroys the feature instead of removing only the personal details." }
+    references:
+      - title: Transformation reference | Sensitive Data Protection | Google Cloud Documentation
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppmle-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company trains a PyTorch image model with GPUs reserved in `europe-west4`; training must stay in that region. The 30 million training photos, about 40 KB each, are stored one object per photo in a bucket in the `US` multi-region. GPU utilization stays near 20 % because the input pipeline can't keep up, and data transfer charges appear on every epoch.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the photos in the `US` multi-region bucket and move training to larger GPU machines in `europe-west4`" } }
+        - { id: b, text: { en: "Convert the photos into large TFRecord shard files, and store the shards in the existing `US` multi-region bucket" } }
+        - { id: c, text: { en: "Copy the photos to a regional bucket in `europe-west4` and keep one object per photo so labels still match" } }
+        - { id: d, text: { en: "Convert the photos into large TFRecord shard files, and store the shards in a regional bucket in `europe-west4`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Two problems add up: millions of tiny objects slow the input pipeline, and reading from a multi-region bucket always incurs outbound data transfer charges and isn't colocated with the compute. Large shards read in parallel fix the throughput, and a regional bucket in the training region removes the transfer charges and the cross-continent latency.
+      options:
+        a: { en: "The GPUs are idle because input is slow; larger GPUs would wait even more, and the transfer charges remain." }
+        b: { en: "Shards fix the small-file problem, but every epoch still reads across continents from a multi-region bucket and pays transfer charges." }
+        c: { en: "Colocating the data removes the transfer charges, but 30 million small objects keep starving the GPUs." }
+    references:
+      - title: Bucket locations | Cloud Storage | Google Cloud Documentation
+        url: https://docs.cloud.google.com/storage/docs/locations
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppmle-qz-21-09
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media streaming company is moving its ML data preparation to Google Cloud. Today, 120 PySpark jobs on an on-premises Hadoop cluster build nightly viewer features. A new model also needs, for each active session, the number of titles browsed in the last 5 minutes, updated continuously from events published to Pub/Sub. The company wants minimal rewriting of existing code and no clusters to manage.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run the 120 PySpark jobs as Managed Service for Apache Spark serverless batch workloads" } }
+        - { id: b, text: { en: "Rewrite the 120 PySpark jobs as Apache Beam pipelines that run as Dataflow batch jobs" } }
+        - { id: c, text: { en: "Compute the 5-minute session counts in a Dataflow streaming pipeline that reads Pub/Sub" } }
+        - { id: d, text: { en: "Run the 120 PySpark jobs on a Managed Service for Apache Spark cluster that runs all day" } }
+        - { id: e, text: { en: "Archive the Pub/Sub events to Cloud Storage hourly and count sessions in the PySpark jobs" } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          Existing PySpark code runs on Managed Service for Apache Spark serverless batches without provisioning or managing a cluster, so the jobs move with minimal changes. The new continuously updated feature is a streaming aggregation from Pub/Sub, which Dataflow runs as a fully managed, autoscaling service.
+      options:
+        b: { en: "Dataflow could run the logic, but rewriting 120 working jobs fails the minimal-rewriting requirement." }
+        d: { en: "A long-running cluster is infrastructure to size and manage, which the company wants to avoid." }
+        e: { en: "Hourly archives and nightly batch jobs can't produce counts of the last 5 minutes that update continuously." }
+    references:
+      - title: Managed Service for Apache Spark serverless overview | Google Cloud Documentation
+        url: https://docs.cloud.google.com/dataproc-serverless/docs/overview
+      - title: Dataflow overview | Google Cloud Documentation
+        url: https://docs.cloud.google.com/dataflow/docs/overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppmle-qz-21-10
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A subscription business computes account features with a BigQuery view that joins three tables and keeps every historical value, one row per `account_id` and change, timestamped in a column named `event_ts`. A retention model needs point-in-time correct training sets built from this history and the latest values at online inference with low latency. Requirements: no copy of the feature data, and no deprecated product.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Materialize the view nightly into a table whose timestamp column is renamed `feature_timestamp`, register the table as a feature group, and sync a feature view to a Bigtable online store." } }
+        - { id: b, text: { en: "Register the view as a feature group with `account_id` as entity ID and `static_data_source` set to true, then sync a feature view to a Bigtable online store." } }
+        - { id: c, text: { en: "Register the view as a time-series feature group with `account_id` as entity ID and `event_ts` as timestamp column, then sync a feature view to an Optimized online store." } }
+        - { id: d, text: { en: "Register the view as a time-series feature group with `account_id` as entity ID and `event_ts` as timestamp column, then sync a feature view to a Bigtable online store." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A feature group can use a BigQuery view as its source, and you can name the timestamp column when it isn't called `feature_timestamp`, so the history stays where it is and remains available for point-in-time training sets. A feature view synced to an online store that uses Bigtable online serving returns the latest values with low latency.
+      options:
+        a: { en: "Views are supported and the timestamp column name can be specified, so the nightly table is an unnecessary copy of the feature data." }
+        b: { en: "`static_data_source` declares data that isn't a time series, so the source would no longer be treated as a history for point-in-time training sets." }
+        c: { en: "Optimized online serving is deprecated, which the requirements exclude; Bigtable online serving is the supported serving type." }
+    references:
+      - title: Create a feature group | Gemini Enterprise Agent Platform | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/create-featuregroup

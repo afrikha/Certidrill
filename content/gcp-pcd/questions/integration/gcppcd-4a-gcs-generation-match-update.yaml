@@ -1,0 +1,46 @@
+id: gcppcd-4a-gcs-generation-match-update
+objective: "4.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Several instances of a service update a shared JSON settings object in a Cloud Storage bucket. Each instance downloads the object, changes one setting and uploads the result. Sometimes an update silently overwrites a change made by another instance a moment earlier. The team wants to keep Cloud Storage and detect conflicting writes.
+
+    What should the developer do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Enable Object Versioning on the bucket so that each upload creates a new version of the object.
+    - id: b
+      text:
+        en: |-
+          Read the object's generation with the download, upload with `ifGenerationMatch` set to it, and on HTTP 412 read again and reapply the change.
+    - id: c
+      text:
+        en: |-
+          Upload with `ifMetagenerationMatch` set to the metageneration that was read, and on failure retry the same upload.
+    - id: d
+      text:
+        en: |-
+          Place a temporary hold on the object while an instance updates it, and release the hold after the upload.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      A generation precondition makes the upload succeed only if the object hasn't changed since it was read. If another writer changed it, Cloud Storage rejects the request with HTTP 412 Precondition Failed, and the instance rereads the latest version before reapplying its change: a safe read-modify-write.
+  options:
+    a:
+      en: |-
+        Versioning keeps older generations but doesn't prevent the latest upload from replacing another writer's change.
+    c:
+      en: |-
+        The metageneration tracks metadata changes, not new object data, and blindly retrying the same upload would still overwrite the other change.
+    d:
+      en: |-
+        Holds prevent deletion or replacement for everyone and aren't a locking mechanism between writers; releasing and re-placing them is racy.
+references:
+  - title: "Request preconditions | Cloud Storage | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/storage/docs/request-preconditions

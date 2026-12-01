@@ -1,0 +1,313 @@
+chapter: 62-firewall-strategy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-62-01
+    objective: "6.2.10"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team wants to define one named list of 40 partner CIDR ranges and reference it in many firewall policy rules. The team must not incur any Cloud NGFW Standard or Enterprise charge for this.
+
+        Which Cloud NGFW feature should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "FQDN objects that resolve the partner domain names" } }
+        - { id: b, text: { en: "Geolocation objects for the partners' countries" } }
+        - { id: c, text: { en: "An address group that contains the partner ranges" } }
+        - { id: d, text: { en: "A threat intelligence list that Google maintains" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Address groups are reusable, named collections of IP ranges that many rules can reference. They are part of Cloud NGFW Essentials, which carries no Standard or Enterprise data processing charge.
+      options:
+        a: { en: "FQDN objects are a Cloud NGFW Standard feature, billed per GiB of internet traffic they evaluate, and they match domain names, not a list of CIDR ranges." }
+        b: { en: "Geolocation objects are a Standard feature and match whole countries, not the 40 specific partner ranges." }
+        d: { en: "Threat intelligence lists are Standard features maintained by Google for malicious or anonymizing sources; they can't hold the company's own partner ranges." }
+    references:
+      - title: Cloud Next Generation Firewall pricing
+        url: https://cloud.google.com/firewall/pricing
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-62-02
+    objective: "6.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hierarchical firewall policy is associated with the organization. A packet to a VM in one of the organization's projects matches none of the rules in that policy.
+
+        What happens to the packet?
+    body:
+      options:
+        - { id: a, text: { en: "It's denied, because a hierarchical policy ends with an implied deny rule." } }
+        - { id: b, text: { en: "Evaluation continues at the next level, as if the action were `goto_next`." } }
+        - { id: c, text: { en: "It's allowed, because a hierarchical policy ends with an implied allow rule." } }
+        - { id: d, text: { en: "It's dropped and logged, because unmatched packets are always recorded." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When no rule of a hierarchical firewall policy matches, Cloud NGFW behaves as if a `goto_next` action applied: evaluation moves on to the next folder policy, then to the next step of the evaluation order. The implied deny ingress and allow egress actions apply only after every step has passed the packet on.
+      options:
+        a: { en: "A hierarchical policy has no implied deny of its own; the implied deny ingress applies at the very end of the evaluation, after every other step." }
+        c: { en: "A hierarchical policy has no implied allow either; projects still decide the traffic that the organization doesn't match." }
+        d: { en: "Nothing is dropped at this step, and implied rules can't be logged at all." }
+    references:
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-62-03
+    objective: "6.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A regional network firewall policy associated with `hr-vpc` contains a single ingress rule: target type `INTERNAL_MANAGED_LB`, allow TCP from 10.20.0.0/16. The rule applies to the forwarding rule of an internal Application Load Balancer. Clients in 10.30.0.0/16 can still reach the load balancer, and no other rule or policy targets it.
+
+        Why do the 10.30.0.0/16 clients still connect?
+    body:
+      options:
+        - { id: a, text: { en: "Rules that target `INTERNAL_MANAGED_LB` take effect only in a global network firewall policy." } }
+        - { id: b, text: { en: "The backends' VPC firewall rules allow 10.30.0.0/16, and they are evaluated before the policy." } }
+        - { id: c, text: { en: "Unmatched ingress to an internal Application Load Balancer forwarding rule is implicitly allowed." } }
+        - { id: d, text: { en: "Rules that target `INTERNAL_MANAGED_LB` are evaluated only for egress traffic of the proxies." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For ingress to the forwarding rule of an internal Application Load Balancer or internal proxy Network Load Balancer, the final implied action is allow, unlike the implied deny for VM interfaces. An allow rule alone therefore restricts nothing: a lower-priority deny rule is needed for the other sources.
+      options:
+        a: { en: "Both global and regional network firewall policies can contain rules that target internal Application Load Balancers." }
+        b: { en: "VPC firewall rules don't support load balancer targets; backend rules apply to the backends, not to client access to the forwarding rule." }
+        d: { en: "Rules on load balancer forwarding rules apply to ingress traffic only." }
+    references:
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-62-04
+    objective: "6.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security engineer has created a `threat-prevention` security profile, a firewall endpoint in each zone of the workloads, and the endpoint associations with `web-vpc`. The engineer now adds a rule with the `apply_security_profile_group` action to the global network firewall policy of `web-vpc`.
+
+        Which resource must the rule reference?
+    body:
+      options:
+        - { id: a, text: { en: "The `threat-prevention` security profile itself" } }
+        - { id: b, text: { en: "The firewall endpoint of the zone of the target VMs" } }
+        - { id: c, text: { en: "The firewall endpoint association of `web-vpc`" } }
+        - { id: d, text: { en: "A security profile group that contains the profile" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A firewall policy rule with the `apply_security_profile_group` action names a security profile group, which holds at most one `threat-prevention` profile. Matching traffic is intercepted and sent to the firewall endpoint of the VM's zone that is associated with the network.
+      options:
+        a: { en: "Rules don't reference security profiles directly; the profile must be placed in a security profile group." }
+        b: { en: "The endpoint is selected by the zone and the network association; the rule doesn't name it." }
+        c: { en: "The association connects the network to the endpoint in one zone; it isn't referenced by firewall rules." }
+    references:
+      - title: Intrusion detection and prevention service overview
+        url: https://docs.cloud.google.com/firewall/docs/about-intrusion-prevention
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-62-05
+    objective: "6.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team manages 10 VPC networks in the project `net-prj` and must apply the same 60 rules to all of them, in every region, editing the rules in a single place. The team has the Compute Security Admin role on `net-prj` only, with no permission on folders or on the organization.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Create one global network firewall policy and associate it with each of the 10 networks." } }
+        - { id: b, text: { en: "Create one hierarchical firewall policy and associate it with the folder of `net-prj`." } }
+        - { id: c, text: { en: "Create the 60 VPC firewall rules in each network from a script that the team maintains." } }
+        - { id: d, text: { en: "Create one regional network firewall policy and associate it with each of the 10 networks." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A global network firewall policy is a project-level resource that applies to all regions of the networks it is associated with, and one policy can be associated with several VPC networks. The rules are edited once and apply everywhere.
+      options:
+        b: { en: "Hierarchical policies are created and associated at the organization or folder level, where the team has no permission." }
+        c: { en: "VPC firewall rules belong to a single network: the same rules would be maintained 10 times, not in one place." }
+        d: { en: "A regional network firewall policy covers one region only, so it doesn't meet the every-region requirement." }
+    references:
+      - title: Firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-62-06
+    objective: "6.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The VMs of `app-vpc` are subject to the following configuration, and the network's enforcement order is `BEFORE_CLASSIC_FIREWALL`:
+
+        - Organization hierarchical policy: priority 100, ingress TCP 22 from 198.51.100.0/24, `allow`; priority 200, ingress TCP 22 from 0.0.0.0/0, `goto_next`.
+        - Global network firewall policy of `app-vpc`: priority 1000, ingress TCP 22 from 10.0.0.0/8, `deny`.
+        - VPC firewall rule of `app-vpc`: priority 100, ingress TCP 22 from 0.0.0.0/0, allow.
+
+        There is no folder policy and no regional network firewall policy. Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "SSH from 10.1.2.3 is allowed, because the VPC firewall rule has a lower priority number than the policy rule." } }
+        - { id: b, text: { en: "SSH from 203.0.113.9 is denied by the implied ingress rule, because no policy allows it." } }
+        - { id: c, text: { en: "SSH from 198.51.100.7 is allowed by the organization rule, and no lower level is evaluated." } }
+        - { id: d, text: { en: "SSH from 10.1.2.3 is denied by the global network firewall policy before the VPC rule is evaluated." } }
+        - { id: e, text: { en: "SSH from 198.51.100.7 is evaluated first by the VPC rule, because of the enforcement order." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Hierarchical policies are always evaluated first: the organization `allow` for 198.51.100.0/24 ends evaluation. Other sources reach `goto_next`, and with `BEFORE_CLASSIC_FIREWALL` the global network firewall policy is evaluated before the VPC firewall rules, so its `deny` for 10.0.0.0/8 decides. A source such as 203.0.113.9 matches no policy rule and is then allowed by the VPC rule.
+      options:
+        a: { en: "Priorities are compared only inside one policy or rule set; the global policy's deny ends evaluation before the VPC rules are reached." }
+        b: { en: "203.0.113.9 matches neither the policy deny nor the organization allow, so evaluation reaches the VPC rule, which allows TCP 22 from 0.0.0.0/0." }
+        e: { en: "The enforcement order never moves VPC firewall rules ahead of hierarchical policies; it only swaps network firewall policies and VPC rules." }
+    references:
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-62-07
+    objective: "6.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs a GKE Standard cluster in `shop-vpc`. To centralize controls, the security team associated a global network firewall policy with `shop-vpc`, added a lowest-priority rule that denies all ingress from 0.0.0.0/0, and set the network's enforcement order to `BEFORE_CLASSIC_FIREWALL`, which the security standard now requires. Since then, Pods can't reach Pods on other nodes, and new nodes don't become ready. The firewall rules that GKE created are unchanged. The fix must stay inside the project.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Recreate the GKE-created VPC firewall rules with priority 0 so that they win over the policy's deny rule." } }
+        - { id: b, text: { en: "Add Kubernetes network policies that allow traffic between all namespaces of the cluster." } }
+        - { id: c, text: { en: "Add a hierarchical firewall policy rule that allows the cluster ranges and associate it with the organization." } }
+        - { id: d, text: { en: "Add allow rules for the node, Pod and control plane ranges in the global policy, above the deny rule." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With `BEFORE_CLASSIC_FIREWALL`, the global network firewall policy is evaluated before the VPC firewall rules, so its deny ends evaluation before GKE's automatic VPC firewall rules are reached. Higher-priority allow rules in the same policy for the cluster's node, Pod and control plane ranges restore cluster traffic while keeping the required enforcement order.
+      options:
+        a: { en: "Priority only matters inside the VPC firewall rule set; the policy's deny decides before any VPC rule is evaluated, whatever its priority." }
+        b: { en: "Kubernetes network policies filter Pod traffic inside the cluster; they can't override a packet that Cloud NGFW drops at the node interface." }
+        c: { en: "An organization-level policy is outside the project and would affect every network of the organization." }
+    references:
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-62-08
+    objective: "6.2.10"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company lists five security requirements for its VPC networks and wants to buy the Cloud NGFW Enterprise tier only if at least one requirement can't be met with a lower tier.
+
+        Which two requirements need Cloud NGFW Enterprise? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Drop inbound connections from countries where the company has no customers." } }
+        - { id: b, text: { en: "Detect and block exploits by signature in traffic between application and database VMs." } }
+        - { id: c, text: { en: "Allow VM egress only to a list of partner domain names whose addresses change often." } }
+        - { id: d, text: { en: "Filter the web requests of VMs by URL, beyond the destination IP address and port." } }
+        - { id: e, text: { en: "Drop inbound connections from known malicious addresses in lists that Google maintains." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Signature-based intrusion detection and prevention and URL filtering are layer 7 features of Cloud NGFW Enterprise, enforced through firewall endpoints. Enterprise is billed per endpoint hour plus per GiB inspected, in both north-south and east-west directions.
+      options:
+        a: { en: "Geolocation objects are a Cloud NGFW Standard feature." }
+        c: { en: "FQDN objects in network firewall policy rules are a Cloud NGFW Standard feature." }
+        e: { en: "Threat intelligence lists in firewall policy rules are a Cloud NGFW Standard feature." }
+    references:
+      - title: Cloud NGFW overview
+        url: https://docs.cloud.google.com/firewall/docs/about-firewalls
+      - title: Cloud Next Generation Firewall pricing
+        url: https://cloud.google.com/firewall/pricing
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-62-09
+    objective: "6.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank must enable Cloud NGFW Enterprise intrusion prevention for three VPC networks, all in folder `Payments` of its organization. Each network runs workloads in europe-west1-b and europe-west1-c only. The bank wants to minimize endpoint charges and maintain a single inspection rule for the three networks.
+
+        Which design should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Six firewall endpoints, one per network and zone, six associations, and one rule in a hierarchical policy on `Payments`" } }
+        - { id: b, text: { en: "Two firewall endpoints, one per zone, two associations covering all networks, and one rule in a hierarchical policy on `Payments`" } }
+        - { id: c, text: { en: "Two firewall endpoints, one per zone, six associations, and one rule in a hierarchical policy on `Payments`" } }
+        - { id: d, text: { en: "Two firewall endpoints, one per zone, six associations, and one rule in a regional network firewall policy of each network" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A firewall endpoint is zonal and can be associated with several VPC networks in its zone, so two endpoints are enough. Each network needs its own association per zone (three networks by two zones), and a hierarchical policy rule with `apply_security_profile_group` on the folder covers the three networks at once.
+      options:
+        a: { en: "One endpoint per zone can serve all three networks; six endpoints multiply the hourly endpoint charge for nothing." }
+        b: { en: "An association links one endpoint to one VPC network, so each network needs its own association in each zone." }
+        d: { en: "Regional network firewall policies don't support layer 7 inspection rules, and three policies aren't a single rule." }
+    references:
+      - title: Firewall endpoint overview
+        url: https://docs.cloud.google.com/firewall/docs/about-firewall-endpoints
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-62-10
+    objective: "6.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer must keep using its third-party firewall vendor, whose appliances and security policies are already managed from the vendor's console. The appliances must block malicious traffic inline between workloads of several VPC networks. The network team refuses any change to the routes of those networks and wants traffic selection to be expressed in Cloud NGFW firewall policies.
+
+        Which solution should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Network Security Integration out-of-band, with mirroring rules that copy the traffic to the vendor appliances" } }
+        - { id: b, text: { en: "Network Security Integration in-band, with firewall policy rules that send traffic to the vendor appliances" } }
+        - { id: c, text: { en: "Multi-NIC vendor appliances behind an internal passthrough Network Load Balancer used as a route next hop" } }
+        - { id: d, text: { en: "Cloud NGFW Enterprise intrusion prevention, with firewall policy rules that apply a security profile group" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In-band Network Security Integration intercepts traffic selected by `apply_security_profile_group` rules in hierarchical or global network firewall policies and sends it, encapsulated in Geneve, to the producer's appliances, which can stop it before it reaches its destination. It removes the dependency on VPC routes, and the vendor keeps managing its own policies.
+      options:
+        a: { en: "Out-of-band integration sends copies of the traffic, so the appliances can analyze it but can't block it inline." }
+        c: { en: "Appliances as a next hop require new static or policy-based routes in each network, which the network team refuses." }
+        d: { en: "Cloud NGFW Enterprise uses Google-managed endpoints and signatures, not the vendor's appliances and policies." }
+    references:
+      - title: In-band integration overview
+        url: https://docs.cloud.google.com/network-security-integration/docs/in-band/in-band-integration-overview

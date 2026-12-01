@@ -1,0 +1,46 @@
+id: gcppcd-4a-bt-single-row-atomic
+objective: "4.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An application stores orders in Bigtable. Today, it writes the order header row and one row per order line with a single `MutateRows` batch request. After a timeout, the team found an order whose header was written but some of whose lines were missing. An order and all its lines must be written all or nothing, and the team wants to keep Bigtable.
+
+    What should the developer do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Write the header and the lines with one `CheckAndMutateRow` request.
+    - id: b
+      text:
+        en: |-
+          Retry the `MutateRows` request with a longer deadline until all entries succeed.
+    - id: c
+      text:
+        en: |-
+          Store the order and its lines in a single row, with the lines in separate columns, and write it with one `MutateRow` request.
+    - id: d
+      text:
+        en: |-
+          Route the batch through an app profile with multi-cluster routing so that it commits on every cluster.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      In Bigtable, a write to a single row is atomic, but a `MutateRows` batch is atomic only for each entry, not for the request as a whole. Keeping the order and its lines in one row lets a single-row write store them all or nothing.
+  options:
+    a:
+      en: |-
+        `CheckAndMutateRow` is atomic for one row only; it can't cover several rows.
+    b:
+      en: |-
+        Retries eventually write the missing entries, but readers can still see a partial order in the meantime, and the batch isn't atomic.
+    d:
+      en: |-
+        Routing doesn't change atomicity; each entry still commits separately.
+references:
+  - title: "Writes | Bigtable | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigtable/docs/writes

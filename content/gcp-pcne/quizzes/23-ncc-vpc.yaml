@@ -1,0 +1,305 @@
+chapter: 23-ncc-vpc
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `app-vpc` is a VPC spoke of a mesh Network Connectivity Center hub. The custom mode network `data-vpc`, in the same project, is peered with `app-vpc`. An engineer's attempt to add `data-vpc` to the same hub as a VPC spoke fails.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "A network peered with a spoke must join the hub as a producer VPC spoke" } }
+        - { id: b, text: { en: "Two VPC spokes of the same hub can't also be connected by VPC Network Peering" } }
+        - { id: c, text: { en: "A spoke in the hub's project must first be accepted as a spoke proposal" } }
+        - { id: d, text: { en: "A mesh hub accepts only one VPC spoke per project, and `app-vpc` is already one" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          VPC Network Peering can't be used between two VPC spokes connected through the same hub. The documented exceptions are a producer VPC spoke with its consumer spoke and two spokes in the edge group of a star hub; neither applies to a mesh hub, so the peering must be removed before `data-vpc` joins.
+      options:
+        a: { en: "Producer VPC spokes are for service producer networks reached through private services access or similar peerings, not for customer VPCs." }
+        c: { en: "A spoke in the same project as the hub is added immediately; proposals apply to spokes from other projects, and they don't make creation fail." }
+        d: { en: "A hub can have several VPC spokes from the same project; the blocking condition is the existing peering." }
+    references:
+      - title: VPC spokes overview
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-23-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network architect explains the star preset topology of Network Connectivity Center to a new team member.
+
+        Which statement describes the connectivity between the groups of a star hub?
+    body:
+      options:
+        - { id: a, text: { en: "Every spoke reaches every other spoke, and groups only label the spokes" } }
+        - { id: b, text: { en: "Edge spokes reach every spoke, and center spokes reach edge spokes only" } }
+        - { id: c, text: { en: "Center spokes reach every spoke, and edge spokes reach center spokes only" } }
+        - { id: d, text: { en: "Center and edge spokes reach only the hybrid spokes attached to the hub" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In a star hub, center spokes exchange routes with every spoke, while edge spokes reach only center spokes: NCC doesn't connect edge spokes to each other. This is the usual design for a shared services VPC in the center and isolated environments or tenants at the edge.
+      options:
+        a: { en: "Any-to-any connectivity is the mesh preset, where every spoke is in the default group." }
+        b: { en: "The roles are reversed: the center reaches everyone, and NCC doesn't connect edge spokes to each other." }
+        d: { en: "VPC spokes exchange subnet routes with each other according to their groups; connectivity isn't limited to hybrid spokes." }
+    references:
+      - title: VPC spokes overview
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-23-03
+    objective: "2.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub `corp-hub` has Private Service Connect connection propagation enabled. One hour ago, a team created a Private Service Connect endpoint for a published service in VPC spoke `svc-vpc`. The endpoint's address isn't excluded by any export filter. In the hub's propagation status, the connection shows the status Propagating, and VMs in the other VPC spokes can't reach it yet.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Request a higher consumer quota for propagated connections in `svc-vpc`" } }
+        - { id: b, text: { en: "Delete the endpoint and recreate it so that propagation starts again" } }
+        - { id: c, text: { en: "Run `hubs update corp-hub --export-psc` again to restart propagation" } }
+        - { id: d, text: { en: "Wait, because propagation is asynchronous and can take up to 24 hours" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Propagating is a transient, pending state: NCC creates propagated connections asynchronously, and this can take up to 24 hours. Nothing is misconfigured yet, so the right action is to wait and check the status again.
+      options:
+        a: { en: "A quota problem appears as an error status, such as consumer quota exceeded, not as Propagating." }
+        b: { en: "Recreating the endpoint restarts the same asynchronous process and can only delay the result." }
+        c: { en: "Propagation is already enabled on the hub; enabling it again doesn't speed up pending connections." }
+    references:
+      - title: Private Service Connect connection propagation through NCC
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/psc-propagated-connection-overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub `corp-hub` was created without Private Service Connect propagation. VPC spoke `shared-svc` holds IPv4 Private Service Connect endpoints for a partner's published services, in a private subnet that the spoke exports. VMs in every other VPC spoke must reach these endpoints without endpoints of their own, using generally available features only.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `gcloud network-connectivity hubs update corp-hub --export-psc`" } }
+        - { id: b, text: { en: "Run `gcloud network-connectivity hubs update corp-hub --export-psc-global-google-apis`" } }
+        - { id: c, text: { en: "Update the `shared-svc` spoke with `--include-export-ranges=ALL_IPV4_RANGES`" } }
+        - { id: d, text: { en: "Ask the partner to raise the propagated connection limit of its service attachment" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Endpoints in a VPC spoke become reachable from the other VPC spokes once the hub exports Private Service Connect connections, which you enable with `--export-psc` when creating or updating the hub. NCC then creates propagated connections for the published service endpoints.
+      options:
+        b: { en: "This flag propagates endpoints for global Google APIs, a Preview feature, not endpoints for published services." }
+        c: { en: "The endpoint subnet is already exported; without propagation on the hub, the endpoints still aren't reachable from other spokes." }
+        d: { en: "The producer's limit matters only once propagation is enabled and the limit is reached; it doesn't turn propagation on." }
+    references:
+      - title: Private Service Connect connection propagation through NCC
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/psc-propagated-connection-overview
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-23-05
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub `corp-hub` propagates Private Service Connect connections. VPC spoke `shared-svc` holds endpoints for several published services in subnet 10.90.5.0/24, which must stay reachable from the other spokes. A new endpoint for an internal payroll service, in subnet 10.90.4.0/24, must be reachable only from VMs in `shared-svc` and never be propagated.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Disable Private Service Connect propagation on `corp-hub` and create endpoints in each spoke" } }
+        - { id: b, text: { en: "Add 10.90.4.0/24 to the exclude export ranges of the `shared-svc` VPC spoke" } }
+        - { id: c, text: { en: "Add ingress deny firewall rules for 10.90.4.0/24 in each of the other VPC spokes" } }
+        - { id: d, text: { en: "Ask the payroll producer to set its propagated connection limit to the lowest value" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A spoke owner keeps Private Service Connect endpoints local by excluding their subnet from export. Endpoints in excluded subnets aren't propagated, while those in 10.90.5.0/24 keep being propagated to the other spokes.
+      options:
+        a: { en: "Disabling propagation would also cut access to the endpoints in 10.90.5.0/24 that must stay reachable." }
+        c: { en: "Firewall rules would block packets, but the connection would still be propagated, which the requirement forbids." }
+        d: { en: "The producer limit caps how many propagated connections the service accepts; it isn't a way to keep one endpoint local." }
+    references:
+      - title: Private Service Connect connection propagation through NCC
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/psc-propagated-connection-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-23-06
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A mesh hub connects VPC spokes owned by different teams. The lab team's spoke `lab-vpc` exports subnet 10.70.8.0/21. Lab VMs must keep opening connections to the build servers in VPC spoke `tools-vpc`, but no VM in any other spoke may open a connection to the lab VMs. Only the lab team may change its own resources, and the effort must be minimal.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add 10.70.8.0/21 to the exclude export ranges of `lab-vpc` so other spokes have no route to it" } }
+        - { id: b, text: { en: "Keep exporting 10.70.8.0/21 and add an ingress deny rule in `lab-vpc` for the other spokes' ranges" } }
+        - { id: c, text: { en: "Move `lab-vpc` to the edge group of the hub and keep `tools-vpc` in the default group" } }
+        - { id: d, text: { en: "Ask the owners of the other spokes to add 10.70.8.0/21 to their own exclude export ranges" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Export filters stop route exchange, not packets, and a missing route breaks both directions of a connection: without a route to 10.70.8.0/21, replies from `tools-vpc` couldn't return. Keeping the route and denying ingress from the other spokes' ranges in `lab-vpc` blocks new inbound connections, while VPC firewall rules, being stateful, still let the replies to lab-initiated connections in.
+      options:
+        a: { en: "Excluding the lab subnet removes the return route, so the build servers' replies to lab VMs would be lost too." }
+        c: { en: "A mesh hub has only the default group, and a hub's topology can't be changed after creation." }
+        d: { en: "Export filters apply only to a spoke's own subnets; excluding another spoke's range from export has no effect on that range." }
+    references:
+      - title: VPC spokes overview
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-23-07
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an acquisition, VPC spoke `acq-vpc` reaches the other spokes through a Private NAT gateway for its subnet `legacy-app` (10.0.0.0/16), which overlaps with other spokes and is excluded from export. A new requirement says that VMs in the other spokes must call an API that runs on VMs in `legacy-app`. The subnet can't be renumbered, but the API can run on new VMs.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add an ingress allow rule in `acq-vpc` from the other spokes' ranges to `legacy-app` on the API port" } }
+        - { id: b, text: { en: "Add a second Private NAT rule that matches `nexthop.is_hybrid` so that inbound calls are translated" } }
+        - { id: c, text: { en: "Run the API on new VMs in a new `acq-vpc` subnet with a unique range that the spoke exports" } }
+        - { id: d, text: { en: "Remove 10.0.0.0/16 from the exclude export ranges so that the other spokes learn the subnet" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Private NAT allows connections initiated by the translated VMs and the replies to them, never unsolicited inbound connections. Hosting the API in a new subnet whose range doesn't overlap, and letting the spoke export it, gives the other spokes a route to the API without touching `legacy-app`.
+      options:
+        a: { en: "Firewall rules can't help: Private NAT doesn't accept unsolicited inbound requests, and the other spokes have no route to the excluded range." }
+        b: { en: "`nexthop.is_hybrid` selects traffic toward hybrid spokes for Hybrid NAT; it still translates only outbound-initiated traffic." }
+        d: { en: "The range overlaps with other spokes' subnets, so exporting it would create a conflict instead of a usable route." }
+    references:
+      - title: Private NAT
+        url: https://docs.cloud.google.com/nat/docs/private-nat
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-23-08
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hub `corp-hub` propagates the many Private Service Connect endpoints of VPC spoke `shared-svc`. A newly attached VPC spoke, `bi-vpc`, reaches some of these endpoints but not others. The hub's propagation status shows Ready for the working connections and "consumer quota exceeded" for the others. Other spokes reach all the endpoints.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Ask the producers to raise the propagated connection limit of their service attachments" } }
+        - { id: b, text: { en: "Raise the quota of producer forwarding rules for consumers per producer network" } }
+        - { id: c, text: { en: "Raise the quota of propagated connections per VPC network for `bi-vpc`" } }
+        - { id: d, text: { en: "Wait up to 24 hours, because the missing connections are still being propagated" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          "Consumer quota exceeded" means that the consumer VPC network has reached its quota of propagated Private Service Connect connections per VPC network. Only `bi-vpc` is affected, so raising that consumer-side quota lets the remaining connections propagate.
+      options:
+        a: { en: "A reached producer limit shows as a producer connection limit error, and it would affect other consumers too." }
+        b: { en: "That producer-side quota shows as a producer quota error; the status here names the consumer quota." }
+        d: { en: "Connections still being created show Propagating; an error status won't clear by waiting." }
+    references:
+      - title: Private Service Connect connection propagation through NCC
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/psc-propagated-connection-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-23-09
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Hub `corp-hub` was updated with `--export-psc` only. VPC spoke `edge-svc` uses the default export filters and contains several Private Service Connect endpoints. A consultant claims that all of them are now reachable from the other VPC spokes.
+
+        Which two endpoints can be propagated to the other VPC spokes? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An IPv6 endpoint for a published service, in a dual-stack subnet" } }
+        - { id: b, text: { en: "An IPv4 endpoint for a published service, in subnet 10.40.1.0/24" } }
+        - { id: c, text: { en: "An endpoint for a published service, in a privately used public range" } }
+        - { id: d, text: { en: "A regional endpoint for a Google API, in subnet 10.40.2.0/24" } }
+        - { id: e, text: { en: "An endpoint for global Google APIs, at an address from 10.40.3.0/24" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With `--export-psc`, NCC propagates IPv4 endpoints for published services and regional endpoints that sit in exported private subnets of a VPC spoke. Both endpoints use RFC 1918 ranges, which the default include filter exports.
+      options:
+        a: { en: "IPv6 propagated connections across VPC spokes aren't supported." }
+        c: { en: "Endpoints using privately used public IP ranges aren't propagated." }
+        e: { en: "Global Google APIs endpoints are propagated only with `--export-psc-global-google-apis`, which is in Preview and wasn't set." }
+    references:
+      - title: Private Service Connect connection propagation through NCC
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/psc-propagated-connection-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-23-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank is designing a new Network Connectivity Center hub. The `dev-vpc`, `test-vpc` and `prod-vpc` networks must reach the shared `tools-vpc` network and the data center, which connects through HA VPN hybrid spokes without site-to-site data transfer. The three environments must never reach each other, and isolation must come from the hub itself rather than from firewall rules.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create the hub with the star preset, and attach the three environment spokes to the edge group" } }
+        - { id: b, text: { en: "Attach the HA VPN hybrid spokes to the edge group, because site-to-site transfer isn't used" } }
+        - { id: c, text: { en: "Create the hub with the mesh preset, and exclude each environment's subnets from export" } }
+        - { id: d, text: { en: "Attach `tools-vpc` and the HA VPN hybrid spokes to the center group of the hub" } }
+        - { id: e, text: { en: "Create the hub with the hybrid-inspection preset, and attach the environments to it" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          In a star hub, NCC doesn't connect edge spokes to each other, while center spokes reach every spoke. Environments at the edge are isolated from each other by the hub, and `tools-vpc` and the hybrid spokes in the center remain reachable from all three environments.
+      options:
+        b: { en: "Hybrid spokes in the edge group would be edge-to-edge with the environments, so the environments couldn't reach the data center." }
+        c: { en: "Excluding the environments' subnets would hide them from `tools-vpc` and the data center as well, and the replies would have no route back." }
+        e: { en: "The hybrid-inspection preset is built for NCC Gateway spokes with Security Service Edge inspection, not for this isolation design." }
+    references:
+      - title: VPC spokes overview
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview

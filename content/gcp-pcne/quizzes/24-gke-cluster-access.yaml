@@ -1,0 +1,309 @@
+chapter: 24-gke-cluster-access
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trainee asks where the Pods of a VPC-native GKE cluster get their IP addresses.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "From a cluster CIDR outside the subnet, reached through one custom static route per node" } }
+        - { id: b, text: { en: "From the primary range of the node subnet, shared with the node VM addresses" } }
+        - { id: c, text: { en: "From a subnet secondary range, assigned to each node as an alias IP range" } }
+        - { id: d, text: { en: "From the Services range, which the cluster shares between Pods and Services" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A VPC-native cluster takes Pod addresses from a secondary range of the subnet: each node receives an alias IP range from it for its Pods. Pod addresses are therefore native to the VPC and don't consume the route quota.
+      options:
+        a: { en: "One route per node toward a cluster CIDR is how routes-based clusters work, not VPC-native ones." }
+        b: { en: "The primary range holds the node addresses; Pods use a separate secondary range." }
+        d: { en: "The Services range is a separate range for ClusterIP addresses and must differ from the Pod range." }
+    references:
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-24-02
+    objective: "2.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE cluster outside any Shared VPC uses private nodes. Pods pull images from Artifact Registry without problems, but they can't pull images from a public registry on the internet.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure Cloud NAT for the region of the node subnet" } }
+        - { id: b, text: { en: "Enable Private Google Access on the node subnet" } }
+        - { id: c, text: { en: "Disable the external control plane endpoint" } }
+        - { id: d, text: { en: "Add the registry range to the authorized networks" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Private nodes have only internal IP addresses, so their workloads can reach the internet only through Cloud NAT or another NAT solution. Artifact Registry works already because GKE enables Private Google Access for clusters outside a Shared VPC.
+      options:
+        b: { en: "Private Google Access reaches Google APIs and services only, and it is already enabled here; it gives no path to a public registry." }
+        c: { en: "The control plane endpoints govern access to the Kubernetes API; they have nothing to do with node egress." }
+        d: { en: "Authorized networks filter who can reach the control plane; they don't give nodes internet access." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-24-03
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform engineer creates a GKE Standard cluster in service project `ana-svc` on the shared subnet `tier-3` of host project `net-host`. The engineer passes `--cluster-ipv4-cidr=/17` so that GKE picks the Pod range, and the creation fails. IAM for the service agents is correct.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Have the engineer receive the Compute Network Admin role on `net-host` so GKE can add ranges" } }
+        - { id: b, text: { en: "Have the host admin create Pod and Services secondary ranges on `tier-3`, and name them" } }
+        - { id: c, text: { en: "Pass a larger Pod range, such as `--cluster-ipv4-cidr=/14`, so that GKE finds free space" } }
+        - { id: d, text: { en: "Create the cluster as routes-based, then attach it to the Shared VPC subnet afterwards" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A cluster in a Shared VPC must use user-managed secondary ranges: ranges created and managed by GKE can't be used. The host project's network admin creates the Pod and Services ranges on `tier-3`, and the cluster names them with `--cluster-secondary-range-name` and `--services-secondary-range-name`.
+      options:
+        a: { en: "The issue isn't the engineer's permissions: GKE-managed ranges aren't supported for Shared VPC clusters at all." }
+        c: { en: "The size doesn't matter; any GKE-managed Pod range is refused for a cluster in a Shared VPC." }
+        d: { en: "Shared VPC clusters must be VPC-native, and an existing cluster can't be converted to the Shared VPC model." }
+    references:
+      - title: Configure clusters with Shared VPC
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-shared-vpc
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-24-04
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE cluster uses its external and internal IP-based endpoints with authorized networks. The list holds 70 external ranges, mostly /32 egress addresses of offices numbered consecutively in 198.51.100.0/25, and 30 internal ranges. Adding a new office fails. IP-based access must stay in place, and only company addresses may be allowed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Move the 30 internal ranges to a separate list for the internal endpoint, which has its own limit" } }
+        - { id: b, text: { en: "Replace the office /32 entries with the smallest CIDR blocks that cover only company addresses" } }
+        - { id: c, text: { en: "Remove the 30 internal ranges, because authorized networks never filter the internal endpoint" } }
+        - { id: d, text: { en: "Replace the office entries with 0.0.0.0/0 and rely on Kubernetes RBAC to refuse other users" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A cluster accepts up to 100 authorized ranges, external and internal ranges counted together, and the list is full. Summarizing consecutive office addresses into a few CIDR blocks that contain only company addresses frees entries without widening access.
+      options:
+        a: { en: "The 100-range limit counts external and internal ranges together; there is no separate list with its own limit." }
+        c: { en: "Authorized networks can filter internal addresses too; removing those ranges would cut access for the internal clients." }
+        d: { en: "Allowing every address contradicts the requirement that only company addresses reach the control plane." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-24-05
+    objective: "2.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE cluster has only its internal IP-based endpoint enabled. A deployment tool running in another cloud provider must now call the Kubernetes API. There is no VPN or Interconnect to that cloud, the tool's egress IP addresses change daily, and the team wants the least operational overhead with access granted to Google identities.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy a bastion VM in the cluster's VPC and let the tool tunnel through it with IAP" } }
+        - { id: b, text: { en: "Enable the external endpoint and add the tool's current egress addresses each day" } }
+        - { id: c, text: { en: "Build HA VPN to the other cloud and add its ranges to the authorized networks" } }
+        - { id: d, text: { en: "Enable the DNS-based endpoint and grant the tool's identity access through IAM" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The DNS-based endpoint is reachable from any network that can reach Google Cloud APIs, including another cloud, without a bastion or a VPN. Access is controlled by IAM, so changing IP addresses don't matter.
+      options:
+        a: { en: "A bastion host works but adds a VM to run and secure, which the DNS-based endpoint makes unnecessary." }
+        b: { en: "Updating an IP list every day is the opposite of least overhead, and it exposes an external endpoint." }
+        c: { en: "A VPN plus authorized networks adds infrastructure and IP lists that the DNS-based endpoint avoids." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-24-06
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Host project `net-core` was created only for networking, and the Compute Engine API is the only API enabled in it. Service project `ml-svc` is attached, its GKE API is enabled, and its GKE service agent has Host Service Agent User on `net-core` and Compute Network User on the shared subnet, as has its Google APIs service agent. `gcloud container subnets list-usable --project=ml-svc --network-project=net-core` returns an empty list.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the GKE service agent of `ml-svc` the Host Service Agent User role on `net-core` again" } }
+        - { id: b, text: { en: "Grant the platform engineers of `ml-svc` the Compute Network User role on the shared subnet" } }
+        - { id: c, text: { en: "Enable the Kubernetes Engine API in `net-core` so that its GKE service agent is created" } }
+        - { id: d, text: { en: "Grant the GKE service agent of `ml-svc` the Compute Security Admin role on `net-core`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `list-usable` returns an empty list when the service project's GKE service agent lacks Host Service Agent User, when the host project's GKE service agent is missing, or when the GKE API isn't enabled in the host project. Only the last two apply here, and enabling the API in `net-core` fixes both.
+      options:
+        a: { en: "The role is already granted; granting it again changes nothing while the host project lacks the GKE API." }
+        b: { en: "The roles that matter are those of the service agents, which are correct; a user role doesn't fix the host API." }
+        d: { en: "Firewall permissions let GKE manage load balancer rules in the host; they don't make subnets usable." }
+    references:
+      - title: Configure clusters with Shared VPC
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-shared-vpc
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-24-07
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VPC-native cluster in `app-vpc` (us-east4) uses node range 10.10.0.0/22, Pod range 10.20.0.0/16 and Services range 10.30.0.0/20. The Cloud Router of the Interconnect uses custom advertisement mode and advertises only 10.10.0.0/22 and 10.200.0.0/16. An on-premises monitoring system must open connections directly to Pod IP addresses, and the firewall rules on both sides allow it. Monitoring reaches the nodes but not the Pods.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the IP masquerade agent so that Pods use their node's address toward on-premises ranges" } }
+        - { id: b, text: { en: "Add 10.20.0.0/16 to the custom ranges that the Cloud Router advertises to the data center" } }
+        - { id: c, text: { en: "Switch `app-vpc` to global dynamic routing so that the secondary ranges are advertised too" } }
+        - { id: d, text: { en: "Add 10.30.0.0/20 to the custom ranges that the Cloud Router advertises to the data center" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Pod ranges of a VPC-native cluster are subnet secondary ranges that on-premises networks can reach through Cloud Router. In custom mode the router advertises only the listed prefixes, so the data center has no route to 10.20.0.0/16 until the Pod range is added.
+      options:
+        a: { en: "Masquerading changes the source of Pod-initiated traffic; the monitoring system still needs a route to reach Pod addresses." }
+        c: { en: "Everything is in us-east4, and the routing mode doesn't override the custom advertisement list." }
+        d: { en: "10.30.0.0/20 is the Services range; monitoring must reach Pod addresses, which are in 10.20.0.0/16." }
+    references:
+      - title: VPC-native clusters
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips
+      - title: Advertised routes
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-24-08
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A GKE cluster in europe-west1 has private nodes and only its internal IP-based endpoint, with authorized networks filtering it to the CI subnet 10.30.4.0/24. Administrators in the data center (172.16.10.0/24) must now run `kubectl` against the internal endpoint over Dedicated Interconnect, whose VLAN attachments and Cloud Router are in europe-west4. Routes are exchanged correctly, and no external endpoint may be enabled.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Allow access to the internal endpoint from any Google Cloud region" } }
+        - { id: b, text: { en: "Enable the external endpoint for 172.16.10.0/24 only" } }
+        - { id: c, text: { en: "Create a VPC firewall rule from 172.16.10.0/24 to the endpoint" } }
+        - { id: d, text: { en: "Set authorized networks to 10.30.4.0/24 and 172.16.10.0/24" } }
+        - { id: e, text: { en: "Block access to the endpoint from Google Cloud external IPs" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Unless access from any region is allowed, internal clients reach the control plane only from the cluster's region; this is needed because the administrators' traffic enters Google Cloud in europe-west4. The internal endpoint is filtered by authorized networks, so the data center range must be added, and the CI subnet kept in the list.
+      options:
+        b: { en: "Enabling an external endpoint is forbidden, and 172.16.10.0/24 is a private range that can't be used on an external endpoint anyway." }
+        c: { en: "The control plane isn't a VM in the VPC: access to it is filtered by authorized networks, not by VPC firewall rules." }
+        e: { en: "This setting concerns access from Google Cloud external addresses to the external endpoint; it grants nothing to the data center." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-24-09
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A GKE cluster runs in service project `web-svc` on a shared subnet of host project `net-host`, with private nodes and no Cloud NAT, because internet egress is forbidden. The GKE service agent can manage firewall rules in `net-host`. Pods fail to pull images from Artifact Registry. An Ingress that creates an internal Application Load Balancer shows healthy backends, but client requests time out.
+
+        Which two actions should the host project's network admin take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enable Private Google Access on the shared subnet" } }
+        - { id: b, text: { en: "Create a Cloud NAT gateway for the node subnet region" } }
+        - { id: c, text: { en: "Allow ingress from the proxy-only subnet to the backends" } }
+        - { id: d, text: { en: "Allow ingress from the health check ranges to the nodes" } }
+        - { id: e, text: { en: "Grant the GKE service agent Compute Security Admin" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          GKE enables Private Google Access automatically only for clusters outside a Shared VPC; on a shared subnet the host admin enables it, which lets private nodes reach Artifact Registry. The Ingress controller creates health check rules but not the rule that allows the proxy-only subnet to reach the backends, so that rule must be created manually.
+      options:
+        b: { en: "Internet egress is forbidden, and Private Google Access is enough to reach Artifact Registry." }
+        d: { en: "The backends are healthy, so health check traffic is already allowed; the controller creates those rules." }
+        e: { en: "The service agent can already manage firewall rules, and the controller doesn't create the proxy-only subnet rule anyway." }
+    references:
+      - title: Configure clusters with Shared VPC
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cluster-shared-vpc
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-24-10
+    objective: "2.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company reaches its GKE clusters only through the DNS-based endpoint, with IAM-based access. The projects are inside a VPC Service Controls perimeter that restricts Cloud Storage and BigQuery. The team also configured authorized networks with the corporate ranges, yet an audit shows that a valid identity can call the Kubernetes API through the DNS-based endpoint from a home network. Calls from outside the perimeter must be refused for all GKE API operations.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable authorized networks on the internal endpoint so that the list also covers the DNS-based endpoint" } }
+        - { id: b, text: { en: "Add `container.googleapis.com` and `kubernetesmetadata.googleapis.com` to the perimeter's restricted services" } }
+        - { id: c, text: { en: "Add `container.googleapis.com` and `compute.googleapis.com` to the perimeter's restricted services" } }
+        - { id: d, text: { en: "Disable the IP-based endpoints so that the authorized networks list applies to the DNS-based endpoint" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Authorized networks filter only the IP-based endpoints. To bring every GKE API operation, including the DNS-based endpoint, under the perimeter, you add both `container.googleapis.com` and `kubernetesmetadata.googleapis.com` to the restricted services.
+      options:
+        a: { en: "That setting applies authorized networks to the internal IP endpoint; the DNS-based endpoint is still not filtered by IP lists." }
+        c: { en: "The Compute Engine API isn't the one that serves the cluster API; without `kubernetesmetadata.googleapis.com` GKE isn't fully covered." }
+        d: { en: "Authorized networks never apply to the DNS-based endpoint, whether the IP-based endpoints are enabled or not." }
+    references:
+      - title: About network isolation in GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/network-isolation

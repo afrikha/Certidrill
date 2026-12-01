@@ -1,0 +1,309 @@
+chapter: 11-platforms-performance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-11-01
+    objective: "1.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team exposes a GKE Deployment to internet clients by creating a Kubernetes Service of type `LoadBalancer`, with no annotation that selects an internal load balancer.
+
+        Which Google Cloud load balancer does GKE create for this Service?
+    body:
+      options:
+        - { id: a, text: { en: "A global external Application Load Balancer" } }
+        - { id: b, text: { en: "A global external proxy Network Load Balancer" } }
+        - { id: c, text: { en: "A regional external passthrough Network Load Balancer" } }
+        - { id: d, text: { en: "A regional external Application Load Balancer" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          GKE implements external `LoadBalancer` Services with regional external passthrough Network Load Balancers, which forward packets to the nodes or Pods without terminating the connection. Application Load Balancers are created by an Ingress or a Gateway, not by a `LoadBalancer` Service.
+      options:
+        a: { en: "A global external Application Load Balancer is a proxy created through an Ingress or a Gateway, not by a Service of type LoadBalancer." }
+        b: { en: "A proxy Network Load Balancer terminates TCP connections; GKE doesn't create one for a LoadBalancer Service, which uses a passthrough load balancer." }
+        d: { en: "A regional external Application Load Balancer is an HTTP(S) proxy that comes from a Gateway or an Ingress, not from a LoadBalancer Service." }
+    references:
+      - title: About LoadBalancer Services
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-11-02
+    objective: "1.1.12"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL for MySQL instance is configured for high availability. A developer wants to send the application's reporting queries to the standby instance to take load off the primary.
+
+        What should the developer know?
+    body:
+      options:
+        - { id: a, text: { en: "The standby serves reads through its own IP address once read access is enabled on it." } }
+        - { id: b, text: { en: "The standby can't serve read queries, so a read replica should handle the reports." } }
+        - { id: c, text: { en: "The standby serves reads automatically because it shares the primary's IP address." } }
+        - { id: d, text: { en: "The standby serves reads, but only to clients located in the standby's zone." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In the current Cloud SQL high availability configuration, the standby receives writes synchronously and exists only to take over during a failover; it can't be used for read queries. Read scaling is the job of read replicas, which replicate asynchronously and accept read traffic.
+      options:
+        a: { en: "There is no setting that opens the standby to reads; it only becomes usable when it is promoted during a failover." }
+        c: { en: "The shared static IP address moves to the standby only after a failover, so that clients reconnect without changes; it doesn't spread reads across both instances." }
+        d: { en: "The standby serves no client traffic in any zone until a failover makes it the primary." }
+    references:
+      - title: About high availability
+        url: https://docs.cloud.google.com/sql/docs/mysql/high-availability
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-11-03
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs its stateless orders API as a Cloud Run service in `europe-west1`. An architect asks what must be added so that the API keeps serving requests if one zone of `europe-west1` becomes unavailable. The company wants the least effort.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "Set --min-instances=3 so that Cloud Run keeps one instance running in each zone." } }
+        - { id: b, text: { en: "Deploy a copy of the service to a second zone and put both behind a load balancer." } }
+        - { id: c, text: { en: "Enable session affinity so that clients stay on instances in the healthy zones." } }
+        - { id: d, text: { en: "Nothing: Cloud Run is regional and sends traffic to the other zones of the region." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Cloud Run is a regional offering: traffic and data are load balanced across the zones of the region, and during a zonal failure traffic is routed to the other zones. A single-region service already survives the loss of one zone without extra configuration.
+      options:
+        a: { en: "Minimum instances reduce cold starts; they don't pin instances to zones, and zone redundancy doesn't depend on them." }
+        b: { en: "A Cloud Run service is deployed to a region, not to a zone, so there is no zonal copy to create; zone redundancy is already built in." }
+        c: { en: "Session affinity is a best-effort cache optimization; it plays no part in surviving a zone failure." }
+    references:
+      - title: Understand zonal redundancy
+        url: https://docs.cloud.google.com/run/docs/zonal-redundancy
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company has containerized a legacy inventory server. Clients reach it over a proprietary binary protocol on TCP port 9000; the protocol isn't HTTP. The clients are VMs in the same VPC network. The team doesn't want to manage nodes, operating systems or node upgrades.
+
+        Which solution should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy it as a Cloud Run service with port 9000 and internal ingress" } }
+        - { id: b, text: { en: "Deploy it to GKE Autopilot behind an internal LoadBalancer Service" } }
+        - { id: c, text: { en: "Run it as a Cloud Run job whose single task keeps listening on 9000" } }
+        - { id: d, text: { en: "Run it on a managed instance group behind an internal passthrough NLB" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GKE accepts any TCP or UDP protocol, and an internal `LoadBalancer` Service creates an internal passthrough Network Load Balancer that the VMs of the VPC can reach. With Autopilot, Google manages the nodes and their upgrades, which meets the requirement to manage no nodes or operating systems.
+      options:
+        a: { en: "A Cloud Run service receives HTTP requests (HTTP/1 or HTTP/2); changing the container port doesn't let it accept a non-HTTP TCP protocol." }
+        c: { en: "A Cloud Run job runs tasks to completion and receives no incoming connections, so clients can't reach a server inside it." }
+        d: { en: "A managed instance group would work for TCP, but the team would manage the VMs' operating system and updates, which it wants to avoid." }
+    references:
+      - title: What is Cloud Run
+        url: https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run
+      - title: About LoadBalancer Services
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-11-05
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE Deployment references the image `europe-west1-docker.pkg.dev/example-prod/apps/orders:stable`, and the CI pipeline pushes every new build with the `stable` tag. After a node failure, some recreated Pods run a newer build than the others, although nobody changed the Deployment. The team wants all the Pods of a Deployment revision to run exactly the same image.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Set imagePullPolicy: Always so that every Pod pulls the image again when it starts" } }
+        - { id: b, text: { en: "Reference the image by its sha256 digest and update the manifest for each release" } }
+        - { id: c, text: { en: "Set imagePullPolicy: IfNotPresent so that the nodes keep reusing their cached image" } }
+        - { id: d, text: { en: "Run kubectl rollout restart after each push so that all the Pods restart together" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A tag is a mutable reference: when a new image is pushed with the same tag, Pods created later from an unchanged Deployment can get either the old or the new image. A digest identifies one image uniquely and immutably, so every Pod created from that manifest runs the same image until the manifest itself changes.
+      options:
+        a: { en: "Pulling on every start makes each new Pod fetch whatever stable points to at that moment, so Pods of the same revision still differ." }
+        c: { en: "A replacement node has no cached image and pulls the current stable image, so the mismatch remains." }
+        d: { en: "Restarting aligns the Pods only until the next push or the next rescheduled Pod; the reference is still a mutable tag." }
+    references:
+      - title: About container image digests
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-container-images
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-11-06
+    objective: "1.1.10"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team deploys a single-threaded in-memory analytics service to a GKE Autopilot cluster, on the default general-purpose compute class. Each container requests `cpu: 250m` and `memory: 4Gi`; the team chose a small CPU request to keep the bill low. After the deployment, the Pods are billed for more CPU than 250m, and the team asks why.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "Autopilot replaced both values with its 0.5 vCPU and 2 GiB defaults because the containers set no limits." } }
+        - { id: b, text: { en: "Autopilot lowered the memory request to fit the allowed ratio and billed the remaining capacity as CPU." } }
+        - { id: c, text: { en: "Autopilot raised the CPU request to bring the CPU:memory ratio into the allowed range and bills that value." } }
+        - { id: d, text: { en: "Autopilot rounded the CPU request up to one full vCPU because general-purpose Pods are billed per vCPU." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          General-purpose Autopilot Pods must keep a CPU:memory ratio between 1:1 and 1:6.5 (vCPU:GiB). A request of 0.25 vCPU for 4 GiB is a 1:16 ratio, so Autopilot increases the smaller resource, CPU, to about 4 ÷ 6.5 ≈ 0.62 vCPU, and Pod-based billing follows the adjusted requests. To pay less, the team must reduce the memory request or accept the higher CPU.
+      options:
+        a: { en: "The defaults apply only to containers that set no requests; these containers set both CPU and memory requests." }
+        b: { en: "Autopilot never lowers a request to fix the ratio: it increases the smaller resource, which here is CPU." }
+        d: { en: "Requests aren't rounded to whole vCPUs; the minimum for general-purpose Pods is 50m or 250m, and the increase comes only from the ratio rule." }
+    references:
+      - title: Resource requests in Autopilot
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-11-07
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer serves its storefront from Cloud Run services in `us-east1` and `europe-west1` behind a global external Application Load Balancer with serverless NEGs. Each instance keeps a per-user recommendation cache in memory. The team wants each user's requests to keep reaching the same instance whenever possible to raise the cache hit rate; losing a cache entry is acceptable, and the services must keep autoscaling.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set GENERATED_COOKIE session affinity on the backend service of the load balancer." } }
+        - { id: b, text: { en: "Set CLIENT_IP session affinity on the backend service and leave the services unchanged." } }
+        - { id: c, text: { en: "Set --max-instances=1 on both services so that each user always reaches one instance." } }
+        - { id: d, text: { en: "Run gcloud run services update --session-affinity on both Cloud Run services." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Cloud Run's own session affinity sets a cookie that routes a client's sequential requests to the same instance on a best-effort basis, and it works even when the service sits behind a load balancer. Instances keep serving other clients and the service keeps autoscaling.
+      options:
+        a: { en: "Load balancer session affinity isn't supported on serverless NEGs; Google says not to enable it there and to use Cloud Run's setting instead." }
+        b: { en: "CLIENT_IP is also a load balancer affinity, which isn't supported on serverless NEGs, and it works poorly for users behind shared NAT addresses." }
+        c: { en: "One instance per region removes autoscaling, which the stem requires to keep, and overloads the service at peak." }
+    references:
+      - title: Set session affinity for services
+        url: https://docs.cloud.google.com/run/docs/configuring/session-affinity
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-11-08
+    objective: "1.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A gaming company designs a Memorystore for Valkey instance to cache player state. The dataset will reach about 400 GB, the write throughput will exceed what one primary node can handle, and the cache must keep serving if one zone of the region fails.
+
+        Which two configuration choices should the team make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Disable cluster mode and add five replicas to scale both reads and writes" } }
+        - { id: b, text: { en: "Enable cluster mode and provision enough shards for the whole keyspace" } }
+        - { id: c, text: { en: "Keep zero replicas per shard and add shards to absorb a zone failure" } }
+        - { id: d, text: { en: "Give each shard at least one replica, placed by Memorystore in other zones" } }
+        - { id: e, text: { en: "Use a Memorystore for Redis Standard Tier instance with read replicas" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With cluster mode enabled, the keyspace is split across equally sized shards, each with its own primary, so both capacity and write throughput grow with the number of shards. Adding replicas to each shard places the shard's nodes in different zones, so a replica in a surviving zone can take over when a zone fails.
+      options:
+        a: { en: "With cluster mode disabled there is a single shard: replicas only serve reads through the reader endpoint, and every write still goes to one primary." }
+        c: { en: "A shard without replicas has a single node; if its zone fails, that part of the keyspace is unavailable, whatever the number of shards." }
+        e: { en: "A Memorystore for Redis instance is limited to 300 GB and has one primary; its read replicas scale reads only, so neither the size nor the write requirement is met." }
+    references:
+      - title: Memorystore for Valkey overview
+        url: https://docs.cloud.google.com/memorystore/docs/valkey/product-overview
+      - title: Memorystore for Redis overview
+        url: https://docs.cloud.google.com/memorystore/docs/redis/memorystore-for-redis-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-11-09
+    objective: "1.1.11"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An internal expense API runs on Cloud Run with request-based billing, `--min-instances=10` and `--concurrency=1`. It receives traffic only on weekdays between 08:00 and 19:00, and each request spends most of its time waiting for a database. The code is thread-safe, and users accept a slower first request in the morning.
+
+        Which two changes reduce cost while meeting these constraints? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Remove the minimum instances so that the service scales to zero outside working hours" } }
+        - { id: b, text: { en: "Switch to instance-based billing so that CPU stays allocated between requests" } }
+        - { id: c, text: { en: "Raise the concurrency so that each instance serves many requests at the same time" } }
+        - { id: d, text: { en: "Raise the CPU to 2 vCPU per instance so that each request completes faster" } }
+        - { id: e, text: { en: "Set --max-instances=10 so that the service never runs more than ten instances" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Minimum instances are billed while idle, so ten of them cost money every night and weekend; since a slower first request is acceptable, removing them lets the service scale to zero. Because requests mostly wait on I/O and the code is thread-safe, a higher concurrency lets requests share each instance's CPU and memory, so far fewer instances serve the same traffic.
+      options:
+        b: { en: "Instance-based billing charges for each instance's whole lifetime; it saves money for busy, steady instances, not for a service that is idle most of the week." }
+        d: { en: "The requests wait on the database, not on CPU, so a bigger instance raises the price of each instance without reducing the number needed." }
+        e: { en: "With a concurrency of 1, a cap of ten instances limits the service to ten requests in flight, so extra requests wait or fail and the service no longer meets its users' needs." }
+    references:
+      - title: Cloud Run pricing
+        url: https://cloud.google.com/run/pricing
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-11-10
+    objective: "1.1.12"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare SaaS company runs its PostgreSQL workload on an AlloyDB cluster in `us-east4` with a highly available primary instance. If the whole `us-east4` region is lost, the service must resume in `us-west1`, losing at most the writes of the last few minutes; a short manual recovery procedure is acceptable. Meanwhile, analysts in `us-west1` must run read-only queries on a copy of the data in their region. The company wants to stay on AlloyDB.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a read pool instance to the primary cluster and point the analysts' tools at its endpoint." } }
+        - { id: b, text: { en: "Create a Cloud SQL for PostgreSQL cross-region read replica of the AlloyDB primary in us-west1." } }
+        - { id: c, text: { en: "Export a nightly dump to a dual-region bucket and restore it in us-west1 when us-east4 is lost." } }
+        - { id: d, text: { en: "Create a secondary cluster in us-west1, serve the analysts from it, and promote it if us-east4 is lost." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An AlloyDB secondary cluster replicates the primary cluster asynchronously to another region, so the data loss is limited to the replication lag. Its secondary instance serves read-only queries locally, and during a regional outage you promote the secondary cluster to a standalone primary and resume the application in `us-west1`.
+      options:
+        a: { en: "A read pool of the primary cluster serves reads in the primary's region; it gives analysts no local copy in us-west1 and doesn't survive the loss of us-east4." }
+        b: { en: "Cloud SQL read replicas replicate from Cloud SQL primaries; they can't replicate an AlloyDB cluster, and the company wants to stay on AlloyDB." }
+        c: { en: "A nightly dump can lose up to a day of writes, far more than a few minutes, and gives the analysts no up-to-date regional copy." }
+    references:
+      - title: Cross-region replication overview
+        url: https://docs.cloud.google.com/alloydb/docs/cross-region-replication/about-cross-region-replication

@@ -1,0 +1,36 @@
+# FIX-gcp-pmle-course — correction pass, course chapters (2026-12-01)
+
+Scope: `content/gcp-pmle/course/chapters/*.en.md` (English only, no `.fr.md`) and `factory/profiles/gcp-pmle.md`. Ids, objectives, section markers and `status: draft` unchanged. Inputs: C-gcp-pmle-1..3, Q-gcp-pmle-*, QZ-gcp-pmle-*, FIX-gcp-pmle-bank and the "pmle FIX notes" line of `factory/gcp-pipeline.md` (all six notes handled).
+
+Checks: `npm run -s content:validate -- --cert gcp-pmle` → 629 files, 0 problem(s), 0 warning(s); course 12 chapters, 52/52 objectives, 0 problem(s). `npx tsx factory/check-cert.ts gcp-pmle` → exit 0 (course problems 0). `npx tsx factory/check-quiz.ts gcp-pmle` → 11 files, 0 problem(s), 0 warning(s).
+
+## Sources used
+Fetched in this pass (docs.cloud.google.com): prebuilt training containers (TF 2.17 EOA Jul 11 2026; "No newer prebuilt training images are planned for scikit-learn or XGBoost"; custom container for newer versions), prebuilt inference containers (optimized TF runtime newest 2.17, EOA Jul 11 2025; TF 2.15 CPU/GPU, PyTorch 2.4 CPU/GPU/TPU, scikit-learn 1.6, XGBoost 2.1 still available), Cloud Build user-specified service accounts (config `serviceAccount` ignored for triggered builds; `--service-account` on the trigger), Flex PayGo (Preview, Pre-GA terms, global only, 50 % of Standard). The hyperparameter tuning overview fetch returned navigation only.
+Local: gcloud 570 `--help` (`custom-jobs create` worker-pool keys, `endpoints` commands) and the bundled aiplatform v1 API text (DeployModelRequest.trafficSplit: key `0` = model being deployed, must add up to 100; Endpoint.trafficSplit: unlisted deployed model gets no traffic; MutateDeployedModel mutable fields; StudySpec automated stopping specs).
+Reused from same-day fetches recorded in the QZ / Q / FIX-bank reports (cited per change below).
+
+## Changes
+| Chapter | Change | Source |
+|---|---|---|
+| 00 | Stage table: Model Monitoring batch (Preview), prebuilt training containers EOA, optimized TF runtime EOA, Flex PayGo Preview, Feature Store SDK historical fetch Preview | fetched pages above; QZ-61; FIX-bank |
+| 11 | `SEQ` example column → TIMESTAMP `snapshot_ts` (+ `DATE()` in the `ML.PREDICT` filter); allowed `DATA_SPLIT_COL` types; `CUSTOM` split semantics (`TRUE`/`NULL` = eval; STRING TRAIN/EVAL/TEST with tuning); AUTO_SPLIT 80/10/10 with tuning; BigQuery ML AutoML: 1,000 labels, not visible in AutoML UI / no AutoML predictions; `MAX_ITERATIONS` rounded to full epochs; tuning trap softened (behavior vs keeping facts current) | QZ-11 (boosted tree / AutoML / tuned-remote-model pages) |
+| 12 | Flex PayGo marked Preview, global only, never the answer (batch instead) in table, levers and key points; Priority PayGo on `global`/`us`/`eu`; EU residency row adds Priority PayGo on `eu`; self-deployed partner models: no weight export, shared public endpoint only; SFT model list incl. 2.5 Pro; preference tuning / RLFT dataset sizes and "check launch stage, rely on SFT" (stage unverified, nothing depends on it); preference pairs wording; grounding sources (Google Maps, Agent Search, own search API); Evals named "(the Gen AI evaluation service)" | Flex PayGo page; QZ-12; FIX-bank |
+| 21 | Point-in-time: GA path `ML.FEATURES_AT_TIME` / `ML.ENTITY_FEATURES_AT_TIME`, SDK historical fetch Preview; feature group: one or more entity ID columns, configurable timestamp column | Q-2a; QZ-21; FIX-bank (bigqueryml-syntax-feature-time) |
+| 22 | Colab scheduled runs: end-user credentials only if the runtime template enables them; Owner/Editor → Admin/Writer basic roles; Imagen removed from Model Garden list; prebuilt-training-container claim removed; `experiment_tensorboard` immutable once set; Evals naming | QZ-22; profile; prebuilt training page |
+| 31 | `ML.EXPLAIN_PREDICT` model types (linear/logistic, boosted tree, random forest; no DNN) and `top_k_features` default 5; SHAP/LIME no longer attributed to Google's notice; matrix factorization cold start vs two-tower; Gemini batch inference row (50 % discount) | QZ-31 (xai-overview, batch inference, collaborative filtering); FIX-bank |
+| 32 | Custom container is the default path; prebuilt training images past EOA (July 2026), no newer scikit-learn/XGBoost; `AIP_MODEL_DIR` replaces "prebuilt containers write artifacts"; autopackaging example uses `BASE_IMAGE_URI`; image pull by the job project's Agent Platform Service Agent (Artifact Registry Reader cross-project) in text and troubleshooting table; trap and key point rewritten | prebuilt training page; gcloud help; QZ-32; FIX-bank (CustomJobSpec) |
+| 33 | `FLEX_START`: `maxWaitDuration` default 1 day, timeout ≤ 7 days, not preempted once running, + scenario row; TPU jobs = single worker pool, one replica (v5e/v6e machine types) | QZ-33 (schedule-jobs-dws, configure-compute) |
+| 41 | `model.pkl` removed (`model.joblib`; `model.bst`/`model.joblib`), exact-name rule; optimized TF runtime marked past EOA, removed as a choice; TF prebuilt = CPU/GPU; liveness check (restart) vs health check (no restart); tag+digest URI rejected; traffic split must total 100, unlisted model gets 0 (key `0` confirmed); only replica counts / autoscaling targets / logging mutable in place | inference containers page; Q-4a; QZ-41; API ref |
+| 42 | Optimized TF runtime removed from TPU row and 4.2.5 levers (replaced by GPU lever); coscheduling and MIG marked Preview, removed from VM-sharing lever; "early stopping" → early stopping in training code + capped trials; shared public = only endpoint for AutoML models (not "with explanations"); PSC no Explainable AI; PSA no request-response logging | inference containers page; QZ-42; Q-4c; QZ-61 |
+| 51 | `serviceAccount` removed from the triggered `cloudbuild.yaml`; rule: set it on the trigger, config field ignored | Cloud Build page (fetched) |
+| 61 | PSC: no tuned Gemini, no Explainable AI; SHAP/LIME not attributed to the notice; `ML.EXPLAIN_PREDICT` model types; Model Monitoring v1 for batch inference Preview, skew only; integrated gradients "TensorFlow SavedModel"; Evals naming | QZ-61 |
+| profile | Last bullet extended: Flex PayGo, batch monitoring, SDK historical fetch, coscheduling/MIG (Preview); prebuilt training containers and optimized TF runtime past EOA | as above |
+
+## Not changed / not confirmed
+- Preference tuning and RLFT launch stage: not confirmed on any page; chapters now say to check the stage and rely on SFT.
+- The console "Enable early stopping" toggle having no effect (Q-4c) was not re-fetched; the chapter no longer depends on it.
+- Request-response logging support on dedicated public endpoints not confirmed, so no table row was added (sentence on PSA only).
+- Deferred tier, Gemini Omni video, 1-year Provisioned Throughput discount, zonal buckets for AI/ML, A4X 18-replica minimum: optional gaps, no quiz/bank answer relies on them; left out.
+- Rolling deployments: launch stage not checked; not mentioned.
+- "Evals" vs "Gen AI evaluation service": the overview page still uses the old title; chapters use "Evals (the Gen AI evaluation service)" to cover both; chapter 00 rename table kept per profile.
+- Chapter lengths: several chapters remain above 2,200 words (unchanged deviation from the C reports; additions were short).

@@ -1,0 +1,311 @@
+chapter: 52-connectivity-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A backend service of a global external Application Load Balancer has a connection draining timeout of 120 seconds. The autoscaler of its managed instance group removes the VM `web-7`.
+
+        What happens to the traffic of `web-7` during the 120 seconds?
+    body:
+      options:
+        - { id: a, text: { en: "The load balancer keeps sending new requests to `web-7` until the timeout ends, then stops." } }
+        - { id: b, text: { en: "The load balancer sends no new requests to `web-7`, and its existing requests get time to complete." } }
+        - { id: c, text: { en: "The load balancer resets the existing requests of `web-7` and retries them on another VM." } }
+        - { id: d, text: { en: "The load balancer sends health checks only, and `web-7` is deleted as soon as they fail." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When draining starts, the load balancer stops sending new connections to the VM being removed, and requests already in progress are given up to the timeout to complete. After the timeout, all traffic to the VM stops, and the VM can take up to 60 more seconds to be terminated.
+      options:
+        a: { en: "New requests stop as soon as draining starts; only the requests already in progress continue during the timeout." }
+        c: { en: "Draining exists precisely to let in-flight requests finish; the load balancer doesn't reset and retry them elsewhere." }
+        d: { en: "Draining doesn't depend on health checks: the VM is removed after the timeout whether its health checks pass or fail." }
+    references:
+      - title: Connection draining
+        url: https://docs.cloud.google.com/load-balancing/docs/enabling-connection-draining
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-52-02
+    objective: "5.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security analyst suspects that an application VM sends malformed TLS handshakes to a partner. She needs complete copies of the packets, payloads included, to analyze them with a capture tool.
+
+        Which feature should you use?
+    body:
+      options:
+        - { id: a, text: { en: "VPC Flow Logs with all metadata annotations included" } }
+        - { id: b, text: { en: "Firewall Rules Logging on the egress rule that allows the traffic" } }
+        - { id: c, text: { en: "A Connectivity Test from the VM to the partner's address" } }
+        - { id: d, text: { en: "Packet Mirroring to a collector that runs the capture tool" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Packet Mirroring clones the traffic of the selected VMs, headers and payload, and sends it to a collector behind an internal passthrough Network Load Balancer, where a capture or IDS tool can analyze it. It is the only option that gives full packets.
+      options:
+        a: { en: "VPC Flow Logs records sampled flow metadata (5-tuple, bytes, packets, annotations), never the payload." }
+        b: { en: "Firewall Rules Logging records which rule allowed or denied a connection, not the packets themselves." }
+        c: { en: "Connectivity Tests checks reachability from configuration and probes; it doesn't capture the application's packets." }
+    references:
+      - title: Packet Mirroring
+        url: https://docs.cloud.google.com/vpc/docs/packet-mirroring
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-52-03
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An HA VPN gateway has two tunnels, `tun-0` and `tun-1`, to a data center, each with its own BGP session, and both carry traffic. The security team requires a new pre-shared key on both tunnels, with no outage during the change.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `gcloud compute vpn-tunnels update` with the new key on both tunnels during a quiet hour." } }
+        - { id: b, text: { en: "Delete and recreate both tunnels at the same time with the new key, then update the peer." } }
+        - { id: c, text: { en: "Recreate `tun-0` with the new key while `tun-1` carries traffic, then do the same for `tun-1`." } }
+        - { id: d, text: { en: "Change the key only on the peer gateway, because Cloud VPN accepts any key after the first handshake." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `gcloud compute vpn-tunnels` group has only `create`, `delete`, `describe` and `list` commands: a tunnel's shared secret can't be edited, so the tunnel must be deleted and recreated with the new key (and the peer updated to match). Doing one tunnel at a time keeps the other tunnel and its BGP session carrying traffic.
+      options:
+        a: { en: "There is no `update` command for VPN tunnels; the shared secret is set only when the tunnel is created." }
+        b: { en: "Recreating both tunnels at once removes every path to the data center, which breaks the no-outage requirement." }
+        d: { en: "The pre-shared key must be the same on both sides; a mismatch makes the handshake fail with an authorization error." }
+    references:
+      - title: gcloud compute vpn-tunnels
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/compute/vpn-tunnels
+      - title: Troubleshooting
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/support/troubleshooting
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-52-04
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, backups from a data center to Cloud Storage saturate a 2-Gbps Dedicated Interconnect VLAN attachment for several hours. During this window, the attachment drops many packets with the reason `BANDWIDTH_THROTTLE`, and the backups run late. The connection has spare capacity.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the attachment's MTU so that each packet carries more data across the link." } }
+        - { id: b, text: { en: "Ask the colocation provider for light readings, because drops point to a damaged fiber." } }
+        - { id: c, text: { en: "Enable BFD on the attachment's BGP session so that the drops are detected faster." } }
+        - { id: d, text: { en: "Increase the attachment's capacity, or spread the traffic over more VLAN attachments." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `BANDWIDTH_THROTTLE` drops occur when traffic exceeds what the VLAN attachment is provisioned for. Occasional throttling is normal and handled by TCP retransmission, but an attachment that is overloaded every night needs more capacity: update the attachment's capacity or spread the traffic over more VLAN attachments.
+      options:
+        a: { en: "The MTU must stay the same on the router, the VPC network and the attachment; it doesn't raise the attachment's provisioned capacity." }
+        b: { en: "Light problems take the link down; throttling drops mean the link works but carries more than the attachment's capacity." }
+        c: { en: "BFD speeds up failure detection of the BGP session; it doesn't add capacity or prevent throttling." }
+    references:
+      - title: Troubleshooting
+        url: https://docs.cloud.google.com/network-connectivity/docs/interconnect/support/troubleshooting
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-52-05
+    objective: "5.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        You added a Cloud VPN tunnel to a branch office and a BGP peer for it on Cloud Router `cr-br`. An hour later, `gcloud compute routers get-status cr-br` still shows the BGP session down. A colleague suggests changing the ASN of `cr-br`.
+
+        What should you do first?
+    body:
+      options:
+        - { id: a, text: { en: "Check that the tunnel status is `ESTABLISHED`, and troubleshoot the VPN if it isn't." } }
+        - { id: b, text: { en: "Change the ASN of `cr-br` to a new private ASN, and update the branch router to match." } }
+        - { id: c, text: { en: "Disable and then re-enable the BGP peer so that Cloud Router resets the session." } }
+        - { id: d, text: { en: "Enable graceful restart on the branch router and set its hold timer to 60 seconds." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The BGP session runs inside the tunnel, so when a session fails to establish, the first check is that the Cloud VPN tunnel is `ESTABLISHED`; if it isn't, the VPN must be fixed before BGP can come up. Then compare the router settings on both sides and read the Cloud Router logs.
+      options:
+        b: { en: "An ASN change is the fix only when the logs report an ASN conflict; nothing here shows one, and the underlay hasn't been checked." }
+        c: { en: "A manual disable and re-enable is needed after a session closed for too many prefixes, not for a session that never came up." }
+        d: { en: "Graceful restart and a 60-second hold timer reduce the impact of Cloud Router maintenance; they don't bring up a session." }
+    references:
+      - title: Troubleshoot BGP sessions
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/support/troubleshooting
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-52-06
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company connects its data center to Google Cloud with HA VPN over the internet. Its third-party VPN gateway uses an MTU of 1,500 bytes and fragments packets only after encrypting them. TCP applications work normally in both directions. A telemetry collector on premises sends 1,450-byte UDP datagrams without the DF bit to VMs; small datagrams arrive, but most large ones never do. You must fix the problem without changing the application.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the MTU of the VPC network to 8,896 bytes so that the VMs accept the large datagrams." } }
+        - { id: b, text: { en: "Set the peer gateway's MTU to 1,460 bytes, and enable fragmentation before encryption on it." } }
+        - { id: c, text: { en: "Add two tunnels to the HA VPN gateway so that ECMP spreads the large datagrams over four tunnels." } }
+        - { id: d, text: { en: "Enable MSS clamping on the Cloud VPN tunnels so that the datagrams are resized before encryption." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Cloud VPN gateway MTU is 1,460 bytes, and the peer should use a matching MTU. Cloud VPN doesn't reassemble packets fragmented after encapsulation, so the peer must fragment before encryption. TCP works because Cloud VPN clamps the MSS of TCP connections, which doesn't help UDP.
+      options:
+        a: { en: "The VPC network's MTU doesn't change the tunnel's limit; larger VM packets only make the mismatch worse." }
+        c: { en: "More tunnels add bandwidth but each tunnel has the same MTU, so oversized datagrams fail on every one of them." }
+        d: { en: "Cloud VPN already applies MSS clamping, and only to TCP; there is no setting that resizes UDP datagrams." }
+    references:
+      - title: MTU considerations
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/mtu-considerations
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-52-07
+    objective: "5.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer created an HA VPN tunnel to a store router. The tunnel is `ESTABLISHED`, but its BGP session stays down. `gcloud compute routers describe cr-store` shows `bgp.asn: 64514` and, for the peer, `ipAddress: 169.254.20.1`, `peerIpAddress: 169.254.20.2` and `peerAsn: 65001`. The store router uses the local ASN 65010 and the address 169.254.20.2, and its neighbor is 169.254.20.1 with remote ASN 64514.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Update the BGP peer on `cr-store` with `--peer-asn=65010`." } }
+        - { id: b, text: { en: "Change the ASN of `cr-store` from 64514 to 65001 to match the peer." } }
+        - { id: c, text: { en: "Enable eBGP multihop with two hops on the store router's neighbor." } }
+        - { id: d, text: { en: "Swap `ipAddress` and `peerIpAddress` of the BGP peer on `cr-store`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud Router's `bgpPeers.peerAsn` must match the ASN configured on the peer router. The store router uses 65010 while Cloud Router expects 65001, so the session can't establish; `gcloud compute routers update-bgp-peer cr-store --peer-name=... --peer-asn=65010` fixes it. The addresses and Cloud Router's own ASN already match the store router's configuration.
+      options:
+        d: { en: "The addresses already match: Cloud Router uses 169.254.20.1 and the store router uses 169.254.20.2 with 169.254.20.1 as neighbor." }
+        b: { en: "The store router expects 64514 as remote ASN, which is correct; the mismatch is the peer ASN that Cloud Router expects." }
+        c: { en: "Multihop is a Dedicated Interconnect fix; over HA VPN the link-local peers are directly connected inside the tunnel." }
+    references:
+      - title: Troubleshoot BGP sessions
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/support/troubleshooting
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-52-08
+    objective: "5.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank mirrors all traffic, in both directions, of its database VMs in `europe-west3` to an IDS collector in the same region. Since the policy was enabled, replication between the database VMs slows down at peak hours. The IDS only needs to inspect TCP 5432 traffic that the database VMs receive from the application subnet 10.10.0.0/24. Inspection of that traffic must continue.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add backends to the collector's internal load balancer so that it accepts more mirrored traffic." } }
+        - { id: b, text: { en: "Replace the policy with VPC Flow Logs on the database subnet, sampled at 100 percent." } }
+        - { id: c, text: { en: "Restrict the policy's filters to ingress, TCP and 10.10.0.0/24 so that less traffic is cloned." } }
+        - { id: d, text: { en: "Move the collector to a VPC network peered with the database network in the same region." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Packet Mirroring runs on the mirrored VMs and consumes their bandwidth: the cloned packets add to each VM's egress load, competing with replication. Filters on direction, protocol and CIDR ranges limit the mirrored traffic to what the IDS needs, which reduces the load while keeping the inspection.
+      options:
+        a: { en: "The bottleneck is the bandwidth of the mirrored source VMs, not the collector, so more collector backends don't help replication." }
+        b: { en: "Flow logs contain no payload, so the IDS could no longer inspect the traffic, which breaks a requirement." }
+        d: { en: "A collector in a peered network is supported, but the source VMs still clone the same amount of traffic." }
+    references:
+      - title: Packet Mirroring
+        url: https://docs.cloud.google.com/vpc/docs/packet-mirroring
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-52-09
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer reaches its VPC network over two Dedicated Interconnect connections in one metro, with VLAN attachments `att-a` and `att-b` in `us-east4`, each with a BGP session to a different on-premises router. Both paths carry traffic. Next weekend, the router behind `att-a` gets a software upgrade, so traffic in both directions must move to `att-b` beforehand. The BGP session of `att-a` must stay established so that the team can monitor it, and the on-premises routers select routes by MED.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set a higher advertised route priority, such as 300, on Cloud Router's BGP session for `att-a`." } }
+        - { id: b, text: { en: "Set a lower advertised route priority, such as 50, on Cloud Router's BGP session for `att-a`." } }
+        - { id: c, text: { en: "Disable `att-a` with `--no-admin-enabled` until the upgrade is complete." } }
+        - { id: d, text: { en: "Have the router behind `att-a` advertise the on-premises prefixes with a higher MED." } }
+        - { id: e, text: { en: "Switch the VPC network to global dynamic routing so that both attachments are compared." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Cloud Router sends its advertised route priority as the MED, and a higher value makes a path less preferred, so raising it on `att-a`'s session moves on-premises-to-VPC traffic to `att-b`. In the other direction, Cloud Router ranks learned next hops from lowest to highest MED, so a higher MED from the router behind `att-a` moves VPC-to-on-premises traffic to `att-b`. Both sessions stay up.
+      options:
+        b: { en: "A lower MED makes `att-a` the preferred path for on-premises routers, which is the opposite of the goal." }
+        c: { en: "Disabling the attachment drains traffic but also takes its BGP session down, which the team must keep established." }
+        e: { en: "Both attachments are already in `us-east4`, so the routing mode doesn't change which one is preferred." }
+    references:
+      - title: Advertised routes
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+      - title: Learned routes
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-52-10
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company connects a data center to VPC network `prod` with HA VPN. Both tunnels are `ESTABLISHED`, both BGP sessions are up, and VMs in the existing `europe-west1` subnets reach on-premises servers. Yesterday, the team created subnet `render-euw1` (10.30.0.0/24) in `europe-west1` of `prod`. The Cloud Router of the tunnels is in `europe-west1`. VMs in the new subnet can't open TCP 443 connections to an on-premises server. VPC egress firewall rules allow all destinations.
+
+        Which two issues could cause this? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The peer gateway uses an IKE cipher that Cloud VPN doesn't support, so traffic from new subnets fails." } }
+        - { id: b, text: { en: "Cloud Router advertises a custom list of IP ranges that doesn't include 10.30.0.0/24." } }
+        - { id: c, text: { en: "The VPC implied deny ingress rule drops the server's replies to the new subnet." } }
+        - { id: d, text: { en: "The VPC network uses regional dynamic routing, so routes to new subnets aren't advertised." } }
+        - { id: e, text: { en: "An on-premises firewall allows traffic only from the source ranges of the older subnets." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          With the tunnels and BGP sessions up and other subnets working, the problem is routing or filtering, not IPsec. If Cloud Router uses custom advertisements with explicit ranges, a new subnet isn't announced and the data center has no return route for it. An on-premises firewall that allows only the older ranges drops the new subnet's packets before they reach the server.
+      options:
+        a: { en: "A cipher mismatch prevents the tunnels from establishing; here they are `ESTABLISHED` and carry traffic for the other subnets." }
+        c: { en: "VPC firewall rules are stateful: the replies of a connection allowed outbound are allowed back automatically." }
+        d: { en: "Regional dynamic routing still advertises the subnets of the Cloud Router's region, and the new subnet is in `europe-west1`." }
+    references:
+      - title: Troubleshooting
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/support/troubleshooting
+      - title: Advertised routes
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes

@@ -1,0 +1,307 @@
+chapter: 42-deploy-operate
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppaa-qz-42-01
+    objective: "4.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's finance department wants a monthly report of how many conversations its ADK Python agent handled and how many tokens they consumed, broken down by business unit and built with SQL queries over the agent's activity. The agent is being scaffolded with Agents CLI.
+
+        Which observability option should the team enable?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud Trace, with the agent's traces filtered by business unit" } }
+        - { id: b, text: { en: "A Cloud Monitoring alerting policy on the agent's token usage" } }
+        - { id: c, text: { en: "An online monitor that scores sampled production traces" } }
+        - { id: d, text: { en: "The BigQuery Agent Analytics plugin for the agent's events" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The BigQuery Agent Analytics plugin, turned on when the project is created, sends the agent's activity to BigQuery, where the team can query conversation patterns and build token-usage dashboards. SQL reporting over history is an analytical need, which BigQuery serves.
+      options:
+        a: { en: "Cloud Trace shows the spans and latency of individual requests; it isn't a reporting store for monthly SQL aggregates." }
+        b: { en: "An alerting policy notifies when a threshold is crossed; it doesn't produce a monthly breakdown." }
+        c: { en: "Online monitors score answer quality on live traffic; they don't report conversation and token volumes." }
+    references:
+      - title: Observability · agents-cli
+        url: https://google.github.io/agents-cli/guide/observability/
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppaa-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company runs its ADK agent on GKE with `InMemorySessionService`. Each time a node upgrade restarts the agent's Pods, users complain that the agent has forgotten what they said earlier in the conversation.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Add replicas to the Deployment so that one Pod is always running" } }
+        - { id: b, text: { en: "Raise the memory limit of the agent's Pods" } }
+        - { id: c, text: { en: "Use a persistent session service, such as `VertexAiSessionService`" } }
+        - { id: d, text: { en: "Turn on session affinity on the agent's Kubernetes Service" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `InMemorySessionService` keeps sessions in the process, so all conversation data is lost when the application restarts. `VertexAiSessionService` (Agent Platform Sessions) or `DatabaseSessionService` stores sessions outside the Pod, so they survive restarts.
+      options:
+        a: { en: "Each replica keeps its own sessions in memory; the sessions of a restarted Pod are still lost." }
+        b: { en: "Memory limits don't make in-memory data survive a restart." }
+        d: { en: "Affinity sends a user back to the same Pod, but a restarted Pod has lost its sessions anyway." }
+    references:
+      - title: "Session: Tracking individual conversations"
+        url: https://adk.dev/sessions/session/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppaa-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's pipeline recreates each of its 12 agents on Agent Runtime, with Agent Identity, at every release. After each release, the agents fail with `PERMISSION_DENIED` because they have lost `roles/serviceusage.serviceUsageConsumer`, a common, non-sensitive role that all of them need and that an engineer had granted to each agent's principal. The team wants the grant to survive releases with the least ongoing effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the role to the project's Agent Platform service agent" } }
+        - { id: b, text: { en: "Grant `roles/aiplatform.user` on the project to each new agent principal" } }
+        - { id: c, text: { en: "Give each agent a service account key in an environment variable" } }
+        - { id: d, text: { en: "Grant the role to the project's agent principal set (`principalSet://`)" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each redeployment creates a new Agent Runtime resource with a new principal, which doesn't inherit the grants of the previous one. A binding on the project's agent principal set survives deletion and re-creation, which is why Google recommends it for common, non-sensitive baseline roles.
+      options:
+        a: { en: "With Agent Identity, each agent runs as its own principal, not as the service agent, so the grant wouldn't reach the agents." }
+        b: { en: "This role is broader than needed, Google advises against granting it to agent identities, and it would still have to be redone at every release." }
+        c: { en: "Service account keys are long-lived secrets that bypass Agent Identity; they add risk and key management." }
+    references:
+      - title: "Use Agent Identity with Agent Runtime | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppaa-qz-42-04
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer scaffolded its ADK Python claims agent with Agents CLI and deployed it to Agent Runtime with the generated Terraform, which configures a logs bucket. To find logic errors, analysts must read the full prompts, responses and token counts of individual model calls and query them with SQL. The Cloud Trace spans show timings but no prompt text.
+
+        Where should the analysts look?
+    body:
+      options:
+        - { id: a, text: { en: "The `completions` table in BigQuery written by prompt-response logging" } }
+        - { id: b, text: { en: "The default Agent Runtime dashboard in Cloud Monitoring" } }
+        - { id: c, text: { en: "The Cloud Trace spans, after the trace sampling rate is raised" } }
+        - { id: d, text: { en: "The scores of an online monitor attached to the agent" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Prompt-response logging captures full model interactions (prompts, responses and tokens) as JSONL files in Cloud Storage and rows in a BigQuery `completions` table. It is active when a logs bucket is configured, which the Terraform deployment does by default.
+      options:
+        b: { en: "The dashboard shows aggregate metrics such as request counts and latencies, not the content of model calls." }
+        c: { en: "By default, prompts and responses don't appear in trace spans; sampling more traces doesn't add their content." }
+        d: { en: "An online monitor produces quality scores, not the prompts and responses of each model call." }
+    references:
+      - title: Observability · agents-cli
+        url: https://google.github.io/agents-cli/guide/observability/
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppaa-qz-42-05
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A regulated lender is deploying its first ADK agent. Security requires that the Google Cloud APIs the agent uses be protected by a VPC Service Controls perimeter. The agent needs managed conversation sessions and long-term memory, and the two-person team has no Kubernetes experience and wants the least operational overhead.
+
+        Which runtime should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "GKE Autopilot, because regulated agents need Kubernetes network policies" } }
+        - { id: b, text: { en: "Cloud Run, with sessions and memory in a Cloud SQL database the team runs" } }
+        - { id: c, text: { en: "Agent Runtime, with Agent Platform Sessions and Memory Bank" } }
+        - { id: d, text: { en: "Compute Engine, with a managed instance group inside the perimeter" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Agent Runtime is the fully managed option: it is VPC Service Controls compliant and provides Sessions and Memory Bank as managed services, so the team operates no cluster and no database. Compliance alone doesn't call for GKE.
+      options:
+        a: { en: "Nothing in the requirements calls for network policies, and GKE brings the most operational overhead for a team with no Kubernetes experience." }
+        b: { en: "Cloud Run would work, but the team would have to build and run its own session and memory store." }
+        d: { en: "Virtual machines leave the team to operate the OS, scaling, sessions and memory, the opposite of least overhead." }
+    references:
+      - title: "Agent Runtime | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppaa-qz-42-06
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's pipeline deploys its credit-risk agent to Agent Runtime with Agent Identity by recreating the agent at every release. After each release, the agent's queries to the BigQuery dataset `customer_exposures` fail with `PERMISSION_DENIED` until an engineer grants BigQuery Data Viewer again by hand. The dataset is highly sensitive: no other agent in the project, now or in the future, may read it.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant BigQuery Data Viewer on the dataset to the project's agent principal set so that every release inherits it" } }
+        - { id: b, text: { en: "Add a post-deployment step that reads the new `spec.effectiveIdentity` and grants the role on the dataset to it" } }
+        - { id: c, text: { en: "Grant `roles/aiplatform.user` on the project to each new agent principal from the deployment pipeline" } }
+        - { id: d, text: { en: "Grant BigQuery Data Viewer on the dataset to the Agent Platform service agent of the project" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each redeployment creates a new principal that doesn't inherit the previous grants. For highly sensitive data, Google recommends individual `principal://` bindings, so the pipeline must fetch the new identity after each deployment, from `spec.effectiveIdentity`, and reapply the dataset binding to it (and remove the old principal's binding).
+      options:
+        a: { en: "The principal set covers every agent in the project, including future ones, which the sensitivity rule forbids." }
+        c: { en: "This role grants no access to BigQuery data, and Google advises against granting it to agent identities at project level." }
+        d: { en: "With Agent Identity, the agent calls BigQuery as its own principal, so a grant to the service agent doesn't help." }
+    references:
+      - title: "Use Agent Identity with Agent Runtime | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-identity
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppaa-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer is deploying two new agents. The maintenance assistant is an ADK agent for 300 technicians; it needs managed sessions and long-term memory, and the team that owns it has no platform engineers. The quality-inspection agent runs next to a self-hosted open vision model on GPUs, and security requires Kubernetes network policies around its workloads; a platform team already operates GKE.
+
+        Which two deployment decisions should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Deploy the maintenance assistant to GKE, next to the inspection agent, to share one platform" } }
+        - { id: b, text: { en: "Deploy the maintenance assistant to Agent Runtime, with Sessions and Memory Bank" } }
+        - { id: c, text: { en: "Deploy the inspection agent to Cloud Run with GPUs, scaling to zero when idle" } }
+        - { id: d, text: { en: "Deploy the inspection agent and its model to GKE, with GPU node pools" } }
+        - { id: e, text: { en: "Deploy both agents to Agent Runtime to keep a single managed platform" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The maintenance assistant needs managed sessions and memory with the least operations, which is Agent Runtime's role. The inspection agent needs self-hosted open models on GPUs and Kubernetes network policies, the case where GKE's extra control justifies its overhead, and a platform team is already there to run it.
+      options:
+        a: { en: "The owning team has no platform engineers, and GKE provides no managed sessions or memory: it adds the most operational work." }
+        c: { en: "Cloud Run has no Kubernetes network policies, which security requires for the inspection workloads." }
+        e: { en: "Agent Runtime doesn't offer Kubernetes network policies or GPU node pools for a self-hosted model next to the agent." }
+    references:
+      - title: Deploying Your Agent
+        url: https://adk.dev/deploy/
+      - title: "Agent Runtime | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppaa-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company's agent calls a Gemini model with Standard pay-as-you-go through the regional endpoint in `us-central1`. During evening peaks, about 4 % of model calls fail with `429` and the message "Resource exhausted, please try again later." The agent already retries with truncated exponential backoff, the company has no data-residency requirement, and finance refuses any fixed-term capacity commitment.
+
+        What should you do next?
+    body:
+      options:
+        - { id: a, text: { en: "Purchase Provisioned Throughput sized for the evening peak" } }
+        - { id: b, text: { en: "Replace the backoff with immediate retries of failed calls" } }
+        - { id: c, text: { en: "Send the model requests to the global endpoint instead" } }
+        - { id: d, text: { en: "Raise the agent's minimum number of serving instances" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With pay-as-you-go, a 429 means that requests exceed the capacity available to process them. Google recommends the global endpoint instead of a regional one whenever possible, along with backoff, which is already in place, and smoother traffic. Without a residency constraint, nothing prevents the global endpoint.
+      options:
+        a: { en: "Provisioned Throughput is a fixed-term subscription, which finance refuses." }
+        b: { en: "Immediate retries add load at the moment capacity is short, so more calls fail." }
+        d: { en: "More agent instances send more requests to the model; the 429s come from model capacity, not from the agent." }
+    references:
+      - title: "Error code 429 | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deploy/error-code-429
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppaa-qz-42-09
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A travel company wants to cut the model cost of its ADK concierge agent without lowering answer quality. Traces show two hot spots. A router sub-agent that runs on every turn uses a Pro-class model only to choose one of five labels. A currency-converter helper sub-agent needs only the amount and currencies of the current request, yet it receives the whole conversation history, which often exceeds 40 turns.
+
+        Which two changes should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the router sub-agent's `model` to a Flash-Lite class model" } }
+        - { id: b, text: { en: "Raise the router sub-agent's `max_output_tokens` to explain its choice" } }
+        - { id: c, text: { en: "Set `include_contents='none'` on the root agent of the concierge" } }
+        - { id: d, text: { en: "Set `include_contents='none'` on the currency-converter sub-agent" } }
+        - { id: e, text: { en: "Move the whole agent from Agent Runtime to GKE to lower token costs" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Each ADK agent can use its own model, so a simple five-way classification can run on a cheaper Flash-Lite class model. With `include_contents='none'`, an agent receives no prior contents and works only from its instruction and the current input, which removes the long history from every converter call.
+      options:
+        b: { en: "More output tokens increase the cost of every routing call and add nothing the router needs." }
+        c: { en: "The root agent needs the conversation history to answer well; removing it would lower answer quality." }
+        e: { en: "Model token charges don't depend on where the agent runs; moving to GKE adds operational work and saves no tokens." }
+    references:
+      - title: Simple agents with LlmAgent
+        url: https://adk.dev/agents/llm-agents/
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppaa-qz-42-10
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's customer agent uses a Gemini model with a Provisioned Throughput subscription sized for normal load, and its requests carry a header that restricts them to Provisioned Throughput. On the last business day of each month, traffic doubles for about three hours, and many calls fail with `429` "Too many requests. Exceeded the Provisioned Throughput." These calls must succeed. Paying on-demand rates for the extra traffic is acceptable, but the bank doesn't want to pay for reserved capacity it leaves unused the rest of the month.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add GSUs to the subscription to cover the month-end peak" } }
+        - { id: b, text: { en: "Send the model requests to the global endpoint instead" } }
+        - { id: c, text: { en: "Request a pay-as-you-go quota increase for the model" } }
+        - { id: d, text: { en: "Stop sending the header so that overages spill over" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default, with no such header, requests above the reserved throughput are processed on demand and billed as pay-as-you-go. Removing the restriction lets the month-end overage succeed at on-demand rates, while the subscription stays sized for normal load.
+      options:
+        a: { en: "More GSUs would also stop the errors, but the bank would pay for capacity it doesn't use for the rest of the month." }
+        b: { en: "The global endpoint is a pay-as-you-go remedy; while the header restricts requests to Provisioned Throughput, the overage still fails." }
+        c: { en: "While the header restricts requests to Provisioned Throughput, none of them reach pay-as-you-go, so a quota increase there doesn't help." }
+    references:
+      - title: "Error code 429 | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/deploy/error-code-429

@@ -1,0 +1,332 @@
+chapter: 41-security-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcse-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer at a logistics company has built a container image on her workstation. Before she pushes it to Artifact Registry, she wants to see its known vulnerabilities, and she wants to decide herself when the scan runs.
+
+        What should she use?
+    body:
+      options:
+        - { id: a, text: { en: "Automatic scanning, by enabling the Container Scanning API in the project" } }
+        - { id: b, text: { en: "On-Demand Scanning, by running a scan of the local image with the gcloud CLI" } }
+        - { id: c, text: { en: "Binary Authorization, by creating a policy that requires attestations" } }
+        - { id: d, text: { en: "Web Security Scanner, by creating a custom scan of the application" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          On-Demand Scanning scans container images with the gcloud CLI, either locally on a computer or in a registry, at the moment you choose. It is the scanning mode that works before an image is pushed, which is why pipelines use it as a gate.
+      options:
+        a: { en: "Automatic scanning runs only when an image is pushed to Artifact Registry, so it can't report on an image that is still on the workstation." }
+        c: { en: "Binary Authorization checks attestations at deploy time; it doesn't scan images for vulnerabilities." }
+        d: { en: "Web Security Scanner tests running public web applications for issues such as XSS; it doesn't analyze the packages of a container image." }
+    references:
+      - title: Container scanning overview
+        url: https://docs.cloud.google.com/artifact-analysis/docs/container-scanning-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcse-qz-41-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company's Binary Authorization policy requires an attestation from its `qa-approved` attestor. QA signed an attestation for an image tagged `v2.3`. The release engineer then adds the tag `stable` to the same image in Artifact Registry, without rebuilding it.
+
+        Does the image need a new attestation before it can be deployed?
+    body:
+      options:
+        - { id: a, text: { en: "Yes, because attestations are bound to the image tag, and the image now has a new tag." } }
+        - { id: b, text: { en: "Yes, because adding a tag changes the image digest that the attestation signed." } }
+        - { id: c, text: { en: "No, because the attestation is bound to the image digest, which a new tag doesn't change." } }
+        - { id: d, text: { en: "No, because Binary Authorization exempts images that already have at least one tag." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An attestation signs the image digest, which is globally unique to the image content, and the attestor verifies that signature at deploy time. Adding or moving a tag doesn't change the digest, so the existing attestation still applies to the image.
+      options:
+        a: { en: "Attestations are tied to the digest, not to tags; retagging neither carries nor removes an attestation." }
+        b: { en: "A tag is a pointer to a digest; adding one doesn't modify the image content or its digest." }
+        d: { en: "Only images that match an exempt image pattern, or Google-maintained system images, are exempt; having a tag exempts nothing." }
+    references:
+      - title: Binary Authorization concepts
+        url: https://docs.cloud.google.com/binary-authorization/docs/key-concepts
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcse-qz-41-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company has a regional GKE Standard cluster named `ledger-gke` in europe-west1. The Binary Authorization policy of its project is ready, and the cluster must now enforce this policy on every deployment. The company doesn't use continuous validation.
+
+        Which command should you run?
+    body:
+      options:
+        - { id: a, text: "`gcloud container clusters update ledger-gke --region=europe-west1 --binauthz-evaluation-mode=POLICY_BINDINGS`" }
+        - { id: b, text: "`gcloud container clusters update ledger-gke --region=europe-west1 --binauthz-evaluation-mode=PROJECT_SINGLETON_POLICY_ENFORCE`" }
+        - { id: c, text: "`gcloud container clusters update ledger-gke --region=europe-west1 --binauthz-evaluation-mode=POLICY_BINDINGS_AND_PROJECT_SINGLETON_POLICY_ENFORCE`" }
+        - { id: d, text: "`gcloud container clusters update ledger-gke --region=europe-west1 --binauthz-evaluation-mode=DISABLED`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `PROJECT_SINGLETON_POLICY_ENFORCE` turns on enforcement of the project's single Binary Authorization policy on the cluster, and only that. It can take a few minutes before the policy takes effect.
+      options:
+        a: { en: "`POLICY_BINDINGS` enables only continuous validation monitoring and disables enforcement, the opposite of the requirement." }
+        c: { en: "This value enables enforcement and also continuous validation monitoring, which the company doesn't use and which is a Preview feature." }
+        d: { en: "`DISABLED` turns Binary Authorization off for the cluster, so no deployment would be checked." }
+    references:
+      - title: Enable enforcement on an existing cluster
+        url: https://docs.cloud.google.com/binary-authorization/docs/enable-cluster
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcse-qz-41-04
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hospital runs 400 Linux VMs in one project where VM Manager is set up. An audit found the `telnet` package on some VMs labeled `env=prod`. Security requires that the package be removed from these VMs, that it be removed again within an hour if someone reinstalls it, and that compliance be reported per VM.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a weekly patch deployment for VMs labeled `env=prod` with a pre-patch script that uninstalls `telnet`." } }
+        - { id: b, text: { en: "Add a startup script to the VMs labeled `env=prod` that uninstalls `telnet` each time a VM boots." } }
+        - { id: c, text: { en: "Turn on OS inventory management and review the packages of the VMs labeled `env=prod` each week." } }
+        - { id: d, text: { en: "Create an OS policy assignment that targets the `env=prod` label and declares `telnet` as removed." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An OS policy declares the desired state of packages, repositories, files or scripts, and an OS policy assignment applies it to VMs selected by filters such as labels. VM Manager checks and enforces assigned policies every 60 minutes, corrects VMs that drifted, and reports compliance per VM.
+      options:
+        a: { en: "A weekly patch deployment would remove the package at most once a week, not within an hour, and patching isn't meant to enforce package state." }
+        b: { en: "A startup script runs only at boot, so a package reinstalled on a running VM would stay until the next restart, and nothing reports compliance." }
+        c: { en: "OS inventory only collects package data; it doesn't remove anything, and a weekly review misses the one-hour requirement." }
+    references:
+      - title: About OS policies
+        url: https://docs.cloud.google.com/compute/docs/os-configuration-management
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcse-qz-41-05
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer created the custom constraint `custom.bucketRequireCostLabel`, which rejects the creation of Cloud Storage buckets that have no `cost-center` label. Before enforcing it, the security team wants to see for a few weeks which bucket requests across the organization it would reject, without rejecting any of them.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set an organization policy for the constraint at the organization with the rule in `dryRunSpec`, and review the audit log entries." } }
+        - { id: b, text: { en: "Set an organization policy for the constraint with `enforce: true` on one test project, and review the requests rejected there." } }
+        - { id: c, text: { en: "Set an organization policy for the constraint at the organization with `enforce: false`, and review the Policy Denied logs." } }
+        - { id: d, text: { en: "Create a Security Health Analytics custom module that reports the buckets without a `cost-center` label." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A dry-run policy, set in `dryRunSpec`, evaluates the constraint without enforcing it: requests that would violate it are allowed and written to the audit logs. Once the results look right, you move the rule to `spec` to enforce it.
+      options:
+        b: { en: "Enforcing on a test project rejects real requests there and shows nothing about the rest of the organization." }
+        c: { en: "With `enforce: false` the constraint isn't evaluated at all, so no violation is logged." }
+        d: { en: "A custom module reports existing non-compliant buckets after scans; it doesn't show which create requests the constraint would reject." }
+    references:
+      - title: Create custom constraints
+        url: https://docs.cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcse-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An airline keeps a rollback image of its booking API in an Artifact Registry repository where automatic scanning is enabled. The image was scanned when it was pushed, but nobody has pulled it for 60 days. Yesterday, a critical CVE was published for an OS package that the image may contain. The security team must know within the hour whether this image is affected before it approves a rollback, with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Read the image's current findings from automatic scanning, because continuous analysis already added the new CVE." } }
+        - { id: b, text: { en: "Add a new tag to the image in Artifact Registry so that automatic scanning analyzes the image again." } }
+        - { id: c, text: { en: "Run On-Demand Scanning on the image stored in Artifact Registry, and review the vulnerabilities it lists." } }
+        - { id: d, text: { en: "Push the same image to the repository again so that automatic scanning runs a new scan of it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On-Demand Scanning can scan an image that is already in the registry at the moment you run it, so it returns results against current vulnerability data right away. The automatic scanning results of this image are stale, because continuous analysis stops updating images that weren't pulled within the last 30 days.
+      options:
+        a: { en: "After 30 days without a pull, the metadata of the image is no longer updated, so the new CVE may be missing from its findings." }
+        b: { en: "Automatic scanning runs once per digest; adding or changing a tag doesn't start a new scan." }
+        d: { en: "Pushing the same image again doesn't change its digest, and an image is scanned only once per digest." }
+    references:
+      - title: Container scanning overview
+        url: https://docs.cloud.google.com/artifact-analysis/docs/container-scanning-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcse-qz-41-07
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank enforces the following default rule of its Binary Authorization policy on the GKE cluster `pay-gke`. The policy has no cluster-specific rule and no exempt image pattern.
+
+        ```yaml
+        defaultAdmissionRule:
+          evaluationMode: REQUIRE_ATTESTATION
+          enforcementMode: ENFORCED_BLOCK_AND_AUDIT_LOG
+          requireAttestationsBy:
+          - projects/sec-prod/attestors/built-by-cloud-build
+          - projects/sec-prod/attestors/vuln-scan-passed
+        ```
+
+        A deployment of a new release of the `payments` image is rejected.
+
+        Which two causes could explain the rejection? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The digest has an attestation from `built-by-cloud-build`, but the scan step didn't create one for `vuln-scan-passed`." } }
+        - { id: b, text: { en: "`pay-gke` isn't named in a cluster-specific rule, so Binary Authorization disallows all images on the cluster." } }
+        - { id: c, text: { en: "`globalPolicyEvaluationMode` is `ENABLE`, so Binary Authorization checks the image against the Google system policy only." } }
+        - { id: d, text: { en: "The release was rebuilt after it was attested, and both attestations were signed for the previous build's digest." } }
+        - { id: e, text: { en: "The image was given a new tag after it was attested, which invalidated the attestations of its digest." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A rule that requires attestations blocks the image unless every attestor listed in `requireAttestationsBy` has verified an attestation for the image, so one missing attestation is enough to reject it. Attestations sign a digest: a rebuild that produces a new digest needs new attestations, even from the same source code.
+      options:
+        b: { en: "When no specific rule matches, the default rule applies; the cluster isn't blocked for lacking a cluster-specific rule." }
+        c: { en: "The system policy exempts Google-maintained system images in addition to the project policy; it doesn't replace the evaluation of other images." }
+        e: { en: "A new tag doesn't change the digest, so the attestations of that digest stay valid." }
+    references:
+      - title: Policy YAML reference
+        url: https://docs.cloud.google.com/binary-authorization/docs/policy-yaml-reference
+      - title: Binary Authorization concepts
+        url: https://docs.cloud.google.com/binary-authorization/docs/key-concepts
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcse-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A manufacturer uses a Shared VPC: the host project `net-host` contains the network, and the VMs run in four service projects. VM Manager is set up in all five projects, and no VM is in a managed instance group. An administrator created a weekly patch deployment in `net-host` that targets the label `patch-group=weekly`, but no VM was patched. The labeled VMs of the four service projects must be patched each week in a maintenance window, with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the instance filter of the deployment in `net-host` so that it targets all VMs attached to the Shared VPC network." } }
+        - { id: b, text: { en: "Grant the OS Config service agent of `net-host` the Patch Job Executor role on each of the four service projects." } }
+        - { id: c, text: { en: "Turn on OS inventory management in `net-host` so that the deployment can discover the VMs of the service projects." } }
+        - { id: d, text: { en: "Create a patch deployment with the same schedule and label filter in each of the four service projects." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Patch jobs run only on VMs of a single project, even when the VMs use a Shared VPC network of another project. Each service project therefore needs its own patch deployment; compliance can then be viewed across projects.
+      options:
+        a: { en: "An instance filter selects VMs inside the deployment's project only; the network a VM uses doesn't extend the patch job to other projects." }
+        b: { en: "Granting roles doesn't change the scope of a patch job, which stays limited to the project where it runs." }
+        c: { en: "OS inventory reports the packages of VMs in their own project; it doesn't make VMs of other projects targets of the deployment." }
+    references:
+      - title: About Patch
+        url: https://docs.cloud.google.com/compute/docs/os-patch-management
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcse-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer has Security Command Center Premium activated at the organization level. The posture `org-baseline`, built from the secure-by-default template, is deployed to the organization. The security team must also apply the controls of the predefined PCI DSS template to the whole organization, including folders created later, and must get drift findings for all controls, with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a posture from the PCI DSS template, and deploy it to the organization next to `org-baseline`." } }
+        - { id: b, text: { en: "Add the PCI DSS policy set to a new revision of `org-baseline`, and update the organization's deployment to it." } }
+        - { id: c, text: { en: "Create a posture from the PCI DSS template, and deploy it to each folder that exists in the organization today." } }
+        - { id: d, text: { en: "Set the organization policies of the PCI DSS template by hand at the organization, and keep `org-baseline` unchanged." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Only one posture can be deployed to an organization, folder or project, and a posture can contain several policy sets. Adding the PCI DSS policy set to `org-baseline` and deploying the new revision keeps a single organization deployment, inherited by every folder and project, with drift reported for all its policies.
+      options:
+        a: { en: "A second posture can't be deployed to the same organization, because each resource accepts one posture deployment." }
+        c: { en: "Folder deployments miss folders created later and projects directly under the organization, and they multiply the deployments to manage." }
+        d: { en: "Policies set outside the posture aren't monitored for posture drift, and the PCI DSS detective controls wouldn't be applied." }
+    references:
+      - title: Security posture overview
+        url: https://docs.cloud.google.com/security-command-center/docs/security-posture-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcse-qz-41-10
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software company requires every GKE node pool to keep node auto-upgrade enabled. A platform engineer enforced an organization policy at the organization for this custom constraint:
+
+        ```yaml
+        name: organizations/123456789012/customConstraints/custom.gkeAutoUpgrade
+        resourceTypes:
+        - container.googleapis.com/NodePool
+        methodTypes:
+        - CREATE
+        - UPDATE
+        condition: "resource.management.autoUpgrade == false"
+        actionType: ALLOW
+        displayName: Node auto-upgrade
+        ```
+
+        Since then, teams can't create node pools that have auto-upgrade enabled, while requests that disable auto-upgrade succeed.
+
+        Which two changes would each make the enforced constraint meet the requirement? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the condition and `actionType`, and remove `UPDATE` from `methodTypes`." } }
+        - { id: b, text: { en: "Keep `actionType: ALLOW`, and change the condition to `resource.management.autoUpgrade == true`." } }
+        - { id: c, text: { en: "Keep the condition, change `actionType` to `DENY`, and move the policy rule to `dryRunSpec`." } }
+        - { id: d, text: { en: "Keep the condition and `actionType`, and enforce the policy on each folder instead of the organization." } }
+        - { id: e, text: { en: "Keep the condition, and change `actionType` to `DENY`." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          With `ALLOW`, a request is permitted only when the condition is true and every other case is blocked, so the current constraint allows only node pools without auto-upgrade. Either allow the compliant state (`ALLOW` with `autoUpgrade == true`) or deny the non-compliant state (`DENY` with `autoUpgrade == false`).
+      options:
+        a: { en: "Removing `UPDATE` keeps the inverted logic for creation and also stops checking updates that disable auto-upgrade." }
+        c: { en: "`DENY` fixes the logic, but a dry-run policy only logs violations, so nothing would be enforced." }
+        d: { en: "Moving the policy to folders doesn't change the inverted logic of the constraint, so compliant node pools stay blocked." }
+    references:
+      - title: Create custom constraints
+        url: https://docs.cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints

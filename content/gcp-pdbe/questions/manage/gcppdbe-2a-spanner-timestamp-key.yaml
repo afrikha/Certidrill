@@ -1,0 +1,46 @@
+id: gcppdbe-2a-spanner-timestamp-key
+objective: "2.2.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A telemetry platform writes device events to a Spanner table whose primary key is the EventTimestamp column. Write throughput stopped increasing after the instance was scaled from 10 to 20 nodes, and most of the write load lands on a single split. The team can change the schema of this table.
+
+    What should the team do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Add 20 more nodes so that load-based splitting can spread the inserts.
+    - id: b
+      text:
+        en: |-
+          Use a version 4 UUID as the first part of the primary key.
+    - id: c
+      text:
+        en: |-
+          Use a version 1 UUID as the first part of the primary key.
+    - id: d
+      text:
+        en: |-
+          Add a non-interleaved secondary index on EventTimestamp to spread the writes.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      A monotonically increasing key such as a timestamp sends every insert to the same key range, so one server absorbs the writes no matter how many nodes the instance has. A version 4 UUID is random and spreads inserts across the key space; bit-reversed sequences and hashed shard prefixes are other remedies.
+  options:
+    a:
+      en: |-
+        Load-based splitting can't spread appends to the end of a monotonic key range, so more nodes don't remove the hotspot.
+    c:
+      en: |-
+        A version 1 UUID places the timestamp in its high-order bits, so the keys still increase over time and the hotspot remains.
+    d:
+      en: |-
+        An index on a monotonically increasing column is stored ordered by that column, so it adds a second hotspot.
+references:
+  - title: "Schema design best practices | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/schema-design

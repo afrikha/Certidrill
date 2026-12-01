@@ -1,0 +1,311 @@
+chapter: 12-vpc-design
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs the Shared VPC host project `net-host` in its organization. A partner agency works in projects that belong to the agency's own organization. The agency's team asks to attach its project `agency-app` to `net-host` as a service project so that it can deploy VMs in a shared subnet.
+
+        What should you tell the team?
+    body:
+      options:
+        - { id: a, text: { en: "It works once the agency grants your team the Shared VPC Admin role on `agency-app`." } }
+        - { id: b, text: { en: "It works if `agency-app` isn't attached to a host project in the agency's organization." } }
+        - { id: c, text: { en: "It isn't possible: host and service projects must belong to the same organization." } }
+        - { id: d, text: { en: "It works once the team holds the Compute Network User role on the shared subnet." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Shared VPC connects projects of one organization: participating host and service projects can't belong to different organizations, except temporarily during a project migration between organizations. The agency must use another model, such as a VPC spoke on a Network Connectivity Center hub or a published service.
+      options:
+        a: { en: "No role can bridge the organization boundary of Shared VPC; the Shared VPC Admin role only attaches projects of the same organization." }
+        b: { en: "A service project can indeed attach to only one host, but the cross-organization restriction applies regardless." }
+        d: { en: "Compute Network User lets principals of attached service projects use subnets; it doesn't make attachment from another organization possible." }
+    references:
+      - title: "Shared VPC | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/shared-vpc
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-12-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An address plan gives a /28 primary IPv4 range to the subnet `mgmt-euw1`, which will hold only VMs.
+
+        How many addresses of this range can be assigned to VMs?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: "11" }
+        - { id: b, text: "12" }
+        - { id: c, text: "14" }
+        - { id: d, text: "16" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A /28 contains 16 addresses, and Google Cloud reserves four addresses in every primary IPv4 range: the network address, the default gateway, the second-to-last address and the broadcast address. Twelve addresses remain for VMs. Secondary ranges have no reserved addresses.
+      options:
+        a: { en: "Google Cloud reserves four addresses of a primary range, not five." }
+        c: { en: "Fourteen is the usual count for a traditional /28 with only network and broadcast reserved; Google Cloud also reserves the default gateway and the second-to-last address." }
+        d: { en: "Sixteen would mean no reserved address, which is true only of secondary ranges." }
+    references:
+      - title: "Subnets | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/subnets
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-12-03
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 12 VPC networks in separate projects, with no overlapping ranges, and plans to add more every quarter. Every network must reach every other network through internal IP addresses, and hybrid connections will be added to the same design next year. The team wants the least operational overhead as the number of networks grows.
+
+        Which design should you choose?
+    body:
+      options:
+        - { id: a, text: { en: "A VPC Network Peering connection between each pair of networks, with custom routes exported and imported" } }
+        - { id: b, text: { en: "A hub VPC network peered with every other network, which then reach each other through the hub" } }
+        - { id: c, text: { en: "A Network Connectivity Center hub in the mesh topology, with each network attached as a VPC spoke" } }
+        - { id: d, text: { en: "A Private Service Connect endpoint in each network for every other network that it needs to reach" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          VPC spokes of a Network Connectivity Center hub exchange subnet routes with all other spokes of their group, so in a mesh hub each new network needs only one new spoke. The same hub later accepts hybrid spokes for VLAN attachments, HA VPN tunnels or router appliances.
+      options:
+        a: { en: "A full mesh of peerings needs a connection per pair, 66 for 12 networks, each created on both sides, and every network's peering group grows with it." }
+        b: { en: "VPC Network Peering isn't transitive, so two networks peered with the same hub can't reach each other through it." }
+        d: { en: "A Private Service Connect endpoint reaches one published service, not whole networks, so it doesn't give any-to-any connectivity." }
+    references:
+      - title: "NCC overview | Network Connectivity Center | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview
+      - title: "VPC Network Peering | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-12-04
+    objective: "1.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research lab set the MTU of its VPC network to 8,896 bytes for simulation traffic between VMs. A telemetry agent on the same VMs sends 4,000-byte UDP datagrams to a collector on the internet, and none of them arrive. TCP uploads from these VMs to the internet work.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "Packets above 1,600 bytes that leave the VPC network are dropped; TCP adapts through MSS clamping, but UDP doesn't." } }
+        - { id: b, text: { en: "Google Cloud fragments the UDP datagrams when they leave the network, and the collector's firewall rejects the fragments." } }
+        - { id: c, text: { en: "The VMs didn't pick up the new MTU because they were rebooted from the guest instead of being stopped and started." } }
+        - { id: d, text: { en: "Internet egress requires the default MTU of 1,460 bytes, so every packet larger than 1,460 bytes is dropped." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Packets of 1,300 to 1,600 bytes pass when they leave the VPC network, and larger ones are dropped with an ICMP Fragmentation Needed message. Google Cloud clamps the TCP MSS for destinations outside the VPC, so TCP connections use small enough segments, while a UDP sender must size its datagrams itself.
+      options:
+        b: { en: "Google Cloud doesn't fragment these packets: it drops packets larger than 1,600 bytes and returns an ICMP message." }
+        c: { en: "The simulation traffic at 8,896 bytes works, so the VMs use the new MTU; the problem is the size limit on traffic leaving the VPC." }
+        d: { en: "Packets up to 1,600 bytes leave the VPC unchanged; the limit isn't 1,460 bytes, and TCP traffic is adjusted rather than dropped." }
+    references:
+      - title: "Maximum transmission unit | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/mtu
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-12-05
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The VPC network `global-vpc` uses global dynamic routing. It has Cloud Interconnect VLAN attachments with a Cloud Router in europe-west4 and in us-east4. The data center advertises 172.16.0.0/16 over all BGP sessions with the same MED. Both paths are healthy.
+
+        Which path do VMs in europe-west4 use to reach 172.16.0.0/16?
+    body:
+      options:
+        - { id: a, text: { en: "The attachments in us-east4, because routes learned in another region are preferred for diversity" } }
+        - { id: b, text: { en: "The attachments in both regions, because equal MED values give ECMP across all four sessions" } }
+        - { id: c, text: { en: "Only the attachments whose Cloud Router learned the route first, until that session goes down" } }
+        - { id: d, text: { en: "The attachments in europe-west4, because routes from another region get an inter-region cost" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With global dynamic routing, every region receives the routes learned in other regions, but an inter-region cost is added to the MED of remote next hops, while local next hops keep a cost of zero. VMs in europe-west4 therefore prefer the europe-west4 attachments and use the us-east4 ones only if the local routes disappear.
+      options:
+        a: { en: "Remote routes are less preferred, not more: they carry an added inter-region cost." }
+        b: { en: "ECMP applies to next hops with the same adjusted cost; the us-east4 next hops are worse for europe-west4 VMs because of the inter-region cost." }
+        c: { en: "Route selection depends on priority, MED and inter-region cost, not on the order in which the routes were learned." }
+    references:
+      - title: "Learned routes | Cloud Router | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/learned-routes
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-12-06
+    objective: "1.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's data center (172.16.0.0/12) reaches the VPC network `core-vpc` through two VLAN attachments in us-east1. Security requires that traffic from the data center to the workload subnet 10.20.0.0/16 pass through intrusion prevention appliances first. The appliances run behind an internal passthrough Network Load Balancer whose forwarding rule uses the dedicated address 10.9.0.10, and they support asymmetric flows, so only this direction must be redirected. Traffic between VMs of `core-vpc` must not be redirected.
+
+        What should you configure?
+    body:
+      options:
+        - { id: a, text: { en: "A static route to 10.20.0.0/16 with priority 0 and the load balancer as next hop, which outranks the subnet route" } }
+        - { id: b, text: { en: "A policy-based route from 172.16.0.0/12 to 10.20.0.0/16 for the us-east1 VLAN attachments, with next hop 10.9.0.10" } }
+        - { id: c, text: { en: "One policy-based route per VLAN attachment, each applying only to its own attachment, with next hop 10.9.0.10" } }
+        - { id: d, text: { en: "A Cloud Router custom advertisement of 10.20.0.0/16 to the data center with 10.9.0.10 as the advertised next hop" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Policy-based routes match on source, destination and protocol and are evaluated before subnet routes, so they can redirect traffic that a subnet route would deliver directly. Their scope can be the VLAN attachments of one region, which catches the data center traffic without affecting VM-to-VM traffic, and their next hop is the internal passthrough Network Load Balancer's dedicated forwarding rule address.
+      options:
+        a: { en: "A static route can't override a subnet route, whatever its priority, so traffic to 10.20.0.0/16 would still be delivered directly." }
+        c: { en: "A policy-based route can apply to all VLAN attachments of a region but can't be scoped to a single attachment or tunnel." }
+        d: { en: "Cloud Router advertises prefixes with itself as the BGP next hop; it can't steer traffic to an internal load balancer inside the VPC." }
+    references:
+      - title: "Policy-based routes | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/policy-based-routes
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-12-07
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A year ago, a company created a Network Connectivity Center hub without specifying a topology and attached six business unit VPC networks and the VPC network `shared-svc` as VPC spokes. A new policy requires that business units have no routes to each other, while each of them keeps reaching `shared-svc`. Firewall rules alone don't satisfy the policy.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Update the hub's topology from mesh to star, and move the six business unit spokes into the edge group." } }
+        - { id: b, text: { en: "Keep the hub, and set an export filter on each business unit spoke that excludes its ranges from the hub." } }
+        - { id: c, text: { en: "Create a star hub, and recreate the business units as its edge spokes and `shared-svc` as a center spoke." } }
+        - { id: d, text: { en: "Keep the hub, and add a hierarchical firewall policy that denies traffic between the business unit ranges." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A hub created without a topology uses mesh, where all spokes reach each other, and the preset topology of a hub can't be changed after creation. A star hub gives edge spokes routes only to center spokes, so the business units, as edge spokes, reach `shared-svc` in the center but never each other; the spokes must be moved from the old hub to the new one.
+      options:
+        a: { en: "The topology of an existing hub can't be changed; a new hub is needed." }
+        b: { en: "Excluding a business unit's ranges from export would also hide them from `shared-svc`, because a mesh spoke group shares one route table." }
+        d: { en: "Firewall rules block traffic but leave the routes between business units in place, which the policy forbids." }
+    references:
+      - title: "Preset connectivity topologies | Network Connectivity Center | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/connectivity-topologies
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-12-08
+    objective: "1.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Firewall appliances have their inside interface in `transit-vpc` and their outside interface in `untrust-vpc`, which provides internet access. In `transit-vpc`, a static route sends 0.0.0.0/0 with priority 800 to an internal passthrough Network Load Balancer in front of the appliances. Three spoke VPC networks are each peered only with `transit-vpc`, and each spoke still has its default route to the default internet gateway. All internet-bound traffic of the spoke VMs must go through the appliances.
+
+        Which three actions should you take? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Enable the export of custom routes on the peering connections in `transit-vpc`." } }
+        - { id: b, text: { en: "Add a network tag to the static route in `transit-vpc` so that it applies to the spoke VMs." } }
+        - { id: c, text: { en: "Enable the import of custom routes on the peering connections in each spoke network." } }
+        - { id: d, text: { en: "Create a policy-based route in `transit-vpc` that matches the spoke ranges and targets the load balancer." } }
+        - { id: e, text: { en: "Delete the default route to the default internet gateway in each spoke network." } }
+        - { id: f, text: { en: "Enable IP forwarding on the spoke VMs so that they can send traffic to the appliances." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Static routes whose next hop is an internal passthrough Network Load Balancer can be exchanged over VPC Network Peering, but only when `transit-vpc` exports custom routes and each spoke imports them. A network always prefers its own route with an identical destination over an imported one, so the spokes' local 0.0.0.0/0 route would win: it must be deleted for the imported route to be used.
+      options:
+        b: { en: "Static routes with network tags are never exchanged over VPC Network Peering, so a tagged route would never reach the spokes." }
+        d: { en: "Policy-based routes aren't exchanged over VPC Network Peering, so a route in `transit-vpc` doesn't affect traffic leaving spoke VMs." }
+        f: { en: "IP forwarding is needed on VMs that forward packets for others, such as the appliances, not on VMs that send their own traffic." }
+    references:
+      - title: "VPC Network Peering | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-12-09
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a custom mode VPC network, the subnet `app-use1` is dual-stack and uses internal IPv6 addresses, which the application VMs use to talk to each other and to the data center. A new requirement says that the web VMs, which also run in `app-use1`, must receive IPv6 addresses reachable from the internet. The application VMs must keep their current IPv6 addresses.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the IPv6 access type of `app-use1` from internal to external so that its VMs receive internet-reachable addresses." } }
+        - { id: b, text: { en: "Add an external IPv6 range to `app-use1` next to its internal range, and give the web VMs addresses from it." } }
+        - { id: c, text: { en: "Create a dual-stack subnet with the external IPv6 access type, and redeploy the web VMs in that subnet." } }
+        - { id: d, text: { en: "Convert `app-use1` to an IPv6-only subnet with external addresses, and keep the application VMs in it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A subnet uses either internal or external IPv6, never both, and its IPv6 access type can't be changed once set. The web VMs therefore need a new subnet whose access type is external, which gives each interface addresses from a /64 reachable from the internet, while `app-use1` keeps its internal addresses for the application VMs.
+      options:
+        a: { en: "The IPv6 access type of a subnet can't be changed, and changing it would also take the internal addresses away from the application VMs." }
+        b: { en: "A subnet can't have internal and external IPv6 ranges at the same time." }
+        d: { en: "A dual-stack subnet can't be converted to IPv6-only, and the application VMs need IPv4 and their internal IPv6 addresses." }
+    references:
+      - title: "Subnets | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/subnets
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-12-10
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company acquired a business whose VPC network `acq-vpc` uses 10.0.0.0/16 in us-east4, a range that the company's data center also uses. HA VPN tunnels with BGP sessions on a Cloud Router in us-east4 now connect `acq-vpc` to the data center. VMs in `acq-vpc` must open TCP connections to application servers in the data center at 192.168.40.0/24, which overlaps nothing. Renumbering either network isn't possible.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a Cloud NAT gateway on the us-east4 Cloud Router that uses reserved static external IP addresses for the subnets of `acq-vpc`" } }
+        - { id: b, text: { en: "Create a subnet with the `PRIVATE_NAT` purpose in `acq-vpc` from a range unused in both networks, and have Cloud Router advertise it" } }
+        - { id: c, text: { en: "Peer `acq-vpc` with a company VPC network that already uses Private NAT toward the data center, and import its custom routes" } }
+        - { id: d, text: { en: "Create a Private NAT gateway on the us-east4 Cloud Router with a rule matching `nexthop.is_hybrid` that uses the `PRIVATE_NAT` subnet" } }
+        - { id: e, text: { en: "Set the HA VPN tunnels to static routing so that the overlapping 10.0.0.0/16 range is never advertised in either direction" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Hybrid NAT, a Private NAT configuration, translates the sources of VM traffic toward networks connected through Cloud VPN or Cloud Interconnect. It needs a `PRIVATE_NAT` subnet that overlaps no subnet of the connected networks and is advertised by Cloud Router, and a Private NAT gateway with a rule that matches `nexthop.is_hybrid`. The data center then sees and answers non-overlapping addresses.
+      options:
+        a: { en: "A public Cloud NAT gateway translates traffic to the internet, not traffic sent to on-premises through HA VPN." }
+        c: { en: "Private NAT doesn't support destinations reached through VPC Network Peering, and peering wouldn't translate `acq-vpc` sources." }
+        e: { en: "Hybrid NAT relies on dynamic routes learned by Cloud Router, and HA VPN doesn't use static routing; hiding the range wouldn't translate the sources either." }
+    references:
+      - title: "Hybrid NAT | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/nat/docs/about-hybrid-nat
+      - title: "Private NAT | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/nat/docs/private-nat

@@ -1,0 +1,316 @@
+chapter: 31-storage-selection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-31-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A finance team plans to keep quarterly audit extracts in the Coldline storage class of Cloud Storage. Before choosing it, the team asks how long an object must stay in Coldline to avoid being charged for a shorter stay when it is deleted.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "No minimum storage duration" } }
+        - { id: b, text: { en: "30 days" } }
+        - { id: c, text: { en: "90 days" } }
+        - { id: d, text: { en: "365 days" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Coldline has a 90-day minimum storage duration. An object deleted, replaced or moved earlier is charged as if it had been stored for the full 90 days.
+      options:
+        a: { en: "Only Standard storage has no minimum storage duration." }
+        b: { en: "30 days is the minimum storage duration of Nearline." }
+        d: { en: "365 days is the minimum storage duration of Archive." }
+    references:
+      - title: Storage classes
+        url: https://docs.cloud.google.com/storage/docs/storage-classes
+      - title: Cloud Storage pricing
+        url: https://cloud.google.com/storage/pricing
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-31-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A brokerage keeps trade confirmations in a Cloud Storage bucket that has a 7-year retention policy. The compliance officer wants a guarantee that nobody, including project owners, can ever remove this policy or shorten its retention period.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Object Versioning on the bucket" } }
+        - { id: b, text: { en: "Lock the bucket's retention policy" } }
+        - { id: c, text: { en: "Add a lifecycle rule that deletes objects at 2,555 days" } }
+        - { id: d, text: { en: "Place a temporary hold on every object of the bucket" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Locking a retention policy (Bucket Lock) makes it permanent: it can no longer be removed or reduced, only increased. An unlocked policy can be decreased or removed.
+      options:
+        a: { en: "Object Versioning keeps noncurrent versions but doesn't protect the retention policy, and versions can themselves be deleted." }
+        c: { en: "A lifecycle rule deletes objects at an age; it doesn't stop anyone from removing or shortening the retention policy." }
+        d: { en: "A temporary hold blocks deletion of the held objects but can be released, and it doesn't stop anyone from changing the retention policy." }
+    references:
+      - title: Bucket Lock
+        url: https://docs.cloud.google.com/storage/docs/bucket-lock
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company stores transactions in Bigtable with the row key `merchant_id#transaction_ts`. Reading one merchant's transactions for a time range takes a few milliseconds. A new fraud report reads every transaction of the last hour whose `status` column is `DECLINED`, across all merchants, and it takes minutes although the cluster's CPU usage stays low.
+
+        What explains the slow report?
+    body:
+      options:
+        - { id: a, text: { en: "The row key starts with the merchant ID, which sends each merchant's writes to a single node" } }
+        - { id: b, text: { en: "Bigtable indexes only the row key, so filtering on a column value scans the whole table" } }
+        - { id: c, text: { en: "The cluster uses SSD storage, which is optimized for random writes rather than for reads" } }
+        - { id: d, text: { en: "Bigtable runs garbage collection during each read, which delays queries on recent cells" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The row key is the only index of a Bigtable table. A query on a column value, or on a part of the key that isn't its prefix, must scan the entire table with a filter, which is far slower than a key or key-range read. Supporting this query efficiently requires a schema designed for it.
+      options:
+        a: { en: "Starting the key with a high-cardinality ID such as the merchant is the recommended way to spread writes; it doesn't explain the slow read." }
+        c: { en: "SSD storage is the low-latency choice for reads; the problem is the full-table scan, not the storage type." }
+        d: { en: "Garbage collection is a background process during compaction; it isn't run as part of read requests." }
+    references:
+      - title: Schema design best practices
+        url: https://docs.cloud.google.com/bigtable/docs/schema-design
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A photo-sharing app keeps 3 PB of user uploads, mostly between 1 MB and 10 MB, in a Standard bucket. Most photos are rarely viewed after a few weeks, but any old photo can suddenly become popular again, and nobody can predict which one. The team wants lower storage costs, no retrieval fees when an old photo is viewed again, and no rules to write or tune.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add lifecycle rules that move objects to Nearline at 30 days and to Coldline at 90 days" } }
+        - { id: b, text: { en: "Change the default storage class of the bucket to Coldline for all new uploads" } }
+        - { id: c, text: { en: "Enable Autoclass on the bucket so that each object's class follows its own access" } }
+        - { id: d, text: { en: "Move the photos to a dual-region bucket so that reads are served closer to users" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Autoclass moves objects that aren't accessed to colder classes and moves an object back to Standard when its data is read, without retrieval or early deletion fees (a management fee and an enablement charge apply). It needs no lifecycle rules and suits unpredictable access. Objects smaller than 128 KiB stay in Standard, which doesn't matter for these photos.
+      options:
+        a: { en: "Age-based rules ignore access: a viral old photo stays in Coldline and incurs retrieval fees, and the rules must be written and tuned." }
+        b: { en: "Coldline charges retrieval fees on every read and has a 90-day minimum, which is costly for photos viewed in their first weeks." }
+        d: { en: "A dual-region bucket costs more to store data in; it doesn't lower storage costs." }
+    references:
+      - title: Autoclass
+        url: https://docs.cloud.google.com/storage/docs/autoclass
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-31-05
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IoT team created a Bigtable table with the `cbt` CLI. In the column family `status`, each column must keep at most its three most recent cells, and no cell older than 14 days may be kept, even when it is one of the three most recent.
+
+        Which garbage collection policy should you set on `status`?
+    body:
+      options:
+        - { id: a, text: { en: "An intersection of a maximum of 3 versions and a maximum age of 14 days" } }
+        - { id: b, text: { en: "A maximum of 3 versions only, because `cbt` tables expire cells after 14 days by default" } }
+        - { id: c, text: { en: "A maximum age of 14 days only, because `cbt` tables keep one version per column by default" } }
+        - { id: d, text: { en: "A union of a maximum of 3 versions and a maximum age of 14 days" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A union policy marks a cell for deletion when it matches any of its rules, so a cell goes when it is beyond the third version or older than 14 days. Garbage collection runs in the background, so expired cells can still be read for up to a week.
+      options:
+        a: { en: "An intersection deletes a cell only when it matches all rules, so a cell older than 14 days would be kept while it is one of the three most recent." }
+        b: { en: "Bigtable has no default TTL on a column family, so cells never expire by age unless a policy says so." }
+        c: { en: "With `cbt` and `gcloud`, the default is to keep an unlimited number of cells per column; only HBase-based clients default to one version." }
+    references:
+      - title: Garbage collection overview
+        url: https://docs.cloud.google.com/bigtable/docs/garbage-collection
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-31-06
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company keeps 600 TB of sales data as Parquet files in a Cloud Storage bucket. Data scientists read it with Apache Spark on Managed Service for Apache Spark, and analysts query it from BigQuery. Regional managers must see only the rows of their own region in both engines, the data must stay in Parquet in the bucket, and users must not be granted read access to the bucket.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create standard external tables over the files, and grant each region's managers Storage Object Viewer on that region's files" } }
+        - { id: b, text: { en: "Create BigLake tables with a Cloud resource connection, add row-level access policies, and read them from Spark through the BigQuery connector" } }
+        - { id: c, text: { en: "Load the files into native BigQuery tables with row-level access policies, and have Spark read the native tables through the connector" } }
+        - { id: d, text: { en: "Write each region's rows to its own Parquet folder with a nightly Dataflow job, and grant each region's managers access to their folder" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BigLake tables read Cloud Storage through a connection's service account (access delegation), so users need access only to the table, not to the bucket. Row-level and column-level security defined on them is enforced by the BigQuery Storage API for every engine that reads through it, including Spark connectors, while the data stays in its open format.
+      options:
+        a: { en: "Standard external tables don't delegate access: users need permissions on the files themselves, which the requirements forbid, and no row-level policy applies in Spark." }
+        c: { en: "Loading into native tables moves the data out of Parquet in the bucket, which breaks the open-format requirement." }
+        d: { en: "Users would get read access to the bucket, the data would be duplicated, and a nightly job adds operational overhead." }
+    references:
+      - title: Introduction to BigLake tables
+        url: https://docs.cloud.google.com/bigquery/docs/biglake-intro
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company's Bigtable instance has one cluster in `us-east1` and one in `us-west1`. Its default app profile uses multi-cluster routing so that the leaderboard service fails over automatically. A new rewards service must increment each player's point balance atomically with `ReadModifyWriteRow` requests, and these requests are rejected. The leaderboard service must keep automatic failover.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable single-row transactions on the default app profile, and keep multi-cluster routing for both services" } }
+        - { id: b, text: { en: "Switch the default app profile to single-cluster routing with single-row transactions for both services" } }
+        - { id: c, text: { en: "Delete the `us-west1` cluster so that all requests of both services reach a single cluster" } }
+        - { id: d, text: { en: "Create an app profile with single-cluster routing and single-row transactions for the rewards service only" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Single-row transactions, such as read-modify-write and check-and-mutate, can be enabled only on an app profile that uses single-cluster routing, because writes to different clusters could conflict. A dedicated profile for the rewards service gives it transactions, while the leaderboard keeps the multi-cluster profile and its automatic failover.
+      options:
+        a: { en: "Single-row transactions are never allowed with multi-cluster routing." }
+        b: { en: "Single-cluster routing has only manual failover, so the leaderboard service would lose automatic failover." }
+        c: { en: "With one cluster left, there is no replica to fail over to, which breaks the leaderboard's requirement." }
+    references:
+      - title: Routing options
+        url: https://docs.cloud.google.com/bigtable/docs/routing
+      - title: App profiles overview
+        url: https://docs.cloud.google.com/bigtable/docs/app-profiles
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A concert-ticketing company sells seats to fans in North America, Europe and Asia. Application servers on all three continents write seat purchases, a seat must never be sold twice, and purchases must continue if one region becomes unavailable. During on-sales, the seat-availability page is read hundreds of thousands of times per second, needs sub-millisecond reads, and may show data up to two seconds old.
+
+        Which two services should you use? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Bigtable with clusters on three continents and multi-cluster routing, to record the seat purchases" } }
+        - { id: b, text: { en: "Spanner with a multi-region instance configuration, to record the seat purchases" } }
+        - { id: c, text: { en: "Cloud SQL for PostgreSQL with high availability and cross-region read replicas, to record the seat purchases" } }
+        - { id: d, text: { en: "BigQuery with a BI Engine reservation, to serve the seat-availability page" } }
+        - { id: e, text: { en: "Memorystore for Valkey as a cache, to serve the seat-availability page" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Spanner provides strongly consistent relational transactions, so a seat can be sold only once, and a multi-region configuration keeps quorum replicas in several regions with automatic leader failover. Memorystore is an in-memory store with sub-millisecond access in front of the system of record; the page tolerates two seconds of staleness, so a short cache lifetime fits.
+      options:
+        a: { en: "Multi-cluster routing is eventually consistent and doesn't allow single-row transactions, and Bigtable has no multi-row transactions, so a seat could be sold twice." }
+        c: { en: "Cloud SQL accepts writes only on its primary in one region, and cross-region replicas must be promoted manually, so purchases stop during a regional outage." }
+        d: { en: "BigQuery is an analytics engine; even with BI Engine it isn't designed to serve hundreds of thousands of sub-millisecond reads per second." }
+    references:
+      - title: Regional, dual-region, and multi-region configurations
+        url: https://docs.cloud.google.com/spanner/docs/instance-configurations
+      - title: "Memorystore: in-memory Redis compatible data store"
+        url: https://cloud.google.com/memorystore
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-31-09
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank stores loan records in the bucket `loan-records`, which already has a lifecycle rule that deletes objects at 2,555 days (7 years). Regulators require that nobody, including project owners, can delete or overwrite a record during its first 7 years. Records involved in a legal investigation must be kept until the legal team releases them, and must then be deleted by the existing rule as soon as they are more than 7 years old.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set a 7-year retention policy on the bucket, and keep it unlocked so that it can be adjusted" } }
+        - { id: b, text: { en: "Place an event-based hold on each record under investigation, and release it when allowed" } }
+        - { id: c, text: { en: "Place a temporary hold on each record under investigation, and release it when allowed" } }
+        - { id: d, text: { en: "Set a 7-year retention policy on the bucket, and lock it with Bucket Lock" } }
+        - { id: e, text: { en: "Enable Object Versioning so that deleted or overwritten records remain as noncurrent versions" } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          A locked retention policy stops anyone from deleting or replacing an object before it is 7 years old, and the policy itself can't be removed or reduced. A temporary hold blocks deletion of an investigated record, and releasing it doesn't change the record's retention clock, so the existing lifecycle rule can delete it as soon as it is eligible.
+      options:
+        a: { en: "An unlocked retention policy can be reduced or removed, so it doesn't stop project owners from deleting records." }
+        b: { en: "In a bucket with a retention policy, releasing an event-based hold restarts the object's retention period, so the record would be kept 7 more years." }
+        e: { en: "Versioning keeps copies after a delete or overwrite, but those versions can still be deleted; it doesn't prevent deletion." }
+    references:
+      - title: Object holds
+        url: https://docs.cloud.google.com/storage/docs/object-holds
+      - title: Bucket Lock
+        url: https://docs.cloud.google.com/storage/docs/bucket-lock
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-31-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company writes 40 TB of database backups per day to a regional Cloud Storage bucket. Each backup is kept for exactly 60 days and then deleted by a lifecycle rule. Backups are restored only after a disaster, which the company treats as negligible for cost planning, and operation charges can be ignored. In the bucket's region, storage costs per GiB per month are $0.020 for Standard, $0.010 for Nearline, $0.004 for Coldline and $0.0012 for Archive.
+
+        Which storage class gives the lowest cost for each backup over its life?
+    body:
+      options:
+        - { id: a, text: { en: "Nearline" } }
+        - { id: b, text: { en: "Archive" } }
+        - { id: c, text: { en: "Standard" } }
+        - { id: d, text: { en: "Coldline" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An object deleted before its class's minimum duration is charged as if it had been stored for that duration. Per GiB, Coldline is billed for 90 days: about 3 × $0.004 = $0.012. Nearline is billed for the actual 60 days, 2 × $0.010 = $0.020, and Archive for 365 days, 12 × $0.0012 = $0.0144. Coldline is the cheapest even with its early deletion charge.
+      options:
+        a: { en: "Nearline's 30-day minimum is met, but two months at $0.010 cost about $0.020 per GiB, more than Coldline." }
+        b: { en: "Archive is billed for its 365-day minimum, about $0.0144 per GiB, more than Coldline's $0.012." }
+        c: { en: "Standard has no minimum, but two months at $0.020 cost about $0.040 per GiB, the highest option." }
+    references:
+      - title: Cloud Storage pricing
+        url: https://cloud.google.com/storage/pricing
+      - title: Storage classes
+        url: https://docs.cloud.google.com/storage/docs/storage-classes

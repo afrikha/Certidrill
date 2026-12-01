@@ -1,0 +1,314 @@
+chapter: 11-cloud-identity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcse-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer provisions its users from Active Directory to Cloud Identity with Google Cloud Directory Sync (GCDS), which runs every hour and synchronizes the department attribute. An administrator changed the department of 20 users in the Google Admin console, but the old values came back the same day.
+
+        How should the department of these users be changed?
+    body:
+      options:
+        - { id: a, text: { en: "Change the attribute in the Admin console again, and add the 20 users to a GCDS exclusion rule." } }
+        - { id: b, text: { en: "Change the attribute in Active Directory, and let the next GCDS sync update Cloud Identity." } }
+        - { id: c, text: { en: "Change the attribute with the Directory API, which GCDS treats as the authoritative source." } }
+        - { id: d, text: { en: "Change the attribute in the Admin console, and run a GCDS sync so that it is written back to Active Directory." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GCDS synchronizes one way, from the LDAP directory to Google, and never modifies data on the LDAP server. Active Directory is the source of truth for the attributes that GCDS maps, so the change must be made there; the next sync then carries it to Cloud Identity.
+      options:
+        a: { en: "An exclusion rule takes the users out of the sync scope, so later changes in Active Directory (including when they leave) would no longer reach Cloud Identity." }
+        c: { en: "A change made with the Directory API is a change in Cloud Identity like one made in the Admin console; the next sync overwrites it with the LDAP value." }
+        d: { en: "GCDS never writes to Active Directory; the sync would instead overwrite the Admin console change with the Active Directory value." }
+    references:
+      - title: About Google Cloud Directory Sync
+        url: https://knowledge.workspace.google.com/admin/users/about-google-cloud-directory-sync
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcse-qz-11-02
+    objective: "1.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank wants its employees, who are managed in Okta, to access Google Cloud through Workforce Identity Federation. The platform team is preparing the first workforce identity pool.
+
+        At which level of the resource hierarchy must the pool be created?
+    body:
+      options:
+        - { id: a, text: { en: "In a dedicated project that the security team owns" } }
+        - { id: b, text: { en: "In the organization resource" } }
+        - { id: c, text: { en: "In a folder that contains the projects the users access" } }
+        - { id: d, text: { en: "In each project that the users access" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Workforce identity pools are organization-level resources, created with the `--organization` flag in the `global` location. Their principal identifiers contain no project number, and a pool can be used to grant roles on any resource of the organization.
+      options:
+        a: { en: "Projects hold workload identity pools, which serve workloads; a workforce identity pool belongs to the organization, not to a project." }
+        c: { en: "Folders can receive role bindings for federated principals, but they can't contain a workforce identity pool." }
+        d: { en: "One pool per project is the wrong level and the wrong design: workforce pools aren't created in projects, and one pool can serve all of them." }
+    references:
+      - title: Workforce Identity Federation
+        url: https://docs.cloud.google.com/iam/docs/workforce-identity-federation
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcse-qz-11-03
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A faulty offboarding script deleted the Cloud Identity account of an active engineer eight days ago. The engineer must get back the same account, with its data, and the fix must be done by the automation platform, which already calls the Admin SDK Directory API with super administrator credentials.
+
+        Which call should the automation make?
+    body:
+      options:
+        - { id: a, text: { en: "`users.insert` with the engineer's former primary email address and a new password" } }
+        - { id: b, text: { en: "`users.update` with `suspended` set to `false` on the engineer's former primary email address" } }
+        - { id: c, text: { en: "`users.undelete` with the deleted user's immutable ID and a target organizational unit" } }
+        - { id: d, text: { en: "`users.makeAdmin` on the deleted user so that a super administrator can then restore its data" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A deleted user can be restored for 20 days after the deletion. The Directory API `users.undelete` method takes the user's immutable ID and, in the request body, the organizational unit where the restored user is placed; the account comes back with its data.
+      options:
+        a: { en: "`users.insert` creates a new, different account with an empty mailbox and no data, even if it reuses the same address." }
+        b: { en: "The account was deleted, not suspended; clearing the suspended flag applies only to an existing account." }
+        d: { en: "`users.makeAdmin` changes the admin status of an existing user; it can't act on a deleted user or restore data." }
+    references:
+      - title: "Method: users.undelete"
+        url: https://developers.google.com/workspace/admin/directory/reference/rest/v1/users/undelete
+      - title: Restore a recently deleted user
+        url: https://knowledge.workspace.google.com/admin/users/restore-a-recently-deleted-user
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcse-qz-11-04
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company still uses the legacy SSO profile with its SAML identity provider (IdP). Its super administrators often open the Admin console from the IdP's portal, which signs them in through IdP-initiated SSO. After a penetration test, the security team requires that a compromise of the IdP can never give anyone a super administrator session.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enforce 2-Step Verification at the IdP for the super administrator accounts, and keep the legacy SSO profile." } }
+        - { id: b, text: { en: "Add network masks to the legacy SSO profile so that only the IT subnet is redirected to the IdP." } }
+        - { id: c, text: { en: "Turn off the domain-specific service URLs redirect so that super administrators are no longer sent to the IdP." } }
+        - { id: d, text: { en: "Move all users to a new SSO profile for the same IdP, and then disable the legacy SSO profile." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Single sign-on for super administrators is supported only with the legacy SSO profile. The newer SSO profiles don't accept assertions about super administrators, so once every user is assigned an SSO profile and the legacy profile is disabled, the IdP can't sign anyone in as a super administrator; they use their Google password and 2-Step Verification.
+      options:
+        a: { en: "MFA at the IdP protects the IdP's own sign-in, but an attacker who controls the IdP can still issue assertions that the legacy profile accepts for super administrators." }
+        b: { en: "Network masks only decide which sign-ins Google redirects to the IdP; assertions sent directly by the IdP are still accepted for super administrators." }
+        c: { en: "That setting affects only the redirect of service URLs; IdP-initiated SSO for super administrators keeps working with the legacy profile." }
+    references:
+      - title: Super administrator SSO
+        url: https://knowledge.workspace.google.com/admin/apps/super-administrator-sso
+      - title: Migrating from legacy SSO to SSO profiles
+        url: https://knowledge.workspace.google.com/admin/apps/migrating-from-legacy-sso-to-sso-profiles
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcse-qz-11-05
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        GCDS suspends the Google users that it no longer finds in Active Directory, which is how leavers lose access. Last week an administrator mistyped the LDAP base DN during maintenance, and the next simulation showed that GCDS would have suspended all 4,000 employees. You want GCDS itself to refuse such a sync while still processing the usual handful of leavers.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the deletion policy so that GCDS deletes users instead of suspending them, because deleted users can be restored." } }
+        - { id: b, text: { en: "Set a user suspension limit in GCDS so that a sync that would suspend more users than the limit stops without applying changes." } }
+        - { id: c, text: { en: "Add an exclusion rule for every user organizational unit so that GCDS never suspends any Google user." } }
+        - { id: d, text: { en: "Run GCDS only in simulation mode, and apply the leavers' suspensions manually from the Admin console." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GCDS limits cap the number of changes a single sync may make. For users, a suspension limit (a number or a percentage of the users in the Google account) stops the sync without applying any change when it is exceeded, while normal syncs with a few leavers go through.
+      options:
+        a: { en: "Deleting is more destructive than suspending, and a wrong base DN would then delete everyone; the policy choice doesn't limit how many users a sync can affect." }
+        c: { en: "Excluding every user also stops the suspension of leavers, so departing employees would keep their access." }
+        d: { en: "Simulation alone never applies changes, so leavers would depend on manual work, which defeats lifecycle automation." }
+    references:
+      - title: Use limits with GCDS
+        url: https://knowledge.workspace.google.com/admin/users/use-limits-with-gcds
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcse-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineering company uses SSO profiles in Cloud Identity. The profile for Microsoft Entra ID is assigned to the top-level organizational unit, and also to the group eng-all@example.com, which contains every engineer. Fifteen engineers of a joint venture are in the organizational unit /Engineering, whose policies they need, and are members of eng-all@example.com. They must now authenticate with the joint venture's Okta tenant, and every other user's sign-in must stay unchanged.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Assign an Okta SSO profile to /Engineering, and leave the group assignment of eng-all@example.com unchanged." } }
+        - { id: b, text: { en: "Assign an Okta SSO profile to a new group of the 15 engineers, and place that group above eng-all@example.com in the group assignments." } }
+        - { id: c, text: { en: "Assign an Okta SSO profile to each of the 15 user accounts, which takes precedence over group and organizational unit assignments." } }
+        - { id: d, text: { en: "Move the 15 engineers to a child organizational unit of /Engineering, and assign the Okta SSO profile to that child unit." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          SSO profiles are assigned to organizational units or groups, and a group assignment always overrides an organizational unit assignment. When a user belongs to several groups with different assignments, the order of the groups in the Admin console decides, so the new group must be placed above eng-all@example.com.
+      options:
+        a: { en: "The 15 engineers are members of eng-all@example.com, whose group assignment overrides any organizational unit assignment, so they would stay on Entra ID; all other engineers in /Engineering would also be affected." }
+        c: { en: "SSO profiles can't be assigned on a per-user basis, only to organizational units and groups." }
+        d: { en: "The group assignment of eng-all@example.com still overrides the child unit's assignment, so the 15 engineers would keep signing in with Entra ID." }
+    references:
+      - title: Setting up SSO
+        url: https://knowledge.workspace.google.com/admin/apps/setting-up-sso
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcse-qz-11-07
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company federates its employees from a SAML identity provider through the workforce pool staff-pool. Each assertion contains a costcenter attribute with exactly one value. Every employee whose cost center is CC-4410 must get the BigQuery Data Viewer role on the project fin-reports, now and as employees change cost centers, without creating or maintaining any group in the identity provider or in Cloud Identity.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Map `attribute.costcenter=assertion.attributes.costcenter[0]`, and grant the role to `principalSet://iam.googleapis.com/locations/global/workforcePools/staff-pool/attribute.costcenter/CC-4410`." } }
+        - { id: b, text: { en: "Map `google.subject=assertion.attributes.costcenter[0]`, and grant the role to `principal://iam.googleapis.com/locations/global/workforcePools/staff-pool/subject/CC-4410`." } }
+        - { id: c, text: { en: "Map `google.groups=assertion.attributes.costcenter`, and grant the role to `group:CC-4410@example.com` on the project." } }
+        - { id: d, text: { en: "Add the attribute condition `assertion.attributes.costcenter[0] == 'CC-4410'` to the provider, and grant the role to `principalSet://iam.googleapis.com/locations/global/workforcePools/staff-pool/*`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A custom attribute mapping makes the cost center available as `attribute.costcenter`, and a `principalSet://.../attribute.costcenter/CC-4410` binding grants the role to every federated user whose assertion carries that value. Access follows the identity provider's data at each sign-in, so no group has to be maintained.
+      options:
+        b: { en: "`google.subject` must be a stable, unique value per user; mapping it to a cost center would merge all employees of a cost center into one principal and break auditability." }
+        c: { en: "A `group:` principal refers to a Google group in Cloud Identity; federated groups are bound with a `principalSet://.../group/` identifier, and the stem forbids creating groups." }
+        d: { en: "An attribute condition rejects the sign-in of every other employee of the pool, which breaks access for the rest of the company instead of scoping one role." }
+    references:
+      - title: Workforce Identity Federation
+        url: https://docs.cloud.google.com/iam/docs/workforce-identity-federation
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcse-qz-11-08
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A developer left an insurance company. GCDS suspended his Cloud Identity account within the hour, as designed. The next day, audit logs show calls to production APIs from an unknown IP address, authenticated as the service account deploy-bot with a user-managed key that the developer created months ago. The organization was created in 2021, and no organization policy restricts service account keys. You must invalidate the credential that the attacker uses and prevent the same gap for future leavers.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Delete the developer's Cloud Identity account instead of keeping it suspended, so that every credential he created is revoked." } }
+        - { id: b, text: { en: "Disable the key that the developer created for deploy-bot, and delete it once the workloads that use deploy-bot are confirmed." } }
+        - { id: c, text: { en: "Reset the developer's sign-in cookies in the Admin console so that his sessions and the tokens he obtained are invalidated." } }
+        - { id: d, text: { en: "Enforce the constraint that disables service account key creation on the organization, with exceptions only where keys are approved." } }
+        - { id: e, text: { en: "Remove the developer's user account from every IAM allow policy in the organization, and keep the account suspended." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Suspending a user ends the sessions of that user, but a service account key is a credential of the service account, not of the user, so it keeps working until it is disabled or deleted. Disabling the key makes it unusable for authentication (delete it once you are sure no workload needs it), and enforcing the key creation constraint (enforced by default only in organizations created on or after May 3, 2024) closes the gap for future leavers.
+      options:
+        a: { en: "Deleting the user doesn't affect service account keys; the key remains a valid credential of deploy-bot." }
+        c: { en: "Resetting sign-in cookies acts on the user's sessions, which suspension already ended; the attacker authenticates as deploy-bot with its key." }
+        e: { en: "The suspended account already has no access; the calls are made as deploy-bot, whose bindings are unchanged by removing the user's bindings." }
+    references:
+      - title: Restrict IAM service account usage
+        url: https://docs.cloud.google.com/resource-manager/docs/organization-policy/restricting-service-accounts
+      - title: Best practices for managing service account keys
+        url: https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcse-qz-11-09
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The security group oncall-sre@example.com holds the Compute Admin role on production projects. The SRE team lead must be able to add and remove members of this group as the rotation changes. She must not be able to delete the group, make anyone an owner of it, or manage any other group, and you must follow the principle of least privilege.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the team lead to oncall-sre@example.com with the Owner role in the group." } }
+        - { id: b, text: { en: "Assign the Groups Admin role to the team lead in the Admin console." } }
+        - { id: c, text: { en: "Add the team lead to oncall-sre@example.com with the Manager role in the group." } }
+        - { id: d, text: { en: "Grant the team lead the Compute Admin role directly, and remove the group from the production projects." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A group manager can do everything an owner can do except delete the group, make another member an owner, or change an owner's role or settings, so a manager can maintain the rotation's membership. The role applies to this group only, which meets the least privilege requirement.
+      options:
+        a: { en: "An owner can also delete the group and make other members owners, which the requirements forbid." }
+        b: { en: "Groups Admin is an admin role over all the groups of the account, far beyond one group." }
+        d: { en: "Direct grants break the group-based access model and don't let the team lead manage who else is on call." }
+    references:
+      - title: Assign roles to a group's members
+        url: https://knowledge.workspace.google.com/admin/groups/assign-roles-to-a-groups-members
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcse-qz-11-10
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer has two Active Directory forests with a two-way cross-forest trust: corp.example.com and plants.example.com. Both must be provisioned into the company's single Cloud Identity account, so you deploy one GCDS instance in each forest, each configured to suspend Google users that it doesn't find in LDAP. The super administrator accounts exist only in Cloud Identity, and some groups of corp.example.com contain users of plants.example.com. No account may be suspended or lose a membership because of the other instance.
+
+        Which three actions should you take? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "On each instance, add a user exclusion rule that matches the email addresses of the other forest's domain." } }
+        - { id: b, text: { en: "On each instance, select the option that doesn't suspend or delete Google domain admins not found in LDAP." } }
+        - { id: c, text: { en: "On each instance, configure the group sync to ignore members outside the instance's own domain." } }
+        - { id: d, text: { en: "Create a second Cloud Identity account for plants.example.com, because each forest needs its own account." } }
+        - { id: e, text: { en: "Set the user suspension limit to 0 on both instances so that no sync can suspend any account." } }
+        - { id: f, text: { en: "Assign the SSO profile None to the organizational unit that holds the other forest's users." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          Each GCDS instance treats every Google user that its own LDAP query doesn't return as removed, so it must exclude the other forest's users (for example with a regular expression on the email domain). Super administrators exist in neither forest and need the option that protects admins not found in LDAP, and group syncs must ignore members outside the instance's domain so that the two instances don't remove each other's memberships.
+      options:
+        d: { en: "Forests linked by a two-way trust can share one Cloud Identity account; a second account would split the organization without need." }
+        e: { en: "A limit of 0 would stop every sync that contains a single legitimate leaver, so leavers would never lose access; it doesn't scope what each instance manages." }
+        f: { en: "SSO profiles decide how users authenticate; they have no effect on which users GCDS suspends." }
+    references:
+      - title: Active Directory user account provisioning
+        url: https://docs.cloud.google.com/architecture/identity/federating-gcp-with-active-directory-synchronizing-user-accounts
+      - title: Federate Google Cloud with Active Directory
+        url: https://docs.cloud.google.com/architecture/identity/federating-gcp-with-active-directory-introduction

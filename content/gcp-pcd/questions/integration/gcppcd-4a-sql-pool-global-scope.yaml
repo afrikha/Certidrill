@@ -1,0 +1,48 @@
+id: gcppcd-4a-sql-pool-global-scope
+objective: "4.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A Python Cloud Run function records orders in a Cloud SQL for PostgreSQL database. The handler opens a new database connection at the start of every invocation and closes it before returning. During a sales campaign, the function scales out and many invocations fail with "too many connections" errors, while the database CPU stays low.
+
+    What should the developer do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Raise the `max_connections` database flag so that the instance accepts one connection per concurrent invocation.
+    - id: b
+      text:
+        en: |-
+          Add a read replica and send half of the invocations to it so that each instance receives fewer connections.
+    - id: c
+      text:
+        en: |-
+          Create a connection pool with a small maximum size in global scope, initialize it once per instance, and reuse it across invocations.
+    - id: d
+      text:
+        en: |-
+          Close the connection in a `finally` block so that each invocation releases its connection even when an error occurs.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Opening a connection per invocation multiplies connections under load and wastes time on each request. Cloud SQL recommends reusing connections from a pool with a capped size, and Cloud Run functions best practices recommend caching network connections and client objects in global scope so that later invocations on the same instance reuse them.
+  options:
+    a:
+      en: |-
+        Cloud SQL connection limits can't grow without bound, and the root cause is the per-invocation connection pattern, not the limit.
+    b:
+      en: |-
+        Replicas are read-only, and the function writes orders; splitting traffic doesn't stop each invocation from opening its own connection.
+    d:
+      en: |-
+        The handler already closes its connection; the problem is that every concurrent invocation opens a new one instead of reusing a pooled connection.
+references:
+  - title: "Manage database connections | Cloud SQL for PostgreSQL | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/sql/docs/postgres/manage-connections
+  - title: "Functions best practices | Cloud Run | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/run/docs/tips/functions-best-practices

@@ -1,0 +1,305 @@
+chapter: 32-cloud-cdn
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel site runs on a managed instance group behind a global external Application Load Balancer. The team wants Cloud CDN to cache the site's images at Google's edge.
+
+        On which load balancer resource do you enable Cloud CDN?
+    body:
+      options:
+        - { id: a, text: { en: "The global forwarding rule that holds the load balancer's IP address" } }
+        - { id: b, text: { en: "The target HTTPS proxy that terminates the clients' TLS sessions" } }
+        - { id: c, text: { en: "The backend service that contains the managed instance group" } }
+        - { id: d, text: { en: "The URL map that sends the requests to the backend service" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud CDN isn't a separate endpoint: it is enabled on a backend service or a backend bucket of the load balancer (for example with `--enable-cdn`). Responses served by that backend are then cached at the edge.
+      options:
+        a: { en: "The forwarding rule holds the IP address, port and target proxy; it has no caching setting." }
+        b: { en: "The target proxy terminates TLS and applies the URL map; Cloud CDN isn't configured on it." }
+        d: { en: "The URL map routes requests and is where invalidations are issued, but caching is enabled per backend." }
+    references:
+      - title: "Caching overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/caching
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-32-02
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cloud CDN caches a corrupted file at `/downloads/guide.pdf` behind the load balancer `docs-lb`, whose URL map is `docs-map`. The fixed file is already on the origin, and the cached copy must be removed now.
+
+        Which command should you run?
+    body:
+      options:
+        - { id: a, text: "`gcloud compute url-maps invalidate-cdn-cache docs-map --path=/downloads/guide.pdf`" }
+        - { id: b, text: "`gcloud compute backend-services update docs-bes --global --no-enable-cdn`" }
+        - { id: c, text: "`gcloud compute target-https-proxies update docs-proxy --url-map=docs-map`" }
+        - { id: d, text: "`gcloud compute backend-services update docs-bes --global --default-ttl=0`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Invalidation is issued on the URL map of the load balancer, in the project that holds its frontend. `invalidate-cdn-cache` with the object's path removes the cached copy, so the next request fetches the fixed file from the origin.
+      options:
+        b: { en: "Disabling Cloud CDN stops caching for the backend; it isn't the way to remove an object that is already cached, and it loses caching for every other file." }
+        c: { en: "Reattaching the URL map to the proxy changes nothing in the edge caches." }
+        d: { en: "The default TTL applies to responses cached from now on; an object already in the cache stays until it expires or is invalidated." }
+    references:
+      - title: "Cache invalidation overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/cache-invalidation-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-32-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software vendor enables Cloud CDN on the backend service of its documentation portal. The origin team sets `Cache-Control` headers on every response that may be cached, and some images and PDF files must never be cached, so they are sent without any caching header. The CDN must follow the origin's decisions exactly.
+
+        What should you configure on the backend service?
+    body:
+      options:
+        - { id: a, text: "`CACHE_ALL_STATIC`" }
+        - { id: b, text: "`USE_ORIGIN_HEADERS`" }
+        - { id: c, text: "`FORCE_CACHE_ALL`" }
+        - { id: d, text: { en: "`CACHE_ALL_STATIC` with negative caching left disabled" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `USE_ORIGIN_HEADERS` caches only successful responses that carry valid cache directives, so the origin decides what is cached and for how long. Images and PDF files sent without caching headers are not cached.
+      options:
+        a: { en: "`CACHE_ALL_STATIC` also caches static content types such as images and PDF documents when the origin sends no header, using the default TTL." }
+        c: { en: "`FORCE_CACHE_ALL` caches every successful response and overrides the origin's directives." }
+        d: { en: "Negative caching only concerns error responses and is off by default; `CACHE_ALL_STATIC` would still cache images and PDF files sent without headers." }
+    references:
+      - title: "Caching overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/caching
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-32-04
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer puts Cloud CDN in front of its storefront, hosted at a third-party provider, by using a global internet NEG behind a global external Application Load Balancer. To reduce costs, an engineer reserved a Standard Tier IP address for the load balancer's forwarding rule, and the frontend can't be created.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Use a hybrid connectivity NEG for the provider's servers so that Standard Tier is accepted" } }
+        - { id: b, text: { en: "Keep Standard Tier and switch to a regional external Application Load Balancer with Cloud CDN" } }
+        - { id: c, text: { en: "Reserve a Premium Tier IP address and use it for the forwarding rule" } }
+        - { id: d, text: { en: "Keep Standard Tier and replace the FQDN endpoint with the provider's public IP address" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A load balancer that uses an external backend through an internet NEG must have a forwarding rule in the Premium network tier. Reserving a Premium Tier address for the forwarding rule lets the global external Application Load Balancer serve the external origin with Cloud CDN.
+      options:
+        a: { en: "Hybrid connectivity NEGs point to private addresses reached through VPN or Interconnect, not to a hosting provider on the internet." }
+        b: { en: "Cloud CDN works only with the global external and classic Application Load Balancers, not with a regional external one." }
+        d: { en: "The endpoint type doesn't change the tier requirement: the forwarding rule must still be Premium." }
+    references:
+      - title: "Set up an external backend with an internet NEG | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/setting-up-cdn-with-ex-backend-internet-neg
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-32-05
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A publisher's release pipeline sends one Cloud CDN invalidation request per changed file to the URL map, about 3,000 requests within a minute, and many requests are rejected. All changed files are under `/manual/`, and their names can't change between releases.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the per-file requests with one invalidation of the path `/manual/*`" } }
+        - { id: b, text: { en: "Send the per-file requests from several projects to spread the rejected calls" } }
+        - { id: c, text: { en: "Disable Cloud CDN on the backend before each release and enable it again after" } }
+        - { id: d, text: { en: "Run the same per-file requests with `--async` so that none of them waits" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Invalidation requests are rate-limited to 500 per minute per project, so thousands of per-file requests are rejected. A path pattern ending in `/*` invalidates everything under `/manual/` in a single request.
+      options:
+        b: { en: "Invalidations are issued on the URL map in the project of the load balancer's frontend; other projects can't spread this load." }
+        c: { en: "Disabling Cloud CDN isn't an invalidation mechanism: objects already cached stay until they expire or are invalidated." }
+        d: { en: "`--async` only stops the command from waiting for completion; each request still counts toward the rate limit." }
+    references:
+      - title: "Cache invalidation overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/cache-invalidation-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A recipe site serves its HTML pages from a managed instance group through a backend service with Cloud CDN. The same URL returns English, French or German content depending on the `lang` cookie, and the origin sends `Cache-Control: public, max-age=600`. Since Cloud CDN was enabled, visitors often get pages in the wrong language. The pages must stay cached with the highest possible cache hit ratio, without changing URLs.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Have the origin add `Vary: Cookie` so that each cookie combination is cached separately" } }
+        - { id: b, text: { en: "Add the `lang` cookie to the cache key of the backend service" } }
+        - { id: c, text: { en: "Add a query string include list with `lang` to the cache key of the backend service" } }
+        - { id: d, text: { en: "Set the cache mode to `USE_ORIGIN_HEADERS` so that the origin's headers decide" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Backend services can add up to five named cookies to the cache key. With `lang` in the key, Cloud CDN keeps one cached copy per language for each URL, so visitors get the right language while the pages stay cached.
+      options:
+        a: { en: "`Cookie` isn't among the `Vary` values that Cloud CDN supports, so the responses would no longer be cached at all; even if they were, every cookie combination would fragment the cache." }
+        c: { en: "The language is carried in a cookie, not in the query string, so a query parameter in the key never varies." }
+        d: { en: "The origin already sends valid headers, so the mode change doesn't separate the languages; they still share one cache key." }
+    references:
+      - title: "Caching overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/caching
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-32-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A news magazine stores its public media in a Cloud Storage bucket and delivers it through Cloud CDN on a global external Application Load Balancer. Anyone can view the media through plain URLs. An organization policy now enforces public access prevention, and nobody must be able to read the bucket directly without going through the CDN.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an HMAC key for a service account that has read access to the objects of the bucket" } }
+        - { id: b, text: { en: "Enable signed URLs on the backend bucket and keep the bucket private behind it" } }
+        - { id: c, text: { en: "Grant the Storage Object Viewer role on the bucket to `allAuthenticatedUsers`" } }
+        - { id: d, text: { en: "Serve the bucket as a custom origin and set the HMAC key in `awsV4Authentication` on its backend service" } }
+        - { id: e, text: { en: "Keep the backend bucket and raise its default TTL so that cache fills become rare" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Private origin authentication lets Cloud CDN sign its requests to a private Cloud Storage bucket with an HMAC key associated with a service account. The bucket is configured as a custom origin, and the key ID and secret go in the backend service's `securitySettings.awsV4Authentication`; clients keep plain URLs and only the CDN can read the bucket.
+      options:
+        b: { en: "Signed URLs restrict which clients may fetch content: viewers would need signed links, which breaks the requirement that anyone can view the media through plain URLs." }
+        c: { en: "`allAuthenticatedUsers` is public access in practice, which public access prevention blocks, and it would let any Google Account read the bucket directly." }
+        e: { en: "A longer TTL doesn't let the load balancer read a private bucket; every cache fill would still fail." }
+    references:
+      - title: "Configure private origin authentication | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/configure-private-origin-authentication
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-32-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A weather company's forecast API runs on Cloud Run and is served through a serverless NEG on a global external Application Load Balancer with Cloud CDN in `CACHE_ALL_STATIC` mode. Its JSON responses are identical for all users but carry no caching header, and the code can't be changed this quarter. The responses must be cached at the edge, and no cached response may be more than five minutes old.
+
+        What should you configure on the backend service?
+    body:
+      options:
+        - { id: a, text: { en: "Keep `CACHE_ALL_STATIC` and set the default TTL to 300 seconds" } }
+        - { id: b, text: { en: "Set `USE_ORIGIN_HEADERS` mode with a default TTL of 300 seconds" } }
+        - { id: c, text: { en: "Set `FORCE_CACHE_ALL` mode with a client TTL of 300 seconds" } }
+        - { id: d, text: { en: "Set `FORCE_CACHE_ALL` mode with a default TTL of 300 seconds" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `FORCE_CACHE_ALL` caches every successful response, and its freshness comes from the configured default TTL instead of origin headers. A default TTL of 300 seconds caches the JSON responses for at most five minutes; the mode is safe here because the responses aren't personalized.
+      options:
+        a: { en: "`application/json` isn't a static content type, so `CACHE_ALL_STATIC` doesn't cache it without explicit `Cache-Control` headers." }
+        b: { en: "`USE_ORIGIN_HEADERS` requires valid caching headers from the origin; responses without them are not cached." }
+        c: { en: "The client TTL limits what browsers are told; the edge would keep responses for the default TTL of 3,600 seconds." }
+    references:
+      - title: "Caching overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/caching
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A photo platform serves images through a backend service with Cloud CDN. The hosts `photos.example.com` and `pro.example.com` return different images for the same paths. Clients request the same images over both HTTP and HTTPS. The application appends a per-visitor `sid` query parameter to every image URL, which the origin ignores, and the `w` parameter selects the image width. The cache hit ratio is very low.
+
+        Which two cache key changes should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Remove the protocol from the cache key of the backend service" } }
+        - { id: b, text: { en: "Remove the host from the cache key of the backend service" } }
+        - { id: c, text: { en: "Set a query string include list that contains only `w`" } }
+        - { id: d, text: { en: "Set a query string exclude list that contains `w` and `sid`" } }
+        - { id: e, text: { en: "Add the `sid` cookie to the cache key as a named cookie" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          By default, HTTP and HTTPS requests are cached as separate objects, so removing the protocol merges them. An include list with only `w` keeps the width in the key and drops `sid` and any other parameter, so each image is cached once per width instead of once per visitor.
+      options:
+        b: { en: "The two hosts serve different images for the same paths, so removing the host would serve one site's images on the other." }
+        d: { en: "Excluding `w` would serve the same cached width for every requested size." }
+        e: { en: "`sid` is a query parameter, not a cookie, and keying on a per-visitor value would fragment the cache even more." }
+    references:
+      - title: "Caching overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/caching
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-32-10
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The URL map `web-map` serves `www.example.com` and `blog.example.com`, both with Cloud CDN. Each site has its own `/assets/` directory, and `www.example.com` also serves an old `/assets-v1/` directory that is cached for a week. A release replaced every file under `/assets/` on `www.example.com` only. You must refresh exactly those files and not cause unnecessary cache fills elsewhere.
+
+        Which invalidation should you request on `web-map`?
+    body:
+      options:
+        - { id: a, text: { en: "`--host=www.example.com --path=\"/assets*\"`" } }
+        - { id: b, text: { en: "`--host=\"*.example.com\" --path=\"/assets/*\"`" } }
+        - { id: c, text: { en: "`--path=\"/assets/*\"` without a host" } }
+        - { id: d, text: { en: "`--host=www.example.com --path=\"/assets/*\"`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A host matcher limits the invalidation to `www.example.com`, and the path `/assets/*` (with the slash before the asterisk) matches the directory's objects without matching sibling paths such as `/assets-v1/`. The two matchers combine, so only the replaced files are invalidated.
+      options:
+        a: { en: "Without the slash before the asterisk, `/assets*` also matches the sibling `/assets-v1/` directory, which would be refilled for nothing." }
+        b: { en: "`*.example.com` matches one subdomain level, including `blog.example.com`, so the blog's assets would be invalidated too." }
+        c: { en: "Without a host, an invalidation applies to every host name configured on the URL map, including the blog." }
+    references:
+      - title: "Cache invalidation overview | Cloud CDN | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/cdn/docs/cache-invalidation-overview

@@ -1,0 +1,309 @@
+chapter: 33-cloud-dns
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-33-01
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer hosts the public zone `example.com.` in Cloud DNS. The marketing team asks you to make the apex name `example.com` a CNAME record that points to `shop.storehost.example.net.`, and the record creation is refused.
+
+        Why is the CNAME record refused?
+    body:
+      options:
+        - { id: a, text: { en: "A CNAME record can't share its name with other record types, and the apex holds the zone's SOA and NS records." } }
+        - { id: b, text: { en: "A CNAME record in a public zone can only point to a name that is hosted in the same Cloud DNS zone." } }
+        - { id: c, text: { en: "Public zones accept CNAME records only after DNSSEC has been turned on and the DS record is published." } }
+        - { id: d, text: { en: "A CNAME record at the apex is accepted only in private zones, which are not resolvable from the internet." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A CNAME record cannot exist alongside any other record type for the same name. The apex of every zone carries the SOA record (created with the zone) and the NS records, so a CNAME there is impossible; point `www` or another subdomain at the external name instead, or publish A/AAAA records at the apex.
+      options:
+        b: { en: "A CNAME can point to any name, in this zone or in another domain; the target doesn't need to be hosted in Cloud DNS." }
+        c: { en: "DNSSEC has nothing to do with which record types a zone accepts; CNAME records work in unsigned zones." }
+        d: { en: "The apex restriction is a DNS rule that applies to every zone, private zones included." }
+    references:
+      - title: DNS records overview
+        url: https://docs.cloud.google.com/dns/docs/records-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-33-02
+    objective: "3.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank is about to turn on DNSSEC for its Cloud DNS public zone. The security officer asks who will create and rotate the signing keys of the zone once DNSSEC is on.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "Your team creates the keys in Cloud KMS and references their key versions in the managed zone." } }
+        - { id: b, text: { en: "Cloud DNS creates and rotates the keys of the zone automatically, with no key material to manage." } }
+        - { id: c, text: { en: "The domain registrar generates the keys and returns the DS record that Cloud DNS must publish." } }
+        - { id: d, text: { en: "Your team generates the keys with BIND tools and imports them with the zone file of the domain." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When DNSSEC is enabled on a managed zone, Cloud DNS automatically manages the creation and rotation of the DNSSEC keys. Your remaining task is outside Google Cloud: publish at the registrar the DS record that authenticates the zone's key-signing key.
+      options:
+        a: { en: "Cloud DNS doesn't use customer-managed Cloud KMS keys for DNSSEC signing; it manages the keys itself." }
+        c: { en: "The flow is the reverse: Cloud DNS provides the DS record, and you add it at the registrar, which doesn't generate the zone's keys." }
+        d: { en: "Keys are not imported with records; Cloud DNS generates and rotates them for the zone." }
+    references:
+      - title: DNS Security Extensions (DNSSEC) overview
+        url: https://docs.cloud.google.com/dns/docs/dnssec
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-33-03
+    objective: "3.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The public zone `example.com.` in Cloud DNS holds about 200 records. VMs in `prod-vpc` must resolve `app.example.com` to the internal load balancer address 10.8.0.20, while internet clients keep getting the public address. Every other name of `example.com` must resolve the same way for the VMs as for internet clients, and you want to maintain as few records as possible.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a private zone `example.com.` authorized for `prod-vpc` that contains only the A record of `app`." } }
+        - { id: b, text: { en: "Add 10.8.0.20 as a second address in the A record set of `app.example.com` in the public zone." } }
+        - { id: c, text: { en: "Create a private zone `app.example.com.` authorized for `prod-vpc`, with an apex A record of 10.8.0.20." } }
+        - { id: d, text: { en: "Create a forwarding zone `example.com.` for `prod-vpc` that targets the zone's public name servers." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud DNS picks the zone by longest suffix match, so a private zone named `app.example.com.` answers only that name for `prod-vpc` VMs. Every other name still matches no private zone and is resolved publicly. This is split-horizon limited to one name, with a single record to maintain.
+      options:
+        a: { en: "A private zone `example.com.` is authoritative for the whole domain: the other 199 names would return NXDOMAIN to the VMs unless you copied them all." }
+        b: { en: "Both addresses would be served to everyone, so internet clients would receive an unreachable private address." }
+        d: { en: "Forwarding the domain to its public name servers returns the public answers only; the internal address would never be served." }
+    references:
+      - title: DNS zones overview
+        url: https://docs.cloud.google.com/dns/docs/zones/zones-overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-33-04
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer adds Cloud DNS as a secondary provider for `example.com`. Its self-managed BIND server stays the primary name server in a split authoritative setup, so the Cloud DNS zone must use the SOA record of the BIND zone file instead of its own. You import the file into the public zone `example-public` with `gcloud dns record-sets import example.zone --zone=example-public --zone-file-format`.
+
+        Which flag should you add to the command?
+    body:
+      options:
+        - { id: a, text: "`--replace-origin-ns`" }
+        - { id: b, text: "`--dnssec-state=transfer`" }
+        - { id: c, text: "`--delete-all-existing`" }
+        - { id: d, text: "`--visibility=public`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `--delete-all-existing` replaces every record set of the zone with those of the file, including the SOA record that Cloud DNS created. It is the flag used when a non-Cloud DNS primary name server stays authoritative in a split authoritative setup.
+      options:
+        a: { en: "`--replace-origin-ns` is used together with `--delete-all-existing` to keep the file's apex NS records; on its own it doesn't replace the SOA record." }
+        b: { en: "`transfer` is a DNSSEC state of a managed zone, set with `gcloud dns managed-zones`, not an import flag; it has no effect on the SOA record." }
+        d: { en: "`--visibility` is a flag of `gcloud dns managed-zones create`, not of the import; the zone is already public, and the SOA conflict remains." }
+    references:
+      - title: Migrate to Cloud DNS
+        url: https://docs.cloud.google.com/dns/docs/migrating
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-33-05
+    objective: "3.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On-premises resolvers forward `gcp.example.com` to the inbound forwarder addresses of the server policy of `prod-vpc`, over Cloud Interconnect. During maintenance, an engineer disabled inbound forwarding on the policy and enabled it again. Since then, every forwarded query times out, while other traffic over the attachments works.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add an ingress VPC firewall rule that allows TCP and UDP port 53 from the on-premises resolvers." } }
+        - { id: b, text: { en: "Look up the new addresses with purpose `DNS_RESOLVER` and update the on-premises forwarders." } }
+        - { id: c, text: { en: "Add 35.199.192.0/19 as a custom range advertised by the Cloud Router of the attachments." } }
+        - { id: d, text: { en: "Delete the server policy and create a new one with inbound forwarding and query logging." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Disabling and re-enabling inbound forwarding allocates new inbound forwarder addresses from the subnets' primary ranges. List them with `gcloud compute addresses list --filter='purpose = "DNS_RESOLVER"'` and point the on-premises conditional forwarders at the new address of each region.
+      options:
+        a: { en: "VPC firewall rules don't apply to inbound forwarder addresses; Cloud DNS accepts port 53 on them automatically." }
+        c: { en: "35.199.192.0/19 is the source of outbound forwarding queries from Cloud DNS; inbound queries don't need it." }
+        d: { en: "A new policy would allocate yet other addresses, and the on-premises forwarders would still point to the old ones." }
+    references:
+      - title: Configure DNS server policies
+        url: https://docs.cloud.google.com/dns/docs/policies
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-33-06
+    objective: "3.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An internal API runs on two managed instance groups, one in us-east4 and one in europe-west1. The private zone `gcp.example.com.` publishes `api.gcp.example.com` with a geolocation routing policy whose items list the internal IP addresses of the VMs of each region. The team now wants Cloud DNS to stop returning a region's addresses when that region's VMs are unhealthy, with automatic recovery and the least operational effort. Clients must keep resolving an internal address.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the VM addresses in the items, create an HTTP health check, and enable health checking on the record set." } }
+        - { id: b, text: { en: "Publish the record in a public zone instead, and health check the VM addresses as external endpoints." } }
+        - { id: c, text: { en: "Create Cloud Monitoring uptime checks on the VMs, and trigger a script that edits the items on alert." } }
+        - { id: d, text: { en: "Put each group behind an internal passthrough Network Load Balancer, and use its forwarding rule in each item." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In private zones, Cloud DNS health checks only internal load balancers, identified by their forwarding rules: internal Application Load Balancers and internal passthrough Network Load Balancers. With a regional internal passthrough Network Load Balancer per group and health checking enabled, Cloud DNS uses the load balancer's backend health and skips a region whose targets are unhealthy, then serves it again when it recovers.
+      options:
+        a: { en: "Private zone health checking doesn't probe VM IP addresses directly; the targets must be internal load balancer forwarding rules." }
+        b: { en: "Public zone health checks probe endpoints over the public internet; internal VM addresses can't be checked, and the record would leave the private zone." }
+        c: { en: "A home-made loop of alerts and record edits is far more operational effort than the built-in health checking of routing policies." }
+    references:
+      - title: DNS routing policies and health checks
+        url: https://docs.cloud.google.com/dns/docs/routing-policies-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-33-07
+    objective: "3.3.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE Standard cluster used kube-dns, with a `stubDomains` entry in the `kube-dns` ConfigMap that sends `corp.example.com` to on-premises resolvers. The cluster was moved to Cloud DNS for GKE with VPC scope so that VMs of the VPC network can resolve its headless Services. Since then, Pods fail to resolve `corp.example.com`. The VPC already reaches the on-premises resolvers for other domains through Cloud DNS forwarding zones.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a forwarding zone for `corp.example.com` that targets the resolvers and is authorized for the VPC network." } }
+        - { id: b, text: { en: "Move the `corp.example.com` entry from `stubDomains` to `upstreamNameservers` in the `kube-dns` ConfigMap." } }
+        - { id: c, text: { en: "Re-create the cluster with Cloud DNS cluster scope, so that the `kube-dns` ConfigMap is applied again." } }
+        - { id: d, text: { en: "Scale the `kube-dns` Deployment back up, so that it answers the Pods' queries for the stub domain." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud DNS for GKE with VPC scope ignores the stub domains and upstream name servers of the `kube-dns` ConfigMap, so the forwarding must be configured in Cloud DNS itself. A forwarding zone for `corp.example.com` authorized for the cluster's VPC network applies to the Pods, whose queries are answered by Cloud DNS.
+      options:
+        b: { en: "VPC scope ignores the whole ConfigMap, upstream name servers included." }
+        c: { en: "Cluster scope would apply the ConfigMap again, but cluster names would no longer resolve from the VPC network's VMs, which is the reason for VPC scope." }
+        d: { en: "With Cloud DNS for GKE, Pods send their queries to the Cloud DNS data plane on the metadata server address, not to kube-dns." }
+    references:
+      - title: Use Cloud DNS for GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cloud-dns
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-33-08
+    objective: "3.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An energy company connects its data center to `hub-vpc` only, through Cloud Interconnect; the on-premises routers receive the routes of `hub-vpc` subnets only, and this must not change. The spoke networks `prod-vpc` and `dev-vpc`, in other projects, host the private zones `prod.gcp.example.com.` and `dev.gcp.example.com.`, managed by the spoke teams. On-premises resolvers must resolve the names of both zones, and the spoke teams must keep managing their own zones.
+
+        Which two configurations should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In `hub-vpc`, a forwarding zone for each spoke domain that targets the spoke's inbound forwarder address" } }
+        - { id: b, text: { en: "A DNS server policy with inbound forwarding in `prod-vpc` and in `dev-vpc`, used by the on-premises resolvers" } }
+        - { id: c, text: { en: "A DNS server policy with inbound forwarding in `hub-vpc`, targeted by the on-premises resolvers for `gcp.example.com`" } }
+        - { id: d, text: { en: "In `hub-vpc`, a DNS peering zone for each spoke domain that targets the spoke VPC network that hosts the zone" } }
+        - { id: e, text: { en: "VPC Network Peering between the hub and each spoke, with the export of custom routes enabled on both sides" } }
+    answer: { optionIds: [ c, d ] }
+    explanation:
+      correct:
+        en: |
+          The on-premises resolvers can only reach `hub-vpc`, so the inbound forwarder must be there. Queries received by inbound forwarding can be answered by every zone the hub network can see, including peered zones, so DNS peering zones in the hub for `prod.gcp.example.com.` and `dev.gcp.example.com.` resolve the spoke zones in the spoke networks while the spoke teams keep owning them.
+      options:
+        a: { en: "DNS forwarding can't be used between Google Cloud VPC networks; DNS peering is the supported way to resolve another network's zones." }
+        b: { en: "The on-premises network receives no routes to the spoke subnets, so it can't reach entry points in the spokes, and the routes must not change." }
+        e: { en: "VPC Network Peering exchanges routes, not DNS zones, and the hub still couldn't answer queries for the spoke zones." }
+    references:
+      - title: Best practices for Cloud DNS
+        url: https://docs.cloud.google.com/dns/docs/best-practices
+      - title: DNS zones overview
+        url: https://docs.cloud.google.com/dns/docs/zones/zones-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-33-09
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company uses a Shared VPC: the host project `net-host` owns `shared-vpc` and the private zones of the platform team. The payments team, which holds DNS Admin on the service project `svc-pay` of the same organization, must create and manage the private zone `pay.gcp.example.com.` for `shared-vpc` itself. The team must not be able to change or delete any zone of `net-host`, and you must follow the principle of least privilege.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Have the team create the zone in `svc-pay`, with the full URL of `shared-vpc` in `--networks`." } }
+        - { id: b, text: { en: "Grant the team `roles/dns.admin` on `net-host`, so that it can create the zone next to the others." } }
+        - { id: c, text: { en: "Grant the team `roles/dns.peer` on `net-host`, so that its zone can target `shared-vpc` from `svc-pay`." } }
+        - { id: d, text: { en: "Grant the team, on `net-host`, a custom role with the `dns.networks.bindPrivateDNSZone` permission." } }
+        - { id: e, text: { en: "Have the team create a DNS peering zone in `svc-pay` that targets `shared-vpc` in `net-host`." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          Cross-project binding lets the zone live in the service project, where the team already creates zones, while being authorized for a network of another project of the same organization, referenced by its full URL. On the network's project, the team needs only `dns.networks.bindPrivateDNSZone`; a custom role that holds just this permission doesn't let it change the host project's zones.
+      options:
+        b: { en: "DNS Admin on the host project would let the team modify or delete every zone of `net-host`, which the requirements forbid." }
+        c: { en: "`roles/dns.peer` lets a peering zone target the project's networks; it doesn't allow binding a private zone to `shared-vpc`." }
+        e: { en: "A peering zone needs a consumer network in `svc-pay` to be authorized for, and it would resolve names in the context of `shared-vpc` instead of hosting the team's records." }
+    references:
+      - title: Create a zone with cross-project binding
+        url: https://docs.cloud.google.com/dns/docs/zones/cross-project-binding
+      - title: Best practices for Cloud DNS
+        url: https://docs.cloud.google.com/dns/docs/best-practices
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-33-10
+    objective: "3.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trading platform exposes `quotes.gcp.example.com` in a private zone. Its primary backend is an internal Application Load Balancer in us-central1, and standby copies run behind internal Application Load Balancers in europe-west1 and asia-east1. While the us-central1 load balancer is healthy, every client in the world must receive its address. If it becomes unhealthy, each client must receive the address of the standby closest to the client's region, without manual action.
+
+        Which record configuration should you use?
+    body:
+      options:
+        - { id: a, text: { en: "A failover policy with health checking: us-central1 as the primary, and a geolocation policy of the two standbys as the backup" } }
+        - { id: b, text: { en: "A geolocation policy with health checking that lists the three load balancers, with geofencing on the us-central1 item" } }
+        - { id: c, text: { en: "A weighted round robin policy with health checking: weight 1,000 for us-central1 and weight 0 for each standby" } }
+        - { id: d, text: { en: "A failover policy with health checking: us-central1 as the primary and both standbys as the backup, with trickle traffic of 0.5" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A failover policy always answers with the primary while its health-checked targets are healthy, whatever the client's location. The backup set can itself be a geolocation policy, so when us-central1 fails, Cloud DNS answers each client with the standby whose region is closest to the source of the query.
+      options:
+        b: { en: "A geolocation policy sends European and Asian clients to their own regions even while us-central1 is healthy, and geofencing would only stop failover out of us-central1." }
+        c: { en: "Weighted round robin ignores the client's location, so it can't choose the closest standby when us-central1 fails." }
+        d: { en: "Trickle traffic sends half of the queries to the standbys even while the primary is healthy, and a plain backup set doesn't choose the closest standby." }
+    references:
+      - title: DNS routing policies and health checks
+        url: https://docs.cloud.google.com/dns/docs/routing-policies-overview

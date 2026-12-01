@@ -1,0 +1,30 @@
+id: gcppcse-1b-slc-lifetime-extension
+objective: "1.2.5"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A bank runs a nightly reconciliation job on a Compute Engine VM. The job uses the REST API to impersonate the service account recon-runner@bank-batch.iam.gserviceaccount.com and then runs a single BigQuery export that lasts about 9 hours. The job cannot be modified to refresh its credentials during the run, and it fails when its access token expires after 1 hour. The security team forbids service account keys.
+
+    What should you do?
+body:
+  options:
+    - { id: a, text: { en: "Create a key for recon-runner, store it in Secret Manager, and have the job load it at startup and delete it after the run." } }
+    - { id: b, text: { en: "Set the lifetime field of the generateAccessToken request to 32400s, without changing any other configuration." } }
+    - { id: c, text: { en: "Grant the VM's service account the Service Account OpenID Connect Identity Token Creator role on recon-runner, and use ID tokens for the export." } }
+    - { id: d, text: { en: "List recon-runner in the constraints/iam.allowServiceAccountCredentialLifetimeExtension constraint, then request a 32400s lifetime in generateAccessToken." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Access tokens generated for a service account last at most 1 hour by default. Adding the service account to the iam.allowServiceAccountCredentialLifetimeExtension list constraint allows lifetimes of up to 12 hours (43,200 seconds), which the job then requests through the lifetime field of the REST call. No key is involved."
+  options:
+    a:
+      en: "This creates a long-lived service account key, which the security policy forbids, even if it is stored in Secret Manager and deleted afterwards."
+    b:
+      en: "Without the organization policy constraint listing the service account, a lifetime above 3,600 seconds is not accepted."
+    c:
+      en: "ID tokens are valid for 1 hour and are meant for services that accept OIDC tokens, not for authorizing BigQuery API calls."
+references:
+  - title: "Create short-lived credentials for a service account | Identity and Access Management (IAM) | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/iam/docs/create-short-lived-credentials-direct

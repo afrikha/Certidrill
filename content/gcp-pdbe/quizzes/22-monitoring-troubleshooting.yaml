@@ -1,0 +1,313 @@
+chapter: 22-monitoring-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-22-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL for PostgreSQL instance has automatic storage increase enabled. During a large data load, Cloud SQL added 200 GB of storage to the instance without any action from the team. The project uses the default audit logging configuration.
+
+        Which type of audit log records this storage increase?
+    body:
+      options:
+        - { id: a, text: { en: "Admin Activity audit logs" } }
+        - { id: b, text: { en: "Data Access audit logs of the DATA_WRITE type" } }
+        - { id: c, text: { en: "Policy Denied audit logs" } }
+        - { id: d, text: { en: "System Event audit logs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          System Event audit logs record configuration changes made by Google Cloud systems rather than by a user, and Cloud SQL lists the automatic storage increase among them, with automatic failover and automated backups. System Event logs are always written and can't be disabled, so the entry exists with the default configuration.
+      options:
+        a: { en: "Admin Activity logs record changes made by users through the API or other tools, such as patching or deleting an instance; nobody requested this increase." }
+        b: { en: "DATA_WRITE Data Access logs cover user calls such as imports, logins and database changes, and they are off by default." }
+        c: { en: "Policy Denied logs record requests refused because of a security policy; nothing was denied here." }
+    references:
+      - title: Cloud SQL for PostgreSQL audit logging
+        url: https://docs.cloud.google.com/sql/docs/postgres/audit-logging
+      - title: Cloud Audit Logs overview
+        url: https://docs.cloud.google.com/logging/docs/audit
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-22-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A project has used all of its Spanner node quota for one instance configuration. The team deletes an unused 4-node instance in that configuration, and the 4 nodes become available at once for a new instance. The quota doesn't reset on a schedule.
+
+        Which kind of limit is the Spanner node quota?
+    body:
+      options:
+        - { id: a, text: { en: "A rate quota" } }
+        - { id: b, text: { en: "An allocation quota" } }
+        - { id: c, text: { en: "A concurrent quota" } }
+        - { id: d, text: { en: "A system limit" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An allocation quota limits how much of a resource a project can hold at one time, such as nodes or instances, and deleting resources frees capacity immediately. It doesn't reset with time, which matches what the team observed.
+      options:
+        a: { en: "A rate quota limits consumption over a period, such as API requests per minute, and resets when the period ends." }
+        c: { en: "A concurrent quota limits how many long-running operations can run at the same time, not how many nodes a project holds." }
+        d: { en: "A system limit is a fixed constraint that can't be raised; the node quota can be raised with a quota adjustment request." }
+    references:
+      - title: Cloud Quotas overview
+        url: https://docs.cloud.google.com/docs/quotas/overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident on a Spanner database, high-priority CPU utilization is saturated. `SPANNER_SYS.OLDEST_ACTIVE_QUERIES` shows that an ad hoc analytical query, started 40 minutes ago from a developer's laptop, is still running. You must stop this query now without affecting other sessions and without changing the instance.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the query's row from `SPANNER_SYS.OLDEST_ACTIVE_QUERIES` with a DML statement that filters on its `QUERY_ID`." } }
+        - { id: b, text: { en: "Set a shorter request timeout in the client library settings of the production application." } }
+        - { id: c, text: { en: "Run `CALL cancel_query('<QUERY_ID>')` with the query's `QUERY_ID`, then check the table again." } }
+        - { id: d, text: { en: "Add compute capacity to the instance so that the query finishes sooner and frees the CPU." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `OLDEST_ACTIVE_QUERIES` gives the `QUERY_ID` of each running query, and the `CALL cancel_query` procedure cancels that query only. Cancellation is best effort and can fail under heavy load, so you query the table again to confirm and repeat the call if needed.
+      options:
+        a: { en: "The `SPANNER_SYS` statistics tables are read-only views; deleting from them isn't possible and wouldn't stop the query." }
+        b: { en: "A timeout in the production application's client settings has no effect on a query that is already running from another client." }
+        d: { en: "Adding capacity changes the instance and its cost, which the requirement excludes, and the query keeps running." }
+    references:
+      - title: Oldest active queries statistics
+        url: https://docs.cloud.google.com/spanner/docs/introspection/oldest-active-queries
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-22-04
+    objective: "2.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A database team runs a verification job on a Compute Engine VM. Every 15 minutes, it checks the latest Cloud SQL backup and writes the value 1 to the custom metric `custom.googleapis.com/backup_check/success`. The team wants a notification if the job stops writing the metric for 45 minutes, for example because the VM crashed.
+
+        Which alerting condition should the team create?
+    body:
+      options:
+        - { id: a, text: { en: "A metric-threshold condition that opens an alert when the metric is below 1 for 45 minutes, with the default handling of missing data" } }
+        - { id: b, text: { en: "A metric-absence condition that opens an alert when no data is written to the metric for 45 minutes" } }
+        - { id: c, text: { en: "A log-based alerting policy that matches the log entries the job writes each time it records the metric" } }
+        - { id: d, text: { en: "An SLO burn-rate condition on a service whose availability is computed from the metric over 45 minutes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A metric-absence condition is met when no data arrives for the time series during its window, which is exactly the "job stopped reporting" case. A 45-minute window covers three missed writes, so a single late point doesn't page the team.
+      options:
+        a: { en: "With the default handling, missing data doesn't open new alerts in a threshold condition, and the job writes no value below 1 when it is down." }
+        c: { en: "A log-based alerting policy fires when a matching entry appears; it can't detect that entries stopped arriving." }
+        d: { en: "A burn-rate condition measures how fast an error budget is spent; with no data written, there is nothing to compute." }
+    references:
+      - title: Behavior of metric-based alerting policies
+        url: https://docs.cloud.google.com/monitoring/alerts/concepts-indepth
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-22-05
+    objective: "2.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The high transaction ID utilization recommender flags a Cloud SQL for PostgreSQL Enterprise Plus instance at 85 %. Autovacuum runs on the large tables, but transaction ID utilization keeps rising.
+
+        What should the database engineer do first?
+    body:
+      options:
+        - { id: a, text: { en: "Add vCPUs to the instance so that autovacuum workers complete their passes on the large tables faster" } }
+        - { id: b, text: { en: "Restart the instance during the maintenance window so that PostgreSQL resets the transaction ID counter" } }
+        - { id: c, text: { en: "Increase the storage capacity so that VACUUM has enough free disk space to rewrite the large tables" } }
+        - { id: d, text: { en: "Find and remove what blocks VACUUM, such as long-running or open prepared transactions, then let it finish" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Transaction ID utilization falls only when VACUUM can freeze old rows, and a long-running or forgotten prepared transaction stops it from doing so. The recommendation guides you to find the blocking database and transactions; the function `google_vacuum_mgmt.pg_fix_wraparound()` reports blockers such as open prepared transactions so that you can commit or roll them back.
+      options:
+        a: { en: "More CPU doesn't help while a transaction blocks VACUUM: the old rows still can't be frozen." }
+        b: { en: "A restart doesn't reset transaction IDs; only VACUUM freezing old rows lowers the utilization." }
+        c: { en: "Disk space isn't the obstacle here; VACUUM runs but can't freeze rows that an open transaction still needs." }
+    references:
+      - title: Prevent transaction ID wraparound
+        url: https://docs.cloud.google.com/sql/docs/postgres/recommender-high-transactionid-utilization
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's order search query on Spanner ran in about 40 ms for months. Overnight, its latency rose to 900 ms. The Explanation tab of the query shows a different execution plan, produced by a newer query optimizer version that Spanner has just made the default; data volumes and the optimizer statistics haven't changed significantly. You must restore the previous performance for every client today, without changing application code, while the team investigates the new plan.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `ANALYZE` on the database so that Spanner builds a new optimizer statistics package and plans the query again." } }
+        - { id: b, text: { en: "Set the `optimizer_version` option of the database to the previous version with an `ALTER DATABASE` statement." } }
+        - { id: c, text: { en: "Add an `OPTIMIZER_VERSION` statement hint with the previous version to the order search query." } }
+        - { id: d, text: { en: "Increase the compute capacity of the instance until the new plan meets the 40 ms latency target again." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The regression comes from the new default optimizer version, and pinning the previous version at the database level is the documented mitigation: `ALTER DATABASE ... SET OPTIONS (optimizer_version = N)` applies to every client without code changes. You can then test the query with the new version and remove the pin when the plan is fixed.
+      options:
+        a: { en: "`ANALYZE` refreshes the statistics package, but the statistics didn't change; the plan comes from the optimizer version." }
+        c: { en: "A statement hint works for that query but requires changing the SQL in the application, which the requirement excludes." }
+        d: { en: "More compute capacity raises the cost and hides an inefficient plan without restoring the original one." }
+    references:
+      - title: Manage the query optimizer
+        url: https://docs.cloud.google.com/spanner/docs/query-optimizer/manage-query-optimizer
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-22-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company runs a Cloud SQL for PostgreSQL instance with 32 GB of memory and about 400 active connections at peak. Last week, a developer set the `work_mem` flag to 256 MB on the instance to speed up a nightly report that runs in two sessions. Since then, the instance has restarted twice at peak time with Out of Memory messages. The dashboard shows memory utilization above 90 % all day, and in Metrics Explorer `database/memory/components` shows about 45 % usage and 50 % cache outside the incidents. You must stop the restarts at the lowest cost.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Double the instance memory, because a utilization above 90 % all day shows that the instance is undersized." } }
+        - { id: b, text: { en: "Raise `shared_buffers` so that the sorts and hash joins of all sessions run in the shared memory area." } }
+        - { id: c, text: { en: "Lower `work_mem` on the instance, and set a higher `work_mem` only in the two report sessions." } }
+        - { id: d, text: { en: "Raise `max_connections` so that PostgreSQL spreads the memory of the peak workload across more processes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A high `work_mem` combined with many active connections is the most common cause of OOM on Cloud SQL for PostgreSQL, because each sort or hash operation of each session can use that amount. Setting a moderate value on the instance and a larger one per session for the report removes the risk at no cost. The components metric shows that half of the "used" memory is reclaimable cache, so the instance isn't undersized.
+      options:
+        a: { en: "The cache component is reclaimable, so high utilization alone isn't memory pressure; doubling the memory costs more and leaves the cause in place." }
+        b: { en: "`shared_buffers` is a cache reserved at startup; raising it leaves less memory for sessions and increases the OOM risk." }
+        d: { en: "More connections mean more sessions that can each use `work_mem`, which raises memory use further." }
+    references:
+      - title: Optimize high memory usage in instances
+        url: https://docs.cloud.google.com/sql/docs/postgres/optimize-high-memory-usage
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-22-08
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming studio enabled the quota adjuster on its production project a year ago. For a game launch in four weeks, load tests show that its regional Spanner instance must grow from 30 to 90 nodes for two days. The project's node quota for that instance configuration is 40 nodes, and the managed autoscaler is configured with a maximum of 90 nodes. The SRE lead proposes to let the quota adjuster raise the quota while the autoscaler adds nodes during the launch.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the plan, because the quota adjuster raises the quota to the autoscaler's maximum when usage reaches the quota." } }
+        - { id: b, text: { en: "Create a usage alert at 80 % of the node quota, and submit an increase request when the alert fires on launch day." } }
+        - { id: c, text: { en: "Disable the quota adjuster first, because a project can't have a manual increase request while the adjuster is enabled." } }
+        - { id: d, text: { en: "Submit a request now to raise the node quota of the configuration to at least 90, and keep the quota adjuster enabled." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The quota adjuster reacts to peak usage that approaches the quota and requests a modest increase, typically around 10 to 20 %, and its requests can be denied, so it can't follow a planned jump from 40 to 90 nodes. A planned event needs a manual quota increase request, with a justification, well before the launch; the adjuster can stay enabled, because manual requests work whether or not it is.
+      options:
+        a: { en: "The adjuster doesn't size quotas from the autoscaler's maximum; it requests small increases based on usage, and the autoscaler can't add nodes beyond the quota." }
+        b: { en: "Requests are reviewed and can take time, so asking on launch day risks hitting the quota while players are waiting." }
+        c: { en: "Manual quota increase requests can be submitted whether or not the quota adjuster is enabled." }
+    references:
+      - title: Use the quota adjuster
+        url: https://docs.cloud.google.com/docs/quotas/quota-adjuster
+      - title: View and manage quotas
+        url: https://docs.cloud.google.com/docs/quotas/view-manage
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-22-09
+    objective: "2.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A fintech company runs 30 Cloud SQL for MySQL instances in one project with the default audit logging configuration. The on-call team must be notified each time an automated backup of any instance fails or can't start, and each time someone deletes a database from an instance through the console, gcloud or the Cloud SQL Admin API.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a log-based alerting policy on Admin Activity audit log entries for database deletions, without changing the audit configuration." } }
+        - { id: b, text: { en: "Create a log-based alerting policy on System Event audit log entries for automated backups that report a failed window status." } }
+        - { id: c, text: { en: "Enable DATA_READ Data Access audit logs for Cloud SQL, because automated backup entries are written only when they are enabled." } }
+        - { id: d, text: { en: "Enable DATA_WRITE Data Access audit logs for Cloud SQL, and create a log-based alerting policy that matches database deletion entries." } }
+        - { id: e, text: { en: "Create a metric-absence alerting policy on `database/disk/bytes_used` for each instance, which stops reporting when a backup fails." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Each backup window writes a System Event audit log entry for `cloudsql.instances.automatedBackup`, with a window status such as `STATUS_FAILED` or `STATUS_ATTEMPT_FAILED` in its metadata; System Event logs are always on, and Google recommends a log-based alert on the failed statuses. Deleting a database is a DATA_WRITE operation of Cloud SQL, so its entries exist only after you enable DATA_WRITE Data Access logs; a log-based alerting policy can then match them.
+      options:
+        a: { en: "Admin Activity logs cover instance-level changes such as deleting an instance; database deletions are DATA_WRITE entries, so this policy never fires." }
+        c: { en: "Automated backups are recorded in System Event logs, which are always written; DATA_READ covers calls such as exports and user listings." }
+        e: { en: "A failed backup doesn't stop the disk metric from reporting, so a metric-absence condition would never detect it." }
+    references:
+      - title: View audit logs for automated backups
+        url: https://docs.cloud.google.com/sql/docs/mysql/backup-recovery/view-audit-logs-for-automated-backups
+      - title: Configure log-based alerting policies
+        url: https://docs.cloud.google.com/logging/docs/alerting/log-based-alerts
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-22-10
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer runs a Cloud SQL for PostgreSQL Enterprise Plus instance. During business hours, Query insights shows that most database load is lock waits. The Active queries tab lists sessions of the billing service that stay in the `idle in transaction` state for several minutes: the service opens a transaction, updates the customer's row, calls an external payment API, and only then commits. Other sessions wait on those rows. You must reduce the lock waits durably, without making the waiting UPDATE statements fail.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Call the payment API before the billing service opens the transaction, so that it commits right after the update." } }
+        - { id: b, text: { en: "Set the `lock_timeout` flag to a few seconds so that statements that wait on a locked row stop waiting sooner." } }
+        - { id: c, text: { en: "Set the `idle_in_transaction_session_timeout` flag so that sessions left idle inside a transaction are ended." } }
+        - { id: d, text: { en: "Add vCPUs to the instance so that the transactions of the billing service finish and release locks faster." } }
+        - { id: e, text: { en: "Create a read replica, and send the billing service's updates to it to take the locks off the primary." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Row locks are held until the transaction ends, so keeping the slow external call outside the transaction shortens the time each lock is held. The `idle_in_transaction_session_timeout` flag (no restart needed) is a safety net: it ends sessions that stay idle inside a transaction, which releases their locks without touching the statements that wait.
+      options:
+        b: { en: "`lock_timeout` cancels the waiting statements when the time is reached, which makes them fail, and the blocking sessions keep their locks." }
+        d: { en: "The blocking sessions are idle while they wait for the external API; more CPU doesn't shorten that wait." }
+        e: { en: "A read replica is read-only, so it can't run the updates, and it doesn't change how long the primary holds row locks." }
+    references:
+      - title: Configure database flags
+        url: https://docs.cloud.google.com/sql/docs/postgres/flags
+      - title: Monitor active queries
+        url: https://docs.cloud.google.com/sql/docs/postgres/monitor-active-queries

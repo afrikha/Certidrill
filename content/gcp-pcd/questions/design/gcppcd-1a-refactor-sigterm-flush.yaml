@@ -1,0 +1,48 @@
+id: gcppcd-1a-refactor-sigterm-flush
+objective: "1.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Cloud Run service collects metrics from client requests in memory and writes them to BigQuery in batches every 30 seconds. When Cloud Run scales in or replaces instances, the metrics received since the last batch are lost. The team must stop losing data without writing every metric individually.
+
+    What should the team do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Handle the SIGTERM signal in the application, and write the pending batch to BigQuery within 10 seconds.
+    - id: b
+      text:
+        en: |-
+          Set the minimum number of instances to the current peak number of instances so that instances never stop.
+    - id: c
+      text:
+        en: |-
+          Raise the request timeout of the service to 60 minutes so that instances wait for the next batch.
+    - id: d
+      text:
+        en: |-
+          Enable session affinity so that each client keeps sending its metrics to the same instance.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Before it stops an instance, Cloud Run sends SIGTERM to its containers and waits 10 seconds before sending SIGKILL. A SIGTERM handler that flushes the in-memory batch uses that grace period to persist the remaining metrics while keeping batched writes.
+  options:
+    b:
+      en: |-
+        A minimum instance count doesn't stop instances from being replaced, for example by a new revision or maintenance, and it adds cost for idle capacity.
+    c:
+      en: |-
+        The request timeout limits how long one request can run; it doesn't delay the shutdown of an instance.
+    d:
+      en: |-
+        Session affinity routes requests, but instances still stop and lose their in-memory batch.
+references:
+  - title: "Container runtime contract | Cloud Run | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/run/docs/container-contract
+  - title: "Billing settings for services | Cloud Run | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/run/docs/configuring/billing-settings

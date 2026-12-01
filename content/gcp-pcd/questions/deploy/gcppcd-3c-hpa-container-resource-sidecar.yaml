@@ -1,0 +1,48 @@
+id: gcppcd-3c-hpa-container-resource-sidecar
+objective: "3.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    Pods of the `quote-engine` Deployment on GKE have two containers: `app`, with a CPU request of `500m`, and a `proxy` sidecar, with a CPU request of `1` that it rarely uses. A HorizontalPodAutoscaler targets 70% CPU utilization with a `Resource` metric. Under load, the `app` container runs at 100% of its request, but the autoscaler reports about 35% utilization and doesn't scale. The sidecar's request must not change.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Set a CPU limit of `500m` on the `app` container, equal to its request.
+    - id: b
+      text:
+        en: |-
+          Remove the CPU request from the `proxy` container so that only `app` is counted.
+    - id: c
+      text:
+        en: |-
+          Replace the `Resource` metric with an `External` metric on the CPU utilization of the node pool.
+    - id: d
+      text:
+        en: |-
+          Replace the `Resource` metric with a `ContainerResource` metric for CPU that names the `app` container.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      A `Resource` metric averages usage over all containers of the Pod against their combined requests, so the idle sidecar hides the saturated `app` container. A `ContainerResource` metric, stable since Kubernetes 1.30, computes utilization for one named container, so the autoscaler scales when `app` reaches its target.
+  options:
+    a:
+      en: |-
+        Utilization is computed against requests, not limits, so a limit doesn't change the Pod-level average that the sidecar dilutes.
+    b:
+      en: |-
+        Utilization targets need requests on every container; without the sidecar's request the autoscaler can't compute the metric, and the stem forbids changing it.
+    c:
+      en: |-
+        Node utilization includes other workloads and doesn't measure the `app` container of this Deployment.
+references:
+  - title: "Horizontal Pod Autoscaling | Kubernetes"
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+  - title: "Horizontal Pod autoscaling | Google Kubernetes Engine (GKE) | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/horizontalpodautoscaler

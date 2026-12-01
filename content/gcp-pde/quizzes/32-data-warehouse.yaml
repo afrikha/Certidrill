@@ -1,0 +1,306 @@
+chapter: 32-data-warehouse
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-32-01
+    objective: "3.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A team is designing a large BigQuery table and wants to cluster it on every column that its queries often filter on. The list currently has six columns.
+
+        How many clustering columns can the table have at most?
+    body:
+      options:
+        - { id: a, text: { en: "2" } }
+        - { id: b, text: { en: "4" } }
+        - { id: c, text: { en: "8" } }
+        - { id: d, text: { en: "16" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A BigQuery table can have up to four clustering columns, and their order matters: queries benefit most when they filter on the first columns of the list. The team must choose the four most useful columns, in the right order.
+      options:
+        a: { en: "Two is below the limit; BigQuery accepts up to four clustering columns." }
+        c: { en: "Eight exceeds the limit of four clustering columns." }
+        d: { en: "Sixteen exceeds the limit of four clustering columns." }
+    references:
+      - title: Introduction to clustered tables
+        url: https://docs.cloud.google.com/bigquery/docs/clustered-tables
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer declares `PRIMARY KEY (order_id) NOT ENFORCED` on a BigQuery table. A later load job contains rows whose `order_id` values already exist in the table.
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The load job fails, and none of its rows are written to the table" } }
+        - { id: b, text: { en: "The load job succeeds, and BigQuery silently skips the duplicate rows" } }
+        - { id: c, text: { en: "The load job succeeds, and the table now has duplicate `order_id` values" } }
+        - { id: d, text: { en: "The load job succeeds, and BigQuery merges each duplicate into the existing row" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          BigQuery doesn't enforce primary or foreign keys: loads and DML never check them. The pipeline must keep the key unique, because the optimizer relies on the constraint and queries over data that violates it can return incorrect results.
+      options:
+        a: { en: "No constraint is checked during a load, so the job doesn't fail because of duplicates." }
+        b: { en: "BigQuery doesn't filter duplicates on load; removing them is the pipeline's job, for example with `MERGE`." }
+        d: { en: "Loads append rows; merging into existing rows requires a `MERGE` statement written by the pipeline." }
+    references:
+      - title: Use primary and foreign keys
+        url: https://docs.cloud.google.com/bigquery/docs/primary-foreign-keys
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-32-03
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company created the BigQuery dataset `claims` in the `US` multi-region two years ago. A new regulation requires the data to be stored only in the `europe-west3` region. The dataset contains native tables only, and a short reporting outage is acceptable.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the location of `claims` to `europe-west3` with `bq update`, and let BigQuery move the storage in the background" } }
+        - { id: b, text: { en: "Export the tables to Cloud Storage, copy the files to a `europe-west3` bucket, and load them into a new `europe-west3` dataset" } }
+        - { id: c, text: { en: "Create a dataset in `europe-west3` with views that select from the `claims` tables, and give users access only to the views" } }
+        - { id: d, text: { en: "Set the processing location of every user's queries to `europe-west3`, so that queries on `claims` run in that region" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A dataset's location is fixed at creation and can't be changed. To relocate the data, export the tables to Cloud Storage, copy the files to a bucket in the destination location, create a dataset there and load the files, then delete the original dataset.
+      options:
+        a: { en: "BigQuery can't relocate an existing dataset; its location can't be updated." }
+        c: { en: "Views store no data, so the tables would stay in the `US` multi-region; a view also can't query tables in another location." }
+        d: { en: "Queries run where the data is stored; the data would remain in the `US` multi-region." }
+    references:
+      - title: Manage datasets
+        url: https://docs.cloud.google.com/bigquery/docs/managing-datasets
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-32-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer's pipelines land raw files in BigQuery, write cleansed intermediate tables, and publish star schemas for analysts. Intermediate tables must be deleted automatically three days after they are created, and analysts must be able to query only the star schemas. You want the least administrative effort.
+
+        How should you organize the tables?
+    body:
+      options:
+        - { id: a, text: { en: "Keep all tables in one dataset with a three-day default table expiration, and grant analysts access to each star schema table" } }
+        - { id: b, text: { en: "Keep intermediate tables in a staging dataset with a three-day default table expiration, and grant analysts access only to the curated dataset" } }
+        - { id: c, text: { en: "Keep intermediate tables in the curated dataset with a `tmp_` prefix, and drop them with a scheduled query after three days" } }
+        - { id: d, text: { en: "Keep intermediate tables in a staging dataset, and grant analysts the BigQuery Data Viewer role on the project" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Datasets carry default table expiration and access control, so layer boundaries should be dataset boundaries. A staging dataset with a three-day default table expiration deletes every new intermediate table automatically, and granting analysts access only to the curated dataset hides the other layers.
+      options:
+        a: { en: "The default expiration would also delete the star schema tables, and per-table grants add administrative effort." }
+        c: { en: "Analysts would see the intermediate tables in the curated dataset, and a custom cleanup job adds effort that an expiration setting avoids." }
+        d: { en: "A project-level Data Viewer role gives analysts read access to every dataset, including staging and raw, and nothing expires the intermediate tables." }
+    references:
+      - title: Update dataset properties
+        url: https://docs.cloud.google.com/bigquery/docs/updating-datasets
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-32-05
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The BigQuery table `support.tickets` isn't partitioned and is clustered by `customer_id`. Before running a query that filters on one `customer_id`, an analyst does a dry run, which estimates 2 TB to process. The query then bills only 40 GB under on-demand pricing.
+
+        What explains the difference?
+    body:
+      options:
+        - { id: a, text: { en: "The dry run counts compressed physical bytes, while the query bills logical bytes" } }
+        - { id: b, text: { en: "The result came from the query cache, so only part of the bytes were billed" } }
+        - { id: c, text: { en: "BigQuery prunes clustered blocks while the query runs, which the estimate can't reflect" } }
+        - { id: d, text: { en: "The dry run includes time travel bytes, which a query of current data never reads" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Block pruning on clustering columns happens at run time, so BigQuery can't accurately estimate the bytes a query on a clustered table will process, and the real cost is known only after it runs. Partitioning is the feature to add when a strict cost estimate before running is required.
+      options:
+        a: { en: "On-demand queries and dry runs both count the bytes of the columns read; the difference doesn't come from the storage billing model." }
+        b: { en: "A query answered from the cache bills nothing at all, not a fraction of the bytes." }
+        d: { en: "Time travel data isn't read by a query of the current table, and the dry run doesn't add it to the estimate." }
+    references:
+      - title: Introduction to clustered tables
+        url: https://docs.cloud.google.com/bigquery/docs/clustered-tables
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The BigQuery table `web.sessions` has one row per session and the column `events ARRAY<STRUCT<name STRING, ts TIMESTAMP>>`. A session can contain several `purchase` events. A report must count the sessions that contain at least one `purchase` event, but the analyst's query `SELECT COUNT(*) FROM web.sessions AS s, UNNEST(s.events) AS e WHERE e.name = 'purchase'` returns more than the number of sessions with a purchase.
+
+        Which query should the analyst use?
+    body:
+      options:
+        - { id: a, text: "`SELECT COUNT(e.name) FROM web.sessions AS s, UNNEST(s.events) AS e WHERE e.name = 'purchase'`" }
+        - { id: b, text: "`SELECT COUNT(*) FROM web.sessions AS s LEFT JOIN UNNEST(s.events) AS e ON e.name = 'purchase'`" }
+        - { id: c, text: "`SELECT COUNT(*) FROM web.sessions AS s WHERE s.events.name = 'purchase'`" }
+        - { id: d, text: "`SELECT COUNT(*) FROM web.sessions AS s WHERE EXISTS (SELECT 1 FROM UNNEST(s.events) AS e WHERE e.name = 'purchase')`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A correlated join with `UNNEST` produces one row per array element, so a session with three purchases is counted three times. `EXISTS` with a subquery over `UNNEST(s.events)` keeps each session row once if any of its elements matches, so `COUNT(*)` counts sessions, not events.
+      options:
+        a: { en: "The join still produces one row per matching event, so `COUNT(e.name)` counts purchase events, not sessions." }
+        b: { en: "A `LEFT JOIN` keeps sessions without a match as one row each and still repeats sessions with several purchases, so it counts too many rows." }
+        c: { en: "`events` is an array, so its fields can't be referenced directly in a `WHERE` clause; the array must be flattened with `UNNEST`." }
+    references:
+      - title: Work with arrays
+        url: https://docs.cloud.google.com/bigquery/docs/arrays
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-32-07
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Spark job on a Managed Service for Apache Spark cluster runs every hour. It first exports the 8 TB BigQuery table `sales.transactions` to Cloud Storage with an `EXPORT DATA` statement, then reads the Avro files. The job uses only 4 of the table's 70 columns and only the current day's rows, and the export makes its input up to 40 minutes old. The job must read current data with the least data transferred and no intermediate copy.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an external table over the exported Avro files, and have the job read it through the Storage Read API" } }
+        - { id: b, text: { en: "Read the table with the `tabledata.list` method, paging through every row, and drop unused columns in Spark" } }
+        - { id: c, text: { en: "Read the table with the Spark BigQuery connector, which uses Storage Read API column projection and row filters" } }
+        - { id: d, text: { en: "Stream the table's current-day rows to the job with the Storage Write API, using a committed-type stream" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Storage Read API reads table data directly with parallel streams, sends only the selected columns, and applies simple row filters on the server, from a consistent snapshot. The Spark BigQuery connector uses it, so the job reads 4 current columns of the current day without exporting the table.
+      options:
+        a: { en: "The export and its delay remain, and the Storage Read API doesn't read external tables." }
+        b: { en: "Paging through every row and column transfers far more data than needed through a single, slow stream." }
+        d: { en: "The Storage Write API writes data into BigQuery; it doesn't read a table." }
+    references:
+      - title: Use the BigQuery Storage Read API to read table data
+        url: https://docs.cloud.google.com/bigquery/docs/reference/storage
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-32-08
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer's analysts run ad hoc queries in the BigQuery project `mkt-analytics`, which uses on-demand pricing. After a few runaway queries, finance requires that each analyst process no more than 5 TiB per day and the whole project no more than 40 TiB per day. Queries over these limits must be blocked rather than reported afterward, and the project must stay on on-demand pricing.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a Cloud Billing budget on the project with an alert at the cost of 40 TiB of queries" } }
+        - { id: b, text: { en: "Set the `QueryUsagePerUserPerDay` custom quota of the project to 5 TiB" } }
+        - { id: c, text: { en: "Ask each analyst to set a maximum bytes billed of 5 TiB in their query settings" } }
+        - { id: d, text: { en: "Set the `QueryUsagePerDay` custom quota of the project to 40 TiB" } }
+        - { id: e, text: { en: "Grant each analyst an individual 5 TiB query quota on their own user account" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Custom query quotas apply to on-demand queries and block a query that would exceed the remaining daily usage, until the reset at midnight Pacific Time. `QueryUsagePerDay` caps the whole project, and `QueryUsagePerUserPerDay` applies the same limit to each user and service account of the project.
+      options:
+        a: { en: "A budget sends alerts; it doesn't block queries." }
+        c: { en: "Maximum bytes billed limits one query, not a day's total, and analysts can change their own setting." }
+        e: { en: "Custom quotas can't be assigned to an individual user; the per-user quota applies to every user of the project." }
+    references:
+      - title: Create custom query quotas
+        url: https://docs.cloud.google.com/bigquery/docs/custom-quotas
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-32-09
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The 90 TB BigQuery table `crm.interactions` is partitioned by day on `interaction_date` and clustered by `country`, `channel` and `customer_id`, in that order. The most expensive dashboard queries filter on a date range and on one `customer_id`, a `STRING`, with no filter on `country` or `channel`, and they read far more data than the rows they return. You can't change the dashboard queries.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Recreate the table with the same partitioning, clustered by `customer_id` first, then `country` and `channel`" } }
+        - { id: b, text: { en: "Recreate the table with `interaction_date` added as the first clustering column, before the existing three" } }
+        - { id: c, text: { en: "Recreate the table with integer-range partitioning on `customer_id`, keeping the same clustering columns" } }
+        - { id: d, text: { en: "Set `require_partition_filter` on the table, so that the dashboard queries must prune partitions by date" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The order of clustering columns matters: a table clustered by `country`, `channel` and `customer_id` is optimized for filters that start with `country`, and a filter on `customer_id` alone prunes few blocks. Putting `customer_id` first lets these queries skip most blocks inside each date partition.
+      options:
+        b: { en: "`customer_id` would move to fourth position, so a filter on it alone would prune even fewer blocks." }
+        c: { en: "Integer-range partitioning requires an `INT64` column, and `customer_id` is a `STRING`; it would also drop the date partitioning the queries use." }
+        d: { en: "The queries already filter on the date; requiring a partition filter doesn't improve pruning on `customer_id`." }
+    references:
+      - title: Introduction to clustered tables
+        url: https://docs.cloud.google.com/bigquery/docs/clustered-tables
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-32-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Analysts query the view `sales.v_sales`, defined as `fact_sales INNER JOIN dim_store USING (store_id)`. Most of their queries select only `fact_sales` columns, yet each one still reads `dim_store` and performs the join. The pipeline guarantees that `store_id` is unique in `dim_store`, never NULL in `fact_sales`, and that every `fact_sales.store_id` exists in `dim_store`. You must not change the view or the queries.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Declare `store_id` as the primary key of `fact_sales` with `NOT ENFORCED`" } }
+        - { id: b, text: { en: "Declare `store_id` as the primary key of `dim_store` with `NOT ENFORCED`" } }
+        - { id: c, text: { en: "Cluster the `dim_store` table by `store_id` so that the optimizer skips it" } }
+        - { id: d, text: { en: "Declare `store_id` as the primary key of `dim_store` with `ENFORCED`" } }
+        - { id: e, text: { en: "Declare `fact_sales.store_id` as a foreign key to `dim_store` with `NOT ENFORCED`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          For an inner join, BigQuery can remove the join when the fact column is a foreign key that references the dimension's primary key and the query selects only fact columns: each fact row then matches exactly one dimension row (rows with a NULL key would be filtered instead). Both constraints are declared `NOT ENFORCED`, and the pipeline's guarantees keep the results correct.
+      options:
+        a: { en: "`store_id` isn't unique in `fact_sales`, and a key on the fact table tells the optimizer nothing about matches in `dim_store`." }
+        c: { en: "Clustering reduces the blocks scanned but never removes a join from the plan." }
+        d: { en: "BigQuery supports only `NOT ENFORCED` primary and foreign keys; an enforced constraint can't be declared." }
+    references:
+      - title: Use primary and foreign keys
+        url: https://docs.cloud.google.com/bigquery/docs/primary-foreign-keys

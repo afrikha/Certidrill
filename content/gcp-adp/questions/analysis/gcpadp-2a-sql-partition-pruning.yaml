@@ -1,0 +1,46 @@
+id: gcpadp-2a-sql-partition-pruning
+objective: "2.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The BigQuery table `sales.orders` is partitioned by day on the DATE column `order_date`. A monthly report query filters with `WHERE EXTRACT(MONTH FROM order_date) = 11 AND EXTRACT(YEAR FROM order_date) = 2026`, and the dry run shows that the query reads the whole table.
+
+    How should you rewrite the filter so that BigQuery reads only the November 2026 partitions?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `WHERE FORMAT_DATE('%Y-%m', order_date) = '2026-11'`
+    - id: b
+      text:
+        en: |-
+          `WHERE order_date >= '2026-11-01' AND order_date < '2026-12-01'`
+    - id: c
+      text:
+        en: |-
+          `WHERE order_date + INTERVAL 1 DAY > '2026-11-01'`
+    - id: d
+      text:
+        en: |-
+          `WHERE order_date >= (SELECT MIN(order_date) FROM sales.november_orders)`
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      BigQuery prunes partitions when the filter compares the partitioning column, alone on one side, with constant expressions. A range with `>=` and `<` on `order_date` lets it read only the November 2026 partitions, while `EXTRACT` on the column prevents pruning.
+  options:
+    a:
+      en: |-
+        `FORMAT_DATE` on the partitioning column isn't a function BigQuery can use to prune partitions, so the whole table is still read.
+    c:
+      en: |-
+        Arithmetic on the partitioning column prevents pruning, and this filter doesn't exclude December or later dates.
+    d:
+      en: |-
+        A subquery returns a dynamic value, which prevents partition pruning, and it has no upper bound for the month.
+references:
+  - title: "Query partitioned tables | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/querying-partitioned-tables

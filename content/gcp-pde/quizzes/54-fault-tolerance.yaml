@@ -1,0 +1,308 @@
+chapter: 54-fault-tolerance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-54-01
+    objective: "5.5.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two hours ago, an engineer deleted the BigQuery table `finance.ledger` by mistake. The dataset uses the default time travel settings, and no table snapshot or backup exists.
+
+        How can the table be recovered?
+    body:
+      options:
+        - { id: a, text: { en: "Ask Cloud Customer Care to grant fail-safe recovery access, then copy the table" } }
+        - { id: b, text: { en: "Copy the table as it was before the deletion, by using time travel" } }
+        - { id: c, text: { en: "Undelete the dataset that contains the table, which restores all its tables" } }
+        - { id: d, text: { en: "It can't be recovered, because no snapshot of the table was created" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Time travel keeps a table's earlier states, including after deletion, for 7 days by default (configurable from 2 to 7 days). A table copy from a point in time before the deletion recreates the table, without any snapshot.
+      options:
+        a: { en: "Fail-safe only covers the 7 days after the time travel window ends and needs Customer Care; two hours after deletion, time travel still applies." }
+        c: { en: "Undeleting applies to a deleted dataset; here the dataset still exists and only one table was deleted." }
+        d: { en: "Time travel works without any snapshot; snapshots are needed only to keep a state beyond the time travel window." }
+    references:
+      - title: Data retention with time travel and fail-safe
+        url: https://docs.cloud.google.com/bigquery/docs/time-travel
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-54-02
+    objective: "5.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming Dataflow job reads orders from Pub/Sub and writes them to BigQuery. The company is retiring the pipeline permanently. Every order that the job has already read must still be written to BigQuery before the job stops.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Cancel the job" } }
+        - { id: b, text: { en: "Force cancel the job" } }
+        - { id: c, text: { en: "Drain the job" } }
+        - { id: d, text: { en: "Update the job" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Draining stops the ingestion of new data but keeps the resources running until buffered data is processed and written. It is the way to shut down a streaming pipeline without losing data that was already read.
+      options:
+        a: { en: "Cancel halts processing immediately, so data that was read but not yet written can be lost." }
+        b: { en: "Force cancel stops the job immediately without full cleanup; it is only for a job that a regular cancel failed to stop." }
+        d: { en: "Updating replaces the job with new code and keeps it running, which doesn't retire the pipeline." }
+    references:
+      - title: Stop a running Dataflow pipeline
+        url: https://docs.cloud.google.com/dataflow/docs/guides/stopping-a-pipeline
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-54-03
+    objective: "5.5.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Bigtable instance has replicated clusters in us-east1 and us-west1. The serving application uses an app profile with single-cluster routing to the us-east1 cluster and doesn't use single-row transactions. The company wants the application's traffic to move to the other cluster automatically if the us-east1 cluster becomes unavailable.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable single-row transactions on the app profile so that writes are kept during a failover" } }
+        - { id: b, text: { en: "Change the app profile to multi-cluster routing so that requests go to the nearest available cluster" } }
+        - { id: c, text: { en: "Create a backup of each table every hour so that it can be restored in us-west1 during an outage" } }
+        - { id: d, text: { en: "Add a third cluster in us-east1 so that the instance has two clusters in the region of the app profile" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With multi-cluster routing, requests go to the nearest cluster of the instance, and traffic fails over automatically to the nearest available cluster when one becomes unavailable. With single-cluster routing, failover must be done manually.
+      options:
+        a: { en: "Single-row transactions are possible only with single-cluster routing; enabling them doesn't add automatic failover." }
+        c: { en: "Restoring backups creates new tables after the outage starts; it is a recovery from data loss, not an automatic traffic failover." }
+        d: { en: "A single-cluster routing profile sends all requests to one cluster, whatever the number of clusters; failover would still be manual." }
+    references:
+      - title: Routing options
+        url: https://docs.cloud.google.com/bigtable/docs/routing
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-54-04
+    objective: "5.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company stores raw video segments in a Cloud Storage dual-region bucket. Its new continuity plan requires that newly written objects be present in both regions within 15 minutes, whatever their size, so that a regional outage loses at most 15 minutes of uploads. The plan must be met with the least operational effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Move the data to a multi-region bucket, which replicates objects faster than a dual-region bucket" } }
+        - { id: b, text: { en: "Enable Object Versioning on the bucket so that each object keeps a copy in the second region" } }
+        - { id: c, text: { en: "Enable turbo replication on the bucket so that new objects are replicated to both regions within 15 minutes" } }
+        - { id: d, text: { en: "Schedule a Storage Transfer Service job every 15 minutes to copy new objects to a bucket in another region" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Turbo replication is a premium option of dual-region buckets with a recovery point objective of 15 minutes for newly written objects, whatever their size. Default replication has a 12-hour RPO, although most objects replicate within an hour.
+      options:
+        a: { en: "Turbo replication is available only for dual-region buckets; a multi-region bucket uses default replication, with a 12-hour RPO." }
+        b: { en: "Object Versioning keeps noncurrent versions of objects; it doesn't change how fast data is replicated between regions." }
+        d: { en: "A scheduled transfer job adds a second bucket and jobs to operate, and its runs don't guarantee the 15-minute objective; it fails the least-effort requirement." }
+    references:
+      - title: Data availability and durability
+        url: https://docs.cloud.google.com/storage/docs/turbo-replication
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-54-05
+    objective: "5.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming Dataflow job parses JSON events from Pub/Sub. Since a partner began sending a few events with an invalid timestamp, the parsing `DoFn` throws an exception on them and the job's watermark has stopped advancing. The team wants the pipeline to keep processing valid events, and invalid events must be kept for later analysis.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the maximum number of workers, so that the failing bundles are retried on more VMs" } }
+        - { id: b, text: { en: "Catch the exception, drop the invalid events in the `DoFn`, and update the running job" } }
+        - { id: c, text: { en: "Cancel the job and start it again, so that the failing events are skipped after the restart" } }
+        - { id: d, text: { en: "Catch the exception, send invalid events to a dead-letter output written to a sink, and update the job" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A streaming job keeps retrying a bundle whose element throws an exception, so the pipeline stalls. Catching the exception and routing failed elements to a separate output that is written to a sink (a dead-letter queue) lets valid data flow and keeps the bad elements for inspection; an update deploys the fix without losing state.
+      options:
+        a: { en: "More workers don't help: the same element fails on every VM, and the bundle keeps being retried." }
+        b: { en: "Dropping failed elements unblocks the pipeline, but it loses the data and prevents later inspection, which fails the requirement." }
+        c: { en: "Cancel discards in-flight data, and after a restart the same unacknowledged events are delivered again and fail again." }
+    references:
+      - title: Dataflow pipeline best practices
+        url: https://docs.cloud.google.com/dataflow/docs/guides/pipeline-best-practices
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-54-06
+    objective: "5.5.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A ride-sharing company's subscriber reads trip events from the Pub/Sub topic `trips` through the pull subscription `trips-billing` and acknowledges each event after processing it. Both use default settings. After a past bug, the company could not replay events that had already been acknowledged. From now on, after fixing a subscriber bug, the team must be able to replay every event of the last 3 days into `trips-billing`.
+
+        Which two configurations would each make this possible? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure `trips-billing` to retain acknowledged messages, with a retention duration of at least 3 days" } }
+        - { id: b, text: { en: "Attach a dead-letter topic to `trips-billing` that keeps failed events for at least 3 days" } }
+        - { id: c, text: { en: "Enable exactly-once delivery on `trips-billing` so that each acknowledged event is stored once" } }
+        - { id: d, text: { en: "Enable message retention on the topic `trips` with a retention duration of at least 3 days" } }
+        - { id: e, text: { en: "Raise the acknowledgment deadline of `trips-billing` so that events stay unacknowledged for longer" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Seeking a subscription to a past timestamp replays acknowledged messages only if the subscription retains acknowledged messages or the topic has message retention configured. Either setting, with a duration that covers 3 days, lets the team seek `trips-billing` to the time of the bug after the fix.
+      options:
+        b: { en: "A dead-letter topic receives only messages that exceed the maximum delivery attempts; events that were processed and acknowledged never reach it." }
+        c: { en: "Exactly-once delivery prevents redelivery of acknowledged messages; it doesn't keep them for replay." }
+        e: { en: "The acknowledgment deadline only delays redelivery of unacknowledged messages; once an event is acknowledged it is no longer kept by default." }
+    references:
+      - title: Replay and purge messages with seek
+        url: https://docs.cloud.google.com/pubsub/docs/replay-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-54-07
+    objective: "5.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail bank runs its BigQuery warehouse in europe-west3 on an Enterprise edition reservation. A new regulation requires that, if europe-west3 becomes unavailable, queries and loads resume in europe-west4 within minutes, with at most about 15 minutes of data loss. Compute capacity in europe-west4 must be guaranteed as soon as the failover happens, and the bank doesn't want to pay separately for slots in europe-west4 while europe-west3 is healthy.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure cross-region replication of the datasets to europe-west4, and create a reservation there with autoscaling slots only" } }
+        - { id: b, text: { en: "Move the datasets to the EU multi-region, so that BigQuery fails over between European regions automatically" } }
+        - { id: c, text: { en: "Schedule copies of the datasets to europe-west4 every 15 minutes, and create a reservation there with baseline slots" } }
+        - { id: d, text: { en: "Move to an Enterprise Plus reservation with europe-west4 as secondary location, and attach the datasets to it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Managed disaster recovery requires the Enterprise Plus edition: datasets attached to a failover reservation are replicated to the secondary location with a 15-minute RPO target, and standby baseline capacity in the secondary region is included at no additional cost. After a failover, the slots are available within about five minutes.
+      options:
+        a: { en: "Cross-region replication protects the data, but autoscaling slots aren't guaranteed capacity, and replication alone gives no control over compute failover." }
+        b: { en: "A multi-region dataset gives no failover that the bank triggers to europe-west4 with guaranteed standby slots; it isn't a regional disaster recovery design, and it moves the data out of the chosen regions." }
+        c: { en: "Baseline slots in europe-west4 are billed while europe-west3 is healthy, and scheduled copies of a whole warehouse every 15 minutes are costly and don't guarantee the RPO." }
+    references:
+      - title: Managed disaster recovery
+        url: https://docs.cloud.google.com/bigquery/docs/managed-disaster-recovery
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-54-08
+    objective: "5.5.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer runs a Cloud SQL for PostgreSQL Enterprise edition primary instance with high availability in us-east1, and a zonal cross-region read replica in us-west1. The us-east1 region has just become unavailable. The application must write to the database in us-west1 as soon as possible, and the database must then survive a zone failure in us-west1.
+
+        Which three actions should you take? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Promote the read replica in us-west1 to a standalone primary instance" } }
+        - { id: b, text: { en: "Run a replica failover to make the replica in us-west1 the new primary" } }
+        - { id: c, text: { en: "Reconfigure the application to connect to the instance in us-west1" } }
+        - { id: d, text: { en: "Run a switchover from the primary in us-east1 to the replica in us-west1" } }
+        - { id: e, text: { en: "Enable high availability on the new primary instance in us-west1" } }
+        - { id: f, text: { en: "Restore the latest automated backup to a new instance in us-west1" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Without advanced disaster recovery, regional DR promotes the cross-region read replica, which becomes a standalone primary with read and write access. Clients must then be reconfigured to connect to it, and because a promoted replica isn't set up for high availability, HA must be enabled to survive a zone failure.
+      options:
+        b: { en: "Replica failover is part of advanced disaster recovery, which requires Cloud SQL Enterprise Plus edition and a designated DR replica." }
+        d: { en: "Switchover is the planned operation of advanced disaster recovery (Enterprise Plus edition), and it needs both regions available." }
+        f: { en: "Restoring a backup loses the changes made since the backup and takes longer than promoting the replica, which already holds recent data." }
+    references:
+      - title: About disaster recovery (DR) in Cloud SQL
+        url: https://docs.cloud.google.com/sql/docs/postgres/intro-to-cloud-sql-disaster-recovery
+      - title: Manage read replicas
+        url: https://docs.cloud.google.com/sql/docs/postgres/replication/manage-replicas
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-54-09
+    objective: "5.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A telecom company's Bigtable instance has replicated clusters in europe-west1 and europe-west4, and its column families keep only the latest cell version. A daily backup of the table `subscribers` is created at 01:00. At 03:00 today, a faulty batch job overwrote the plan fields of about 50,000 known row keys. The rows must get their values from before the job back, while the application keeps serving the other rows from the production table.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the app profile to route traffic to the europe-west4 cluster, which still has the earlier values" } }
+        - { id: b, text: { en: "Restore the 01:00 backup into the table `subscribers`, replacing only the overwritten rows" } }
+        - { id: c, text: { en: "Read the earlier cell versions of the affected rows with a timestamp range filter, and write them back" } }
+        - { id: d, text: { en: "Restore the 01:00 backup to a new table, and write the affected rows from it back to `subscribers`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Bigtable backup restores only to a new table. Restoring the 01:00 backup, taken before the faulty job, and copying the 50,000 known rows from it back to the production table restores their earlier values while the application keeps using `subscribers`.
+      options:
+        a: { en: "Replication copies the faulty writes to every cluster, so the europe-west4 cluster holds the same wrong values." }
+        b: { en: "You can't restore a Bigtable backup into an existing table; a restore always creates a new table." }
+        c: { en: "The column families keep only the latest version, so the earlier cell values are no longer available to read." }
+    references:
+      - title: Bigtable backups overview
+        url: https://docs.cloud.google.com/bigtable/docs/backups
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-54-10
+    objective: "5.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A push subscription delivers payment events, each carrying a unique `payment_id`, to a Cloud Run service that inserts one row per event into a Cloud SQL table. When the database is slow, the service sometimes inserts the row but responds after the acknowledgment deadline, and Pub/Sub delivers the event again, creating a duplicate row. The company must keep the push subscription and the Cloud Run service, and the table must never contain two rows for the same payment.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable exactly-once delivery on the push subscription so that an event is never delivered twice" } }
+        - { id: b, text: { en: "Make the insert idempotent with a unique key on `payment_id` that ignores rows already written" } }
+        - { id: c, text: { en: "Raise the subscription's acknowledgment deadline to its maximum so that slow responses are accepted" } }
+        - { id: d, text: { en: "Attach a dead-letter topic with 5 delivery attempts so that repeated deliveries stop sooner" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Pub/Sub delivers at least once, so a subscriber that must not create duplicates has to be idempotent. A unique constraint on the business key `payment_id`, with an insert that ignores existing rows, makes every redelivery harmless, whatever its cause.
+      options:
+        a: { en: "Only pull subscriptions support exactly-once delivery; push and export subscriptions don't, and the company must keep push." }
+        c: { en: "A longer deadline makes late responses rarer but can't guarantee that every response arrives in time, so duplicates remain possible." }
+        d: { en: "A dead-letter topic limits how many times a failing message is retried; the first redelivery still creates a duplicate row." }
+    references:
+      - title: Exactly-once delivery
+        url: https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery

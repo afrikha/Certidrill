@@ -1,0 +1,23 @@
+# Q-gcp-pcne-2a — questions, domain `vpc`, objectives 2.1.1–2.1.7, 2.2.1–2.2.2 (2026-12-01)
+
+## Result
+- 42 files `content/gcp-pcne/questions/vpc/gcppcne-2a-*.yaml`, English only, `status: draft`.
+- Per objective: 2.1.1–2.1.6 five each, 2.1.7 / 2.2.1 / 2.2.2 four each.
+- Types: single 36, multi 6 ("Choose two.", 5 options, no scoring NOTE because `multi` is all_or_nothing).
+- Difficulty: 9 easy / 21 medium / 12 hard (21 / 50 / 29 %).
+- Correct option positions (single): a 9, b 9, c 10, d 8. `expand-auto-mode-limit` uses `shuffle: false` (ascending prefixes).
+- `CERT=gcp-pcne npx tsx factory/validate.ts --prefix gcppcne-2a-`: 42 files, 0 problem(s). `npm run content:validate -- --cert gcp-pcne --prefix gcppcne-2a-`: 0 problem(s), 0 warning(s).
+- Deduplication: stems of batches 1a/1b/1c were checked. Decisions already tested there were avoided or tested from another angle: basic subnet expansion (1b), Network User on selected subnets (1a), Shared VPC Admin on folder (1a), peering custom route exchange for hybrid routes (1b), PUPI import (1b), tags across peering in firewall rules (1a), restricted VIP from on-premises (1b), global routing failover (1b).
+
+## Verified on docs.cloud.google.com (WebFetch, 2026-12-01). Every reference is one of these pages
+VPC Network Peering (tagged static routes never exchanged, IPv6 via `--stack-type=IPV4_IPV6`, static-route/subnet-route conflict blocks a new peering, no firewall/tag sharing); Set up and manage VPC Network Peering (INACTIVE/ACTIVE, `list-routes --direction=incoming|outgoing --region`); Shared VPC (one host per service project, project can't be host and service, same organization except temporary migration, project-level Network User covers future subnets, billing to service project); Provision Shared VPC (`shared-vpc enable`, `associated-projects add`, Google APIs service account for MIGs); Configure Private Google Access (per subnet, routes to 199.36.153.8/30 and .4/30 via default internet gateway, A + CNAME records, egress rules); Create and manage VPC networks (expand irreversible, auto mode limit /16, firewall rules must be updated, `--add-secondary-ranges`, changing dynamic routing mode can interrupt traffic); Proxy-only subnets (no expand, BACKUP then ACTIVE with `--drain-timeout`, one active per region); Configure private services access (commands, Network Admin role); Cloud Build private pools (Shared VPC: range and connection in host project); VPC-SC dry run, ingress/egress rules, VPC accessible services (`RESTRICTED-SERVICES`), access levels; Cloud Router custom advertisements (`all_subnets` group); Routes (static route next hops, no static route equal to/within a subnet route, stopped VM next hop ignored); Cloud Run Direct VPC egress with Shared VPC (service agent: Network Viewer on host + Network User on subnet, or Network User on host); GKE with Shared VPC (GKE service agent Network User + Host Service Agent User); Global network firewall policies (multiple networks, same project).
+
+## Doubts / from established knowledge (not on a fetched page)
+- **Main doubt**: `dynmode-global-prefers-local` relies on the inter-region cost added to routes from other regions in global mode (legacy best path selection), taken from the course chapter 22, not re-fetched. `dynmode-static-routes-global` relies on static routes being network-wide regardless of the dynamic routing mode (well established, not quoted on the fetched page).
+- `route-router-get-status`: `gcloud compute routers get-status` output and "dynamic routes aren't listed by `gcloud compute routes list`" not re-fetched.
+- `route-classic-vpn-no-bgp` / `route-cloud-router-interface-peer`: "HA VPN supports only dynamic routing (BGP)" and the `add-interface` / `add-bgp-peer` flags from established knowledge; the Routes page only lists Classic VPN tunnels as static next hops. Classic VPN BGP deprecation from the exam profile.
+- `vpc-custom-ssh-iap-rule`: the IAP TCP forwarding range 35.235.240.0/20 is stated in the stem, not fetched.
+- `shvpc-cloud-nat-host-project`: Cloud NAT configured in the host project (on the shared network's Cloud Router) is not on the fetched Shared VPC page.
+- `vpc-global-fw-policy-many-networks`: secure tags as targets confirmed only as "the tag type for global policies"; IAM governance of secure tags from the course.
+- `iam-network-viewer-host` cites the Cloud Run Shared VPC page (which uses Compute Network Viewer) for lack of a fetched IAM roles page.
+- Reference titles: the create-modify page's metadata title starts with "Quickstart:" (used as fetched); the Cloud Build private pool title and the VPC-SC access levels title were built from the H1 plus the usual suffix (`| Cloud Build |`, `| VPC Service Controls |`), not seen verbatim.

@@ -1,0 +1,46 @@
+id: gcppdbe-2a-pg-blocking-session
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    On a Cloud SQL for PostgreSQL instance, UPDATE statements on the invoices table started to hang after a developer opened a transaction from a SQL client and left it open. The database engineer wants to find the session that holds the lock and end it, with approval, without affecting other sessions.
+
+    What should the engineer do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Restart the instance to release all locks, then ask the developer to commit faster.
+    - id: b
+      text:
+        en: |-
+          Run VACUUM FULL on the invoices table to clear the locks held on its rows.
+    - id: c
+      text:
+        en: |-
+          Increase the max_connections flag so that the waiting UPDATE statements get new sessions.
+    - id: d
+      text:
+        en: |-
+          Query pg_stat_activity with pg_blocking_pids() to find the blocking process, then end it with pg_terminate_backend().
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      pg_stat_activity shows each session's state and wait events, and pg_blocking_pids() returns the processes that block a given process. Once the blocking session is identified and approved for termination, pg_terminate_backend() ends only that session and releases its locks.
+  options:
+    a:
+      en: |-
+        A restart ends every session and causes downtime for all applications, which the engineer must avoid.
+    b:
+      en: |-
+        VACUUM FULL needs an exclusive lock on the table, so it would wait behind the same transaction and block even more statements.
+    c:
+      en: |-
+        More connections don't release the lock; new UPDATE statements would wait on the same rows.
+references:
+  - title: "Optimize high CPU usage in instances | Cloud SQL for PostgreSQL | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/sql/docs/postgres/optimize-cpu-usage

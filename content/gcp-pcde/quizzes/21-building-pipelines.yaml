@@ -1,0 +1,307 @@
+chapter: 21-building-pipelines
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-21-01
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team created a Docker repository named `apps` in Artifact Registry, in the region `europe-west1` of the project `example-ci`. It wants to tag an image named `orders` with the version `1.4.0` so that `docker push` sends it to that repository.
+
+        Which image name should the team use?
+    body:
+      options:
+        - { id: a, text: "`europe-west1.pkg.dev/example-ci/docker/apps/orders:1.4.0`" }
+        - { id: b, text: "`docker.pkg.dev/europe-west1/example-ci/apps/orders:1.4.0`" }
+        - { id: c, text: "`europe-west1-docker.pkg.dev/example-ci/apps/orders:1.4.0`" }
+        - { id: d, text: "`example-ci.europe-west1-docker.pkg.dev/apps/orders:1.4.0`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Docker images in Artifact Registry use the path `LOCATION-docker.pkg.dev/PROJECT-ID/REPOSITORY/IMAGE:TAG`: the location and the format form the host name, followed by the project, the repository and the image.
+      options:
+        a: { en: "The repository format belongs in the host name (`europe-west1-docker.pkg.dev`), not in a path segment." }
+        b: { en: "The location is part of the host name, not a path segment after a generic host." }
+        d: { en: "The project ID is the first path segment, not a prefix of the host name." }
+    references:
+      - title: Deploying to Google Kubernetes Engine
+        url: https://docs.cloud.google.com/artifact-registry/docs/integrate-gke
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-21-02
+    objective: "2.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations team runs a data reseeding build a few times a month, only when someone decides to. Each time, the operator chooses which environment the build targets, and the build steps read that choice from the user-defined substitution `_ENV`.
+
+        Which Cloud Build trigger should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A manual trigger that defines `_ENV`, whose value the operator overrides when running it" } }
+        - { id: b, text: { en: "A push trigger on a branch per environment, each one setting its own `_ENV` value" } }
+        - { id: c, text: { en: "A Pub/Sub trigger on the `gcr` topic that reads `_ENV` from the message attributes" } }
+        - { id: d, text: { en: "A pull request trigger whose comment control lets the operator pass `_ENV`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A manual trigger runs a build only when someone invokes it, and substitution values can be overridden at invocation time, for example with `gcloud builds triggers run --substitutions=_ENV=staging` or in the console's Run trigger pane.
+      options:
+        b: { en: "Push triggers start on commits, not on demand, so the operator would have to push a commit to reseed data." }
+        c: { en: "The `gcr` topic carries Artifact Registry image events; it doesn't start builds when an operator decides." }
+        d: { en: "Comment control decides whether a pull request build may run; it doesn't pass substitution values and needs a pull request." }
+    references:
+      - title: Manually build code in source repositories
+        url: https://docs.cloud.google.com/build/docs/automating-builds/create-manual-triggers
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-21-03
+    objective: "2.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company promotes each release of its web front end through the targets dev, staging and prod with Cloud Deploy. After the new version is deployed to a target, a container image that purges that environment's CDN cache must run, never before the deployment and never for another environment.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the purge container as a predeploy action in the strategy of each pipeline stage." } }
+        - { id: b, text: { en: "Add the purge container as a postdeploy action in the strategy of each pipeline stage." } }
+        - { id: c, text: { en: "Add the purge container as a build step after the release creation in `cloudbuild.yaml`." } }
+        - { id: d, text: { en: "Create a `promoteReleaseRule` automation that runs the purge container after each rollout." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Deploy hooks run an arbitrary container before (`predeploy`) or after (`postdeploy`) the deployment, and they are defined per stage in the delivery pipeline's strategy. A postdeploy action therefore runs after each target's deployment, for that target.
+      options:
+        a: { en: "A predeploy action runs before the application is deployed, which the requirement forbids." }
+        c: { en: "The build ends when the release is created; it doesn't run again when the release is later deployed to staging and prod." }
+        d: { en: "A promotion rule promotes a release to the next target; it doesn't run arbitrary containers." }
+    references:
+      - title: "Quickstart: Run hooks before and after deploying"
+        url: https://docs.cloud.google.com/deploy/docs/deploy-app-hooks
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team created the Cloud Deploy release `rel-210` yesterday, and it now runs in staging. This morning, a developer fixed a wrong memory limit in the Kubernetes manifest in the Git repository, and the release manager then promoted `rel-210` to prod. The prod pods still have the wrong memory limit.
+
+        What should the team do to deploy the fix to prod through the pipeline?
+    body:
+      options:
+        - { id: a, text: { en: "Retry the prod rollout of `rel-210` so that Cloud Deploy reads the manifest again from the repository." } }
+        - { id: b, text: { en: "Roll back the prod target to the previous release, and then promote `rel-210` to prod again." } }
+        - { id: c, text: { en: "Edit the prod target to reference the fixed manifest, and then promote `rel-210` to prod again." } }
+        - { id: d, text: { en: "Create a new release from the fixed source, and promote it through staging to prod." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Creating a release renders the manifests for each target from the source provided at that moment. A later change in Git isn't part of `rel-210`, so the fix needs a new release, which is then promoted through the pipeline with its usual checks.
+      options:
+        a: { en: "A retry redeploys the manifests already rendered for `rel-210`; it doesn't read the repository again." }
+        b: { en: "Promoting `rel-210` again deploys the same rendered manifests with the wrong limit." }
+        c: { en: "Targets don't hold application manifests; they come from the release, so `rel-210` keeps the old manifest." }
+    references:
+      - title: Overview of Cloud Deploy
+        url: https://docs.cloud.google.com/deploy/docs/overview
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-21-05
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's GitHub Actions workflow must run `kubectl` smoke tests against an AKS cluster that is registered to its Google Cloud fleet as an attached cluster. Security forbids storing a kubeconfig, cluster certificates or Google Cloud keys in GitHub, and the cluster's Kubernetes API server must not be exposed to the internet.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Store a kubeconfig that holds a Kubernetes service account token in the repository's encrypted secrets." } }
+        - { id: b, text: { en: "Allow the runners' IP ranges on the AKS API server, and authenticate with Azure credentials in the workflow." } }
+        - { id: c, text: { en: "Authenticate with Workload Identity Federation, and get credentials with `gcloud container fleet memberships get-credentials`." } }
+        - { id: d, text: { en: "Store a service account key in the repository's secrets, and run `gcloud container clusters get-credentials`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Workload Identity Federation gives the workflow short-lived Google Cloud credentials without a key. `gcloud container fleet memberships get-credentials` then returns a Connect gateway kubeconfig, so `kubectl` goes through Google Cloud and the Connect Agent, with IAM (Connect Gateway roles) and Kubernetes RBAC deciding access, and the API server stays private.
+      options:
+        a: { en: "A stored kubeconfig with a token is a long-lived cluster credential in GitHub, which security forbids." }
+        b: { en: "Allowing the runners' addresses exposes the API server to the internet." }
+        d: { en: "A service account key is forbidden, and `gcloud container clusters get-credentials` is for GKE clusters, not fleet memberships of attached clusters." }
+    references:
+      - title: Using the Connect gateway
+        url: https://docs.cloud.google.com/kubernetes-engine/enterprise/multicluster-management/gateway/using
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer stores images in an Artifact Registry repository named `apps` in the project `shop-ci`. A GKE Standard cluster in the project `shop-prod` runs its nodes as the dedicated service account `gke-nodes@shop-prod.iam.gserviceaccount.com`, and its workloads use Workload Identity Federation for GKE with the Kubernetes service account `orders-ksa`. Pods in `shop-prod` fail with `ImagePullBackOff` when pulling from `apps`. You must grant the least privilege needed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the principal of `orders-ksa` the Artifact Registry Reader role on the `apps` repository." } }
+        - { id: b, text: { en: "Grant `gke-nodes` the Artifact Registry Reader role on the `apps` repository." } }
+        - { id: c, text: { en: "Grant `gke-nodes` the Artifact Registry Reader role on the `shop-ci` project." } }
+        - { id: d, text: { en: "Grant the Compute Engine default service account of `shop-prod` Artifact Registry Writer on `apps`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Images are pulled with the identity of the nodes, so when GKE runs in a different project from Artifact Registry, the node service account needs Artifact Registry permissions. Reader on the single repository is the least privilege that allows the pull.
+      options:
+        a: { en: "Workload Identity Federation for GKE gives pods an identity for API calls from their code; the image pull isn't made with that identity." }
+        c: { en: "The pull would work, but a project-level grant reads every repository in `shop-ci`, more than needed." }
+        d: { en: "The nodes don't run as the default service account, and Writer allows pushing images, which pulling doesn't need." }
+    references:
+      - title: Deploying to Google Kubernetes Engine
+        url: https://docs.cloud.google.com/artifact-registry/docs/integrate-gke
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-21-07
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's monorepo contains `services/orders`, `services/billing` and a shared library in `libs/common` that the orders service imports. The orders trigger on pushes to `main` has the included files filter `services/orders/**`. Last week, a change to `libs/common` didn't rebuild orders. Orders must be rebuilt when its own code or the shared library changes, never for changes to other services, and never for commits that change only Markdown files.
+
+        Which two changes should you make to the orders trigger? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `libs/common/**` to the included files filter of the trigger." } }
+        - { id: b, text: { en: "Change the included files filter of the trigger to `services/*`." } }
+        - { id: c, text: { en: "Remove the included files filter so that every push to `main` matches." } }
+        - { id: d, text: { en: "Add `**/*.md` to the ignored files filter of the trigger." } }
+        - { id: e, text: { en: "Ask developers to add `[skip ci]` to Markdown-only commit messages." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A change to at least one included file starts a build, so adding `libs/common/**` makes library changes rebuild orders. A change that affects only ignored files doesn't start a build, and a file that matches both filters doesn't either, so `**/*.md` stops Markdown-only commits.
+      options:
+        b: { en: "`*` isn't recursive, so `services/*` matches only files directly under `services/`: neither the orders code in subfolders nor the library would start a build." }
+        c: { en: "Without an included filter, changes to other services would rebuild orders." }
+        e: { en: "A commit message convention depends on every developer remembering it, so it can't guarantee \"never\"." }
+    references:
+      - title: Create and manage build triggers
+        url: https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-21-08
+    objective: "2.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company deploys to its prod GKE target with a Cloud Deploy canary strategy (20 % then 50 %), and a release manager approves each prod rollout. Today, an SRE watches dashboards and moves each prod rollout to its next phase by hand. The company wants each canary phase to last 30 minutes and the rollout then to move on by itself, with the least operational overhead, while keeping the approval.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an automation with a `promoteReleaseRule` that has a 30-minute `wait` on the prod target." } }
+        - { id: b, text: { en: "Create an automation with a `repairRolloutRule` that has a 30-minute `wait` on the canary phases." } }
+        - { id: c, text: { en: "Create an automation with an `advanceRolloutRule` that has a 30-minute `wait` on the prod target." } }
+        - { id: d, text: { en: "Create a Cloud Scheduler job that runs the command to advance the prod rollout every 30 minutes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An `advanceRolloutRule` moves a canary rollout from one phase to the next; its `wait` sets how long each phase lasts before automatic advancement. The approval on the prod target is unchanged, because the rule only acts on rollouts that already started.
+      options:
+        a: { en: "A promotion rule promotes a release to the next target; it doesn't move phases inside a canary rollout." }
+        b: { en: "A repair rule retries or rolls back failed rollouts; it doesn't advance successful phases." }
+        d: { en: "A scheduler on a fixed clock ignores when each phase started and adds a job and its credentials to maintain." }
+    references:
+      - title: Automate your deployment
+        url: https://docs.cloud.google.com/deploy/docs/automation
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cloud Build trigger runs as `ci-builder@example-ci.iam.gserviceaccount.com`. Its last step runs `gcloud deploy releases create` for the delivery pipeline `orders` in the project `example-ci`, whose targets use the execution service account `deploy-runner@example-ci.iam.gserviceaccount.com`. The step fails with permission errors. `ci-builder` must not be able to change pipelines or targets, or to deploy to clusters with its own identity.
+
+        Which two roles should you grant to `ci-builder`? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Cloud Deploy Admin on the `example-ci` project" } }
+        - { id: b, text: { en: "Cloud Deploy Releaser on the `example-ci` project" } }
+        - { id: c, text: { en: "Kubernetes Engine Developer on the target clusters" } }
+        - { id: d, text: { en: "Cloud Deploy Runner on the `example-ci` project" } }
+        - { id: e, text: { en: "Service Account User on `deploy-runner`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The identity that creates a release needs the Cloud Deploy Releaser role. It also needs `iam.serviceAccounts.actAs` on the execution service account that renders and deploys, which the Service Account User role on `deploy-runner` provides; the deployment itself then runs as `deploy-runner`.
+      options:
+        a: { en: "Admin also lets `ci-builder` change pipelines and targets, which is forbidden." }
+        c: { en: "The execution service account deploys to the clusters; giving `ci-builder` cluster access lets it deploy with its own identity." }
+        d: { en: "Cloud Deploy Runner is the role of the execution service account, not of the identity that creates releases." }
+    references:
+      - title: Cloud Deploy service accounts
+        url: https://docs.cloud.google.com/deploy/docs/cloud-deploy-service-account
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-21-10
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company registered an Amazon EKS cluster, whose Kubernetes API endpoint is private to its AWS VPC, to its Google Cloud fleet as an attached cluster; the Connect Agent runs in the cluster and has outbound internet access. The company wants the cluster to be the prod stage of an existing Cloud Deploy pipeline that uses the default worker pool. There is no network link between Google Cloud and AWS, and the security team forbids any inbound access to the AWS VPC and any AWS credentials in Google Cloud.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an HA VPN between the two clouds, and run the prod target's render and deploy in a Cloud Build private pool." } }
+        - { id: b, text: { en: "Make the EKS endpoint public with an allowlist of Google Cloud ranges, and use a `gke` target for the cluster." } }
+        - { id: c, text: { en: "Create a custom target type whose deploy action runs `kubectl` with an AWS access key stored in Secret Manager." } }
+        - { id: d, text: { en: "Use an `anthosCluster` target, and give the execution service account Connect gateway roles and Kubernetes RBAC." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Connect Agent initiates the connection from the cluster to Google Cloud, so Cloud Deploy reaches the attached cluster through Connect gateway without any inbound access or VPN. An `anthosCluster` target references the fleet membership; the execution service account needs Connect gateway permissions in IAM and RBAC permissions in the cluster.
+      options:
+        a: { en: "The VPN and private pool add inbound network access and infrastructure that Connect gateway makes unnecessary." }
+        b: { en: "A public endpoint is inbound access, and `gke` targets reference GKE clusters, not attached clusters." }
+        c: { en: "Storing an AWS access key in Google Cloud is forbidden, and a custom target isn't needed for a fleet-registered cluster." }
+    references:
+      - title: Connect Agent overview
+        url: https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/connect-agent
+      - title: Using the Connect gateway
+        url: https://docs.cloud.google.com/kubernetes-engine/enterprise/multicluster-management/gateway/using

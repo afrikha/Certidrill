@@ -1,0 +1,51 @@
+id: gcppcd-3b-graceful-shutdown-prestop
+objective: "3.2.2"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    A web API on GKE sits behind an Application Load Balancer. During rollouts, a few requests fail with HTTP 502 errors: the application exits as soon as it receives SIGTERM, and the load balancer keeps sending requests to the Pod for a few seconds after it starts terminating. The longest request takes 2 seconds.
+
+    Which two changes should you make? Choose two.
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Add a preStop hook that sleeps for a few seconds before the container receives SIGTERM.
+    - id: b
+      text:
+        en: |-
+          Increase the failureThreshold of the liveness probe.
+    - id: c
+      text:
+        en: |-
+          Change the application so that it finishes in-flight requests when it receives SIGTERM, before it exits.
+    - id: d
+      text:
+        en: |-
+          Set maxSurge: 0 in the rolling update strategy.
+    - id: e
+      text:
+        en: |-
+          Set terminationGracePeriodSeconds: 0 so that old Pods stop faster.
+answer: { optionIds: [ a, c ] }
+explanation:
+  correct:
+    en: |-
+      When a Pod is deleted, it is removed from the endpoints while the preStop hook runs and then its containers receive SIGTERM. A short preStop sleep covers the delay before the load balancer stops sending requests, and handling SIGTERM lets the application finish in-flight requests within the 30-second default grace period.
+  options:
+    b:
+      en: |-
+        Liveness tuning doesn't change how a terminating Pod handles requests.
+    d:
+      en: |-
+        Removing the surge only changes the order of Pod creation and deletion; terminating Pods still drop requests.
+    e:
+      en: |-
+        A zero grace period kills the containers immediately, which drops even more requests.
+references:
+  - title: "Pod Lifecycle | Kubernetes"
+    url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/

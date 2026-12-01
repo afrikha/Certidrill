@@ -1,0 +1,46 @@
+id: gcppde-3a-ap-bt-rowkey-latest-first
+objective: "3.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A logistics company stores GPS positions from 80,000 trucks in Bigtable, and each truck sends a position every 10 seconds. The main query returns the most recent positions of one truck, newest first. Writes must be spread evenly across the cluster's nodes.
+
+    Which row key design should you use?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `event_timestamp#truck_id`, so that the rows are stored in the order in which they arrive
+    - id: b
+      text:
+        en: |-
+          `truck_id#reverse_timestamp`, where the reverse timestamp is the maximum long value minus the event time
+    - id: c
+      text:
+        en: |-
+          `truck_id#event_timestamp`, and read the truck's whole key range to find its latest positions
+    - id: d
+      text:
+        en: |-
+          A hash of `truck_id` and `event_timestamp`, so that every write lands on a random node
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Bigtable indexes only the row key and stores rows sorted by it. Starting the key with the high-cardinality truck ID spreads writes across nodes and keeps each truck's rows together, and a reverse timestamp after it sorts the newest positions first, so a short scan of the truck's prefix returns them. The documentation recommends reverse timestamps for this, but never at the start of the key.
+  options:
+    a:
+      en: |-
+        A key that starts with a timestamp sends all current writes to the same key range, which creates a hotspot on one node, and a truck's positions are scattered across the whole table.
+    c:
+      en: |-
+        This key spreads writes, but rows sort oldest first, so getting the latest positions means scanning the truck's whole history instead of reading the first rows of its range.
+    d:
+      en: |-
+        Hashing removes the sort order: a truck's positions are no longer adjacent, so they can't be read with a short range scan. The Bigtable documentation advises against hashed keys.
+references:
+  - title: "Schema design best practices | Bigtable | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigtable/docs/schema-design

@@ -1,0 +1,46 @@
+id: gcppde-4a-perf-partition-skew
+objective: "4.1.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A query joins a 4 billion-row `web_events` table with a `customers` table on `customer_id` and then groups by customer. In the execution graph, one stage has a maximum compute time far above its average, and query performance insights report partition skew. About 30 % of the events have a `NULL` `customer_id` because they come from anonymous visitors, and the query doesn't need those events.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Add slots to the reservation so that the slow stage gets more workers.
+    - id: b
+      text:
+        en: |-
+          Cluster the `web_events` table on `customer_id`.
+    - id: c
+      text:
+        en: |-
+          Rewrite the join as a `CROSS JOIN` with the condition in the `WHERE` clause.
+    - id: d
+      text:
+        en: |-
+          Filter out the rows whose `customer_id` is `NULL` before the join.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Partition skew comes from a key value that occurs very often, here `NULL`, so one worker processes a disproportionate share of the rows. Filtering out the anonymous events before the join removes the hot key, and the stage's work spreads evenly across workers.
+  options:
+    a:
+      en: |-
+        Rows that share one key go to the same worker; extra slots don't split that worker's share.
+    b:
+      en: |-
+        Clustering orders storage blocks but doesn't change how many rows share the `NULL` key in the join.
+    c:
+      en: |-
+        A cross join filtered in `WHERE` multiplies rows before filtering, which is worse.
+references:
+  - title: "Get query performance insights | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/query-insights

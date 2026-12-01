@@ -1,0 +1,24 @@
+# C-gcp-pcne-3 — course chapters 23, 24, 25, 31 (2026-12-01)
+
+## Result
+- Files (English only): `content/gcp-pcne/course/chapters/23-ncc-vpc.en.md`, `24-gke-cluster-access.en.md`, `25-gke-pod-networking.en.md`, `31-load-balancing.en.md`.
+- `npx tsx factory/check-cert.ts gcp-pcne 23-ncc-vpc 24-gke-cluster-access 25-gke-pod-networking 31-load-balancing`: referential OK, 0 course problems (all chapters: 0).
+- `npm run content:validate -- --cert gcp-pcne --course --chapters ...`: 0 problem(s); 131/131 objectives covered.
+- Prose length (code excluded): about 2,575 / 1,915 / 2,345 / 2,840 words. **Deviation**: 23, 25 and especially 31 exceed the 2,200 target (31 covers five broad load-balancing objectives with decision tables), in line with chapters 11–22.
+
+## Verified on docs.cloud.google.com (WebFetch, 2026-12-01)
+- NCC overview, VPC spokes, producer VPC spokes, connectivity topologies (mesh / star / hybrid-inspection, groups, fixed at creation, star placement rules), working with hubs and spokes (`--preset-topology`, `--export-psc`, `--group`, include/exclude export keywords and defaults, 16 CIDRs, `linked-producer-vpc-network` with `--peering=servicenetworking-googleapis-com`), PSC connection propagation (VPC spokes only, 24 h, one routing VPC that is a spoke, Private NAT conflicts, global Google APIs Preview), NCC troubleshooting (symptoms, `hubs query-status`, `networkconnectivity.groups.use`, 10-minute cool-down, Connectivity Tests limits).
+- Private NAT setup (PRIVATE_NAT subnet, `--type=PRIVATE`, `nexthop.hub` / `nexthop.is_hybrid` match, rule priority 0–65000, limitations).
+- GKE: Dataplane V2 (anetd, Cilium, limits, can't be enabled on existing clusters; in-place migration page is Preview), IP masquerade agent (default list, deployment conditions, `nonMasqueradeCIDRs` overrides defaults, EgressNATPolicy), network policy (two-step Calico enable, resources, limitations), multi-Pod CIDR (flags, new node pools only, firewall rule auto-updated), Cloud DNS for GKE (scopes, flags, migration, limits), NodeLocal DNSCache (defaults, flags, limits), Shared VPC (IAM, firewall custom role, list-usable, can't convert), network isolation (endpoint flags, `container.clusters.connect`, `--dns-endpoint`, 100 authorized networks).
+- Load balancing: choosing a load balancer (types, schemes, tiers; global external passthrough NLB Preview), backend services (backend types, balancing modes, capacity scaler, locality policies, 30 s timeout, health check required/forbidden), health check concepts (probe ranges, defaults), traffic management for internal and global external ALB (route rules, actions, mirroring limits, weights 0–1000), container-native load balancing (conditions, Ingress maintenance mode).
+
+## Doubts / not verified
+- **Main doubt**: per-GatewayClass HTTPRoute capability matrix didn't render; the chapter says support for mirroring/rewrite/weights "varies per GatewayClass" without detail. Gateway policy names and scopes (`GCPBackendPolicy`, `HealthCheckPolicy`, `GCPGatewayPolicy` for global access) from knowledge.
+- `130.211.0.0/22` no longer appears on the fetched health-check page; chapter 31 cites only `35.191.0.0/16`. Chapters 22, 62, 63 and 65 still mention `130.211.0.0/22`: worth a check by their owners.
+- Shared VPC GKE page says "a subnet allows 30 secondary ranges" while the multi-Pod CIDR page says 170: no number used in the chapters.
+- Session affinity matrix (which LB supports `HTTP_COOKIE`, `HEADER_FIELD`, `STRONG_COOKIE_AFFINITY`, `CLIENT_IP_PROTO`) and MIG autoscaling on serving capacity (`--target-load-balancing-utilization`) from knowledge; backend-service page excerpt didn't list them.
+- Classic ALB "supports only a subset" of advanced traffic management: not quantified on a fetched page. `pathPrefixRewrite` field name, `--allow-global-access`, `--connection-draining-timeout`, `url-maps import` from knowledge.
+- NCC: spoke states wording (active/inactive, pending review/rejected), `hubs list-spokes`, auto-accept list on groups, `--route-table=default`; "export filters can't be changed after creation" (working-with-hubs page) vs troubleshooting page "update the spoke" — chapter avoids stating either.
+- Private NAT for NCC: that overlapping subnets must be excluded via export filters is from knowledge (the Private NAT for NCC concept page failed to fetch).
+- GKE flags not seen on fetched pages: `--enable-dataplane-v2` at creation, `--cluster-ipv4-cidr`, `--services-ipv4-cidr`, `--default-max-pods-per-node` max 256, `--create-pod-ipv4-range` syntax, `--update-addons=NetworkPolicy=ENABLED` (seen), `ip-masq-agent` ConfigMap namespace `kube-system` and `resyncInterval` field, `networkConfig.podRange` format path.
+- Hybrid-inspection preset described as NCC Gateway/SSE-specific; launch stage of NCC Gateway not checked, so it's never presented as a recommended answer.

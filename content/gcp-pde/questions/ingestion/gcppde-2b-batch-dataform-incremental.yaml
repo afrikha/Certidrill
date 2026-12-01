@@ -1,0 +1,46 @@
+id: gcppde-2b-batch-dataform-incremental
+objective: "2.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Dataform action builds the table curated.orders from raw.order_events, which grows by 50 million rows a day. Each event carries an order_id and an updated_at timestamp, and an order can change several times. Rebuilding the table every run has become too expensive. Each run must process only the events received since the previous run and keep one row per order with its latest values.
+
+    How should you configure the action?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          type: "table" with a WHERE clause that keeps only events from the last 24 hours
+    - id: b
+      text:
+        en: |-
+          type: "incremental" with a when(incremental(), ...) filter on updated_at and no uniqueKey
+    - id: c
+      text:
+        en: |-
+          type: "view" that selects the latest event of each order from raw.order_events
+    - id: d
+      text:
+        en: |-
+          type: "incremental" with uniqueKey: ["order_id"] and a when(incremental(), ...) filter on updated_at
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      An incremental table is built in full only the first time; later runs process only the rows that match the when(incremental(), ...) condition, such as updated_at greater than the maximum in self(). With uniqueKey, Dataform merges rows that share the key, so each order keeps one row with its latest values.
+  options:
+    a:
+      en: |-
+        A table action rebuilds the table on every run, so it would contain only the last 24 hours of orders.
+    b:
+      en: |-
+        Without uniqueKey, Dataform appends the new rows, so an order that changes appears several times.
+    c:
+      en: |-
+        A view recomputes over the whole raw table on every query, which doesn't reduce the processing cost.
+references:
+  - title: "Configure an incremental table | Dataform | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/dataform/docs/incremental-tables

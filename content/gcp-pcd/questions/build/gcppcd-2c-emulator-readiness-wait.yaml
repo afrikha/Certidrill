@@ -1,0 +1,48 @@
+id: gcppcd-2c-emulator-readiness-wait
+objective: "2.3.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    A build step runs `docker run -d --network=cloudbuild --name=spanner gcr.io/cloud-spanner-emulator/emulator`. The next step sets `SPANNER_EMULATOR_HOST=spanner:9010`, immediately creates the test instance and database, and runs the tests. About one build in five fails at the first connection with "connection refused", and a rerun passes.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Make the test step poll `spanner:9010` until it accepts connections, with a bounded number of retries, before it creates the instance.
+    - id: b
+      text:
+        en: |-
+          Set `allowFailure: true` on the test step so that an intermittent connection error doesn't fail the build.
+    - id: c
+      text:
+        en: |-
+          Set a `timeout` of `3600s` on the test step so that the client has more time to connect.
+    - id: d
+      text:
+        en: |-
+          Set `options.machineType` to `E2_HIGHCPU_32` so that the emulator container starts faster.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      `docker run -d` returns as soon as the container starts, not when the emulator listens on its gRPC port 9010, so the tests sometimes connect too early. A bounded readiness loop removes the race and still fails the build if the emulator never starts.
+  options:
+    b:
+      en: |-
+        Real test failures would no longer fail the build either.
+    c:
+      en: |-
+        The connection is refused immediately; a longer step timeout doesn't make the client retry.
+    d:
+      en: |-
+        A faster machine may make the race less frequent but doesn't remove it.
+references:
+  - title: "Emulate Spanner locally | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/emulator
+  - title: "Build configuration file schema | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/build/docs/build-config-file-schema

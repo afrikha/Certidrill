@@ -1,0 +1,311 @@
+chapter: 33-training-hardware
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppmle-qz-33-01
+    objective: "3.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team defines an Agent Platform serverless training job whose `workerPoolSpecs` list has four entries. One replica must manage the other replicas and report the status of the job as a whole.
+
+        Where should the team define this replica?
+    body:
+      options:
+        - { id: a, text: { en: "In the first entry, with a replica count of 1" } }
+        - { id: b, text: { en: "In the second entry, with a replica count of 1" } }
+        - { id: c, text: { en: "In the third entry, which coordinates shared state" } }
+        - { id: d, text: { en: "In the fourth entry, which runs after the others" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The position of each entry in `workerPoolSpecs` sets its role. The first entry holds the primary replica, which manages the others and reports the status of the whole job; its replica count must be 1.
+      options:
+        b: { en: "The second entry holds the workers, which only do their share of the training work." }
+        c: { en: "The third entry holds parameter servers or Reduction Server replicas; parameter servers store shared model state but do not report the job status." }
+        d: { en: "The fourth entry holds evaluators, which evaluate the model; they do not manage the other replicas." }
+    references:
+      - title: "Distributed training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/distributed-training
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppmle-qz-33-02
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team is moving its training code from GPUs to Cloud TPU.
+
+        Which component compiles the model's computation into machine code that runs on the TPU chips?
+    body:
+      options:
+        - { id: a, text: { en: "The NVIDIA Collective Communications Library (NCCL)" } }
+        - { id: b, text: { en: "The accelerated linear algebra (XLA) compiler" } }
+        - { id: c, text: { en: "The CUDA toolkit installed on the TPU host" } }
+        - { id: d, text: { en: "The Reduction Server image of the training job" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Code that runs on TPUs must be compiled by XLA, a just-in-time compiler that turns the linear algebra, loss and gradient parts of the graph into TPU machine code. The rest of the program runs on the TPU host machine.
+      options:
+        a: { en: "NCCL is an NVIDIA library for collective operations such as all-reduce between GPUs; it does not compile code for TPUs." }
+        c: { en: "CUDA targets NVIDIA GPUs; code tied to CUDA is a reason to stay on GPUs, not a way to run on TPUs." }
+        d: { en: "Reduction Server aggregates gradients for multi-node GPU training; it compiles nothing." }
+    references:
+      - title: "Introduction to Cloud TPU | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/tpu/docs/intro-to-tpu
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppmle-qz-33-03
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer fine-tunes an open model on two `a3-highgpu-8g` machines (H100 GPUs) with Agent Platform serverless training, but on-demand submissions keep failing for lack of capacity. The run takes three days and must not be interrupted once it starts. It can wait up to a day to start, and the team does not want to commit to reserved capacity. The team wants the least operational effort.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Run the job on Spot VMs, and write checkpoints to Cloud Storage so that it can resume." } }
+        - { id: b, text: { en: "Create a Compute Engine reservation for the 16 GPUs, and run the job on it." } }
+        - { id: c, text: { en: "Set the job's scheduling strategy to `FLEX_START`, and set its `maxWaitDuration`." } }
+        - { id: d, text: { en: "Schedule a script that resubmits the job on demand every hour until it starts." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Dynamic Workload Scheduler (`scheduling.strategy` set to `FLEX_START`) starts the job when the requested GPUs are available, and a multi-node job starts only when all its nodes are ready together. Once running, the resources are not preemptible, and `maxWaitDuration` bounds the wait (one day by default). H100 GPUs are supported.
+      options:
+        a: { en: "Spot VMs can be reclaimed at any time, which breaks the requirement that the run is not interrupted once started." }
+        b: { en: "A reservation assures capacity, but it is the commitment to reserved capacity that the team wants to avoid." }
+        d: { en: "Resubmitting by script adds operational effort and still gives no assurance that both machines are available together." }
+    references:
+      - title: "Schedule training jobs based on resource availability | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/schedule-jobs-dws
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppmle-qz-33-04
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team runs a hyperparameter tuning job of 200 trials for a PyTorch image model. Each trial uses one GPU for about 20 minutes, and a stopped trial can simply run again. The results are needed by the end of the week, and the team wants the lowest compute cost.
+
+        Which option should the team use for the trials?
+    body:
+      options:
+        - { id: a, text: { en: "On-demand VMs with the largest GPU machine type, to shorten each trial" } }
+        - { id: b, text: { en: "Spot VMs, accepting that Compute Engine can reclaim them at any time" } }
+        - { id: c, text: { en: "A Compute Engine reservation sized to run all the trials in parallel" } }
+        - { id: d, text: { en: "CPU-only machines with as many vCPUs as the GPU machine type has" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Spot VMs have significant discounts, and Compute Engine can stop them at any time to reclaim capacity. Short trials that can simply run again tolerate this, and the week-long deadline leaves room for retries, so Spot VMs give the lowest cost.
+      options:
+        a: { en: "The largest GPU machine types cost much more per hour, and a 20-minute single-GPU trial does not need them: cost rises." }
+        c: { en: "A reservation buys assured capacity, which these interruptible, unhurried trials do not need, at on-demand prices." }
+        d: { en: "Training an image model on CPUs makes each trial far slower, so the total compute bill grows instead of shrinking." }
+    references:
+      - title: "Configure compute resources for Gemini Enterprise Agent Platform serverless training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/configure-compute
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppmle-qz-33-05
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team runs distributed training on Agent Platform serverless training with an in-house framework that is not TensorFlow. When it starts, each replica must find out whether it is the primary or a worker, its index, and the network addresses of the other replicas.
+
+        What should the training code do?
+    body:
+      options:
+        - { id: a, text: { en: "Read the replica addresses that the team passes as fixed arguments in each worker pool" } }
+        - { id: b, text: { en: "Parse the `CLUSTER_SPEC` environment variable that the service sets on every replica" } }
+        - { id: c, text: { en: "Read an `AIP_CLUSTER` variable that the team sets in the image with the replica list" } }
+        - { id: d, text: { en: "Call the Compute Engine API at startup to list the job's VMs and their IP addresses" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The service sets `CLUSTER_SPEC` on every replica: a JSON string with the addresses of each worker pool and the replica's own task type and index. Frameworks other than TensorFlow parse it to configure themselves; TensorFlow strategies read `TF_CONFIG` instead.
+      options:
+        a: { en: "Replica addresses are only known once the service provisions the VMs, so they cannot be written in the job definition beforehand." }
+        c: { en: "Variables with the `AIP_` prefix are reserved for the service, and a fixed list in the image cannot know the addresses of each run." }
+        d: { en: "The service provisions and manages the training VMs; the documented way for code to learn the cluster layout is `CLUSTER_SPEC`." }
+    references:
+      - title: "Distributed training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/distributed-training
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppmle-qz-33-06
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research lab trains a JAX image model on a Cloud TPU v5e slice, storing weights and activations in float32. The job runs out of high-bandwidth memory when the team raises the batch size. The lab wants larger batches without adding chips and without a loss of accuracy, and it plans to serve the resulting checkpoints on GPUs.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Store the activations and weights in bfloat16, which keeps the range of float32 in half the memory." } }
+        - { id: b, text: { en: "Switch to float64 arithmetic so that the larger batches stay numerically stable on the slice." } }
+        - { id: c, text: { en: "Quantize the weights to int8 during training, and convert them back to float32 before export." } }
+        - { id: d, text: { en: "Move the input pipeline onto the TPU chips so that more host memory is free for the batches." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          bfloat16 has the same dynamic range as float32 in half the memory, so storing values in bfloat16 frees on-chip memory for larger batches, and Google reports no loss of accuracy. TPUs already multiply matrices in bfloat16 and accumulate in float32, and checkpoints trained this way can be deployed on CPUs or GPUs.
+      options:
+        b: { en: "float64 doubles memory use, the opposite of what the job needs, and high-precision arithmetic is a poor fit for TPUs." }
+        c: { en: "Training with int8 weights is not the documented TPU practice and risks accuracy, which the lab wants to keep." }
+        d: { en: "The limit is the chips' high-bandwidth memory, not host memory; the input pipeline runs on the host by design." }
+    references:
+      - title: "Improve your model's performance with bfloat16 | Cloud TPU | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/tpu/docs/bfloat16
+      - title: "Introduction to Cloud TPU | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/tpu/docs/intro-to-tpu
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppmle-qz-33-07
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A platform team runs all its training workloads on Cloud TPU slices. After complaints about slow steps and failed ports, it reviews five workloads and wants to move to GPUs only those that GPUs suit better than TPUs.
+
+        Which two workloads should the team move to GPUs? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A JAX transformer dominated by matrix multiplications that trains for weeks" } }
+        - { id: b, text: { en: "A PyTorch model with many custom operations that must run partly on CPUs" } }
+        - { id: c, text: { en: "A ranking model with very large embedding tables and large effective batches" } }
+        - { id: d, text: { en: "A TensorFlow model that relies on operations that Cloud TPU doesn't offer" } }
+        - { id: e, text: { en: "A large model with no custom operations in its loop and large batch sizes" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Google lists GPUs for models with many custom PyTorch or JAX operations that must run at least partly on CPUs, and for TensorFlow models that use operations Cloud TPU does not offer. Such operations do not fit the TPU's XLA-compiled graph, which explains the slow steps and failed ports.
+      options:
+        a: { en: "Matrix-dominated models that train for weeks or months are the core TPU use case; this one should stay." }
+        c: { en: "Very large embeddings, common in ranking and recommendation, are listed as a TPU strength." }
+        e: { en: "Large models with large effective batches and no custom operations in the main loop fit TPUs well." }
+    references:
+      - title: "Introduction to Cloud TPU | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/tpu/docs/intro-to-tpu
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppmle-qz-33-08
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team trains a PyTorch model with DistributedDataParallel on four `a2-highgpu-8g` machines with Agent Platform serverless training, from a custom container. The process group uses the `gloo` backend, and gradient aggregation between machines limits throughput. The team will add a Reduction Server pool with `n1-highcpu-16` reducers.
+
+        What else must the team do for Reduction Server to work?
+    body:
+      options:
+        - { id: a, text: { en: "Give the reducers the same A100 GPUs as the workers so that they can run the reduction kernels." } }
+        - { id: b, text: { en: "Switch to asynchronous updates, because Reduction Server aggregates only parameter server traffic." } }
+        - { id: c, text: { en: "Put the reducers in the fourth worker pool, which the service reserves for gradient aggregation." } }
+        - { id: d, text: { en: "Use the NCCL backend, and add NCCL 2.7 or later and `google-reduction-server` to the container." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Reduction Server requires GPU workers whose code does multi-host data-parallel training with NCCL all-reduce. A custom container in the primary and worker pools must have NCCL 2.7 or later and the `google-reduction-server` package; the `gloo` backend does not go through it.
+      options:
+        a: { en: "Reduction Server nodes do not use GPUs; CPU machines such as `n1-highcpu-16` with enough bandwidth are recommended." }
+        b: { en: "Reduction Server is an all-reduce algorithm for synchronous data-parallel training, not a parameter server mechanism." }
+        c: { en: "The Reduction Server image goes in the third worker pool; the fourth pool holds evaluators." }
+    references:
+      - title: "Distributed training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/distributed-training
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppmle-qz-33-09
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company plans a ten-day pre-training run on 32 H100 GPUs as one Agent Platform serverless training job; the code cannot be split into shorter jobs. The run must not be interrupted once it starts, and its start date can move by a few weeks. To avoid paying for idle capacity, the team proposes Dynamic Workload Scheduler with `FLEX_START`.
+
+        What should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Use `FLEX_START` with `maxWaitDuration` set to 0 so that the job waits as long as needed." } }
+        - { id: b, text: { en: "Use Spot VMs with hourly checkpoints so that the run resumes after any preemption." } }
+        - { id: c, text: { en: "Reserve the GPUs for the dates of the run, and run the job on the reservation." } }
+        - { id: d, text: { en: "Submit the job with on-demand capacity on the morning of the chosen start date." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `FLEX_START` job must have a timeout of seven days or less, so a single ten-day job cannot use it. A reservation gives a high level of assurance of obtaining the capacity, without the preemption of Spot VMs; the flexible start date lets the team reserve dates when capacity exists.
+      options:
+        a: { en: "`maxWaitDuration` only controls the wait before the start; the job's timeout is still capped at seven days, below the ten-day run." }
+        b: { en: "Spot VMs can be stopped at any time, which violates the requirement that the run is not interrupted." }
+        d: { en: "On-demand capacity for 32 H100 GPUs is not assured on a given day, so the job may not start at all." }
+    references:
+      - title: "Schedule training jobs based on resource availability | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/schedule-jobs-dws
+      - title: "Configure compute resources for Gemini Enterprise Agent Platform serverless training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/configure-compute
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppmle-qz-33-10
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team runs a TensorFlow job on Agent Platform serverless training with a primary pool, a worker pool of three GPU replicas and a Reduction Server pool. It is moving the same model to TPU v5e on serverless training, and the code already uses `TPUStrategy`.
+
+        Which two changes should the team make to the job specification? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the worker pool, and set three replicas of the TPU v5e machine type." } }
+        - { id: b, text: { en: "Keep the Reduction Server pool, and attach a TPU v5e chip to each reducer." } }
+        - { id: c, text: { en: "Define one worker pool with one replica of a `ct5lp-hightpu-*` machine type." } }
+        - { id: d, text: { en: "Move the primary replica to the third pool so that it coordinates the TPUs." } }
+        - { id: e, text: { en: "Remove the Reduction Server pool, because Reduction Server needs GPU workers." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          On serverless training, a TPU job uses a single worker pool with one replica, and TPU v5e uses the `ct5lp-hightpu-*` machine types; the chips of the slice do the parallel work. Reduction Server applies only to distributed training with GPU workers that use NCCL all-reduce, so its pool has no purpose on TPUs.
+      options:
+        a: { en: "TPU jobs take one worker pool with a single replica; extra replicas in a second pool are not how TPU capacity is requested." }
+        b: { en: "Reduction Server works only with GPU workers, and its reducers run on CPU machines; it does not apply to TPUs." }
+        d: { en: "The primary replica is always defined in the first pool; the third pool is for parameter servers or Reduction Server." }
+    references:
+      - title: "Configure compute resources for Gemini Enterprise Agent Platform serverless training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/configure-compute
+      - title: "Distributed training | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/distributed-training
