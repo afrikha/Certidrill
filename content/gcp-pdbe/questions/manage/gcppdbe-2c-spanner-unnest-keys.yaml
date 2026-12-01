@@ -1,0 +1,46 @@
+id: gcppdbe-2c-spanner-unnest-keys
+objective: "2.4.5"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A ticketing company's Spanner database has an Orders table keyed by OrderId. A reconciliation service fetches about 300 orders at a time whose OrderId values are scattered across the key space. It currently runs WHERE OrderId BETWEEN @minId AND @maxId and discards unwanted rows in the application, and the query reads millions of rows. The query must stay parameterized.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Run one query per OrderId value in parallel threads, each with an equality predicate on OrderId.
+    - id: b
+      text:
+        en: |-
+          Add a FORCE_INDEX=_BASE_TABLE hint so that Spanner reads the range directly from the base table.
+    - id: c
+      text:
+        en: |-
+          Create a secondary index on OrderId with a STORING clause for the columns that the service returns.
+    - id: d
+      text:
+        en: |-
+          Pass all the OrderId values in one array parameter and filter with WHERE OrderId IN UNNEST(@ids).
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      For sparse keys, BETWEEN scans every key in the gap between the bounds. Passing the keys in a single array parameter with IN UNNEST lets Spanner look up each key directly in one parameterized query, so it reads only the requested rows.
+  options:
+    a:
+      en: |-
+        300 separate queries add 300 round trips and per-query overhead; a single query with an array parameter is the recommended approach.
+    b:
+      en: |-
+        The query already reads the base table by primary key; the hint doesn't stop the BETWEEN predicate from scanning the whole gap.
+    c:
+      en: |-
+        OrderId is already the primary key, so an extra index adds write cost and doesn't change the range scan.
+references:
+  - title: "SQL best practices | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/sql-best-practices

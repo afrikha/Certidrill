@@ -1,0 +1,309 @@
+chapter: 21-vpc-configuration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A startup created the auto mode VPC networks `dev-vpc` and `prod-vpc` in two projects. Creating a VPC Network Peering between them fails. The startup still needs the two networks to communicate privately.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Convert `prod-vpc` to custom mode, keep its existing subnets, and create the peering again." } }
+        - { id: b, text: { en: "Create the peering again with custom route export and import enabled on both sides." } }
+        - { id: c, text: { en: "Create a custom mode network with ranges outside `dev-vpc`, move the workloads, and peer it." } }
+        - { id: d, text: { en: "Set the dynamic routing mode of both networks to global, and create the peering again." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Every auto mode network gets the same predefined per-region /20 ranges inside 10.128.0.0/9, so the subnets of two auto mode networks overlap, and peering creation fails on overlapping subnet ranges. A custom mode network with ranges chosen not to overlap can be peered.
+      options:
+        a: { en: "Converting to custom mode keeps the existing subnets and their ranges, so they still overlap those of `dev-vpc`." }
+        b: { en: "Custom route settings don't remove the overlap of the subnet ranges, which is what blocks the peering." }
+        d: { en: "The dynamic routing mode has no effect on overlapping subnet ranges." }
+    references:
+      - title: Subnets
+        url: https://docs.cloud.google.com/vpc/docs/subnets
+      - title: VPC Network Peering
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-21-02
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        `web-vpc` (10.1.0.0/16) is peered with `db-vpc`. In `db-vpc`, an ingress rule allows TCP port 5432 from VMs with the source network tag `web`, which is set on the web servers in `web-vpc`. The web servers' connections to the databases time out.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable custom route export and import on the peering configurations of both networks." } }
+        - { id: b, text: { en: "Change the rule so that its source is the IP range 10.1.0.0/16 instead of the tag." } }
+        - { id: c, text: { en: "Add the network tag `web` to the database VMs in `db-vpc` as well." } }
+        - { id: d, text: { en: "Copy the ingress rule with the source tag `web` into the network `web-vpc`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Network tags and service accounts don't resolve across peered networks, so a source tag in `db-vpc` never matches VMs of `web-vpc`. Rules that admit traffic from a peer must use the peer's IP ranges.
+      options:
+        a: { en: "Subnet routes are already exchanged; the traffic arrives but the firewall rule doesn't match it." }
+        c: { en: "Tags on the destination VMs don't change how the source tag is evaluated; the source VMs are still in another network." }
+        d: { en: "Firewall rules apply to the network that contains the destination VMs; a rule in `web-vpc` doesn't admit traffic into `db-vpc`." }
+    references:
+      - title: VPC Network Peering
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-21-03
+    objective: "2.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The VM `report-1` has an ephemeral external IP address and runs in a subnet on which Private Google Access is enabled. The security team asks which path its calls to the Cloud Storage API take.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "The calls use Private Google Access, because the subnet setting applies to every VM in the subnet." } }
+        - { id: b, text: { en: "The calls go through a Cloud NAT gateway, which Private Google Access requires for VMs with external IPs." } }
+        - { id: c, text: { en: "The calls leave from the VM's external IP address; Private Google Access has no effect on this VM." } }
+        - { id: d, text: { en: "The calls fail until the external IP is removed, because Private Google Access blocks VMs that have one." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Private Google Access only concerns VMs that have internal IP addresses only. A VM with an external IP reaches Google APIs through its external interface, and enabling Private Google Access on its subnet changes nothing for it.
+      options:
+        a: { en: "The setting is per subnet, but it has no effect on the VMs of that subnet that have external IP addresses." }
+        b: { en: "Private Google Access doesn't use Cloud NAT, and a VM with an external IP doesn't need NAT to reach Google APIs." }
+        d: { en: "Private Google Access never blocks traffic; VMs with external IPs keep reaching Google APIs directly." }
+    references:
+      - title: Private Google Access
+        url: https://docs.cloud.google.com/vpc/docs/private-google-access
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-21-04
+    objective: "2.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a Shared VPC, the operations team of a service project must create and change firewall rules on the shared network of the host project `net-host` to open ports for its applications. The team must not be able to change subnets, routes or peerings.
+
+        Which role should you grant the team on `net-host`?
+    body:
+      options:
+        - { id: a, text: "Compute Network Admin" }
+        - { id: b, text: "Compute Network User" }
+        - { id: c, text: "Compute Shared VPC Admin" }
+        - { id: d, text: "Compute Security Admin" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Security Admins manage firewall rules and SSL certificates. Granted on the host project, the role lets the team manage the shared network's firewall rules without any right on subnets, routes or peerings.
+      options:
+        a: { en: "Network Admins control the other network resources (subnets, routes, peerings) but not firewall rules, so this role fails both requirements." }
+        b: { en: "Network User only lets principals use shared subnets for their resources; it grants no right on firewall rules." }
+        c: { en: "Shared VPC Admin enables host projects and attaches service projects; it isn't meant for managing firewall rules." }
+    references:
+      - title: Shared VPC
+        url: https://docs.cloud.google.com/vpc/docs/shared-vpc
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-21-05
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An organization has the folders `Retail` and `Finance`. An engineer holds the Shared VPC Admin role on the `Retail` folder, which contains the host project `net-host`. Attaching the project `fin-app`, which sits in the `Finance` folder, to `net-host` fails. Both folders must stay as they are.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the engineer the Owner role on `fin-app`, and attach the project again." } }
+        - { id: b, text: { en: "Grant the engineer the Shared VPC Admin role on the `Finance` folder as well." } }
+        - { id: c, text: { en: "Grant the engineer the Compute Network User role on the `net-host` project." } }
+        - { id: d, text: { en: "Enable `fin-app` as a second host project, and peer it with `net-host`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Shared VPC Admin granted on a folder can link only projects in the folders they administer. Linking a host project in `Retail` with a service project in `Finance` requires the role on both folders (or at the organization level).
+      options:
+        a: { en: "Project ownership doesn't give the Shared VPC Admin permissions needed to attach a project to a host project." }
+        c: { en: "Network User lets principals use shared subnets; it grants no right to attach service projects." }
+        d: { en: "This replaces the Shared VPC design with peering and still needs a Shared VPC Admin on `Finance` to enable the host project." }
+    references:
+      - title: Shared VPC
+        url: https://docs.cloud.google.com/vpc/docs/shared-vpc
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        `hub-vpc` uses regional dynamic routing; its HA VPN tunnels and Cloud Router are in europe-west1 and learn the data center prefixes. `spoke-vpc` has subnets in europe-west1 and us-east1 and is peered with `hub-vpc`: the hub exports custom routes, the spoke imports them, and the hub Cloud Router advertises both spoke subnets. Spoke VMs in europe-west1 reach the data center, but spoke VMs in us-east1 have no route to it.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the dynamic routing mode of `spoke-vpc` to global so that it applies imported routes in every region." } }
+        - { id: b, text: { en: "Change the dynamic routing mode of `hub-vpc` to global so that its exported dynamic routes reach every region." } }
+        - { id: c, text: { en: "Create a Cloud Router in us-east1 in `spoke-vpc`, and add BGP sessions on the existing hub tunnels to it." } }
+        - { id: d, text: { en: "Add the us-east1 spoke subnet again to the custom advertisement of the hub Cloud Router in europe-west1." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Over VPC Network Peering, the exporting network's dynamic routing mode decides where its dynamic routes apply. With regional mode in `hub-vpc`, peer VMs get them only in europe-west1, the region of the Cloud Router that learned them; switching `hub-vpc` to global makes them available in every region of the peer. The importing network's mode doesn't matter.
+      options:
+        a: { en: "The importing network's dynamic routing mode has no effect on which regions receive routes exported over the peering." }
+        c: { en: "A Cloud Router in `spoke-vpc` can't run BGP sessions on tunnels that belong to `hub-vpc`." }
+        d: { en: "The advertisement concerns the return path from the data center, which already works; the missing piece is the route in us-east1." }
+    references:
+      - title: VPC Network Peering
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-21-07
+    objective: "2.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Subnet `app-euw1` of `prod-vpc` uses 10.10.0.0/20 and is almost full. You plan to run `gcloud compute networks subnets expand-ip-range app-euw1 --region=europe-west1 --prefix-length=19`, which would make the range 10.10.0.0/19.
+
+        Which two existing configurations would make this expansion fail? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`app-euw1` hosts 200 running VMs that hold addresses throughout 10.10.0.0/20." } }
+        - { id: b, text: { en: "A network peered with `prod-vpc` has a subnet that uses 10.10.24.0/24." } }
+        - { id: c, text: { en: "An ingress firewall rule of `prod-vpc` allows traffic from 10.10.0.0/20 only." } }
+        - { id: d, text: { en: "`app-euw1` has a secondary range 172.16.0.0/20 used for alias IP ranges." } }
+        - { id: e, text: { en: "`prod-vpc` has a private services access allocated range of 10.10.28.0/22." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          An expanded primary range must not overlap the subnets of peered networks or a private services access allocated range, among other conflicts. 10.10.0.0/19 covers 10.10.0.0 to 10.10.31.255, so it would contain both 10.10.24.0/24 and 10.10.28.0/22, and the expansion is rejected.
+      options:
+        a: { en: "Expansion doesn't disrupt existing VMs, which keep their addresses; running VMs don't block it." }
+        c: { en: "Firewall rules don't block expansion; the rule only needs updating afterward so that new VMs are allowed too." }
+        d: { en: "172.16.0.0/20 doesn't overlap the expanded primary range, so the subnet's own secondary range causes no conflict." }
+    references:
+      - title: Subnets
+        url: https://docs.cloud.google.com/vpc/docs/subnets
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-21-08
+    objective: "2.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Project `raw-prj` is in the service perimeter `ingest-p`, and project `lake-prj` is in the perimeter `lake-p`; both perimeters restrict Cloud Storage. The service account `loader@raw-prj.iam.gserviceaccount.com`, which runs in `raw-prj`, must write objects to a bucket in `lake-prj`. No other identity and no other service may cross either perimeter, and Google's recommended approach must be used.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a perimeter bridge that contains `raw-prj` and `lake-prj`, so that the two projects can exchange Cloud Storage data." } }
+        - { id: b, text: { en: "Add an egress rule to `ingest-p` that allows the loader service account to call Cloud Storage on `lake-prj`." } }
+        - { id: c, text: { en: "Add an access level for the internal IP range of `raw-prj` VMs to `lake-p`, so that their requests are accepted." } }
+        - { id: d, text: { en: "Add an ingress rule to `lake-p` that allows the loader service account from `raw-prj` to call Cloud Storage." } }
+        - { id: e, text: { en: "Remove Cloud Storage from the restricted services of `lake-p`, and keep it restricted in `ingest-p`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The request leaves `ingest-p` and enters `lake-p`, so it needs an egress rule on the source perimeter and an ingress rule on the destination perimeter, each scoped to the loader service account and to Cloud Storage. Google recommends these granular rules over perimeter bridges.
+      options:
+        a: { en: "A bridge opens bidirectional access for every identity of the bridged projects, which breaks the requirement that only the loader crosses; Google recommends ingress and egress rules instead." }
+        c: { en: "Access levels classify requests from the internet by attributes such as source IP; they don't scope the exception to one identity and one service." }
+        e: { en: "Removing Cloud Storage from `lake-p` stops protecting the bucket against every identity, not just the loader." }
+    references:
+      - title: Overview of VPC Service Controls
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Build private pool is peered with `prod-vpc` through private services access, using the allocated range 10.90.0.0/20. `prod-vpc` reaches the data center (172.20.0.0/16) over HA VPN, and its Cloud Router uses the default advertisement mode. Builds reach VMs in `prod-vpc`, but they time out when they download artifacts from a server in the data center. Build traffic must stay on private addresses.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Import custom routes on the service networking peering of `prod-vpc`, and set `prod-vpc` to global dynamic routing." } }
+        - { id: b, text: { en: "Recreate the pool with public egress enabled, and allow its external addresses on the data center firewall." } }
+        - { id: c, text: { en: "Export custom routes on the service networking peering of `prod-vpc`, and advertise 10.90.0.0/20 from the Cloud Router." } }
+        - { id: d, text: { en: "Enable Private Google Access on the `prod-vpc` subnets, and advertise 199.36.153.8/30 from the Cloud Router." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The private pool reaches `prod-vpc` through a private services access peering, which exchanges only subnet routes by default. Exporting custom routes on that peering gives the pool the dynamic routes to the data center, and a custom advertisement of 10.90.0.0/20 on the Cloud Router gives the data center the return path.
+      options:
+        a: { en: "`prod-vpc` must export, not import, its custom routes for the pool to learn the data center prefixes; the routing mode doesn't fix the missing export or the missing advertisement." }
+        b: { en: "Public egress sends build traffic over external addresses, which breaks the requirement to stay on private addresses." }
+        d: { en: "These settings concern access to Google APIs, not the route between the pool and the data center." }
+    references:
+      - title: Private services access
+        url: https://docs.cloud.google.com/vpc/docs/private-services-access
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-21-10
+    objective: "2.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer's BigQuery projects are in the perimeter `analytics-p`. The data center connects through Cloud Interconnect VLAN attachments that land in `hub-vpc`, in project `net-hub`, which is in no perimeter. On-premises ETL hosts call BigQuery through `private.googleapis.com` (199.36.153.8/30), and since the perimeter was enforced their calls are denied. Security wants on-premises traffic treated as inside the perimeter without access levels or ingress rules, and only APIs supported by VPC Service Controls reachable over the link.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add the project `net-hub`, which contains the landing zone network `hub-vpc`, to the perimeter `analytics-p`." } }
+        - { id: b, text: { en: "Create a perimeter bridge between `analytics-p` and the project `net-hub` of the landing zone network." } }
+        - { id: c, text: { en: "Create a Private Service Connect endpoint for the `all-apis` bundle in `hub-vpc` and point on-premises DNS to it." } }
+        - { id: d, text: { en: "Use `restricted.googleapis.com` (199.36.153.4/30) in on-premises DNS and in the Cloud Router advertisement." } }
+        - { id: e, text: { en: "Enable Private Google Access on every subnet of `hub-vpc` so that the on-premises calls count as internal." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A perimeter extends to on-premises clients when the VPC network of their Cloud Interconnect or VPN landing zone is part of the perimeter, so `net-hub` must join `analytics-p`. Switching the hosts to `restricted.googleapis.com` makes only APIs supported by VPC Service Controls reachable through the link.
+      options:
+        b: { en: "Bridges connect projects that are already in perimeters, and they don't make on-premises traffic part of `analytics-p`." }
+        c: { en: "The `all-apis` bundle reaches most Google APIs, including unsupported ones, which breaks the second requirement." }
+        e: { en: "Private Google Access concerns VMs without external IPs in those subnets; it has no effect on traffic from on-premises hosts." }
+    references:
+      - title: Overview of VPC Service Controls
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/overview

@@ -1,0 +1,68 @@
+id: gcppsoe-4a-risk-entity-rule-fix-multi
+objective: "4.1.5"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A detection engineer at a cloud gaming company wrote the following rule. It must alert when a host's normalized risk score over the last seven days exceeds 600, without inflating the scores that it reads. The rule has never produced a detection.
+
+    ```text
+    rule host_risk_spike {
+      meta:
+        severity = "High"
+      events:
+        $r.graph.entity.hostname = $host
+        $r.graph.risk_score.risk_window_size.seconds = 259200
+        $r.graph.risk_score.normalized_risk_score > 600
+      match:
+        $host over 4h
+      outcome:
+        $risk_score = 80
+      condition:
+        $r
+    }
+    ```
+
+    Which two changes should the engineer make? Each correct answer presents part of the solution. Choose two.
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Set `risk_window_size.seconds` to `604800`.
+    - id: b
+      text:
+        en: |-
+          Set the outcome to `$risk_score = 0`.
+    - id: c
+      text:
+        en: |-
+          Change the match section to `$host over 48h`.
+    - id: d
+      text:
+        en: |-
+          Add `$r.graph.metadata.entity_type = "RESOURCE"` to the events.
+    - id: e
+      text:
+        en: |-
+          Replace `normalized_risk_score > 600` with a filter on the detection severity.
+answer: { optionIds: [ a, b ] }
+explanation:
+  correct:
+    en: |-
+      Entity risk scores are computed only for 24-hour (86,400 seconds) and 7-day (604,800 seconds) windows, so a 3-day window never matches; the 7-day value meets the requirement. An entity risk score rule sets its own risk score to zero so that its detections don't feed back into the score it reads.
+  options:
+    c:
+      en: |-
+        The match window only deduplicates detections; a longer one doesn't fix the invalid risk window.
+    d:
+      en: |-
+        Risk scoring doesn't support the `RESOURCE` entity type; hosts are asset entities.
+    e:
+      en: |-
+        Severity belongs to individual detections; the requirement is about the host's accumulated, normalized risk.
+references:
+  - title: "Risk Analytics for UEBA | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/detection/risk-analytics-ueba-category

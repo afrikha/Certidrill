@@ -1,0 +1,307 @@
+chapter: 22-deployment-strategies-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-22-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE application is exposed through a GKE Gateway, and its HTTPRoute sends every request for `store.example.com` to the Service `store-v1`. The new version runs behind the Service `store-v2`. Before any user reaches it, testers must call `store-v2` through the same hostname by adding the header `env: canary` to their requests.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Change the selector of the Service `store-v1` so that it also selects the Pods of the new version." }
+        - { id: b, text: "Add a rule to the HTTPRoute that matches the header `env: canary` and has `store-v2` as its backend." }
+        - { id: c, text: "Deploy the new version with `--no-traffic --tag=canary`, and have testers call the tag's URL." }
+        - { id: d, text: "Update the image of the `store-v1` Deployment with a rolling update that uses `maxSurge: 1`." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An HTTPRoute rule can match requests on a header and send them to another backend Service, so only requests that carry `env: canary` reach `store-v2` while all other traffic keeps going to `store-v1`. This tests the new version on the real hostname without exposing it to users.
+      options:
+        a: { en: "The Service would spread user requests across both versions at once, so users would reach the new version before it is tested." }
+        c: { en: "`--no-traffic` and `--tag` are Cloud Run deployment flags; they don't apply to a GKE Deployment behind a Gateway." }
+        d: { en: "A rolling update replaces the current Pods, so users reach the new version during the update; nothing routes only the testers' requests." }
+    references:
+      - title: Deploying Gateways
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/deploying-gateways
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-22-02
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A project has the Container Scanning API enabled. Images in its standard Docker repository `apps` show vulnerability results, but the Java libraries published to its standard Maven repository `java-libs` never show any.
+
+        What should you do so that the libraries are scanned?
+    body:
+      options:
+        - { id: a, text: "Run `gcloud services enable containerscanning.googleapis.com` again in the project." }
+        - { id: b, text: "Run `gcloud artifacts repositories update java-libs` with `--allow-vulnerability-scanning`." }
+        - { id: c, text: "Run `gcloud artifacts docker images scan` with `--remote` on each library in `java-libs`." }
+        - { id: d, text: "Enable Data Access audit logs for Artifact Registry so that uploads are recorded." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Once the Container Scanning API is enabled, standard and remote Docker repositories are scanned by default, but Maven, npm and Python repositories have scanning turned off until you allow it on each repository. `gcloud artifacts repositories update` with `--allow-vulnerability-scanning` turns it on for `java-libs`.
+      options:
+        a: { en: "The API is already enabled, as the Docker results show; the Maven repository is off because of its own repository setting." }
+        c: { en: "`gcloud artifacts docker images scan` is On-Demand Scanning for container images, not for Maven packages in a Maven repository." }
+        d: { en: "Data Access audit logs record who reads or writes artifacts; they don't produce any vulnerability result." }
+    references:
+      - title: Enable or disable automatic scanning
+        url: https://docs.cloud.google.com/artifact-analysis/docs/enable-automatic-scanning
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's change-management tool must record each Cloud Build build of the project `pay-ci` when it is created, when it starts, and when it finishes, within seconds and without polling the Cloud Build API. The builds use the default notification settings.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Create the `clouddeploy-operations` Pub/Sub topic in `pay-ci`, and give the tool a subscription to it." }
+        - { id: b, text: "Create the `gcr` Pub/Sub topic in `pay-ci`, and give the tool a subscription to it." }
+        - { id: c, text: "Create the `cloud-builds` Pub/Sub topic in `pay-ci`, and give the tool a subscription to it." }
+        - { id: d, text: "Create a sink of the Cloud Build Admin Activity audit logs in `pay-ci` to a topic the tool reads." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, Cloud Build publishes a message to the `cloud-builds` topic each time a build's state changes, for example when it is created, starts working, and completes. The topic must be created in the project; each message carries the Build resource, with `buildId` and `status` as attributes, so a subscription gives the tool every change as it happens.
+      options:
+        a: { en: "Cloud Deploy publishes its own operations to that topic; Cloud Build doesn't report build states there." }
+        b: { en: "Artifact Registry publishes image pushes and tags to `gcr`; builds that push nothing, or fail, never appear there." }
+        d: { en: "Admin Activity logs record API calls such as the build's creation, not each state change while the build runs." }
+    references:
+      - title: Subscribe to build notifications
+        url: https://docs.cloud.google.com/build/docs/subscribe-build-notifications
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-22-04
+    objective: "2.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Developers in `dev-team@example.com` hold the Cloud Run Admin role on the projects `shop-dev` and `shop-prod`. Under a new rule, they must deploy and update Cloud Run services in `shop-dev` without being able to change who can invoke them. In `shop-prod`, they may only see the configuration of services, because changes there go through the pipeline.
+
+        Which roles should you grant the group in place of Cloud Run Admin?
+    body:
+      options:
+        - { id: a, text: "Cloud Run Admin on `shop-dev`, and Cloud Run Invoker on `shop-prod`" }
+        - { id: b, text: "Cloud Run Developer on `shop-dev`, and Cloud Run Viewer on `shop-prod`" }
+        - { id: c, text: "Cloud Run Developer on `shop-dev`, and Cloud Run Developer on `shop-prod`" }
+        - { id: d, text: "Cloud Run Source Developer on `shop-dev`, and Cloud Run Invoker on `shop-prod`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud Run Developer has read and write access to Cloud Run resources but no `setIamPolicy` permission, so developers can deploy in `shop-dev` without changing invoker bindings. Cloud Run Viewer only gets and lists resources, which matches read-only access in production, where changes come from the pipeline's own identity.
+      options:
+        a: { en: "Cloud Run Admin includes `setIamPolicy`, and Cloud Run Invoker lets developers call services in production without showing them any configuration." }
+        c: { en: "Cloud Run Developer can create, update and delete services, so developers could change production outside the pipeline." }
+        d: { en: "Cloud Run Invoker only invokes services and runs jobs; it doesn't let developers view the services' configuration." }
+    references:
+      - title: Cloud Run IAM roles
+        url: https://docs.cloud.google.com/run/docs/reference/iam/roles
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-22-05
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The project `pay-prod` has a Binary Authorization policy that requires an attestation from the `built-by-cloud-build` attestor. A new regional GKE cluster, `prod-eu-2` in `europe-west1`, was created without any Binary Authorization setting, and it accepts images that have no attestation. The project's policy must block those images on this cluster.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "`gcloud container clusters update prod-eu-2 --region=europe-west1 --binauthz-evaluation-mode=POLICY_BINDINGS`" }
+        - { id: b, text: "`gcloud container clusters update prod-eu-2 --region=europe-west1 --binauthz-evaluation-mode=PROJECT_SINGLETON_POLICY_ENFORCE`" }
+        - { id: c, text: "`gcloud container binauthz policy import policy.yaml --project=pay-prod`" }
+        - { id: d, text: "`gcloud run services update prod-eu-2 --region=europe-west1 --binary-authorization=default`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A cluster enforces the project's Binary Authorization policy only when its evaluation mode is `PROJECT_SINGLETON_POLICY_ENFORCE`. Updating `prod-eu-2` with that mode makes it apply the existing policy to new deployments after a few minutes.
+      options:
+        a: { en: "`POLICY_BINDINGS` enables only continuous validation monitoring and disables enforcement, so unattested images would still be deployed." }
+        c: { en: "The policy already exists in the project; importing it again changes nothing for a cluster that doesn't enforce it." }
+        d: { en: "`gcloud run services update` applies Binary Authorization to a Cloud Run service, not to a GKE cluster." }
+    references:
+      - title: Enable enforcement on an existing cluster
+        url: https://docs.cloud.google.com/binary-authorization/docs/enable-cluster
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-22-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company deploys each new version of its fraud-scoring model as a canary that scores 10 % of live transactions. Confirmed-fraud labels arrive 30 to 60 days after a transaction, but the canary must be judged within 48 hours. The new version has already beaten the current model on the offline evaluation dataset.
+
+        Which two criteria should decide whether the canary is promoted? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The prediction latency and error rate of the canary model, compared with the current model's over the same 48 hours" } }
+        - { id: b, text: { en: "The precision and recall of the canary model on the transactions that it scored during the 48 hours" } }
+        - { id: c, text: { en: "The accuracy of the canary model on a larger offline evaluation dataset than the one used before deployment" } }
+        - { id: d, text: { en: "The distribution of fraud scores and the share of flagged transactions, compared with the current model's on similar traffic" } }
+        - { id: e, text: { en: "The average CPU utilization of the serving nodes during the 48 hours, compared with the week before the canary" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Online validation of a new model compares it with the current one on live traffic. When labels arrive weeks later, the measurable signals within 48 hours are the serving health of each version (latency, errors) and how its predictions behave: a shift in the score distribution or in the share of flagged transactions shows that the model reacts differently to real data, even before its quality can be measured.
+      options:
+        b: { en: "Precision and recall need confirmed-fraud labels, which won't exist for the canary's transactions until 30 to 60 days later." }
+        c: { en: "Offline evaluation was already done and doesn't show how the model behaves on live traffic, which is what the canary is for." }
+        e: { en: "Node CPU mixes both models and other workloads, so it can't be attributed to the canary and says nothing about its predictions." }
+    references:
+      - title: "MLOps: Continuous delivery and automation pipelines in machine learning"
+        url: https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-22-07
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company enabled the Container Scanning API in the project `game-ci`, which holds the Docker repositories `prod-images` and `sandbox`. Developers push about 5,000 throwaway images a day to `sandbox`, and scanning them is now the largest part of the project's Artifact Analysis bill. Images in `prod-images`, and in any production repository created later, must keep being scanned automatically and continuously. You must cut the cost with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Disable the Container Scanning API in `game-ci`, and run On-Demand Scanning on production images in the pipeline." }
+        - { id: b, text: "Add a cleanup policy to `sandbox` that deletes every image version one day after it is pushed to the repository." }
+        - { id: c, text: "Run `gcloud artifacts repositories update sandbox` with the `--disable-vulnerability-scanning` flag." }
+        - { id: d, text: "Move `sandbox` to a new project where the Container Scanning API isn't enabled, and update the pipelines." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the Container Scanning API enabled, Docker repositories are scanned by default, and scanning can be disabled on individual repositories to manage costs. Disabling it on `sandbox` alone stops the cost there, while `prod-images` and new Docker repositories keep automatic and continuous scanning.
+      options:
+        a: { en: "Disabling the API stops scanning for every repository, and On-Demand Scanning doesn't keep re-analyzing stored images as new vulnerabilities are published." }
+        b: { en: "Images are scanned when they are pushed, so deleting them a day later doesn't avoid the scans that drive the cost." }
+        d: { en: "It works, but a new project, its IAM and pipeline changes take far more effort than one repository setting." }
+    references:
+      - title: Enable or disable automatic scanning
+        url: https://docs.cloud.google.com/artifact-analysis/docs/enable-automatic-scanning
+      - title: Container scanning overview
+        url: https://docs.cloud.google.com/artifact-analysis/docs/container-scanning-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-22-08
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's projects each have a Binary Authorization policy that requires attestations. Teams enable enforcement on their Cloud Run services with `--binary-authorization=default`, but an audit found services and jobs deployed without it, and new projects are created every week. Security requires that no Cloud Run service or job in the organization can run without Binary Authorization from now on.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Set the default rule of every project's Binary Authorization policy to `ALWAYS_DENY`, with attestor rules for allowed images." }
+        - { id: b, text: "Configure an organization policy on the organization that requires Binary Authorization for Cloud Run services and jobs." }
+        - { id: c, text: "Run `gcloud container clusters update` with `PROJECT_SINGLETON_POLICY_ENFORCE` on each project's clusters." }
+        - { id: d, text: "Schedule a Cloud Run function that runs `gcloud run services update --binary-authorization=default` hourly." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Google recommends requiring Binary Authorization for Cloud Run through an organization policy. Set on the organization, it is inherited by every current and future project, so a service or job can't be deployed without enforcing the Binary Authorization policy.
+      options:
+        a: { en: "A Cloud Run service or job that doesn't have Binary Authorization enabled never evaluates the policy, whatever its rules say." }
+        c: { en: "This command enables enforcement on GKE clusters; it has no effect on Cloud Run services or jobs." }
+        d: { en: "Services stay unprotected until the next run, jobs and new projects are missed, and the script adds overhead instead of a guardrail." }
+    references:
+      - title: Enable Binary Authorization for Cloud Run
+        url: https://docs.cloud.google.com/binary-authorization/docs/run/enabling-binauthz-cloud-run
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-22-09
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software company runs a dev GKE cluster and a prod GKE cluster in the project `apps`, both with Workload Identity Federation for GKE. The same manifests are deployed to both, so each cluster has the namespace `orders` with the Kubernetes ServiceAccount `orders`. The Secret Accessor role on `prod-db-password` is granted to that ServiceAccount's principal in the `apps.svc.id.goog` pool, and a penetration test showed that Pods in the dev cluster can read the secret. Only the prod `orders` workload may read it, the manifests must stay identical, and the fix must also protect future workloads.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Move the prod cluster to a new project, `apps-prod`, so that its workloads use the `apps-prod.svc.id.goog` pool." } }
+        - { id: b, text: { en: "Grant the role to the principal set of all Pods in the prod cluster instead of the ServiceAccount principal." } }
+        - { id: c, text: { en: "Rename the namespace to `orders-dev` in the dev cluster, so that its principal no longer matches the binding." } }
+        - { id: d, text: { en: "Grant the role to the `orders` principal of the `apps-prod.svc.id.goog` pool, and remove the `apps.svc.id.goog` binding." } }
+        - { id: e, text: { en: "Apply a NetworkPolicy in the dev cluster that blocks the Pods' egress traffic to the Secret Manager API." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Clusters of the same project share one workload identity pool, so a namespace and ServiceAccount with the same names in both clusters are the same IAM principal. Placing the prod cluster in its own project gives it a separate pool, and granting the role to the `orders` principal of that pool, then removing the old binding, leaves the dev Pods without access while the manifests stay identical.
+      options:
+        b: { en: "Every Pod in the prod cluster could then read the secret, not only the `orders` workload, and future dev and prod workloads still share identities." }
+        c: { en: "Renaming the namespace breaks the requirement that the manifests stay identical across clusters." }
+        e: { en: "The dev Pods would keep the IAM permission, and a network rule in one cluster doesn't fix the shared identity for future workloads." }
+    references:
+      - title: About Workload Identity Federation for GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/workload-identity
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-22-10
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the project `shop-prod`, the Binary Authorization default rule requires attestations from `built-by-cloud-build` and `vuln-scan-passed`, in enforced mode, for every cluster. To add a QA sign-off for the production cluster only, an engineer added a `clusterAdmissionRules` entry for `europe-west1.prod-eu` that requires `qa-approved`, in enforced mode. An image that has the QA attestation but failed its vulnerability scan was then deployed to `prod-eu`. The other clusters must keep their current behavior.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Add `qa-approved` to the default rule, and keep the cluster-specific rule of `prod-eu` unchanged." }
+        - { id: b, text: "Remove the cluster-specific rule, and add `qa-approved` to the default rule's list of attestors." }
+        - { id: c, text: "Set `globalPolicyEvaluationMode: DISABLE`, so that only the policy's own rules are evaluated for `prod-eu`." }
+        - { id: d, text: "List `built-by-cloud-build`, `vuln-scan-passed`, and `qa-approved` in the cluster-specific rule of `prod-eu`." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When a cluster-specific rule applies to a deployment, Binary Authorization doesn't consider the default rule at all, so `prod-eu` required only `qa-approved`. The cluster rule must list every attestor that production needs; the default rule, and so the other clusters, stays unchanged.
+      options:
+        a: { en: "`prod-eu` still uses only its own rule, so the scan attestation stays unchecked there, and every other cluster would now need a QA sign-off." }
+        b: { en: "The production cluster would be protected, but every other cluster would then require the QA attestation, which changes their behavior." }
+        c: { en: "The global evaluation mode only exempts Google-maintained system images; disabling it doesn't merge the default rule into the cluster rule." }
+    references:
+      - title: Policy YAML reference
+        url: https://docs.cloud.google.com/binary-authorization/docs/policy-yaml-reference

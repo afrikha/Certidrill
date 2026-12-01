@@ -1,0 +1,56 @@
+id: gcppsoe-1a-stats-unknown-empty
+objective: "1.1.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A threat hunter runs the following Google SecOps stats search to find hosts that connected to many internal users' accounts. In the results, one row shows `[Unknown]` in the `principal.hostname` column with a count far higher than any real host, which distorts the analysis.
+
+    ```text
+    metadata.event_type = "USER_LOGIN"
+    match:
+      principal.hostname
+    outcome:
+      $accounts = count_distinct(target.user.userid)
+    order:
+      $accounts desc
+    ```
+
+    What should the hunter do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Replace `count_distinct` with `count` in the `outcome` section.
+    - id: b
+      text:
+        en: |-
+          Add a `dedup` section on `target.user.userid`.
+    - id: c
+      text:
+        en: |-
+          Add `limit:` with a value of 20 so that the distorted row is dropped.
+    - id: d
+      text:
+        en: |-
+          Add `principal.hostname != ""` to the filter.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      In stats searches, fields missing from an event take a zero value such as an empty string instead of NULL, so every login without a hostname lands in one `[Unknown]` group. Filtering out empty hostnames removes that group and keeps the real hosts.
+  options:
+    a:
+      en: |-
+        `count` counts events instead of distinct accounts, which changes the question and keeps the empty-hostname group.
+    b:
+      en: |-
+        `dedup` reduces duplicate rows; it doesn't remove events whose hostname is empty.
+    c:
+      en: |-
+        The `[Unknown]` row has the highest count, so it stays at the top of a limited, descending result.
+references:
+  - title: "Analyze search data with statistics | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/investigation/statistics-aggregations-in-udm-search

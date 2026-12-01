@@ -1,0 +1,46 @@
+id: gcppcd-1d-schema-firestore-counter
+objective: "1.3.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A social app on Firestore stores a likeCount field in each post document and increments it in a transaction for every like. When a post goes viral, increments fail with contention errors and retries, although the rest of the database is lightly loaded. The app can tolerate summing several values when it displays the count.
+
+    What should the developers do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Move the likes counter to a separate document in a subcollection of the post, and keep incrementing that single document.
+    - id: b
+      text:
+        en: |-
+          Replace the transaction with a FieldValue increment on the post document without a transaction.
+    - id: c
+      text:
+        en: |-
+          Implement a distributed counter: a shards subcollection whose shard documents are incremented at random and summed for display.
+    - id: d
+      text:
+        en: |-
+          Create a single-field index exemption for the likeCount field of the posts collection.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      A single document can't be updated at an unlimited rate, so a hot counter document causes contention. A distributed counter spreads increments over several shard documents chosen at random, and write throughput grows linearly with the number of shards; the displayed count is the sum of the shards.
+  options:
+    a:
+      en: |-
+        Moving the counter to another single document only moves the contention: every like still updates one document.
+    b:
+      en: |-
+        An increment without a transaction still writes the same document for every like, so the per-document write limit and contention remain.
+    d:
+      en: |-
+        An index exemption reduces index writes but doesn't change the fact that every like updates the same document.
+references:
+  - title: "Support frequent and distributed counters | Firestore in Native mode | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/firestore/native/docs/solutions/counters

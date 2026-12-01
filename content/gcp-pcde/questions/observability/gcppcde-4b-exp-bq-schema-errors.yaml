@@ -1,0 +1,46 @@
+id: gcppcde-4b-exp-bq-schema-errors
+objective: "4.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    A retail company routes the logs of its order service to BigQuery through a sink that uses partitioned tables. After a release, the service writes `jsonPayload.discount` as a string such as `"10%"` instead of a number. Since then, entries that contain the field are missing from the `orders` table, while other entries still arrive. The team must recover the missing entries and prevent the problem from happening again.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Grant the sink's writer identity the BigQuery Admin role on the dataset so that the sink can change the column type.
+    - id: b
+      text:
+        en: |-
+          Delete the `orders` table and re-create the sink so that it routes again every entry written since the release.
+    - id: c
+      text:
+        en: |-
+          Read the missing entries from the `export_errors` table of the dataset, and make the service write the string under a new field name.
+    - id: d
+      text:
+        en: |-
+          Add an exclusion filter to the sink for entries in which `jsonPayload.discount` is a string, so that the table stays consistent.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      The first entry routed to a table sets its schema. When a later entry changes the type of an existing field, Logging writes only the mismatched entries to an error table, named `export_errors` for partitioned tables, with the full entry as a string. You can recover them from there, and logging the new type under a different field name avoids the conflict.
+  options:
+    a:
+      en: |-
+        The sink doesn't change the schema of existing columns whatever role its writer identity has; mismatched entries keep going to the error table.
+    b:
+      en: |-
+        Sinks don't route entries retroactively: a re-created sink only receives new entries, and deleting the table loses data.
+    d:
+      en: |-
+        Excluding the entries drops them for good, so they are never recovered and new orders with a discount are lost too.
+references:
+  - title: "View logs routed to BigQuery | Cloud Logging | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/logging/docs/export/bigquery

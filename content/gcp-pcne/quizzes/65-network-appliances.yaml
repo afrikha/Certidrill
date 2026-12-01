@@ -1,0 +1,305 @@
+chapter: 65-network-appliances
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-65-01
+    objective: "6.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A firewall appliance VM has nic0 in `untrust-vpc`, nic1 in `trust-vpc` and nic2 in `mgmt-vpc`. No route configuration has been done inside the guest operating system.
+
+        Through which interface does the VM send traffic to destinations outside its directly connected subnets?
+    body:
+      options:
+        - { id: a, text: { en: "nic0, which receives the default route through DHCP" } }
+        - { id: b, text: { en: "nic1, because the trusted network has the workloads" } }
+        - { id: c, text: { en: "nic2, which carries the management traffic" } }
+        - { id: d, text: { en: "The interface on which the request was received" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Each instance receives a default route through DHCP option 121, associated with nic0. Unless policy routing is configured in the guest OS, traffic to destinations outside the directly connected subnets leaves through nic0.
+      options:
+        b: { en: "Nothing in the VPC configuration makes nic1 the default; it carries only traffic to its own subnet without guest routing." }
+        c: { en: "The management interface gets no default route; only nic0 does." }
+        d: { en: "Replying through the receiving interface requires policy routing in the guest OS, which isn't configured." }
+    references:
+      - title: Multiple network interfaces
+        url: https://docs.cloud.google.com/vpc/docs/multiple-interfaces-concepts
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-65-02
+    objective: "6.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Firewall appliances run behind an internal passthrough Network Load Balancer in europe-west1, used as the next hop of a 0.0.0.0/0 route in `trust-vpc`. VMs of `trust-vpc` in us-east1 must also send their traffic through these appliances.
+
+        What should you configure?
+    body:
+      options:
+        - { id: a, text: { en: "The global dynamic routing mode on `trust-vpc`" } }
+        - { id: b, text: { en: "Global access on the forwarding rule" } }
+        - { id: c, text: { en: "A second route in us-east1 with the same next hop" } }
+        - { id: d, text: { en: "Cross-region failover on the backend service" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Routes are programmed in all regions, but without global access the load balancer next hop works only in its own region, and packets from other regions are dropped. Global access on the forwarding rule makes the next hop usable from every region.
+      options:
+        a: { en: "The dynamic routing mode controls how Cloud Router learns and advertises BGP routes; it doesn't affect a static route's load balancer next hop." }
+        c: { en: "Static routes are global already; another route doesn't make the load balancer accept traffic from another region." }
+        d: { en: "Failover policies choose between primary and failover backends; they don't give clients in other regions access to the forwarding rule." }
+    references:
+      - title: Internal passthrough Network Load Balancers as next hops
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-65-03
+    objective: "6.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In `core-vpc` (10.10.0.0/16), the policy-based route `inspect-all`, priority 500, sends traffic from 10.10.0.0/16 to 0.0.0.0/0 to firewall appliances behind an internal passthrough Network Load Balancer. The appliances' subnet is 10.10.0.0/28. Since the route was created, traffic loops between the appliances and the load balancer.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a policy-based route for source 10.10.0.0/28 with `DEFAULT_ROUTING` and priority 100." } }
+        - { id: b, text: { en: "Create a policy-based route for source 10.10.0.0/28 with `DEFAULT_ROUTING` and priority 900." } }
+        - { id: c, text: { en: "Edit `inspect-all` so that its source range excludes the appliances' subnet." } }
+        - { id: d, text: { en: "Add an egress firewall rule that denies the appliances' traffic to the load balancer." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A higher-priority policy-based route with `DEFAULT_ROUTING` makes matching packets skip the other policy-based routes and use the normal routing table. Scoping it to the appliances' subnet stops their forwarded packets from being sent back to the load balancer.
+      options:
+        b: { en: "With priority 900, `inspect-all` at 500 is evaluated first and still catches the appliances' packets." }
+        c: { en: "Policy-based routes can't be updated after creation; they must be deleted and recreated, and a skip route is the documented way to exempt sources." }
+        d: { en: "A deny rule would drop the inspected traffic instead of letting the appliances forward it to its destination." }
+    references:
+      - title: Policy-based routes
+        url: https://docs.cloud.google.com/vpc/docs/policy-based-routes
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-65-04
+    objective: "6.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a Shared VPC, a security engineer creates a VPC Packet Mirroring policy for VMs of the service project `app-prj`. The collector's internal passthrough Network Load Balancer is in the project `sec-prj`. The engineer must have the minimum roles needed.
+
+        Which roles should the engineer have?
+    body:
+      options:
+        - { id: a, text: { en: "`compute.packetMirroringAdmin` on `sec-prj` and `compute.packetMirroringUser` on `app-prj`" } }
+        - { id: b, text: { en: "`compute.packetMirroringUser` on both `sec-prj` and `app-prj`" } }
+        - { id: c, text: { en: "`compute.packetMirroringUser` on `sec-prj` and `compute.packetMirroringAdmin` on `app-prj`" } }
+        - { id: d, text: { en: "`compute.networkViewer` on `sec-prj` and `compute.packetMirroringAdmin` on `app-prj`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The policy's creator needs Packet Mirroring User in the project of the collector, to use it as a destination, and Packet Mirroring Admin on the mirrored sources, to create the policy for them.
+      options:
+        a: { en: "The roles are reversed: administration is needed where the mirrored sources are, and use of the collector where the collector is." }
+        b: { en: "Packet Mirroring User only allows using collectors; it doesn't allow creating a policy for the sources in `app-prj`." }
+        d: { en: "Compute Network Viewer is read-only; it doesn't allow using the collector as a mirroring destination." }
+    references:
+      - title: Packet Mirroring
+        url: https://docs.cloud.google.com/vpc/docs/packet-mirroring
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-65-05
+    objective: "6.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team wants a third-party network detection product to analyze the traffic of production VMs in several VPC networks. The product must add no latency to the applications, and a failure of its appliances must never interrupt production traffic. Blocking isn't required.
+
+        Which solution should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "In-band Network Security Integration with intercept rules in firewall policies" } }
+        - { id: b, text: { en: "Out-of-band Network Security Integration with mirroring rules in firewall policies" } }
+        - { id: c, text: { en: "Multi-NIC appliances behind an internal passthrough load balancer next hop" } }
+        - { id: d, text: { en: "Cloud NGFW Enterprise intrusion prevention with firewall endpoints" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Out-of-band integration sends copies of the selected traffic, encapsulated in Geneve, to the producer's collectors, while the original traffic continues untouched. The appliances therefore add no latency, and their failure doesn't affect production traffic.
+      options:
+        a: { en: "In-band integration places the appliances in the traffic path, so they add latency and their failure affects the traffic." }
+        c: { en: "Appliances used as a route next hop are in the path of every packet they inspect." }
+        d: { en: "Cloud NGFW Enterprise inspects traffic inline with Google's own engine, not with the third-party product." }
+    references:
+      - title: Out-of-band integration overview
+        url: https://docs.cloud.google.com/network-security-integration/docs/out-of-band/out-of-band-integration-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-65-06
+    objective: "6.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs three stateful firewall VMs, each with nic0 in `untrust-vpc` and nic1 in `trust-vpc`, in one regional managed instance group. Traffic between the two networks must go through the firewalls in both directions, with automatic failover, and the request and the reply of each TCP or UDP flow must reach the same firewall.
+
+        Which two configurations should you use? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Forwarding rules with the `L3_DEFAULT` protocol so that every IP protocol reaches the firewalls" } }
+        - { id: b, text: { en: "An internal passthrough NLB in each network whose backend service uses the same instance group" } }
+        - { id: c, text: { en: "The `CLIENT_IP_NO_DESTINATION` session affinity on the backend services of both load balancers" } }
+        - { id: d, text: { en: "Two routes with the same priority to two load balancers, so that ECMP spreads the flows" } }
+        - { id: e, text: { en: "The same `CLIENT_IP` session affinity on the backend services of both load balancers" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The same backend VMs can serve an internal passthrough NLB in each network, one targeting nic0 and the other nic1, and each network routes to its own load balancer. With symmetric hashing, identical session affinity such as `CLIENT_IP` on both backend services sends the request and the reply of a TCP or UDP flow to the same firewall.
+      options:
+        a: { en: "Forwarding rules with the `L3_DEFAULT` protocol aren't supported as next hops, and traffic sent to them is silently dropped." }
+        c: { en: "`CLIENT_IP_NO_DESTINATION` isn't supported for symmetric stateful designs across two load balancers." }
+        d: { en: "ECMP across several next hop load balancers isn't supported: Google Cloud picks one, with no guarantee which." }
+    references:
+      - title: Internal passthrough Network Load Balancers as next hops
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-65-07
+    objective: "6.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A vendor firewall VM `ngfw-a` has nic0 in `untrust-vpc`, nic1 in `trust-vpc` and nic2 in `mgmt-vpc`, and its guest OS routes management replies through nic2. Administrators in `mgmt-vpc` reach the management console at nic2's address, but tools that use the VM's Compute Engine internal DNS name fail. The appliance must not be recreated, and the name used by the tools must keep working.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Recreate the interfaces so that the management interface becomes nic0 of `ngfw-a`." } }
+        - { id: b, text: { en: "Add an ingress rule in `untrust-vpc` that allows the administrators' range to nic0." } }
+        - { id: c, text: { en: "Create a Cloud DNS private zone for `mgmt-vpc` that maps the name to nic2." } }
+        - { id: d, text: { en: "Enable IP forwarding on nic2 so that it answers for the address that the DNS name returns." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Compute Engine creates internal DNS records only for the primary internal IPv4 address of nic0, which is in `untrust-vpc` and unreachable from `mgmt-vpc`. A private zone authorized for `mgmt-vpc`, with a record for nic2's address, lets the tools use the name without recreating the VM.
+      options:
+        a: { en: "vNICs are set only at creation, so reordering them means recreating the appliance, which is forbidden; it would also move the default route." }
+        b: { en: "`mgmt-vpc` and `untrust-vpc` aren't connected, so no firewall rule makes nic0's address reachable for the administrators." }
+        d: { en: "IP forwarding is one setting for the whole instance, and it doesn't make nic2 answer for nic0's address." }
+    references:
+      - title: Multiple network interfaces
+        url: https://docs.cloud.google.com/vpc/docs/multiple-interfaces-concepts
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-65-08
+    objective: "6.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank connects its data centers to `core-vpc` through Dedicated Interconnect VLAN attachments in us-east4, which use Dataplane v2. All traffic entering from these attachments toward the workload subnets in 10.50.0.0/16 must go through IDS appliances behind an internal passthrough Network Load Balancer. Traffic that VMs originate must keep normal routing, and the on-premises ranges change often and must not be listed in routes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a static route for 10.50.0.0/16 whose next hop is the IDS load balancer, with priority 0." } }
+        - { id: b, text: { en: "Create a policy-based route for us-east4 VLAN attachments to 10.50.0.0/16, next hop the IDS load balancer." } }
+        - { id: c, text: { en: "Create a policy-based route for all VMs and attachments, source 0.0.0.0/0, destination 10.50.0.0/16, to the IDS." } }
+        - { id: d, text: { en: "Advertise 10.50.0.0/16 from Cloud Router with the IDS load balancer's address as the BGP next hop." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Policy-based routes can apply only to the Interconnect VLAN attachments of one region, and they are evaluated before subnet routes. Matching on the destination 10.50.0.0/16 sends all traffic entering from the attachments to the IDS without listing the on-premises sources, and VM-originated traffic isn't in scope.
+      options:
+        a: { en: "A static route can't override the subnet routes of the workload subnets, whatever its priority, and it would apply to VM traffic as well." }
+        c: { en: "Applied to all VMs, this route would also catch traffic between VMs toward the workload subnets, which must keep normal routing." }
+        d: { en: "Cloud Router advertises routes to the on-premises peer; it can't make the VPC network deliver incoming traffic to the IDS load balancer." }
+    references:
+      - title: Policy-based routes
+        url: https://docs.cloud.google.com/vpc/docs/policy-based-routes
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-65-09
+    objective: "6.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A consumer team uses out-of-band Network Security Integration in direct mode for `pay-vpc`. A mirroring rule in the global network firewall policy mirrors all ingress traffic from the internet to the payment VMs, and the producer has mirroring deployments in every zone of the workloads. Ingress firewall rules deny several attacking ranges. The team asks what the producer's collectors receive.
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Ingress packets from the attacking ranges denied by the firewall rules aren't mirrored." } }
+        - { id: b, text: { en: "Firewall Rules Logging records each mirrored packet, with the mirroring rule that matched." } }
+        - { id: c, text: { en: "The copies reach the collectors' load balancer encapsulated in Geneve on UDP port 6081." } }
+        - { id: d, text: { en: "Packets denied by the firewall rules are mirrored first, so that the IDS can analyze the attacks." } }
+        - { id: e, text: { en: "The mirroring rule can be narrowed to sources that carry a specific secure tag." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          For ingress, firewall rules are evaluated before mirroring rules, so only traffic that the firewall allows can be mirrored; denied packets are dropped. The copies are encapsulated in Geneve, on destination UDP port 6081, and sent to the producer's load balancer.
+      options:
+        b: { en: "Firewall Rules Logging doesn't log mirrored packets." }
+        d: { en: "Mirroring rules come before firewall rules only for egress; on ingress, denied packets are dropped and never mirrored." }
+        e: { en: "Mirroring rules don't support source secure tags." }
+    references:
+      - title: Out-of-band integration overview
+        url: https://docs.cloud.google.com/network-security-integration/docs/out-of-band/out-of-band-integration-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-65-10
+    objective: "6.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VPC Packet Mirroring policy in `erp-vpc` mirrors the subnets `app-sn` and `db-sn` in both directions to a self-managed IDS. The IDS analyzes only traffic between VMs of these two subnets, including traffic between database VMs. It reports every packet twice, and the mirrored VMs are close to their egress bandwidth limit. The IDS must keep seeing both directions of every flow it analyzes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove `db-sn` from the policy, because the `app-sn` VMs already see every database flow." } }
+        - { id: b, text: { en: "Split the policy into one policy per subnet, both sending to the same collector." } }
+        - { id: c, text: { en: "Add a CIDR filter for 10.0.0.0/8 so that only internal traffic of the VMs is mirrored." } }
+        - { id: d, text: { en: "Set the direction filter of the policy to ingress only, keeping both subnets mirrored." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When two mirrored VMs talk to each other, each packet is mirrored once at the sender and once at the receiver unless the policy is limited to one direction. With ingress only, every packet between mirrored VMs is copied once, at its receiver, both directions of each flow are still seen, and the mirroring load on the VMs' egress bandwidth drops.
+      options:
+        a: { en: "Without `db-sn`, traffic between two database VMs is no longer mirrored, and the IDS must analyze it." }
+        b: { en: "Two policies covering the same VMs in both directions still copy each packet at both ends." }
+        c: { en: "Traffic between the two subnets is internal, so this filter keeps both copies of every packet." }
+    references:
+      - title: Packet Mirroring
+        url: https://docs.cloud.google.com/vpc/docs/packet-mirroring

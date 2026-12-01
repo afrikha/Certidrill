@@ -1,0 +1,307 @@
+chapter: 14-data-storage
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-14-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer wants its analysts to run ad hoc SQL queries over five years of sales history, about 400 TB, and to train simple machine learning models with SQL on the same data. The company doesn't want to provision or scale any infrastructure.
+
+        Which service should the retailer use?
+    body:
+      options:
+        - { id: a, text: "Cloud SQL" }
+        - { id: b, text: "Bigtable" }
+        - { id: c, text: "Firestore" }
+        - { id: d, text: "BigQuery" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          BigQuery is a serverless data platform with columnar storage built for analytical SQL over terabytes and petabytes, and BigQuery ML trains models with SQL on the data in place. Nothing has to be provisioned or scaled.
+      options:
+        a: { en: "Cloud SQL is an operational relational database that scales up one primary; it isn't built for analytical scans of hundreds of terabytes." }
+        b: { en: "Bigtable serves key-addressed reads and writes at low latency; it has no ad hoc SQL analytics over the whole data set and needs node capacity." }
+        c: { en: "Firestore is a document database for applications, billed per document read; it doesn't run analytical SQL over large data sets." }
+    references:
+      - title: "BigQuery overview | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/introduction
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-14-02
+    objective: "1.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A task-tracking app stores tasks in a Firestore collection. A new screen runs a query that keeps tasks whose `status` field equals `open` and orders them by the `dueDate` field. The indexing settings are the defaults, and the query fails with an error message that contains a link.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a composite index on the `status` and `dueDate` fields." } }
+        - { id: b, text: { en: "Add a single-field index exemption for the `dueDate` field." } }
+        - { id: c, text: { en: "Replace the ordering with an offset that skips the closed tasks." } }
+        - { id: d, text: { en: "Store open tasks and closed tasks in two separate databases." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Firestore builds single-field indexes automatically, but not indexes on combinations of fields. A query with an equality filter on one field and an order on another needs a composite (manual) index, and the error message links to its creation.
+      options:
+        b: { en: "An exemption removes automatic indexing of `dueDate`; it creates no index for the query and could break other queries that order by it." }
+        c: { en: "Offsets don't filter by status, and skipped documents still cost latency and reads; the missing index remains the cause of the error." }
+        d: { en: "Splitting the data into two databases adds complexity without addressing the missing index for the query." }
+    references:
+      - title: "Standard edition index overview | Firestore in Native mode | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/firestore/native/docs/concepts/index-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-14-03
+    objective: "1.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A document portal lets users upload files from the browser straight into the bucket `gs://example-uploads`. For each upload, the backend runs `gcloud storage sign-url gs://example-uploads/user-17/report.csv --duration=15m --impersonate-service-account=signer@example-prod.iam.gserviceaccount.com` and returns the URL. The browser sends a `PUT` request to it, and Cloud Storage rejects the request with a signature error. The service account is allowed to create objects in the bucket.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Generate the URL with a duration of seven days, which is the maximum for a signed URL." } }
+        - { id: b, text: { en: "Grant the service account the Storage Object Admin role on the bucket." } }
+        - { id: c, text: { en: "Send the upload to the JSON API endpoint instead of the XML API endpoint." } }
+        - { id: d, text: { en: "Generate the URL with `--http-verb=PUT`, which binds the signature to the upload method." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The HTTP method is part of what a V4 signature covers, and `gcloud storage sign-url` signs for `GET` by default. A `PUT` against a URL signed for `GET` doesn't match the signature, so the upload URL must be generated with `--http-verb=PUT`.
+      options:
+        a: { en: "The request fails on the signature, not on expiry; a longer validity doesn't change the method the URL was signed for." }
+        b: { en: "The signer can already create objects; a broader role doesn't change a signature computed for another method." }
+        c: { en: "Signed URLs work only with the XML API endpoints, so moving to the JSON API would break them." }
+    references:
+      - title: "gcloud storage sign-url | Google Cloud SDK | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/storage/sign-url
+      - title: "Signed URLs | Cloud Storage | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/storage/docs/access-control/signed-urls
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-14-04
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator removes the Storage Object Viewer binding of a contractor on the private bucket `gs://example-designs`. The bucket's IAM policy shows the change at once, but the contractor can still download objects for about a minute afterward. The objects aren't publicly readable.
+
+        How should you explain this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The objects have no `Cache-Control` metadata, so copies can be served from caches for up to 60 minutes." } }
+        - { id: b, text: { en: "Granting and revoking access are eventually consistent operations that typically take about a minute." } }
+        - { id: c, text: { en: "Object reads are eventually consistent, so a read can be served from a replica that predates the change." } }
+        - { id: d, text: { en: "The bucket uses fine-grained access, so revocations wait for the next lifecycle evaluation to apply." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In Cloud Storage, object and bucket operations are strongly consistent, but granting and revoking access are eventually consistent: a change typically takes about a minute, sometimes longer, even though the policy already shows it. Nothing is misconfigured.
+      options:
+        a: { en: "Cache lifetimes concern publicly readable objects served from caches; these objects are private." }
+        c: { en: "Object read-after-write, read-after-update and read-after-delete are strongly consistent in Cloud Storage." }
+        d: { en: "Lifecycle rules act on objects, not on access control; access changes don't wait for lifecycle evaluation." }
+    references:
+      - title: "Cloud Storage consistency | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/storage/docs/consistency
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-14-05
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A marketing partner drops daily CSV exports into an Amazon S3 bucket. The analytics team needs the files loaded into a BigQuery table every morning, with scheduling and backfills managed by Google Cloud. The team doesn't want to write, schedule or operate any code.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `bq load` with the `s3://` URI of each file from a Cloud Scheduler job every morning." } }
+        - { id: b, text: { en: "Create a BigQuery subscription that reads the files and writes them to the table every morning." } }
+        - { id: c, text: { en: "Create a BigQuery Data Transfer Service transfer from Amazon S3 that runs every morning." } }
+        - { id: d, text: { en: "Run a Cloud Run job every morning that appends the rows with the Storage Write API." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The BigQuery Data Transfer Service automates scheduled, managed loads into BigQuery, and Amazon S3 is one of its supported sources. After the transfer is configured, it runs on its schedule and supports backfills, with no code to write or operate.
+      options:
+        a: { en: "Load jobs read files from Cloud Storage, and a scheduled job is code that the team would have to write and operate." }
+        b: { en: "A BigQuery subscription is a Pub/Sub subscription that writes messages of a topic; it doesn't read files from Amazon S3." }
+        d: { en: "A Cloud Run job reading S3 and calling the Storage Write API is custom code to build, schedule and operate." }
+    references:
+      - title: "Introduction to the BigQuery Data Transfer Service"
+        url: https://docs.cloud.google.com/bigquery/docs/dts-introduction
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-14-06
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company uses a Bigtable instance with clusters in `us-east1` and `us-west1`. All services use one app profile with multi-cluster routing for high availability. A new quota service must increment per-player counters atomically with `ReadModifyWriteRow`, and no increment may be lost because of conflicting writes in the two clusters. The other services must keep their current routing.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on single-row transactions in the existing app profile, and use it in the quota service as well." } }
+        - { id: b, text: { en: "Create an app profile with single-cluster routing that allows single-row transactions, used only by the quota service." } }
+        - { id: c, text: { en: "Delete the `us-west1` cluster, so that every write of every service lands on the same cluster." } }
+        - { id: d, text: { en: "Keep the existing app profile, and retry failed increments with exponential backoff in the quota service." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Read-modify-write is a single-row transaction, and single-row transactions are allowed only with single-cluster routing: all increments then go to one cluster, so concurrent writes can't conflict across clusters. A separate app profile for the quota service leaves the other services on multi-cluster routing.
+      options:
+        a: { en: "Single-row transactions are never allowed with multi-cluster routing, so the existing profile can't enable them." }
+        c: { en: "Removing a cluster takes high availability away from every service, while a dedicated app profile solves the problem for the quota service alone." }
+        d: { en: "With multi-cluster routing, replication between clusters is eventually consistent; retries don't prevent increments made in two clusters from conflicting." }
+    references:
+      - title: "App profiles overview | Bigtable | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigtable/docs/app-profiles
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-14-07
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company runs AlloyDB for PostgreSQL with its primary cluster in `europe-west1` and a secondary cluster in `europe-west4` for disaster recovery. A read pool instance on the secondary cluster serves a reporting service that runs in `europe-west4`. The architects review what the application team can expect from this design.
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A transaction committed on the primary instance can be missing for a short time from reads on the secondary cluster." } }
+        - { id: b, text: { en: "The reporting service can write corrections to the secondary cluster as long as the primary cluster is healthy." } }
+        - { id: c, text: { en: "Queries sent to the secondary cluster's read pool are forwarded to the primary instance to return the latest data." } }
+        - { id: d, text: { en: "A switchover reverses the roles of the two clusters without losing any committed transaction." } }
+        - { id: e, text: { en: "A commit on the primary instance is acknowledged only after the secondary cluster has applied the change." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A secondary cluster replicates from the primary cluster asynchronously, so its reads can lag behind recent commits. A switchover reverses the roles of the primary and secondary clusters with zero data loss (an RPO of zero), which suits planned region moves and disaster recovery drills.
+      options:
+        b: { en: "A secondary cluster doesn't accept writes until it is promoted to a standalone primary cluster." }
+        c: { en: "Reads on the secondary cluster are served from its own replicated data; nothing forwards them to the primary to make them fresh." }
+        e: { en: "Replication to the secondary cluster is asynchronous, so commits on the primary don't wait for it." }
+    references:
+      - title: "Cross-region replication overview | AlloyDB for PostgreSQL | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/alloydb/docs/cross-region-replication/about-cross-region-replication
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-14-08
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A smart-home platform writes device events to a BigQuery table through a Pub/Sub BigQuery subscription that uses the table schema. Events from an old firmware version carry a field whose type doesn't match the table, and Pub/Sub keeps redelivering them. Analysts also see a few duplicate rows after network incidents. The team wants the failing events set aside together with the reason for the failure, and accurate counts in reports, without writing or operating subscriber code.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enable exactly-once delivery on the BigQuery subscription, so that redelivered events are written only once." } }
+        - { id: b, text: { en: "Attach a dead-letter topic to the BigQuery subscription, and read the failure reason attribute of the forwarded events." } }
+        - { id: c, text: { en: "Set the subscription's message retention duration to 10 minutes, so that the failing events expire." } }
+        - { id: d, text: { en: "Replace the subscription with a Cloud Run function that calls the legacy `tabledata.insertAll` API." } }
+        - { id: e, text: { en: "Remove duplicates in BigQuery, for example with a view that keeps one row per event ID carried in the payload." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A message that can't be written to BigQuery is negatively acknowledged and redelivered; with a dead-letter topic, it is forwarded there with an attribute that gives the reason it couldn't be written. A BigQuery subscription supports only at-least-once delivery, so duplicates are handled downstream in BigQuery.
+      options:
+        a: { en: "BigQuery subscriptions only support at-least-once delivery; exactly-once isn't available for them." }
+        c: { en: "Letting events expire discards them without keeping them or recording why they failed." }
+        d: { en: "A function is subscriber code to write and operate, and the legacy streaming API doesn't remove duplicates either." }
+    references:
+      - title: "BigQuery subscriptions | Pub/Sub | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/pubsub/docs/bigquery
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-14-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticketing platform runs on Cloud SQL for PostgreSQL in one region. During major sales, write throughput exceeds what the largest primary instance can absorb, and adding read replicas didn't help because most of the load is writes. The data must stay relational with ACID transactions across tables, every read must return the latest committed data, all users are in one country, and the database must survive a zone outage. The team accepts changes to its data access layer.
+
+        Which database should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "AlloyDB for PostgreSQL, with read pool instances added to absorb the peak load" } }
+        - { id: b, text: { en: "Several Cloud SQL instances, each holding a range of customers, with sharding in the application" } }
+        - { id: c, text: { en: "Bigtable, with a second cluster in another zone and multi-cluster routing" } }
+        - { id: d, text: { en: "Spanner, with a regional instance configuration and enough compute capacity for the peak" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Spanner scales writes horizontally by adding compute capacity while keeping SQL, ACID transactions and strong reads. A regional configuration keeps three read-write replicas in different zones of the region, so it survives a zone outage with a 99.99 % availability SLA, and nothing requires a multi-region configuration here.
+      options:
+        a: { en: "AlloyDB has one primary instance for writes; read pools add read capacity, which doesn't help a write-bound load." }
+        b: { en: "Application-level sharding loses ACID transactions across shards and moves routing and rebalancing onto the team." }
+        c: { en: "Bigtable has no multi-table ACID transactions or SQL relational model, and multi-cluster routing is eventually consistent." }
+    references:
+      - title: "Regional, dual-region, and multi-region configurations | Spanner | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/spanner/docs/instance-configurations
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-14-10
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An order service on Spanner uses UUID version 4 values as the primary key of its `Orders` table, which receives about 20,000 inserts per second. For a fraud dashboard that lists the most recent orders across all customers, the team added `CREATE INDEX OrdersByCreatedAt ON Orders(CreatedAt)`. Since then, insert latency has risen, and Key Visualizer shows a hotspot at the end of the index's key range. The dashboard must keep reading through an index.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Recreate the index as `Orders(CreatedAt DESC)`, so that the newest orders are stored first in the index." } }
+        - { id: b, text: { en: "Add a `ShardId` column computed from a hash of `OrderId` modulo N, and index `Orders(ShardId, CreatedAt)`." } }
+        - { id: c, text: { en: "Replace the UUID primary key with a bit-reversed sequence, so that inserts spread across the key space." } }
+        - { id: d, text: { en: "Add `STORING (Total)` to the index, so that the dashboard reads no longer join back to `Orders`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Spanner stores an index like a table, so an index whose key starts with a monotonically increasing timestamp sends every insert to the end of its key range. Prefixing the index key with a computed shard ID spreads the writes across N ranges; the dashboard reads each shard's most recent rows and merges them.
+      options:
+        a: { en: "Reversing the sort order still makes every insert land at one end of the key range, so the hotspot remains." }
+        c: { en: "The base table's UUID version 4 keys are already well distributed; the hotspot is in the index." }
+        d: { en: "`STORING` avoids lookups into the base table for reads, but the index key still starts with the timestamp and keeps the write hotspot." }
+    references:
+      - title: "Schema design best practices | Spanner | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/spanner/docs/schema-design

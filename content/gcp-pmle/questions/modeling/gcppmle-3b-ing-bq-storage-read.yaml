@@ -1,0 +1,48 @@
+id: gcppmle-3b-ing-bq-storage-read
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    A distributed training job runs on 8 workers with data parallelism. Each worker runs a query with the BigQuery client against a 900 GB table and converts the whole result to a pandas DataFrame, so every worker spends hours downloading and then runs out of memory. The team wants fast parallel reads in which each worker reads only its own portion of the table.
+
+    What should the team do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Export the table to one CSV file in Cloud Storage, and have every worker read the whole file through Cloud Storage FUSE.
+    - id: b
+      text:
+        en: |-
+          Move each worker to a machine type with more memory, and keep converting the query result to a DataFrame.
+    - id: c
+      text:
+        en: |-
+          Create a BigQuery Storage Read API session with several streams, and have each worker read its own streams in batches.
+    - id: d
+      text:
+        en: |-
+          Copy the table to Cloud SQL, and have each worker page through its rows with `LIMIT` and `OFFSET` queries.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      The BigQuery Storage Read API returns a read session split into several streams that each cover a disjoint part of the table, so distributed consumers can read in parallel. It supports column projection and row filtering, and workers can consume rows in batches instead of loading everything into memory.
+  options:
+    a:
+      en: |-
+        Every worker would still read the full 900 GB, which doesn't split the work and keeps the memory problem.
+    b:
+      en: |-
+        More memory doesn't remove the duplicated full downloads; each worker still pulls the whole table.
+    d:
+      en: |-
+        Cloud SQL isn't built to serve a 900 GB scan, and `OFFSET` paging gets slower as the offset grows.
+references:
+  - title: "Use the BigQuery Storage Read API to read table data | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/storage
+  - title: "Prepare training code | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/vertex-ai/docs/training/code-requirements

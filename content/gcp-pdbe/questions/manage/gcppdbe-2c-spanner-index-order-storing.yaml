@@ -1,0 +1,53 @@
+id: gcppdbe-2c-spanner-index-order-storing
+objective: "2.4.5"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A retailer's Spanner database has an Orders table with primary key OrderId and a secondary index OrdersByCustomer on CustomerId. The most frequent query is SELECT OrderId, Status, Total FROM Orders WHERE CustomerId = @c ORDER BY OrderDate DESC LIMIT 20. The execution plan shows a sort of all the customer's orders and a back join to the Orders table. You need to remove both steps by changing the index.
+
+    Which two changes should you make to the index? Choose two.
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Add OrderDate in descending order as the second key column of the index.
+    - id: b
+      text:
+        en: |-
+          Store the Status and Total columns in the index with a STORING clause.
+    - id: c
+      text:
+        en: |-
+          Declare the index as NULL_FILTERED so that it skips rows without a customer.
+    - id: d
+      text:
+        en: |-
+          Add Total as the first key column of the index, before CustomerId.
+    - id: e
+      text:
+        en: |-
+          Remove the ORDER BY clause, because Spanner returns index rows in key order.
+answer: { optionIds: [ a, b ] }
+explanation:
+  correct:
+    en: |-
+      When the ORDER BY columns follow the equality columns in the index key, the index already returns rows in the requested order, so the plan doesn't need a sort step and LIMIT stops after 20 rows. Storing Status and Total in the index lets the query read every column from the index, because OrderId, the base table key, is always part of the index, so the back join disappears.
+  options:
+    c:
+      en: |-
+        NULL_FILTERED only excludes rows with NULL key values from the index; the plan would still sort and join back.
+    d:
+      en: |-
+        With Total first, the index can't seek on CustomerId, so the query would scan the whole index.
+    e:
+      en: |-
+        Without ORDER BY, Spanner doesn't guarantee any result order, so the query could return the wrong 20 orders.
+references:
+  - title: "SQL best practices | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/sql-best-practices
+  - title: "Secondary indexes | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/secondary-indexes

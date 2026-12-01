@@ -1,0 +1,48 @@
+id: gcppdbe-2c-scheduler-export-fixed-uri
+objective: "2.5.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    To export a Cloud SQL for PostgreSQL database every night, an engineer created a Cloud Scheduler HTTP job that calls the export method of the Cloud SQL Admin API with an OAuth token of a service account. The request body always targets gs://exports-prod/nightly/app.sql.gz. The first export succeeded, but every export since then has failed, and the security team confirms that the IAM permissions haven't changed.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Enable Object Versioning on the bucket so that each new export becomes the live version of the object.
+    - id: b
+      text:
+        en: |-
+          Have the Scheduler job trigger a Cloud Run function that calls the export method with a date-stamped object name.
+    - id: c
+      text:
+        en: |-
+          Add a lifecycle rule that deletes objects in the nightly/ folder when they are one day old.
+    - id: d
+      text:
+        en: |-
+          Change the job to authenticate with an OIDC token of the service account instead of an OAuth token.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      A Cloud SQL export fails when the destination file already exists, and a Scheduler HTTP job always sends the same static request body. A small function triggered by the job can build a new object name for each run, such as one that includes the date, so every export writes a new file.
+  options:
+    a:
+      en: |-
+        The export checks whether the file exists and fails if it does; versioning doesn't change that, because the object still exists.
+    c:
+      en: |-
+        Lifecycle actions run asynchronously, can take a day or more, and aren't guaranteed to run before the next export, so failures would continue.
+    d:
+      en: |-
+        Calls to Google APIs on *.googleapis.com require an OAuth token; the first export succeeded, so authentication isn't the problem.
+references:
+  - title: "gcloud sql export sql | Google Cloud SDK | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/sdk/gcloud/reference/sql/export/sql
+  - title: "Use authentication with HTTP targets | Cloud Scheduler | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/scheduler/docs/http-target-auth

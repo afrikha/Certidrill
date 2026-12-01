@@ -1,0 +1,379 @@
+chapter: 31-migration-replication
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team plans to move a busy MySQL database to Cloud SQL for MySQL with Database Migration Service. The application must keep writing to the source while the existing data is copied, and the only write outage allowed is the short switch to the new database.
+
+        Which type of migration job should the team create?
+    body:
+      options:
+        - { id: a, text: { en: "A one-time migration job, which copies a snapshot of the source" } }
+        - { id: b, text: { en: "A continuous migration job, which loads the data and then applies changes" } }
+        - { id: c, text: { en: "A one-time migration job, started again every night until the switch" } }
+        - { id: d, text: { en: "A continuous migration job in which the destination accepts writes too" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A continuous migration job performs an initial full dump and load, then uses change data capture to copy the inserts, updates and deletes made on the source after the snapshot. The source keeps serving writes during the copy, so the write outage is limited to the cutover, when you stop writes and promote the destination.
+      options:
+        a: { en: "A one-time job copies a single point-in-time snapshot, and no new writes are allowed on the source while it runs, so the outage lasts for the whole copy." }
+        c: { en: "Each one-time run is a full copy that misses the writes made afterwards, so the last run would still require an outage for the whole copy." }
+        d: { en: "During a continuous migration the destination is read-only; writing to it would conflict with the changes replicated from the source." }
+    references:
+      - title: Database Migration Service overview
+        url: https://docs.cloud.google.com/database-migration/docs/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-31-02
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A standard Database Migration Service job replicates a self-managed PostgreSQL database to Cloud SQL for PostgreSQL and is in its change data capture (CDC) phase.
+
+        Which change made on the source reaches the destination automatically?
+    body:
+      options:
+        - { id: a, text: { en: "An `ALTER TABLE` statement that adds a column to the `invoices` table" } }
+        - { id: b, text: { en: "An `UPDATE` statement on the `audit_trail` table, which has no primary key" } }
+        - { id: c, text: { en: "An `UPDATE` statement on the `customers` table, which has a primary key" } }
+        - { id: d, text: { en: "A `CREATE ROLE` statement that adds a login role for a new reporting tool" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          During CDC, the job replicates data changes through logical decoding. `INSERT`, `UPDATE` and `DELETE` statements on tables that have a primary key are applied to the destination.
+      options:
+        a: { en: "DDL isn't replicated through standard DDL commands; schema changes reach the destination only when they are run through pglogical commands or on both sides." }
+        b: { en: "`UPDATE` and `DELETE` statements aren't migrated for tables without a primary key in a standard migration; you must add primary keys or apply those changes yourself." }
+        d: { en: "Login credentials and roles aren't migrated; you create them on the destination yourself." }
+    references:
+      - title: Known limitations | Database Migration Service for PostgreSQL
+        url: https://docs.cloud.google.com/database-migration/docs/postgres/known-limitations
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-31-03
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research lab runs an 8 TB HBase 1.x cluster on premises and will move it to Bigtable. The lab can stop the application for a whole weekend, and the operations team refuses to install additional libraries on the HBase servers.
+
+        Which approach should you recommend?
+    body:
+      options:
+        - id: a
+          text: { en: "Install the Bigtable HBase replication library on each HBase server, add Bigtable as a peer, and switch once it has caught up." }
+        - id: b
+          text: { en: "Stop writes, export HBase snapshots to Cloud Storage, and import them into the new Bigtable tables with a Dataflow job." }
+        - id: c
+          text: { en: "Create a Database Migration Service continuous job from HBase to Bigtable, and promote it during the weekend." }
+        - id: d
+          text: { en: "Create a Datastream stream from HBase to Cloud Storage, and load the files into Bigtable with a Dataflow template." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The offline migration takes the application offline: you stop writes, snapshot each table, export the snapshots to Cloud Storage with HBase's own ExportSnapshot tool, create the destination tables, import the snapshots with a Dataflow job, and compare hashes to validate. It uses tools that ship with HBase, and the weekend outage covers it.
+      options:
+        a: { en: "The replication library is the online path for migrations that can't tolerate downtime, and it must be installed on the HBase servers, which the team refuses." }
+        c: { en: "Database Migration Service migrates relational engines to Cloud SQL and AlloyDB; it has no HBase source and no Bigtable destination." }
+        d: { en: "Datastream sources are databases such as MySQL, PostgreSQL, Oracle, SQL Server, MongoDB and Spanner, plus a few applications; HBase isn't one of them." }
+    references:
+      - title: Migrate data from HBase to Bigtable offline
+        url: https://docs.cloud.google.com/bigtable/docs/migrate-hbase-data-to-bigtable
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-31-04
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a cutover to Cloud SQL for MySQL, the on-premises MySQL server must stay current as a fallback. You seeded it from an export of the Cloud SQL primary, configured it with GTIDs, and pointed it at the primary's public IP address with a replication user created on the primary. Replication now fails because the on-premises server can't connect to the primary.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Add the on-premises server's IP address to the authorized networks of the Cloud SQL primary." }
+        - id: b
+          text: { en: "Allow inbound traffic from the Cloud SQL outgoing IP address on the on-premises firewall." }
+        - id: c
+          text: { en: "Create a Cloud SQL read replica, and point the on-premises server at the replica's IP address." }
+        - id: d
+          text: { en: "Turn off read-only mode on the on-premises server so that it can open the replication session." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The external replica opens the replication connection to the Cloud SQL primary, so the primary must allow that address. You enable IP access on the primary for the external replica's IP address by adding it to the authorized networks, or you use private connectivity.
+      options:
+        b: { en: "The connection goes from the external replica to Cloud SQL, not the other way round, so an inbound rule on premises doesn't fix it." }
+        c: { en: "A Cloud SQL read replica can't be the source of an external replica; the source must be a primary or standalone instance." }
+        d: { en: "The external replica must stay read-only so that applications can't write to it; read-only mode doesn't block the outgoing replication connection." }
+    references:
+      - title: Configure external replicas | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/replication/configure-external-replica
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An HR department moves its 80 GB intranet database from an on-premises MySQL server to Cloud SQL for MySQL with a continuous Database Migration Service job. If a serious problem appears within 48 hours of the cutover, the business accepts going back to the on-premises server and having staff re-enter the changes made in the meantime. You want the fallback plan that needs the least effort.
+
+        What should you plan?
+    body:
+      options:
+        - id: a
+          text: { en: "Configure the on-premises server as an external replica of the Cloud SQL primary right after the promotion." }
+        - id: b
+          text: { en: "Create a second migration job from Cloud SQL to the on-premises server, and promote it if a problem appears." }
+        - id: c
+          text: { en: "Keep the on-premises database intact and read-only until the deadline, and repoint the application if needed." }
+        - id: d
+          text: { en: "Delete the on-premises database after the promotion, and restore a Cloud SQL backup on premises if needed." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A fallback doesn't always need a reverse migration: the business can accept the consequences of skipping it. Here the changes made on Cloud SQL can be re-entered by hand, so it's enough to keep the source untouched and read-only until the 48-hour deadline and repoint the application if the go/no-go criteria fail.
+      options:
+        a: { en: "An external replica keeps the source current, but the business doesn't need the post-cutover changes, so this setup is more effort than required." }
+        b: { en: "A Database Migration Service destination is Cloud SQL or AlloyDB; the service can't migrate back to an on-premises server." }
+        d: { en: "Deleting the source removes the fallback target, and Cloud SQL backups can't be restored to an on-premises server." }
+    references:
+      - title: "Database migration: Concepts and principles (Part 2)"
+        url: https://docs.cloud.google.com/architecture/database-migration-concepts-principles-part-2
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-31-06
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        A retailer is moving an Oracle database to Cloud SQL for PostgreSQL. The conversion workspace flagged a reporting query that uses Oracle-specific syntax (exhibit 1). The report lists the ten customers with the highest revenue, and customers without any order must appear with a revenue of 0. Developers wrote four PostgreSQL versions (exhibit 2).
+
+        Which version returns the same results as the Oracle query?
+    exhibits:
+      - id: oracle
+        title: { en: "Exhibit 1: Oracle query" }
+        body: |
+          ```text
+          SELECT * FROM (
+            SELECT c.name, NVL(SUM(o.amount), 0) AS revenue
+            FROM customers c, orders o
+            WHERE c.id = o.customer_id(+)
+            GROUP BY c.name
+            ORDER BY revenue DESC
+          ) WHERE ROWNUM <= 10;
+          ```
+      - id: candidates
+        title: { en: "Exhibit 2: PostgreSQL versions" }
+        body: |
+          ```text
+          -- Version 1
+          SELECT c.name, COALESCE(SUM(o.amount), 0) AS revenue
+          FROM customers c RIGHT JOIN orders o ON c.id = o.customer_id
+          GROUP BY c.name ORDER BY revenue DESC LIMIT 10;
+
+          -- Version 2
+          SELECT c.name, COALESCE(SUM(o.amount), 0) AS revenue
+          FROM customers c LEFT JOIN orders o ON c.id = o.customer_id
+          GROUP BY c.name ORDER BY revenue DESC LIMIT 10;
+
+          -- Version 3
+          SELECT * FROM (
+            SELECT c.name, COALESCE(SUM(o.amount), 0) AS revenue
+            FROM customers c LEFT JOIN orders o ON c.id = o.customer_id
+            GROUP BY c.name LIMIT 10
+          ) t ORDER BY revenue DESC;
+
+          -- Version 4
+          SELECT c.name, NULLIF(SUM(o.amount), 0) AS revenue
+          FROM customers c LEFT JOIN orders o ON c.id = o.customer_id
+          GROUP BY c.name ORDER BY revenue DESC LIMIT 10;
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Version 1" } }
+        - { id: b, text: { en: "Version 2" } }
+        - { id: c, text: { en: "Version 3" } }
+        - { id: d, text: { en: "Version 4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          PostgreSQL doesn't support the `(+)` operator, `NVL` or `ROWNUM`. The `(+)` sits on the orders side, so customers are kept even without a matching order: that is `customers LEFT JOIN orders`. `NVL` becomes `COALESCE`, and the inner Oracle query sorts before `ROWNUM` keeps ten rows, which is `ORDER BY ... LIMIT 10` in one query.
+      options:
+        a: { en: "A `RIGHT JOIN` keeps every order and drops the customers that have no order, so they never appear with a revenue of 0." }
+        c: { en: "`LIMIT 10` runs before the sort here, so it keeps ten arbitrary customers and then orders them, unlike the Oracle query, which sorts first." }
+        d: { en: "`NULLIF(x, 0)` returns NULL when x equals 0 and leaves NULL sums as NULL; `COALESCE` is the function that replaces NULL with 0, as `NVL` does." }
+    references:
+      - title: "Migrating Oracle® users to Cloud SQL for PostgreSQL: Queries, stored procedures, functions, and triggers"
+        url: https://docs.cloud.google.com/solutions/migrating-oracle-users-to-cloud-sql-for-postgresql-queries
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-31-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A ticketing company runs a 2 TB MongoDB 3.6 replica set on virtual machines in its data center. It will move the data to Firestore with MongoDB compatibility. The application can stop writing for only a few minutes at the cutover, and the company prefers Google-managed migration services over custom code.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Upgrade the replica set to a MongoDB version that Datastream supports as a source, 4.0 or later." }
+        - id: b
+          text: { en: "Convert the replica set to a standalone server so that the source has less replication work during the transfer." }
+        - id: c
+          text: { en: "Create a continuous Database Migration Service job with the Firestore database as its destination." }
+        - id: d
+          text: { en: "Stream the data and changes with Datastream to Cloud Storage, and write them to Firestore with Dataflow." }
+        - id: e
+          text: { en: "Copy the data with mongodump and mongorestore during the cutover, after the application stops writing." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The minimal-downtime path to Firestore with MongoDB compatibility uses Datastream to capture the existing data and the changes into Cloud Storage, and Dataflow to write them into Firestore; writes stop only briefly while the last changes are applied. Datastream requires MongoDB 4.0 or later (with minimum patch levels) on a replica set or sharded cluster that supports change streams, so the 3.6 replica set must be upgraded first.
+      options:
+        b: { en: "Change streams need a replica set or sharded cluster; a standalone server can't feed Datastream." }
+        c: { en: "Database Migration Service migrates to Cloud SQL and AlloyDB only; it has no MongoDB source and no Firestore destination." }
+        e: { en: "A dump and restore of 2 TB takes far longer than the few minutes of write outage that the application accepts." }
+    references:
+      - title: Migrate to Firestore with MongoDB compatibility
+        url: https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/migrate-data
+      - title: Database Migration Service overview
+        url: https://docs.cloud.google.com/database-migration/docs/overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-31-08
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company migrated an on-premises PostgreSQL 16 database to a Cloud SQL for PostgreSQL 16 primary that has a read replica, `rep-1`, in the same region. For three weeks, the on-premises server must receive the changes made in Cloud SQL through logical replication so that the company can fall back. The primary's CPU is close to its limit at peak, so the DBA requires that logical decoding doesn't run on the primary. No new instance may be created.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Set the logical decoding flags on `rep-1` only, keep the primary unchanged, and subscribe the on-premises server to `rep-1`." }
+        - id: b
+          text: { en: "Set the logical decoding flags on the primary, create the publication there, and subscribe the on-premises server to `rep-1`." }
+        - id: c
+          text: { en: "Configure the on-premises server as a physical streaming replica of `rep-1`, and promote it if the company falls back." }
+        - id: d
+          text: { en: "Subscribe the on-premises server to the primary, and disable the subscription during peak hours to limit the CPU load." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Starting with Cloud SQL for PostgreSQL 16, a read replica can act as the publisher for logical replication if the primary has the logical flags set. The flags set on the primary are also enabled on its replicas (both restart), the publication is created on the primary and reaches `rep-1` through physical replication, and the subscriber's decoding work runs on `rep-1`. Monitor the slot: vacuum on the primary can invalidate a slot on the replica.
+      options:
+        a: { en: "A read replica can publish only when the primary has the logical flags set; setting them on the replica alone isn't enough." }
+        c: { en: "Cloud SQL for PostgreSQL keeps external servers current with logical replication; it doesn't stream physical replication to an external server." }
+        d: { en: "Logical decoding would still run on the primary, and while the subscription is disabled WAL accumulates in the slot and the fallback copy falls behind." }
+    references:
+      - title: Set up logical replication and decoding | Cloud SQL for PostgreSQL
+        url: https://docs.cloud.google.com/sql/docs/postgres/replication/configure-logical-replication
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-31-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Ten days ago, a company cut over from on-premises MySQL 8.0 to Cloud SQL for MySQL. Since then, the on-premises server has run as an external replica of the Cloud SQL primary, with GTIDs and read-only mode on. A critical defect now forces the company to move the application back to the on-premises server without losing any transaction. The Cloud SQL instance will be deleted afterwards, and the company wants the least effort.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Stop the application's writes to Cloud SQL, and wait until the replica is 0 seconds behind with GTID sets that match the primary's." }
+        - id: b
+          text: { en: "Create a source representation instance for the on-premises server, and demote the Cloud SQL primary to replicate from it." }
+        - id: c
+          text: { en: "Stop and reset replication on the on-premises server, turn off its read-only mode, and repoint the application to it." }
+        - id: d
+          text: { en: "Repoint the application to the on-premises server first, and then wait until replication from Cloud SQL catches up." }
+        - id: e
+          text: { en: "Promote the completed Database Migration Service job again so that it sends the Cloud SQL changes to the source." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Replication to the external replica is asynchronous, so a lossless fallback starts by stopping writes on Cloud SQL and waiting until the replica has applied every transaction: zero seconds behind and matching GTID sets. Then you stop and reset replication on the on-premises server, turn off read-only mode and repoint the application.
+      options:
+        b: { en: "Demoting the primary keeps the Cloud SQL instance as a replica of the old server, which is useful to retry the cutover; the instance will be deleted, so this is extra effort." }
+        d: { en: "Writes would reach the on-premises server while it is still applying changes from Cloud SQL, which risks conflicts, and its read-only mode would reject them." }
+        e: { en: "Promotion ends a migration job and disconnects the destination; Database Migration Service never replicates from the destination back to a MySQL source." }
+    references:
+      - title: Configure external replicas | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/replication/configure-external-replica
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company runs a 3 TB MySQL 8.0 database on Compute Engine and is moving it to Spanner to remove sharding limits. Writes can stop for at most 15 minutes at the cutover. For 30 days afterwards, the company must be able to return to MySQL without losing any booking written to Spanner. The company wants Google-provided migration tooling.
+
+        Which plan should you recommend?
+    body:
+      options:
+        - id: a
+          text: { en: "Convert the schema with the Spanner migration tool, stop the application, copy the data with the bulk Dataflow template, and keep MySQL read-only for 30 days as the fallback." }
+        - id: b
+          text: { en: "Create a continuous Database Migration Service job with Spanner as its destination, promote it at the cutover, and keep its reverse replication running for 30 days." }
+        - id: c
+          text: { en: "Convert the schema, run a backfill and Datastream CDC through Dataflow, and fall back through a Datastream stream that reads Spanner and writes the changes to MySQL." }
+        - id: d
+          text: { en: "Convert the schema, run a backfill and Datastream CDC through Dataflow, set up the reverse pipeline from Spanner change streams to MySQL, and cut over at zero lag." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A live migration to Spanner copies the existing rows and applies the changes captured by Datastream through Dataflow, so writes pause only while Spanner catches up. Google's cutover guidance sets up reverse replication before the cutover: a Dataflow pipeline reads Spanner change streams and writes the changes back to MySQL, so the company can fall back for 30 days without losing bookings.
+      options:
+        a: { en: "Copying 3 TB with the application stopped exceeds the 15-minute outage, and a read-only MySQL fallback would lose every booking written to Spanner." }
+        b: { en: "Database Migration Service migrates to Cloud SQL and AlloyDB only; Spanner migrations use the Spanner migration tool and Dataflow." }
+        c: { en: "Spanner is a Datastream source, but Datastream writes to BigQuery or Cloud Storage (and to Cloud SQL or Spanner only through Dataflow templates); it doesn't write changes into MySQL." }
+    references:
+      - title: Perform cutover from MySQL | Spanner
+        url: https://docs.cloud.google.com/spanner/docs/mysql-perform-cutover
+      - title: Configure fallback and cutover | Spanner
+        url: https://docs.cloud.google.com/spanner/docs/cutover-fallback-mechanisms

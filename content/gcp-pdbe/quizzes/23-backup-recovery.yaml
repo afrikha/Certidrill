@@ -1,0 +1,319 @@
+chapter: 23-backup-recovery
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team creates a Cloud SQL for MySQL instance with automated backups enabled and keeps every backup setting at its default value.
+
+        Which automated backups does Cloud SQL keep for this instance?
+    body:
+      options:
+        - { id: a, text: { en: "The 7 most recent daily backups" } }
+        - { id: b, text: { en: "The 14 most recent daily backups" } }
+        - { id: c, text: { en: "The 30 most recent daily backups" } }
+        - { id: d, text: { en: "The hourly backups of the last 7 days" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Automated backups run once a day, starting in a 4-hour backup window, and Cloud SQL keeps seven of them by default. You can raise the number with `--retained-backups-count` when a policy requires a longer history.
+      options:
+        b: { en: "Keeping 14 backups requires changing the retained backups count; the default is seven." }
+        c: { en: "30 retained backups is a value you must set yourself; the default is seven." }
+        d: { en: "Standard automated backups are daily, not hourly; recovery between backups relies on point-in-time recovery." }
+    references:
+      - title: Manage standard backups
+        url: https://docs.cloud.google.com/sql/docs/mysql/backup-recovery/backing-up
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-23-02
+    objective: "2.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Firestore in Native mode database has had point-in-time recovery (PITR) enabled for three months. The team writes its recovery runbook and needs to state how far back it can read or export earlier versions of the data.
+
+        What should the runbook state?
+    body:
+      options:
+        - { id: a, text: { en: "Up to 35 days back, at any microsecond timestamp" } }
+        - { id: b, text: { en: "Up to 1 hour back, at whole-minute timestamps" } }
+        - { id: c, text: { en: "Up to 7 days back, at whole-minute timestamps" } }
+        - { id: d, text: { en: "Up to 14 weeks back, at one timestamp per day" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With PITR enabled for more than seven days, Firestore keeps one version per minute for the last seven days. Stale reads and exports of that window must use whole-minute timestamps; other timestamps return an error.
+      options:
+        a: { en: "35 days is the longest continuous backup window of AlloyDB; Firestore PITR keeps seven days, one version per minute." }
+        b: { en: "One hour is the limit when PITR is disabled; with PITR enabled for months, the window is seven days." }
+        d: { en: "14 weeks is the longest retention of Firestore scheduled backups, which are separate from PITR." }
+    references:
+      - title: Point-in-time recovery (PITR) overview
+        url: https://docs.cloud.google.com/firestore/native/docs/pitr
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-23-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team dumps a database from a self-managed PostgreSQL server with `pg_dump`, copies the file to Cloud Storage, and runs `gcloud sql import sql` into a new Cloud SQL for PostgreSQL instance. The import fails with errors such as `role "reporting_owner" does not exist`. The imported objects must keep their owners and grants.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the instance's service account the Storage Object Admin role on the bucket, then import again." } }
+        - { id: b, text: { en: "Create the users that own or are granted objects in the dump on the instance, then import again." } }
+        - { id: c, text: { en: "Rename the dump with a `.gz` extension so that Cloud SQL skips the ownership statements on import." } }
+        - { id: d, text: { en: "Create a read replica of the instance, and run the import on the replica so the roles are created." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud SQL requires the database users that own objects, or were granted privileges on them, to exist in the target before the import. Creating those users first lets the ownership and grant statements of the dump succeed.
+      options:
+        a: { en: "A missing bucket permission fails before the dump is read; this error comes from a statement in the dump that names a missing role." }
+        c: { en: "A `.gz` extension only tells Cloud SQL to decompress the file; it doesn't change the statements it runs." }
+        d: { en: "A read replica is read-only and copies its primary; you can't import into it, and it creates no roles." }
+    references:
+      - title: Best practices for importing and exporting data
+        url: https://docs.cloud.google.com/sql/docs/postgres/import-export
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-23-04
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company runs a Bigtable instance in the Enterprise edition. A new compliance rule requires that an on-demand backup taken on the first day of each month stays restorable as a Bigtable table for 6 months. The company wants the least effort and no export pipeline.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the retention of the instance's automated backup policy to 180 days, so that each daily backup is kept for 6 months." } }
+        - { id: b, text: { en: "Copy each monthly backup to another existing instance, and set a 180-day expiration on the backup copy." } }
+        - { id: c, text: { en: "Create each monthly backup as a hot backup, because hot backups aren't subject to the backup retention limit." } }
+        - { id: d, text: { en: "Upgrade the instance to the Enterprise Plus edition, and create each monthly backup with a 180-day retention." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In the Enterprise edition, a Bigtable backup can be kept for at most 90 days; Enterprise Plus raises the limit to 365 days. The edition can be changed in place at any time, so the company upgrades and sets a 180-day retention on each monthly on-demand backup.
+      options:
+        a: { en: "An automated backup policy keeps backups for at most 90 days in the Enterprise edition, and it would also keep every daily backup." }
+        b: { en: "A backup copy can be kept for at most 30 days after it is created, whatever the source backup's retention." }
+        c: { en: "Hot backups follow the same retention limits; they only restore to production performance faster and cost more." }
+    references:
+      - title: Editions overview
+        url: https://docs.cloud.google.com/bigtable/docs/editions-overview
+      - title: Bigtable backups overview
+        url: https://docs.cloud.google.com/bigtable/docs/backups
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-23-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer runs a regional Spanner instance in `europe-west1` with a daily backup schedule. A new disaster recovery policy requires that a backup no older than one day can be restored in `europe-west4` if `europe-west1` becomes unavailable.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the current schedule, because Spanner stores backups in a multi-region location that survives a regional outage." } }
+        - { id: b, text: { en: "Copy each daily backup to an instance in `europe-west4`, and restore the copy there if `europe-west1` is unavailable." } }
+        - { id: c, text: { en: "During an outage of `europe-west1`, copy the latest backup to an instance in `europe-west4`, and restore it there." } }
+        - { id: d, text: { en: "Extend the retention of the daily backups to one year, so that a recent backup always stays available for the restore." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Spanner backup resides in the same instance and region as its source database. Copying each backup to an instance in another region gives a copy that can be restored there, so the copies must be made routinely before any outage.
+      options:
+        a: { en: "Backups of a regional instance are stored in the zones of that region only, so they are unavailable if the region is down." }
+        c: { en: "A backup can't be copied while its source or target region is down, so waiting for the outage is too late." }
+        d: { en: "A longer retention keeps more backups in the same region; none of them can be restored if that region is unavailable." }
+    references:
+      - title: Backups overview
+        url: https://docs.cloud.google.com/spanner/docs/backup
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-23-06
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ride-hailing company stores each driver's GPS positions in the `pos` column family of a Bigtable table: one row per driver, with a new cell version at each update. The column family was created with `cbt` and has no garbage collection policy, so storage keeps growing. Investigators need every position of the last 30 days, and the 5 most recent positions of each driver must always be kept, even for drivers who have been inactive for months. You want the least effort.
+
+        Which garbage collection policy should you set on the column family?
+    body:
+      options:
+        - { id: a, text: { en: "A union policy of a maximum age of 30 days and a maximum of 5 versions" } }
+        - { id: b, text: { en: "A maximum number of versions of 5, with no age-based rule" } }
+        - { id: c, text: { en: "An intersection policy of a maximum age of 30 days and a maximum of 5 versions" } }
+        - { id: d, text: { en: "A maximum age of 30 days, with no version-based rule" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With an intersection policy, a cell is deleted only when it matches all the rules: it must be older than 30 days and beyond the 5 most recent versions. Every position of the last 30 days and the 5 latest positions of inactive drivers are therefore kept, and older surplus versions are removed automatically.
+      options:
+        a: { en: "A union deletes a cell that matches any rule, so it would delete positions from the last 30 days beyond the fifth version and all positions of inactive drivers." }
+        b: { en: "A version limit alone deletes the sixth and older positions immediately, including those from the last 30 days that investigators need." }
+        d: { en: "An age limit alone deletes all the positions of drivers who have been inactive for more than 30 days." }
+    references:
+      - title: Garbage collection overview
+        url: https://docs.cloud.google.com/bigtable/docs/garbage-collection
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-23-07
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank runs a Spanner database with the default database options. Each month, a regulator requires an Avro export that reflects the database exactly as it was at 00:00 UTC on the first day of the month. Nightly batch jobs keep writing until 06:00 UTC and use the project's whole Dataflow quota, so the export job can't start before 06:00. You want the least effort and must not create any additional database.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Start the export at 06:00 with an export timestamp of 00:00 UTC, and keep the default options of the database." } }
+        - { id: b, text: { en: "Set the database's `version_retention_period` to `12h`, then start the export at 06:00 with a timestamp of 00:00 UTC." } }
+        - { id: c, text: { en: "Take a backup at 00:00 with a backup schedule, restore it to a database at 06:00, and export the restored database." } }
+        - { id: d, text: { en: "Start the export at 06:00, then remove from the Avro files the rows whose update timestamp is later than 00:00 UTC." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Spanner export can read the database at a past timestamp, but only within the version retention period, which is one hour by default. Raising `version_retention_period` above the six-hour gap lets the 06:00 export read the exact state of 00:00, with all data from the same snapshot; the cost is some extra storage for older versions.
+      options:
+        a: { en: "With the default one-hour retention, 00:00 is older than the earliest version time at 06:00, so the export can't read that timestamp." }
+        c: { en: "Restoring a backup always creates a new database, which the requirement excludes, and it adds steps compared with an export at a timestamp." }
+        d: { en: "Filtering rows can't bring back the values that were updated or the rows that were deleted after midnight." }
+    references:
+      - title: Point-in-time recovery (PITR) overview
+        url: https://docs.cloud.google.com/spanner/docs/pitr
+      - title: Export databases from Spanner to Avro
+        url: https://docs.cloud.google.com/spanner/docs/export
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-23-08
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs an AlloyDB for PostgreSQL cluster in `us-central1` with the default backup settings. Its disaster recovery policy for the loss of `us-central1` requires a recovery point objective (RPO) of 24 hours and a recovery time objective (RTO) of one day, with the recovered cluster in `us-east1`. The budget doesn't allow any always-running compute in `us-east1`.
+
+        Which solution meets the requirements at the lowest cost?
+    body:
+      options:
+        - { id: a, text: { en: "Rely on continuous backup and recovery, and restore the cluster to a point in time into a new cluster in `us-east1`." } }
+        - { id: b, text: { en: "Enable a daily automated backup policy in the default location, and restore the latest backup into `us-east1`." } }
+        - { id: c, text: { en: "Take a daily on-demand backup stored in `us-east1` with a scheduled job, and restore the latest one there." } }
+        - { id: d, text: { en: "Create a secondary cluster in `us-east1`, and promote it to a primary cluster if `us-central1` is lost." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An AlloyDB backup is restored into a new cluster in the same region as the backup, and on-demand backups can be stored in a custom cross-region location. A daily on-demand backup kept in `us-east1` gives a 24-hour RPO and can be restored there within the RTO, paying only for backup storage.
+      options:
+        a: { en: "A point-in-time restore from continuous backup creates the new cluster in the same region as the source, which is unavailable here." }
+        b: { en: "Automated backups are stored in the cluster's region by default, and a backup restores only in its own region." }
+        d: { en: "A secondary cluster keeps compute running in `us-east1`, which the budget excludes; its seconds-level RPO isn't needed." }
+    references:
+      - title: Data backup and recovery overview
+        url: https://docs.cloud.google.com/alloydb/docs/backup/overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-23-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company created the Spanner database `ledger` in 2023 on an Enterprise edition instance. Its version retention period is 7 days, and no backup schedule has ever been configured on the database. An auditor points out that deleting the database would lose all its recovery points. The new requirements are:
+
+        - A request to delete the database must fail until an administrator deliberately removes a protection setting.
+        - A recovery point no older than 24 hours, kept for 14 days, must survive a deletion of the database, and the data must not leave Spanner.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise the version retention period of `ledger` to 14 days so that the data can be read back after a deletion." } }
+        - { id: b, text: { en: "Rely on the instance's default backup schedule, which takes a full backup of each database every 24 hours." } }
+        - { id: c, text: { en: "Run `gcloud spanner databases update ledger` with the `--instance` and `--enable-drop-protection` flags." } }
+        - { id: d, text: { en: "Create a backup schedule on `ledger` that takes a full backup every 24 hours with a 14-day retention." } }
+        - { id: e, text: { en: "Export `ledger` to Avro files in Cloud Storage every day with Data Boost, and keep each export for 14 days." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Database deletion protection blocks the deletion of the database until it is disabled; it is off by default and is enabled with gcloud or the API. A Spanner backup survives the deletion of its source database, and a backup schedule with a daily full backup and a 14-day retention gives the required recovery points.
+      options:
+        a: { en: "The version retention period can't exceed 7 days, and PITR doesn't protect against the deletion of the whole database." }
+        b: { en: "The default backup schedule applies only to databases created after it was enabled, so this 2023 database has no backups." }
+        e: { en: "Exports put the data in Cloud Storage, which the requirement excludes, and they don't prevent the deletion." }
+    references:
+      - title: Prevent accidental database deletion
+        url: https://docs.cloud.google.com/spanner/docs/prevent-database-deletion
+      - title: Backups overview
+        url: https://docs.cloud.google.com/spanner/docs/backup
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-23-10
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A trading platform runs its order database on a regional Spanner instance in the Enterprise edition, with the default database options. The new resilience targets are:
+
+        - If a whole region becomes unavailable, the database keeps serving reads and writes with a recovery point objective (RPO) of zero.
+        - Rows damaged by a faulty batch job, sometimes discovered up to 4 days later, must be repaired one by one to their values just before the job, without restoring the whole database.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an incremental backup schedule every 4 hours, and copy the backups to an instance in another region." } }
+        - { id: b, text: { en: "Upgrade the instance to the Enterprise Plus edition, and move it to a dual-region instance configuration." } }
+        - { id: c, text: { en: "Add a read-only replica in another region to the instance through a custom instance configuration." } }
+        - { id: d, text: { en: "Set the version retention period to 30 days, and copy the old rows back from a backup restored as needed." } }
+        - { id: e, text: { en: "Set the version retention period to 5 days, and repair the rows with stale reads at a time before the job." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Dual-region and multi-region configurations require the Enterprise Plus edition; a dual-region configuration provides a zero RPO and keeps serving after a regional outage, and an instance can be moved to it from a regional configuration. A 5-day version retention period covers the 4-day detection delay, so a stale read at a timestamp before the job returns the old values, which you write back to the live database.
+      options:
+        a: { en: "Backups taken every 4 hours give an RPO of hours, not zero, and restoring a backup creates a whole new database." }
+        c: { en: "Read-only replicas serve reads only and don't take part in write quorums, so writes stop if the read-write region is lost." }
+        d: { en: "The version retention period can't exceed 7 days, and repairing rows from a restored backup means restoring a whole database." }
+    references:
+      - title: Regional, dual-region, and multi-region configurations
+        url: https://docs.cloud.google.com/spanner/docs/instance-configurations
+      - title: Point-in-time recovery (PITR) overview
+        url: https://docs.cloud.google.com/spanner/docs/pitr

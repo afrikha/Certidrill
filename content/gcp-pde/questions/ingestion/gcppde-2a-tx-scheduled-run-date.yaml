@@ -1,0 +1,46 @@
+id: gcppde-2a-tx-scheduled-run-date
+objective: "2.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A BigQuery scheduled query runs every day at 01:00 and rebuilds the previous day's partition of a summary table, filtering on DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY). After a source bug is fixed, the team schedules a backfill of the last 30 days, but every backfill run rebuilds the same partition.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Replace CURRENT_DATE() with CURRENT_TIMESTAMP() so that each run computes its own day.
+    - id: b
+      text:
+        en: |-
+          Replace CURRENT_DATE() with the @run_date parameter so that each run processes its own logical date.
+    - id: c
+      text:
+        en: |-
+          Run the backfill runs one after the other instead of in parallel so that each run sees a different date.
+    - id: d
+      text:
+        en: |-
+          Change the destination to a table name with the {run_date} suffix so that each run writes a separate table.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      @run_date (and @run_time) give the intended execution date of each run, and a backfill run receives the historical date it stands for. Filtering on DATE_SUB(@run_date, INTERVAL 1 DAY) makes every run, scheduled or backfilled, rebuild its own day, which makes reruns predictable.
+  options:
+    a:
+      en: |-
+        CURRENT_TIMESTAMP() is still the actual execution time, so every backfill run computes the same day.
+    c:
+      en: |-
+        All backfill runs execute today, so CURRENT_DATE() returns today's date whatever their order.
+    d:
+      en: |-
+        The filter still selects yesterday's data in every run, and date-suffixed tables replace the partitioned table with shards.
+references:
+  - title: "Scheduling queries | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/scheduling-queries

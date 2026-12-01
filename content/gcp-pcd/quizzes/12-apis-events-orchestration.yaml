@@ -1,0 +1,313 @@
+chapter: 12-apis-events-orchestration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-12-01
+    objective: "1.1.9"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Run service receives messages from a Pub/Sub push subscription.
+
+        How does the service acknowledge a message that it has processed successfully?
+    body:
+      options:
+        - { id: a, text: { en: "It calls the Acknowledge method with the message's ack ID." } }
+        - { id: b, text: { en: "It returns a success status code such as 200 or 204." } }
+        - { id: c, text: { en: "It publishes a receipt to the subscription's dead-letter topic." } }
+        - { id: d, text: { en: "It returns any response, even an error, before the deadline." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With a push subscription, Pub/Sub sends each message as an HTTPS request, and the endpoint acknowledges it by returning one of the success codes 102, 200, 201, 202 or 204. Any other response, or no response before the acknowledgment deadline, leads Pub/Sub to deliver the message again.
+      options:
+        a: { en: "Acknowledging with ack IDs is how pull subscribers work; a push endpoint acknowledges through its HTTP response." }
+        c: { en: "The dead-letter topic receives messages that Pub/Sub couldn't deliver after the maximum number of attempts; publishing to it acknowledges nothing." }
+        d: { en: "An error status is a negative acknowledgment: Pub/Sub retries the message and may slow down push delivery." }
+    references:
+      - title: Push subscriptions
+        url: https://docs.cloud.google.com/pubsub/docs/push
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-12-02
+    objective: "1.1.14"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A checkout process must call a stock service, then a payment service, retry failed HTTP calls with exponential backoff, branch on the payment result and keep the results of earlier steps for later ones. The team wants a managed service and no orchestration code of its own.
+
+        Which product should run this process?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud Scheduler" } }
+        - { id: b, text: { en: "Pub/Sub" } }
+        - { id: c, text: { en: "Workflows" } }
+        - { id: d, text: { en: "Eventarc" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Workflows executes services in an order that you define, with conditions (`switch`), automatic HTTP retries with exponential backoff, and variables that hold state between steps. It is the managed orchestrator for multi-step processes.
+      options:
+        a: { en: "Cloud Scheduler starts a target on a cron schedule; it doesn't chain calls, branch or keep state between steps." }
+        b: { en: "Pub/Sub broadcasts messages to independent subscribers; it has no notion of ordered steps or branching on a result." }
+        d: { en: "Eventarc routes one event to a destination; it can start a workflow but doesn't orchestrate the steps itself." }
+    references:
+      - title: Workflows overview
+        url: https://docs.cloud.google.com/workflows/docs/overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-12-03
+    objective: "1.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team designs a REST API that follows Google's API Improvement Proposals. When a client exceeds its per-minute request allowance, the API must reject the call and tell the client to slow down and retry later.
+
+        Which error should the API return?
+    body:
+      options:
+        - { id: a, text: { en: "HTTP 503 with the status UNAVAILABLE" } }
+        - { id: b, text: { en: "HTTP 403 with the status PERMISSION_DENIED" } }
+        - { id: c, text: { en: "HTTP 400 with the status INVALID_ARGUMENT" } }
+        - { id: d, text: { en: "HTTP 429 with the status RESOURCE_EXHAUSTED" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An exhausted quota or rate limit is reported as `RESOURCE_EXHAUSTED`, which maps to HTTP 429 (too many requests). The client should back off and retry later, and the error should carry an `ErrorInfo` detail that says which limit was hit.
+      options:
+        a: { en: "UNAVAILABLE (503) means the service itself is temporarily unable to handle requests, not that this client exceeded its allowance." }
+        b: { en: "PERMISSION_DENIED (403) means the caller lacks permission; retrying later at a lower rate wouldn't change the answer." }
+        c: { en: "INVALID_ARGUMENT (400) reports a malformed request; the call was valid, only the rate was too high." }
+    references:
+      - title: "AIP-193: Errors"
+        url: https://google.aip.dev/193
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-12-04
+    objective: "1.1.14"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An order service creates a Cloud Tasks HTTP task that calls the invoicing service for each new order. When the order service's own request times out and is retried, it sometimes creates a second task for the same order, and the customer receives two invoices. The team wants Cloud Tasks to reject the duplicate task.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the queue's maximum attempts to 1 so that each task runs once" } }
+        - { id: b, text: { en: "Create each task with a name derived from the order ID" } }
+        - { id: c, text: { en: "Set the queue's maximum concurrent dispatches to 1" } }
+        - { id: d, text: { en: "Publish the orders to a Pub/Sub topic instead of a queue" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When you specify a task name, Cloud Tasks uses it to deduplicate task creation: a second task with the same name is rejected. Deriving the name from the order ID makes a retried creation for the same order fail instead of producing a second invoice.
+      options:
+        a: { en: "Maximum attempts limits retries of one task; two different tasks for the same order still run once each." }
+        c: { en: "Dispatching one task at a time changes the order and rate of calls, not the fact that two tasks exist for the same order." }
+        d: { en: "Pub/Sub doesn't deduplicate message creation, so a retried publish would still create a duplicate." }
+    references:
+      - title: Create HTTP target tasks programmatically
+        url: https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks
+      - title: Choosing Pub/Sub or Cloud Tasks
+        url: https://docs.cloud.google.com/pubsub/docs/choosing-pubsub-or-cloud-tasks
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-12-05
+    objective: "1.1.13"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The QA team tested revision `checkout-00051` of the Cloud Run service `checkout` through the URL of its tag `qa`. That revision now receives 100% of the traffic. Security asks that the `qa` tag URL stop working, without any change to how production traffic is routed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "`gcloud run services update-traffic checkout --remove-tags=qa`" }
+        - { id: b, text: "`gcloud run services update-traffic checkout --to-tags=qa=0`" }
+        - { id: c, text: "`gcloud run revisions delete checkout-00051`" }
+        - { id: d, text: "`gcloud run deploy checkout --no-traffic --tag=qa`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A tag gives a revision its own URL (`https://qa---checkout-...run.app`). `update-traffic --remove-tags` removes the tag, and with it that URL, while the traffic percentages stay as they are.
+      options:
+        b: { en: "--to-tags changes the traffic share of the revision that serves all production requests, and the tag, with its URL, stays in place." }
+        c: { en: "Deleting the revision that receives 100% of the traffic would break production instead of only removing a URL." }
+        d: { en: "Deploying creates a new revision and moves the qa tag to it, so the tag URL still exists." }
+    references:
+      - title: Rollbacks, gradual rollouts, and traffic migration
+        url: https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-12-06
+    objective: "1.1.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cloud Run service receives order messages from a Pub/Sub push subscription created with default settings. Processing one message takes about 3 minutes, after which the service returns HTTP 204. Logs show that every message is processed several times by different instances, although the processing never fails.
+
+        Which two changes would each stop these repeated deliveries? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the subscription's acknowledgment deadline to 600 seconds" } }
+        - { id: b, text: { en: "Enable exactly-once delivery on the push subscription" } }
+        - { id: c, text: { en: "Raise the request timeout of the Cloud Run service to 15 minutes" } }
+        - { id: d, text: { en: "Have the handler create a Cloud Tasks task for the work and return 204 at once" } }
+        - { id: e, text: { en: "Switch the retry policy to exponential backoff with a 600-second maximum" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With the default 10-second acknowledgment deadline, the deadline expires long before the 204 arrives, so Pub/Sub resends each message. Raising the deadline to its 600-second maximum gives the 3-minute handler time to answer; alternatively, handing the work to a Cloud Tasks task (whose HTTP handlers get 10 minutes by default) lets the push handler acknowledge within the deadline.
+      options:
+        b: { en: "Exactly-once delivery is a feature of pull subscriptions; a push subscription can't use it." }
+        c: { en: "The Cloud Run timeout already exceeds 3 minutes by default; the redeliveries come from Pub/Sub's acknowledgment deadline, not from Cloud Run." }
+        e: { en: "The retry policy only spaces out redeliveries after a nack or an expired deadline; the 10-second deadline still expires and the messages are still sent again." }
+    references:
+      - title: Push subscriptions
+        url: https://docs.cloud.google.com/pubsub/docs/push
+      - title: Subscription properties
+        url: https://docs.cloud.google.com/pubsub/docs/subscription-properties
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-12-07
+    objective: "1.1.13"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company runs 12 Cloud Run services. Each team releases through dev, staging and prod with its own Cloud Build script that calls `gcloud run services update-traffic` with pauses between steps, and nobody can tell which release reached which environment. The company wants a managed, repeatable progressive rollout in prod (10% of traffic, then 50%, then all of it), a release history, and no custom traffic scripts.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable session affinity on each new revision and deploy it with gcloud run deploy, so that users move to it gradually." } }
+        - { id: b, text: { en: "Create a Cloud Deploy pipeline with dev, staging and prod Cloud Run targets and a canary strategy of 10 and 50 on prod." } }
+        - { id: c, text: { en: "Set maxSurge and maxUnavailable on each Cloud Run service so that every new revision replaces the old one in steps." } }
+        - { id: d, text: { en: "Deploy each revision with --no-traffic and a tag, and let Cloud Run raise its share while its error rate stays low." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud Deploy supports canary deployments to Cloud Run services: you configure the percentages (here 10 and 50, followed by the stable phase), and Cloud Run splits traffic between the old and new revisions at each phase. The delivery pipeline promotes releases through dev, staging and prod and keeps their history, replacing the per-team scripts.
+      options:
+        a: { en: "Session affinity keeps clients on an instance; it doesn't move a controlled percentage of traffic, and a new deployment without traffic flags gets all the traffic at once." }
+        c: { en: "maxSurge and maxUnavailable are settings of Kubernetes Deployments; Cloud Run services have no such settings." }
+        d: { en: "Cloud Run never shifts traffic to a tagged revision on its own; someone or something must run update-traffic, which brings back the custom scripts." }
+    references:
+      - title: Use a canary deployment strategy
+        url: https://docs.cloud.google.com/deploy/docs/deployment-strategies/canary
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-12-08
+    objective: "1.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team designs the `UpdateShipment` and `DeleteShipment` methods of a resource-oriented API that follows Google's API Improvement Proposals. Two dispatchers sometimes read the same shipment and edit it at the same time, and the second update silently overwrites the first. A client must never overwrite or delete a version of a shipment that it hasn't read.
+
+        Which two design choices should the team make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Return an etag field with each shipment and accept the current etag in update and delete requests" } }
+        - { id: b, text: { en: "Reject a request whose etag doesn't match with FAILED_PRECONDITION and keep the change pending" } }
+        - { id: c, text: { en: "Accept every update and keep only the most recent write, based on a server-set update_time" } }
+        - { id: d, text: { en: "Reject a request whose etag doesn't match with ABORTED, so that the client re-reads and retries" } }
+        - { id: e, text: { en: "Require a request_id in each update so that the server ignores the second dispatcher's update" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          AIP-154 handles freshness with an `etag` field: the server returns it with the resource, and clients send it back on update (in the resource) and delete (in the request). When the etag doesn't match the current version, the service must return `ABORTED`; the client then re-reads the shipment and reapplies its change.
+      options:
+        b: { en: "AIP-154 replaced FAILED_PRECONDITION with ABORTED for etag mismatches in 2021, and the service rejects the change rather than keeping it pending." }
+        c: { en: "Last-write-wins is exactly the current problem: the second dispatcher still overwrites a version that it never read." }
+        e: { en: "A request_id makes retries of the same request idempotent; two different dispatchers send different requests, so their conflict isn't detected." }
+    references:
+      - title: "AIP-154: Resource freshness validation"
+        url: https://google.aip.dev/154
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-12-09
+    objective: "1.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech exposes its account API to partners through API Gateway with API keys. New contracts give each partner app a monthly allowance of calls that must be enforced at the API layer. The operations team must also protect the backend from sudden bursts above 50 requests per second, whoever sends them.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep API Gateway and declare a monthly quota limit for each consumer project in the API config." } }
+        - { id: b, text: { en: "Move the API to Apigee, set a SpikeArrest policy per app to each monthly allowance, and drop the burst limit." } }
+        - { id: c, text: { en: "Move the API to Apigee, enforce monthly allowances with a Quota policy, and stop bursts with SpikeArrest." } }
+        - { id: d, text: { en: "Keep API Gateway, cap the Cloud Run backend with --max-instances, and alert on monthly usage in Monitoring." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Apigee's Quota policy counts each client app's requests over an hour, day, week or month and is meant to enforce business contracts. SpikeArrest protects the backend from sudden traffic spikes; without an Identifier, one rate applies to all requests entering the proxy, which matches "whoever sends them".
+      options:
+        a: { en: "Quota limits in an API Gateway config count requests per minute for each consumer project; a monthly contract allowance can't be expressed there." }
+        b: { en: "SpikeArrest is built to absorb spikes, not to count a monthly allowance, and dropping the burst limit leaves the backend unprotected." }
+        d: { en: "Instance caps and alerts don't reject a partner's calls once its allowance is used, so the contract isn't enforced at the API layer." }
+    references:
+      - title: SpikeArrest policy
+        url: https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/spike-arrest-policy
+      - title: About quotas
+        url: https://docs.cloud.google.com/api-gateway/docs/quotas-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-12-10
+    objective: "1.1.14"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night at 02:00 Paris time, a billing platform must call a partner's API once for each of about 20,000 customers. The partner rejects more than 10 requests per second, each failed call must be retried with backoff, and the team wants managed services and no throttling code. A small Cloud Run service named `dispatcher` can list the customers.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "A Cloud Scheduler job calls dispatcher, which publishes one message per customer to a topic whose push subscription calls the partner with backoff." } }
+        - { id: b, text: { en: "dispatcher creates one Cloud Tasks task per customer once, each with a 02:00 schedule time, so that the queue repeats them every night." } }
+        - { id: c, text: { en: "A Cloud Scheduler job calls dispatcher, which creates one HTTP task per customer in a Cloud Tasks queue limited to 10 dispatches per second." } }
+        - { id: d, text: { en: "A Cloud Scheduler job starts a workflow that loops over the customers in a parallel step and calls the partner API with default retries." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud Scheduler starts the run on a cron schedule in the Europe/Paris time zone. Cloud Tasks gives the producer explicit control: the queue's maximum dispatch rate keeps calls to 10 per second, and its retry settings retry each failed task with backoff, so `dispatcher` only creates tasks.
+      options:
+        a: { en: "Pub/Sub has no explicit delivery-rate setting for push subscriptions; push delivery speeds up as calls succeed, so the 10-per-second limit isn't enforced." }
+        b: { en: "A task's schedule time is a single future delivery; tasks don't repeat every night, so a recurring trigger is still needed." }
+        d: { en: "A parallel step runs iterations concurrently without a per-second rate, so the calls would exceed the partner's limit unless the team writes throttling logic." }
+    references:
+      - title: Choosing Pub/Sub or Cloud Tasks
+        url: https://docs.cloud.google.com/pubsub/docs/choosing-pubsub-or-cloud-tasks
+      - title: Workflows overview
+        url: https://docs.cloud.google.com/workflows/docs/overview

@@ -1,0 +1,64 @@
+id: gcppsoe-2a-ext-missing-output-merge
+objective: "2.1.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer creates the following code snippet parser extension for a JSON log type. The extension validates and is activated, but no new event ever contains the user agent in `network.http.user_agent`, although the `ua` field is present in the raw logs.
+
+    ```text
+    filter {
+      json {
+        source => "message"
+        array_function => "split_columns"
+        on_error => "_not_json"
+      }
+      if ![_not_json] {
+        mutate {
+          replace => {
+            "event.idm.read_only_udm.network.http.user_agent" => "%{ua}"
+          }
+          on_error => "_no_ua"
+        }
+      }
+    }
+    ```
+
+    What should the engineer add?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          A `date` filter that sets `event.idm.read_only_udm.metadata.event_timestamp`
+    - id: b
+      text:
+        en: |-
+          A `grok` filter that parses the `message` field before the `json` filter
+    - id: c
+      text:
+        en: |-
+          A `drop` statement for the events tagged `_no_ua`
+    - id: d
+      text:
+        en: |-
+          A final `mutate` that merges `event` into `@output`
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Parser and extension code builds the UDM event in a variable and must merge it into `@output` (`mutate { merge => { "@output" => "event" } }`) for it to be emitted. Without that statement, the extracted value is never written to the events.
+  options:
+    a:
+      en: |-
+        The base parser already sets the timestamp; the extension only needs to emit its user agent mapping.
+    b:
+      en: |-
+        The log is JSON, which the `json` filter already parses; `grok` is for unstructured text.
+    c:
+      en: |-
+        Dropping events doesn't emit the mapping for events that do contain the field.
+references:
+  - title: "Develop parser extensions | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/event-processing/using-parser-extensions

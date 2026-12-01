@@ -1,0 +1,46 @@
+id: gcppde-2c-acq-write-api-committed-offsets
+objective: "2.2.7"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Java order service writes each order directly to a BigQuery table. When a network error occurs, the service retries the append, and the finance team has found duplicate orders. Orders must be queryable as soon as they are written, and a retried append must never create a duplicate row.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Use the Storage Write API default stream, which makes each row queryable as soon as the append succeeds.
+    - id: b
+      text:
+        en: |-
+          Use the Storage Write API pending type and commit each stream when the service has written a batch of orders.
+    - id: c
+      text:
+        en: |-
+          Use the legacy streaming insert API (`tabledata.insertAll`) and set an `insertId` on each row before retrying.
+    - id: d
+      text:
+        en: |-
+          Use the Storage Write API with an application-created committed-type stream and pass the row offset on each append.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      With a committed-type stream, rows are readable as soon as they are written. When the application passes offsets, an append is accepted only if its offset is the next expected one, so a retry of an append that already succeeded is rejected instead of duplicating the row. This gives exactly-once writes.
+  options:
+    a:
+      en: |-
+        The default stream has at-least-once semantics, so a retried append can still write a duplicate row.
+    b:
+      en: |-
+        Rows in a pending stream become visible only when the stream is committed, so orders aren't queryable as soon as they are written.
+    c:
+      en: |-
+        The `insertId` of legacy streaming inserts gives best-effort deduplication only, not a guarantee against duplicates.
+references:
+  - title: "Introduction to the Storage Write API (gRPC) | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/write-api

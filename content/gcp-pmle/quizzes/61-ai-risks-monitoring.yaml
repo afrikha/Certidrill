@@ -1,0 +1,311 @@
+chapter: 61-ai-risks-monitoring
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppmle-qz-61-01
+    objective: "6.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company serves a custom-trained model for online inference on Agent Platform. The client applications run in a VPC network and in an on-premises data center connected through Cloud Interconnect. The security policy forbids inference requests and responses from crossing the public internet.
+
+        Which type of endpoint should the company deploy the model to?
+    body:
+      options:
+        - { id: a, text: { en: "A shared public endpoint, with invoke access granted only to the applications' service account" } }
+        - { id: b, text: { en: "A dedicated public endpoint, with its own DNS name reserved for the company's applications" } }
+        - { id: c, text: { en: "A dedicated private endpoint based on Private Service Connect, reached from the VPC network" } }
+        - { id: d, text: { en: "A shared public endpoint, with Model Armor floor settings screening every request" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A dedicated private endpoint based on Private Service Connect exposes the online inference service through a forwarding rule with an internal IP address in the consumer VPC network, so all traffic stays on the private network. On-premises clients reach it through the hybrid connection, and requests from projects outside the allowlist are rejected.
+      options:
+        a: { en: "IAM controls who may call the endpoint, not the network path: the requests still go to a public endpoint over the internet." }
+        b: { en: "A dedicated public endpoint isolates the company's traffic from other customers, but it is still reached on a public address." }
+        d: { en: "Model Armor inspects the content of prompts and responses; it does not change the network path, and it targets generative AI calls rather than a custom tabular or vision model." }
+    references:
+      - title: Use dedicated private endpoints based on Private Service Connect for online inference
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/private-service-connect
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppmle-qz-61-02
+    objective: "6.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A lender is releasing a credit-limit model. Internal audit asks for one document, kept with each model version, that states the model's intended use, its known limitations and its evaluation results, including the groups for which it performs worse than overall.
+
+        What should the ML team produce?
+    body:
+      options:
+        - { id: a, text: { en: "An export of the Cloud Audit Logs entries of the model's training job" } }
+        - { id: b, text: { en: "A model card published and kept with each model version" } }
+        - { id: c, text: { en: "Labels and a version alias attached to the model in Model Registry" } }
+        - { id: d, text: { en: "A comparison of the training runs' metrics in Experiments" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A model card is the transparency document of a model: it reports its intended use, limitations, trade-offs and evaluation results, and it is where weaker performance on particular data slices is acknowledged. Keeping one per released version gives audit the evidence it asks for.
+      options:
+        a: { en: "Audit logs record who did what on the resources; they say nothing about intended use, limits or per-group performance." }
+        c: { en: "Labels and aliases organize and select versions in Model Registry; they are not a document of use, limits and evaluation." }
+        d: { en: "Experiments compares runs while the team develops the model; it does not document intended use, limitations or group-level behavior for auditors." }
+    references:
+      - title: Introducing the Model Card Toolkit for Easier Model Transparency Reporting
+        url: https://research.google/blog/introducing-the-model-card-toolkit-for-easier-model-transparency-reporting/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppmle-qz-61-03
+    objective: "6.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer serves a custom tabular model from an Agent Platform endpoint, and its training data is a BigQuery table. The team wants two kinds of alerts: when serving inputs differ from the training data, and when serving inputs change significantly from one period of production to the next. It wants a single generally available monitoring setup.
+
+        What should the team configure?
+    body:
+      options:
+        - { id: a, text: { en: "A Model Monitoring v1 job on the endpoint with drift detection only, because drift also compares serving data with the training table" } }
+        - { id: b, text: { en: "A Model Monitoring v1 job on the endpoint with skew detection against the BigQuery table and drift detection" } }
+        - { id: c, text: { en: "A Model Monitoring v2 model monitor on the model version, with the BigQuery table as baseline and a daily schedule" } }
+        - { id: d, text: { en: "Two endpoints that serve the same model, one with a skew detection job and the other with a drift detection job" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In Model Monitoring v1, training-serving skew compares production feature distributions with the training data, and drift compares production distributions over time. Both objectives can be enabled together in the job of one endpoint, and v1 is the generally available option recommended for endpoint models.
+      options:
+        a: { en: "Drift detection compares recent production data with earlier production data; it never uses the training table, so differences from training would be missed." }
+        c: { en: "Model Monitoring v2 is in Preview, which fails the requirement for a generally available setup." }
+        d: { en: "A second endpoint is unnecessary because one v1 job can run both objectives; splitting traffic would also give each job only part of the requests." }
+    references:
+      - title: Introduction to Model Monitoring
+        url: https://docs.cloud.google.com/vertex-ai/docs/model-monitoring/overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppmle-qz-61-04
+    objective: "6.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data scientist standardized the numerical features (z-scores) in a training notebook before training a demand model. The serving application, written by another team, sends the raw values to the endpoint. Model Monitoring skew detection alerts on every numerical feature on the first day, and predictions are far off.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Retrain the model on the logged serving requests so that it learns from the raw values it receives in production" } }
+        - { id: b, text: { en: "Raise the skew thresholds of the numerical features until the alerts stop firing on normal traffic" } }
+        - { id: c, text: { en: "Move the standardization into one transformation component that both the training and the serving paths use" } }
+        - { id: d, text: { en: "Switch the job to drift detection so that the first day of serving traffic becomes the baseline" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          This is training-serving skew caused by a difference in how the two pipelines handle the data. Reusing the same transformation code in training and serving removes this source of skew; the model itself is not at fault.
+      options:
+        a: { en: "The logged requests have no labels yet, and retraining works around the mismatch instead of removing it: the two code paths would still diverge at the next change." }
+        b: { en: "Higher thresholds only hide the alert; the model would keep receiving inputs on a different scale from training." }
+        d: { en: "Drift detection would treat the wrong inputs as normal and stop comparing serving data with training, hiding the defect." }
+    references:
+      - title: Rules of Machine Learning
+        url: https://developers.google.com/machine-learning/guides/rules-of-ml
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppmle-qz-61-05
+    objective: "6.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software company's Gemini assistant answers very different requests: drafting emails, summarizing tickets and explaining error messages. The team wants a quality score for 2,000 sampled prompts, without writing evaluation criteria for each kind of request and without reference answers.
+
+        Which Evals metric should the team start with?
+    body:
+      options:
+        - { id: a, text: { en: "`GENERAL_QUALITY`, an adaptive rubric metric whose tests the judge model generates for each prompt" } }
+        - { id: b, text: { en: "`rouge_l`, a computation-based metric that compares each response with a stored answer" } }
+        - { id: c, text: { en: "`FLUENCY`, a static rubric that scores every response on the same fixed scale" } }
+        - { id: d, text: { en: "`exact_match`, a computation-based metric that checks each response against a stored answer" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Adaptive rubrics are generated from each input prompt, then the responses are validated against them, so the criteria fit emails, summaries and error explanations without being written by hand. The documentation recommends starting with `GENERAL_QUALITY`, which covers instruction following, formatting, tone and style depending on the prompt.
+      options:
+        b: { en: "Computation-based metrics need ground truth in the dataset, and the team has no reference answers." }
+        c: { en: "A fluency rubric scores only one property with fixed criteria; it does not judge whether each kind of request was answered well." }
+        d: { en: "`exact_match` needs a reference answer and is meaningless for open-ended text such as emails." }
+    references:
+      - title: Define your evaluation metrics
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/determine-eval
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppmle-qz-61-06
+    objective: "6.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer serves a custom tabular pricing model from a GKE cluster, and its training data is in BigQuery. Regulators now require alerts when serving inputs move away from the training data. The insurer's policy allows only generally available Google Cloud features in production, and the platform team is free to change where the model is served. The solution must require the least operational effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Register the model in Model Registry and create a Model Monitoring v2 model monitor that tracks the GKE service against the BigQuery baseline" } }
+        - { id: b, text: { en: "Log the serving requests to BigQuery and compare each feature with the training table in a scheduled query that sends alerts" } }
+        - { id: c, text: { en: "Replay the requests each night in a batch inference job that includes a Model Monitoring skew analysis against the training table" } }
+        - { id: d, text: { en: "Deploy the model to an Agent Platform endpoint and create a Model Monitoring v1 job with skew detection against the BigQuery table" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Model Monitoring v1 is generally available and is configured on Agent Platform endpoints, so moving serving to an endpoint gives managed skew detection, with the BigQuery table as baseline, default per-feature thresholds and alerts. The team allows that move, and nothing has to be built or operated.
+      options:
+        a: { en: "Model Monitoring v2 can monitor models served outside Agent Platform, but it is in Preview, which the policy forbids." }
+        b: { en: "This works with GA products, but the team would build and maintain the logging, the distance computations and the alerting: more operational effort than a managed job." }
+        c: { en: "Model Monitoring for batch inferences is in Preview, and replaying requests in a nightly batch job adds a pipeline to operate." }
+    references:
+      - title: Introduction to Model Monitoring
+        url: https://docs.cloud.google.com/vertex-ai/docs/model-monitoring/overview
+      - title: Gemini Enterprise Agent Platform Model Monitoring for batch inferences
+        url: https://docs.cloud.google.com/vertex-ai/docs/model-monitoring/model-monitoring-batch-predictions
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppmle-qz-61-07
+    objective: "6.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A telecom company trained a boosted tree churn model with BigQuery ML. Each week, analysts score 3 million customers in SQL and must store, for each customer, the three features that contributed most to that customer's score. The company wants no new serving infrastructure and does not want to depend on the deprecated Explainable AI feature of Agent Platform.
+
+        What should the analysts do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `ML.GLOBAL_EXPLAIN` on the model every week and store its three top features next to each customer's score" } }
+        - { id: b, text: { en: "Run `ML.EXPLAIN_PREDICT` on the customers table with `top_k_features` set to 3 instead of calling `ML.PREDICT`" } }
+        - { id: c, text: { en: "Register the model in Model Registry, deploy it with sampled Shapley explanations and call `explain` for each customer" } }
+        - { id: d, text: { en: "Run `ML.FEATURE_IMPORTANCE` on the model every week and store its three top features next to each customer's score" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `ML.EXPLAIN_PREDICT` is an extended `ML.PREDICT` that returns, for each input row, the prediction and its feature attributions, ranked by absolute value; `top_k_features` limits them to the three largest (the default is 5). It runs in BigQuery, so it needs no endpoint and no Agent Platform explanation feature.
+      options:
+        a: { en: "`ML.GLOBAL_EXPLAIN` returns the model's global feature importance: the same ranking for every customer, not the reasons for each score." }
+        c: { en: "This adds an endpoint to operate and relies on Explainable AI on Agent Platform, which is deprecated, so it fails both constraints." }
+        d: { en: "`ML.FEATURE_IMPORTANCE` describes the trained boosted tree as a whole; it gives no attribution per customer." }
+    references:
+      - title: The ML.EXPLAIN_PREDICT function
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-explain-predict
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppmle-qz-61-08
+    objective: "6.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A subscription company built the training set of its churn model by joining two years of labeled customers with the `customer_profile` table as it was on the day of training. The model reached an excellent offline AUC. In production, the endpoint reads the same table at request time with the same feature code, yet skew detection flags `tickets_total` and `months_since_upgrade`, and precision is much lower than offline.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Rebuild the training set from feature values as they were at each prediction time, from daily table snapshots or logged serving features, and retrain" } }
+        - { id: b, text: { en: "Retrain the model every week on the labeled customers joined with the current `customer_profile` table so that its values stay fresh" } }
+        - { id: c, text: { en: "Replace the serving feature code with the code of the training notebook so that both paths compute the features identically" } }
+        - { id: d, text: { en: "Raise the skew thresholds of both features, then switch the monitoring job to drift detection on production traffic" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The training examples paired old labels with profile values from training day, which already reflected what happened after each customer's prediction time (for example tickets opened just before churning). This leakage is training-serving skew caused by a table that changes between training and serving; the fix is to train on the values available at prediction time, by snapshotting the table or logging serving features, then retrain.
+      options:
+        b: { en: "Joining labels with the current table repeats the same leakage every week; the model keeps learning from values that are not available at prediction time." }
+        c: { en: "The stem states that both paths already use the same feature code; the difference comes from when the data was read, not from the code." }
+        d: { en: "Hiding the alert and moving the baseline to production traffic leaves a model trained on leaked values in place, with its precision still low." }
+    references:
+      - title: Rules of Machine Learning
+        url: https://developers.google.com/machine-learning/guides/rules-of-ml
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppmle-qz-61-09
+    objective: "6.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank's RAG assistant answers employees' policy questions from retrieved passages. Before each release, the team evaluates 400 test questions stored with the passages that retrieval returned, but with no reference answers. Two checks are required: the answers must not contain claims that the passages do not support, and every answer must cite at least one passage ID in the form `[doc-N]`, a check that must cost no judge-model calls and give the same result on every run.
+
+        Which two Evals metrics should the team use? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`rouge_l` computed between each answer and the passages that retrieval returned for its question" } }
+        - { id: b, text: { en: "The `GROUNDING` static rubric metric, with the retrieved passages provided as the context" } }
+        - { id: c, text: { en: "`GENERAL_QUALITY` with a guideline that asks the judge model to verify the `[doc-N]` citations" } }
+        - { id: d, text: { en: "A custom function metric that checks each answer for a `[doc-N]` citation with a regular expression" } }
+        - { id: e, text: { en: "`exact_match` computed between each answer and the first passage that retrieval returned" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `GROUNDING` is a static rubric metric that checks factuality and consistency against provided source text, which is how a RAG answer's faithfulness to its passages is measured without reference answers. A custom function metric runs Python code on each row, so a regular expression checks the citation format deterministically and without any judge model.
+      options:
+        a: { en: "ROUGE-L rewards word overlap with the passages: a copied paragraph scores high and a faithful paraphrase scores low, so it does not detect unsupported claims." }
+        c: { en: "An adaptive rubric is graded by a judge model, which costs calls and can vary from one run to the next, so it fails the citation requirements." }
+        e: { en: "An answer is never identical to a retrieved passage, so `exact_match` would fail almost every row and says nothing about unsupported claims." }
+    references:
+      - title: Define your evaluation metrics
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/determine-eval
+      - title: Gen AI evaluation service overview
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/evaluation-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppmle-qz-61-10
+    objective: "6.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pharmaceutical company runs custom training jobs on Agent Platform in a project that also holds clinical-trial buckets. The jobs run as the project's Custom Code Service Agent, which was granted Storage Object Admin on the project. A review found that a compromised dependency in the training code could read every bucket and copy data to a bucket in another organization. Training code must read only the `features` bucket and write only to the `artifacts` bucket, and no data may leave the company's projects, even through an identity that holds valid permissions.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Encrypt the clinical-trial and `features` buckets with customer-managed encryption keys in Cloud KMS" } }
+        - { id: b, text: { en: "Deploy the trained models to dedicated private endpoints that are based on Private Service Connect" } }
+        - { id: c, text: { en: "Run each job as a dedicated service account that can only read `features` and create objects in `artifacts`" } }
+        - { id: d, text: { en: "Place the projects in a VPC Service Controls perimeter that restricts the Agent Platform and Cloud Storage APIs" } }
+        - { id: e, text: { en: "Apply a Model Armor template with the Sensitive Data Protection filter to the training jobs' requests" } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          A custom service account set on the job (`jobSpec.serviceAccount`) limits the training code to the access granted to that account, which the service agent cannot do per job; the people who launch jobs need `iam.serviceAccounts.actAs` on it. A VPC Service Controls perimeter around the projects blocks copying data to resources outside the perimeter through Google APIs, even with valid credentials.
+      options:
+        a: { en: "CMEK controls the encryption keys, but an identity allowed to use the bucket reads decrypted data transparently, so it neither narrows access nor stops copying." }
+        b: { en: "Private endpoints keep inference traffic off the public internet; they do nothing about what the training code can read or where it writes." }
+        e: { en: "Model Armor screens prompts and responses of generative AI calls; it does not inspect Cloud Storage reads and writes made by a training job." }
+    references:
+      - title: Use a custom service account
+        url: https://docs.cloud.google.com/vertex-ai/docs/general/custom-service-account
+      - title: VPC Service Controls with Gemini Enterprise Agent Platform
+        url: https://docs.cloud.google.com/vertex-ai/docs/general/vpc-service-controls

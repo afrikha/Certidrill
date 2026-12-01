@@ -1,0 +1,59 @@
+id: gcppsoe-3a-stats-zero-value-inflation
+objective: "3.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A hunter at a payment processor runs the following statistical search to find source IP addresses that touched many accounts in a SaaS application:
+
+    ```text
+    metadata.log_type = "EXAMPLE_SAAS"
+    $ip = principal.ip
+    match:
+      $ip
+    outcome:
+      $accounts = count_distinct(target.user.userid)
+    order:
+      $accounts desc
+    ```
+
+    Many service events of this log type have no target user. The counts look one higher than expected for most IP addresses. The hunter wants accurate counts.
+
+    What should the hunter do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Replace `count_distinct` with `array_distinct` so that only real user IDs are kept.
+    - id: b
+      text:
+        en: |-
+          Add a `dedup` section on `target.user.userid` to remove repeated user IDs.
+    - id: c
+      text:
+        en: |-
+          Add `limit: 100` so that the search keeps only the most relevant IP addresses.
+    - id: d
+      text:
+        en: |-
+          Add the filter `target.user.userid != ""` to the event conditions of the search.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      In search, a missing UDM field takes its zero value, an empty string, instead of NULL, so the empty user ID is counted as one more distinct value. Filtering out empty `target.user.userid` values in the event conditions removes that extra value from every count.
+  options:
+    a:
+      en: |-
+        `array_distinct` also keeps the empty string as a value, so it shows the problem instead of fixing it.
+    b:
+      en: |-
+        Distinct counting already ignores repeated values; the extra value is the empty string, which `dedup` doesn't remove.
+    c:
+      en: |-
+        Limiting the number of rows doesn't change how each row's count is computed.
+references:
+  - title: "Analyze search data with statistics | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/investigation/statistics-aggregations-in-udm-search

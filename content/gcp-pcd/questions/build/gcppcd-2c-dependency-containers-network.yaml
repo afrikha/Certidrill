@@ -1,0 +1,51 @@
+id: gcppcd-2c-dependency-containers-network
+objective: "2.3.2"
+type: multi
+difficulty: 1
+status: draft
+stem:
+  en: |-
+    A team's `cloudbuild.yaml` runs integration tests in a `python:3.12-slim` step. An earlier step uses the `gcr.io/cloud-builders/docker` builder to run `docker run -d -p 6379:6379 redis:7`, and the tests connect to Redis at `localhost:6379`. The test step fails with "connection refused", although the Redis container is running.
+
+    You need the tests to reach Redis, which must exist only for the duration of the build. Which two actions should you take? (Choose two.)
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Add `waitFor: ['-']` to the test step so that it starts at the same time as the step that starts Redis.
+    - id: b
+      text:
+        en: |-
+          Add `--network=cloudbuild` and `--name=redis` to the `docker run` command that starts the Redis container.
+    - id: c
+      text:
+        en: |-
+          List `redis:7` in the `images` field of the build so that Cloud Build starts it before the test steps.
+    - id: d
+      text:
+        en: |-
+          Set `REDIS_HOST=redis` in the `env` field of the test step, and make the tests connect to that host name.
+    - id: e
+      text:
+        en: |-
+          Change the port mapping to `-p 0.0.0.0:6379:6379` so that Redis is published on all host interfaces, and keep `localhost:6379`.
+answer: { optionIds: [ b, d ] }
+explanation:
+  correct:
+    en: |-
+      Cloud Build attaches each step's container to a local Docker network named `cloudbuild`. A container started with `--network=cloudbuild` and a name joins that network, and a later step reaches it by its container name. `localhost` inside the test step is the test step's own container, so the tests must use the container name, passed here through the step's `env` field.
+  options:
+    a:
+      en: |-
+        Starting the test step earlier doesn't change where `localhost` points, and the tests could then run before Redis is started.
+    c:
+      en: |-
+        The `images` field lists images that Cloud Build pushes to Artifact Registry after the build; it doesn't start containers.
+    e:
+      en: |-
+        Publishing the port doesn't put Redis inside the test step's container, so `localhost:6379` in that step still has nothing listening.
+references:
+  - title: "Build configuration file schema | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/build/docs/build-config-file-schema

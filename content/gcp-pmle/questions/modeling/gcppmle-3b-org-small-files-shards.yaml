@@ -1,0 +1,46 @@
+id: gcppmle-3b-org-small-files-shards
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    A media company trains a speech model with Agent Platform serverless training. It reads 40 million audio clips of 20 to 200 KB each from a regional Cloud Storage bucket through the Cloud Storage FUSE mount at `/gcs/`. GPU utilization stays below 30 %, and profiling shows that most of the time is spent opening files. The team wants to remove the input bottleneck without changing the model architecture.
+
+    What should the team do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Move the clips to a multi-region bucket so that they are served from more locations.
+    - id: b
+      text:
+        en: |-
+          Change the worker pool to a machine type with faster GPUs and more GPU memory.
+    - id: c
+      text:
+        en: |-
+          Combine the clips into a smaller number of large shard files, such as TFRecord files, and read the shards.
+    - id: d
+      text:
+        en: |-
+          Call `flush()` after reading each clip so that Cloud Storage FUSE releases its file handles sooner.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      The Cloud Storage FUSE guidance for training is to store data in fewer, larger files, which reduces the latency of looking up and opening objects. Packing millions of small clips into shards such as TFRecord files lets readers stream large sequential chunks, which feeds the GPUs faster.
+  options:
+    a:
+      en: |-
+        Serverless training doesn't support multi-region buckets with Cloud Storage FUSE, and the location type doesn't remove the per-file open overhead.
+    b:
+      en: |-
+        The GPUs are already idle most of the time; a faster accelerator doesn't fix an input bottleneck.
+    d:
+      en: |-
+        `flush()` pushes written data to Cloud Storage and can add cost; it does nothing for read latency, and the guidance is to avoid unnecessary calls.
+references:
+  - title: "Use Cloud Storage as a mounted file system | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/vertex-ai/docs/training/cloud-storage-file-system

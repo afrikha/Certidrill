@@ -1,0 +1,46 @@
+id: gcppdbe-2c-spanner-pdml-cleanup
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A load-testing campaign left about 300 million rows with Environment = 'LOADTEST' in a 2-billion-row Spanner table that has no interleaved child tables. A DELETE statement run in a single read-write transaction failed because the transaction contained too many mutations. You need to remove the rows with the least effort while the application keeps running.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Run the same DELETE statement in a read-write transaction after doubling the instance's compute capacity.
+    - id: b
+      text:
+        en: |-
+          Add a row deletion policy on the Environment column so that Spanner removes the LOADTEST rows in the background.
+    - id: c
+      text:
+        en: |-
+          Run the DELETE statement as Partitioned DML from a client library or the gcloud CLI.
+    - id: d
+      text:
+        en: |-
+          Export the table without the LOADTEST rows, drop the table, and import the export into a new table.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Partitioned DML is designed for large cleanup operations: Spanner splits the statement into partitions and applies each one in its own smaller transaction, so it isn't limited like a single transaction. The DELETE is idempotent and fully partitionable, and only the matching rows are locked, so the application keeps running.
+  options:
+    a:
+      en: |-
+        The mutation limit applies per transaction regardless of compute capacity, so the same statement fails again.
+    b:
+      en: |-
+        Row deletion policies expire rows based on a timestamp column and an age; they can't select rows by a string value.
+    d:
+      en: |-
+        Dropping and reloading a 2-billion-row table is far more effort and interrupts the application that uses the table.
+references:
+  - title: "Partitioned Data Manipulation Language | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/dml-partitioned

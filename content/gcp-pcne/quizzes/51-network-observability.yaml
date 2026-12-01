@@ -1,0 +1,307 @@
+chapter: 51-network-observability
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer creates the VPC firewall rule `deny-legacy-ports` with `gcloud compute firewall-rules create` and no logging flag. A week later, the security team asks for the connections that this rule blocked.
+
+        What will the team find in Cloud Logging for this rule?
+    body:
+      options:
+        - { id: a, text: "Every blocked connection, because deny rules are always logged by default" }
+        - { id: b, text: "A sample of the blocked connections, at the default 50 % rate of the subnet" }
+        - { id: c, text: "Only the connections blocked after the first 24 hours of the rule's life" }
+        - { id: d, text: "No connection records, because logging is off until enabled on the rule" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Firewall Rules Logging is disabled by default and is turned on separately for each rule, allow or deny. Without `--enable-logging` on `deny-legacy-ports`, no connection records were written for it.
+      options:
+        a: { en: "Neither deny nor allow rules are logged by default; logging is an explicit setting per rule." }
+        b: { en: "The 50 % default sampling belongs to VPC Flow Logs enabled on a subnet, not to firewall rules." }
+        c: { en: "There is no delayed start: a rule without logging never produces connection records." }
+    references:
+      - title: Firewall policy rules logging overview | Cloud Next Generation Firewall | Google Cloud Documentation
+        url: https://docs.cloud.google.com/firewall/docs/firewall-rules-logging
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-51-02
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a change on the data center router, the network team wants a chart of how many routes Cloud Router `cr-dc1` currently receives on each of its BGP sessions.
+
+        Which Cloud Monitoring metric should the chart use?
+    body:
+      options:
+        - { id: a, text: "`router.googleapis.com/bgp/sent_routes_count`" }
+        - { id: b, text: "`router.googleapis.com/bgp/received_routes_count`" }
+        - { id: c, text: "`router.googleapis.com/best_received_routes_count`" }
+        - { id: d, text: "`router.googleapis.com/bgp_sessions_up_count`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `bgp/received_routes_count` reports the current number of routes received on a BGP session, so it can be charted per session of `cr-dc1`.
+      options:
+        a: { en: "`bgp/sent_routes_count` counts the routes Cloud Router sends to the peer, the opposite direction." }
+        c: { en: "`best_received_routes_count` is a router-level count of the best routes only, not a per-session count of received routes." }
+        d: { en: "`bgp_sessions_up_count` counts sessions that are up; it says nothing about routes." }
+    references:
+      - title: View logs and metrics | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/how-to/viewing-logs-metrics
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-51-03
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `lab-vpc` has only allow rules for SSH and HTTPS. The security team wants log entries for every other TCP connection attempt from the internet that the network blocks, without changing which traffic is allowed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Enable logging on the implied deny ingress rule of `lab-vpc` with `gcloud compute firewall-rules update`." }
+        - { id: b, text: "Enable VPC Flow Logs on every subnet of `lab-vpc` and filter the records on denied ingress traffic." }
+        - { id: c, text: "Create a deny ingress rule for all sources at priority 65534 with logging enabled on the rule." }
+        - { id: d, text: "Enable logging on the SSH and HTTPS allow rules and report the connections that they didn't match." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The implied deny ingress rule can't be logged. An explicit deny ingress rule at priority 65534, just above the implied rule, blocks exactly the same traffic, and its logging records every blocked TCP connection.
+      options:
+        a: { en: "Logging can't be enabled on the implied deny ingress and allow egress rules." }
+        b: { en: "Flow logs are sampled, so they can't record every blocked attempt, and ingress packets denied by firewall rules aren't sampled." }
+        d: { en: "Allow rule logs record only the connections that those rules allowed; unmatched attempts aren't logged by them." }
+    references:
+      - title: Firewall policy rules logging overview | Cloud Next Generation Firewall | Google Cloud Documentation
+        url: https://docs.cloud.google.com/firewall/docs/firewall-rules-logging
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-51-04
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Subnet `pay-euw1` hosts 300 VMs. To investigate one VM, `pay-gw-7`, the team needs its flow records for a week while generating as little log volume as possible for the rest of the subnet. A manager also worries that flow logging will slow down the payment traffic.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Enable VPC Flow Logs on `pay-euw1` with a filter that matches `pay-gw-7`; flow logging adds no latency." }
+        - { id: b, text: "Enable VPC Flow Logs on `pay-euw1` at 100 % sampling, and exclude the other VMs with a log exclusion." }
+        - { id: c, text: "Configure Packet Mirroring for `pay-gw-7`, because flow logging slows the traffic it records." }
+        - { id: d, text: "Enable Firewall Rules Logging on all allow rules that apply to `pay-gw-7`, and keep flow logs off." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          VPC Flow Logs can be filtered so that only records matching an expression, such as the VM's address, are generated, which keeps the volume low. Google states that flow logging introduces no delay or performance penalty, so the manager's concern doesn't apply.
+      options:
+        b: { en: "A log exclusion drops entries after they are generated; the subnet still produces flow records for all 300 VMs." }
+        c: { en: "Packet Mirroring copies full packets, a much larger volume, and flow logs add no performance penalty anyway." }
+        d: { en: "Firewall logs record connections per rule, not sampled flow records with byte and packet counts of the VM." }
+    references:
+      - title: VPC Flow Logs | Virtual Private Cloud | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vpc/docs/flow-logs
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-51-05
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trading firm uses BFD on the BGP sessions of its Dedicated Interconnect VLAN attachments. Traders report short outages several times a day, and the network team suspects that the BFD sessions are flapping. It wants a Cloud Monitoring chart of these flaps per session.
+
+        Which metric should the chart use?
+    body:
+      options:
+        - { id: a, text: "`router.googleapis.com/bfd/session_flap_events_count`" }
+        - { id: b, text: "`router.googleapis.com/bgp_sessions_down_count`" }
+        - { id: c, text: "`router.googleapis.com/router_up`" }
+        - { id: d, text: "`router.googleapis.com/bfd/control/rejected_packets_count`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `bfd/session_flap_events_count` counts BFD flap events per session, labeled by event type, which is exactly the series the team needs.
+      options:
+        b: { en: "`bgp_sessions_down_count` is the current number of down BGP sessions on the router; short flaps between samples can be missed and BFD isn't isolated." }
+        c: { en: "`router_up` counts the router's running software tasks; it doesn't track BFD sessions." }
+        d: { en: "Rejected BFD control packets point to malformed or mismatched packets, not to session flaps." }
+    references:
+      - title: View logs and metrics | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/how-to/viewing-logs-metrics
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-51-06
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's data center advertises thousands of prefixes over Dedicated Interconnect to VPC network `core-vpc`. After a merger, some on-premises subnets are intermittently unreachable from VMs in `us-east4`, although all BGP sessions stay up. The network team must identify exactly which prefixes Cloud Router failed to program, using a generally available feature.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "Chart the learned routes `dropped_unique_destinations` metric for `us-east4` in Cloud Monitoring." }
+        - { id: b, text: "Read the `router_events` log of each Cloud Router for route announcement events with errors." }
+        - { id: c, text: "Read the ERROR entries of the `route_quota_events` log and their list of affected routes." }
+        - { id: d, text: "Enable VPC Flow Logs on the VLAN attachments and look for dropped flows toward the subnets." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `route_quota_events`, on the `gce_network_region` resource, logs a WARNING at 75 % and an ERROR at 100 % of the learned-route quota. ERROR entries list the dropped routes in `jsonPayload.affectedResource.routes`, which names the exact prefixes.
+      options:
+        a: { en: "The learned-route quota metrics are in Beta, and a count of dropped destinations doesn't name the prefixes." }
+        b: { en: "`router_events` records router and BGP events; the sessions are up, and quota drops are reported in `route_quota_events`." }
+        d: { en: "Flow logs show traffic, not which prefixes Cloud Router couldn't program as routes." }
+    references:
+      - title: View logs and metrics | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/how-to/viewing-logs-metrics
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-51-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Cloud Router `cr-fra` has eight BGP sessions over Dedicated Interconnect VLAN attachments, all with BFD enabled. The operations team wants two alerting policies: one that fires once per router when any of its BGP sessions is down, whatever the number of sessions, and one that fires when a BFD session goes down even if BGP hasn't yet reacted.
+
+        Which two metrics should the policies use? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`router.googleapis.com/bfd/session_up`, with a condition on the value 0" }
+        - { id: b, text: "`router.googleapis.com/router_up`, with a condition on a value below 1" }
+        - { id: c, text: "`router.googleapis.com/bgp_sessions_down_count`, with a condition above 0" }
+        - { id: d, text: "`router.googleapis.com/best_received_routes_count`, with a condition on a drop" }
+        - { id: e, text: "`router.googleapis.com/bfd/control/transmit_intervals`, with a condition above 1000" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          `bgp_sessions_down_count` is a router-level count of down sessions, so one condition above 0 covers all eight sessions of `cr-fra`. `bfd/session_up` reports each BFD session as 1 (up) or 0 (down), independently of the BGP state.
+      options:
+        b: { en: "`router_up` counts the router's running software tasks; a session can be down while the router is up." }
+        d: { en: "A drop in best routes can have other causes, such as a change of on-premises advertisements, and doesn't say whether a session is down." }
+        e: { en: "The transmit interval shows the negotiated BFD timer, not whether the BFD session is up." }
+    references:
+      - title: View logs and metrics | Cloud Router | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/how-to/viewing-logs-metrics
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-51-08
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A compliance rule requires that VMs in `pci-vpc` never send ICMP or TCP traffic to the range `203.0.113.0/24`. An engineer created an egress deny rule for both protocols toward that range, with logging enabled. Tests show that both protocols are blocked, but Cloud Logging contains entries only for the TCP attempts.
+
+        What explains the missing entries?
+    body:
+      options:
+        - { id: a, text: "The implied allow egress rule matched the ICMP packets first, so they bypassed the logged rule." }
+        - { id: b, text: "ICMP entries are written to the host project, because only TCP is logged in the VM's project." }
+        - { id: c, text: "Firewall Rules Logging records only TCP and UDP connections, so ICMP isn't logged." }
+        - { id: d, text: "The rule's metadata setting is `exclude-all`, which suppresses entries for ICMP traffic." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Firewall Rules Logging only logs TCP and UDP connections. The ICMP packets are blocked by the same rule, but no connection record is written for them; other tools, such as VPC Flow Logs for egress, are needed for that protocol.
+      options:
+        a: { en: "The implied allow egress rule has the lowest priority (65535); the explicit deny rule matched first, which is why ICMP is blocked." }
+        b: { en: "The log location doesn't depend on the protocol; no record exists for ICMP connections at all." }
+        d: { en: "Metadata settings change which fields are included, not which protocols are logged; TCP entries are written with the same setting." }
+    references:
+      - title: Firewall policy rules logging overview | Cloud Next Generation Firewall | Google Cloud Documentation
+        url: https://docs.cloud.google.com/firewall/docs/firewall-rules-logging
+      - title: VPC Flow Logs | Virtual Private Cloud | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vpc/docs/flow-logs
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-51-09
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A call center carries VoIP traffic over an HA VPN gateway with two active/active tunnels. Each tunnel carries about 600 Mbps, but in very small packets: about 160,000 packets per second, sent plus received. The team already alerts at 187,500,000 bytes per second per tunnel and wants an additional alert, following Google's recommendation, so that one tunnel can absorb the other's load after a failure.
+
+        Which additional alert condition should you configure for each tunnel?
+    body:
+      options:
+        - { id: a, text: "`tunnel_established` below 1 on either tunnel, measured over a one-minute window" }
+        - { id: b, text: "Sent plus received packets above 250,000 packets per second, the tunnel's recommended maximum" }
+        - { id: c, text: "Dropped sent plus dropped received packets above 125,000 packets per second on the tunnel" }
+        - { id: d, text: "Sent plus received packets above 125,000 packets per second, half the recommended maximum" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Google recommends alerting when sent plus received packets exceed 125,000 pps, 50 % of the 250,000 pps maximum recommended rate per tunnel, so that the surviving tunnel can carry both loads. At 160,000 pps per tunnel, a failover would put 320,000 pps on one tunnel even though the byte alert never fires.
+      options:
+        a: { en: "`tunnel_established` detects a tunnel that is down, not a load that one tunnel couldn't absorb after a failover." }
+        b: { en: "Alerting at 100 % of the recommended rate leaves no headroom: each tunnel must stay below half for a failover to fit." }
+        c: { en: "Dropped packet counts show losses that are already happening; the recommended threshold applies to the packets carried." }
+    references:
+      - title: View logs and metrics | Cloud VPN | Google Cloud Documentation
+        url: https://docs.cloud.google.com/network-connectivity/docs/vpn/how-to/viewing-logs-metrics
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-51-10
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank plans to enable VPC Flow Logs for its whole organization by using Network Management API flow log configurations with the default settings. The architecture board reviews the plan for performance, volume and investigation needs.
+
+        Which two statements about this plan are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Secondary sampling defaults to 100 %, double the subnet default of the Compute Engine API." }
+        - { id: b, text: "Flow records include the first bytes of each packet's payload, so data can be inspected." }
+        - { id: c, text: "Enabling flow logs adds no delay or performance penalty to the traffic of the VMs." }
+        - { id: d, text: "Records are aggregated over 1 second by default, and 5 seconds is the largest interval." }
+        - { id: e, text: "Flow logs are kept in Cloud Logging for 400 days by default, so no export is needed." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Network Management API flow log configurations sample 100 % of the primary-sampled packets by default, while flow logs enabled on a subnet through the Compute Engine API default to 50 %. Google states that flow logging introduces no delay or performance penalty.
+      options:
+        b: { en: "Flow records hold metadata, byte and packet counts, not payload; payload inspection needs Packet Mirroring." }
+        d: { en: "The default aggregation interval is 5 seconds, and longer intervals up to 15 minutes are available." }
+        e: { en: "The default retention in Cloud Logging is 30 days; longer retention needs a custom retention period or an export." }
+    references:
+      - title: VPC Flow Logs | Virtual Private Cloud | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vpc/docs/flow-logs

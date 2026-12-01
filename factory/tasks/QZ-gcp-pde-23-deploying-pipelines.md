@@ -1,0 +1,13 @@
+# Task QZ-gcp-pde-23-deploying-pipelines — end-of-chapter quiz, Google Cloud Google Cloud Professional Data Engineer, chapter `23-deploying-pipelines`
+
+Read `factory/BRIEF.md` (role QUESTIONS), `factory/BRIEF-GCP.md` and `factory/BRIEF-EN-ONLY.md`, `factory/BRIEF-QUIZ.md`, `tools/questions/WRITING_GUIDE.md`, `lib/questions/schema.ts`, the profile `factory/profiles/gcp-pde.md` (level, formats, current names, Preview/deprecated products), the chapter `content/gcp-pde/course/chapters/23-deploying-pipelines.en.md` (Deploying and operationalizing pipelines: orchestration and CI/CD) and `content/gcp-pde/objectives.yaml`. Model of a finished quiz: `content/gcp-ace/quizzes/41-iam.yaml`.
+
+Write `content/gcp-pde/quizzes/23-deploying-pipelines.yaml`: 10 questions, ids `gcppde-qz-23-01` to `gcppde-qz-23-10`, English only, localized fields `{ en: … }`.
+
+- Chapter objectives (each tested at least once): 2.3.1, 2.3.2.
+- Read first and do NOT repeat the mock-exam questions of these objectives (grep the codes in `content/gcp-pde/questions/`, all subfolders).
+- Types as in the blueprint `typeMix` (single and multi: multi stems end with "Choose two."/"Choose three.", 5 options for two answers, 6 for three).
+- Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the hardest real exam questions of this level, with at least two `multi`.
+- Facts current on 2026-11-30, verified with WebFetch on the official docs; references only to pages you fetched; never a Preview or deprecated product as the correct answer unless the objective names it (then state the stage).
+
+Check: `npx tsx factory/check-quiz.ts gcp-pde 23-deploying-pipelines` → 0 problem(s), no warning.

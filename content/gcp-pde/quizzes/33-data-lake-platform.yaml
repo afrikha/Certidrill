@@ -1,0 +1,310 @@
+chapter: 33-data-lake-platform
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-33-01
+    objective: "3.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer wants to learn what a newly landed BigQuery table really contains before writing any rules: the percentage of null values per column, the approximate share of distinct values, the most common values, and the minimum, maximum and quartiles of numeric columns.
+
+        Which Knowledge Catalog feature should the engineer use?
+    body:
+      options:
+        - { id: a, text: { en: "A data quality scan with rules on each column" } }
+        - { id: b, text: { en: "A data profile scan on the table" } }
+        - { id: c, text: { en: "The data lineage graph of the table" } }
+        - { id: d, text: { en: "A business glossary linked to the columns" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A data profile scan computes statistics for each column: null percentage, approximate distinct percentage, top 10 values and, for numeric columns, average, standard deviation, minimum, quartiles, median and maximum. It describes the data without any rule, which is what the engineer needs before defining quality checks.
+      options:
+        a: { en: "A data quality scan checks rules that someone has already written and returns pass or fail; it doesn't describe the data before the rules exist." }
+        c: { en: "Lineage shows where the table's data comes from and what it feeds, not statistics about its values." }
+        d: { en: "A glossary adds business definitions to columns; it computes nothing about their values." }
+    references:
+      - title: About data profiling
+        url: https://docs.cloud.google.com/dataplex/docs/data-profiling-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-33-02
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team exposes curated Parquet files in Cloud Storage to analysts as BigLake tables. A new analyst plans to fix a few wrong values by running an `UPDATE` statement on one of these tables from BigQuery.
+
+        What will happen?
+    body:
+      options:
+        - { id: a, text: { en: "The statement succeeds and BigQuery rewrites the affected Parquet files in the bucket" } }
+        - { id: b, text: { en: "The statement succeeds only if the analyst also has write access to the bucket" } }
+        - { id: c, text: { en: "The statement fails, because BigLake tables can't be modified with DML" } }
+        - { id: d, text: { en: "The statement succeeds, but the change is visible only after the metadata cache refreshes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          BigLake tables are read-only: they can't be modified with DML statements or any other method from BigQuery. Corrections to lake data are made by the pipelines that write the files (for example Spark or Dataflow), and BigQuery reads the result.
+      options:
+        a: { en: "BigQuery doesn't rewrite the files behind a BigLake table; DML isn't supported on these tables." }
+        b: { en: "Access to the bucket doesn't matter: the table is read-only whatever the user's permissions." }
+        d: { en: "Metadata caching only speeds up file listing for reads; it doesn't make the table writable." }
+    references:
+      - title: Introduction to BigLake tables
+        url: https://docs.cloud.google.com/bigquery/docs/biglake-intro
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-33-03
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly script runs one BigQuery query over the lake's BigLake tables in an on-demand project. After a change in the files, the query once processed 40 TB instead of the usual 2 TB. The script must never again run this query when it would process more than 3 TB, and other queries of the project must not be affected.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set a custom query usage per day quota of 3 TB on the project" } }
+        - { id: b, text: { en: "Add a dry run step to the script before it runs the query" } }
+        - { id: c, text: { en: "Add a `LIMIT` clause to the query so that it reads fewer rows" } }
+        - { id: d, text: { en: "Set maximum bytes billed to 3 TB on the script's query job" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Maximum bytes billed is set on a query job: if the estimated bytes exceed the limit, the query fails without incurring a charge. It applies only to that query, so the project's other queries are unaffected.
+      options:
+        a: { en: "A project-level daily quota caps the total of all the project's queries for the day, so it would also block the other queries once reached; it isn't a ceiling for one query." }
+        b: { en: "A dry run only estimates the bytes; unless the script adds its own logic, the query still runs whatever the estimate says." }
+        c: { en: "On non-clustered tables, `LIMIT` doesn't reduce the amount of data read, so it doesn't reduce the bytes billed." }
+    references:
+      - title: Estimate and control costs
+        url: https://docs.cloud.google.com/bigquery/docs/best-practices-costs
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-33-04
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Data engineers use a Managed Service for Apache Spark cluster to develop lake transformations, at irregular hours. Their code and data are in Cloud Storage. The cluster is often left running all night and over weekends with no job. You must delete it automatically after two hours without jobs, but never while jobs are running.
+
+        Which cluster setting should you use?
+    body:
+      options:
+        - { id: a, text: "`--delete-max-idle=2h`" }
+        - { id: b, text: "`--delete-max-age=2h`" }
+        - { id: c, text: "`--delete-expiration-time` set to 20:00 every day" }
+        - { id: d, text: { en: "An autoscaling policy with zero secondary workers" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Idle deletion (`--delete-max-idle`, 5 minutes to 14 days) deletes the cluster once it has been idle for the given time, and the idle clock starts only when no jobs are running. A busy cluster is therefore never deleted, and a forgotten one is removed after two hours.
+      options:
+        b: { en: "`--delete-max-age` deletes the cluster a fixed time after its creation, even while jobs are running." }
+        c: { en: "A fixed expiration time deletes the cluster at that moment, busy or not, and can't be set to repeat every day." }
+        d: { en: "Scaling secondary workers to zero leaves the master and primary workers running and billed; it never deletes the cluster." }
+    references:
+      - title: Cluster Scheduled Deletion
+        url: https://docs.cloud.google.com/dataproc/docs/concepts/configuring-clusters/scheduled-deletion
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-33-05
+    objective: "3.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an incident, a bank's security team must find out which principals read objects in the `lake-curated` bucket from now on. In Cloud Logging, they find only entries for bucket configuration changes, such as IAM policy updates. The bucket isn't public.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure Storage Insights inventory reports on the bucket and query them daily" } }
+        - { id: b, text: { en: "Create a Cloud Monitoring chart of the bucket's request count by method" } }
+        - { id: c, text: { en: "Enable the Data Access audit logs of Cloud Storage, with the data read type" } }
+        - { id: d, text: { en: "Enable the Data Lineage API so that every read of the bucket is recorded" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Admin Activity audit logs, which record configuration changes, are always written, but Data Access audit logs for Cloud Storage are disabled by default. Once enabled, the DATA_READ type records operations that read object data, such as getting an object, with the identity of the caller.
+      options:
+        a: { en: "Inventory reports list objects and their metadata; they don't record who read them." }
+        b: { en: "Request count metrics show how many requests the bucket received, not which principal made them." }
+        d: { en: "Lineage records the processes that move data between assets; it isn't an access log of every object read." }
+    references:
+      - title: Cloud Audit Logs with Cloud Storage
+        url: https://docs.cloud.google.com/storage/docs/audit-logging
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-33-06
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company stores three years of clickstream data as Parquet files under paths such as `gs://clicks-lake/events/dt=2026-11-30/`. Analysts query them through a BigLake table defined with Hive partitioning on `dt`, in an on-demand project, and Spark jobs read the same files. Some ad hoc queries omit any filter on `dt` and read the whole 400 TB. Queries without a `dt` filter must be rejected before they read data, queries with one must run as usual, and the files must stay where they are.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Load the files into a BigQuery table partitioned on `dt` and set the option that requires a partition filter" } }
+        - { id: b, text: { en: "Re-create the BigLake table with Hive partitioning options that require a partition filter" } }
+        - { id: c, text: { en: "Set a custom query usage per user per day quota so that large scans stop after the limit" } }
+        - { id: d, text: { en: "Enable metadata caching on the BigLake table so that queries list fewer files" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Hive partitioning options of an externally partitioned table, including BigLake tables, can require a partition filter. A query without a predicate on a partition key then fails with an error before reading data, while queries that filter on `dt` prune partitions and run normally. The files and the Spark jobs are untouched.
+      options:
+        a: { en: "Loading into BigQuery copies the data out of the lake files, which breaks the requirement that the files stay where they are and are the single copy Spark reads." }
+        c: { en: "A daily quota stops all the analyst's queries once the volume is reached; it doesn't reject a query because it lacks a `dt` filter, and the first unfiltered query still runs." }
+        d: { en: "Metadata caching avoids listing objects; a query with no `dt` filter would still read every file." }
+    references:
+      - title: Manage external Hive partitioned data
+        url: https://docs.cloud.google.com/bigquery/docs/hive-partitioned-queries
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-33-07
+    objective: "3.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs a data mesh in which six domains each own their projects, which hold BigQuery datasets and Cloud Storage buckets. Analysts of each domain routinely query the data products of other domains. The security team now requires that no one, even with valid IAM permissions or stolen credentials, can copy this data to projects outside the company's data platform. Cross-domain queries must keep working, with the least administrative effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create one VPC Service Controls perimeter per domain project, each restricting BigQuery and Cloud Storage" } }
+        - { id: b, text: { en: "Set an organization policy on the domain folders that restricts the allowed resource locations" } }
+        - { id: c, text: { en: "Create one VPC Service Controls perimeter that contains all the domain projects and restricts BigQuery and Cloud Storage" } }
+        - { id: d, text: { en: "Grant other domains only read roles on data products so that they can't create tables anywhere" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A service perimeter allows free communication between the projects inside it and blocks copies of BigQuery and Cloud Storage data to resources outside it, independently of IAM, so even valid or stolen credentials can't exfiltrate data. Putting all domain projects in one perimeter keeps cross-domain queries working with a single perimeter to manage.
+      options:
+        a: { en: "Separate perimeters block access between domains by default; cross-domain queries would need bridges or ingress and egress rules for every pair, which is far more administration." }
+        b: { en: "Resource location constraints control where resources are created; they don't stop a user from copying data to a project outside the platform." }
+        d: { en: "Read access is enough to save query results into a table in another project where the user has rights, and IAM alone doesn't block stolen credentials." }
+    references:
+      - title: Overview of VPC Service Controls
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-33-08
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company exposes its curated `transactions` Parquet files as a BigLake table that uses a connection whose service account reads the bucket; analysts have no bucket access. Analysts of the `eu-analysts` group must see only rows where `region = 'EU'`, and only the payments team may see the `iban` column. The same restrictions must apply when data scientists read the table from Spark through the BigQuery Storage Read API. No copy of the data and no views may be added.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an authorized view that filters EU rows and omits `iban`, and share only the view with the analysts" } }
+        - { id: b, text: { en: "Create a row access policy on the BigLake table that grants `eu-analysts` the rows where `region = 'EU'`" } }
+        - { id: c, text: { en: "De-identify `iban` with Sensitive Data Protection into a second table that analysts query instead" } }
+        - { id: d, text: { en: "Write EU rows to a separate bucket and grant `eu-analysts` Storage Object Viewer on that bucket only" } }
+        - { id: e, text: { en: "Attach a policy tag to `iban`, enforce access control, and grant Fine-Grained Reader only to the payments team" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          BigLake tables support row-level and column-level security on the table itself: a row access policy filters the rows for `eu-analysts`, and an enforced policy tag restricts `iban` to principals with Fine-Grained Reader. The Storage Read API enforces these row and column policies on all access to BigLake tables, including from Spark connectors.
+      options:
+        a: { en: "An authorized view adds a view, which is forbidden, and Spark jobs that read the table directly wouldn't be restricted by it." }
+        c: { en: "A de-identified second table is a copy of the data, which the requirements forbid." }
+        d: { en: "Bucket access lets analysts read the raw files and bypass the table's controls, and splitting files doesn't hide the `iban` column." }
+    references:
+      - title: Introduction to BigLake tables
+        url: https://docs.cloud.google.com/bigquery/docs/biglake-intro
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-33-09
+    objective: "3.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A governance team must add pass/fail checks (non-null keys, value ranges, uniqueness) to 200 curated BigQuery tables in development and production. Every rule change must be reviewed in Git before it is deployed, the same definitions must reach both environments, and stewards want one SQL-queryable history of all results for a dashboard. The team wants a managed Google Cloud service rather than custom code.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Define data profile scans as code in Git, deploy them with Terraform, and export their results to one BigQuery table" } }
+        - { id: b, text: { en: "Write the rules as YAML specifications for Knowledge Catalog data quality tasks, run on a schedule from Cloud Storage" } }
+        - { id: c, text: { en: "Create the data quality scans in the console in each environment, then export their configuration to Git every week" } }
+        - { id: d, text: { en: "Define data quality scans as code in Git, deploy them with Terraform, and export their results to one BigQuery table" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Auto data quality scans evaluate rules and return pass or fail, and their rules can be managed as code with Terraform, Cloud Build and GitHub, so changes are reviewed before deployment and the same definitions reach both environments. Scan results can be exported to a BigQuery table, which gives one SQL-queryable history for the dashboard.
+      options:
+        a: { en: "Data profile scans compute statistics without rules, so they can't return the pass/fail checks the team needs." }
+        b: { en: "Data quality tasks are the legacy feature; new designs use data quality scans." }
+        c: { en: "Creating scans in the console and exporting them afterwards means changes are deployed before any review, and the two environments can drift." }
+    references:
+      - title: Auto data quality overview
+        url: https://docs.cloud.google.com/dataplex/docs/auto-data-quality-overview
+      - title: About data profiling
+        url: https://docs.cloud.google.com/dataplex/docs/data-profiling-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-33-10
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer is completing its data platform on Google Cloud. Business integration specialists, who don't write code, must design batch pipelines visually from a library of source and sink plugins. The privacy office needs the platform to continuously find and classify sensitive data in all BigQuery tables and Cloud Storage buckets of the organization, with risk levels. A new claims event stream must be processed by an autoscaling pipeline with no cluster to manage.
+
+        Which three services should you add? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Cloud Data Fusion" } }
+        - { id: b, text: { en: "Dataform" } }
+        - { id: c, text: { en: "Knowledge Catalog data quality scans" } }
+        - { id: d, text: { en: "Sensitive Data Protection discovery" } }
+        - { id: e, text: { en: "Dataflow" } }
+        - { id: f, text: { en: "Managed Service for Apache Spark clusters" } }
+    answer: { optionIds: [a, d, e] }
+    explanation:
+      correct:
+        en: |
+          Cloud Data Fusion lets users design pipelines visually from plugins for sources, transforms and sinks, and runs them on ephemeral clusters it provisions. Sensitive Data Protection discovery continuously profiles data across an organization, classifies infoTypes and assigns sensitivity and risk levels. Dataflow runs autoscaling streaming pipelines without any cluster to manage.
+      options:
+        b: { en: "Dataform manages SQL transformations in BigQuery with code (SQLX); it isn't a visual tool with source and sink plugins." }
+        c: { en: "Data quality scans check rules that someone defines; they don't discover and classify sensitive data with risk levels." }
+        f: { en: "Clusters must be sized and managed, which the stream processing requirement excludes." }
+    references:
+      - title: Cloud Data Fusion overview
+        url: https://docs.cloud.google.com/data-fusion/docs/concepts/overview
+      - title: Overview of sensitive data discovery
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/data-profiles

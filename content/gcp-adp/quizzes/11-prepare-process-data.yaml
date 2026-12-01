@@ -1,0 +1,305 @@
+chapter: 11-prepare-process-data
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcpadp-qz-11-01
+    objective: "1.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pharmacy chain loads one file per store into the BigQuery table `sales.daily_receipts` every night, which usually adds about 1.2 million rows. Last night's load finished on time but added only 85,000 rows. Every loaded row has all of its required values, in the expected formats.
+
+        Which data quality dimension does this issue affect?
+    body:
+      options:
+        - { id: a, text: { en: "Completeness" } }
+        - { id: b, text: { en: "Freshness" } }
+        - { id: c, text: { en: "Volume" } }
+        - { id: d, text: { en: "Validity" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Volume measures whether the expected amount of data arrived, typically by comparing a load's row count with its usual range. Here the rows themselves are fine, but far fewer of them arrived than expected, which suggests that files from many stores are missing. Volume is one of the predefined dimensions of Knowledge Catalog (formerly Dataplex Universal Catalog) data quality scans.
+      options:
+        a: { en: "Completeness is about missing values inside the records, such as null required columns; every loaded row has all of its required values." }
+        b: { en: "Freshness is about how recent the data is; the load finished on time with last night's data." }
+        d: { en: "Validity is about values following the expected format or allowed set; the formats are correct." }
+    references:
+      - title: Auto data quality overview
+        url: https://docs.cloud.google.com/dataplex/docs/auto-data-quality-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcpadp-qz-11-02
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company's Dataflow pipeline reads shipment files from Cloud Storage, converts all weights to kilograms, joins the shipments with a list of depots, and computes daily totals per depot. Only the daily totals are written to BigQuery; the individual shipment records never reach BigQuery.
+
+        Which data manipulation methodology does this pipeline follow?
+    body:
+      options:
+        - { id: a, text: { en: "ELT" } }
+        - { id: b, text: { en: "ETL" } }
+        - { id: c, text: { en: "ETLT" } }
+        - { id: d, text: { en: "Reverse ETL" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In ETL, the data is extracted, transformed in a processing engine, and only the transformed result is loaded into the target. Every transformation here (unit conversion, join, aggregation) runs in Dataflow before the load, and BigQuery receives only the final totals.
+      options:
+        a: { en: "ELT loads the raw records into the warehouse first and transforms them there; here the raw shipments never reach BigQuery." }
+        c: { en: "ETLT adds a second, main transformation inside the warehouse after a light pre-load step; here nothing is transformed after the load." }
+        d: { en: "Reverse ETL copies data from the warehouse back into operational applications; this pipeline moves data into the warehouse." }
+    references:
+      - title: What is ETL?
+        url: https://cloud.google.com/learn/what-is-etl
+
+  # ------------------------------------------------------------------ 3
+  - id: gcpadp-qz-11-03
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst cleans the BigQuery table `crm.raw_contacts` with BigQuery data preparation in BigQuery Studio, and the output goes to the table `crm.contacts`. Rows whose `email` value doesn't match the expected pattern must not reach `crm.contacts`. A data steward must be able to review every rejected row after each run.
+
+        Which step should the analyst add to the data preparation?
+    body:
+      options:
+        - { id: a, text: { en: "A filter step with a WHERE clause that keeps only the rows with a well-formed email" } }
+        - { id: b, text: { en: "A transformation step that replaces each malformed email with NULL in the output" } }
+        - { id: c, text: { en: "A deduplicate step that keeps one row per email value, ordered by update time" } }
+        - { id: d, text: { en: "A validation step on the email pattern that sends the failing rows to an error table" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A validation step checks a condition and sends the rows that fail it to an error table instead of the destination. The destination receives only valid rows, and the steward can query the error table after each run to review the rejected rows.
+      options:
+        a: { en: "A filter step removes the rows from the output, but the removed rows aren't kept anywhere, so the steward can't review them." }
+        b: { en: "Replacing the email with NULL still writes the row to `crm.contacts`, which the requirement forbids." }
+        c: { en: "Deduplication removes repeated rows; it doesn't check the email pattern and doesn't keep rejected rows for review." }
+    references:
+      - title: BigQuery data preparation overview
+        url: https://docs.cloud.google.com/bigquery/docs/data-prep-introduction
+
+  # ------------------------------------------------------------------ 4
+  - id: gcpadp-qz-11-04
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A broadcaster's Amazon S3 bucket `example-media-exports` holds the exports of every department under top-level prefixes such as `finance/`, `legal/`, `marketing/` and `studio/`. You are creating a nightly Storage Transfer Service job to `gs://example-landing` with `gcloud transfer jobs create`. Only the objects under `finance/` and `legal/` may be copied, including the new ones that appear each night.
+
+        Which flag should you add to the command?
+    body:
+      options:
+        - { id: a, text: "`--include-prefixes=finance/,legal/`" }
+        - { id: b, text: "`--exclude-prefixes=finance/,legal/`" }
+        - { id: c, text: "`--overwrite-when=different`" }
+        - { id: d, text: "`--delete-from=destination-if-unique`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `--include-prefixes` limits the transfer to the objects whose names start with one of the listed prefixes, separated by commas without spaces. Because the filter is evaluated at each run, new objects under `finance/` and `legal/` are copied every night and the other departments' objects are ignored.
+      options:
+        b: { en: "`--exclude-prefixes` does the opposite: it would copy every department except finance and legal." }
+        c: { en: "`--overwrite-when` decides when existing destination objects are replaced; it doesn't restrict which source objects are copied." }
+        d: { en: "`--delete-from=destination-if-unique` deletes destination objects that no longer exist at the source; it doesn't filter the source." }
+    references:
+      - title: gcloud transfer jobs create
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/transfer/jobs/create
+
+  # ------------------------------------------------------------------ 5
+  - id: gcpadp-qz-11-05
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A subscription service runs a data quality scan on the BigQuery table `billing.invoices`. Individual invoice amounts vary widely, from 2 to 5,000. However, the average of the `amount` column has always stayed between 40 and 60, and a value outside this range would point to a pricing bug. The team wants to use a predefined rule type, without writing SQL.
+
+        Which rule should the team add to the scan?
+    body:
+      options:
+        - { id: a, text: { en: "A range check on `amount` with a minimum of 40 and a maximum of 60" } }
+        - { id: b, text: { en: "A statistic check on the mean of `amount` with a range of 40 to 60" } }
+        - { id: c, text: { en: "A table condition check with the expression `AVG(amount) BETWEEN 40 AND 60`" } }
+        - { id: d, text: { en: "A set check on `amount` that lists the values from 40 to 60" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The statistic check is a predefined aggregate rule: it computes a statistic of a column (mean, minimum or maximum) over the data and passes when the statistic falls within the range. Checking the mean of `amount` against 40–60 detects the pricing bug without flagging individual large or small invoices.
+      options:
+        a: { en: "A range check is a row-level rule: it would flag every normal invoice below 40 or above 60 instead of checking the average." }
+        c: { en: "A table condition check would work, but it is a custom SQL rule, and the team wants a predefined rule without SQL." }
+        d: { en: "A set check is a row-level rule on allowed values; it would reject most individual invoices and says nothing about the average." }
+    references:
+      - title: Auto data quality overview
+        url: https://docs.cloud.google.com/dataplex/docs/auto-data-quality-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcpadp-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A data platform team at a retail group documents the five pipelines that feed its BigQuery warehouse, and must tag each one with its data manipulation methodology.
+
+        Which two pipelines follow an ELT design? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "BigQuery Data Transfer Service copies Salesforce objects unchanged into a raw dataset each night, and Dataform then builds the sales tables from them." } }
+        - { id: b, text: { en: "A Cloud Data Fusion pipeline joins and cleans files from three suppliers, and then writes only the cleaned records to a BigQuery table." } }
+        - { id: c, text: { en: "A Dataflow pipeline hashes the customer emails of each order record before writing it to BigQuery, where scheduled queries then build the reports." } }
+        - { id: d, text: { en: "A Pub/Sub BigQuery subscription writes click events as they arrive into a raw table, and SQL views then group the events into sessions." } }
+        - { id: e, text: { en: "A Spark job on Managed Service for Apache Spark aggregates web logs per hour, and then loads only the hourly aggregates into BigQuery." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          ELT loads the data in its raw form and runs the transformations inside the warehouse with its own compute. The Salesforce objects and the click events both land in BigQuery unchanged, and every transformation (Dataform tables, SQL views) runs in BigQuery afterward.
+      options:
+        b: { en: "The joins and cleaning run in Cloud Data Fusion before the load, and only the result reaches BigQuery: this is ETL." }
+        c: { en: "A light pre-load step (hashing emails) followed by the main transformations in BigQuery is ETLT, not pure ELT: the raw emails never reach the warehouse." }
+        e: { en: "The aggregation runs in Spark before the load, and the raw logs never reach BigQuery: this is ETL." }
+    references:
+      - title: What is ETL?
+        url: https://cloud.google.com/learn/what-is-etl
+
+  # ------------------------------------------------------------------ 7
+  - id: gcpadp-qz-11-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A telecom operator keeps 120 TB of historical call records in the HDFS file system of an on-premises Hadoop cluster. Its data center is connected to Google Cloud by a 10-Gbps Dedicated Interconnect that has plenty of spare capacity. The records must be in Cloud Storage as soon as possible, and the team wants a managed service that handles retries, integrity checks and logging instead of custom scripts.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an agentless Storage Transfer Service job with an `hdfs://` source path, and let it read the cluster over the Interconnect." } }
+        - { id: b, text: { en: "Order a TA300 Transfer Appliance, copy the records from the cluster to it, and ship it back for upload to Cloud Storage." } }
+        - { id: c, text: { en: "Install Storage Transfer Service agents on machines that can reach the cluster, and create a transfer job with an `hdfs://` source." } }
+        - { id: d, text: { en: "Copy the records to an edge node with `hadoop fs -get`, and then upload them from that node with `gcloud storage cp`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Storage Transfer Service supports HDFS sources through transfer agents installed on machines that can read the cluster, grouped in an agent pool; the service manages scheduling, retries, integrity checks and logging. At 10 Gbps, 120 TB takes roughly 27 hours of transfer time (1 TB over 1 Gbps is about 2.2 hours), so an online transfer is by far the fastest option.
+      options:
+        a: { en: "Agentless transfers are for cloud sources (Amazon S3, Azure Blob Storage, Cloud Storage, URL lists); an HDFS source requires agents." }
+        b: { en: "Ordering, filling, shipping and uploading an appliance takes weeks; it is for links too slow to move the data, which isn't the case at 10 Gbps." }
+        d: { en: "Staging 120 TB on an edge node and scripting uploads is custom work without the managed retries, integrity checks and logging that the team requires." }
+    references:
+      - title: gcloud transfer jobs create
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/transfer/jobs/create
+
+  # ------------------------------------------------------------------ 8
+  - id: gcpadp-qz-11-08
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A marketing team stores raw campaign leads in a BigQuery table. The analysts work in BigQuery Studio and aren't comfortable writing SQL. They want Gemini to suggest cleaning steps, such as type fixes and deduplication, that they can review and accept one at a time, and the cleaned table must be refreshed every morning. The company doesn't want to create or pay for a separate data integration instance.
+
+        What should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A Cloud Data Fusion batch pipeline that uses Wrangler directives to clean the table, scheduled to run every morning" } }
+        - { id: b, text: { en: "A BigQuery data preparation that applies the accepted suggestions, with a schedule created from its editor" } }
+        - { id: c, text: { en: "A Dataform repository with SQLX files that the analysts write, scheduled with a daily workflow configuration" } }
+        - { id: d, text: { en: "A Dataflow batch job from a Google-provided template with a JavaScript UDF, scheduled to run every morning" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BigQuery data preparation runs in BigQuery Studio: Gemini analyzes the table and proposes cleaning steps as cards that the analyst accepts, each backed by a generated SQL expression. The preparation can be scheduled from its editor (Dataform runs it), so no extra integration instance is needed and nobody writes SQL.
+      options:
+        a: { en: "Wrangler is a visual cleaning tool, but Cloud Data Fusion needs an instance that the company must create and pay for." }
+        c: { en: "Dataform runs SQL workflows that someone must write, and the analysts aren't comfortable writing SQL; it doesn't propose cleaning steps." }
+        d: { en: "A Dataflow template with a UDF requires writing JavaScript and gives no suggested steps to review in BigQuery Studio." }
+    references:
+      - title: BigQuery data preparation overview
+        url: https://docs.cloud.google.com/bigquery/docs/data-prep-introduction
+
+  # ------------------------------------------------------------------ 9
+  - id: gcpadp-qz-11-09
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer creates a data quality scan with predefined rules on the BigQuery table `claims.policies`. The scan must fail if even one row has a null `policy_id`. The `country` column must contain one of the 27 country codes in which the insurer operates; because of a known legacy issue, this rule must still pass as long as at least 99% of the rows comply.
+
+        Which two rules should you configure? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A null check on `policy_id` with a passing threshold of 99%" } }
+        - { id: b, text: { en: "A null check on `policy_id` with a passing threshold of 100%" } }
+        - { id: c, text: { en: "A set check on `country` with the 27 codes and a passing threshold of 1%" } }
+        - { id: d, text: { en: "A set check on `country` with the 27 codes and a passing threshold of 99%" } }
+        - { id: e, text: { en: "A uniqueness check on `policy_id`, which also fails on null values" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Null and set checks are row-level rules: the passing threshold is the minimum percentage of rows that must pass. With 100%, a single null `policy_id` makes the null check fail; with 99%, the set check passes while at least 99% of the rows contain one of the 27 codes.
+      options:
+        a: { en: "A 99% threshold lets up to 1% of the rows have a null `policy_id` and still pass, but no null is allowed." }
+        c: { en: "The threshold is the share of rows that must pass, not the share allowed to fail: 1% would let 99% of the rows be invalid." }
+        e: { en: "The uniqueness check is an aggregate rule that checks for repeated values; it isn't the rule that detects null values." }
+    references:
+      - title: Auto data quality overview
+        url: https://docs.cloud.google.com/dataplex/docs/auto-data-quality-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcpadp-qz-11-10
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pharmaceutical company keeps 3 TB of research files in a Cloud Storage bucket. Every object is encrypted with the same customer-supplied encryption key (CSEK), which the security team stores outside Google Cloud. Each week, new and changed objects must be copied to a bucket in another project, and the copies must be encrypted with the same key.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a Storage Transfer Service job between the two buckets that runs once a week" } }
+        - { id: b, text: { en: "Create an event-driven Storage Transfer Service job that reads a Pub/Sub subscription on the source bucket" } }
+        - { id: c, text: { en: "Run a Dataflow batch pipeline every week that reads the changed objects and writes them to the other bucket" } }
+        - { id: d, text: { en: "Run `gcloud storage rsync` between the buckets every week, providing the key for decryption and encryption" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `gcloud storage` commands accept customer-supplied keys, both to decrypt the source objects and to encrypt the objects they write, and `rsync` copies only new and changed objects. Scheduling this command weekly meets the requirement while the key stays under the security team's control.
+      options:
+        a: { en: "Storage Transfer Service doesn't support objects encrypted with customer-supplied encryption keys, whatever the schedule." }
+        b: { en: "An event-driven job is still a Storage Transfer Service job, so it can't read objects encrypted with customer-supplied keys." }
+        c: { en: "Dataflow doesn't support objects encrypted with customer-supplied encryption keys either." }
+    references:
+      - title: Customer-supplied encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-supplied-keys

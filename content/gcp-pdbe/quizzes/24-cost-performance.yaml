@@ -1,0 +1,311 @@
+chapter: 24-cost-performance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-24-01
+    objective: "2.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL for MySQL instance has high availability (HA) enabled. To save money, a developer proposes to point the monthly reporting queries at the HA standby, because its capacity is already paid for.
+
+        What should you tell the developer?
+    body:
+      options:
+        - { id: a, text: { en: "The standby can't serve read queries; create a read replica for the reports instead." } }
+        - { id: b, text: { en: "The standby can't serve read queries while HA is on; disable HA during the reports and query it then." } }
+        - { id: c, text: { en: "The standby serves reads once you enable the read pool option on the HA configuration." } }
+        - { id: d, text: { en: "The standby serves reads, but its data can lag several minutes behind the primary." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The HA standby exists only to take over automatically if the primary's zone fails; Cloud SQL doesn't let it serve read queries. Read scaling comes from read replicas (or read pools on Enterprise Plus), which have their own endpoints.
+      options:
+        b: { en: "Disabling HA removes the standby instead of freeing it for reads, and the instance loses its automatic failover." }
+        c: { en: "Read pools are separate read instances of Enterprise Plus; they don't turn the HA standby into a read target." }
+        d: { en: "HA uses synchronous replication, so the standby doesn't lag; the reason it can't be used is that it serves no reads at all." }
+    references:
+      - title: About high availability
+        url: https://docs.cloud.google.com/sql/docs/mysql/high-availability
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-24-02
+    objective: "2.4.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research lab will load 500 TB of historical sensor data into a new Bigtable instance. Data arrives in large batches, nightly batch jobs scan it, and no user-facing application reads it, so latency doesn't matter. The lab wants the lowest storage cost.
+
+        How should you create the instance?
+    body:
+      options:
+        - { id: a, text: { en: "Create one SSD cluster and enable autoscaling with a low CPU target" } }
+        - { id: b, text: { en: "Create one HDD cluster with enough nodes for the data" } }
+        - { id: c, text: { en: "Create one SSD cluster now and switch it to HDD storage after the initial load" } }
+        - { id: d, text: { en: "Create two SSD clusters in different zones with multi-cluster routing" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Google suggests HDD storage for large datasets whose workloads aren't latency-sensitive, such as batch scans of historical data, because the lower storage cost justifies the slower reads. The storage type is chosen when the instance is created and is permanent.
+      options:
+        a: { en: "SSD storage costs more per GB, and autoscaling adjusts nodes, not the price of 500 TB of SSD storage." }
+        c: { en: "The storage type of a Bigtable instance is permanent; moving to HDD would require backing up and restoring into another instance." }
+        d: { en: "A second SSD cluster doubles the stored data and the cost, for availability that the lab doesn't need." }
+    references:
+      - title: Choose between SSD and HDD storage
+        url: https://docs.cloud.google.com/bigtable/docs/choosing-ssd-hdd
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-24-03
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A distributor runs its order system on a Cloud SQL for MySQL Enterprise edition instance in one region. CPU utilization stays above 90 % because of a mix of reads and writes, and volume will grow by about 20 % next year. The application connects to a single endpoint and can't be modified, and the business accepts a few minutes of downtime on Sunday nights. You want the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a read replica and move the reporting connections to its endpoint" } }
+        - { id: b, text: { en: "Migrate the database to Spanner to scale writes horizontally" } }
+        - { id: c, text: { en: "Change the instance to a machine type with more vCPUs on a Sunday night" } }
+        - { id: d, text: { en: "Enable automatic storage increase so that the instance gets more I/O" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With one region, moderate growth and a saturated mixed workload, scaling up is the simplest answer: it needs no application change. On a MySQL instance, changing the machine type takes the instance offline for several minutes, which fits the Sunday-night window.
+      options:
+        a: { en: "A read replica adds only read capacity, the writes still saturate the primary, and moving connections to a new endpoint is an application change." }
+        b: { en: "A migration to Spanner is a large project with schema and application changes; it isn't the least effort for 20 % growth in one region." }
+        d: { en: "Storage increase prevents the disk from filling; it doesn't add the CPU that the workload is missing." }
+    references:
+      - title: About instance settings
+        url: https://docs.cloud.google.com/sql/docs/mysql/instance-settings
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-24-04
+    objective: "2.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A loyalty program's application builds its Spanner queries by concatenating values into the SQL text, for example `WHERE MemberId = 'M-48211'`. Query statistics show thousands of distinct query texts that differ only in these values, and the security team has flagged a SQL injection risk. You need to reduce query latency and CPU cost and remove the risk.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a `FORCE_INDEX` directive for the `MemberId` index to every query" } }
+        - { id: b, text: { en: "Run the queries as stale reads with a 15-second staleness bound" } }
+        - { id: c, text: { en: "Pass the values as query parameters, such as `WHERE MemberId = @memberId`" } }
+        - { id: d, text: { en: "Add compute capacity and enable the managed autoscaler" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With parameters, the SQL text stays the same across calls, so Spanner can cache and reuse the execution plan, which makes each run faster. Parameters also protect the queries against SQL injection, which neither an index directive nor more capacity does.
+      options:
+        a: { en: "An index directive can change the plan, but each distinct literal still produces a different query text, and the injection risk remains." }
+        b: { en: "Stale reads reduce lock contention for reads; they don't fix the per-text planning cost or the injection risk." }
+        d: { en: "More capacity raises the cost instead of lowering it, and it leaves the injection risk in place." }
+    references:
+      - title: SQL best practices
+        url: https://docs.cloud.google.com/spanner/docs/sql-best-practices
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-24-05
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Bigtable cluster that uses manual node allocation was scaled to 30 nodes for a two-week campaign. The campaign is over, the steady traffic of the rest of the year needs about 10 nodes, and the serving workload runs around the clock. You must keep manual allocation and reduce the cost without causing latency spikes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the node count to 10 in a single update at the hour of lowest traffic" } }
+        - { id: b, text: { en: "Set the node count to 20, then set it to 10 one hour later" } }
+        - { id: c, text: { en: "Create a new 10-node cluster, move the traffic to it, then delete the old cluster" } }
+        - { id: d, text: { en: "Remove nodes in steps of about 10 % of the cluster, waiting 10 minutes between steps" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When you reduce a Bigtable cluster, Google advises removing no more than 10 % of its nodes in a 10-minute period, because the remaining nodes need time to take over the data and the load. Gradual steps bring the cluster to 10 nodes without a latency spike.
+      options:
+        a: { en: "Removing two thirds of the nodes at once shifts all the load to the remaining nodes before they can absorb it, and the traffic runs around the clock." }
+        b: { en: "Each of these steps removes a third or half of the cluster, far more than the 10 % in 10 minutes that keeps latency stable." }
+        c: { en: "A new cluster must replicate all the data and be monitored during the switch; it is much more effort than scaling the existing cluster down gradually." }
+    references:
+      - title: Scaling
+        url: https://docs.cloud.google.com/bigtable/docs/scaling
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-24-06
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A ticketing company runs a Spanner Enterprise edition instance with the managed autoscaler set to a minimum of 2 nodes, a maximum of 20 nodes and a 65 % high-priority CPU target. Load tests show that a concert sale opening in two weeks will need 30 nodes, and traffic will jump to that level within a few minutes of the opening. The project quota allows 40 nodes for the instance configuration. Outside the sale, the company wants to keep its current cost profile.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise the maximum to 30 nodes and keep the minimum at 2 nodes, so that the autoscaler can reach the sale's peak." } }
+        - { id: b, text: { en: "A few hours before the opening, raise the minimum to 30 nodes and the maximum to 40 nodes." } }
+        - { id: c, text: { en: "When the sale traffic has passed, set the minimum back to 2 nodes and the maximum back to 20 nodes." } }
+        - { id: d, text: { en: "Lower the high-priority CPU target to 5 % for the sale, so that the autoscaler adds nodes earlier." } }
+        - { id: e, text: { en: "For the sale week, set the minimum to 3 nodes and the maximum to 30 nodes, and let the autoscaler follow." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          The autoscaler reacts to load and can't anticipate a jump that happens within minutes, so Google advises raising the minimum before a known peak; a 30-node minimum with a 40-node maximum respects the 10-times rule and the quota. Restoring the usual limits afterward lets the autoscaler return to the normal, cheaper capacity.
+      options:
+        a: { en: "The maximum can't exceed 10 times the minimum, so 30 nodes with a minimum of 2 is rejected; and a reactive autoscaler would lag behind the jump." }
+        d: { en: "The high-priority CPU target must be between 10 % and 90 %, so 5 % isn't allowed; a lower target still reacts only after the load arrives." }
+        e: { en: "This range is valid, but the instance would start the sale with about 3 nodes and add capacity only after CPU rises, so the opening minutes would suffer high latency." }
+    references:
+      - title: Managed autoscaler
+        url: https://docs.cloud.google.com/spanner/docs/managed-autoscaler
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-24-07
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company's Bigtable instance has clusters in `us-east1`, `europe-west1` and `asia-northeast1`. All applications use the app profile `serving`, which has multi-cluster routing. A new feature must increment each user's reward points with read-modify-write operations, and the totals must never lose an increment. The rest of the traffic must keep being served by the nearest cluster with automatic failover.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Allow single-row transactions in the `serving` app profile and keep its multi-cluster routing." } }
+        - { id: b, text: { en: "Change the `serving` app profile to single-cluster routing to `us-east1` and allow single-row transactions in it." } }
+        - { id: c, text: { en: "Create one single-cluster app profile per region, each allowing single-row transactions, and route each user's increments to the nearest one." } }
+        - { id: d, text: { en: "Create a single-cluster app profile to `us-east1` that allows single-row transactions for the points feature only, and keep `serving` unchanged." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Read-modify-write is a single-row transaction, and only single-cluster routing can allow single-row transactions. A dedicated app profile for the points feature sends all increments to one cluster, so none is lost, while the other workloads keep the `serving` profile with nearest-cluster routing and automatic failover.
+      options:
+        a: { en: "Single-row transactions are never allowed with multi-cluster routing, so this setting can't be combined with the current profile." }
+        b: { en: "Moving `serving` to single-cluster routing sends every workload to one region and removes automatic failover, which the rest of the traffic must keep." }
+        c: { en: "Single-row transactions in several single-cluster profiles that point to different clusters can produce conflicting writes, so increments could be lost." }
+    references:
+      - title: App profiles overview
+        url: https://docs.cloud.google.com/bigtable/docs/app-profiles
+      - title: Routing options
+        url: https://docs.cloud.google.com/bigtable/docs/routing
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-24-08
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer's regional Spanner Enterprise edition instance has a fixed 12 nodes. The online store alone would need 3 nodes at night and 5 nodes at the daytime peak; the extra nodes exist only because analysts run BigQuery federated queries during the day and a Dataflow job exports the database to Cloud Storage every night. Both jobs read the data with partitioned queries. You need to reduce the cost while keeping the store's latency and the analytics workloads.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run the federated queries and the Dataflow export with Data Boost, on compute independent of the instance." } }
+        - { id: b, text: { en: "Buy a three-year committed use discount for 12 nodes to lower the price of the current capacity." } }
+        - { id: c, text: { en: "Enable the managed autoscaler with a minimum of 3 nodes, a maximum of 6 nodes and a 65 % CPU target." } }
+        - { id: d, text: { en: "Keep the 12 nodes and move the federated queries to the night, next to the Dataflow export." } }
+        - { id: e, text: { en: "Run the analytics jobs as stale reads with a 15-second staleness bound on the provisioned nodes." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Data Boost runs the federated queries and the export on independent serverless compute, billed only for what they use, with near-zero impact on the provisioned instance. Without the analytics load, the managed autoscaler can follow the store's own demand between 3 and 6 nodes instead of keeping 12 nodes all day.
+      options:
+        b: { en: "A commitment discounts capacity that is mostly idle and can't be canceled; it locks in the overprovisioning instead of removing it." }
+        d: { en: "Moving the queries to the night still needs the extra nodes on the instance, so the 12 nodes and their cost remain." }
+        e: { en: "Stale reads avoid lock waits, but they still consume the instance's compute, so the extra nodes are still needed." }
+    references:
+      - title: Data Boost overview
+        url: https://docs.cloud.google.com/spanner/docs/databoost/databoost-overview
+      - title: Managed autoscaler
+        url: https://docs.cloud.google.com/spanner/docs/managed-autoscaler
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-24-09
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer caches its product catalog in a Memorystore for Valkey instance with Cluster Mode Enabled, 4 shards and no replicas. During flash sales, most reads target a few dozen very popular product keys, and the CPU of the shard that holds them saturates while the other shards stay idle. Memory usage is 35 % and write volume is low. The catalog pages can show data that is slightly stale.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add shards to the instance so that the read load is spread over more primary nodes" } }
+        - { id: b, text: { en: "Add replicas to each shard and keep the clients' connections unchanged" } }
+        - { id: c, text: { en: "Add replicas to each shard and have the clients send their reads to replicas after `READONLY`" } }
+        - { id: d, text: { en: "Change the eviction policy so that the hot shard keeps fewer keys in memory" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Replicas increase read throughput at the cost of possible staleness, which the catalog accepts. In Cluster Mode Enabled, a client reads from replicas only on a connection that sent the `READONLY` command, so both the replicas and the client change are needed.
+      options:
+        a: { en: "Each key belongs to one hash slot, so a hot key stays on a single shard; more shards spread the key space but not the reads of the same few keys." }
+        b: { en: "Without `READONLY`, cluster clients keep reading from the primaries, so the new replicas would serve only for failover." }
+        d: { en: "Memory isn't the bottleneck at 35 %; evicting keys doesn't reduce the reads of the hot keys and causes more cache misses." }
+    references:
+      - title: High availability and replicas
+        url: https://docs.cloud.google.com/memorystore/docs/valkey/ha-and-replicas
+      - title: Scale replica count
+        url: https://docs.cloud.google.com/memorystore/docs/valkey/scale-replica-count
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-24-10
+    objective: "2.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AlloyDB for PostgreSQL read pool runs the columnar engine with columns chosen manually. The `amount` and `order_date` columns of the `orders` table are in the column store, which is only 40 % full. A dashboard query, `SELECT region, SUM(amount) FROM orders WHERE order_date >= $1 GROUP BY region`, still runs as a row-based scan according to its plan. You need this query to use the columnar engine.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the memory reserved for the column store on the read pool" } }
+        - { id: b, text: { en: "Add the `region` column of `orders` to the column store" } }
+        - { id: c, text: { en: "Create a B-tree index on `orders (order_date, region)`" } }
+        - { id: d, text: { en: "Add nodes to the read pool so that the planner has more memory" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The columnar engine processes a query fragment only when all the columns of that fragment are in the column store. The scan of `orders` also reads `region`, so the planner falls back to the row store until that column is added.
+      options:
+        a: { en: "The column store has free space; its size isn't what prevents the columnar scan, the missing column is." }
+        c: { en: "A B-tree index can change the row-based plan, but it doesn't make the scan run on the columnar engine." }
+        d: { en: "More read pool nodes add capacity for more queries; each node still lacks `region` in its column store." }
+    references:
+      - title: About the AlloyDB columnar engine
+        url: https://docs.cloud.google.com/alloydb/docs/columnar-engine/about

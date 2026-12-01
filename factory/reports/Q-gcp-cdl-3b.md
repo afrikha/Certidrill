@@ -1,0 +1,24 @@
+# Q-gcp-cdl-3b — questions GCP-CDL, domain `ai` (EN + FR)
+
+46 files `content/gcp-cdl/questions/ai/gcpcdl-3b-*.yaml`: 3.1.5 ×10, 3.1.6 ×9, 3.2.1 ×9, 3.2.2 ×9, 3.2.3 ×9. Types: single 37, multi 9 (5 options, "Choose two." / « Choisissez deux réponses. », no scoring NOTE because `blueprint.scoring.multi` is all_or_nothing). Difficulty 18 / 21 / 7 (39 / 46 / 15 %). Correct single answers spread a 9 / b 9 / c 10 / d 9.
+Checks: `CERT=gcp-cdl npx tsx factory/validate.ts --prefix gcpcdl-3b-` → 46 files, 0 problem(s); `npm run content:validate -- --cert gcp-cdl --prefix gcpcdl-3b-` → 0 problem(s), 0 warning(s).
+No existing gcp-cdl question covered these objectives (the `ai/` folder was empty). Nearby stems checked for overlap: `gcpcdl-2a-gov-why-before-ai`, `gcpcdl-2a-gov-trust-numbers`, `gcpcdl-1b-gemini-models`, `gcpcdl-1b-bigquery-ml`. None tests the same decision. French terms follow course chapters 31 and 32 (exhaustivité, unicité, actualité, validité, justesse, cohérence; API Vision, API Cloud Translation, API Agent Platform...).
+
+## Verified on 2026-12-01 (WebFetch)
+- Knowledge Catalog (formerly Dataplex Universal Catalog) auto data quality: validates BigQuery tables against rules, scores them and logs alerts, on Google-managed infrastructure. Its seven dimensions are freshness, volume, completeness, validity, consistency, accuracy and uniqueness.
+- Agent Platform overview: unified platform to build, deploy, govern and optimize agents and models, evolved from Vertex AI, 200+ foundation models. Pillars: Build (ADK, Agent Studio, Agent Garden, Model Garden, RAG Engine, Vector Search), Scale (Agent Runtime, Sessions, Memory Bank), Govern (Agent Identity, Agent Gateway; Model Armor works with Agent Gateway), Optimize.
+- Agent Studio: collaborative workspace for prompts, system instructions and side-by-side comparison. ADK: open source, Python / TypeScript / Go / Java. Agent Runtime: managed deploy, operate and scale, built-in observability, supports ADK, LangChain and LangGraph. RAG Engine: grounding in private data, reduces hallucinations. Model Garden: Google, partner (Mistral AI, xAI, Meta...) and open (Gemma, Llama...) models.
+- REST reference: the API is named "Agent Platform API" (aiplatform.googleapis.com).
+- "Choose a training method" (Agent Platform): AutoML is codeless, uses predefined objectives and automated tuning only. Custom training needs programming and data science skills and has no objective limits. BigQuery ML uses SQL.
+- Model Armor: screens prompts and responses for prompt injection and jailbreak, sensitive data, harmful content and malicious URLs. It has integrations for Agent Platform and Agent Gateway.
+- Responsible AI (Agent Platform page): limitations include hallucination, bias, and data quality. It recommends meaningful human supervision for high-impact uses. Responsible AI (cloud.google.com) says lack of trust is a barrier to adoption. AI Principles (ai.google): three pillars.
+- Vision API features (labels, OCR text detection with location, SafeSearch), Cloud Translation (Basic / Advanced, glossaries, document translation), Speech-to-Text (files, streaming, captions), Text-to-Speech, Natural Language API (sentiment, entities, entity sentiment), Document AI (OCR, key-value pairs, pretrained processors for specialized document types).
+
+## Doubts and deviations
+1. **Vertex Explainable AI is deprecated** (since 2026-03-16, unavailable from 2027-03-16, according to its page). The 3.1.6 questions test explainability as a concept and never name it as a product to choose. The Google Cloud "Responsible AI" page still lists "Explainable AI" as a tool. Course chapter 31 does not name the product, so it needs no change.
+2. **Timeliness vs freshness**: the exam guide says "timeliness" while Knowledge Catalog says "freshness" (plus a seventh dimension, "volume"). The questions use the guide's six terms. No question depends on the difference.
+3. **Agent Garden is Preview** (its page cites the Pre-GA Offerings Terms). It never appears as an answer. Course chapters 31 and 32 present Agent Garden as a benefit or component without saying it is Preview, so they might need a note.
+4. **RAG Engine launch stage depends on the region** (GA in us-central1, us-east4, europe-west3 and europe-west4, Preview elsewhere). The grounding question's correct option names the technique, "retrieval-augmented generation", and the explanation names RAG Engine.
+5. **Unconfirmed launch stages**: no fetched page gives a GA/Preview label for Agent Runtime, ADK, Agent Studio or Model Armor. They are treated as GA because the profile lists them as current exam products.
+6. "Agent Platform API (formerly the Vertex AI API)" comes from the profile. The REST reference confirms the current name but does not mention the old one.
+7. The Agent Platform models page lists Gemini 4 and 3.x family names. The questions don't name any model version.

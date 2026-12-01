@@ -1,0 +1,307 @@
+chapter: 22-boundary-segmentation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcse-qz-22-01
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The project shared-logs is in the regular service perimeter p-security. The risk team wants to add it to its own regular perimeter, p-risk, as well, so that risk projects can read the logs.
+
+        Which statement about this request is correct?
+    body:
+      options:
+        - { id: a, text: { en: "A project can be in only one regular perimeter; cross-perimeter access uses ingress and egress rules." } }
+        - { id: b, text: { en: "A project can be in two regular perimeters if both perimeters restrict the same set of services." } }
+        - { id: c, text: { en: "A project can be in any number of regular perimeters, and the most restrictive perimeter applies." } }
+        - { id: d, text: { en: "A project can be in several regular perimeters, but only one of them can be enforced at a time." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A project can be included in only one regular service perimeter. To let projects of p-risk read data in shared-logs, keep the project in p-security and allow the access with ingress and egress rules, which the documentation shows for exactly this log-sharing case.
+      options:
+        b: { en: "Having the same restricted services doesn't change the rule: a project belongs to a single regular perimeter." }
+        c: { en: "There is no most-restrictive-perimeter evaluation, because a project can't be in several regular perimeters." }
+        d: { en: "Dry run is a mode of a perimeter's configuration, not a way to put a project in several regular perimeters." }
+    references:
+      - title: "Service perimeter details and configuration | VPC Service Controls | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/service-perimeters
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcse-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the VPC network shop-net, two ingress VPC firewall rules apply to all instances, both with priority 1000. One allows TCP 443 from 0.0.0.0/0, and the other denies all protocols from 203.0.113.0/24. A client at 203.0.113.10 connects to a VM on TCP 443.
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The connection is allowed, because the allow rule names a specific port and the deny rule doesn't." } }
+        - { id: b, text: { en: "The connection is denied, because a deny rule overrides an allow rule that has the same priority." } }
+        - { id: c, text: { en: "The connection is allowed, because the rule that was created first wins when priorities are equal." } }
+        - { id: d, text: { en: "The connection is denied by the implied deny ingress rule, because the two rules cancel each other out." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Among VPC firewall rules, the lowest priority number wins. When an allow rule and a deny rule have the same priority and both match, the deny rule takes effect, so the connection is refused by the deny rule.
+      options:
+        a: { en: "Specificity doesn't decide between VPC firewall rules; only priority does, and at equal priority deny wins." }
+        c: { en: "Creation order plays no role in firewall rule evaluation." }
+        d: { en: "Rules don't cancel each other; the matching deny rule applies, and the implied rule is used only when no rule matches." }
+    references:
+      - title: "VPC firewall rules | Cloud Next Generation Firewall | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/firewall/docs/firewalls
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcse-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The VPC network transit-net has HA VPN tunnels to the on-premises network 172.16.0.0/16, and its Cloud Router learns that range as dynamic routes. The network app-net is peered with transit-net, and the on-premises routers already receive the app-net ranges. VMs in app-net still can't reach 172.16.0.0/16.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "In app-net, create a custom static route to 172.16.0.0/16 whose next hop is a tunnel of transit-net." } }
+        - { id: b, text: { en: "Set the dynamic routing mode of app-net to global so that app-net learns the routes of the peer's router." } }
+        - { id: c, text: { en: "Export custom routes on the transit-net side of the peering, and import custom routes on the app-net side." } }
+        - { id: d, text: { en: "In app-net, add an egress firewall rule that allows traffic to 172.16.0.0/16 on all protocols and ports." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          VPC Network Peering always exchanges subnet routes, but custom static and dynamic routes are neither exported nor imported by default. Enable export with `--export-custom-routes` on transit-net's peering and import with `--import-custom-routes` on app-net's peering.
+      options:
+        a: { en: "A static route's next-hop tunnel must belong to the route's own network; app-net can't use a tunnel of transit-net." }
+        b: { en: "The dynamic routing mode controls how a network's own Cloud Routers share routes across regions; it doesn't import a peer's routes." }
+        d: { en: "Egress is allowed by the implied rule already; the problem is the missing route, not the firewall." }
+    references:
+      - title: "VPC Network Peering | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcse-qz-22-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's production VPC networks use 10.10.0.0/16 and its development networks use 10.20.0.0/16, and a transit design routes between all of them so that both can reach shared services. Project owners hold Compute Security Admin and manage their own firewall rules. Production and development workloads must never communicate, even if a project owner creates a rule that allows it.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create VPC firewall rules with priority 0 in each project that deny traffic between the two ranges." } }
+        - { id: b, text: { en: "Create a service perimeter around the production projects that restricts all supported services." } }
+        - { id: c, text: { en: "Create a hierarchical firewall policy on the organization that denies traffic between the two ranges." } }
+        - { id: d, text: { en: "Create a global network firewall policy in each project that denies traffic between the two ranges." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Hierarchical firewall policies are attached to the organization or folders and evaluated before the rules of the networks; lower-level rules can't override a rule from higher in the hierarchy. A deny between the two ranges there holds whatever rules project owners create.
+      options:
+        a: { en: "Project owners with Compute Security Admin can change or delete these rules, so the isolation depends on them." }
+        b: { en: "VPC Service Controls protects API access to Google-managed services; it doesn't filter traffic between VMs." }
+        d: { en: "Network firewall policies of a project are managed by its owners too, so they can be changed to allow the traffic." }
+    references:
+      - title: "Hierarchical firewall policies | Cloud Next Generation Firewall | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcse-qz-22-05
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer runs a `bq query` command against a dataset in the project bi-prod, which is inside a service perimeter. The command fails with "Request is prohibited by organization's policy" and a `vpcServiceControlsUniqueIdentifier` value. The engineer holds BigQuery Data Viewer and BigQuery Job User on bi-prod.
+
+        What should you do first to find out why the request was blocked?
+    body:
+      options:
+        - { id: a, text: { en: "Run Policy Troubleshooter for the engineer, the dataset, and the permission bigquery.tables.getData." } }
+        - { id: b, text: { en: "Search the VPC Service Controls audit logs of bi-prod for the identifier, and read the violation reason." } }
+        - { id: c, text: { en: "Grant the engineer BigQuery Data Editor on the dataset, and run the same query again to compare." } }
+        - { id: d, text: { en: "Query Policy Analyzer for the principals that have access to the dataset in the project bi-prod." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The error and its unique identifier show a VPC Service Controls denial. The same identifier appears as vpcServiceControlsUniqueId in the audit log entry of the protected project, whose violationReason (for example NO_MATCHING_ACCESS_LEVEL) tells which perimeter condition failed.
+      options:
+        a: { en: "Policy Troubleshooter explains IAM allow and deny decisions; the engineer's IAM roles are fine, and it doesn't diagnose perimeters." }
+        c: { en: "More IAM permissions never fix a perimeter denial, and granting them breaks least privilege." }
+        d: { en: "Policy Analyzer lists who has IAM access; it says nothing about which perimeter condition refused the request." }
+    references:
+      - title: "Troubleshoot common issues | VPC Service Controls | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/troubleshooting
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcse-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The projects sales-app and stock-app were created years ago, and each runs its VMs in the us-east1 subnet of its auto mode default network. The two applications must now communicate over internal addresses through VPC Network Peering. Changes to stock-app must be avoided.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Convert the network of sales-app to custom mode, and then create the peering between the two networks." } }
+        - { id: b, text: { en: "Create a custom mode network in sales-app with ranges outside 10.128.0.0/9, move its VMs, and peer it." } }
+        - { id: c, text: { en: "Connect the two auto mode networks with HA VPN tunnels, because VPN tunnels accept overlapping ranges." } }
+        - { id: d, text: { en: "Create the peering with custom route export and import disabled, so that subnet routes aren't exchanged." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Two auto mode networks can't be peered because their subnets use the same predefined ranges in 10.128.0.0/9. A custom mode network can peer with an auto mode network if none of its subnet ranges fall within 10.128.0.0/9, so sales-app needs a new custom mode network with other ranges.
+      options:
+        a: { en: "Conversion to custom mode keeps all existing subnets and their ranges, so the networks still overlap and peering fails." }
+        c: { en: "Auto mode networks can't be connected to one another with Cloud VPN either, because their ranges are the same." }
+        d: { en: "Subnet routes are always exchanged over peering; the custom route settings concern static and dynamic routes only." }
+    references:
+      - title: "VPC Network Peering | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+      - title: "Create and manage VPC networks | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/create-modify-vpc-networks
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcse-qz-22-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A regulated company documents which connections of a three-tier application rely on Google Cloud's default encryption in transit, and which need TLS configured by the company. The application runs in the VPC network prod-vpc, which is peered with data-vpc and connected to the data center through Dedicated Interconnect without MACsec or HA VPN.
+
+        Which two connections are encrypted by Google Cloud without any TLS configured by the company? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "Web tier VMs to app tier VMs in prod-vpc, through their internal IP addresses" } }
+        - { id: b, text: { en: "App tier VMs in prod-vpc to reporting VMs in data-vpc, through internal IP addresses" } }
+        - { id: c, text: { en: "App tier VMs to database VMs in prod-vpc, through the database VMs' external IP addresses" } }
+        - { id: d, text: { en: "Batch VMs in prod-vpc to a data center server, over the Dedicated Interconnect connection" } }
+        - { id: e, text: { en: "Batch VMs in prod-vpc to a partner API on the internet, through a Cloud NAT gateway" } }
+      choose: 2
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Google automatically encrypts and integrity-protects VM-to-VM connections that use internal IP addresses within VPC networks and between peered VPC networks. Other paths need encryption configured by the customer.
+      options:
+        c: { en: "Connections between VMs through external IP addresses aren't automatically encrypted, even inside one network." }
+        d: { en: "Cloud Interconnect traffic isn't encrypted by default; MACsec or HA VPN over Cloud Interconnect would be needed." }
+        e: { en: "Traffic to the internet leaves Google's network; Cloud NAT translates addresses but doesn't encrypt anything." }
+    references:
+      - title: "Encryption in transit for Google Cloud | Security | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/docs/security/encryption-in-transit
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcse-qz-22-08
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cloud Run job in the project analytics-prod, inside the perimeter p-analytics, runs as exporter@analytics-prod.iam.gserviceaccount.com. It must write objects to a bucket in the project archive-prod, inside the perimeter p-archive. Both perimeters restrict Cloud Storage, and the service account already has the IAM role it needs on the bucket. Only this identity and only Cloud Storage may cross the two perimeters.
+
+        Which two actions should you take? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "On p-analytics, add an egress rule for the exporter identity, Cloud Storage, and archive-prod as target." } }
+        - { id: b, text: { en: "On p-archive, add an ingress rule for the exporter identity from analytics-prod, for Cloud Storage." } }
+        - { id: c, text: { en: "Create a perimeter bridge between analytics-prod and archive-prod, and keep both perimeters as they are." } }
+        - { id: d, text: { en: "Add analytics-prod to p-archive as well, so that both projects share the perimeter of the bucket." } }
+        - { id: e, text: { en: "Grant the exporter identity Storage Object Creator on the archive-prod project instead of the bucket." } }
+      choose: 2
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          For a request that spans perimeters, the policies of all involved perimeters must allow it: an egress rule on the client's perimeter, p-analytics, and an ingress rule on the target's perimeter, p-archive. Both rules name the exporter identity and Cloud Storage, so no other identity or service crosses.
+      options:
+        c: { en: "A bridge opens bidirectional access between the projects for every identity and restricted service, which breaks the only-this-identity requirement." }
+        d: { en: "A project can be in only one regular perimeter, so analytics-prod can't join p-archive too." }
+        e: { en: "IAM is already sufficient; the denial comes from the perimeters, and a broader IAM grant also breaks least privilege." }
+    references:
+      - title: "Ingress and egress rules | VPC Service Controls | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/ingress-egress-rules
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcse-qz-22-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has two Shared VPC host projects: prod-host in the prod folder and dev-host in the dev folder. The payments team's project pay-app is a service project of dev-host, where its development VMs run. The team must now run production VMs in the subnet pay-prod-subnet of prod-host. Production and development resources must stay in separate projects, and the team must be able to create VMs only in pay-prod-subnet.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Attach pay-app to prod-host as a second host project, and grant the team Compute Network User on pay-prod-subnet." } }
+        - { id: b, text: { en: "Create pay-prod in the prod folder, attach it to prod-host, and grant the team Compute Network User on pay-prod-subnet." } }
+        - { id: c, text: { en: "Create pay-prod in the prod folder, attach it to prod-host, and grant the team Compute Network User on prod-host." } }
+        - { id: d, text: { en: "Enable pay-app as a host project with its own network, and peer that network with the Shared VPC network of prod-host." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A service project can be attached to only one host project, so production VMs need a new service project attached to prod-host, which also keeps production and development in separate projects. Granting Compute Network User on the single subnet, rather than on the host project, limits the team to pay-prod-subnet.
+      options:
+        a: { en: "Each service project can be attached to a single host project, and pay-app would mix production and development VMs." }
+        c: { en: "Network User on the host project gives access to all of its subnets, not only pay-prod-subnet." }
+        d: { en: "A project can't be a host project and a service project at the same time, and peering wouldn't put the VMs in pay-prod-subnet." }
+    references:
+      - title: "Shared VPC | Virtual Private Cloud | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc/docs/shared-vpc
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcse-qz-22-10
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The project lake-prod is inside a perimeter that restricts Cloud Storage. In the project etl-tools, which must stay outside the perimeter, an automation creates and deletes dozens of ETL service accounts every week, and their VMs must write objects to lake-prod buckets. User accounts and unauthenticated requests from etl-tools must stay blocked, and the perimeter must not need updates when service accounts change.
+
+        Which ingress rule should you add to the perimeter?
+    body:
+      options:
+        - { id: a, text: { en: "Source projects/etl-tools, identityType ANY_IDENTITY, Cloud Storage operations, and lake-prod as target" } }
+        - { id: b, text: { en: "Source projects/etl-tools, identityType ANY_SERVICE_ACCOUNT, Cloud Storage operations, and lake-prod as target" } }
+        - { id: c, text: { en: "Source projects/etl-tools, each service account in identities, Cloud Storage operations, and lake-prod as target" } }
+        - { id: d, text: { en: "Source projects/lake-prod, identityType ANY_SERVICE_ACCOUNT, Cloud Storage operations, and etl-tools as target" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An ingress rule whose source is the project etl-tools admits requests from resources in that project. identityType ANY_SERVICE_ACCOUNT matches every service account, including new ones, while excluding user accounts and unauthenticated requests.
+      options:
+        a: { en: "ANY_IDENTITY also matches user accounts and unauthenticated requests, which must stay blocked." }
+        c: { en: "Listing identities works only for existing accounts, so the rule would need an update every time the automation creates one." }
+        d: { en: "The source must be where the requests come from (etl-tools) and the target the protected project (lake-prod); this rule is reversed." }
+    references:
+      - title: "Ingress and egress rules | VPC Service Controls | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/vpc-service-controls/docs/ingress-egress-rules

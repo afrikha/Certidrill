@@ -1,0 +1,314 @@
+chapter: 23-private-connectivity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcse-qz-23-01
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer is replacing its HA VPN tunnels with a Dedicated Interconnect connection to get more bandwidth. A risk officer asks whether the traffic that crosses the new connection will still be encrypted, as it was with the VPN tunnels, if no other feature is configured.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "Yes, because every VLAN attachment is protected with IPsec by Google by default" } }
+        - { id: b, text: { en: "Yes, because MACsec is turned on by default on Dedicated Interconnect circuits" } }
+        - { id: c, text: { en: "No, it isn't encrypted by default, although it doesn't cross the public internet" } }
+        - { id: d, text: { en: "No, and it also crosses the public internet between the colocation facility and Google" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud Interconnect carries traffic over a direct or provider connection to Google, so it never traverses the public internet, but it doesn't encrypt that traffic by default. To encrypt it, you add MACsec for Cloud Interconnect, HA VPN over Cloud Interconnect or application-level TLS.
+      options:
+        a: { en: "IPsec is used only when you deploy HA VPN over Cloud Interconnect on attachments created with IPsec encryption; ordinary VLAN attachments carry unencrypted traffic." }
+        b: { en: "MACsec for Cloud Interconnect is an option that you must enable and configure with keys; it isn't on by default." }
+        d: { en: "The traffic is unencrypted, but it stays on the dedicated connection or the provider's connection and doesn't cross the public internet." }
+    references:
+      - title: Cloud Interconnect overview
+        url: https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcse-qz-23-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a reorganization, the network admins of two projects try to peer the VPC networks `claims-vpc` and `billing-vpc`. Both networks contain a subnet that uses `10.40.0.0/20`, and the creation of the peering fails.
+
+        What explains the failure?
+    body:
+      options:
+        - { id: a, text: { en: "A peering can't be created while the firewall rules of the two networks allow the same ranges" } }
+        - { id: b, text: { en: "A subnet range can't match, contain or fit within a subnet range of the peered network" } }
+        - { id: c, text: { en: "A peering can connect two networks only when both of them belong to the same project" } }
+        - { id: d, text: { en: "A peering needs the custom route export option enabled before the subnet routes are sent" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          VPC Network Peering exchanges subnet routes, so no subnet range of one network can exactly match, contain or fit within a subnet range of the other. Google Cloud checks this when the peering is created and refuses it when the ranges overlap; renumbering or Private Service Connect are the usual ways around it.
+      options:
+        a: { en: "Firewall rules aren't exchanged or compared by peering; each network keeps its own rules, and they don't block the creation of a peering." }
+        c: { en: "Peering works between networks of different projects and even of different organizations." }
+        d: { en: "Subnet routes are always exchanged (except privately used public IPv4 ranges); the custom route options concern static and dynamic routes only, and they don't cause a creation failure." }
+    references:
+      - title: VPC Network Peering
+        url: https://docs.cloud.google.com/vpc/docs/vpc-peering
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcse-qz-23-03
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Private Service Connect endpoint for Google APIs named `apishub` exists in the VPC network `hub-net`, and the VMs of `hub-net` reach Cloud Storage through it. The VPC network `ana-net` is peered with `hub-net`, and its VMs, which have no external IP addresses, run in subnets with Private Google Access enabled. Requests from `ana-net` to the endpoint's IP address fail, and the analytics team must also call the APIs through a Private Service Connect endpoint.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Update the peering so that `hub-net` exports its custom routes and `ana-net` imports them" } }
+        - { id: b, text: { en: "Add an ingress firewall rule in `hub-net` that allows the `ana-net` ranges to the endpoint" } }
+        - { id: c, text: { en: "Create a Private Service Connect endpoint for Google APIs in `ana-net` and use its DNS names" } }
+        - { id: d, text: { en: "Advertise the endpoint's IP address from the `hub-net` Cloud Router to the `ana-net` network" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Endpoints for Google APIs aren't accessible from peered VPC networks, whatever the route and firewall settings. Each network whose clients must use an endpoint needs its own endpoint; `ana-net` already has Private Google Access, which VMs without external IP addresses need to use an endpoint.
+      options:
+        a: { en: "Exchanging custom routes doesn't help: Private Service Connect endpoints for Google APIs can't be reached from peered networks." }
+        b: { en: "The failure isn't a firewall decision; the endpoint is simply not reachable across VPC Network Peering." }
+        d: { en: "Cloud Router advertisements apply to networks connected through Cloud VPN or VLAN attachments, not to peered VPC networks." }
+    references:
+      - title: Access global Google APIs through endpoints
+        url: https://docs.cloud.google.com/vpc/docs/configure-private-service-connect-apis
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcse-qz-23-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Teams at a media company hold Compute Network Admin on their own projects. The security team wants them to keep peering VPC networks with each other inside the company's organization (ID `512088400771`), but no network in the organization may be peered with a network of another organization.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enforce `constraints/compute.restrictVpcPeering` on the organization, and allow `under:organizations/512088400771`" } }
+        - { id: b, text: { en: "Enforce `constraints/compute.restrictSharedVpcHostProjects` on the organization, and allow its projects" } }
+        - { id: c, text: { en: "Replace Compute Network Admin with a custom role that has no `compute.networks.addPeering` permission" } }
+        - { id: d, text: { en: "Create hierarchical firewall policy rules that deny ingress traffic from ranges of other organizations" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `constraints/compute.restrictVpcPeering` is a list constraint that defines which networks the networks of a project, folder or organization may peer with. The value `under:organizations/ORGANIZATION_ID` allows every network of the organization and blocks peering with networks elsewhere, while the teams keep their roles.
+      options:
+        b: { en: "This constraint controls which host projects service projects can attach to in Shared VPC; it has no effect on VPC Network Peering." }
+        c: { en: "Without `compute.networks.addPeering`, the teams could no longer create any peering, including the allowed internal ones." }
+        d: { en: "Firewall rules filter traffic but don't stop a peering from being created, and they would need constant updates of external ranges." }
+    references:
+      - title: Organization policy constraints
+        url: https://docs.cloud.google.com/resource-manager/docs/organization-policy/org-policy-constraints
+      - title: Set up and manage VPC Network Peering
+        url: https://docs.cloud.google.com/vpc/docs/using-vpc-peering
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcse-qz-23-05
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Run service of a logistics company in `europe-west1` calls a carrier's API on the internet. The carrier will accept requests only from one fixed IPv4 address that the company registers in advance. The service has no VPC configuration today.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Reserve a static external IP address, and assign it to the Cloud Run service in its networking settings" } }
+        - { id: b, text: { en: "Use Direct VPC egress for private ranges only, and add a Public NAT gateway with a reserved static IP address" } }
+        - { id: c, text: { en: "Use Direct VPC egress for all traffic, and add a Public NAT gateway with a reserved static IP address" } }
+        - { id: d, text: { en: "Use Direct VPC egress for all traffic, and add a Public NAT gateway with automatic NAT IP allocation" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud Run gets a static outbound address by sending all its egress (`--vpc-egress=all-traffic`) into a VPC network, Direct VPC egress being the recommended path. A Public NAT gateway on a Cloud Router in the same network and region, with manual allocation of a reserved static external address, then gives every request the same source IP.
+      options:
+        a: { en: "A Cloud Run service can't hold an external IP address of its own; its fixed egress address comes from Cloud NAT in a VPC network." }
+        b: { en: "With private ranges only, internet-bound requests don't enter the VPC network, so they never use the NAT gateway or its address." }
+        d: { en: "With automatic allocation, Cloud NAT can add or change NAT addresses, so the carrier can't rely on one registered address." }
+    references:
+      - title: Static outbound IP address
+        url: https://docs.cloud.google.com/run/docs/configuring/static-outbound-ip
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcse-qz-23-06
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank runs HA VPN over Cloud Interconnect on two Dedicated Interconnect connections: its regulated workloads in the VPC network `pay-net` use encrypted VLAN attachments, a Cloud Router created for those attachments, and HA VPN tunnels. A new analytics platform in the VPC network `lake-net` must exchange bulk data with the data center over the same connections. This traffic needn't be encrypted and mustn't be limited by the per-tunnel packet rate of IPsec. No new connection may be ordered.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create HA VPN tunnels from `lake-net` over the existing encrypted VLAN attachments, with a Cloud Router for those tunnels" } }
+        - { id: b, text: { en: "Create unencrypted VLAN attachments for `lake-net` on the existing connections, with a new Cloud Router in `lake-net`" } }
+        - { id: c, text: { en: "Create unencrypted VLAN attachments for `lake-net`, and add them to the Cloud Router of the encrypted attachments" } }
+        - { id: d, text: { en: "Peer `lake-net` with `pay-net`, and export custom routes so that analytics traffic uses the encrypted VLAN attachments" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          One Cloud Interconnect connection can carry both encrypted and unencrypted VLAN attachments. Unencrypted attachments for `lake-net`, with a regular Cloud Router in that network, let the analytics VMs send traffic directly over the connections, without IPsec tunnels and their limit of 250,000 packets per second per tunnel.
+      options:
+        a: { en: "Any traffic over the encrypted attachments must go through IPsec tunnels, so it stays limited by the per-tunnel packet rate that the platform must avoid." }
+        c: { en: "The Cloud Router of encrypted attachments is dedicated to them; it can't be used for unencrypted VLAN attachments or for VPN tunnels." }
+        d: { en: "Encrypted attachments carry only IPsec traffic from a VPN gateway; VMs can't send traffic to them directly, and peering doesn't change that." }
+    references:
+      - title: Deploy HA VPN over Cloud Interconnect
+        url: https://docs.cloud.google.com/network-connectivity/docs/interconnect/how-to/ha-vpn-interconnect-deploy-process
+      - title: Create VLAN attachments
+        url: https://docs.cloud.google.com/network-connectivity/docs/interconnect/how-to/dedicated/creating-vlan-attachments
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcse-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer has five VPC networks in five projects, each administered by its own team. All of them need private connectivity to each other, the full mesh of peerings that would do this is judged too hard to operate, and new networks will be added every quarter. One network, `cde-net`, contains the subnet `10.60.0.0/20`, which is in PCI DSS scope; its routes must not be offered to the other networks, while the other subnets of `cde-net` stay reachable.
+
+        Which solution should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Peer each network with `cde-net` as a hub, and disable custom route export from `cde-net` for the PCI subnet" } }
+        - { id: b, text: { en: "Make `cde-net` a Shared VPC host network, and give the other teams Network User on its subnets except the PCI subnet" } }
+        - { id: c, text: { en: "Add the five networks as VPC spokes of a Network Connectivity Center hub, with an exclude export filter for `10.60.0.0/20` on `cde-net`" } }
+        - { id: d, text: { en: "Add the five networks as VPC spokes of a Network Connectivity Center hub, and deny `10.60.0.0/20` with a firewall rule in each network" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          VPC spokes of a Network Connectivity Center hub exchange subnet routes through the hub, which gives connectivity between all spokes without a mesh of peerings, and spokes can sit in other projects. Export filters on a VPC spoke include or exclude ranges, so excluding `10.60.0.0/20` on `cde-net` keeps the PCI subnet's route away from the other spokes.
+      options:
+        a: { en: "Peering isn't transitive, so a hub of peerings doesn't connect the other networks to each other; subnet routes are always exchanged, and the custom route options don't filter them." }
+        b: { en: "A Shared VPC network would replace the five separately administered networks with one network under central control, which the teams' separate administration rules out." }
+        d: { en: "The route of the PCI subnet would still be offered to every spoke; firewall rules in five networks filter traffic but don't meet the requirement on routes." }
+    references:
+      - title: VPC spokes overview
+        url: https://docs.cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/vpc-spokes-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcse-qz-23-08
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pharmaceutical company created the Private Service Connect endpoint for Google APIs `apisvpcsc` (bundle `vpc-sc`, address `10.255.0.10`) in the VPC network `rd-net`, which connects to the data center through HA VPN tunnels in `europe-west1`. On-premises lab servers must call Cloud Storage through this endpoint by using its `p.googleapis.com` names. Today, on-premises DNS can't resolve these names and on-premises routers have no route to `10.255.0.10`.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure a custom route advertisement on the Cloud Router of the tunnels that adds `10.255.0.10/32`" } }
+        - { id: b, text: { en: "Create a static route in `rd-net` for `10.255.0.10/32` with the default internet gateway as the next hop" } }
+        - { id: c, text: { en: "Create an inbound server policy in `rd-net`, and forward the endpoint's names from on-premises DNS to its entry points" } }
+        - { id: d, text: { en: "Advertise `199.36.153.4/30` from the Cloud Router, and resolve the endpoint's names to those addresses on-premises" } }
+        - { id: e, text: { en: "Create a public Cloud DNS zone for `p.googleapis.com` that holds A records for the endpoint's address" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          On-premises clients reach an endpoint in the VPC network they connect to when they have a route to its address, which a Cloud Router custom route advertisement provides over the BGP sessions. For names, the endpoint's `p.googleapis.com` records live in a private zone managed through Service Directory, so on-premises DNS forwards those names to the inbound forwarder entry points of an inbound server policy in `rd-net`.
+      options:
+        b: { en: "A route to the default internet gateway is needed for the `private` and `restricted` VIP ranges, not for an endpoint, whose address is internal to `rd-net`; and it gives on-premises routers no route." }
+        d: { en: "`199.36.153.4/30` is the `restricted.googleapis.com` VIP range; it is a different access method, and the endpoint's names don't resolve to it." }
+        e: { en: "A public zone for `p.googleapis.com` in your project isn't delegated by Google, so internet resolvers never use it; the endpoint's names already live in a private zone that on-premises DNS reaches by forwarding." }
+    references:
+      - title: Access global Google APIs through endpoints
+        url: https://docs.cloud.google.com/vpc/docs/configure-private-service-connect-apis
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcse-qz-23-09
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company runs VMs without external IP addresses in `us-east1` and `europe-west1`, in the VPC network `pay-net`, which uses global dynamic routing. A card network will allowlist exactly four source addresses for all of the company's traffic, and these addresses must never change. Each region must keep sending its internet traffic even if the other region fails.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create one Cloud Router and Public NAT gateway in `us-east1` with four static addresses, and let global dynamic routing serve both regions" } }
+        - { id: b, text: { en: "Reserve two static regional external addresses in each region, and create a Public NAT gateway with manual allocation in each region" } }
+        - { id: c, text: { en: "Reserve four global static external addresses, and create one Public NAT gateway with manual allocation that serves both regions" } }
+        - { id: d, text: { en: "Create a Public NAT gateway with automatic allocation in each region, and send the card network the addresses in use today" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each Public NAT gateway is tied to one VPC network, one region and one Cloud Router, and its NAT addresses are regional external addresses. Two static addresses reserved in each region and assigned with manual allocation give exactly four fixed source addresses, and each region keeps its own gateway if the other region fails.
+      options:
+        a: { en: "A gateway serves only subnets of its own region; global dynamic routing concerns learned routes, not NAT, so the `europe-west1` VMs would have no NAT and the design has a single region." }
+        c: { en: "NAT addresses are regional external addresses; there is no gateway that serves several regions with global addresses." }
+        d: { en: "Automatically allocated NAT addresses can be added or released by Cloud NAT, so the allowlisted list could stop matching." }
+    references:
+      - title: Public NAT
+        url: https://docs.cloud.google.com/nat/docs/public-nat
+      - title: IP addresses and ports
+        url: https://docs.cloud.google.com/nat/docs/ports-and-addresses
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcse-qz-23-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An energy company is building HA VPN over Cloud Interconnect from scratch on two new Dedicated Interconnect connections in one metropolitan area. Its auditors require that the VLAN attachments never carry traffic that isn't IPsec-encrypted, and the network team wants a design that matches Google's deployment model so that BGP for the attachments and BGP for the tunnels are managed separately.
+
+        Which three actions should you take? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Create a Cloud Router with `--encrypted-interconnect-router`, and create the VLAN attachments with `--encryption=IPSEC` on it" } }
+        - { id: b, text: { en: "Create dual-stack VLAN attachments with `--encryption=IPSEC`, so that IPv6 traffic can be added later without new attachments" } }
+        - { id: c, text: { en: "Create an HA VPN gateway that lists both VLAN attachments in `--interconnect-attachments`" } }
+        - { id: d, text: { en: "Configure the BGP sessions of the HA VPN tunnels on the Cloud Router of the encrypted VLAN attachments" } }
+        - { id: e, text: { en: "Create a second Cloud Router dedicated to the BGP sessions of the HA VPN tunnels" } }
+        - { id: f, text: { en: "Enable MACsec for Cloud Interconnect on both connections, because encrypted VLAN attachments require it" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The deployment uses two tiers. The Interconnect tier is a Cloud Router marked as an encrypted Interconnect router and VLAN attachments created with IPsec encryption, which carry only IPsec traffic; the HA VPN tier is an HA VPN gateway bound to the attachments with `--interconnect-attachments` and its own Cloud Router for the tunnels' BGP sessions.
+      options:
+        b: { en: "Encrypted VLAN attachments are always IPv4 only; dual-stack attachments can't be created for HA VPN over Cloud Interconnect." }
+        d: { en: "The encrypted Cloud Router can't be used for VPN tunnels; it only exchanges the routes of the HA VPN gateways across the attachments." }
+        f: { en: "MACsec is a separate, optional layer-2 encryption; HA VPN over Cloud Interconnect doesn't depend on it." }
+    references:
+      - title: Create VLAN attachments
+        url: https://docs.cloud.google.com/network-connectivity/docs/interconnect/how-to/dedicated/creating-vlan-attachments
+      - title: Configure HA VPN over Cloud Interconnect
+        url: https://docs.cloud.google.com/network-connectivity/docs/interconnect/how-to/configure-ha-vpn-interconnect

@@ -1,0 +1,307 @@
+chapter: 44-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-44-01
+    objective: "4.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Since this morning's release, a Java service on GKE writes thousands of exception stack traces to Cloud Logging every hour. The developers want to see the distinct kinds of errors, each grouped with its occurrence count, instead of reading individual log entries.
+
+        Which tool should they use?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud Profiler" } }
+        - { id: b, text: { en: "Error Reporting" } }
+        - { id: c, text: { en: "Cloud Trace" } }
+        - { id: d, text: { en: "Metrics Explorer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Error Reporting reads error events from the logs and groups them: errors with a stack trace are grouped by exception type and their topmost frames, so thousands of entries become a short list of error groups with their counts.
+      options:
+        a: { en: "Cloud Profiler shows which functions consume CPU or memory; it doesn't group exceptions." }
+        c: { en: "Cloud Trace shows the latency of requests across services, not grouped exceptions." }
+        d: { en: "Metrics Explorer charts metrics; it doesn't parse stack traces into error groups." }
+    references:
+      - title: Error Reporting overview
+        url: https://docs.cloud.google.com/error-reporting/docs/grouping-errors
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-44-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a new Deployment is applied to a GKE Standard cluster, its pods stay in the `Pending` status for several minutes. No container of these pods has started yet.
+
+        Which command shows why the pods are not running?
+    body:
+      options:
+        - { id: a, text: "`kubectl logs POD_NAME --previous`" }
+        - { id: b, text: "`kubectl top pods`" }
+        - { id: c, text: "`kubectl describe pod POD_NAME`" }
+        - { id: d, text: "`kubectl delete pod POD_NAME`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `Pending` pod can't be scheduled onto a node, usually because of insufficient CPU or memory, or a constraint such as a node selector or taint. `kubectl describe pod` lists the pod's recent events, where the scheduler explains why it can't place the pod.
+      options:
+        a: { en: "No container has run yet, so there are no current or previous container logs to read." }
+        b: { en: "`kubectl top` shows the resource usage of running pods; a pod that isn't scheduled has none." }
+        d: { en: "Deleting the pod only creates an identical pod that stays `Pending` for the same reason." }
+    references:
+      - title: Debug Pods
+        url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-44-03
+    objective: "4.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        For a year, a log-based alerting policy has notified the security team whenever a person reads a secret in the project `vault-prod`. It stopped notifying last week, although people still read secrets. Last week, a cost project also added to the `_Default` sink an exclusion filter that matches all Data Access audit logs of the project. The policy and its notification channel have not changed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Data Access audit logs for Secret Manager again in the project's audit configuration" } }
+        - { id: b, text: { en: "Shorten the policy's notification rate limit so that each matching entry sends a notification" } }
+        - { id: c, text: { en: "Narrow the exclusion filter so that it no longer matches the Secret Manager access entries" } }
+        - { id: d, text: { en: "Recreate the policy so that it reads the entries from the `_Required` log bucket instead" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Log-based alerting policies don't operate on excluded logs. The new exclusion filter on the `_Default` sink drops the Secret Manager Data Access entries the policy matches, so it never fires; narrowing the exclusion restores the entries and the alerts. Entries excluded during the past week are lost.
+      options:
+        a: { en: "The audit logs are still generated; they are excluded at routing, which is why the policy sees nothing." }
+        b: { en: "The rate limit only spaces out notifications of a policy that fires; this policy doesn't fire at all." }
+        d: { en: "Data Access audit logs are routed to `_Default`, not to `_Required`, so the policy would find nothing there either." }
+    references:
+      - title: Configure log-based alerting policies
+        url: https://docs.cloud.google.com/logging/docs/alerting/log-based-alerts
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-44-04
+    objective: "4.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Build pipeline runs an integration test suite that a regulator requires to take about 75 minutes and that can't be shortened or split. Since the suite was added, every build ends with the status Timeout after 60 minutes. The `cloudbuild.yaml` file sets neither `timeout` nor `queueTtl`.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `queueTtl: 7200s` in `cloudbuild.yaml` so that the build may stay active for two hours" } }
+        - { id: b, text: { en: "Set `options.machineType` to a larger machine type so that the test steps finish within the hour" } }
+        - { id: c, text: { en: "Run the build in a private pool, whose builds aren't subject to the timeout of the default pool" } }
+        - { id: d, text: { en: "Set `timeout: 7200s` in `cloudbuild.yaml` so that the whole build may run for up to two hours" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without a `timeout` field, a build uses the default timeout of 60 minutes, and the build fails with Timeout when it runs longer. Setting `timeout` to a value above the suite's duration, up to the maximum of 24 hours, lets the build finish.
+      options:
+        a: { en: "`queueTtl` limits how long a build may wait in the queue before it starts; it doesn't extend the run time." }
+        b: { en: "The suite's duration can't be shortened, so a larger machine can't be counted on to finish within 60 minutes." }
+        c: { en: "Builds in private pools also apply the build's `timeout`, so the same 60-minute default would stop them." }
+    references:
+      - title: Build configuration file schema
+        url: https://docs.cloud.google.com/build/docs/build-config-file-schema
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-44-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A managed instance group uses an autohealing health check on `/healthz`, port 8080, with a 300-second initial delay. The application starts in 20 seconds, and `curl localhost:8080/healthz` on a VM returns HTTP 200, yet the group recreates every VM a few minutes after it starts. The VPC network has one custom ingress rule, which allows TCP 8080 from the company's office range.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Allow ingress TCP 8080 from `35.235.240.0/20` so that the health check can reach the VMs" } }
+        - { id: b, text: { en: "Raise the initial delay to 900 seconds so that the VMs pass the health check before it applies" } }
+        - { id: c, text: { en: "Allow ingress TCP 8080 from `130.211.0.0/22` and `35.191.0.0/16` so that the health check can reach the VMs" } }
+        - { id: d, text: { en: "Remove the health check from the group, and recreate VMs from a Cloud Scheduler job when they fail" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Health check probes come from `130.211.0.0/22` and `35.191.0.0/16`, and ingress from those ranges must be allowed. Here the implied deny rule blocks the probes, every VM is marked unhealthy after the initial delay, and the group repairs it by recreating it, although the application works.
+      options:
+        a: { en: "`35.235.240.0/20` is the source range of IAP TCP forwarding, not of health check probes." }
+        b: { en: "The application is ready after 20 seconds; a longer delay only postpones the failure, since the probes are still blocked." }
+        d: { en: "Removing autohealing gives up automatic repair of real failures and adds manual work instead of fixing the firewall." }
+    references:
+      - title: Set up an application-based health check and autohealing
+        url: https://docs.cloud.google.com/compute/docs/instance-groups/autohealing-instances-in-migs
+      - title: Health checks overview
+        url: https://docs.cloud.google.com/load-balancing/docs/health-check-concepts
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-44-06
+    objective: "4.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Deploy pipeline deploys the Cloud Run service `orders`, which runs as the service account `run-orders@shop-prod.iam.gserviceaccount.com`. The prod target's execution service account `deploy-exec` holds Cloud Deploy Runner and Cloud Run Developer on the project. Rollouts to prod fail during the deploy job, whose log says that `deploy-exec` lacks `iam.serviceAccounts.actAs` on `run-orders`. You must follow the principle of least privilege.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the CI service account that creates releases the Service Account User role on `run-orders`" } }
+        - { id: b, text: { en: "Grant `deploy-exec` the Cloud Run Admin role on the project in place of Cloud Run Developer" } }
+        - { id: c, text: { en: "Grant `deploy-exec` the Service Account User role on the project that contains `run-orders`" } }
+        - { id: d, text: { en: "Grant `deploy-exec` the Service Account User role on the `run-orders` service account itself" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The execution service account performs the deployment, so it needs runtime permissions; for Cloud Run that means Cloud Run Developer plus Service Account User, which contains `iam.serviceAccounts.actAs`, to deploy a service that runs as `run-orders`. Granting it on the `run-orders` service account itself limits the grant to that one identity.
+      options:
+        a: { en: "The deploy job runs as `deploy-exec`, not as the CI service account, so the error would remain." }
+        b: { en: "Cloud Run Admin adds broader Cloud Run permissions, but the missing permission is `actAs` on the runtime service account." }
+        c: { en: "A project-level grant lets `deploy-exec` act as every service account of the project, which is broader than needed." }
+    references:
+      - title: Cloud Deploy service accounts
+        url: https://docs.cloud.google.com/deploy/docs/cloud-deploy-service-account
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-44-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a GKE cluster, the `cart` service fails every call to the ClusterIP Service `checkout` in the namespace `shop`. `kubectl get endpoints checkout -n shop` shows `<none>` in the ENDPOINTS column. The three pods of the `checkout` Deployment have the status `Running`, and no node pool is at its autoscaling limit.
+
+        Which two issues could cause this? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The Service selects `app: checkout`, while the Deployment's pod template labels the pods `app: checkout-api`." } }
+        - { id: b, text: { en: "The Service's `targetPort` is 8080, while the container listens on port 9090." } }
+        - { id: c, text: { en: "The node pool's service account lacks the Artifact Registry Reader role on the image repository." } }
+        - { id: d, text: { en: "The pods' readiness probe fails, so none of the three pods is Ready." } }
+        - { id: e, text: { en: "The cluster autoscaler can't add nodes because the project has reached its CPU quota." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The endpoints of a Service list the pods that its selector matches and that are Ready. If the selector doesn't match the pods' labels, no pod is selected; if the readiness probe fails, the running pods are kept out of the ready addresses. Both leave the Service with no endpoints although the pods are `Running`.
+      options:
+        b: { en: "A wrong `targetPort` breaks connections, but the matching pods are still listed as endpoints." }
+        c: { en: "Without read access to the image, the pods would stay in `ImagePullBackOff`, not `Running`." }
+        e: { en: "A quota limit on new nodes would leave new pods `Pending`; these pods are already running." }
+    references:
+      - title: Debug Services
+        url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-44-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company moved its images to a Docker repository in Artifact Registry in the project `shared-artifacts`. The GKE cluster `shop` in the project `shop-prod` has nodes without external IP addresses, Private Google Access enabled on their subnet, and node pools that run as the service account `gke-nodes@shop-prod.iam.gserviceaccount.com` with the default access scopes. New pods stay in `ImagePullBackOff`, and their events show `403 Forbidden` from Artifact Registry. Service account keys are forbidden.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant `gke-nodes` the Artifact Registry Reader role on the repository in `shared-artifacts`" } }
+        - { id: b, text: { en: "Recreate the node pools with the `cloud-platform` access scope so that they can read the repository" } }
+        - { id: c, text: { en: "Add a Cloud NAT gateway to the subnet so that the nodes can reach Artifact Registry" } }
+        - { id: d, text: { en: "Grant `gke-nodes` the Storage Object Viewer role on the `shared-artifacts` project" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A `403 Forbidden` from Artifact Registry means the identity that pulls the image lacks read permission on the repository. Without an `imagePullSecret`, that identity is the node pool's service account, so granting `gke-nodes` Artifact Registry Reader on the repository fixes the pulls without any key.
+      options:
+        b: { en: "A missing access scope produces a 401 error, not a 403; the default scopes already include read access to storage." }
+        c: { en: "The nodes already reach Google APIs through Private Google Access; a network problem would show an `i/o timeout`, not a 403." }
+        d: { en: "Storage Object Viewer was how Container Registry images were read; Artifact Registry repositories need the Artifact Registry Reader role." }
+    references:
+      - title: Troubleshoot image pulls
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/troubleshooting/image-pulls
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-44-09
+    objective: "4.4.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The Cloud Run service `orders` runs in `us-central1`, and its Cloud SQL for PostgreSQL instance runs in `europe-west1`. Traces of each order show a `db.connect` span of about 350 ms, because the code opens a new connection for every request, then six write statements of about 110 ms each. Query Insights shows that each statement takes under 2 ms on the database, whose CPU stays at 15 %. You must cut the latency of orders.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a connection pool when an instance starts, and reuse its connections across requests." } }
+        - { id: b, text: { en: "Add a cross-region read replica of the instance in `us-central1`, and send the statements to it." } }
+        - { id: c, text: { en: "Set a minimum number of instances on `orders` so that warm instances serve each request." } }
+        - { id: d, text: { en: "Deploy `orders` in `europe-west1`, the region of the Cloud SQL instance, and move its traffic there." } }
+        - { id: e, text: { en: "Add vCPUs and memory to the Cloud SQL instance so that each statement runs faster." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The database works for under 2 ms per statement, so the time is spent on the path to it. Opening a connection per request adds a costly handshake each time; a pool created at startup shares and reuses connections and improves connection latency. Each remaining round trip crosses the Atlantic; running the service in the database's region removes most of that 110 ms per statement.
+      options:
+        b: { en: "Read replicas serve reads only; these statements are writes and must go to the primary." }
+        c: { en: "Warm instances remove cold starts, but each request still opens a new connection and still makes cross-region round trips." }
+        e: { en: "The database is idle and executes each statement in under 2 ms; more resources don't shorten the network round trips." }
+    references:
+      - title: Manage database connections
+        url: https://docs.cloud.google.com/sql/docs/postgres/manage-connections
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-44-10
+    objective: "4.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web application runs on a managed instance group behind a global external Application Load Balancer. A few users get intermittent HTTP 502 errors, mostly at quiet hours, and the backends stay healthy. The load balancer logs show `statusDetails` = `backend_connection_closed_before_data_sent_to_client` for these requests. The application's web server closes idle keepalive connections after 30 seconds.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the backend service timeout to 620 seconds so that the load balancer waits longer for responses" } }
+        - { id: b, text: { en: "Raise the web server's HTTP keepalive timeout to 620 seconds, above the load balancer's own" } }
+        - { id: c, text: { en: "Enable connection draining on the backend service with a timeout of 620 seconds" } }
+        - { id: d, text: { en: "Raise the health check's unhealthy threshold so that backends are removed less often" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The load balancer keeps connections to backends open for 600 seconds and reuses them. When the backend closes an idle connection first, a request sent on it fails with `backend_connection_closed_before_data_sent_to_client`. Setting the server's keepalive timeout above 600 seconds, 620 seconds as recommended, leaves the load balancer to close idle connections.
+      options:
+        a: { en: "The backend service timeout governs how long the load balancer waits for a response (`backend_timeout`), not who closes idle connections." }
+        c: { en: "Connection draining applies when a backend is removed from service; these backends stay healthy and in service." }
+        d: { en: "The backends are healthy and not being removed; the errors come from connections the server closes, not from health checks." }
+    references:
+      - title: Troubleshoot issues with external Application Load Balancers
+        url: https://docs.cloud.google.com/load-balancing/docs/https/troubleshooting-ext-https-lbs

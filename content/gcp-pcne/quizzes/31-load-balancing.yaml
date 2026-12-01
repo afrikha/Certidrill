@@ -1,0 +1,305 @@
+chapter: 31-load-balancing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network engineer is deploying the first regional internal Application Load Balancer of the VPC network `corp-vpc` in europe-west1. No other Envoy-based load balancer exists in that region.
+
+        What must exist in europe-west1 before the load balancer can be created?
+    body:
+      options:
+        - { id: a, text: { en: "A Cloud NAT gateway on the subnet of the backend VMs" } }
+        - { id: b, text: { en: "A subnet with the purpose `PRIVATE_SERVICE_CONNECT`" } }
+        - { id: c, text: { en: "A Cloud Router with a BGP session to on-premises" } }
+        - { id: d, text: { en: "A subnet with the purpose `REGIONAL_MANAGED_PROXY`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Regional internal Application Load Balancers run on Envoy proxies that take their addresses from a proxy-only subnet. A proxy-only subnet with the purpose `REGIONAL_MANAGED_PROXY` is required in each region and VPC network where such load balancers are used, and all the regional Envoy-based load balancers of that region and network share it.
+      options:
+        a: { en: "Cloud NAT gives outbound internet access to VMs; the load balancer's proxies don't depend on it." }
+        b: { en: "A `PRIVATE_SERVICE_CONNECT` subnet is used to publish services through Private Service Connect, not to host load balancer proxies." }
+        c: { en: "A Cloud Router is needed for dynamic routing to other networks, not to create an internal Application Load Balancer." }
+    references:
+      - title: "Internal Application Load Balancer overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/l7-internal
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-31-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a GKE cluster, a team creates a Service of type `LoadBalancer` for a TCP application and adds the annotation `networking.gke.io/load-balancer-type: "Internal"`.
+
+        Which load balancer does GKE create for this Service?
+    body:
+      options:
+        - { id: a, text: { en: "A regional internal Application Load Balancer" } }
+        - { id: b, text: { en: "An internal passthrough Network Load Balancer" } }
+        - { id: c, text: { en: "A regional internal proxy Network Load Balancer" } }
+        - { id: d, text: { en: "A regional external passthrough Network Load Balancer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The GKE Service controller creates passthrough Network Load Balancers. With the `networking.gke.io/load-balancer-type: "Internal"` annotation, a Service of type `LoadBalancer` gets an internal passthrough Network Load Balancer with an internal IP address in the cluster's region.
+      options:
+        a: { en: "Internal Application Load Balancers are created by an internal Ingress or Gateway, not by a Service of type `LoadBalancer`." }
+        c: { en: "The Service controller doesn't create proxy Network Load Balancers; a Service of type `LoadBalancer` gets a passthrough one." }
+        d: { en: "The regional external passthrough Network Load Balancer is what a Service gets without the internal annotation." }
+    references:
+      - title: "About LoadBalancer Services | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-31-03
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming company serves its API through a global external Application Load Balancer. Before a major event, the SRE team wants to verify that the mobile apps cope when 2 % of API requests are answered three seconds later than usual, using production traffic and without changing the backends.
+
+        What should you configure on the API's route rule?
+    body:
+      options:
+        - { id: a, text: { en: "A `faultInjectionPolicy` that delays 2 % of the requests by three seconds" } }
+        - { id: b, text: { en: "A `retryPolicy` that retries 2 % of the requests after three seconds" } }
+        - { id: c, text: { en: "A `requestMirrorPolicy` that copies 2 % of the requests to a slow backend" } }
+        - { id: d, text: { en: "A `timeout` of three seconds on the route rule for 2 % of the requests" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Fault injection is a route action of the global external Application Load Balancer that introduces delays (or aborts) for a chosen percentage of requests. A delay fault on 2 % of the requests simulates a slow backend for real clients without touching the backends.
+      options:
+        b: { en: "A retry policy resends failed requests to a backend; it doesn't add latency to a share of successful requests." }
+        c: { en: "The load balancer doesn't wait for the mirrored backend, so the clients never see its latency." }
+        d: { en: "A route timeout makes slow requests fail; it doesn't delay requests, and it applies to every request that matches the rule." }
+    references:
+      - title: "Traffic management overview for global external Application Load Balancers | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/https/traffic-management-global
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-31-04
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online magazine serves its site from a managed instance group behind a global external Application Load Balancer. Product photos and PDF issues are moving to the Cloud Storage bucket `mag-static`, and requests for `/static/*` must be served from it through the same load balancer, with the least operational overhead.
+
+        Which backend should the URL map send `/static/*` to?
+    body:
+      options:
+        - { id: a, text: { en: "A backend service with a global internet NEG whose endpoint is `storage.googleapis.com`" } }
+        - { id: b, text: { en: "A backend service with a serverless NEG that targets the `mag-static` bucket" } }
+        - { id: c, text: { en: "A backend bucket that points to the Cloud Storage bucket `mag-static`" } }
+        - { id: d, text: { en: "A backend service with a hybrid connectivity NEG that targets the bucket endpoint" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Global external and classic Application Load Balancers can serve static content directly from Cloud Storage through a backend bucket. The URL map sends `/static/*` to the backend bucket and everything else to the backend service of the instance group.
+      options:
+        a: { en: "An internet NEG is for origins outside Google Cloud; using it for a Cloud Storage bucket adds a custom origin, Host header handling and internet paths for nothing." }
+        b: { en: "Serverless NEGs point to Cloud Run, App Engine or Cloud Run functions, not to Cloud Storage buckets." }
+        d: { en: "Hybrid connectivity NEGs point to private IP addresses on premises or in other clouds, reached through VPN or Interconnect." }
+    references:
+      - title: "Backend services overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/backend-service
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-31-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A regional managed instance group behind a global external Application Load Balancer autoscales on CPU utilization. Customers download exports that take up to four minutes. Downloads complete normally, except when the autoscaler removes the VM that serves them: those downloads are cut immediately.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the backend service timeout to 300 seconds so that long downloads aren't cut" } }
+        - { id: b, text: { en: "Set a connection draining timeout of 300 seconds on the backend service" } }
+        - { id: c, text: { en: "Set the capacity scaler of the instance group backend to 0 before each scale-in" } }
+        - { id: d, text: { en: "Set session affinity to `CLIENT_IP` so that each user keeps the same VM" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Connection draining applies when the autoscaler deletes an instance: the load balancer stops sending new requests to it and gives existing connections up to the configured timeout (0 to 3,600 seconds) to finish. Without a timeout, existing connections on the removed VM end as quickly as possible.
+      options:
+        a: { en: "The downloads already complete when no VM is removed, so the response timeout isn't what cuts them." }
+        c: { en: "A capacity scaler of 0 drains the whole instance group, not one VM, and autoscaler decisions can't be anticipated by hand." }
+        d: { en: "Affinity keeps a user on a VM while it exists; it doesn't protect connections on a VM that the autoscaler deletes." }
+    references:
+      - title: "Connection draining | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/enabling-connection-draining
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer exposes an internal HTTP claims API to applications in us-east1 and us-west1. Requests for `/documents/*` go to one backend service and all other requests to another. Backends run in both regions. If every backend in one region fails, requests must automatically reach the other region's backends, without any DNS change and with each region's clients keeping a local internal IP address.
+
+        Which design should you use?
+    body:
+      options:
+        - { id: a, text: { en: "A regional internal Application Load Balancer in us-east1 with global access enabled on its forwarding rule" } }
+        - { id: b, text: { en: "A cross-region internal proxy Network Load Balancer with a forwarding rule in each region" } }
+        - { id: c, text: { en: "A cross-region internal Application Load Balancer with a forwarding rule in each region" } }
+        - { id: d, text: { en: "An internal passthrough Network Load Balancer in each region with failover backends in the other region" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The cross-region internal Application Load Balancer uses global backend services that can hold backends in several regions, and each of its forwarding rules has a regional IP address. When one region's backends are down, traffic fails over to the other region, and its URL map provides the path-based routing.
+      options:
+        a: { en: "Global access only lets clients from other regions reach the load balancer; its backends stay in us-east1, so a regional outage stops the API." }
+        b: { en: "A proxy Network Load Balancer works at the TCP layer and has no URL map, so it can't route `/documents/*` separately." }
+        d: { en: "Internal passthrough Network Load Balancers are regional and don't route by URL path; their backends must be in the load balancer's region." }
+    references:
+      - title: "Internal Application Load Balancer overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/l7-internal
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-31-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer deployed a regional internal Application Load Balancer in us-central1 in front of a managed instance group, using the existing proxy-only subnet 10.129.0.0/23. The VPC network uses global dynamic routing, and on-premises hosts, connected through VLAN attachments in us-east4, already reach VMs in us-central1. The backends are reported healthy. Two problems remain: requests from VMs in us-central1 fail with HTTP errors generated by the load balancer, and on-premises clients can't connect to it at all. The team must keep the regional internal Application Load Balancer.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an ingress firewall rule that allows the backend port from 10.129.0.0/23 to the backend VMs" } }
+        - { id: b, text: { en: "Create an ingress firewall rule that allows the backend port from 35.191.0.0/16 to the backend VMs" } }
+        - { id: c, text: { en: "Enable global access on the forwarding rule of the internal Application Load Balancer" } }
+        - { id: d, text: { en: "Create a proxy-only subnet with the purpose `REGIONAL_MANAGED_PROXY` in us-east4" } }
+        - { id: e, text: { en: "Set the capacity scaler of the instance group backend to 1 instead of 0.8" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The Envoy proxies of the load balancer connect to the backends from the proxy-only subnet, so the backends must allow that range; health checks use other ranges, which is why backends can look healthy while every request fails. Clients of a regional internal Application Load Balancer must be in its region unless global access is enabled, so on-premises clients entering through us-east4 need global access.
+      options:
+        b: { en: "Health check traffic is already allowed, since the backends are healthy; the missing rule is for the proxies' own traffic." }
+        d: { en: "A regional internal Application Load Balancer uses the proxy-only subnet of its own region; a subnet in us-east4 doesn't change which clients it accepts." }
+        e: { en: "The capacity scaler adjusts how full a backend may get; it doesn't make every request fail or block clients from another region." }
+    references:
+      - title: "Internal Application Load Balancer overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/l7-internal
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-31-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank exposes an internal GKE application in europe-west1 through a Gateway of class `gke-l7-rilb`. Branch applications running on VMs in europe-west4 must now reach it on the same internal address. The platform team manages all load balancer settings from Kubernetes, a maintenance window is planned, and the application must stay internal.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `gcloud compute forwarding-rules update` with `--allow-global-access` on the Gateway's forwarding rule" } }
+        - { id: b, text: { en: "Attach a `GCPBackendPolicy` to the Service that sets global access for its backend service" } }
+        - { id: c, text: { en: "Attach a `GCPGatewayPolicy` to the Gateway that sets `allowGlobalAccess: true`" } }
+        - { id: d, text: { en: "Change the Gateway's class to `gke-l7-global-external-managed` so that every region can reach it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Global access of an internal Gateway is a Gateway-level setting, configured with a `GCPGatewayPolicy` whose `spec.default.allowGlobalAccess` is `true`. Adding it to an existing Gateway recreates the regional forwarding rule, which can cause a short outage, hence the maintenance window.
+      options:
+        a: { en: "The GKE Gateway controller owns the forwarding rule and reconciles manual changes made outside Kubernetes." }
+        b: { en: "`GCPBackendPolicy` sets backend service options such as timeouts, affinity and draining; global access belongs to the forwarding rule, set at Gateway level." }
+        d: { en: "That class creates a global external Application Load Balancer, which would expose the application on the internet." }
+    references:
+      - title: "Configure Gateway resources using Policies | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/configure-gateway-resources
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-31-09
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer serves `shop.example.com` through a global external Application Load Balancer. Its URL map path matcher must be rewritten so that requests carrying the header `x-canary: true` always reach the backend service `shop-v2`, and all other requests are split 95 % to `shop-v1` and 5 % to `shop-v2`. Users must always get a response from the backend service that was selected for them.
+
+        Which two route rules should the path matcher contain? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Priority 10: prefix `/` and header `x-canary: true`, service `shop-v2`" } }
+        - { id: b, text: { en: "Priority 20: prefix `/`, weighted services `shop-v1` 950 and `shop-v2` 50" } }
+        - { id: c, text: { en: "Priority 5: prefix `/`, weighted services `shop-v1` 950 and `shop-v2` 50" } }
+        - { id: d, text: { en: "Priority 20: prefix `/`, service `shop-v1`, request mirroring to `shop-v2`" } }
+        - { id: e, text: { en: "Priority 30: prefix `/` and header `x-canary: true`, service `shop-v2`" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Route rules are evaluated by ascending priority and the first match wins, so the header rule must have a lower priority number than the catch-all rule. The catch-all rule then splits the remaining traffic with weighted backend services: weights 950 and 50 send 95 % and 5 % of the requests.
+      options:
+        c: { en: "With priority 5, the weighted rule matches every request before the header rule, so canary users would also be split 95/5." }
+        d: { en: "Mirrored requests are copies whose responses are discarded: `shop-v2` would never answer users, so there's no 5 % split." }
+        e: { en: "With priority 30, the header rule comes after a catch-all rule with priority 20 and is never reached." }
+    references:
+      - title: "Traffic management overview for global external Application Load Balancers | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/https/traffic-management-global
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-31-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company is moving its tracking web service from on-premises servers, reached over Cloud Interconnect at private addresses, to Pods in a GKE cluster. Both run behind one global external Application Load Balancer. The network team wants a single backend service that holds both the on-premises endpoints and the Pods, so that it can shift traffic gradually by changing each backend's capacity. The team manages the load balancer itself with Terraform.
+
+        Which backends should the backend service contain?
+    body:
+      options:
+        - { id: a, text: { en: "A hybrid connectivity NEG for the servers and the zonal NEGs created by a GKE Ingress for the Pods" } }
+        - { id: b, text: { en: "A global internet NEG for the servers and standalone zonal NEGs created by GKE for the Pods" } }
+        - { id: c, text: { en: "A hybrid connectivity NEG for the servers and the managed instance groups of the GKE node pools" } }
+        - { id: d, text: { en: "A hybrid connectivity NEG for the servers and standalone zonal NEGs created by GKE for the Pods" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A backend service can mix only two backend types: hybrid connectivity NEGs (`NON_GCP_PRIVATE_IP_PORT`) and zonal `GCE_VM_IP_PORT` NEGs. In GKE, mixing is supported with standalone NEGs, whose membership GKE maintains while the team keeps control of the load balancer.
+      options:
+        a: { en: "NEGs created by a GKE Ingress belong to a load balancer that GKE manages; mixed NEG backends are supported only with standalone NEGs." }
+        b: { en: "An internet NEG reaches public endpoints over the internet, not private addresses over Interconnect, and it can't be mixed with zonal NEGs." }
+        c: { en: "Instance groups can't be combined with hybrid connectivity NEGs in the same backend service, and they would send traffic to nodes, not to Pods." }
+    references:
+      - title: "Hybrid connectivity network endpoint groups overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/negs/hybrid-neg-concepts

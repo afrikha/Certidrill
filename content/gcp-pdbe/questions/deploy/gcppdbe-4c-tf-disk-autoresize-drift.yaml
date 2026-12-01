@@ -1,0 +1,46 @@
+id: gcppdbe-4c-tf-disk-autoresize-drift
+objective: "4.1.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Terraform module sets disk_size = 100 and disk_autoresize = true for a Cloud SQL for MySQL instance. Cloud SQL has since increased the storage to 160 GB, and the next terraform plan proposes a change of the disk size back to 100 GB, which Cloud SQL can't apply in place. The team wants to keep automatic storage increase and avoid any destructive plan.
+
+    What should the team change?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Set disk_autoresize_limit = 100 so that automatic storage increase stops at the size declared in the configuration.
+    - id: b
+      text:
+        en: |-
+          Set disk_autoresize = false, and increase disk_size in the configuration whenever an alert shows the disk filling up.
+    - id: c
+      text:
+        en: |-
+          Update disk_size to the current size after each automatic increase, before the next terraform apply is run.
+    - id: d
+      text:
+        en: |-
+          Add a lifecycle block with ignore_changes for the settings disk_size argument of the instance resource.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Cloud SQL doesn't apply a smaller disk_size in place (storage shrink is a separate operation with downtime that isn't supported through Terraform), so a configuration that keeps the original disk_size conflicts with automatic increases. Ignoring changes to disk_size lets Cloud SQL keep growing the disk while Terraform manages the other settings without planning a resize or replacement.
+  options:
+    a:
+      en: |-
+        A limit of 100 GB would block growth at the current configuration size and doesn't reduce the 160 GB disk.
+    b:
+      en: |-
+        Disabling automatic increase contradicts the requirement and adds manual work.
+    c:
+      en: |-
+        Manual updates after each increase are error-prone; any lag between an increase and the update recreates the problem.
+references:
+  - title: "google_sql_database_instance | Resources | hashicorp/google | Terraform | Terraform Registry"
+    url: https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/sql_database_instance

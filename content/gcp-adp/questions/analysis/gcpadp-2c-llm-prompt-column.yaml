@@ -1,0 +1,55 @@
+id: gcpadp-2c-llm-prompt-column
+objective: "2.3.2"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A support team stores customer emails in the BigQuery table `support.emails`, with the columns `email_id` and `body`. A data practitioner created the remote model `support.gemini` over a Gemini model and wants a one-sentence summary of each email. The following query fails because the function finds no input it can send to the model:
+
+    ```sql
+    SELECT *
+    FROM AI.GENERATE_TEXT(
+      MODEL `support.gemini`,
+      (SELECT email_id, body FROM `support.emails`));
+    ```
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Alias the text column as `content` in the inner query, with `SELECT email_id, body AS content`.
+    - id: b
+      text:
+        en: |-
+          Add `STRUCT(1024 AS max_output_tokens)` as the third argument of `AI.GENERATE_TEXT`.
+    - id: c
+      text:
+        en: |-
+          Re-create the remote model with the `INPUT_LABEL_COLS = ['body']` option and run the query again.
+    - id: d
+      text:
+        en: |-
+          Build the input as `CONCAT('Summarize this email in one sentence: ', body) AS prompt` in the inner query.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      `AI.GENERATE_TEXT` sends the value of a column named `prompt` to the model for each row. Building that column with `CONCAT` lets you put the instruction and the email text in the same prompt; the other columns, such as `email_id`, are returned next to the generated `result`.
+  options:
+    a:
+      en: |-
+        A column named `content` is the input of `AI.GENERATE_EMBEDDING`, not of `AI.GENERATE_TEXT`; it also wouldn't carry the summarization instruction.
+    b:
+      en: |-
+        This only limits the length of the response; the input still has no column the function can use as the prompt.
+    c:
+      en: |-
+        `INPUT_LABEL_COLS` names the label of a model that BigQuery ML trains; it doesn't apply to a remote model over Gemini.
+references:
+  - title: "The AI.GENERATE_TEXT function | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate-text
+  - title: "Generate text by using the AI.GENERATE_TEXT function | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/generate-text

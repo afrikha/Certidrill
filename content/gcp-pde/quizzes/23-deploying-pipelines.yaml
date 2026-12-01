@@ -1,0 +1,309 @@
+chapter: 23-deploying-pipelines
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team runs a Cloud Run service whose `/refresh` HTTPS endpoint rebuilds a cache. The endpoint must be called every 10 minutes. No other step depends on it.
+
+        Which service should you use to call the endpoint?
+    body:
+      options:
+        - { id: a, text: { en: "Eventarc, with a trigger whose destination is the Cloud Run service" } }
+        - { id: b, text: { en: "Pub/Sub, with a push subscription that delivers to the endpoint" } }
+        - { id: c, text: { en: "Cloud Scheduler, with a cron job that has the endpoint as HTTP target" } }
+        - { id: d, text: { en: "Managed Service for Apache Airflow, with a DAG that runs every 10 minutes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud Scheduler is a managed cron service that sends a job to a target, such as an HTTP endpoint, at defined times or intervals. One scheduled call needs nothing more.
+      options:
+        a: { en: "Eventarc routes events that happen, such as a file being written; it doesn't fire on a time schedule." }
+        b: { en: "A push subscription delivers messages that someone publishes; nothing would publish one every 10 minutes." }
+        d: { en: "A full Airflow environment for one recurring call adds cost and operations that a scheduler job avoids." }
+    references:
+      - title: "About Cloud Scheduler | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/scheduler/docs/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-23-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a release, an operator cancels a streaming Dataflow job instead of draining it. At that moment, the job holds buffered data in open windows.
+
+        What happens to that buffered data?
+    body:
+      options:
+        - { id: a, text: { en: "It isn't processed, and it can be lost." } }
+        - { id: b, text: { en: "It is processed, and the open windows fire first." } }
+        - { id: c, text: { en: "It is saved in a snapshot for the next job." } }
+        - { id: d, text: { en: "It is written to the job's temporary location." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cancelling stops the job at once: Dataflow stops processing any data, including buffered data, so in-flight data can be lost. Draining is the action that stops ingestion but processes buffered data and fires the open windows.
+      options:
+        b: { en: "That is what a drain does, not a cancel." }
+        c: { en: "A snapshot is created only on request, before the job is stopped; cancelling doesn't create one." }
+        d: { en: "Cancelling doesn't save buffered data anywhere; the temporary location isn't a recovery store for it." }
+    references:
+      - title: "Stop a running Dataflow pipeline | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/guides/stopping-a-pipeline
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-23-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DAG in Managed Service for Apache Airflow has a task that calls a partner's API, which is sometimes unavailable for a few minutes. When that happens, the task fails, the DAG run fails, and an engineer reruns it manually the next morning. The team wants these short outages to be handled automatically.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `catchup=True` on the DAG so that failed runs are executed again." } }
+        - { id: b, text: { en: "Set `retries` and a `retry_delay` of several minutes on the task." } }
+        - { id: c, text: { en: "Set `trigger_rule=\"all_done\"` on the tasks that follow the API call." } }
+        - { id: d, text: { en: "Add a `GCSObjectExistenceSensor` before the task that calls the API." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Google recommends enabling task retries so that one failed task doesn't fail the whole run. With retries and a delay of a few minutes, Airflow runs the task again after a short partner outage without anyone stepping in.
+      options:
+        a: { en: "`catchup` creates runs for past schedule intervals that never ran; it doesn't retry failed tasks." }
+        c: { en: "`all_done` lets the downstream tasks run even though the call failed, so they would work without the partner's data." }
+        d: { en: "A Cloud Storage sensor waits for an object to exist; it doesn't make an API call succeed." }
+    references:
+      - title: "Write Airflow DAGs | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/write-dags
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-23-04
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Java Dataflow pipeline has a custom `PTransform` that normalizes currency codes. The team wants Cloud Build to run fast unit tests of this transform on every pull request, without creating any Google Cloud resources.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Launch the pipeline on the Dataflow runner in a preproduction project with sample data, and compare the output." } }
+        - { id: b, text: { en: "Add a Dataform assertion that checks the currency codes in the BigQuery table that the pipeline writes." } }
+        - { id: c, text: { en: "Run the production job with the new code on a copy of yesterday's data, and compare row counts in BigQuery." } }
+        - { id: d, text: { en: "Write a JUnit test that applies the transform in a TestPipeline to in-memory input and checks it with PAssert." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Apache Beam SDK provides the `TestPipeline` JUnit rule to unit test individual transforms, and `PAssert` to assert on the contents of the resulting `PCollection`. The test runs locally on the Direct Runner, so it is fast and needs no cloud resources.
+      options:
+        a: { en: "Running on the Dataflow runner in a preproduction project is an end-to-end test: slower, and it creates cloud resources." }
+        b: { en: "A Dataform assertion checks data after it is written to BigQuery; it doesn't test the transform before merge." }
+        c: { en: "Testing against production after the change is not a pre-merge unit test and uses cloud resources." }
+    references:
+      - title: "Develop and test Dataflow pipelines | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/guides/develop-and-test-pipelines
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-23-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Scheduler job calls a Cloud Run endpoint at 01:00 every day. The endpoint inserts the previous day's totals into a BigQuery table. A few times a month, a day's totals appear twice in the table, although the job ran once on its schedule.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the job's maximum retry attempts to zero so that each run is delivered only once." } }
+        - { id: b, text: { en: "Make the endpoint replace the day's totals, for example with a MERGE on the date." } }
+        - { id: c, text: { en: "Change the job's target to a Pub/Sub topic with a push subscription to the endpoint." } }
+        - { id: d, text: { en: "Replace the job with a Managed Airflow DAG that has `catchup` set to `False`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud Scheduler delivers jobs at least once, so a target can occasionally receive the same run twice; Google advises making targets idempotent. If the endpoint replaces the day's totals instead of inserting them, a second delivery leaves the table unchanged.
+      options:
+        a: { en: "Retry settings don't change the at-least-once delivery, so a duplicate can still arrive and insert the totals twice." }
+        c: { en: "Pub/Sub delivery is also at least once, so the endpoint can still receive duplicates." }
+        d: { en: "An Airflow environment adds cost, and a task can still run more than once; the non-idempotent insert is the problem." }
+    references:
+      - title: "About Cloud Scheduler | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/scheduler/docs/overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-23-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each night, about 150 DAG runs in a Managed Service for Apache Airflow environment launch a Dataflow Flex Template with `DataflowStartFlexTemplateOperator` and wait for the job, which runs for two to four hours. While they wait, these tasks hold every worker slot, and other tasks stay queued. The team doesn't want to add workers. The installed Google provider supports deferrable mode for this operator.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `mode=\"reschedule\"` on the operator tasks so that they release their slot between status checks." } }
+        - { id: b, text: { en: "Set `deferrable=True` on the operator tasks, and make sure the environment has at least one triggerer." } }
+        - { id: c, text: { en: "Set `wait_until_finished=False`, then wait for each job with a `DataflowJobStatusSensor` in poke mode." } }
+        - { id: d, text: { en: "Set an `execution_timeout` of 30 minutes on the operator tasks so that they free their slot sooner." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A deferrable operator starts the Dataflow job, then hands the wait to a trigger that runs on the triggerer; while the trigger monitors the job, no worker slot is occupied. Google Cloud operators enable this mode with the `deferrable` parameter, and the environment needs at least one triggerer.
+      options:
+        a: { en: "`mode` is a sensor parameter; a Dataflow operator doesn't offer a reschedule mode." }
+        c: { en: "A sensor in poke mode holds a worker slot for the whole wait, so the slots stay blocked." }
+        d: { en: "The timeout fails the tasks after 30 minutes while the jobs are still running, so the DAG runs fail." }
+    references:
+      - title: "Use deferrable operators in Airflow DAGs | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/use-deferrable-operators
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow in Workflows runs as the service account `wf-loader`. It first runs a BigQuery job through the BigQuery connector, then sends an `http.post` request to the URL of a Cloud Run service that requires authentication. The BigQuery step succeeds, but Cloud Run rejects the request because it carries no credentials. `wf-loader` already holds the Cloud Run Invoker role on the service.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add an `auth` section with `type: OAuth2` and the `cloud-platform` scope to the `http.post` arguments." } }
+        - { id: b, text: { en: "Grant `wf-loader` the Workflows Invoker role on the project that hosts the Cloud Run service." } }
+        - { id: c, text: { en: "Add an `auth` section with `type: OIDC` to the `http.post` arguments of the Cloud Run call." } }
+        - { id: d, text: { en: "Replace the `http.post` step with a call to the Cloud Run Admin API connector for the service." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, HTTP requests from a workflow carry no identity or access token. For Cloud Run and Cloud Run functions, the call must send an ID token, which `auth: type: OIDC` adds for the workflow's service account; the audience defaults to the URL.
+      options:
+        a: { en: "OAuth 2.0 access tokens are for APIs on googleapis.com, such as the BigQuery connector; Cloud Run expects an ID token." }
+        b: { en: "Workflows Invoker allows starting workflow executions; it doesn't add a token to the request." }
+        d: { en: "The Admin API manages Cloud Run resources; it doesn't send the request to the service's own endpoint." }
+    references:
+      - title: "Make authenticated requests from a workflow | Workflows | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/workflows/docs/authenticate-from-workflow
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-23-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A workflow in Workflows calls three independent regional inventory APIs one after the other with `http.get`, then merges their results. Each call takes about 40 seconds. One partner API sometimes returns HTTP 503 for a few seconds, which fails the whole execution. The team wants shorter executions and automatic recovery from these transient errors, without adding another service.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a callback endpoint for each API, and wait for the three results with `events.await_callback`." } }
+        - { id: b, text: { en: "Wrap each call in a `try` block with an `except` block that returns the results received so far." } }
+        - { id: c, text: { en: "Run the three calls in a `parallel` step with one branch per API, writing to shared variables." } }
+        - { id: d, text: { en: "Trigger the workflow from Cloud Scheduler every minute, so that a failed execution is soon replaced." } }
+        - { id: e, text: { en: "Wrap each call in a `try` block with a `retry` block that uses the `${http.default_retry}` policy." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Parallel branches run blocking calls such as HTTP requests at the same time, so the three calls take about as long as the slowest one, and shared variables collect their results. The `http.default_retry` policy retries idempotent requests on 429, 502, 503 and 504 and on connection errors, with exponential backoff, which absorbs the short outages.
+      options:
+        a: { en: "Callbacks wait for an external system to call the workflow; these APIs answer the request and never call back." }
+        b: { en: "An `except` block that returns partial results hides the error instead of recovering the missing data." }
+        d: { en: "Cloud Scheduler adds a service and runs many redundant executions; failed executions still fail." }
+    references:
+      - title: "Execute workflow steps in parallel | Workflows | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/workflows/docs/execute-parallel-steps
+      - title: "Retry steps | Workflows | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/workflows/docs/reference/syntax/retrying
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-23-09
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A data platform team describes its BigQuery datasets, Pub/Sub topics and Managed Service for Apache Airflow environments in Deployment Manager templates. Engineers deploy them from their workstations with their own Owner role on the production project. The team must move to a supported infrastructure-as-code tool, have every change reviewed in a pull request before it is applied, and remove the engineers' write access to production.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the Deployment Manager templates, and run `gcloud deployment-manager` from a Cloud Build trigger." } }
+        - { id: b, text: { en: "Rewrite the templates as Terraform, with a plan on each pull request and an apply on merge in Cloud Build." } }
+        - { id: c, text: { en: "Keep the engineers' Owner role, but allow `terraform apply` only after the pull request is approved." } }
+        - { id: d, text: { en: "Run the build as a dedicated service account with only the roles it needs, and remove the engineers' Owner role." } }
+        - { id: e, text: { en: "Grant the Cloud Build service account the Owner role on the organization, so that it can deploy any resource." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Deployment Manager reached end of support on March 31, 2026; Google points to Infrastructure Manager, which runs Terraform, or another tool such as Terraform in a CI/CD pipeline. A plan on each pull request and an apply on merge put every change through review, and a dedicated build service account with only the needed roles lets the team remove the engineers' Owner role.
+      options:
+        a: { en: "Deployment Manager is no longer supported, so it doesn't meet the requirement for a supported tool." }
+        c: { en: "The engineers keep write access to production, which the requirement removes." }
+        e: { en: "Owner on the whole organization is far broader than the build needs, against least privilege." }
+    references:
+      - title: "Deployment Manager deprecation | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/deployment-manager/docs/deprecations
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-23-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CD pipeline launches the streaming Dataflow job `orders-stream` in `europe-west1` from a Python Flex Template with `gcloud dataflow flex-template run`. The next release fixes a bug inside a `DoFn`; transform names, windowing, side inputs and coders don't change. The release must keep the running job's buffered data and state, must not emit partially filled windows, and must never leave two jobs reading the same Pub/Sub subscription.
+
+        Which command should the CD step run with the new template file?
+    body:
+      options:
+        - { id: a, text: { en: "`gcloud dataflow jobs drain` on the running job, then `gcloud dataflow flex-template run orders-stream`" } }
+        - { id: b, text: { en: "`gcloud dataflow flex-template run orders-stream` in the same region with the `--update` flag" } }
+        - { id: c, text: { en: "`gcloud dataflow jobs update-options` on the running job, pointing at the new template file" } }
+        - { id: d, text: { en: "`gcloud dataflow flex-template run orders-stream-v2` while the running job keeps processing" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Flex Template job is updated with `gcloud dataflow flex-template run` and `--update`, keeping the same job name and region. After the compatibility check, the replacement job takes over the in-flight data and state, keeps the job name and gets a new job ID.
+      options:
+        a: { en: "Draining closes the open windows early and emits partially filled results, which the release must avoid." }
+        c: { en: "`update-options` changes only options such as the minimum and maximum number of workers; it can't deploy new code." }
+        d: { en: "A second job with a new name starts with empty state and splits the subscription's messages with the old job." }
+    references:
+      - title: "Update an existing pipeline | Cloud Dataflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/guides/updating-a-pipeline
+      - title: "Stop a running Dataflow pipeline | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/guides/stopping-a-pipeline

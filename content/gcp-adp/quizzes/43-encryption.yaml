@@ -1,0 +1,316 @@
+chapter: 43-encryption
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcpadp-qz-43-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security officer reads about an encryption option for Cloud Storage in which the client sends its own AES-256 key with every upload and download request, and Google keeps only a hash of that key to validate later requests.
+
+        Which option is described?
+    body:
+      options:
+        - { id: a, text: { en: "Google-owned and Google-managed encryption keys" } }
+        - { id: b, text: { en: "Customer-managed encryption keys (CMEK) in Cloud KMS" } }
+        - { id: c, text: { en: "Customer-managed encryption keys (CMEK) with Cloud EKM" } }
+        - { id: d, text: { en: "Customer-supplied encryption keys (CSEK)" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With customer-supplied encryption keys, the key is provided with each request on an object. Cloud Storage uses it, then keeps only a hash of the key, from which the key can't be recovered, so the customer must keep the key safe.
+      options:
+        a: { en: "With the default encryption, Google creates and manages the keys; the client sends no key at all." }
+        b: { en: "A CMEK lives in Cloud KMS and is referenced by the bucket or object; the client doesn't send key material with each request." }
+        c: { en: "A Cloud EKM key stays in an external key manager that Google reaches; clients don't send the key with their requests." }
+    references:
+      - title: Customer-supplied encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-supplied-keys
+
+  # ------------------------------------------------------------------ 2
+  - id: gcpadp-qz-43-02
+    objective: "4.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator schedules a Cloud KMS key version for destruction. The key uses the default settings, and the administrator wants to know how long the version can still be restored before it is destroyed permanently.
+
+        What is the default duration?
+    body:
+      options:
+        - { id: a, text: { en: "24 hours" } }
+        - { id: b, text: { en: "7 days" } }
+        - { id: c, text: { en: "30 days" } }
+        - { id: d, text: { en: "90 days" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, a key version stays scheduled for destruction for 30 days. During that time a restoration request returns it to the disabled state, and it must then be enabled again before it can be used.
+      options:
+        a: { en: "24 hours is shorter than the default scheduled-for-destruction duration of 30 days." }
+        b: { en: "Seven days is a common default elsewhere (BigQuery time travel, Cloud Storage soft delete), not for Cloud KMS destruction." }
+        d: { en: "The default is 30 days, not 90." }
+    references:
+      - title: Destroy and restore key versions
+        url: https://docs.cloud.google.com/kms/docs/destroy-restore
+
+  # ------------------------------------------------------------------ 3
+  - id: gcpadp-qz-43-03
+    objective: "4.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Partner applications connect directly to a Cloud SQL for MySQL instance by its IP address. The instance uses the default SSL mode. A new policy says that the instance must accept only encrypted connections, and only from clients that present a valid client certificate.
+
+        Which SSL mode should you set with `gcloud sql instances patch`?
+    body:
+      options:
+        - { id: a, text: "`--ssl-mode=ENCRYPTED_ONLY`" }
+        - { id: b, text: "`--ssl-mode=TRUSTED_CLIENT_CERTIFICATE_REQUIRED`" }
+        - { id: c, text: "`--ssl-mode=ALLOW_UNENCRYPTED_AND_ENCRYPTED`" }
+        - { id: d, text: "`--ssl-mode=ENCRYPTED_ONLY` together with a customer-managed encryption key" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `TRUSTED_CLIENT_CERTIFICATE_REQUIRED` allows only SSL/TLS connections that present a valid client certificate, which meets both parts of the policy.
+      options:
+        a: { en: "`ENCRYPTED_ONLY` rejects unencrypted connections but doesn't verify client certificates." }
+        c: { en: "`ALLOW_UNENCRYPTED_AND_ENCRYPTED` is the default; it still accepts unencrypted connections." }
+        d: { en: "A customer-managed key protects data at rest; it doesn't add client certificate checks on connections." }
+    references:
+      - title: Configure SSL/TLS certificates
+        url: https://docs.cloud.google.com/sql/docs/mysql/configure-ssl-instance
+
+  # ------------------------------------------------------------------ 4
+  - id: gcpadp-qz-43-04
+    objective: "4.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The symmetric Cloud KMS key `claims-key` is the default key of a Cloud Storage bucket and has never been rotated. A new policy requires a new key version every 90 days. Objects written before each rotation must stay readable, and the security team wants the least ongoing effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set a 90-day rotation period and destroy the previous version after each rotation." } }
+        - { id: b, text: { en: "Create a new key every 90 days and set it as the bucket's new default key." } }
+        - { id: c, text: { en: "Update the key with a 90-day rotation period and a next rotation time." } }
+        - { id: d, text: { en: "Create a new key version by hand every 90 days and make it the primary." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `gcloud kms keys update` with `--rotation-period` and `--next-rotation-time` adds an automatic rotation schedule to the existing key. Each rotation creates a new primary version for new encryptions, and data encrypted with previous versions isn't re-encrypted, so the old versions keep decrypting it.
+      options:
+        a: { en: "Destroying a previous version makes the objects it encrypted permanently unreadable." }
+        b: { en: "New keys and bucket changes every quarter are manual work that automatic rotation already does." }
+        d: { en: "Manual rotation works but needs someone to act every 90 days; automatic rotation needs no ongoing effort." }
+    references:
+      - title: Rotate a key
+        url: https://docs.cloud.google.com/kms/docs/rotate-key
+
+  # ------------------------------------------------------------------ 5
+  - id: gcpadp-qz-43-05
+    objective: "4.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Last week, a Cloud KMS key was set as the default key of the bucket `gs://example-claims`, and the Cloud Storage service agent was granted access to it. An audit now shows that the 2 million objects written before that change are still protected by Google-managed encryption. All objects must be protected by the customer-managed key.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Rotate the Cloud KMS key so that its new primary version re-encrypts the existing objects." } }
+        - { id: b, text: { en: "Wait up to 24 hours, because the new default key is applied to existing objects asynchronously." } }
+        - { id: c, text: { en: "Grant the Cloud Storage service agent the Cloud KMS Admin role on the key ring." } }
+        - { id: d, text: { en: "Rewrite the existing objects so that Cloud Storage encrypts them again with the default key." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A bucket's default key applies to objects added after it is set. Existing objects keep their encryption until they are rewritten, for example with the Rewrite Object method, which re-encrypts each object with the key you choose.
+      options:
+        a: { en: "Rotation adds a new key version for future encryptions; it never re-encrypts existing data, and these objects don't use the key at all." }
+        b: { en: "Setting a default key never changes existing objects, however long you wait." }
+        c: { en: "The service agent already has the access it needs to use the key; key administration permissions don't re-encrypt anything." }
+    references:
+      - title: Customer-managed encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-managed-keys
+
+  # ------------------------------------------------------------------ 6
+  - id: gcpadp-qz-43-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pharmaceutical company stores research files in Cloud Storage. Its policy says that the key material must stay in the company's external key manager, a vendor supported by Google Cloud, and must never be shared with Google; the company must be able to revoke access from that key manager. Business users upload and download files in the Google Cloud console, and Storage Transfer Service copies files into the bucket every night.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Supply the key as a customer-supplied encryption key with every upload and download." } }
+        - { id: b, text: { en: "Create a Cloud EKM key for the external key and set it as the bucket's default key." } }
+        - { id: c, text: { en: "Create an `HSM` key in Cloud KMS from the company's key and set it as the default key." } }
+        - { id: d, text: { en: "Keep Google's default encryption and restrict the bucket with uniform bucket-level access." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud External Key Manager keys reference key material that stays in the supported external key manager and is never shared with Google, and the company can revoke access there at any time. Cloud Storage supports Cloud EKM keys as customer-managed keys, so a bucket default key works for console uploads and Storage Transfer Service alike.
+      options:
+        a: { en: "The console can't upload or download objects encrypted with customer-supplied keys, and Storage Transfer Service doesn't support them." }
+        c: { en: "Key material in Cloud HSM is held in Google's hardware security modules, which breaks the rule that it never be shared with Google." }
+        d: { en: "Default keys are owned and managed by Google, so the company can neither keep the key material nor revoke access to it." }
+    references:
+      - title: Cloud External Key Manager
+        url: https://docs.cloud.google.com/kms/docs/ekm
+      - title: Customer-supplied encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-supplied-keys
+
+  # ------------------------------------------------------------------ 7
+  - id: gcpadp-qz-43-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A brokerage has two encryption requirements. First, the tables of the BigQuery dataset `trades` must be encrypted with a key whose rotation schedule the security team sets in Google Cloud. Second, the objects under `legal/` in a Cloud Storage bucket, which only `gcloud storage` scripts read and write, must use a key generated in the brokerage's data center that is never stored by any Google service; the brokerage has no external key manager.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set a Cloud KMS key as the default key of the dataset `trades`." } }
+        - { id: b, text: { en: "Supply the on-premises key as a customer-supplied key for the tables of `trades`." } }
+        - { id: c, text: { en: "Supply the on-premises key with each script request on the `legal/` objects." } }
+        - { id: d, text: { en: "Set the on-premises key as the bucket's default customer-supplied key." } }
+        - { id: e, text: { en: "Keep default encryption for `trades` and enable Data Access audit logs on it." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A Cloud KMS key used as the dataset's default customer-managed key lets the security team set rotation in Cloud KMS; the BigQuery service account needs permission to use it. For the `legal/` objects, customer-supplied keys sent with each request keep the key out of every Google service, and scripts can supply it where the console couldn't.
+      options:
+        b: { en: "BigQuery tables don't support customer-supplied encryption keys; only customer-managed keys can protect them." }
+        d: { en: "Customer-supplied keys are set on individual objects, never as a bucket default." }
+        e: { en: "Default keys are rotated by Google on its own schedule; audit logs don't give the security team control of rotation." }
+    references:
+      - title: Customer-managed Cloud KMS keys
+        url: https://docs.cloud.google.com/bigquery/docs/customer-managed-encryption
+      - title: Customer-supplied encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-supplied-keys
+
+  # ------------------------------------------------------------------ 8
+  - id: gcpadp-qz-43-08
+    objective: "4.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        For two years, the symmetric key `archive-key` has been the default key of the bucket `gs://example-archive`, with automatic rotation every 90 days, so it now has eight enabled versions. The security team wants to destroy every version except the primary one to reduce its exposure. No object may become unreadable.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Destroy the seven older versions now, because each rotation re-encrypted the existing objects." } }
+        - { id: b, text: { en: "Disable the seven older versions for 30 days, then destroy them if no reads fail." } }
+        - { id: c, text: { en: "Rewrite the existing objects so they use the primary version, then destroy the older versions." } }
+        - { id: d, text: { en: "Set a new key as the bucket default, then destroy every version of `archive-key`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Rotation doesn't re-encrypt existing objects: each object stays encrypted with the version that was primary when it was written. Rewriting the objects re-encrypts them with the current primary version; only then can the older versions be destroyed without making any object permanently unreadable.
+      options:
+        a: { en: "Objects keep the version they were written with; destroying it means their downloads are never possible again." }
+        b: { en: "Reads of objects encrypted with the disabled versions would fail, so the plan never reaches its goal without re-encrypting the objects first." }
+        d: { en: "A new default key applies only to new writes; existing objects still need `archive-key`, so destroying it loses them." }
+    references:
+      - title: Customer-managed encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-managed-keys
+      - title: Rotate a key
+        url: https://docs.cloud.google.com/kms/docs/rotate-key
+
+  # ------------------------------------------------------------------ 9
+  - id: gcpadp-qz-43-09
+    objective: "4.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank's analytics platform uses Cloud Storage, BigQuery, a Cloud SQL for MySQL instance with default settings, and Compute Engine VMs. A compliance checklist lists five controls, and the team must mark those that Google Cloud provides by default, with no configuration.
+
+        Which two controls are already met? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The objects stored in Cloud Storage are encrypted at rest." } }
+        - { id: b, text: { en: "Direct connections to the Cloud SQL instance are refused unless encrypted." } }
+        - { id: c, text: { en: "Traffic between two VMs that use their external IP addresses is encrypted." } }
+        - { id: d, text: { en: "Analysts' browser sessions to the BigQuery console are encrypted with TLS." } }
+        - { id: e, text: { en: "Keys protecting data at rest rotate on a schedule that the bank sets." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          All data stored on Google Cloud is encrypted at rest with Google-owned and Google-managed keys, without any setting. Requests from users to Google APIs and services, including the console, are encrypted with TLS terminated at the Google Front End.
+      options:
+        b: { en: "The default SSL mode, `ALLOW_UNENCRYPTED_AND_ENCRYPTED`, still accepts unencrypted direct connections." }
+        c: { en: "Connections between VMs over external IP addresses aren't encrypted automatically; the customer must encrypt them." }
+        e: { en: "Controlling the rotation schedule requires customer-managed keys in Cloud KMS; default keys are managed by Google." }
+    references:
+      - title: Encryption in transit for Google Cloud
+        url: https://docs.cloud.google.com/docs/security/encryption-in-transit
+      - title: Configure SSL/TLS certificates
+        url: https://docs.cloud.google.com/sql/docs/mysql/configure-ssl-instance
+
+  # ------------------------------------------------------------------ 10
+  - id: gcpadp-qz-43-10
+    objective: "4.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer must protect three resources with customer-managed keys: the BigQuery dataset `sales` in the `US` multi-region, the bucket `gs://example-lake` in the `US` multi-region, and the bucket `gs://example-raw` in `us-central1`. Cloud KMS resources can't be moved after creation, and the security team wants as few key rings as possible.
+
+        Which key rings should you create, and for which resources?
+    body:
+      options:
+        - { id: a, text: { en: "`us` for the dataset, `example-lake` and `example-raw`" } }
+        - { id: b, text: { en: "`us-central1` for the dataset, `example-lake` and `example-raw`" } }
+        - { id: c, text: { en: "`us` for the dataset; `us-central1` for `example-lake` and `example-raw`" } }
+        - { id: d, text: { en: "`us` for the dataset and `example-lake`; `us-central1` for `example-raw`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A customer-managed key must be in a location that matches the data it protects. The `US` dataset and the `US` bucket both need a key ring in the `us` multi-region, while the regional bucket in `us-central1` needs a key ring in `us-central1`. Two key rings are the minimum.
+      options:
+        a: { en: "The regional bucket `example-raw` needs a key ring in its own region, `us-central1`, not in the multi-region." }
+        b: { en: "Multi-region data needs a key ring in the matching multi-region, so the dataset and `example-lake` can't use `us-central1`." }
+        c: { en: "The multi-region bucket `example-lake` needs a key ring in `us`, like the dataset, not in `us-central1`." }
+    references:
+      - title: Customer-managed encryption keys
+        url: https://docs.cloud.google.com/storage/docs/encryption/customer-managed-keys
+      - title: Customer-managed Cloud KMS keys
+        url: https://docs.cloud.google.com/bigquery/docs/customer-managed-encryption

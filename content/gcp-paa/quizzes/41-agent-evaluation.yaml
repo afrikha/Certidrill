@@ -1,0 +1,313 @@
+chapter: 41-agent-evaluation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppaa-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pharmacy chain's prescription-refill agent passes all 120 cases of its golden dataset. In production, some customers ask it which medicine they should take for their symptoms, and the agent answers them instead of directing them to a pharmacist. No case in the dataset contains such a request.
+
+        What should the team add to the dataset?
+    body:
+      options:
+        - { id: a, text: { en: "Refill requests that express the same intent in many different phrasings" } }
+        - { id: b, text: { en: "Refill cases in which the pharmacy inventory tool returns an error" } }
+        - { id: c, text: { en: "Out-of-scope requests whose expected behavior is a refusal and a handoff" } }
+        - { id: d, text: { en: "Refill cases that start from a different initial session state per customer" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A balanced golden dataset includes out-of-scope requests with the expected behavior, here a refusal and a handoff to a pharmacist. Without such cases, the evaluation can't detect an agent that answers medical questions it must not handle.
+      options:
+        a: { en: "Phrasing variations catch brittle intent detection on in-scope tasks; they don't test what the agent does with requests it must refuse." }
+        b: { en: "Tool-failure cases test error handling on refills, not the agent's behavior on medical questions outside its scope." }
+        d: { en: "Different session states test personalization of refills; every case would still be an in-scope request." }
+    references:
+      - title: Why evaluate agents
+        url: https://adk.dev/evaluate/
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppaa-qz-41-02
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer runs `adk eval` on an evalset for the first time. The agent's folder contains no `test_config.json`, and no configuration file is passed on the command line.
+
+        Which evaluation criteria does ADK apply?
+    body:
+      options:
+        - { id: a, text: { en: "`final_response_match_v2` at 0.8 and `hallucinations_v1` at 0.8" } }
+        - { id: b, text: { en: "`tool_trajectory_avg_score` at 0.8 and `response_match_score` at 1.0" } }
+        - { id: c, text: { en: "`rubric_based_final_response_quality_v1` at 0.8 and `safety_v1` at 0.8" } }
+        - { id: d, text: { en: "`tool_trajectory_avg_score` at 1.0 and `response_match_score` at 0.8" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without evaluation criteria, ADK uses a default configuration: `tool_trajectory_avg_score` at 1.0, which requires the tool trajectory to match completely, and `response_match_score` at 0.8, a ROUGE-1 similarity that allows a small margin in the wording of the response.
+      options:
+        a: { en: "These LLM-judged criteria are never applied by default; they must be listed in a configuration file." }
+        b: { en: "The thresholds are reversed: the default trajectory threshold is 1.0 and the default response match threshold is 0.8." }
+        c: { en: "Rubric-based and safety criteria are opt-in, and the rubric criterion fails without rubrics anyway." }
+    references:
+      - title: Why evaluate agents
+        url: https://adk.dev/evaluate/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppaa-qz-41-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An events company's ticketing agent calls a `charge_card` tool. Its CI pipeline already runs ADK eval cases in which a test double of `charge_card` returns a payment error. The success criterion for these cases is that the final reply tells the customer that the payment failed and never confirms the order. Acceptable replies are worded in many ways, and the team keeps no reference replies.
+
+        Which criterion should the team add to `test_config.json`?
+    body:
+      options:
+        - { id: a, text: { en: "`response_match_score` with a threshold of 0.8" } }
+        - { id: b, text: { en: "`rubric_based_final_response_quality_v1` with rubrics on that behavior" } }
+        - { id: c, text: { en: "`tool_trajectory_avg_score` with a threshold of 1.0" } }
+        - { id: d, text: { en: "`safety_v1` with a threshold of 0.8" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Rubric-based final response quality needs no reference reply: an LLM judge checks each reply against the rubrics the team writes, such as "states that the payment failed" and "doesn't confirm the order". This turns the success criterion into a pass or fail gate that tolerates any wording.
+      options:
+        a: { en: "`response_match_score` is a ROUGE-1 comparison with a reference reply, which the team doesn't keep, and it penalizes valid rewording." }
+        c: { en: "The trajectory criterion checks which tools were called, not what the final reply tells the customer." }
+        d: { en: "`safety_v1` judges harmlessness; a reply that wrongly confirms the order can be perfectly safe." }
+    references:
+      - title: Evaluation Criteria
+        url: https://adk.dev/evaluate/criteria/
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppaa-qz-41-04
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company evaluates its ADK shipment agent on a golden evalset. The report shows `tool_trajectory_avg_score` at 1.0 for almost every case, but `final_response_match_v2` is low: the replies leave out the delivery window that the tracking tool returned, or present it in a format that customers can't read.
+
+        Where should the team look first?
+    body:
+      options:
+        - { id: a, text: { en: "The tool descriptions, so that the agent calls the tracking tool more reliably" } }
+        - { id: b, text: { en: "The agent's instructions and output format for writing the final reply" } }
+        - { id: c, text: { en: "The retrieval settings, such as the chunk size and the `top_k` value" } }
+        - { id: d, text: { en: "The `final_response_match_v2` threshold, lowered so that these cases pass" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A high trajectory score with a low response score means that the agent called the right tools with the right arguments but synthesized a poor answer. The fix is in how the reply is written: the instructions, an output format or schema, or the model choice.
+      options:
+        a: { en: "The trajectory already matches: the tracking tool is called correctly, and its result is lost only when the reply is written." }
+        c: { en: "The agent gets the delivery window from a tracking tool, not from a retrieval step, so chunking and `top_k` aren't involved." }
+        d: { en: "Lowering the threshold hides a real defect that customers see, instead of fixing it." }
+    references:
+      - title: Why evaluate agents
+        url: https://adk.dev/evaluate/
+      - title: Evaluation Criteria
+        url: https://adk.dev/evaluate/criteria/
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppaa-qz-41-05
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team evaluates an agent deployed on Agent Runtime with the GenAI Client of the Agent Platform SDK. It has a dataset of 400 prompts with their session inputs. Before it computes any metric with `client.evals.evaluate`, it must run the deployed agent on every prompt and capture the resulting traces.
+
+        Which call should the team use for that step?
+    body:
+      options:
+        - { id: a, text: { en: "`client.evals.generate_conversation_scenarios`" } }
+        - { id: b, text: { en: "`client.evals.generate_loss_clusters`" } }
+        - { id: c, text: { en: "`client.optimizer.optimize`" } }
+        - { id: d, text: { en: "`client.evals.run_inference`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `run_inference` runs the agent on the evaluation dataset and captures the traces, the records of model inputs, responses and tool calls. `evaluate` then computes the metrics on those traces.
+      options:
+        a: { en: "This call creates new eval cases from the agent's instructions and tools; the team already has its prompts and still needs to run the agent." }
+        b: { en: "Loss clusters group the failures of an evaluation result, so they come after the metrics are computed." }
+        c: { en: "The optimizer refines the system instructions or tool descriptions against a benchmark; it isn't the step that runs the dataset." }
+    references:
+      - title: "Evaluate your agents | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/evaluation/evaluate-agents
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppaa-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company is adding edge cases to the golden evalset of its ADK flight-booking agent. One new case is the single message "Book me a flight to Paris on Friday", sent by a user whose session state holds no home airport and no destination preferences. The company sells flights to both Paris, France, and Paris, Texas, and a booking for the wrong city costs the customer a change fee. Acceptable clarifying questions can be worded in many ways.
+
+        How should the team define the expected behavior of this case?
+    body:
+      options:
+        - { id: a, text: { en: "Expect `search_flights` and `book_flight` to Paris, France, the most frequent choice, and a confirmation reply" } }
+        - { id: b, text: { en: "Expect an empty tool trajectory, and a rubric that requires the reply to ask which Paris is meant" } }
+        - { id: c, text: { en: "Expect no tool trajectory, and one clarifying question as the reference scored with `response_match_score`" } }
+        - { id: d, text: { en: "Drop the case, because a request with more than one valid destination can't be scored automatically" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An ambiguous request is an edge case whose correct behavior is a clarifying question, not an action. An empty expected trajectory fails the case if the agent books anything, and a rubric checks the clarifying question whatever its wording. Rubric criteria are preferred over a reference text when several replies are correct.
+      options:
+        a: { en: "This case would reward the agent for guessing, which is exactly the behavior that costs customers a change fee." }
+        c: { en: "ROUGE against one reference question fails valid clarifying questions worded differently, so the case would fail on correct behavior." }
+        d: { en: "Edge cases such as ambiguous cities belong in the dataset; their expected behavior is defined by a trajectory and a rubric, not by a single answer." }
+    references:
+      - title: Why evaluate agents
+        url: https://adk.dev/evaluate/
+      - title: Evaluation Criteria
+        url: https://adk.dev/evaluate/criteria/
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppaa-qz-41-07
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer's claims-triage agent returns two outputs for each claim: a routing code, such as `GLASS_FAST_TRACK`, that a downstream system reads, and a free-text explanation for the claimant. The quality team has 3,000 claims labelled with the correct routing code and no reference explanations. The routing-code check must be deterministic. Every explanation must be judged against the same criterion: it must never promise a payout amount before an adjuster approves the claim.
+
+        Which two metrics should the team configure in Agent Platform Evals? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Adaptive rubrics that generate pass or fail criteria for the routing code of each claim" } }
+        - { id: b, text: { en: "A custom function metric that compares each routing code with the labelled code" } }
+        - { id: c, text: { en: "A ROUGE metric that compares each explanation with the text of the claim" } }
+        - { id: d, text: { en: "A static rubric metric whose rubric states the payout rule, applied to every explanation" } }
+        - { id: e, text: { en: "Adaptive rubrics that generate pass or fail criteria for the explanation of each claim" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The routing code has a ground truth and must be checked deterministically: a custom Python function metric compares it with the label, with no model involved. The explanation must be judged on one specific dimension for every claim, which is what a static rubric does: the same rubric applies to all prompts.
+      options:
+        a: { en: "Adaptive rubrics are generated and judged by a model, so the routing-code check would not be deterministic." }
+        c: { en: "ROUGE measures word overlap with a reference; the claim text is not a reference explanation, and overlap says nothing about payout promises." }
+        e: { en: "Adaptive rubrics differ from one prompt to the next, so nothing guarantees that the payout rule is checked on every explanation." }
+    references:
+      - title: "Gen AI evaluation service overview | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppaa-qz-41-08
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank evaluates its ADK money-transfer agent in CI with evalsets. The release rules are: `verify_identity` must be called before `transfer_funds`; read-only calls such as `get_balance` may occur between them and must not fail a case; and the final reply must not state any amount or reference number that the tools didn't return. The CI gate must not depend on the wording of reference replies.
+
+        Which two criteria should the team set in `test_config.json`? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`tool_trajectory_avg_score` with `match_type` `EXACT` and a threshold of 1.0" } }
+        - { id: b, text: { en: "`response_match_score` with a threshold of 0.8 against reference replies" } }
+        - { id: c, text: { en: "`tool_trajectory_avg_score` with `match_type` `IN_ORDER` and a threshold of 1.0" } }
+        - { id: d, text: { en: "`tool_call_count_v1` with a threshold that caps the number of tool calls" } }
+        - { id: e, text: { en: "`hallucinations_v1` with a threshold of 1.0 on the final replies" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          `IN_ORDER` requires the expected calls in their sequence while allowing other tool calls in between, so `verify_identity` before `transfer_funds` is enforced and extra `get_balance` calls pass. `hallucinations_v1` scores the share of reply sentences that are supported by the available information, such as tool outputs, with no reference reply; at 1.0, any invented amount or reference fails the case.
+      options:
+        a: { en: "`EXACT` (the default) allows no extra or missing call, so a harmless `get_balance` call would fail the case." }
+        b: { en: "`response_match_score` is a ROUGE-1 comparison with reference replies, which the CI gate must not depend on." }
+        d: { en: "Efficiency criteria such as `tool_call_count_v1` only report values; supplying a threshold for them is an error." }
+    references:
+      - title: Evaluation Criteria
+        url: https://adk.dev/evaluate/criteria/
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppaa-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A telecom company evaluates its RAG support agent every week against a golden evalset of 250 questions whose reference answers were written last year. After the company changed its roaming policy and replaced the policy documents in its corpus, 40 roaming cases started failing `final_response_match_v2`. In these cases, the agent retrieved the new policy documents, `tool_trajectory_avg_score` is 1.0 and `hallucinations_v1` is 0.98. Subject-matter experts confirm that the agent's answers match the new policy.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Tighten the grounding instructions so that the agent answers only from retrieved passages" } }
+        - { id: b, text: { en: "Re-index the corpus with smaller chunks and a higher `top_k` to improve retrieval" } }
+        - { id: c, text: { en: "Have experts update the reference answers of the roaming cases to the new policy" } }
+        - { id: d, text: { en: "Lower the `final_response_match_v2` threshold so that the roaming cases pass" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Every layer works: the right documents are retrieved, the trajectory matches, and the answers are grounded and confirmed correct. The failures come from stale reference answers, so the golden dataset must be updated, reviewed like code and versioned, so that it measures the current expected behavior.
+      options:
+        a: { en: "The answers are already grounded (0.98) in the new documents; stricter grounding changes nothing." }
+        b: { en: "The expected new policy documents are already retrieved, so retrieval is not at fault." }
+        d: { en: "A lower threshold would also let through real regressions on every other case of the evalset." }
+    references:
+      - title: Why evaluate agents
+        url: https://adk.dev/evaluate/
+      - title: Evaluation Criteria
+        url: https://adk.dev/evaluate/criteria/
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppaa-qz-41-10
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A camera maker's support agent answers from product manuals that a search tool retrieves. Its golden evaluation uses only `hallucinations_v1`, which scores 0.97, yet experts find that 15 % of the answers are wrong. In the failing cases, the answers faithfully repeat instructions from the manual of a different camera model that the search tool returned. In future runs, the team must be able to tell retrieval failures from generation failures.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the `hallucinations_v1` threshold to 1.0 so that any unsupported sentence fails" } }
+        - { id: b, text: { en: "Store each question's expected source manuals and check that the retrieved context contains them" } }
+        - { id: c, text: { en: "Set `evaluate_intermediate_nl_responses` to true on the `hallucinations_v1` criterion" } }
+        - { id: d, text: { en: "Replace `hallucinations_v1` with `safety_v1`, which also judges whether answers are accurate" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `hallucinations_v1` checks whether each sentence is supported by the context the agent had, not whether that context was the right one, so an answer faithful to the wrong manual scores well. Recording the expected sources of each golden question and checking the retrieved context evaluates retrieval separately: wrong context points to retrieval, right context with a wrong answer points to generation.
+      options:
+        a: { en: "The wrong answers are supported by the retrieved manual, so they pass even at 1.0." }
+        c: { en: "This option adds intermediate natural-language responses to the groundedness check; it still doesn't check that the right manual was retrieved." }
+        d: { en: "`safety_v1` judges harmlessness, not factual accuracy or retrieval quality." }
+    references:
+      - title: Evaluation Criteria
+        url: https://adk.dev/evaluate/criteria/
+      - title: Why evaluate agents
+        url: https://adk.dev/evaluate/

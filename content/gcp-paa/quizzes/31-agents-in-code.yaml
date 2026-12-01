@@ -1,0 +1,307 @@
+chapter: 31-agents-in-code
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppaa-qz-31-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company's ADK application lets an administrator set a default display currency once. Every user of the application must read the same value in every session, and the value must survive restarts. Sessions are stored with `VertexAiSessionService`.
+
+        Under which state key should the agent store the value?
+    body:
+      options:
+        - { id: a, text: "`user:default_currency`" }
+        - { id: b, text: "`temp:default_currency`" }
+        - { id: c, text: "`app:default_currency`" }
+        - { id: d, text: "`default_currency`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `app:` prefix scopes a state key to the application name, so the value is shared by all users and all their sessions. With a persistent session service such as `VertexAiSessionService`, it is stored durably and survives restarts.
+      options:
+        a: { en: "The `user:` prefix shares a value across the sessions of one user only; every user would need their own copy." }
+        b: { en: "The `temp:` prefix keeps a value for the current invocation only; it is never persisted." }
+        d: { en: "A key without a prefix belongs to the current session, so other sessions and other users never see it." }
+    references:
+      - title: "State: The Session's Scratchpad"
+        url: https://adk.dev/sessions/state/
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppaa-qz-31-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ADK agent uses a Flash-class Gemini model that supports thinking. Traces show that the model spends many tokens reasoning even on simple requests. The team wants to keep the model's native thinking but cap the number of thinking tokens of each call.
+
+        What should the team configure on the agent?
+    body:
+      options:
+        - { id: a, text: { en: "Set `planner` to a `PlanReActPlanner` so that the model's thinking follows a short structured plan" } }
+        - { id: b, text: { en: "Set `include_contents` to `'none'` so that the model receives fewer tokens on each turn" } }
+        - { id: c, text: { en: "Add a sentence to the `instruction` that asks the model to keep its reasoning brief" } }
+        - { id: d, text: { en: "Set `planner` to a `BuiltInPlanner` whose thinking configuration sets a `thinking_budget`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `BuiltInPlanner` uses the model's own thinking feature, and its `thinking_budget` caps the number of thinking tokens. It is the setting designed for this need, and it doesn't depend on the model obeying a prompt.
+      options:
+        a: { en: "`PlanReActPlanner` makes the model write a plan, actions and reasoning as text; it is meant for models without built-in thinking and sets no thinking limit." }
+        b: { en: "`include_contents='none'` removes the conversation history from the request; it doesn't limit how many tokens the model spends thinking." }
+        c: { en: "An instruction is only a request to the model; it enforces no token limit on thinking." }
+    references:
+      - title: "Simple agents with LlmAgent"
+        url: https://adk.dev/agents/llm-agents/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppaa-qz-31-03
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer asks her coding agent to switch a deployed agent to a dedicated service account and, if the next release fails, to roll it back. The Agents CLI skills are installed in the coding agent.
+
+        Which skill gives the coding agent the guidance for these tasks?
+    body:
+      options:
+        - { id: a, text: "`google-agents-cli-deploy`" }
+        - { id: b, text: "`google-agents-cli-scaffold`" }
+        - { id: c, text: "`google-agents-cli-observability`" }
+        - { id: d, text: "`google-agents-cli-publish`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `google-agents-cli-deploy` covers deployment workflows, service accounts, rollback and production infrastructure. The coding agent loads it when a task concerns deploying or operating a deployed agent.
+      options:
+        b: { en: "`google-agents-cli-scaffold` covers `scaffold create`, `enhance` and `upgrade`, templates and deployment targets, not service accounts or rollback." }
+        c: { en: "`google-agents-cli-observability` covers Cloud Trace, prompt-response logging and BigQuery Agent Analytics, not changing the deployment." }
+        d: { en: "`google-agents-cli-publish` covers registering an agent in Gemini Enterprise and Agent Registry, not deploying or rolling back." }
+    references:
+      - title: "Skills reference · agents-cli"
+        url: https://google.github.io/agents-cli/reference/skills/
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppaa-qz-31-04
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's ADK application includes a statements agent. During the monthly ledger close, an operator sets `app:maintenance_mode` to `true`. While the flag is set, the statements agent must answer with a fixed message, and none of its model calls or tool calls may run.
+
+        Which callback should you implement on the statements agent?
+    body:
+      options:
+        - { id: a, text: { en: "An `after_agent_callback` that returns a `Content` with the fixed message when the flag is set" } }
+        - { id: b, text: { en: "A `before_agent_callback` that returns a `Content` with the fixed message when the flag is set" } }
+        - { id: c, text: { en: "A `before_tool_callback` that returns a dictionary with the fixed message when the flag is set" } }
+        - { id: d, text: { en: "An `after_model_callback` that returns an `LlmResponse` with the fixed message when the flag is set" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When a `before_agent_callback` returns a `Content` object, ADK skips the agent's main execution and uses that content as the final output of the turn. No model call and no tool call happen; when the flag isn't set, the callback returns `None` and the agent runs normally.
+      options:
+        a: { en: "An `after_agent_callback` runs after the agent has already called the model and its tools, and the returned content is added as an extra event." }
+        c: { en: "A `before_tool_callback` only skips a tool; the model is still called, both to choose the tool and to write the answer." }
+        d: { en: "An `after_model_callback` replaces the model's response only after the model call has been made." }
+    references:
+      - title: "Callbacks: Observe, Customize, and Control Agent Behavior"
+        url: https://adk.dev/callbacks/
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppaa-qz-31-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hotel chain's concierge agent starts Memory Bank memory generation from the session when a guest says goodbye, and it waits for the generation to complete before sending its farewell. Guests notice a delay of several seconds on that last message. Memories must still be generated from every session.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the `preload_memory` tool with `load_memory` so that memories are searched only when needed" } }
+        - { id: b, text: { en: "Set a time to live on the memories so that each generation has fewer memories to consolidate" } }
+        - { id: c, text: { en: "Run memory generation in the background so that the agent doesn't wait for it to complete" } }
+        - { id: d, text: { en: "Store the sessions with `InMemorySessionService` so that generation reads the events faster" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Memory Bank supports background generation: the request starts the extraction and consolidation asynchronously, and the agent doesn't wait for the operation to finish. The farewell is sent at once, and memories are still generated from every session.
+      options:
+        a: { en: "`load_memory` and `preload_memory` control memory retrieval during the conversation; they don't change how long memory generation takes." }
+        b: { en: "A time to live deletes stale memories automatically; the agent would still wait for each generation to complete." }
+        d: { en: "In-memory sessions are lost on restart and don't remove the wait; the delay comes from waiting for generation, not from reading events." }
+    references:
+      - title: "Agent Platform Memory Bank | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppaa-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank is choosing the model of an internal agent that drafts credit memos. Security policy requires that the model be self-deployed in the bank's Google Cloud project and be reachable only through a dedicated private endpoint based on Private Service Connect. The team prefers a proprietary partner model from Model Garden for its writing style, but evaluation shows that an open-weights Gemma model also meets the quality bar.
+
+        Which solution should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Self-deploy the partner model from Model Garden to a dedicated private endpoint based on Private Service Connect" } }
+        - { id: b, text: { en: "Call the partner model as a managed API through Agent Platform, inside a VPC Service Controls perimeter" } }
+        - { id: c, text: { en: "Self-deploy the Gemma model from Model Garden to a dedicated private endpoint based on Private Service Connect" } }
+        - { id: d, text: { en: "Self-deploy the partner model to a shared public endpoint and allow only the agent's identity to call it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Self-deployed partner models support only the shared public endpoint type, so the private endpoint requirement rules them out. An open-weights model such as Gemma can be self-deployed in the bank's project and VPC network behind a dedicated private endpoint, and it already meets the quality bar.
+      options:
+        a: { en: "Self-deployed partner models support only the shared public endpoint, so a dedicated Private Service Connect endpoint isn't available for them." }
+        b: { en: "A managed API isn't self-deployed in the bank's project; the policy requires a self-deployed model, whatever perimeter protects the API." }
+        d: { en: "IAM restricts who can call the model, but the endpoint stays public, which breaks the private endpoint requirement." }
+    references:
+      - title: "Overview of self-deployed models | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/self-deployed-models
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppaa-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer's ADK claims agent has two tools. `get_policyholder` returns a record that includes the policyholder's national ID number; the model needs the other fields of the record, but the ID number must never reach the model. `compute_quote` is slow: when session state already holds a quote for the same claim, the tool must not run, and the stored quote must be used instead.
+
+        Which two callbacks should you implement? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An `after_tool_callback` on `get_policyholder` that returns a copy of the result without the ID number" } }
+        - { id: b, text: { en: "An `after_agent_callback` that returns a `Content` in which the ID number is removed from the answer" } }
+        - { id: c, text: { en: "An `after_tool_callback` on `compute_quote` that returns the stored quote when state already holds one" } }
+        - { id: d, text: { en: "A `before_tool_callback` on `compute_quote` that returns the stored quote when state already holds one" } }
+        - { id: e, text: { en: "An `after_model_callback` that returns an `LlmResponse` in which the ID number is removed from the text" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A dictionary returned by an `after_tool_callback` replaces the tool's result before it goes back to the model, so the model receives the record without the ID number. A dictionary returned by a `before_tool_callback` skips the tool's execution and is used as the tool result, so `compute_quote` doesn't run when a quote is already stored.
+      options:
+        b: { en: "An `after_agent_callback` runs after the model has already read the tool result, and its content is added as an extra event instead of replacing the answer." }
+        c: { en: "An `after_tool_callback` runs after the tool has executed, so the slow call would still be made." }
+        e: { en: "An `after_model_callback` changes the model's response, but the model has already received the ID number in the tool result." }
+    references:
+      - title: "Callbacks: Observe, Customize, and Control Agent Behavior"
+        url: https://adk.dev/callbacks/
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppaa-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During pre-production, an insurer created an Agent Runtime instance in the `eu` multi-regional location, with a `europe` Cloud KMS key in `encryption_spec`, and uses its Memory Bank from a test agent. No memory needs to be kept. The team now wants to deploy the agent itself on Agent Runtime, in the instance that holds Memory Bank. Memories must stay at rest in the EU and be encrypted with a customer-managed key.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy the agent to the existing `eu` instance, which already uses the `europe` key" } }
+        - { id: b, text: { en: "Change the instance's `encryption_spec` to a `europe-west4` key, then deploy the agent to it" } }
+        - { id: c, text: { en: "Create an instance on the `global` endpoint with the `europe` key, then deploy the agent to it" } }
+        - { id: d, text: { en: "Create an instance in `europe-west4` with a `europe-west4` key, then deploy the agent to it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Agent runtimes deployed on Agent Runtime don't support CMEK on multi-regional endpoints, so an instance that hosts both the agent and Memory Bank must use a single region with a key in that region. The key is set in `encryption_spec` when the instance is created, and an EU region keeps the memories at rest in the EU.
+      options:
+        a: { en: "The `eu` multi-regional location works for Memory Bank alone, but a deployed agent doesn't support CMEK on a multi-regional endpoint." }
+        b: { en: "The encryption key can't be changed after the instance is created, and the instance would still be multi-regional." }
+        c: { en: "CMEK can't be used with the `global` endpoint, and `global` doesn't keep the data in the EU boundary." }
+    references:
+      - title: "Agent Platform Memory Bank | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppaa-qz-31-09
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team publishes an Agents CLI extension in `https://github.com/example-insure/agents-cli-compliance`; it overrides `deploy` to add a compliance scan and ships an extra skill. A coding agent must install it in the `claims-agent` project from an automated job, with nobody at the terminal. The extension must apply only to this project, not to every project of the user, and it must use the reviewed tag `v2.3.0`, not later changes.
+
+        Which command should the coding agent run in the project directory?
+    body:
+      options:
+        - { id: a, text: "`agents-cli extension add https://github.com/example-insure/agents-cli-compliance --global --ref v2.3.0 --yes`" }
+        - { id: b, text: "`agents-cli extension add https://github.com/example-insure/agents-cli-compliance --ref :latest --yes`" }
+        - { id: c, text: "`agents-cli extension add https://github.com/example-insure/agents-cli-compliance --ref v2.3.0 --yes`" }
+        - { id: d, text: "`agents-cli extension add https://github.com/example-insure/agents-cli-compliance --ref v2.3.0 --interactive`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `agents-cli extension add` installs an extension in the project scope by default, `--ref` pins a branch, tag or commit, and `--yes` skips the prompts so that an agent can run the command unattended. Pinning `v2.3.0` keeps the reviewed version even when the repository changes.
+      options:
+        a: { en: "`--global` installs the extension in the user scope, so it would apply to every project of that user." }
+        b: { en: "`--ref :latest` follows the newest version of the repository instead of the reviewed tag." }
+        d: { en: "`--interactive` turns on prompts for a person at the terminal; the unattended job would stop at the first question." }
+    references:
+      - title: "CLI reference · agents-cli"
+        url: https://google.github.io/agents-cli/cli/
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppaa-qz-31-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software vendor's support agent generates Memory Bank memories about its customers with the Agent Platform SDK, which lets the team set each memory scope. The project is new and holds no memories yet. Engineers of the EMEA support team use an internal console that retrieves the memories of one customer at a time. They must be able to read only the memories of EMEA customers, and you must follow the principle of least privilege.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Generate memories with a scope that holds the customer ID and the region, such as `{\"user_id\": \"c-1042\", \"region\": \"emea\"}`" } }
+        - { id: b, text: { en: "Grant the EMEA group `roles/aiplatform.memoryUser` on the project, and filter the memories by region in the console's code" } }
+        - { id: c, text: { en: "Grant the EMEA group `roles/aiplatform.memoryViewer` on the project with a condition that the scope's `region` is not `amer`" } }
+        - { id: d, text: { en: "Grant the EMEA group `roles/aiplatform.memoryViewer` on the project with a condition that the scope's `region` equals `emea`" } }
+        - { id: e, text: { en: "Have the console call `ListMemories` to show the EMEA memories, under the same conditional role binding" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          IAM conditions on Memory Bank evaluate the `aiplatform.googleapis.com/memoryScope` attribute, so the region must be part of each memory's scope. A project-level binding of the read-only Memory Viewer role with the condition `api.getAttribute('aiplatform.googleapis.com/memoryScope', {})['region'] == 'emea'` then limits the engineers to EMEA memories.
+      options:
+        b: { en: "Memory User grants read and write access to every memory, and a filter in the console's code isn't enforced by IAM; this isn't least privilege." }
+        c: { en: "A negative condition also matches memories of any other region and memories with no region key; Google recommends positive conditions for this reason." }
+        e: { en: "IAM conditions aren't supported by methods that work across scopes, such as `ListMemories`, so the conditional binding wouldn't allow the call." }
+    references:
+      - title: "Agent Platform Memory Bank | Gemini Enterprise Agent Platform | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank
+      - title: "Control access to Memory Bank with IAM conditions"
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank/iam-conditions

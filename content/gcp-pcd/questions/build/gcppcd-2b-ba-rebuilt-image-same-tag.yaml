@@ -1,0 +1,46 @@
+id: gcppcd-2b-ba-rebuilt-image-same-tag
+objective: "2.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Binary Authorization on a Cloud Run service requires attestations from the `built-by-cloud-build` attestor, and the pipeline deploys `orders:1.8.0` successfully. During an incident, an engineer rebuilds the same commit on a workstation, pushes it to Artifact Registry with the same tag `1.8.0`, and redeploys. The deployment is rejected as an unauthorized image.
+
+    Why is the deployment rejected?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Cloud Run requires the image to be redeployed through the same trigger that built it, regardless of attestations.
+    - id: b
+      text:
+        en: |-
+          The rebuilt image has a different digest, and the attestation that Cloud Build created is bound to the digest of the original image, not to the tag.
+    - id: c
+      text:
+        en: |-
+          Binary Authorization rejects every image whose tag already existed in the repository when it was pushed.
+    - id: d
+      text:
+        en: |-
+          The engineer's account lacks the Binary Authorization Attestor Viewer role, which is checked at deployment time.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Attestations sign an image digest. A local rebuild of the same code produces an image with a different digest even under the same tag, and no attestation exists for that digest, so the policy blocks it. The incident fix should go through the pipeline or, if truly urgent, use breakglass, which is logged.
+  options:
+    a:
+      en: |-
+        Binary Authorization doesn't check which trigger built an image; it checks for attestations on the image digest.
+    c:
+      en: |-
+        Policies evaluate attestations, not the history of tags in the repository.
+    d:
+      en: |-
+        Attestations are verified by Binary Authorization itself; the deployer doesn't need an attestor role.
+references:
+  - title: "Deploy only images built by Cloud Build | Binary Authorization | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/binary-authorization/docs/deploy-cloud-build

@@ -1,0 +1,19 @@
+# Q-gcp-pdbe-1a — report
+
+52 questions (single 42, multi 10; difficulty easy 11 / medium 25 / hard 16), 13 per objective 1.1.1, 1.1.2, 1.1.3, 1.2.1, in `content/gcp-pdbe/questions/design/gcppdbe-1a-*.yaml`. English only.
+Validation: `CERT=gcp-pdbe npx tsx factory/validate.ts --prefix gcppdbe-1a-` → 52 files, 0 problem(s); `npm run content:validate -- --cert gcp-pdbe --prefix gcppdbe-1a-` → 0 problem(s), 0 warning(s).
+No stems existed in `content/gcp-pdbe/questions/` when the batch started (only 1b files on 1.2.2 maintenance appeared meanwhile; no overlapping decision). Multi questions carry no scoring NOTE (blueprint scores multi all_or_nothing).
+
+## Facts checked (docs.cloud.google.com / cloud.google.com, 2026-12-01)
+- Spanner: 10 TiB per node, 1,024 GiB per 100 PUs below 1 node; CPU 65% regional / 45% multi-region high priority; per-node 3,500 writes and 22,500 reads (regional SSD); throughput optimized writes (commit delay 0–500 ms); editions table (Standard regional only, Enterprise adds search, managed autoscaler, read-only replicas; Enterprise Plus adds dual/multi-region); CUD 20%/40%; managed autoscaler max ≤ 10× min; dual-region-germany1; eur3 = Belgium/Netherlands; reduction blocked by >10 TiB/node or too many splits.
+- Bigtable: 5 TB per SSD node, 16 TB per HDD node (non-tiered); latency-optimized 60% CPU / 60% storage; 17,000 reads/s per SSD node; autoscaling storage target 50% default; storage type permanent (backup/restore to a new instance); replication, routing, failovers.
+- Cloud SQL: editions and machine series limits (N2 128 vCPU/864 GB, N4 80/640, C4A 72/576, dedicated core 96 vCPU, 0.9–6.5 GB per vCPU); HDD only with shared/dedicated core; SSD IOPS from machine type + capacity (N2: increase capacity); Hyperdisk Balanced defaults by size, max by machine type (N4 < 8 vCPUs: 240 MiB/s), changes once every 4 h; data cache; SLA covers HA instances and Enterprise Plus read pools of ≥ 2 nodes, not shared-core or single-zone; Enterprise Plus in-place upgrade requires MySQL 8.0.31+; replica storage ≥ primary; overprovisioned recommender (30 days, skips HA and replicas); advanced DR switchover/replica failover.
+- AlloyDB (storage auto-grows, billed on usage; basic instances; read pools up to 20 nodes; secondary clusters, promotion; cross-region failover Preview), Memorystore for Valkey node types, Memorystore for Redis tiers, Firestore locations and the 500 writes/s sequential-index limit.
+
+## Doubts
+- **Cloud SQL storage shrink now exists** (About storage shrink page, all editions, restart with downtime, no stage label): the profile's trap "storage auto-increase cannot shrink" is outdated. No question relies on "can't shrink"; `cloudsql-storage-auto-increase` treats shrink as a disruptive manual operation.
+- **Launch stages not printed** on the pages read for: Cloud SQL advanced DR (switchover, replica failover), Spanner throughput optimized writes, Spanner managed autoscaler, AlloyDB secondary promotion/switchover. Treated as GA (long released; only AlloyDB cross-region failover and Spanner instance-partition autoscaling are labelled Preview). `cloudsql-switchover-drill`, `spanner-commit-delay` and `spanner-managed-autoscaler` depend on this.
+- Bigtable CPU recommendations now read 90% (throughput) / 60% (latency) regardless of the number of clusters; older 70%/35% replication figures were not used.
+- Bigtable tiered storage, Bigtable editions, Spanner tiered/HDD storage and Cloud SQL C4/C4D machine series were left out (stages not verified); `cloudsql-max-machine` offers no C4D option because C4D (192 vCPUs) would also fit.
+- Cloud SQL storage/HA/SLA pages read are the MySQL versions; all Cloud SQL stems use MySQL accordingly.
+- The Memorystore for Valkey HA page and AlloyDB read pool page failed to load; questions use only the node specification and AlloyDB overview facts.

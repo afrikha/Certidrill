@@ -1,0 +1,322 @@
+chapter: 31-threat-hunting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppsoe-qz-31-01
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hunter writes a statistical search in Google SecOps that groups `USER_LOGIN` events by `target.user.userid`. For each user, the output must show when the user's first login and last login of the time range happened.
+
+        Which aggregation functions should the `outcome` section apply to `metadata.event_timestamp`?
+    body:
+      options:
+        - { id: a, text: { en: "`earliest` for the first login and `latest` for the last login" } }
+        - { id: b, text: { en: "`array_distinct` for both, then read the first and last array elements" } }
+        - { id: c, text: { en: "`count` for the first login and `count_distinct` for the last login" } }
+        - { id: d, text: { en: "`avg` for the first login and `stddev` for the last login" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `earliest` returns the earliest timestamp of the grouped records and `latest` returns the latest one, both with microsecond resolution. Applied to `metadata.event_timestamp` per user, they give the first and last login of the time range.
+      options:
+        b: { en: "`array_distinct` returns a list of distinct values, truncated to random elements beyond the limit and not ordered by time, so its first and last elements aren't the first and last logins." }
+        c: { en: "`count` and `count_distinct` return numbers of values, not timestamps." }
+        d: { en: "`avg` and `stddev` compute statistics on numeric values; they don't return the first or last event time." }
+    references:
+      - title: "Analyze search data with statistics | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/statistics-aggregations-in-udm-search
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppsoe-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hunter runs the UDM search `principal.user.userid = "a.ruiz"` in Google SecOps with the default search settings. The identity provider records this account as `A.Ruiz` in some events and as `a.ruiz` in others.
+
+        Which events does the search return?
+    body:
+      options:
+        - { id: a, text: { en: "Only the events with `a.ruiz`, because string equality is case-sensitive unless `nocase` is added" } }
+        - { id: b, text: { en: "The events with either spelling, because searches are case-insensitive by default" } }
+        - { id: c, text: { en: "No events, because string fields can only be compared with a regular expression" } }
+        - { id: d, text: { en: "The events with either spelling, but only after a parser extension lowercases the field" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With the default settings, Google SecOps searches are case-insensitive, so the equality matches `A.Ruiz` and `a.ruiz` alike. A Case-Sensitive search is only needed when the letter case itself matters.
+      options:
+        a: { en: "Case-insensitive matching is the default for searches; the hunter doesn't need to add anything to match both spellings." }
+        c: { en: "String fields can be compared with `=` and a quoted value; regular expressions are an option, not a requirement." }
+        d: { en: "No parser change is needed: the default search behavior already ignores letter case." }
+    references:
+      - title: "Understand search | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/udm-search
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppsoe-qz-31-03
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Last quarter, attackers gained initial access to a logistics company by exploiting a vulnerability in one of its VPN appliances. The incident was closed after the appliance was patched and rebuilt. The company runs 14 appliances of the same model, all patched in the same week, and their logs are in Google SecOps. The hunt lead wants the next hunt to be derived from this incident.
+
+        Which hypothesis should the team test?
+    body:
+      options:
+        - { id: a, text: { en: "If anything abnormal happened anywhere, a review of every event of the last 90 days will reveal it." } }
+        - { id: b, text: { en: "If attackers return, the curated detection rule sets will alert the SOC on their next attempt." } }
+        - { id: c, text: { en: "If the rebuilt appliance is still compromised, it now has the highest entity risk score of the tenant." } }
+        - { id: d, text: { en: "If other appliances were exploited before patching, their logs show the incident's exploitation pattern." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Incident data is a classic source of hypotheses: the same initial access technique may have been used on the 13 other appliances before they were patched. The hypothesis is testable because it names the systems, the period and the pattern to look for in data that exists.
+      options:
+        a: { en: "A hunt without a hypothesis has no defined data or pattern to look for; it isn't the recommended approach." }
+        b: { en: "Waiting for detections isn't hunting, and it ignores the possibility that the attackers already reached other appliances undetected." }
+        c: { en: "Entity risk scores come from existing detections and alerts; an attacker who went undetected doesn't raise them, and the hypothesis ignores the other appliances." }
+    references:
+      - title: "Understand search | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/udm-search
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppsoe-qz-31-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hunter at a university finds that an attacker used a renamed copy of a file-sync tool, with a distinctive command line, to copy research data out of the network. The incident response team is still eradicating the intrusion and asks to be told as soon as this command-line pattern appears again on any host in the coming weeks. The responders work their alerts and cases in Google SecOps SOAR.
+
+        What should the hunter do?
+    body:
+      options:
+        - { id: a, text: { en: "Save the UDM search for the pattern and ask an analyst to run it every morning and email the results." } }
+        - { id: b, text: { en: "Run a retrohunt with a rule for the pattern over the last 30 days, with the rule's alerting disabled." } }
+        - { id: c, text: { en: "Write a YARA-L rule for the pattern and enable it with alerting, so that matches reach SOAR as alerts." } }
+        - { id: d, text: { en: "Add a chart of the pattern's matches to a dashboard that the responders open in their daily meeting." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A pattern that is likely to recur becomes a detection: a live YARA-L rule evaluates new events continuously, and with alerting enabled each detection becomes an alert in SOAR, where the responders already work. The hand-off is automatic and immediate.
+      options:
+        a: { en: "A daily manual search introduces up to a day of delay and depends on someone running it, which fails the \"as soon as\" requirement." }
+        b: { en: "A retrohunt only examines past events; it doesn't watch for the pattern in the coming weeks." }
+        d: { en: "A dashboard needs someone to look at it and gives no notification when the pattern appears." }
+    references:
+      - title: "Run a rule against historical data | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/detection/run-rule-historical-data
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppsoe-qz-31-05
+    objective: "3.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hunter types "has anyone been attacking us?" in the Gemini pane of Google SecOps, and Gemini answers that no valid query could be generated. The hypothesis the hunter wants to test is that the service account `build-bot` signed in from IP addresses outside the company's ranges during the last 2 days.
+
+        What should the hunter do?
+    body:
+      options:
+        - { id: a, text: { en: "Rephrase the English prompt to name the account, the activity and the period, such as logins by build-bot in the last 2 days." } }
+        - { id: b, text: { en: "Type the same question in the SIEM Search natural language bar, which accepts broader questions than the Gemini pane does." } }
+        - { id: c, text: { en: "Give thumbs-down feedback on the answer, then ask the same question again once the feedback has been taken into account." } }
+        - { id: d, text: { en: "Ask Gemini for a YARA-L detection rule instead, because rule generation doesn't need a precise natural language prompt." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          When Gemini can't interpret a statement, it says that no valid query could be generated and invites the user to ask differently. Prompts that name the data or activity, the entity and the time range produce a usable query, and time expressions such as "last 2 days" also set the time picker.
+      options:
+        b: { en: "The Gemini pane is the recommended interface; the search bar doesn't interpret vague statements better, and the prompt itself is the problem." }
+        c: { en: "Feedback helps improve future results, but it doesn't make a vague prompt usable now; the hunter must rephrase it." }
+        d: { en: "A vague prompt can't produce a meaningful rule either, and a detection rule doesn't test the hypothesis on the last 2 days." }
+    references:
+      - title: "Generate search queries with Gemini | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/generate-udm-search-queries-gemini
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppsoe-qz-31-06
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's Compute Engine VM `pos-api-1` in the VPC network `prod-vpc` has an external IP address. The only ingress rule in the network allows HTTPS from the load balancer ranges at priority 1000, with logging enabled; every other inbound connection is dropped by the implied deny ingress rule. A hunter suspects that attackers are scanning the VM and wants a record of the external IP addresses whose inbound connections are refused over the coming weeks, without changing which traffic reaches the VM.
+
+        What should the hunter do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Firewall Rules Logging on the implied deny ingress rule of `prod-vpc`." } }
+        - { id: b, text: { en: "Create an ingress rule that denies all sources at priority 65534, with logging enabled." } }
+        - { id: c, text: { en: "Enable Data Access audit logs for the Compute Engine API in the project of `prod-vpc`." } }
+        - { id: d, text: { en: "Query the logs of the HTTPS allow rule, which also records the connections it doesn't match." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Firewall rules logging records a connection each time a logged rule allows or denies traffic, with the source and destination addresses and the rule that applied, but it can't be enabled on the implied rules. An explicit deny-all ingress rule just above the implied rule (priority 65534) drops the same traffic as before, keeps the allow rule at priority 1000 in front of it, and logs every refused connection.
+      options:
+        a: { en: "Logging isn't supported for the implied deny ingress and implied allow egress rules of a VPC network." }
+        c: { en: "Audit logs record calls to Google Cloud APIs, not network connections to a VM." }
+        d: { en: "A rule's logs only contain the connections that this rule matched; refused connections were handled by the implied rule, which isn't logged." }
+    references:
+      - title: "Firewall policy rules logging overview | Cloud Next Generation Firewall | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/firewall/docs/firewall-rules-logging
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppsoe-qz-31-07
+    objective: "3.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurance company ingests its HR records into Google SecOps as user context. A hunter investigates `t.okafor`, a contractor whose contract ended eight months ago; the HR record's validity period ended on that date, and the record was never deleted. With the time picker set to the last 7 days, the search `graph.entity.user.userid = "t.okafor"` returns no entity context. The hunter needs the contractor's department and manager and must not modify any ingested data.
+
+        What should the hunter do?
+    body:
+      options:
+        - { id: a, text: { en: "Run the same `graph.` query in raw log search, which doesn't apply the entity validity period." } }
+        - { id: b, text: { en: "Re-ingest the HR record with today's date as its collection time, then rerun the 7-day search." } }
+        - { id: c, text: { en: "Join the entity context with the contractor's `USER_LOGIN` events in one query, so event times drive the lookup." } }
+        - { id: d, text: { en: "Set the time picker to a range in which the record was still valid, such as the month before the contract ended." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In an entity context search, the time picker selects the context that was active in the Entity Graph during that range, not the time the context was ingested. A record whose validity ended eight months ago only appears when the range overlaps its validity period; entity context searches can cover up to 365 days.
+      options:
+        a: { en: "Raw log search searches unparsed logs; it doesn't query the Entity Context Graph." }
+        b: { en: "Re-ingesting the record with a new date modifies ingested data, which the hunter must not do, and would present the contractor as current." }
+        c: { en: "Entity context searches can't be joined with event queries." }
+    references:
+      - title: "Conduct entity context searches | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/entity-context-in-search
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppsoe-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A hunter at a media company writes a search in Google SecOps that filters `PROCESS_LAUNCH` events of `powershell.exe` with an encoded command, groups them by `target.process.command_line` in the `match` section, and counts the events of each group. The search runs with the default settings. When the hunter pastes the Base64 payloads from the results into a decoder, most of them fail to decode, although the same command lines decode correctly when copied from the individual events.
+
+        Which two changes would each give the hunter payloads that decode correctly? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `nocase` to the filtering statement on the command line." } }
+        - { id: b, text: { en: "Run the search as a Case-Sensitive search instead of the default." } }
+        - { id: c, text: { en: "Set Max Results to Return to 1M so that results aren't truncated." } }
+        - { id: d, text: { en: "Group by `principal.process.command_line` instead of the target field." } }
+        - { id: e, text: { en: "Return the command line in the `outcome` section instead of `match`." } }
+    answer: { optionIds: [ b, e ] }
+    explanation:
+      correct:
+        en: |
+          Searches are case-insensitive by default, and in that mode the string variables of the `match` section are lowercased in the results. Base64 is case-sensitive, so lowercased payloads don't decode. Projecting the field in the `outcome` section (for example with `array_distinct`) returns the original values, and a Case-Sensitive search keeps the original case in the grouped values.
+      options:
+        a: { en: "`nocase` changes how the filter compares values; it doesn't stop the `match` variable from being lowercased in the results." }
+        c: { en: "The number of results returned doesn't change the letter case of the grouped values." }
+        d: { en: "The `principal` process is the parent of the launched process; grouping on it returns other command lines, still lowercased." }
+    references:
+      - title: "Understand search | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/udm-search
+      - title: "Analyze search data with statistics | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/statistics-aggregations-in-udm-search
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppsoe-qz-31-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hunter at a university runs this statistical search on the identity provider's events of the last 24 hours:
+
+        ```text
+        metadata.event_type = "USER_LOGIN"
+        security_result.action = "BLOCK"
+        $ip = principal.ip
+        match:
+          $ip
+        outcome:
+          $users = count_distinct(target.user.userid)
+          $attempts = count(metadata.id)
+        order:
+          $users desc
+        ```
+
+        The first rows are `203.0.113.10` with `$users` = 412 and `$attempts` = 430, and `198.51.100.7` with `$users` = 2 and `$attempts` = 1250.
+
+        Which conclusion do these results support?
+    body:
+      options:
+        - { id: a, text: { en: "Both addresses are brute-forcing accounts, because each made more attempts than it targeted users." } }
+        - { id: b, text: { en: "Both addresses obtained access to accounts, because the search counts their login events." } }
+        - { id: c, text: { en: "`203.0.113.10` fits password spraying, and `198.51.100.7` fits brute force against two accounts." } }
+        - { id: d, text: { en: "`203.0.113.10` fits brute force against one account, and `198.51.100.7` fits password spraying." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The search keeps only blocked logins and groups them by source address. About one failed attempt for each of 412 accounts from one address is the signature of password spraying; 1,250 failures against two accounts is brute force. Both are failed attempts, so the next step is to search for successful logins from these addresses.
+      options:
+        a: { en: "Spraying also makes slightly more attempts than users; the ratio of about one attempt per account is what distinguishes it from brute force." }
+        b: { en: "The filter `security_result.action = \"BLOCK\"` keeps only refused logins, so the counts say nothing about successful access." }
+        d: { en: "This inverts the two patterns: many distinct users per address is spraying, many attempts on few users is brute force." }
+    references:
+      - title: "Analyze search data with statistics | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/investigation/statistics-aggregations-in-udm-search
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppsoe-qz-31-10
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A hunt lead at a fintech company selects this week's hunts in Google SecOps. The available telemetry is: Cloud Audit Logs from every project, with the audit log configuration never changed from its defaults; EDR telemetry from all Compute Engine VMs, limited to process and file events; and identity provider sign-in logs. VPC Flow Logs aren't enabled. The hunt lead only accepts hypotheses that the data already collected can confirm or refute.
+
+        Which two hypotheses should the hunt lead accept? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A stolen service account key was used to create new keys or grant IAM roles in production projects." } }
+        - { id: b, text: { en: "A compromised VM was used to read objects from the company's Cloud Storage buckets last month." } }
+        - { id: c, text: { en: "A compromised VM sent large volumes of data to an external IP address over several days." } }
+        - { id: d, text: { en: "An insider ran SQL queries on the BigQuery customer dataset outside business hours." } }
+        - { id: e, text: { en: "An attacker with a stolen token read secret versions from Secret Manager last week." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          Admin Activity audit logs are always written, so key creation and IAM policy changes can be hunted. Data Access audit logs are disabled by default except for BigQuery, so reads of BigQuery data are logged even with the default configuration.
+      options:
+        b: { en: "Reading Cloud Storage objects is recorded in Data Access audit logs, which are off by default for Cloud Storage: this is a visibility gap, not a testable hypothesis." }
+        c: { en: "Without VPC Flow Logs, and with EDR limited to process and file events, no collected data records connection volumes." }
+        e: { en: "Accessing secret versions is a data access operation; its audit logs are disabled by default, so the data to test this doesn't exist." }
+    references:
+      - title: "Cloud Audit Logs overview | Cloud Logging | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/logging/docs/audit

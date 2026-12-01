@@ -1,0 +1,339 @@
+chapter: 41-ha-deployment
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team is creating the Firestore database of a new mobile application. The database must keep serving reads and writes even if an entire Google Cloud region becomes unavailable.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Create the database in a regional location, and change it to a multi-region location before launch" } }
+        - { id: b, text: { en: "Create the database in a regional location, and schedule daily exports to a bucket in another region" } }
+        - { id: c, text: { en: "Create the database in a multi-region location, which keeps replicas in several regions" } }
+        - { id: d, text: { en: "Create the database in a regional location, and add a second replica cluster in another region" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Firestore multi-region location keeps replicas in several regions, so the database keeps serving if a whole region fails. The location is chosen when the database is created and can't be changed afterwards.
+      options:
+        a: { en: "The location of a Firestore database can't be changed once it is provisioned." }
+        b: { en: "Exports are a recovery copy; restoring them takes time, so the database would stop serving during a regional outage." }
+        d: { en: "Firestore has no replica clusters to add; that is how Bigtable replicates. Its replication is set by the location." }
+    references:
+      - title: Locations | Firestore in Native mode
+        url: https://docs.cloud.google.com/firestore/native/docs/locations
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-41-02
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online shop writes each new order to its Cloud SQL for MySQL primary instance and then immediately reads the order from a read replica to display the confirmation page. Customers sometimes see "order not found" for a few seconds.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable high availability on the read replica that serves the confirmation page" } }
+        - { id: b, text: { en: "Send the confirmation page's read of the new order to the primary instance" } }
+        - { id: c, text: { en: "Add a second read replica so that the read traffic is spread over two replicas" } }
+        - { id: d, text: { en: "Enable high availability on the primary instance so that writes reach the replica synchronously" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Changes reach a Cloud SQL read replica asynchronously, so a read issued right after a write can miss it. Reads that must see the application's own writes go to the primary; other reads can stay on replicas if some staleness is acceptable.
+      options:
+        a: { en: "High availability on a replica protects its read path against a zone failure; replication to it stays asynchronous." }
+        c: { en: "Another asynchronous replica adds read capacity but can lag just the same." }
+        d: { en: "High availability replicates synchronously to the standby, which serves no reads; read replicas still receive changes asynchronously." }
+    references:
+      - title: About replication in Cloud SQL | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/replication
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-41-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every quarter, auditors ask a retailer to prove that the automated backups of its production Cloud SQL for MySQL instance can be restored, and to report how long a restore takes. The test must not affect the production instance or its read replicas.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Restore the latest backup to the production instance during a maintenance window, and time the restore" } }
+        - { id: b, text: { en: "Run a manual failover of the production instance, and time how long it takes to accept connections" } }
+        - { id: c, text: { en: "Export the production databases to Cloud Storage, and time the export as the restore duration" } }
+        - { id: d, text: { en: "Restore the latest backup to a new instance, time the restore, and check the restored data" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Restoring a backup to a new instance proves that the backup is usable and measures the restore time, which is the RTO of a recovery from backup, without touching production. Validating the data in the new instance completes the test.
+      options:
+        a: { en: "A restore to the same instance overwrites all its current data and requires deleting its replicas first." }
+        b: { en: "A failover tests the high-availability standby, not the backups." }
+        c: { en: "An export is a separate logical copy; timing it says nothing about restoring the automated backups." }
+    references:
+      - title: Restore an instance using a backup | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/backup-recovery/restoring
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-41-04
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team manages its Cloud SQL for MySQL instances with Terraform. It must run a failover drill on the high-availability instance `orders-db` at 03:00 on the first day of each quarter, automatically and without a person at the keyboard, with each run recorded in a build history.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Create a Cloud Build manual trigger that runs `gcloud sql instances failover orders-db`, and run it on a schedule with Cloud Scheduler." }
+        - id: b
+          text: { en: "Set `availability_type` to `ZONAL` and back to `REGIONAL` in the Terraform module each quarter, and apply both changes at 03:00." }
+        - id: c
+          text: { en: "Create a Cloud Build trigger on pushes to the main branch that runs `gcloud sql instances failover orders-db` after each apply." }
+        - id: d
+          text: { en: "Create a Cloud Monitoring alerting policy with a quarterly schedule whose notification channel runs the failover command." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A failover drill is an imperative, one-off operation, so it belongs in a script rather than in the declarative Terraform configuration. Cloud Build can schedule a manual trigger through Cloud Scheduler with a cron frequency, and every run is kept in the build history.
+      options:
+        b: { en: "Switching to `ZONAL` removes the standby and both changes restart the instance; this disables high availability instead of testing a failover." }
+        c: { en: "A push trigger runs whenever code is merged, not once a quarter, so drills would happen at random times." }
+        d: { en: "Alerting policies evaluate metrics and send notifications; they don't run on a calendar or execute commands." }
+    references:
+      - title: Schedule builds | Cloud Build
+        url: https://docs.cloud.google.com/build/docs/schedule-builds
+      - title: Enable and disable high availability | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/configure-ha
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-41-05
+    objective: "4.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On Monday, the primary of the high-availability Cloud SQL for MySQL instance `billing-db` runs in a different zone than on Friday. No zonal incident was reported. Your manager asks whether someone started a manual failover over the weekend and, if so, who.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Enable Data Access audit logs for Cloud SQL, and search them for the failover request made over the weekend." }
+        - id: b
+          text: { en: "Chart the `database/up` metric of `billing-db` for the weekend, and look for the interruption of the failover." }
+        - id: c
+          text: { en: "Search the Admin Activity audit logs for `cloudsql.instances.failover`, and read the principal of the entry." }
+        - id: d
+          text: { en: "Read the MySQL error log of `billing-db` in Cloud Logging, and look for the user that restarted the server." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A manual failover is the `cloudsql.instances.failover` method, which Cloud SQL records as an Admin Activity audit log entry. Filtering on `protoPayload.methodName="cloudsql.instances.failover"` finds the request, and the entry names the principal that made it.
+      options:
+        a: { en: "Failover is an `ADMIN_WRITE` operation logged in Admin Activity, not Data Access; enabling Data Access logs now wouldn't cover the weekend either." }
+        b: { en: "The metric can show a short interruption, but not whether a person caused it or who that person was." }
+        d: { en: "The database error log records server events, not the Google Cloud identity that called the Cloud SQL Admin API." }
+    references:
+      - title: Cloud SQL for MySQL audit logging
+        url: https://docs.cloud.google.com/sql/docs/mysql/audit-logging
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-41-06
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company caches player profiles in a Memorystore for Valkey instance with Cluster Mode Enabled: 4 shards, each with 2 replicas spread across zones. The primary nodes are close to their CPU limit because of read traffic, while the replicas are almost idle. Profile reads can be a few seconds stale. You must relieve the primaries at the lowest cost, without moving the data to another instance.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Point the profile reads to the instance's reader endpoint so that they are spread over the replicas." }
+        - id: b
+          text: { en: "Increase the number of shards from 4 to 8 so that each primary serves half of the reads." }
+        - id: c
+          text: { en: "Increase the replicas from 2 to 5 per shard so that the instance has more nodes for reads." }
+        - id: d
+          text: { en: "Have the cluster client send `READONLY` on its replica connections and route the reads to them." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With Cluster Mode Enabled, a client reads from replicas only after it sends the `READONLY` command on those connections. Routing the profile reads to the existing, idle replicas offloads the primaries at no extra cost; the replica reads can be slightly stale, which the workload accepts.
+      options:
+        a: { en: "The reader endpoint serves replica reads for Cluster Mode Disabled instances; this instance runs with Cluster Mode Enabled." }
+        b: { en: "More shards add nodes and cost, while the existing replicas would stay idle." }
+        c: { en: "Without `READONLY`, reads still go to the primaries, so extra replicas would add cost and no relief." }
+    references:
+      - title: High availability and replicas | Memorystore for Valkey
+        url: https://docs.cloud.google.com/memorystore/docs/valkey/ha-and-replicas
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-41-07
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer runs its claims database on a Spanner Enterprise Plus instance in a multi-region configuration that spans three regions in North America. The database must keep serving without data loss if one region fails. After a faulty release, the company must be able to restore the database as it was at the end of any of the last 30 days, and every recovery copy must also be stored in a region outside the instance configuration.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Keep the configuration, set `version_retention_period` to 30 days for point-in-time recovery, and export the database weekly to another region." }
+        - id: b
+          text: { en: "Keep the configuration, schedule a daily backup kept for 30 days, and copy each backup to an instance in a region outside the configuration." }
+        - id: c
+          text: { en: "Add read-only replicas in a European region through a custom configuration, so that a full copy of the data lives outside North America." }
+        - id: d
+          text: { en: "Move to a dual-region configuration, schedule a daily backup kept for 30 days, and keep the backups in the instance's own regions." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The multi-region configuration already protects against a region loss without data loss. Logical corruption is replicated to every replica, so the 30-day requirement needs backups: a daily schedule with 30-day retention, and backup copies to an instance in another region, which is how Spanner protects backups against the loss of their region.
+      options:
+        a: { en: "Point-in-time recovery keeps versions for at most seven days, so a 30-day `version_retention_period` isn't possible." }
+        c: { en: "Read-only replicas receive every change, including the corruption, and keep no restorable past state." }
+        d: { en: "A dual-region configuration spans two regions in one country, and backups that stay in the instance's regions don't meet the outside-copy requirement." }
+    references:
+      - title: Backups overview | Spanner
+        url: https://docs.cloud.google.com/spanner/docs/backup
+      - title: Point-in-time recovery (PITR) overview | Spanner
+        url: https://docs.cloud.google.com/spanner/docs/pitr
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-41-08
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During a pilot, a retailer created its Memorystore for Valkey cart instance with multi-zone distribution but no replicas. Memory usage is now about 90 % of node capacity, and write traffic is heavy during business hours. Before the launch, you must add one replica per shard for automatic failover, and adding the replicas must not put the instance at risk.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Bring memory usage down to about 80 % of node capacity, for example by adding shards, before you add the replicas." }
+        - id: b
+          text: { en: "Raise `maxmemory` to the full node capacity so that the replicas have room to copy the existing data." }
+        - id: c
+          text: { en: "Add the replicas during business hours so that their synchronization is tested under the real write load." }
+        - id: d
+          text: { en: "Add the replicas during a low-traffic period, and reduce the write traffic while they synchronize." }
+        - id: e
+          text: { en: "Recreate the instance with single-zone distribution so that the replicas synchronize faster inside one zone." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Adding a replica uses an RDB snapshot that can roughly double memory use on the primary, so Google recommends keeping memory at about 80 % of node capacity. It also recommends reducing write traffic while replicas are added, since writes during synchronization add to the load.
+      options:
+        b: { en: "Raising `maxmemory` lets the dataset grow and leaves even less headroom for the snapshot taken to seed the replicas." }
+        c: { en: "Heavy writes while the replicas synchronize increase the risk; Google recommends reducing write traffic during the operation." }
+        e: { en: "Single-zone distribution is recommended only for instances without replicas; it would remove the protection against a zone failure." }
+    references:
+      - title: High availability and replicas | Memorystore for Valkey
+        url: https://docs.cloud.google.com/memorystore/docs/valkey/ha-and-replicas
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-41-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs Cloud SQL for MySQL Enterprise edition. Its primary `shop-db` in europe-west2 had two in-region read replicas, and a cross-region read replica `shop-dr` with high availability in europe-west1. During a regional outage, the team promoted `shop-dr` and repointed the application to it. Two days later, europe-west2 is back, and `shop-db` and its replicas are running again. From now on, europe-west2 must be the DR region, and no write may land on the old instances.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text: { en: "Wait until `shop-db` rejoins as a replica of `shop-dr`, and recreate the two read replicas under it." }
+        - id: b
+          text: { en: "Run `gcloud sql instances switchover` on `shop-db` so that it becomes the DR replica of `shop-dr`." }
+        - id: c
+          text: { en: "Demote `shop-db` so that it replicates from `shop-dr`, and keep its two read replicas attached to it." }
+        - id: d
+          text: { en: "Delete `shop-db` and its replicas, and create a new cross-region replica of `shop-dr` in europe-west2." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without advanced disaster recovery, a promoted replica becomes a standalone primary and the old instances keep their own, now diverged, data. Google's procedure deletes the old primary and the other replicas of the old setup and creates new replicas from the new primary, under new names; deleting them also removes any risk of split-brain writes.
+      options:
+        a: { en: "An old primary rejoins automatically as a replica only after a replica failover with Enterprise Plus advanced disaster recovery." }
+        b: { en: "Switchover is part of advanced disaster recovery on Enterprise Plus with a designated DR replica, which this setup doesn't have." }
+        c: { en: "Demotion makes a Cloud SQL primary replicate from an external server; it doesn't reattach an instance whose data has diverged from another Cloud SQL instance." }
+    references:
+      - title: Promote replicas for regional migration or disaster recovery | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/replication/cross-region-replicas
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-41-10
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A publisher runs a Cloud SQL for MySQL 8.0 Enterprise edition primary with high availability in us-east4, and three read replicas in us-east4 serve its catalog. You are preparing a DR region in us-west1. If the replica there is promoted, read capacity must already exist in us-west1, without creating replicas during the incident. Cross-region replication traffic should be paid only once, and the company will stay on Enterprise edition.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Create three read replicas in us-west1 directly from the primary, next to the cross-region replica." }
+        - id: b
+          text: { en: "Designate the us-west1 replica as the DR replica with `--failover-dr-replica-name` on the primary." }
+        - id: c
+          text: { en: "Create one cross-region read replica of the primary in us-west1, with high availability enabled." }
+        - id: d
+          text: { en: "Create a read pool in us-west1 attached to the cross-region replica, with three nodes behind one endpoint." }
+        - id: e
+          text: { en: "Enable binary logging on the us-west1 replica, and create the us-west1 read replicas as its cascading replicas." }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Cascading replicas mirror the primary's topology in the DR region: one cross-region replica receives the changes once, and its own replicas replicate inside us-west1 at no cross-region charge. When the cross-region replica is promoted, its cascading replicas keep replicating under it, so read capacity is ready at once.
+      options:
+        a: { en: "Each direct cross-region replica pays cross-region traffic, and after one of them is promoted the others don't replicate from it." }
+        b: { en: "Designating a DR replica is part of advanced disaster recovery, which requires Enterprise Plus edition." }
+        d: { en: "Read pools require Enterprise Plus edition and replicate directly from the primary; they can't be cascading replicas." }
+    references:
+      - title: About replication in Cloud SQL | Cloud SQL for MySQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/replication

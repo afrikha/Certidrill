@@ -1,0 +1,312 @@
+chapter: 31-slos-incident-mitigation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company is documenting the reliability of its card authorization API. A draft contains the four statements below.
+
+        Which statement is a service level objective (SLO)?
+    body:
+      options:
+        - { id: a, text: { en: "The share of authorization requests answered without a 5xx status in under 500 ms, measured at the load balancer" } }
+        - { id: b, text: { en: "99.9 % of authorization requests answered without a 5xx status in under 500 ms over a rolling 28 days" } }
+        - { id: c, text: { en: "Merchants receive service credits when the monthly availability of the API falls below 99.5 %" } }
+        - { id: d, text: { en: "The average CPU utilization of the authorization VMs stays below 70 % during business hours" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An SLO is a target value for an SLI over a compliance period: here 99.9 % of good requests over a rolling 28 days. It is internal and should be stricter than any contractual commitment, so the team can react before a contract is breached.
+      options:
+        a: { en: "This is the SLI itself: a ratio of good events to valid events, with no target and no compliance period." }
+        c: { en: "A commitment with consequences such as service credits is an SLA, a contract owned by the business, not the internal objective." }
+        d: { en: "CPU utilization is a cause that users don't experience directly; it is neither an SLI nor an SLO." }
+    references:
+      - title: "Concepts in service monitoring | Google Cloud Observability | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-31-02
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The availability target of an internal inventory API is 99.95 %, measured on time over 30 days. Before agreeing to it, the operations manager wants to know how much outage and maintenance time the target leaves the team.
+
+        What is the maximum total unavailability per 30 days?
+    body:
+      options:
+        - { id: a, text: { en: "4.32 minutes" } }
+        - { id: b, text: { en: "21.6 minutes" } }
+        - { id: c, text: { en: "43.2 minutes" } }
+        - { id: d, text: { en: "3.6 hours" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          30 days contain 43,200 minutes, and 0.05 % of them is 21.6 minutes. Each additional nine divides the allowed unavailability by ten, which is why every extra nine is so much more expensive to deliver.
+      options:
+        a: { en: "4.32 minutes per 30 days corresponds to 99.99 %, one nine more than the target." }
+        c: { en: "43.2 minutes per 30 days corresponds to 99.9 %, twice the downtime that 99.95 % allows." }
+        d: { en: "3.6 hours per 30 days corresponds to 99.5 %." }
+    references:
+      - title: "Google SRE - Table For Service Availability"
+        url: https://sre.google/sre-book/availability-table/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-31-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A legacy routing engine can't be instrumented per request. An agent writes its 95th percentile latency every 5 minutes as a custom metric. In Cloud Monitoring, the team defines a windows-based SLO: a 5-minute window is good when that metric is under 250 ms, the goal is 99.5 %, and the compliance period is a rolling 28 days.
+
+        How many bad windows can occur over the compliance period while the SLO is still met?
+    body:
+      options:
+        - { id: a, text: { en: "8 windows" } }
+        - { id: b, text: { en: "40 windows" } }
+        - { id: c, text: { en: "201 windows" } }
+        - { id: d, text: { en: "403 windows" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A windows-based SLO counts good windows over total windows. 28 days of 5-minute windows make 8,064 windows, and the error budget is (1 − 0.995) × 8,064 ≈ 40.3, so 40 bad windows keep the SLO met and a 41st would break it.
+      options:
+        a: { en: "8 windows is 0.1 % of 8,064, the budget of a 99.9 % goal, not 99.5 %." }
+        c: { en: "201 is 0.5 % of 40,320, the number of 1-minute windows in 28 days; this SLO uses 5-minute windows." }
+        d: { en: "403 is 1 % of the 40,320 minutes of the period, which mixes the wrong goal with the wrong window size." }
+    references:
+      - title: "Concepts in service monitoring | Google Cloud Observability | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-31-04
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticket marketplace serves its storefront through a global external Application Load Balancer with a Cloud Armor security policy. During a concert sale, the backend MIG is at its autoscaler maximum, and the regional vCPU quota increase that would allow more VMs is still under review. Logs show that a few hundred client IP addresses each send hundreds of requests per minute, while regular buyers send a few. Until capacity can grow, the storefront must stay responsive for as many regular buyers as possible.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the autoscaler maximum of the MIG to three times its current value so that it adds VMs." } }
+        - { id: b, text: { en: "Set the capacity scaler of the MIG backend to 0.5 so that the VMs receive half of the requests." } }
+        - { id: c, text: { en: "Add a Cloud Armor throttle rule keyed on client IP that answers requests above a per-client rate with 429." } }
+        - { id: d, text: { en: "Lower the connection draining timeout of the backend service so that VMs free their connections sooner." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When capacity can't grow fast enough, shed load gracefully. A Cloud Armor throttle rule with the IP key limits each client to a threshold and applies the exceed action, `deny(429)` as Google recommends, only to the excess, so the few aggressive clients are slowed while regular buyers keep their share of the existing capacity.
+      options:
+        a: { en: "The autoscaler can't create VMs beyond the regional vCPU quota, which is exactly what blocks the scale-out." }
+        b: { en: "Lowering the capacity scaler reduces the capacity offered to every client alike, so regular buyers get even more errors." }
+        d: { en: "Connection draining applies when backends are removed or scaled in; it doesn't add capacity or separate aggressive clients from buyers." }
+    references:
+      - title: "Rate limiting overview | Google Cloud Armor | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/armor/docs/rate-limiting-overview
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-31-05
+    objective: "3.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The GKE Deployment `quotes` runs 6 replicas. It ran image 3.1.0 without problems at revision 5. Yesterday, an engineer applied image 3.2.0 with `kubectl apply` (revision 6), and the service started returning errors. An hour ago, a hotfix image 3.2.1 was applied (revision 7), and the errors continue. No pipeline or GitOps tool manages the Deployment. You must run image 3.1.0 again as quickly as possible.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "`kubectl rollout undo deployment/quotes`" }
+        - { id: b, text: "`kubectl rollout undo deployment/quotes --to-revision=5`" }
+        - { id: c, text: "`kubectl rollout restart deployment/quotes`" }
+        - { id: d, text: { en: "`kubectl scale deployment/quotes --replicas=0`, then scale back to 6 replicas" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `kubectl rollout undo` with `--to-revision` rolls the Pod template back to a specific revision from the Deployment's history, here revision 5 with image 3.1.0. This is a rollback, the fastest mitigation after a bad change; the root cause can be investigated afterward.
+      options:
+        a: { en: "Without `--to-revision`, the undo goes to the previous revision, 6, which runs the faulty image 3.2.0." }
+        c: { en: "A restart recreates the Pods from the current template, so they still run image 3.2.1." }
+        d: { en: "Scaling doesn't change the Pod template, so the Pods come back on image 3.2.1, after a full outage." }
+    references:
+      - title: "Deployments | Kubernetes"
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An events company sells tickets through the Cloud Run service `booking`, which has a service-level maximum of 100 instances. Its availability SLI counts responses without a 5xx status as good, and it excludes all 4xx responses from valid requests, because most of them come from partners that send malformed requests. During a flash sale, `booking` stayed at 100 instances, many buyers saw errors, and the SLI still reported 100 % for the period. The SRE team wants the SLI to reflect what buyers experienced without counting partner mistakes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Count every 4xx response as a valid and bad event, including the ones caused by malformed partner requests." } }
+        - { id: b, text: { en: "Count 429 responses as valid and bad events, and keep excluding the other 4xx responses from valid requests." } }
+        - { id: c, text: { en: "Replace the SLI with the CPU utilization of the instances, and alert when it stays above the 60 % target." } }
+        - { id: d, text: { en: "Switch the SLO to a windows-based SLO with 1-minute windows, so that short bursts of errors are counted." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When no instance is available at the maximum, Cloud Run queues requests briefly and then fails them with 429. That 429 is caused by the service's own capacity limit, so it is a failure users feel and must count as a bad event; 4xx errors caused by clients' malformed requests stay invalid events.
+      options:
+        a: { en: "Partner mistakes are client errors that the service can't prevent; counting them as bad events would make the SLI measure partners, not the service." }
+        c: { en: "CPU utilization is a cause, not a user-facing symptom, and Cloud Run already scales on it; it wouldn't show the rejected buyers." }
+        d: { en: "The classification is the problem: with 429 excluded from valid requests, every window still looks good, whatever its size." }
+    references:
+      - title: "About instance autoscaling in Cloud Run services | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/run/docs/about-instance-autoscaling
+      - title: "Concepts in service monitoring | Google Cloud Observability | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-31-07
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company's global external Application Load Balancer sends all requests to the backend service `web-bes`, whose only backend is the regional MIG `web-euw1` in europe-west1. After a configuration push, the VMs of `web-euw1` fail 30 % of requests but still pass their health checks. A standby regional MIG, `web-euw4`, runs the previous configuration in europe-west4; it is healthy but not attached to any backend service. You must move users to `web-euw4` now and keep the `web-euw1` VMs running, unchanged, for the investigation.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the capacity scaler of the `web-euw1` backend to 0, then add `web-euw4` as a backend of `web-bes`." } }
+        - { id: b, text: { en: "Add `web-euw4` as a backend of `web-bes`, then wait for the load balancer to fail over from `web-euw1`." } }
+        - { id: c, text: { en: "Add `web-euw4` as a backend of `web-bes`, then resize the `web-euw1` group to 0 VMs to stop its traffic." } }
+        - { id: d, text: { en: "Add `web-euw4` as a backend of `web-bes`, then set the capacity scaler of the `web-euw1` backend to 0." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A capacity scaler of 0 drains a backend completely while its VMs keep running, but it can't be used when the backend is the only one of its backend service. Adding `web-euw4` first gives the load balancer somewhere to send traffic; setting `web-euw1` to 0 then moves every user to europe-west4 and leaves the faulty VMs intact for debugging.
+      options:
+        a: { en: "In this order, `web-euw1` is still the only backend of `web-bes`, and a capacity scaler of 0 isn't allowed on a sole backend." }
+        b: { en: "The faulty VMs pass their health checks, so the load balancer keeps sending nearby users to europe-west1; no automatic failover happens." }
+        c: { en: "Resizing to 0 deletes the VMs, which destroys the evidence that the investigation needs." }
+    references:
+      - title: "Backend services overview | Cloud Load Balancing | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/load-balancing/docs/backend-service
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A clinic booking API runs as two independent zonal deployments behind a load balancer. Each zonal deployment can serve all the traffic alone and is available 99.5 % of the time. Every request also needs a Cloud SQL instance whose availability is 99.95 % and the load balancer itself, whose availability is 99.99 %. All failures are independent. The product owner asks for the highest availability SLO that the current design can support, without new investment.
+
+        Which SLO should you propose?
+    body:
+      options:
+        - { id: a, text: { en: "99.5 %" } }
+        - { id: b, text: { en: "99.9 %" } }
+        - { id: c, text: { en: "99.95 %" } }
+        - { id: d, text: { en: "99.99 %" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The two zones are in parallel: both are down only 0.5 % × 0.5 % of the time, so the zonal tier reaches about 99.9975 %. The database and the load balancer are in series with it, which multiplies the availabilities: 0.999975 × 0.9995 × 0.9999 ≈ 99.94 %. Among the options, only 99.9 % stays below what the design delivers and leaves some error budget.
+      options:
+        a: { en: "99.5 % is the availability of one zone alone; it ignores the redundancy of the two zones and is lower than necessary." }
+        c: { en: "The Cloud SQL dependency alone caps the service at 99.95 %, and the load balancer in series brings it to about 99.94 %, below this target." }
+        d: { en: "99.99 % looks only at the redundant zonal tier; the dependencies in series cap the service far below it." }
+    references:
+      - title: "Google SRE - Table For Service Availability"
+        url: https://sre.google/sre-book/availability-table/
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-31-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An order API has a request-based availability SLO in Cloud Monitoring with a 30-day compliance period. The SRE team is preparing a training session on burn-rate alerts and wants every statement in it to be exact. Assume that the error budget is full at the start of each case and that the burn rate stays constant.
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A burn rate of 10 sustained for 1 hour consumes about 10 % of the error budget." } }
+        - { id: b, text: { en: "A burn rate of 2 sustained for 24 hours consumes about one fifteenth of the error budget." } }
+        - { id: c, text: { en: "A burn rate of 1 sustained for 1 day consumes about 1 % of the error budget." } }
+        - { id: d, text: { en: "A burn rate of 0.5 sustained for the whole period leaves about half of the error budget unspent." } }
+        - { id: e, text: { en: "A burn rate below 1 means that the SLO is currently not met for the compliance period." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A burn rate of 1 spends the budget exactly over the 30-day period, so each day at burn rate 1 spends 1/30 of it. At burn rate 2, one day spends 2/30, or one fifteenth (about 6.7 %); at burn rate 0.5, the whole period spends only half of the budget.
+      options:
+        a: { en: "One hour is 1/720 of 30 days, so a burn rate of 10 for 1 hour spends about 10/720, roughly 1.4 % of the budget." }
+        c: { en: "At burn rate 1, one day spends 1/30 of the budget, about 3.3 %, not 1 %." }
+        e: { en: "A burn rate below 1 means the budget is being spent more slowly than the period allows; it says nothing about the SLO being missed." }
+    references:
+      - title: "Alerting on your burn rate | Google Cloud Observability | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/alerting-on-budget-burn-rate
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-31-10
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A GKE Standard cluster runs the `pricing` Deployment, scaled by a HorizontalPodAutoscaler with `minReplicas: 5`, `maxReplicas: 20` and a 60 % CPU utilization target. Its node pool uses cluster autoscaling with a maximum of 8 nodes. During a partner promotion, `pricing` runs 20 replicas at 150 % of its CPU target, the pool runs 8 nodes, and the nodes have no CPU left for more `pricing` replicas. The project has enough quota. You must add serving capacity for `pricing` now and keep autoscaling in place.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise the `maxReplicas` value of the HorizontalPodAutoscaler to 40." } }
+        - { id: b, text: { en: "Run `kubectl scale deployment/pricing --replicas=40`." } }
+        - { id: c, text: { en: "Raise the maximum node count of the node pool's cluster autoscaling to 16." } }
+        - { id: d, text: { en: "Create a VerticalPodAutoscaler in Auto mode for the `pricing` Deployment." } }
+        - { id: e, text: { en: "Raise the CPU limits of the `pricing` containers so that each Pod can use more CPU." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Two caps block the scale-out: the HPA can't go above 20 replicas, and horizontal Pod autoscaling never adds nodes, so new replicas would stay Pending while the node pool is at its 8-node maximum. Raising `maxReplicas` lets the HPA add replicas, and raising the node pool maximum lets the cluster autoscaler add the nodes they need.
+      options:
+        b: { en: "The HPA manages the replica count of the Deployment and keeps it within its own bounds, so a manual scale above `maxReplicas` doesn't last; it would also need nodes that the pool can't add." }
+        d: { en: "A VPA changes Pod requests, which adds no node capacity, and in Auto mode on CPU it conflicts with an HPA that scales on CPU." }
+        e: { en: "The nodes have no CPU left, so higher limits give the Pods nothing more to use." }
+    references:
+      - title: "Horizontal Pod autoscaling | Google Kubernetes Engine (GKE) | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/horizontalpodautoscaler
+      - title: "Deployments | Kubernetes"
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/

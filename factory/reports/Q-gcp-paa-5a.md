@@ -1,0 +1,22 @@
+# Q-gcp-paa-5a — 48 questions, gcp-paa, domain governance (5.1.1, 5.1.2, 5.1.3)
+
+Files: `content/gcp-paa/questions/governance/gcppaa-5a-*.yaml` (English only).
+Counts: 5.1.1 = 16, 5.1.2 = 16, 5.1.3 = 16. Types: single 43, multi 5 ("Choose two.", no scoring NOTE: blueprint scores multi all_or_nothing). Difficulty: 11 easy / 22 medium / 15 hard. Correct positions of singles: a 11, b 11, c 11, d 10.
+Check: `CERT=gcp-paa npx tsx factory/validate.ts --prefix gcppaa-5a-` → 48 files, 0 problem(s); `npm run content:validate -- --cert gcp-paa --prefix gcppaa-5a-` → 0 problem(s), 0 warning(s).
+
+De-duplication: grepped existing gcp-paa stems (3b Agent Identity/PAB/auth manager, 2a/2b MCP and gateway). Decisions already tested there were avoided: 3LO vs 2LO choice, API key vs basic auth, dual attribution, PAB folder cap, PAB never grants, principalSet for sensitive roles, deny on delete, ADC for BigQuery MCP in Antigravity, DCR for a SaaS MCP server, redeploy with gateway via Agents CLI.
+
+## Sources fetched (2026-12-01)
+docs.cloud.google.com: Agent Gateway overview; Set up Agent Gateway; Monitor Agent Gateway traffic; Route Agent Runtime traffic through Agent Gateway; iam/docs principal-access-boundary-policies, principal-access-boundary-policies-create, principal-identifiers (second half), agent-identity-overview, auth-manager-overview, auth-with-3lo-v2, auth-with-2lo-v2; Use Agent Identity with Agent Runtime; mcp/overview, mcp/authenticate-mcp, mcp/prevent-read-write-tool-use. adk.dev: tools-custom/authentication, callbacks/types-of-callbacks (first half).
+
+## Doubts and choices
+- **Reference titles not read verbatim** (the fetch returned the content, not the `<title>`): "Authenticate using 2-legged OAuth with auth manager" (built from the 3LO title, which was read), "Create and apply Principal Access Boundary policies", "Authentication to Google and Google Cloud MCP servers", "Set up Agent Gateway", "Monitor Agent Gateway traffic", "Route Agent Runtime traffic through Agent Gateway" (all with the usual suffix), and the adk.dev titles "Authentication - Agent Development Kit (ADK)" and "Types of Callbacks - Agent Development Kit (ADK)" (pattern of existing "Plugins - Agent Development Kit (ADK)"). Verify.
+- **`before_tool_callback` returning a result skips the tool** (`gcppaa-5a-auth-before-tool-validation`): standard ADK behavior, but the fetched part of the callbacks page was truncated before that section.
+- **MCP Tool User** (`gcppaa-5a-auth-mcp-tool-user-role`): the authenticate-mcp page says `roles/mcp.toolUser` is required for Google Cloud MCP servers; the overview page's wording is inconsistent (also flagged by the fetch).
+- **PAB principal set for agents** (`gcppaa-5a-pab-agent-set-identifier`): the principal identifiers page shows the PAB form only with the `proj-PROJECT_NUMBER` trust domain; the PAB overview says two formats exist (org ID and project number). The stem states that the project-number form is used.
+- **Roles to bind PAB to a project principal set** (`gcppaa-5a-pab-bind-roles-multi`): Principal Access Boundary User on the organization + Project IAM Admin on the project, as listed; whether Principal Access Boundary Admin also includes `bind` was not checked, so it isn't offered as an option.
+- **Agent Gateway stage**: the overview says "Available" for Agent Runtime, Gemini Enterprise and GKE (not literally "GA"); Cloud Run and cross-cloud Limited Preview. Gateway tracing via telemetry policies (Cloud Trace) is **Preview**: used only as wrong options. `gcppaa-5a-agw-cloud-run-preview` says "Preview offerings forbidden" rather than "GA only".
+- **Locked log bucket semantics** (`gcppaa-5a-agw-locked-log-bucket`): the monitor page mentions routing to a locked bucket for WORM retention; the lock behavior (retention can't be reduced, logs not deletable before expiry) is from general Cloud Logging knowledge, not re-fetched.
+- **Egress authorization**: answer combines the IAP authz extension + authz policy and `iap.resources.egressViaIAP` grants (Set up page). The "498 error" after enforcing a binding without allowlisting was not used (unclear context).
+- **Gemini Enterprise region mapping** (`us-central1` for `global`/`us`, `europe-west1` for `eu`) and "egress only" come from the Set up page; they may move.
+- Course chapter 51 says Agent Gateway emits traces to Cloud Trace without the Preview label and "dry-run and inspect-only modes"; the monitor page labels gateway tracing Preview. Consider a course fix.

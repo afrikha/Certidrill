@@ -1,0 +1,311 @@
+chapter: 22-building-pipelines
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-22-01
+    objective: "2.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming Dataflow pipeline aggregates events in event-time windows. With the default trigger, the result of a window is emitted when the watermark passes the end of that window.
+
+        What does the watermark represent?
+    body:
+      options:
+        - { id: a, text: { en: "The processing time at which the pipeline read the last element of the window from its source" } }
+        - { id: b, text: { en: "The maximum number of elements that a window can hold before its result is emitted" } }
+        - { id: c, text: { en: "The estimate of the event time up to which all the data is expected to have arrived" } }
+        - { id: d, text: { en: "The extra time during which late elements are still added to the result of a closed window" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The watermark is the threshold at which Dataflow expects all the data of a window, by event time, to have arrived. When it passes the end of a window, the default trigger emits the window's result; elements that arrive afterward with a timestamp inside that window are late data.
+      options:
+        a: { en: "The watermark is expressed in event time, not in the processing time at which elements are read." }
+        b: { en: "No element count is involved; a count-based firing is configured with a trigger such as AfterCount." }
+        d: { en: "That describes the allowed lateness, a separate window setting that is zero by default." }
+    references:
+      - title: "Streaming pipelines | Cloud Dataflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/concepts/streaming-pipelines
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-22-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A startup is designing its first event ingestion pipeline on Google Cloud. Its producers and consumers don't use Apache Kafka APIs. An engineer proposes Pub/Sub Lite because an old article presented it as the cheapest messaging option.
+
+        Which messaging service should the design use?
+    body:
+      options:
+        - { id: a, text: { en: "Pub/Sub Lite with zonal storage, to get the lowest messaging cost" } }
+        - { id: b, text: { en: "Pub/Sub, the global and serverless messaging service" } }
+        - { id: c, text: { en: "Pub/Sub Lite with regional storage, to survive a zone outage" } }
+        - { id: d, text: { en: "Cloud Tasks, with one queue for each event producer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Pub/Sub Lite is deprecated: it has been closed to new customers since September 24, 2024 and will be turned down on January 31, 2027. Google points to Pub/Sub, or to Managed Service for Apache Kafka when Kafka compatibility is needed; with no Kafka APIs in use, Pub/Sub is the choice.
+      options:
+        a: { en: "Pub/Sub Lite, zonal or regional, is deprecated and not available to new customers." }
+        c: { en: "Regional storage doesn't change the fact that Pub/Sub Lite is deprecated and closed to new customers." }
+        d: { en: "Cloud Tasks dispatches tasks to a handler; it isn't a publish-subscribe service for event ingestion with several consumers." }
+    references:
+      - title: "Pub/Sub Lite documentation | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/pubsub/lite/docs
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-22-03
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A BigQuery staging table stores customer phone numbers typed in many formats, such as `(555) 010-2398` and `555.010.2398`. The curated table must keep only the digits of each number so that numbers can be compared.
+
+        Which expression should you use?
+    body:
+      options:
+        - { id: a, text: "`REGEXP_EXTRACT(phone, r'[0-9]+')`" }
+        - { id: b, text: "`SAFE_CAST(phone AS INT64)`" }
+        - { id: c, text: "`TRIM(phone, '()-. ')`" }
+        - { id: d, text: "`REGEXP_REPLACE(phone, r'[^0-9]', '')`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `REGEXP_REPLACE` replaces every substring that matches the regular expression. Replacing each character that isn't a digit with an empty string turns both formats into `5550102398`.
+      options:
+        a: { en: "`REGEXP_EXTRACT` returns only the first match, here `555`, so the rest of the number is lost." }
+        b: { en: "The formatted values can't be converted to INT64, so `SAFE_CAST` returns NULL for them." }
+        c: { en: "`TRIM` removes the listed characters only at the start and the end of the string, not the separators inside it." }
+    references:
+      - title: "String functions | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/string_functions
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-22-04
+    objective: "2.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A partner writes a new set of Parquet files under `gs://partner-drop/sales/` every day before 05:00. The files must be appended to a BigQuery table every day at 06:00. The analytics team doesn't write code, doesn't want to manage any infrastructure and wants no ingestion charges.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a BigQuery Data Transfer Service transfer for Cloud Storage that runs daily at 06:00." } }
+        - { id: b, text: { en: "Create a Storage Transfer Service job that runs daily at 06:00 and writes the files to the table." } }
+        - { id: c, text: { en: "Send the bucket's Pub/Sub notifications to a topic that has a BigQuery subscription on the table." } }
+        - { id: d, text: { en: "Schedule a Dataflow job at 06:00 with a pipeline that reads the files and writes them to the table." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The BigQuery Data Transfer Service for Cloud Storage automates recurring load jobs from a bucket into BigQuery on a schedule, without code or servers. Cloud Storage transfers are a free connector, and batch loading into native tables is free.
+      options:
+        b: { en: "Storage Transfer Service copies objects between storage systems; it can't load files into a BigQuery table." }
+        c: { en: "Cloud Storage notifications describe the object that changed; they don't carry the file's rows, so the table would receive metadata only." }
+        d: { en: "A custom Dataflow pipeline requires code and runs billed workers, which the team wants to avoid." }
+    references:
+      - title: "Introduction to Cloud Storage data transfers | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/cloud-storage-transfer-overview
+      - title: "BigQuery | Google Cloud"
+        url: https://cloud.google.com/bigquery/pricing
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-22-05
+    objective: "2.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A batch Dataflow pipeline reads 20 TB of web logs each day, groups all events by user ID with `GroupByKey`, and then keeps only the checkout events, about 1 % of the data, to analyze each user's sequence of checkouts. The shuffle stage moves almost the whole input and takes most of the job's run time.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a Reshuffle step before the GroupByKey step so that the data is spread across more workers." } }
+        - { id: b, text: { en: "Raise the maximum number of workers so that the GroupByKey step runs with more parallelism." } }
+        - { id: c, text: { en: "Filter the checkout events and drop the unused fields before the GroupByKey step." } }
+        - { id: d, text: { en: "Launch the job with the FlexRS COST_OPTIMIZED goal so that the shuffle runs on cheaper workers." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Filtering and projecting early means that only the 1 % of checkout events, with only the fields needed, is shuffled by GroupByKey. The data moved by the shuffle, and the time it takes, drop by about two orders of magnitude.
+      options:
+        a: { en: "Reshuffle adds a second full shuffle of the 20 TB; the GroupByKey step still moves the whole input." }
+        b: { en: "More workers add cost but the job still shuffles the whole 20 TB, which is the root cause." }
+        d: { en: "FlexRS lowers the price of the resources and can delay the start, but it doesn't reduce the data moved by the shuffle." }
+    references:
+      - title: "Dataflow pipeline best practices | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/guides/pipeline-best-practices
+      - title: "Programming model for Apache Beam | Cloud Dataflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/concepts/beam-programming-model
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-22-06
+    objective: "2.2.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company runs a Managed Service for Apache Kafka cluster that receives shipment events from its on-premises applications through the Kafka producer API. A new analytics project requires every event of the `shipments` topic to be streamed into a BigQuery table and archived in a Cloud Storage bucket. The existing Kafka consumers must keep reading the topic, and the data team doesn't want to write or maintain code for this integration.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a Datastream stream that uses the Kafka cluster as its source, with BigQuery and Cloud Storage as destinations." } }
+        - { id: b, text: { en: "Move the producers to a Pub/Sub topic that has a BigQuery subscription and a Cloud Storage subscription." } }
+        - { id: c, text: { en: "Create a BigQuery Data Transfer Service transfer and a Storage Transfer Service job that read the Kafka topic." } }
+        - { id: d, text: { en: "Create a Connect cluster for the Kafka cluster, with a BigQuery Sink and a Cloud Storage Sink connector on the topic." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Managed Service for Apache Kafka runs Kafka Connect clusters with managed connectors: the BigQuery Sink streams a topic into a BigQuery table and the Cloud Storage Sink streams it into a bucket. Connectors are configured, not coded, and they read the topic like any other consumer group, so existing consumers are unaffected.
+      options:
+        a: { en: "Datastream captures changes from databases; a Kafka topic isn't one of its sources." }
+        b: { en: "Moving the producers to Pub/Sub breaks the Kafka producer and consumer applications that must keep working." }
+        c: { en: "Neither the BigQuery Data Transfer Service nor Storage Transfer Service can read from a Kafka topic." }
+    references:
+      - title: "Connectors overview | Managed Service for Apache Kafka | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/connect-cluster/connectors-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-22-07
+    objective: "2.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming Dataflow pipeline written in Python must score each card payment for fraud before writing it to Bigtable. The fraud model is a large PyTorch model that the ML team serves on GPU machines from an Agent Platform endpoint, which other applications also call. The ML team deploys a new model version to the endpoint every week. The data engineering team must not manage model files or GPUs, and each payment must be scored by the version currently deployed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Use RunInference with a PyTorch model handler that loads the model files from Cloud Storage on GPU workers." } }
+        - { id: b, text: { en: "Use the Enrichment transform with the Feature Store enrichment handler to look up a fraud value per card." } }
+        - { id: c, text: { en: "Use RunInference with the Agent Platform model handler, configured to call the deployed endpoint." } }
+        - { id: d, text: { en: "Use the Enrichment transform with the BigQuery handler on a table of scores that the ML team refreshes weekly." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RunInference has a built-in model handler for Agent Platform (previously Vertex AI) that sends each element to a remotely deployed endpoint. The pipeline runs on ordinary workers, the GPUs stay on the endpoint, and each prediction comes from whatever version the ML team has deployed.
+      options:
+        a: { en: "Loading the model in the pipeline puts model files and GPU workers under the data team's management, and the files must be kept in step with each weekly version." }
+        b: { en: "The Enrichment transform with a feature store handler returns stored feature values; it doesn't run the model on each payment." }
+        d: { en: "A weekly table of precomputed scores doesn't score each new payment with the deployed model." }
+    references:
+      - title: "Dataflow ML | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/machine-learning/ml-inference
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-22-08
+    objective: "2.2.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A daily job appends a vendor's Parquet files to the BigQuery table `vendor.shipments` with `bq load --noreplace`. The vendor announces several changes to its files for next month. You can add schema update options to the load command, but the table must not be rebuilt or overwritten.
+
+        Which two changes can the appending load absorb? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The `weight` column changes from INT64 values to STRING values." } }
+        - { id: b, text: { en: "A new nullable column, `carrier_code`, is added to the files." } }
+        - { id: c, text: { en: "The nullable column `tags` becomes a repeated column of values." } }
+        - { id: d, text: { en: "The nullable column `notes` becomes a required column." } }
+        - { id: e, text: { en: "The required column `delivered_at` can now contain null values." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          An append load job can add columns with `--schema_update_option=ALLOW_FIELD_ADDITION` and relax REQUIRED columns to NULLABLE with `ALLOW_FIELD_RELAXATION`. Parquet is self-describing, so the new column and the relaxed mode are read from the files; existing rows get NULL in the new column.
+      options:
+        a: { en: "A load job can't change a column's data type; that requires rewriting the table, for example with a query." }
+        c: { en: "The only mode change a load can apply is relaxing REQUIRED to NULLABLE; turning a NULLABLE column into a REPEATED one isn't supported." }
+        d: { en: "Schema update options only relax modes; tightening NULLABLE to REQUIRED isn't supported." }
+    references:
+      - title: "Modifying table schemas | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/managing-table-schemas
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-22-09
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Every night, a retailer's ERP exports about 3 TB of Avro files to a Cloud Storage bucket. A scheduled query then runs `INSERT INTO sales.orders SELECT * FROM` an external table defined over the files. The project uses on-demand pricing. Finance wants the nightly ingestion into the native table to incur no query or ingestion charges; any other part of the process can change.
+
+        Which two solutions meet the requirement? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the external table with a BigLake table over the files, and keep the scheduled INSERT ... SELECT statement." } }
+        - { id: b, text: { en: "Run a nightly `bq load` job that appends the Avro files to `sales.orders`." } }
+        - { id: c, text: { en: "Write the records from a Cloud Run job with the Storage Write API default stream into `sales.orders`." } }
+        - { id: d, text: { en: "Create a nightly BigQuery Data Transfer Service transfer for Cloud Storage into `sales.orders`." } }
+        - { id: e, text: { en: "Keep the scheduled INSERT ... SELECT statement, and run it at batch priority instead of interactive priority." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Batch load jobs are free because they run in the shared `default-pipeline` slot pool, and the BigQuery Data Transfer Service for Cloud Storage is a free connector that runs such load jobs on a schedule. Either one ingests the files with no query or ingestion charge; only storage is billed afterward.
+      options:
+        a: { en: "An INSERT ... SELECT is a query whatever the table type, so on-demand pricing still bills the data it processes." }
+        c: { en: "The Storage Write API is free only for the first 2 TiB per month; about 90 TB per month would be billed." }
+        e: { en: "Batch priority changes when a query starts, not how on-demand queries are billed." }
+    references:
+      - title: "BigQuery | Google Cloud"
+        url: https://cloud.google.com/bigquery/pricing
+      - title: "Introduction to Cloud Storage data transfers | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/cloud-storage-transfer-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-22-10
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming Dataflow pipeline counts page views per article in 10-minute event-time windows. To show provisional numbers, the windows have early firings every 30 seconds, an allowed lateness of 20 minutes with a late firing for each late element, and the accumulating mode. Every fired pane is appended as a new row to a BigQuery table, and the dashboard shows `SUM(views)` per article and window. The dashboard reports several times more views than the articles received. Provisional numbers and late updates must be kept.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the early firings so that each window emits one on-time pane followed by late panes." } }
+        - { id: b, text: { en: "Set the allowed lateness to zero so that no pane is emitted after the window closes." } }
+        - { id: c, text: { en: "Run the job in at-least-once streaming mode so that panes are written without deduplication." } }
+        - { id: d, text: { en: "Set the discarding mode so that each pane holds only the elements since the previous firing." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In accumulating mode, each pane repeats everything counted so far, so summing the appended panes counts the same views again at every firing. In discarding mode, each pane contains only the elements since the previous firing, so the sum of the appended panes equals the true total, while early and late firings are kept.
+      options:
+        a: { en: "Without early firings, the provisional numbers disappear, and the late panes would still repeat the on-time count in accumulating mode." }
+        b: { en: "Zero allowed lateness drops the late updates, and the early panes would still be counted several times." }
+        c: { en: "At-least-once mode can add duplicates rather than remove any; the excess comes from accumulating panes, not from retries." }
+    references:
+      - title: "Streaming pipelines | Cloud Dataflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/concepts/streaming-pipelines

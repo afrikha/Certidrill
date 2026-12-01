@@ -1,0 +1,307 @@
+chapter: 11-security-compliance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-11-01
+    objective: "1.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pharmaceutical company will store clinical data in BigQuery. Its security standard requires that the encryption keys be managed in Cloud KMS by the company and that all cryptographic operations with them happen in hardware security modules validated at FIPS 140-2 Level 3. The keys don't have to leave Google Cloud.
+
+        What should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Google default encryption, because data at rest is already encrypted by Google" } }
+        - { id: b, text: { en: "A customer-managed key with the HSM protection level, created in Cloud KMS" } }
+        - { id: c, text: { en: "A customer-managed key with the software protection level, created in Cloud KMS" } }
+        - { id: d, text: { en: "Customer-supplied encryption keys, provided with every load and every query" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Cloud KMS key created with the HSM protection level is a Cloud HSM key: its operations run in HSMs certified at FIPS 140-2 Level 3, and it can protect BigQuery as a customer-managed encryption key (CMEK) whose rotation, disabling and destruction the company controls.
+      options:
+        a: { en: "Default encryption uses keys that Google manages, so the company doesn't manage the keys as its standard requires." }
+        c: { en: "A software-protected key is customer-managed, but its operations don't run in Level 3 hardware security modules." }
+        d: { en: "BigQuery doesn't support customer-supplied encryption keys (CSEK); CSEK exists only for a few services such as Cloud Storage." }
+    references:
+      - title: "Cloud HSM | Cloud Key Management Service | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kms/docs/hsm
+      - title: "Customer-managed Cloud KMS keys | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/customer-managed-encryption
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-11-02
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank wants every new BigQuery table created anywhere in its organization to be protected by a customer-managed encryption key. Creating a table without a key must fail.
+
+        Which organization policy constraint should you enforce, with `bigquery.googleapis.com` in its list?
+    body:
+      options:
+        - { id: a, text: "`constraints/gcp.restrictCmekCryptoKeyProjects`" }
+        - { id: b, text: "`constraints/gcp.resourceLocations`" }
+        - { id: c, text: "`constraints/iam.allowedPolicyMemberDomains`" }
+        - { id: d, text: "`constraints/gcp.restrictNonCmekServices`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `gcp.restrictNonCmekServices` lists the services whose resources must use CMEK: once BigQuery is in the list, creating a table without a key fails. It applies to new resources only, so existing tables are not changed.
+      options:
+        a: { en: "This constraint restricts which projects may supply the Cloud KMS keys; it doesn't make keys mandatory." }
+        b: { en: "This constraint restricts the locations where new resources can be created, not how they are encrypted." }
+        c: { en: "Domain restricted sharing limits which identities can receive IAM roles; it has nothing to do with encryption." }
+    references:
+      - title: "Customer-managed Cloud KMS keys | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/customer-managed-encryption
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-11-03
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A European bank's regulator requires that Google personnel request and obtain the approval of one of the bank's administrators before they access the content of the bank's BigQuery datasets. Each approval or refusal must be recorded.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Access Transparency for the organization, and review its logs every day." } }
+        - { id: b, text: { en: "Place the projects in a VPC Service Controls perimeter that restricts the BigQuery API." } }
+        - { id: c, text: { en: "Enable Access Transparency for the organization, and then enable Access Approval." } }
+        - { id: d, text: { en: "Enforce domain restricted sharing so that only the bank's identities hold IAM roles." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Access Approval makes Google personnel wait for an authorized customer administrator to approve a request before they access customer data, and it keeps a history of approved, dismissed, revoked and expired requests. Access Transparency must be enabled for the organization before Access Approval can be enabled.
+      options:
+        a: { en: "Access Transparency logs what Google personnel did after the fact; it doesn't require any approval before access." }
+        b: { en: "A perimeter controls which clients and networks can call the APIs; it isn't an approval workflow for Google personnel." }
+        d: { en: "Domain restricted sharing controls who can be granted IAM roles; Google's administrative access isn't granted through the bank's IAM policies." }
+    references:
+      - title: "Overview of Access Approval | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/assured-workloads/access-approval/docs/overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-11-04
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The BigQuery table `payments.cards` has a `card_number` column. Support agents query the table and must see only the last four characters of each number. Fraud analysts query the same table and must see the full numbers. You must not create views or copies of the table.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Tag the column with a policy tag, grant Fine-Grained Reader on it to both groups, and ask support to use `RIGHT(card_number, 4)`." } }
+        - { id: b, text: { en: "Tag the column with a policy tag that has a Last four characters data policy, grant support Masked Reader and fraud Fine-Grained Reader." } }
+        - { id: c, text: { en: "Create a row-level access policy that grants support only the rows whose `card_number` ends with the same four digits." } }
+        - { id: d, text: { en: "Tag the column with a policy tag that has a Nullify data policy, grant support Masked Reader and fraud Fine-Grained Reader." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Dynamic data masking attaches a data policy with a masking rule to the column's policy tag. Principals with Masked Reader on the data policy see the masked value (here the last four characters), and principals with Fine-Grained Reader on the policy tag see the original value, all in the same table.
+      options:
+        a: { en: "Fine-Grained Reader gives access to the clear value; the support agents could simply select the whole column." }
+        c: { en: "Row-level security filters which rows a user sees; it doesn't change how a column's value is displayed." }
+        d: { en: "Nullify returns NULL to masked readers, so support agents wouldn't see the last four characters they need." }
+    references:
+      - title: "Introduction to data masking | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/column-data-masking-intro
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-11-05
+    objective: "1.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company has three projects: `ads-dev`, `ads-test` and `ads-prd`. Its Python Dataflow pipeline has the project ID, dataset and Pub/Sub subscription written in the code, so the team keeps three copies of the code that keep drifting apart. The company wants its CI/CD pipeline to build the pipeline once and promote the same build through the three environments.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep one Git branch per environment, each with its own constants, and merge fixes into the three branches." } }
+        - { id: b, text: { en: "Package the pipeline as a Flex Template once, and launch it in each project with that environment's values as parameters." } }
+        - { id: c, text: { en: "Run the three environments from `ads-prd`, and send each run to a different dataset and subscription." } }
+        - { id: d, text: { en: "Package the pipeline as three Flex Templates, one per environment, each with that environment's values in the code." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A template separates building the pipeline from running it: the CI/CD pipeline builds one Flex Template (image in Artifact Registry, specification file in Cloud Storage), and each launch passes the project, dataset and subscription as runtime parameters. The same tested artifact then runs in development, test and production.
+      options:
+        a: { en: "Branches per environment keep three versions of the code, which is the drift the company wants to stop." }
+        c: { en: "Running every environment in the production project removes the isolation of IAM, quotas and blast radius between environments." }
+        d: { en: "Three templates with values in the code are three different builds, so what was tested isn't what runs in production." }
+    references:
+      - title: "Dataflow templates | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataflow/docs/concepts/dataflow-templates
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-11-06
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer keeps health claims in the BigQuery table `claims_raw`. Analysts build tables from it, other teams build tables from those tables, and two Dataflow jobs read it. The Data Lineage API has been enabled on every project for a year. A regulator asks, within five days, for the list of every table that was filled, directly or through intermediate tables, from `claims_raw` during the last two weeks, and of the jobs that did it. You want the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Query `INFORMATION_SCHEMA.JOBS` in each project for the jobs whose referenced tables include `claims_raw`, and list their destination tables." } }
+        - { id: b, text: { en: "Run Sensitive Data Protection discovery on every project, and list the tables whose profiles report health information." } }
+        - { id: c, text: { en: "Open the data lineage of `claims_raw` in Knowledge Catalog, and list the downstream tables and processes of its lineage graph." } }
+        - { id: d, text: { en: "Export the Admin Activity audit logs of every project to BigQuery, and list the tables created during the last two weeks." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the Data Lineage API enabled, lineage is recorded automatically for BigQuery jobs and for Dataflow, and the graph shows downstream tables over several levels together with the processes that wrote them. Lineage is kept for 30 days, so the last two weeks are covered.
+      options:
+        a: { en: "The JOBS view shows only direct reads of `claims_raw` in each project; it misses tables built from intermediate tables and the Dataflow jobs, so it is incomplete and slow to assemble." }
+        b: { en: "Discovery finds tables that contain sensitive data, not where data came from; an aggregated table derived from the claims may hold no detectable health data." }
+        d: { en: "Table creation events don't say which source a table was filled from, and tables filled by appends or merges aren't created at all." }
+    references:
+      - title: "About data lineage | Knowledge Catalog | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataplex/docs/about-data-lineage
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-11-07
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank sends 16-digit account numbers to a fraud scoring system that it can't modify; the system rejects any value that isn't exactly 16 numeric digits. The values sent must be pseudonyms, the same account must always get the same pseudonym so that scores can be joined, and the fraud team must be able to recover the real number for confirmed cases. The bank uses a Sensitive Data Protection de-identification step in its Dataflow pipeline.
+
+        Which transformation should the step use?
+    body:
+      options:
+        - { id: a, text: { en: "Deterministic encryption with AES-SIV and a key wrapped by Cloud KMS" } }
+        - { id: b, text: { en: "Format-preserving encryption (FPE-FFX) with a numeric alphabet and a Cloud KMS-wrapped key" } }
+        - { id: c, text: { en: "Cryptographic hashing with a key wrapped by Cloud KMS" } }
+        - { id: d, text: { en: "Character masking of the first twelve digits with the digit 0" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Format-preserving encryption keeps the input's alphabet and length, so a 16-digit number becomes another 16-digit number. It is deterministic, so the same account always gets the same pseudonym, and it is reversible with the key. Google recommends it only when preserving the alphabet and size is a requirement, which is the case here.
+      options:
+        a: { en: "AES-SIV is reversible and deterministic, but it doesn't keep the input's numeric alphabet and size, so the scoring system would reject the values." }
+        c: { en: "A cryptographic hash can't be reversed, so the fraud team couldn't recover the real numbers, and its output isn't 16 digits." }
+        d: { en: "Masking destroys the masked digits: different accounts can share the same result and the real number can't be recovered." }
+    references:
+      - title: "Transformation reference | Sensitive Data Protection | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-11-08
+    objective: "1.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The dataset `ops` in the project `ops-data` holds 30 tables, most of them confidential. A group of contractors in your Cloud Identity account must query only the `shipments` table, and their query costs must be billed to their own project, `ctr-analytics`. The `recipient_phone` column of `shipments` already carries a policy tag of an enforced taxonomy, and the contractors must never read that column. You must not create views or copies, and you must follow least privilege.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant BigQuery Data Viewer on the `ops` dataset and BigQuery Job User on `ctr-analytics`." } }
+        - { id: b, text: { en: "Grant BigQuery Data Viewer on the `shipments` table and BigQuery Job User on `ops-data`." } }
+        - { id: c, text: { en: "Grant BigQuery Data Viewer on the `shipments` table and BigQuery Job User on `ctr-analytics`." } }
+        - { id: d, text: { en: "Grant BigQuery Data Viewer on the `shipments` table, BigQuery Job User on `ctr-analytics` and Fine-Grained Reader on the policy tag." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Data Viewer granted on the table gives read access to that table only, and Job User on `ctr-analytics` lets the contractors run their queries there, so that project pays. Column-level access control is enforced in addition to the table grant: without Fine-Grained Reader on the policy tag they can't read `recipient_phone` and must exclude it, for example with `SELECT * EXCEPT (recipient_phone)`.
+      options:
+        a: { en: "A dataset-level grant opens all 30 tables, including the confidential ones, which breaks least privilege." }
+        b: { en: "Jobs run in `ops-data` are billed to `ops-data`, not to the contractors' project." }
+        d: { en: "Fine-Grained Reader on the policy tag gives access to the clear values of `recipient_phone`, which the contractors must never read." }
+    references:
+      - title: "Introduction to column-level access control | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/column-level-security-intro
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-11-09
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A US telehealth startup, a HIPAA business associate, will process protected health information (PHI) with Pub/Sub, Dataflow, Cloud Storage and BigQuery. Its compliance officer wants the platform to follow Google's guidance for HIPAA on Google Cloud before the first record arrives.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Review and accept the Google Cloud Business Associate Agreement for the account before processing PHI." } }
+        - { id: b, text: { en: "Ask Google to issue a HIPAA certification for the projects, and file it with the compliance records." } }
+        - { id: c, text: { en: "Add the patient identifier to the labels of alerting policies so on-call engineers can find the records." } }
+        - { id: d, text: { en: "Use only services covered by the agreement for PHI, and keep Preview features away from PHI." } }
+        - { id: e, text: { en: "Supply customer-supplied encryption keys for the BigQuery tables to meet the HIPAA Security Rule." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          HIPAA compliance is shared: Google supports it within the scope of its Business Associate Agreement, which must be accepted before PHI is processed, and only the services covered by the agreement may be used for PHI. Pre-GA offerings must not be used with PHI unless a notice says otherwise.
+      options:
+        b: { en: "The US Department of Health and Human Services has no HIPAA certification program, so there is no certification to request." }
+        c: { en: "Google advises keeping PHI out of resource metadata, monitoring labels, dashboard titles and alert configurations, because logs and notifications can capture it." }
+        e: { en: "BigQuery doesn't support customer-supplied keys; data is encrypted at rest by default, and Cloud KMS is the option if stricter key control is required." }
+    references:
+      - title: "HIPAA compliance on Google Cloud and Google Workspace | Security | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/docs/security/compliance/hipaa
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-11-10
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A biotech company is creating the BigQuery dataset `trials` in `europe-west3`, in the project `trials-prd`. The security team must control the encryption key from its own project, `sec-kms`, and the data administrators of `trials-prd` must not be able to manage the key. During a security incident, the security team must be able to make all the dataset's tables unreadable within an hour, and then make them readable again a few days later without losing data.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In `sec-kms`, create the key in a `global` key ring, grant BigQuery's encryption service account access to it, and set it as the default key of `trials`." } }
+        - { id: b, text: { en: "In `sec-kms`, create the key in `europe-west3`, grant BigQuery's encryption service account access to it, and set it as the default key of `trials`." } }
+        - { id: c, text: { en: "During an incident, destroy the key version that protects the tables, and create a new key version when the incident ends." } }
+        - { id: d, text: { en: "During an incident, disable the key version that protects the tables, and enable it again when the incident ends." } }
+        - { id: e, text: { en: "Keep the key material outside Google Cloud, and supply it as a customer-supplied key with each BigQuery job." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          BigQuery and Cloud KMS can be in different projects, which keeps key administration away from the data administrators; the key must be in the dataset's location, and the BigQuery encryption service account of `trials-prd` needs Cloud KMS CryptoKey Encrypter/Decrypter on it. When the key becomes unusable, for example when its version is disabled, queries and reads of the protected tables fail within about an hour, and they work again once the version is re-enabled; the outage must stay well under 60 days, after which BigQuery may delete the tables.
+      options:
+        a: { en: "A regional dataset needs a key in the matching region; a `global` key doesn't match a dataset in `europe-west3`." }
+        c: { en: "Destroying the version makes the data encrypted with it unrecoverable, and a new key version can't decrypt data written with the destroyed one." }
+        e: { en: "BigQuery doesn't support customer-supplied encryption keys; external keys would require Cloud External Key Manager." }
+    references:
+      - title: "Customer-managed Cloud KMS keys | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/customer-managed-encryption

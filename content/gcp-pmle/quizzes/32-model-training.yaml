@@ -1,0 +1,305 @@
+chapter: 32-model-training
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppmle-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data scientist standardizes every numeric feature of a churn dataset with the mean and standard deviation computed over all 2 million rows. She then splits the rows at random into training, validation and test sets. A reviewer says that the test metrics are too optimistic.
+
+        What should she do?
+    body:
+      options:
+        - { id: a, text: { en: "Compute the statistics on a random 10 % sample of all the rows before the split." } }
+        - { id: b, text: { en: "Split first, then compute the statistics on the training split and apply them to every split." } }
+        - { id: c, text: { en: "Leave the test split unstandardized so that it keeps its original values." } }
+        - { id: d, text: { en: "Split first, then standardize each split with its own mean and standard deviation." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Statistics computed over all rows carry information from the validation and test rows into training, which is a form of data leakage. Splitting first and fitting the preprocessing on the training split only, then applying the same transformation to every split, keeps the test set unseen and mirrors what happens at serving time.
+      options:
+        a: { en: "A sample of all rows still includes test rows, so the leakage remains, only smaller." }
+        c: { en: "The model was trained on standardized values, so unstandardized test inputs no longer match what it expects." }
+        d: { en: "Each split would be transformed differently from the training data, which uses test information and does not reproduce the transformation used in training." }
+    references:
+      - title: Best practices for creating tabular training data
+        url: https://docs.cloud.google.com/vertex-ai/docs/tabular-data/bp-tabular
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppmle-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs 40 PySpark jobs on an on-premises Hadoop cluster to build the tables that its models train on. It is moving ML training to Google Cloud and wants to run these jobs there without rewriting them.
+
+        Which service should it use?
+    body:
+      options:
+        - { id: a, text: { en: "Dataflow, after converting each job to an Apache Beam pipeline" } }
+        - { id: b, text: { en: "BigQuery scheduled queries that reproduce each job's logic in SQL" } }
+        - { id: c, text: { en: "Managed Service for Apache Spark, running the PySpark jobs on a cluster" } }
+        - { id: d, text: { en: "Agent Platform serverless training, with one training job per PySpark job" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Managed Service for Apache Spark (formerly Dataproc) runs Spark and Hadoop workloads on managed clusters, so existing projects move without redevelopment or new tools. The PySpark jobs run as they are and write the training tables to Cloud Storage or BigQuery.
+      options:
+        a: { en: "Dataflow runs Apache Beam pipelines; converting 40 Spark jobs to Beam is the rewrite the retailer wants to avoid." }
+        b: { en: "Reproducing the logic in SQL is also a rewrite of every job." }
+        d: { en: "Serverless training runs training applications, not Spark data preparation jobs on a cluster." }
+    references:
+      - title: Managed Service for Apache Spark on clusters overview
+        url: https://docs.cloud.google.com/dataproc/docs/concepts/overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppmle-qz-32-03
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team trains a regression model on house sales with plain stochastic gradient descent. The features include the number of rooms, from 1 to 12, and the land value in euros, up to 40,000,000, both used as raw values. After a few hundred steps, the loss becomes NaN. The data has no missing or corrupt values.
+
+        What should the team do first?
+    body:
+      options:
+        - { id: a, text: { en: "Run the job on a machine type with a larger GPU." } }
+        - { id: b, text: { en: "Train for more epochs so that the loss can settle." } }
+        - { id: c, text: { en: "Add hidden layers so that the model can fit large values." } }
+        - { id: d, text: { en: "Normalize the numeric features to comparable ranges." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Raw features with very different ranges make gradient descent unstable, and very large values can exceed floating-point precision and turn into NaN, which then spreads through the model. Normalizing the features, for example with z-scores, avoids this NaN trap and helps the model converge.
+      options:
+        a: { en: "A bigger GPU changes speed and memory, not the numerical behavior that produces NaN." }
+        b: { en: "Once the loss is NaN, more epochs cannot recover; the cause is in the inputs." }
+        c: { en: "More capacity does not fix unscaled inputs and adds more parameters that can overflow." }
+    references:
+      - title: "Numerical data: Normalization"
+        url: https://developers.google.com/machine-learning/crash-course/numerical-data/normalization
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppmle-qz-32-04
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team moves its training code to Agent Platform serverless training with a custom container. Its first three jobs each waited several minutes for their VMs, then failed within seconds on a missing Python module. The team wants to catch such packaging errors before it submits jobs, without paying for training VMs in the cloud.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Run the jobs on a persistent resource so that their VMs are already provisioned." } }
+        - { id: b, text: { en: "Submit the jobs on Spot VMs to reduce what each failed run costs." } }
+        - { id: c, text: { en: "Build and test the image locally with `gcloud ai custom-jobs local-run`." } }
+        - { id: d, text: { en: "Enable web access on the jobs and inspect the container after a failure." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `local-run` command of the gcloud CLI builds the custom container image and runs the training code on the developer's machine, so a missing dependency shows up in seconds and costs nothing in the cloud. The team pushes the image to Artifact Registry only once it runs locally.
+      options:
+        a: { en: "A persistent resource removes the provisioning wait but keeps paying for VMs, and the jobs would still fail on the missing module." }
+        b: { en: "Spot VMs lower the price of each run, but every error is still found only after a cloud job is submitted and paid for." }
+        d: { en: "The interactive shell is available only while the job runs, and the job still has to be submitted to the cloud." }
+    references:
+      - title: Create a custom container image for training
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/create-custom-container
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppmle-qz-32-05
+    objective: "3.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team will run supervised fine-tuning of a Gemini model on Agent Platform with 2,500 question-and-answer pairs that its experts wrote. The pairs are stored in a BigQuery table.
+
+        How should the team provide the training data to the tuning job?
+    body:
+      options:
+        - { id: a, text: { en: "Pass the BigQuery table to the tuning job as its training dataset." } }
+        - { id: b, text: { en: "Upload the pairs to Cloud Storage as a CSV file with a question column and an answer column." } }
+        - { id: c, text: { en: "Create a managed tabular dataset from the table and select it in the tuning job." } }
+        - { id: d, text: { en: "Write the pairs to a JSON Lines file of `user` and `model` turns in a Cloud Storage bucket." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Gemini supervised fine-tuning reads a JSON Lines file in which each line is one example: a `contents` conversation with `user` and `model` roles, and an optional system instruction. The file must be uploaded to a Cloud Storage bucket before the tuning job starts.
+      options:
+        a: { en: "The tuning job takes its dataset from a JSON Lines file in Cloud Storage, not from a BigQuery table." }
+        b: { en: "A CSV file of two columns is not the expected format; each example must be a JSON line with conversation turns." }
+        c: { en: "Managed tabular datasets serve AutoML and custom training of tabular models, not Gemini tuning." }
+    references:
+      - title: Prepare supervised fine-tuning data for Gemini models
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini-supervised-tuning-prepare
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppmle-qz-32-06
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team runs an Agent Platform hyperparameter tuning job on a gradient-boosted classifier to choose `max_depth`, between 3 and 16, and `min_child_weight`. The trainer reports with `cloudml-hypertune` the AUC that it computes on the rows it trained on, and the study maximizes this metric. The best trial reaches an AUC of 0.995, but it does worse on the holdout set than the default configuration did.
+
+        What should the team change?
+    body:
+      options:
+        - { id: a, text: { en: "Set the search algorithm to GRID_SEARCH so that every value of `max_depth` is tried." } }
+        - { id: b, text: { en: "Report the AUC of a validation split that the trial doesn't train on, and maximize it." } }
+        - { id: c, text: { en: "Raise `maxTrialCount` so that the default search finds a trial with an even higher AUC." } }
+        - { id: d, text: { en: "Set the metric's goal to MINIMIZE so that the search avoids the overfitted trials." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The tuning service optimizes exactly the metric that the trainer reports. A training-set AUC rewards the deepest, most overfitted trees, so the job picks the configuration that generalizes worst. Reporting the metric computed on held-out validation data makes the search select the configuration that generalizes best.
+      options:
+        a: { en: "Trying every depth with the same training-set metric still selects the most overfitted configuration." }
+        c: { en: "More trials maximize the wrong metric even better, which makes overfitting worse, not better." }
+        d: { en: "Minimizing AUC selects the weakest models; the problem is which data the metric is computed on, not its direction." }
+    references:
+      - title: Overview of hyperparameter tuning
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/hyperparameter-tuning-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppmle-qz-32-07
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team configures an Agent Platform serverless training job for multi-host, data-parallel training of a PyTorch model with NCCL all-reduce, using a prebuilt PyTorch container. It wants one primary replica, four GPU worker replicas and Reduction Server to speed up gradient aggregation. It doesn't need an evaluator.
+
+        Which two settings should the team use? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Put the four GPU workers in `workerPoolSpecs[2]` and the Reduction Server replicas in `workerPoolSpecs[1]`." } }
+        - { id: b, text: { en: "Define the primary replica in `workerPoolSpecs[0]` with `replicaCount` set to 1." } }
+        - { id: c, text: { en: "Put the Reduction Server replicas in `workerPoolSpecs[3]`, after an empty pool for parameter servers." } }
+        - { id: d, text: { en: "Put the four GPU workers in `workerPoolSpecs[1]` and the Reduction Server replicas in `workerPoolSpecs[2]`." } }
+        - { id: e, text: { en: "Run the four workers on TPU VMs, because Reduction Server aggregates gradients only for TPU workers." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The first worker pool holds only the primary replica, with `replicaCount` set to 1. The second pool holds the workers, and the third pool holds parameter servers or Reduction Server replicas; the fourth is for evaluators, which this job doesn't need.
+      options:
+        a: { en: "The pools are swapped: workers go in the second pool and Reduction Server in the third." }
+        c: { en: "The fourth pool is for evaluators; Reduction Server replicas go in the third pool, the one used for parameter servers." }
+        e: { en: "Reduction Server requires GPU workers with NCCL all-reduce; it is not a TPU feature." }
+    references:
+      - title: Distributed training
+        url: https://docs.cloud.google.com/vertex-ai/docs/training/distributed-training
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppmle-qz-32-08
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores all its training container images in an Artifact Registry repository in the project `ml-images`. A team creates a serverless training job in the project `ml-train` that uses one of these images. The job runs as `trainer@ml-train.iam.gserviceaccount.com`, which already has the Artifact Registry Reader role on the repository, yet the job fails because the image can't be pulled. Access must follow least privilege.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant `trainer@ml-train.iam.gserviceaccount.com` the Artifact Registry Writer role on the repository." } }
+        - { id: b, text: { en: "Grant the `allUsers` principal the Artifact Registry Reader role on the repository." } }
+        - { id: c, text: { en: "Grant the Compute Engine default service account of `ml-images` the Artifact Registry Reader role." } }
+        - { id: d, text: { en: "Grant the Agent Platform Service Agent of `ml-train` the Artifact Registry Reader role on the repository." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The training image is pulled by the Agent Platform Service Agent of the project where the job runs, not by the service account that runs the training code. When the image is in another project, that service agent needs permission to pull it, which Artifact Registry Reader on the repository grants.
+      options:
+        a: { en: "The job's service account is not the identity that pulls the image, and Writer would also give it more access than needed." }
+        b: { en: "Making the repository public would allow the pull but exposes every image, which breaks least privilege." }
+        c: { en: "The Compute Engine default service account of the other project plays no part in pulling images for jobs in `ml-train`." }
+    references:
+      - title: Create a custom container image for training
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/create-custom-container
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppmle-qz-32-09
+    objective: "3.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A travel company's assistant uses a Gemini model on Agent Platform. It must answer questions about hotel availability and prices, which change several times a day. Its answers must also follow the company's house style, which long prompts with examples still miss in about 20 % of the answers. The editors have rewritten 2,000 answers in the house style.
+
+        Which two actions should the company take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Fine-tune the model every night on the day's availability and prices so that it learns them." } }
+        - { id: b, text: { en: "Run preference tuning with the 2,000 edited answers as the only training data." } }
+        - { id: c, text: { en: "Ground each answer at request time with retrieval from the current availability and prices." } }
+        - { id: d, text: { en: "Run supervised fine-tuning on the 2,000 edited answers, formatted like production requests." } }
+        - { id: e, text: { en: "Raise the temperature parameter so that the model varies its style more across answers." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          The two problems need two different levers. Facts that change during the day come from grounding at request time, because a tuned model's knowledge is frozen when it is tuned. A consistent domain-specific style that prompting fails to enforce, with a sizable labeled dataset, is what supervised fine-tuning is for.
+      options:
+        a: { en: "Tuning teaches behavior, not fresh facts; prices that change several times a day would be stale between nightly runs." }
+        b: { en: "Preference tuning learns from pairs of chosen and rejected responses and builds on supervised fine-tuning; edited answers alone are demonstrations for SFT." }
+        e: { en: "A higher temperature adds randomness; it makes the style less consistent, not closer to the house style." }
+    references:
+      - title: Introduction to tuning
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/tune-models
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppmle-qz-32-10
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team tunes the momentum of an SGD optimizer between 0.9 and 0.9999 with an Agent Platform hyperparameter tuning job. Earlier experiments showed that the model is far more sensitive to the difference between 0.999 and 0.9999 than to the difference between 0.9 and 0.99. The team wants the search to explore the upper end of the range more finely.
+
+        Which parameter definition should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A DOUBLE parameter from 0.9 to 0.9999 with UNIT_LINEAR_SCALE" } }
+        - { id: b, text: { en: "A DOUBLE parameter from 0.9 to 0.9999 with UNIT_LOG_SCALE" } }
+        - { id: c, text: { en: "A DOUBLE parameter from 0.9 to 0.9999 with UNIT_REVERSE_LOG_SCALE" } }
+        - { id: d, text: { en: "A CATEGORICAL parameter with the values \"0.9\", \"0.99\", \"0.999\" and \"0.9999\"" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          UNIT_REVERSE_LOG_SCALE maps the feasible space "reverse" logarithmically, so values near the top of the range are spread out more than values near the bottom. For a momentum close to 1, this gives the search fine resolution exactly where the model is most sensitive.
+      options:
+        a: { en: "A linear scale treats every interval equally, so the narrow region between 0.999 and 0.9999 gets only a tiny share of the samples." }
+        b: { en: "A log scale spreads out values near the bottom of the range, the opposite of what the team needs." }
+        d: { en: "Categorical values are unordered strings, so the search can neither exploit their order nor try values between them." }
+    references:
+      - title: Overview of hyperparameter tuning
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/hyperparameter-tuning-overview

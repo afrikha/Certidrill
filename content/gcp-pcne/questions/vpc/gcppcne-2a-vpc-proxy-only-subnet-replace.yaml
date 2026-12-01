@@ -1,0 +1,46 @@
+id: gcppcne-2a-vpc-proxy-only-subnet-replace
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A bank runs several regional internal Application Load Balancers in europe-west3. The active proxy-only subnet in `core-vpc` for that region uses 10.8.0.0/26 and has no addresses left, so new forwarding rules fail. 10.9.0.0/23 is unused. Existing connections must be drained, not cut.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Run `gcloud compute networks subnets expand-ip-range` on the proxy-only subnet with `--prefix-length=23`.
+    - id: b
+      text:
+        en: |-
+          Create a second proxy-only subnet with 10.9.0.0/23 and `--role=ACTIVE` in europe-west3, then delete the original subnet.
+    - id: c
+      text:
+        en: |-
+          Add the secondary range 10.9.0.0/23 to the proxy-only subnet so that the Envoy proxies can take addresses from it.
+    - id: d
+      text:
+        en: |-
+          Create a proxy-only subnet with 10.9.0.0/23 and `--role=BACKUP`, allow it in the backend firewall rules, then promote it to `ACTIVE` with a drain timeout.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      A proxy-only subnet can't be expanded like a regular subnet; you replace it. You create the new one with the `BACKUP` role, allow its range in the backend firewall rules, and update it to `ACTIVE` with `--drain-timeout`: the original subnet becomes `BACKUP` and is deleted after its connections drain.
+  options:
+    a:
+      en: |-
+        The primary range of a proxy-only subnet can't be expanded with `expand-ip-range`.
+    b:
+      en: |-
+        Only one proxy-only subnet with the `REGIONAL_MANAGED_PROXY` purpose can be active per network and region, so you can't create a second active one.
+    c:
+      en: |-
+        The proxies take their addresses from the proxy-only subnet's primary range; a secondary range doesn't add proxy capacity.
+references:
+  - title: "Proxy-only subnets for Envoy-based load balancers | Cloud Load Balancing | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/load-balancing/docs/proxy-only-subnets

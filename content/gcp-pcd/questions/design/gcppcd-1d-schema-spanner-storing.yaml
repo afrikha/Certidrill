@@ -1,0 +1,46 @@
+id: gcppcd-1d-schema-spanner-storing
+objective: "1.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An order service on Spanner has an Orders table with the primary key (OrderId) and a secondary index on the Status column. The most frequent query selects OrderId and TotalAmount for all orders with a given status. Query plans show that, after reading the index, Spanner joins back to the Orders table for every matching row, and the team wants to remove this extra lookup.
+
+    What should the team do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Recreate the index on Status with a STORING (TotalAmount) clause.
+    - id: b
+      text:
+        en: |-
+          Add a FORCE_INDEX hint that names the Status index to the query.
+    - id: c
+      text:
+        en: |-
+          Create a second secondary index on the TotalAmount column.
+    - id: d
+      text:
+        en: |-
+          Interleave the Status index in the Orders table.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      The STORING clause keeps a copy of the listed columns in the index. Because the index key already includes Status and every index entry contains the base table's primary key, the query can read OrderId and TotalAmount from the index alone, without the join back to the base table, at the cost of extra storage.
+  options:
+    b:
+      en: |-
+        FORCE_INDEX only makes Spanner use the index; the index still lacks TotalAmount, so the back join to the base table remains.
+    c:
+      en: |-
+        An index keyed on TotalAmount can't answer a filter on Status, and it doesn't add TotalAmount to the Status index.
+    d:
+      en: |-
+        Interleaving places index entries next to the rows of a parent table and requires the index key to start with that parent's key; it doesn't put TotalAmount in the index, so the back join remains.
+references:
+  - title: "Secondary indexes | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/secondary-indexes

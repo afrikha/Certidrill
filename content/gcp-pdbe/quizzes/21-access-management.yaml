@@ -1,0 +1,313 @@
+chapter: 21-access-management
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppdbe-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data analyst connects directly to the private IP address of a Cloud SQL for PostgreSQL instance, without the Cloud SQL Auth Proxy or a Language Connector, and logs in with IAM database authentication. Her account has already been added to the instance as an IAM user.
+
+        Which IAM role must she have to log in?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud SQL Client (roles/cloudsql.client)" } }
+        - { id: b, text: { en: "Cloud SQL Viewer (roles/cloudsql.viewer)" } }
+        - { id: c, text: { en: "Cloud SQL Editor (roles/cloudsql.editor)" } }
+        - { id: d, text: { en: "Cloud SQL Instance User (roles/cloudsql.instanceUser)" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          IAM database authentication checks the cloudsql.instances.login permission, which the Cloud SQL Instance User role provides. Because she connects directly to the IP address, she needs no connector permission.
+      options:
+        a: { en: "Cloud SQL Client grants cloudsql.instances.connect for the Auth Proxy and connectors; it isn't needed for IP-based access and doesn't allow an IAM login." }
+        b: { en: "Cloud SQL Viewer gives read-only access to Cloud SQL resources (get and list), not the login permission." }
+        c: { en: "Cloud SQL Editor manages instances and runs exports, but it doesn't include the IAM database login permission." }
+    references:
+      - title: Cloud SQL roles
+        url: https://docs.cloud.google.com/sql/docs/postgres/iam-roles
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppdbe-qz-21-02
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team asks why it should replace the built-in users of its Cloud SQL for PostgreSQL instances with IAM database authentication.
+
+        Which statement describes a benefit of IAM database authentication?
+    body:
+      options:
+        - { id: a, text: { en: "Users log in with short-lived access tokens tied to their IAM identity, so no database password is stored or rotated." } }
+        - { id: b, text: { en: "Users get the IAM role's table privileges automatically, so no GRANT statement is needed in the database." } }
+        - { id: c, text: { en: "Connections no longer need SSL/TLS, because the access token already protects the session in transit." } }
+        - { id: d, text: { en: "Users receive the SUPERUSER attribute on the instance, so they can install any extension they need." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With IAM database authentication, a principal logs in with its Google identity and an OAuth 2.0 access token that is valid for one hour, instead of a password stored in the database. Access is managed in IAM, so there is no password to rotate or leak.
+      options:
+        b: { en: "IAM only allows the login; what the user can read or change is still granted in the database, and IAM users get no database role unless one is assigned." }
+        c: { en: "Logging in with IAM database authentication is possible only over an SSL connection." }
+        d: { en: "No Cloud SQL for PostgreSQL user gets the SUPERUSER attribute; the most privileged role available is cloudsqlsuperuser." }
+    references:
+      - title: IAM authentication
+        url: https://docs.cloud.google.com/sql/docs/postgres/iam-authentication
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppdbe-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, a Cloud Scheduler job running as the service account sql-export calls the Cloud SQL Admin API to export a database of the instance sales-db to a Cloud Storage bucket. The instance's service account already has the Storage Object Admin role on the bucket. The sql-export service account must not be able to import data, delete instances or manage database users.
+
+        Which predefined role should you grant to sql-export?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud SQL Admin (roles/cloudsql.admin)" } }
+        - { id: b, text: { en: "Cloud SQL Editor (roles/cloudsql.editor)" } }
+        - { id: c, text: { en: "Cloud SQL Viewer (roles/cloudsql.viewer)" } }
+        - { id: d, text: { en: "Cloud SQL Client (roles/cloudsql.client)" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Exporting to Cloud Storage requires cloudsql.instances.export, which Cloud SQL Editor includes. The Editor role can't import, restore, clone, delete or promote instances, and it can't change users, permissions or SSL certificates, so it meets every restriction.
+      options:
+        a: { en: "Cloud SQL Admin includes cloudsql.instances.import, deletion and user management, which the service account must not have." }
+        c: { en: "Cloud SQL Viewer is read-only: it doesn't include cloudsql.instances.export, so the export call fails." }
+        d: { en: "Cloud SQL Client only allows connections through the Auth Proxy and connectors; it can't start an export." }
+    references:
+      - title: Cloud SQL roles
+        url: https://docs.cloud.google.com/sql/docs/postgres/iam-roles
+      - title: Export and import using SQL dump files
+        url: https://docs.cloud.google.com/sql/docs/postgres/import-export/import-export-sql
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppdbe-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The project shop-prod contains two Firestore in Native mode databases: orders and hr. An order service on Cloud Run uses the Firestore server client library as the service account order-api to read and write documents in the orders database only. The mobile app reaches the orders database through Firestore Security Rules.
+
+        How should you give order-api the access it needs with least privilege?
+    body:
+      options:
+        - { id: a, text: { en: "Grant roles/datastore.user on shop-prod with an IAM condition limited to the orders database." } }
+        - { id: b, text: { en: "Grant roles/datastore.user on shop-prod, and add a Security Rule that limits it to orders." } }
+        - { id: c, text: { en: "Grant roles/datastore.viewer on shop-prod with an IAM condition limited to the orders database." } }
+        - { id: d, text: { en: "Grant roles/datastore.owner on shop-prod with an IAM condition limited to the orders database." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          roles/datastore.user gives read and write access to the data of a database and is intended for applications and service accounts. An IAM condition on resource.name, such as projects/shop-prod/databases/orders, restricts the grant to that database, so order-api can't reach hr.
+      options:
+        b: { en: "Server client libraries bypass Firestore Security Rules and are authorized by IAM, so the unconditional grant also opens the hr database." }
+        c: { en: "roles/datastore.viewer is read-only, so the service can't write orders." }
+        d: { en: "roles/datastore.owner gives full access to Firestore, far beyond reading and writing documents." }
+    references:
+      - title: Create and manage databases
+        url: https://docs.cloud.google.com/firestore/native/docs/manage-databases
+      - title: Get started with Cloud Firestore Security Rules
+        url: https://firebase.google.com/docs/firestore/security/get-started
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppdbe-qz-21-05
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deployment pipeline must create a built-in user named rpt_tool on the Cloud SQL for PostgreSQL instance sales-db for a reporting tool. The custom role reporting_ro, which has SELECT on the reporting schema, already exists in the database. The user must have the privileges of reporting_ro and nothing more.
+
+        Which command should the pipeline run?
+    body:
+      options:
+        - { id: a, text: "`gcloud sql users create rpt_tool --instance=sales-db --password=PWD`" }
+        - { id: b, text: "`gcloud sql users create rpt_tool --instance=sales-db --password=PWD --database-roles=reporting_ro`" }
+        - { id: c, text: "`gcloud sql users create rpt_tool --instance=sales-db --password=PWD --database-roles=cloudsqlsuperuser,reporting_ro`" }
+        - { id: d, text: "`gcloud sql users create rpt_tool --instance=sales-db --type=cloud_iam_user --database-roles=reporting_ro`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A built-in user created through Cloud SQL receives the cloudsqlsuperuser role automatically unless you assign database roles. Passing --database-roles=reporting_ro assigns the existing custom role instead, and the user isn't granted cloudsqlsuperuser.
+      options:
+        a: { en: "Without --database-roles, the new built-in user becomes a member of cloudsqlsuperuser, with CREATEROLE and CREATEDB." }
+        c: { en: "Listing cloudsqlsuperuser gives the user far more than the SELECT privileges of reporting_ro." }
+        d: { en: "The cloud_iam_user type creates an IAM user named after a Google account, not a built-in user with a password." }
+    references:
+      - title: Create and manage users
+        url: https://docs.cloud.google.com/sql/docs/postgres/create-manage-users
+      - title: About PostgreSQL users and roles
+        url: https://docs.cloud.google.com/sql/docs/postgres/users
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppdbe-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a hospital's Spanner database, the staff table holds employee details and the interleaved child table staff_pay holds salaries. To hide salaries from analysts, an administrator created the database role analyst_ro with SELECT on staff only, granted the analysts' group roles/spanner.fineGrainedAccessUser and roles/spanner.databaseRoleUser with a condition limited to analyst_ro, and revoked roles/spanner.databaseReader from the group on the database. A week later, the analysts still read staff_pay from their BI tool, which doesn't name a database role in its requests.
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "Every fine-grained access user receives the public role, which has SELECT on all tables until it's revoked." } }
+        - { id: b, text: { en: "SELECT granted on the staff table extends to staff_pay, because staff_pay is interleaved in staff." } }
+        - { id: c, text: { en: "The group still holds Database Reader on the instance or project, which authorizes requests without a role." } }
+        - { id: d, text: { en: "roles/spanner.fineGrainedAccessUser allows reading every table, and database roles only restrict writes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Fine-grained access control coexists with database-level IAM roles: requests that don't use a database role are authorized by the principal's IAM roles, including those inherited from the instance or the project. Google recommends revoking the database-level roles once the principal has its database roles, so that only one access control method applies.
+      options:
+        a: { en: "The public role is granted to every fine-grained access user, but it has no privileges by default." }
+        b: { en: "Privileges granted on a parent table don't propagate to its interleaved child tables." }
+        d: { en: "roles/spanner.fineGrainedAccessUser only allows listing and using database roles; the roles' privileges decide what can be read." }
+    references:
+      - title: Fine-grained access control overview
+        url: https://docs.cloud.google.com/spanner/docs/fgac-about
+      - title: IAM overview
+        url: https://docs.cloud.google.com/spanner/docs/iam
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppdbe-qz-21-07
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cloud SQL for PostgreSQL instance uses IAM group authentication. The group fraud-analysts@example.com was added to the instance as an IAM group user, holds roles/cloudsql.instanceUser on the project, and has SELECT on the fraud schema in the database. Two problems are reported: an analyst added to the group five minutes ago can't log in yet, and an analyst who logs in to the primary instance gets an authentication error on its read replica, created last week.
+
+        Which two statements explain these problems? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Group membership changes take about 15 minutes to propagate, so the new member must wait." } }
+        - { id: b, text: { en: "Each member must be added with --type=cloud_iam_user before the first login to the instance." } }
+        - { id: c, text: { en: "IAM authentication isn't enabled on a read replica automatically; it's configured after creation." } }
+        - { id: d, text: { en: "Members must log in with the group's email address, which a read replica doesn't accept." } }
+        - { id: e, text: { en: "The instance reached its limit of 20 IAM groups, so new members can't be mapped to a group." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Changes to Cloud Identity group membership take about 15 minutes to propagate, in addition to IAM propagation, so a new member can't log in right away. IAM database authentication isn't enabled automatically on a read replica: it must be configured after the replica is created, and group users should log in to the primary first so that group information replicates.
+      options:
+        b: { en: "With IAM group authentication, Cloud SQL creates the member's database account at the first login; no individual user has to be added." }
+        d: { en: "Members log in with their own IAM identity, not with the group's address." }
+        e: { en: "An instance can have up to 200 IAM groups, and this case involves a single group." }
+    references:
+      - title: IAM authentication
+        url: https://docs.cloud.google.com/sql/docs/postgres/iam-authentication
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppdbe-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A health insurer keeps claims in Cloud SQL for PostgreSQL instances with private IP only, in the project claims-prod. Database engineers hold the Cloud SQL Editor role so that they can export databases to a bucket in claims-prod for nightly archives. The security team must prevent anyone, including these engineers with their own valid credentials, from exporting a claims database to a bucket in a project outside the company's control, while the nightly exports continue.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace Cloud SQL Editor with a custom role that doesn't contain the cloudsql.instances.export permission." } }
+        - { id: b, text: { en: "Enforce the constraints/sql.restrictPublicIp organization policy constraint on the claims-prod project." } }
+        - { id: c, text: { en: "Turn on public access prevention and uniform bucket-level access on the bucket that stores the archives." } }
+        - { id: d, text: { en: "Create a VPC Service Controls perimeter around claims-prod that restricts the Cloud SQL Admin and Cloud Storage APIs." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          To reduce data exfiltration through the Cloud SQL import and export APIs, both the Cloud SQL Admin API and the Cloud Storage API must be restricted in a service perimeter. Exports are then allowed only to buckets in projects inside the same perimeter, so the nightly archive keeps working while exports to outside buckets are refused, whatever IAM roles the caller holds.
+      options:
+        a: { en: "Removing the export permission also stops the nightly archive exports that the engineers must keep running." }
+        b: { en: "The constraint blocks public IP on instances; exports go through the Admin API and are unaffected, and the instances already use private IP." }
+        c: { en: "These settings protect the company's own bucket; they don't stop an export to a bucket in another project." }
+    references:
+      - title: Configure VPC Service Controls
+        url: https://docs.cloud.google.com/sql/docs/postgres/admin-api/configure-service-controls
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppdbe-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A fintech company runs the Spanner instance ledger-prod. A Workflows job running as the service account bkp-job creates a backup of the ledger database every four hours; backups expire automatically, and the job must never update or delete a backup. During incidents, the dr-operators group must be able to list backups and restore one into a new database on ledger-prod, but must not create, update or delete backups.
+
+        Which two grants on ledger-prod meet these requirements with least privilege? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Grant roles/spanner.backupAdmin to the bkp-job service account." } }
+        - { id: b, text: { en: "Grant roles/spanner.restoreAdmin to the dr-operators group." } }
+        - { id: c, text: { en: "Grant roles/spanner.databaseAdmin to the dr-operators group." } }
+        - { id: d, text: { en: "Grant roles/spanner.backupWriter to the bkp-job service account." } }
+        - { id: e, text: { en: "Grant roles/spanner.backupAdmin to the dr-operators group." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          roles/spanner.backupWriter can create backups, including the createBackup permission on the source database, but can't update or delete them: it is intended for backup automation scripts. roles/spanner.restoreAdmin restores a database from a backup, with spanner.backups.restoreDatabase, spanner.databases.create and spanner.backups.list, but can't create backups.
+      options:
+        a: { en: "roles/spanner.backupAdmin can also update and delete backups, which the job must never do." }
+        c: { en: "roles/spanner.databaseAdmin creates and drops databases, manages database access and reads and writes all data, far more than restoring." }
+        e: { en: "roles/spanner.backupAdmin can delete backups and can't restore a database from a backup." }
+    references:
+      - title: IAM overview
+        url: https://docs.cloud.google.com/spanner/docs/iam
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppdbe-qz-21-10
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's Cloud SQL for PostgreSQL primary instance in us-east1 had an instance password policy with a minimum length of 14 characters and complexity checks. During a disaster recovery exercise, the team promoted the cross-region read replica in us-west1, which now serves production. An audit a month later finds built-in users on the promoted instance with 8-character passwords; the support team created them with gcloud sql users create and a plain-text --password value.
+
+        What explains this finding?
+    body:
+      options:
+        - { id: a, text: { en: "Password policies don't apply to hashed passwords, and gcloud hashes the --password value before Cloud SQL checks it." } }
+        - { id: b, text: { en: "The replica had its own password policy, disabled since its creation, because replica policies are managed separately." } }
+        - { id: c, text: { en: "A promoted instance doesn't keep the instance password policy, which must be re-enabled with its options after promotion." } }
+        - { id: d, text: { en: "The instance password policy applies only to the postgres user; other built-in users need a user-level password policy." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Password policies of a replica are managed on its primary and can't be changed separately. When the replica is promoted, the instance password policy and its options must be re-enabled; the team skipped that step, so the new users' passwords were never checked.
+      options:
+        a: { en: "The exception concerns passwords supplied already hashed; a plain-text --password value is checked against the policy." }
+        b: { en: "A replica has no independent policy: its password policies are managed on the primary instance." }
+        d: { en: "The instance policy covers every built-in user; user-level options add expiration and lockout, not length or complexity." }
+    references:
+      - title: Cloud SQL built-in database authentication
+        url: https://docs.cloud.google.com/sql/docs/postgres/built-in-authentication

@@ -1,0 +1,309 @@
+chapter: 63-firewall-rules
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-63-01
+    objective: "6.2.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In `web-vpc`, a VPC firewall rule allows ingress TCP 443 from 0.0.0.0/0 to the web VMs, and another rule denies all egress to 0.0.0.0/0 from these VMs. Internet clients open HTTPS connections to the web VMs.
+
+        What happens to the responses that the web VMs send back to the clients?
+    body:
+      options:
+        - { id: a, text: { en: "They're dropped by the egress deny rule, so an egress allow rule for TCP 443 is needed." } }
+        - { id: b, text: { en: "They're allowed only if an egress allow rule for the clients' ephemeral ports exists." } }
+        - { id: c, text: { en: "They're allowed, because the rules are stateful and the connections were allowed." } }
+        - { id: d, text: { en: "They're allowed only if the egress deny rule has a higher priority number than the allow." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud NGFW rules are stateful: once a connection is allowed in one direction, its return traffic is allowed automatically through connection tracking. A rule can't be written to deny the response traffic of an allowed connection.
+      options:
+        a: { en: "Egress rules apply to connections initiated by the VMs; the responses of an allowed ingress connection aren't evaluated against them." }
+        b: { en: "No rule for ephemeral ports is needed: return traffic matching the connection is tracked and allowed." }
+        d: { en: "The relative priority of the two rules doesn't matter, because they match different directions and return traffic is allowed anyway." }
+    references:
+      - title: VPC firewall rules
+        url: https://docs.cloud.google.com/firewall/docs/firewalls
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-63-02
+    objective: "6.2.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A global network firewall policy rule with the `apply_security_profile_group` action has Firewall Rules Logging enabled. An analyst reviews the log entries of the connections that matched this rule.
+
+        Which disposition do these entries show?
+    body:
+      options:
+        - { id: a, text: { en: "`MIRRORED`" } }
+        - { id: b, text: { en: "`INTERCEPTED`" } }
+        - { id: c, text: { en: "`ALLOWED`" } }
+        - { id: d, text: { en: "`INSPECTED`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Connections matched by a rule with the `apply_security_profile_group` action are sent to a firewall endpoint, and their log entries carry the `INTERCEPTED` disposition. Only Cloud NGFW policy logs can record it.
+      options:
+        a: { en: "Mirroring isn't a disposition of Firewall Rules Logging, and mirrored packets aren't logged by it." }
+        c: { en: "`ALLOWED` is recorded for rules with the allow action; the endpoint, not the rule, decides whether intercepted traffic passes." }
+        d: { en: "`INSPECTED` isn't a disposition value of Firewall Rules Logging." }
+    references:
+      - title: Firewall policy rules logging overview
+        url: https://docs.cloud.google.com/firewall/docs/firewall-rules-logging
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-63-03
+    objective: "6.2.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company segments its VMs with the secure tag key `tier`, whose values are `web`, `app` and `db`. A small VM must now run both the web and app components, and receive the traffic allowed for both segments. Binding `tier/app` to the VM, which already has `tier/web`, fails.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a value such as `tier/web-app` and allow it in both segments' rules." } }
+        - { id: b, text: { en: "Grant the Tag User role on `tier/app` to the VM's service account." } }
+        - { id: c, text: { en: "Add the network tag `app` to the VM, which firewall policy rules also match." } }
+        - { id: d, text: { en: "Bind `tier/app` to the VM's instance template instead of the VM itself." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A secure tag key allows only one of its values per VM instance, so a VM can't carry `tier/web` and `tier/app` together. A dedicated value of the same key, added as a target in the rules of both segments, gives the VM both sets of allowed traffic.
+      options:
+        b: { en: "Tag User controls who can bind a value; the failure comes from the one-value-per-key limit, which no role lifts." }
+        c: { en: "Network tags work only in VPC firewall rules; firewall policy rules can't match them." }
+        d: { en: "The limit applies to the resulting instance as well, whatever binds the value." }
+    references:
+      - title: Secure tags for firewalls
+        url: https://docs.cloud.google.com/firewall/docs/tags-firewalls-overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-63-04
+    objective: "6.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VMs in project `lab-prj`, in folder `Sandbox`, must call an external API at 198.51.100.20 on TCP 443. A VPC firewall rule of the project allows this egress at priority 0, the project has no egress deny VPC firewall rule, and no network firewall policy is associated with the network. The calls still time out, and the effective firewalls of the VMs' interfaces list a matching egress deny rule.
+
+        Where is the deny rule most likely defined?
+    body:
+      options:
+        - { id: a, text: { en: "In a VPC firewall rule of a network peered with the VMs' network" } }
+        - { id: b, text: { en: "In a regional network firewall policy of the network's region" } }
+        - { id: c, text: { en: "In the implied egress rule of the VPC network" } }
+        - { id: d, text: { en: "In a hierarchical firewall policy associated with `Sandbox`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Hierarchical firewall policies of the organization and folders are evaluated before the VPC firewall rules, and a `deny` there ends evaluation. The project's priority 0 rule is never reached, whatever its priority.
+      options:
+        a: { en: "VPC firewall rules apply only to the interfaces of their own network; rules of a peered network are never evaluated for these VMs." }
+        b: { en: "No network firewall policy is associated with the network, so no regional network policy applies." }
+        c: { en: "The implied egress rule allows all egress, and it applies only when nothing else matched." }
+    references:
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-63-05
+    objective: "6.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VM in `mail-vpc` sends notifications through an external SMTP relay on TCP 25. An egress VPC firewall rule allows TCP 25 to the relay's public address at priority 100, and no other rule or policy matches. The connections never succeed. The relay also accepts submissions over TLS on TCP 587.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the rule priority to 0 so that it overrides every other rule." } }
+        - { id: b, text: { en: "Configure the VM to submit mail to the relay on TCP 587." } }
+        - { id: c, text: { en: "Add an ingress rule that allows TCP 25 from the relay's address." } }
+        - { id: d, text: { en: "Attach a Cloud NAT gateway so that the VM uses a NAT address." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Google Cloud blocks egress to external IP addresses on destination TCP port 25 by default, independently of firewall rules. TLS submission on ports 465 and 587 isn't blocked, so using port 587 lets the VM reach the relay.
+      options:
+        a: { en: "The port 25 block isn't a firewall rule, so no priority can override it." }
+        c: { en: "Firewall rules are stateful, and the block concerns the VM's outbound connections, not inbound traffic." }
+        d: { en: "The block applies to traffic to external IP addresses on TCP 25 whatever the source address, NAT included." }
+    references:
+      - title: VPC firewall rules
+        url: https://docs.cloud.google.com/firewall/docs/firewalls
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-63-06
+    objective: "6.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer created a VPC firewall rule in `erp-vpc` that allows ingress TCP 8443 from 10.8.0.0/16 to the target network tag `erp-api`, at priority 900. Clients in 10.8.0.0/16 still can't connect to the VM `erp-api-1`. The network uses the default enforcement order and has a global network firewall policy, and the folder of the project has a hierarchical firewall policy.
+
+        Which two causes could explain the failure? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The folder's hierarchical policy has a `deny` rule that matches ingress TCP 8443 from 10.8.0.0/16." } }
+        - { id: b, text: { en: "The global network firewall policy has a `deny` rule that matches ingress TCP 8443 from 10.8.0.0/16." } }
+        - { id: c, text: { en: "`erp-api-1` doesn't carry the `erp-api` network tag on its network interface." } }
+        - { id: d, text: { en: "No egress rule allows the responses of `erp-api-1` to the 10.8.0.0/16 clients." } }
+        - { id: e, text: { en: "The implied deny ingress rule has precedence over rules with a priority above 0." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Hierarchical policies are evaluated first, and a matching `deny` ends evaluation before the VPC rule is reached. A rule with a target tag applies only to VMs that carry the tag, so a VM without it falls through to the implied deny ingress.
+      options:
+        b: { en: "With the default `AFTER_CLASSIC_FIREWALL` order, VPC firewall rules come before the global network firewall policy, so the allow decides first." }
+        d: { en: "Rules are stateful: the responses of an allowed connection are allowed without any egress rule." }
+        e: { en: "Implied rules have the lowest possible priority and apply only when no rule at any level matched." }
+    references:
+      - title: Evaluation order for firewall policies and rules
+        url: https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-eval-order
+      - title: VPC firewall rules
+        url: https://docs.cloud.google.com/firewall/docs/firewalls
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-63-07
+    objective: "6.2.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team must allow monitoring traffic to cardholder-data VMs in 12 VPC networks across several projects of the organization with one rule in a hierarchical firewall policy. The VMs must be selected by an IAM-controlled identity that the security team alone can bind, without stopping any VM.
+
+        How should the team create the tag key used as the rule's target?
+    body:
+      options:
+        - { id: a, text: { en: "With purpose `GCE_FIREWALL` and purpose data naming the network of the security team's project" } }
+        - { id: b, text: { en: "With purpose `GCE_FIREWALL` and purpose data `organization=auto`, under the organization" } }
+        - { id: c, text: { en: "As a network tag `pci` added to the VMs by the security team, without any purpose data" } }
+        - { id: d, text: { en: "As a dedicated service account attached to the VMs, which the security team alone can use" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A secure tag key with purpose `GCE_FIREWALL` and purpose data `organization=auto` produces values that apply to interfaces in any VPC network of the organization, and it can be targeted by hierarchical policy rules. Binding values requires the Tag User role, which the security team controls.
+      options:
+        a: { en: "A network-scoped tag value applies only to interfaces in the network named in the purpose data, so it can't select VMs in the other 11 networks." }
+        c: { en: "Network tags aren't IAM-controlled and can't be used in firewall policies." }
+        d: { en: "Changing the service account of a VM requires stopping it, which the requirements forbid." }
+    references:
+      - title: Secure tags for firewalls
+        url: https://docs.cloud.google.com/firewall/docs/tags-firewalls-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-63-08
+    objective: "6.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company will use the migration tool to move the VPC firewall rules of `fleet-vpc` to a global network firewall policy. Several rules use source service accounts and target service accounts, and some rules share the same priority. The team reviews its plan before running the tool.
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The tool keeps each rule's numeric priority, so rules that share a priority keep sharing it in the policy." } }
+        - { id: b, text: { en: "The source service accounts must be replaced by secure tags that the team maps in the tag mapping file." } }
+        - { id: c, text: { en: "The tool associates the new policy with `fleet-vpc` and deletes the old VPC firewall rules once it succeeds." } }
+        - { id: d, text: { en: "Creating secure tags for the target service accounts is optional, because they can stay service accounts." } }
+        - { id: e, text: { en: "The tool needs no tag mapping file for service accounts, because policies use them as sources and targets." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The exported mapping file lists source service accounts with an `sa:` prefix, and the team creates a secure tag for each one and maps it. Secure tags for target service accounts are optional, since policy rules can still target service accounts.
+      options:
+        a: { en: "Rules that share a priority receive unique priorities in the policy, with deny before allow; only their relative order is kept." }
+        c: { en: "The tool neither associates the policy with the network nor deletes the VPC firewall rules: both are manual steps." }
+        e: { en: "Source service accounts need a mapping to secure tags, so the mapping file is required for them." }
+    references:
+      - title: Migrate VPC firewall rules that use network tags and service accounts
+        url: https://docs.cloud.google.com/firewall/docs/migrate-firewall-rules-with-dependencies
+      - title: VPC firewall rules migration overview
+        url: https://docs.cloud.google.com/firewall/docs/migrate-vpc-firewall-rules-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-63-09
+    objective: "6.2.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In `ops-vpc`, the VPC firewall rules `allow-admin` and `allow-jump` both allow ingress TCP 22 from 10.0.5.0/24 to the same VMs, at priority 1000. Logging is enabled on both rules. Auditors complain that the SSH connection records alternate between the two rule names, which makes their reports inconsistent. Access must not change.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the logging metadata of both rules to `include-all`." } }
+        - { id: b, text: { en: "Disable logging on `allow-jump` and keep it on `allow-admin`." } }
+        - { id: c, text: { en: "Give `allow-admin` priority 900 and keep `allow-jump` at 1000." } }
+        - { id: d, text: { en: "Enable VPC Flow Logs on the subnet of the target VMs." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When several rules with the same priority and action match, the traffic result is the same but which rule is logged is indeterminate. Unique priorities make the same rule match every time, so the logs become consistent while access stays unchanged.
+      options:
+        a: { en: "Metadata only adds fields to each record; it doesn't decide which of the two equal rules is recorded." }
+        b: { en: "If the unlogged rule is the one selected, the connection produces no record, so some SSH sessions would be missing from the audit." }
+        d: { en: "VPC Flow Logs record sampled flows without naming the firewall rule, so they don't solve the rule attribution problem." }
+    references:
+      - title: VPC firewall rules
+        url: https://docs.cloud.google.com/firewall/docs/firewalls
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-63-10
+    objective: "6.2.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In `media-vpc`, a VPC firewall rule allows ingress TCP 9000 from the source network tag `encoder` to VMs with the tag `storage`. Encoder VMs, which have external IP addresses, are configured to reach the storage VMs through the storage VMs' external IP addresses, and the connections are denied. The storage VMs must keep accepting only encoder traffic, and encoders are recreated with new addresses every day.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the encoders' external IP addresses to the rule as source ranges each day." } }
+        - { id: b, text: { en: "Replace the source tag with a source service account attached to the encoders." } }
+        - { id: c, text: { en: "Add the source range 0.0.0.0/0 to the rule, next to the source tag `encoder`." } }
+        - { id: d, text: { en: "Configure the encoders to reach the storage VMs through their internal IP addresses." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A source tag matches only the internal addresses of the tagged VMs' interfaces, not their external IPv4 addresses. Traffic sent to the storage VMs' external addresses leaves the encoders with their external IPs as sources, so the rule doesn't match; internal addressing makes the tag match again with no daily change.
+      options:
+        a: { en: "This works for one day only and needs a manual change every time the encoders are recreated." }
+        b: { en: "Source service accounts are also matched on the internal addresses of the VMs, so traffic from external IPs still doesn't match." }
+        c: { en: "Sources in one rule are combined with OR, so 0.0.0.0/0 would open TCP 9000 to every source, breaking the requirement." }
+    references:
+      - title: VPC firewall rules
+        url: https://docs.cloud.google.com/firewall/docs/firewalls

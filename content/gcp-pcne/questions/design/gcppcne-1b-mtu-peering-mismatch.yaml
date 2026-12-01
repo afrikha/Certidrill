@@ -1,0 +1,46 @@
+id: gcppcne-1b-mtu-peering-mismatch
+objective: "1.2.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    VPC network `sim-vpc` uses an 8,896-byte MTU for a simulation cluster. It is peered with `viz-vpc`, which uses the default MTU. Visualization VMs in `viz-vpc` receive TCP streams from the cluster correctly, but UDP datagrams of about 4,000 bytes sent by the cluster never arrive. The cluster must keep using jumbo frames internally, and the UDP application can't be changed.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Create an ingress firewall rule in `sim-vpc` that allows ICMP from `viz-vpc` so that path MTU discovery can complete.
+    - id: b
+      text:
+        en: |-
+          Set the MTU of `viz-vpc` to 8,896 bytes, and stop and start the VMs in `viz-vpc`.
+    - id: c
+      text:
+        en: |-
+          Set the MTU of `sim-vpc` to 1,460 bytes, and stop and start the VMs in `sim-vpc`.
+    - id: d
+      text:
+        en: |-
+          Enable the export and import of custom routes on both sides of the peering between the networks.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Peered networks exchange packets up to the MTU only when both use the same MTU. TCP adapts its segment size, but UDP senders must size datagrams themselves, and Google Cloud drops oversized packets instead of fragmenting them. Matching `viz-vpc` to 8,896 bytes, then stopping and starting its VMs, keeps jumbo frames on the cluster and delivers the datagrams.
+  options:
+    a:
+      en: |-
+        ICMP lets a sender learn the path MTU, but the unchanged UDP application would still send 4,000-byte datagrams that `viz-vpc` can't receive.
+    c:
+      en: |-
+        Lowering `sim-vpc` removes jumbo frames from the cluster, which the requirements forbid.
+    d:
+      en: |-
+        Subnet routes are already exchanged, since TCP works; custom routes have nothing to do with packet size.
+references:
+  - title: "Maximum transmission unit | Virtual Private Cloud | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/vpc/docs/mtu

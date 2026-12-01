@@ -1,0 +1,307 @@
+chapter: 62-health-monitoring
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppsoe-qz-62-01
+    objective: "6.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC ingests SaaS audit logs into Google SecOps through several third-party API feeds. In Cloud Monitoring, the platform team wants a chart of the volume received from each feed, broken down by `feed_name`.
+
+        Which metric should the chart use?
+    body:
+      options:
+        - { id: a, text: { en: "Chronicle Collector > Normalizer > Total event count" } }
+        - { id: b, text: { en: "Chronicle Collector > Agent > Exporter Accepted Spans Count" } }
+        - { id: c, text: { en: "Chronicle Log Type > Outofband > Total ingested log count" } }
+        - { id: d, text: "`chronicle.googleapis.com/ingestion/quota_limit`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Outofband metrics under Chronicle Log Type report the log count and size ingested through feeds, with a `feed_name` label, so each feed gets its own series.
+      options:
+        a: { en: "Normalizer counts describe records and events produced by parsing, with a state label; they are not broken down by feed." }
+        b: { en: "Exporter Accepted Spans Count measures data accepted from collection agents, not data pulled by feeds." }
+        d: { en: "The quota limit metric tracks proximity to dynamic backend limits, not the volume received from each feed." }
+    references:
+      - title: "Analyze ingestion with Cloud Monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/ingestion-notifications-for-health-metrics
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppsoe-qz-62-02
+    objective: "6.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC wants a Cloud Monitoring alert when a Google SecOps forwarder sends no logs at all for 60 minutes. The metric is Total ingested log count, grouped by `collector_id`.
+
+        Which condition type should the alerting policy use?
+    body:
+      options:
+        - { id: a, text: { en: "A metric-threshold condition with the position set to Above threshold" } }
+        - { id: b, text: { en: "A metric-absence condition with an absence duration of 1 hour" } }
+        - { id: c, text: { en: "A metric-threshold condition on the failed_parsing state of records" } }
+        - { id: d, text: { en: "A log-based condition on the forwarder's configuration changes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A source that stops sending produces no data points, which is exactly what a metric-absence condition detects. Google's sample policy for silent forwarders uses metric absence on Total ingested log count with a 1-hour absence time.
+      options:
+        a: { en: "Above threshold fires when volume is too high, such as a surge; it never fires on missing data." }
+        c: { en: "Parsing failures show logs that arrive but aren't normalized; a silent forwarder sends nothing to parse." }
+        d: { en: "Configuration changes are only one possible cause; a forwarder can go silent because of a host or network failure with no change logged." }
+    references:
+      - title: "Analyze ingestion with Cloud Monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/ingestion-notifications-for-health-metrics
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppsoe-qz-62-03
+    objective: "6.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform owner wants a custom Google SecOps dashboard showing the daily volume received per log type over the last ten months. An engineer proposes a chart that counts UDM events grouped by `metadata.log_type`. The owner wants logs that fail parsing to be counted too.
+
+        Which data source should the chart use?
+    body:
+      options:
+        - { id: a, text: { en: "Events, with a `limit` section of 10,000 rows" } }
+        - { id: b, text: { en: "Detections, grouped by the rule's log type" } }
+        - { id: c, text: { en: "Entity graph, grouped by asset and log type" } }
+        - { id: d, text: { en: "Ingestion metrics, with the `ingestion` prefix" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The ingestion metrics data source measures what the pipeline receives and parses, so logs that fail parsing are still counted, and it can be queried over 365 days. Counting UDM events misses logs that never became events and is limited to 90 days.
+      options:
+        a: { en: "Event queries are limited to 90 days whatever the row limit, and logs that fail parsing produce no UDM event to count." }
+        b: { en: "Detections are rule outputs, not a measure of the volume of logs received." }
+        c: { en: "The entity graph holds context about assets and users, not ingestion volumes." }
+    references:
+      - title: "Dashboards overview | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/reports/native-dashboards
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppsoe-qz-62-04
+    objective: "6.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Google SecOps feed that reads firewall logs from a Cloud Storage bucket shows a permission error since Tuesday. The bucket is in a Google Cloud project with default audit logging settings. The SOC must find out who changed the bucket's IAM policy and when.
+
+        Where should the SOC look?
+    body:
+      options:
+        - { id: a, text: { en: "In the bucket's Data Access audit logs, in Cloud Logging" } }
+        - { id: b, text: { en: "In the feed's status details, in the SecOps settings" } }
+        - { id: c, text: { en: "In the bucket project's Admin Activity audit logs, in Cloud Logging" } }
+        - { id: d, text: { en: "In the normalizer metrics of the log type, in Cloud Monitoring" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Changing IAM permissions modifies resource metadata, which Admin Activity audit logs record. These logs are always written and can't be disabled, so they are available even with default settings, and they show the caller and the time of the change.
+      options:
+        a: { en: "Data Access audit logs record reads and writes of data, and except for BigQuery they are disabled by default." }
+        b: { en: "The feed status shows that the feed fails and why, but not who changed the permissions on the bucket." }
+        d: { en: "Normalizer metrics show parsing states of logs that arrive; they say nothing about permission changes." }
+    references:
+      - title: "Cloud Audit Logs overview | Cloud Logging | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/logging/docs/audit
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppsoe-qz-62-05
+    objective: "6.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's Google SecOps forwarders in stores sometimes lose their WAN link for several hours. The forwarders queue logs locally during the outage, and the SOC wants to be warned before the queue is full and logs start to be lost, not after.
+
+        Which forwarder metric should the alert use?
+    body:
+      options:
+        - { id: a, text: { en: "`last_heartbeat`" } }
+        - { id: b, text: { en: "`drop_count`" } }
+        - { id: c, text: { en: "Container CPU used" } }
+        - { id: d, text: { en: "`buffer_used`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `buffer_used` shows how much of the forwarder's buffer is filled. A threshold on it warns while logs are still queued, before the buffer is full and logs are dropped.
+      options:
+        a: { en: "A missing heartbeat shows that the forwarder itself stopped reporting; a forwarder that queues logs during a WAN outage may still be running." }
+        b: { en: "`drop_count` rises once logs are already lost, which is too late for this requirement." }
+        c: { en: "CPU usage doesn't measure how close the local queue is to its capacity." }
+    references:
+      - title: "Analyze ingestion with Cloud Monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/ingestion-notifications-for-health-metrics
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppsoe-qz-62-06
+    objective: "6.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company's Google SecOps contract covers 500 GB of ingestion per day for the whole instance. The finance team wants one Cloud Monitoring incident on any day when total ingestion exceeds the contract, with no false alarms when backend limits change. All conditions use Total ingested log size unless stated otherwise.
+
+        How should you configure the condition?
+    body:
+      options:
+        - { id: a, text: { en: "Rolling window 1 day with sum, time series sum grouped by `project_id`, above threshold, value 500" } }
+        - { id: b, text: { en: "Rolling window 1 day with sum, time series sum grouped by `collector_id`, above threshold, value 500000000000" } }
+        - { id: c, text: { en: "Metric `ingestion/quota_limit`, time series sum grouped by `project_id`, above threshold, value 500000000000" } }
+        - { id: d, text: { en: "Rolling window 1 day with sum, time series sum grouped by `project_id`, above threshold, value 500000000000" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Google's sample uses Total ingested log size (`bytes_count`) with a 1-day rolling window and sum, time series aggregated with sum grouped by `project_id`, and an above-threshold value expressed in bytes. 500 GB is therefore entered as 500000000000.
+      options:
+        a: { en: "The threshold value is in bytes: 500 would fire as soon as 500 bytes arrive in a day." }
+        b: { en: "Grouping by `collector_id` compares each collector separately with the contract, so the instance total can exceed it without any single series doing so." }
+        c: { en: "`quota_limit` tracks proximity to dynamic backend limits, not the volume ingested, and causes false alarms when backend thresholds change." }
+    references:
+      - title: "Analyze ingestion with Cloud Monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/ingestion-notifications-for-health-metrics
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppsoe-qz-62-07
+    objective: "6.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's Cloud Monitoring chart of Total ingested log count for Google SecOps is grouped by `collector_id`. Since 02:00, the series for `aaaa2222-aaaa-2222-aaaa-2222aaaa2222` has dropped to zero, while the series of every forwarder and of `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa` are normal. No parsing errors are reported.
+
+        Which sources should the SOC investigate first?
+    body:
+      options:
+        - { id: a, text: { en: "The feeds that read logs from Cloud Storage buckets and third-party APIs" } }
+        - { id: b, text: { en: "The webhook, HTTPS push and Pub/Sub feeds that push logs to SecOps" } }
+        - { id: c, text: { en: "The Azure Event Hub feeds that stream logs from the bank's Azure tenant" } }
+        - { id: d, text: { en: "The forwarders installed in the bank's data centers and branch offices" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `collector_id` value `aaaa2222-aaaa-2222-aaaa-2222aaaa2222` identifies HTTPS push ingestion, including webhooks, Kinesis Firehose and Pub/Sub feeds. A drop to zero on that series alone points to the sources that push data through this path.
+      options:
+        a: { en: "Cloud Storage and third-party API feeds use `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`, whose series is normal." }
+        c: { en: "Azure Event Hub feeds have their own value, `aaaa4444-aaaa-4444-aaaa-4444aaaa4444`, not the one that dropped." }
+        d: { en: "Forwarders have randomly generated collector IDs, and their series are normal." }
+    references:
+      - title: "Analyze ingestion with Cloud Monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/ingestion-notifications-for-health-metrics
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppsoe-qz-62-08
+    objective: "6.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer sends the logs of 40 servers to Google SecOps through one Bindplane collector, whose pipeline already uses the Google SecOps Standardization processor. When a single server stops sending, the collector's total volume barely changes and no alert fires. The SOC must be notified within one hour when any one of the 40 servers goes silent, by using Google's documented approach.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a Copy Field processor that copies the `host.name` resource field to the `chronicle_ingestion_label[\"ingestion_source\"]` attribute" } }
+        - { id: b, text: { en: "Create a YARA-L multi-event rule that alerts when the latest event time of a hostname is more than one hour old" } }
+        - { id: c, text: { en: "Create a metric-absence policy on Total ingested log count grouped by `ingestion_source`, triggered when any time series violates" } }
+        - { id: d, text: { en: "Create a metric-absence policy on Total ingested log count grouped by `collector_id`, triggered when all time series violate" } }
+        - { id: e, text: { en: "Open the silent-host dashboard in Google SecOps every hour and share it with the on-call engineers" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The documented method tags each host's logs with an ingestion label: a Copy Field processor copies `host.name` into the `ingestion_source` ingestion label. Cloud Monitoring can then evaluate one series per server, and a metric-absence policy grouped by `ingestion_source` that fires when any series violates alerts on the first silent server, based on ingestion time.
+      options:
+        b: { en: "A rule only sees events that arrive and works on event time, which late or replayed data distorts; the documented method uses ingestion metrics in Cloud Monitoring." }
+        d: { en: "Grouping by `collector_id` gives one series for all 40 servers, which stays active while the others send; all time series violate is for clusters whose members must all be silent." }
+        e: { en: "The silent-host dashboard has no alerting and up to 6 hours of latency, so it can't notify within one hour." }
+    references:
+      - title: "Configure silent-host monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/silent-host-monitoring
+      - title: "Analyze ingestion with Cloud Monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/ingestion-notifications-for-health-metrics
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppsoe-qz-62-09
+    objective: "6.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A telecom SOC has metric-absence policies on Total ingested log count, grouped by `log_type`. Last week, half of the nodes of an upstream proxy cluster stopped forwarding logs to the collector, and the proxy log type's volume fell by 55 % for two days without any alert. Normal daily variation for this log type is about 15 %, and other log types vary differently.
+
+        What should you add to detect this kind of loss without alerting on normal variation?
+    body:
+      options:
+        - { id: a, text: { en: "A below-threshold condition per `log_type`, with a value set from each log type's observed baseline" } }
+        - { id: b, text: { en: "A shorter absence duration of 5 minutes on the existing absence conditions for every log type" } }
+        - { id: c, text: { en: "A below-threshold condition on the total of all log types, with one value set at 50 % of the daily total" } }
+        - { id: d, text: { en: "A threshold condition on the normalizer records in the failed_parsing state for the proxy log type" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Absence conditions fire only when no data arrives; a source that still sends, but less, needs a threshold condition. Higher thresholds detect upstream log gaps, and setting the value from each log type's own baseline catches a 55 % drop while staying above normal 15 % variation.
+      options:
+        b: { en: "The proxy log type never stopped completely, so an absence condition doesn't fire, whatever its duration." }
+        c: { en: "A global threshold on total ingestion hides the loss of one log type, which barely changes the total." }
+        d: { en: "The logs that still arrive parse normally; the problem is missing volume, not parsing failures." }
+    references:
+      - title: "Configure silent-host monitoring | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/ingestion/silent-host-monitoring
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppsoe-qz-62-10
+    objective: "6.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An airline's Cloud Monitoring alerting policies for critical Google SecOps sources notify three channels: a Slack channel, a PagerDuty service and the Google Cloud console mobile app. An audit finds that a single failure inside Google Cloud's notification delivery could stop all three. You must add one channel that follows Google's redundancy recommendation.
+
+        Which two channels would each meet this requirement? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A webhook channel that posts each incident to the on-call scheduling tool" } }
+        - { id: b, text: { en: "An email channel that sends each incident to the on-call distribution list" } }
+        - { id: c, text: { en: "A second PagerDuty service that has a separate escalation policy" } }
+        - { id: d, text: { en: "A Pub/Sub channel whose topic feeds the ticketing system's subscription" } }
+        - { id: e, text: { en: "A second Slack channel that belongs to a separate Slack workspace" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Google recommends several channel types for redundancy, and notes that the mobile app, PagerDuty, webhooks and Slack are delivered by the same internal service, a single point of failure. A channel of this group should be paired with email or Pub/Sub, so either one meets the requirement.
+      options:
+        a: { en: "Webhooks share the same internal delivery service as Slack, PagerDuty and the mobile app, so they would fail together." }
+        c: { en: "Another PagerDuty service still depends on the same internal delivery service as the existing channels." }
+        e: { en: "A second Slack workspace changes the destination, not the internal delivery service that Slack notifications depend on." }
+    references:
+      - title: "Create and manage notification channels | Cloud Monitoring | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/monitoring/support/notification-options

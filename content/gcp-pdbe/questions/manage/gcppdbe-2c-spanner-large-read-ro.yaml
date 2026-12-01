@@ -1,0 +1,46 @@
+id: gcppdbe-2c-spanner-large-read-ro
+objective: "2.4.5"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An online marketplace uses Spanner. Every hour, a reporting job opens a read-write transaction, reads about two million rows of the Orders table to compute totals, and then updates a single row of a Summary table. While the job runs, user transactions that update orders slow down and some of them abort. You need to remove the impact of the job on user transactions without adding compute capacity.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Run the job as a Partitioned DML statement so that Spanner splits the read of the Orders table across partitions.
+    - id: b
+      text:
+        en: |-
+          Add a FORCE_INDEX hint to the job's query so that it reads a secondary index instead of the Orders table.
+    - id: c
+      text:
+        en: |-
+          Increase the priority of the user transactions to HIGH so that they take precedence over the reporting job.
+    - id: d
+      text:
+        en: |-
+          Read the Orders rows in a read-only transaction, then update the Summary row in a short read-write transaction.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Reads in a read-write transaction take locks on the rows they read, so a large read blocks concurrent writes to those rows and causes aborts. A read-only transaction doesn't take locks, and the short read-write transaction that follows only locks the Summary row, so user transactions are no longer blocked.
+  options:
+    a:
+      en: |-
+        Partitioned DML is designed for large UPDATE and DELETE statements; it doesn't compute totals and return them to the job.
+    b:
+      en: |-
+        Reading an index instead of the table still takes locks in a read-write transaction, so the conflict with user updates remains.
+    c:
+      en: |-
+        Request priority affects how CPU is scheduled, not lock conflicts; the user transactions still wait for or conflict with the job's locks.
+references:
+  - title: "SQL best practices | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/sql-best-practices

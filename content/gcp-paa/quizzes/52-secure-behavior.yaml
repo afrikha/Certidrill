@@ -1,0 +1,307 @@
+chapter: 52-secure-behavior
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppaa-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python ADK agent has a `close_account` tool. Company policy says that every call to this tool, whatever the arguments, must be confirmed by a person before it runs.
+
+        How should you declare the tool?
+    body:
+      options:
+        - { id: a, text: "`FunctionTool(close_account)` with a system instruction to ask the user first" }
+        - { id: b, text: "`FunctionTool(close_account, require_confirmation=is_large_balance)`" }
+        - { id: c, text: "`LoopAgent(sub_agents=[account_agent], max_iterations=1)`" }
+        - { id: d, text: "`FunctionTool(close_account, require_confirmation=True)`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Setting `require_confirmation` to `True` on the `FunctionTool` makes ADK pause every call of the tool until a confirmation is received. This boolean form is the one to use when approval is needed on every call.
+      options:
+        a: { en: "An instruction asks the model to behave; it doesn't pause the tool, and a jailbreak or mistake can bypass it." }
+        b: { en: "Passing a function makes confirmation conditional: calls for which the function returns `False` would run without approval." }
+        c: { en: "`max_iterations` bounds how many times a loop agent repeats; it doesn't ask anyone for approval." }
+    references:
+      - title: Get action confirmation for ADK Tools
+        url: https://adk.dev/tools-custom/confirmation/
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppaa-qz-52-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security reviewer asks how the credentials of an agent identity are managed for an agent that runs on Agent Runtime with Agent Identity.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "Developers download a JSON key for the agent and must rotate it every 90 days." } }
+        - { id: b, text: { en: "An X.509 certificate is valid for one year, and an administrator renews it manually." } }
+        - { id: c, text: { en: "An X.509 certificate is provisioned automatically, valid 24 hours and kept current." } }
+        - { id: d, text: { en: "Developers impersonate the agent identity with the Service Account Token Creator role." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each agent identity has an auto-provisioned X.509 certificate that is valid for 24 hours, and Google Cloud keeps it current automatically. Access tokens for Google Cloud are bound to this certificate.
+      options:
+        a: { en: "Agent identities don't allow developers to generate long-lived keys." }
+        b: { en: "The certificate is short-lived, 24 hours, and its renewal is automatic, not manual." }
+        d: { en: "Agent identities can't be impersonated, unlike service accounts." }
+    references:
+      - title: Agent Identity overview
+        url: https://docs.cloud.google.com/iam/docs/agent-identity-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppaa-qz-52-03
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research assistant is built in Python as an ADK `LoopAgent` with a writer and a critic sub-agent. The critic is supposed to escalate when the draft is good enough, but for some topics it never does, and the loop runs for hours while calling the model. The team wants a guaranteed stop.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `max_iterations` on the `LoopAgent` to a fixed number of rounds" } }
+        - { id: b, text: { en: "Tell the critic in its instructions to approve the draft after a few rounds" } }
+        - { id: c, text: { en: "Set `require_confirmation=True` on the tools that the writer calls" } }
+        - { id: d, text: { en: "Screen the critic's output with a Model Armor template in Inspect only" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A `LoopAgent` doesn't decide by itself when to stop; in Python, `max_iterations` defaults to `None`, so the loop ends only on escalation. Setting `max_iterations` terminates the loop after that many iterations, whatever the critic decides.
+      options:
+        b: { en: "An instruction may be ignored by the model, so it isn't a guaranteed stop; the iteration limit is enforced by code." }
+        c: { en: "Confirmation pauses tool calls for approval; it doesn't bound the loop, and it would add human work to every round." }
+        d: { en: "Inspect only logs findings and blocks nothing, and content screening doesn't stop a loop." }
+    references:
+      - title: Loop template workflow agent
+        url: https://adk.dev/agents/workflow-agents/loop-agents/
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppaa-qz-52-04
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A support agent must never return payment card numbers to users. Responses that contain one must be blocked; masking is not required. The company has no Sensitive Data Protection templates and wants the simplest Model Armor configuration for the response template.
+
+        Which configuration should you use?
+    body:
+      options:
+        - { id: a, text: { en: "The Sensitive Data Protection filter in advanced mode, with new inspection and de-identification templates" } }
+        - { id: b, text: { en: "The malicious URL detection filter, with the Inspect and block enforcement type on responses" } }
+        - { id: c, text: { en: "The Responsible AI dangerous content filter, with the High confidence level and Inspect and block" } }
+        - { id: d, text: { en: "The Sensitive Data Protection filter in basic mode, with the Inspect and block enforcement type" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Basic mode lets you choose from a fixed set of sensitive data types, such as credit card numbers, and supports inspection without any Sensitive Data Protection template. With Inspect and block, responses that contain a card number are blocked.
+      options:
+        a: { en: "Advanced mode is for custom detection rules and de-identification; it needs templates the company doesn't have, and masking isn't required." }
+        b: { en: "Malicious URL detection looks for harmful links, not sensitive data such as card numbers." }
+        c: { en: "Responsible AI filters detect harmful content categories, not payment card numbers." }
+    references:
+      - title: Model Armor overview
+        url: https://docs.cloud.google.com/model-armor/overview
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppaa-qz-52-05
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An HR assistant agent updates employee records when HR staff ask it to. The auditors require that the audit logs of each change show both the agent that made the call and the HR employee who requested it.
+
+        Which identity model should the agent use for these calls?
+    body:
+      options:
+        - { id: a, text: { en: "Its agent identity, with the employee's name written in each request payload" } }
+        - { id: b, text: { en: "A delegated identity, which acts for the employee who initiated the request" } }
+        - { id: c, text: { en: "A service account shared by HR agents, with the employee named in a log label" } }
+        - { id: d, text: { en: "The employee's user identity alone, verified at ingress by the gateway" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A delegated identity is the combined authority context of the agent acting on behalf of the initiating user. Agent Identity records both the agent and the delegating user in audit logs, which is what the auditors require.
+      options:
+        a: { en: "A name in the payload is data written by the agent, not an authenticated principal in the audit logs." }
+        c: { en: "A shared service account hides which agent acted, and a label isn't an authenticated identity of the employee." }
+        d: { en: "The user identity decides who may invoke the agent; on its own it doesn't record the agent that made the change." }
+    references:
+      - title: Agent Identity overview
+        url: https://docs.cloud.google.com/iam/docs/agent-identity-overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppaa-qz-52-06
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An executive assistant agent, written with ADK in Python, runs on GKE with in-memory sessions and has `read_calendar` and `send_email` tools. In a red-team test, hidden text in a meeting description made the agent email the meeting notes to an outside address. Users must still be able to have the agent send emails. Company policy forbids Preview offerings in production, and no email may leave unless the user has seen its recipients and content.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a semantic governance policy at Agent Gateway that rejects tool calls that don't match the user's intent" } }
+        - { id: b, text: { en: "Add a Model Armor policy to a Client-to-Agent gateway that screens the prompts typed by the users" } }
+        - { id: c, text: { en: "Set `require_confirmation=True` on `send_email` and show the recipients and body in the approval screen" } }
+        - { id: d, text: { en: "Add a system instruction that forbids sending an email unless the user has asked for it in the chat" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Sending an email is an external action that can't be undone, so a human confirmation that pauses `send_email` until the user approves the exact arguments meets the requirement whatever the model was tricked into. ADK tool confirmation supports Python agents with in-memory sessions; it doesn't support `DatabaseSessionService` or `VertexAiSessionService`.
+      options:
+        a: { en: "Semantic governance policies are in Preview, which the company forbids in production." }
+        b: { en: "The injected text came from a tool result, not from the user's prompt, so ingress screening wouldn't see it." }
+        d: { en: "An instruction is exactly what the injected text overrode; it guides the model but doesn't enforce anything." }
+    references:
+      - title: Get action confirmation for ADK Tools
+        url: https://adk.dev/tools-custom/confirmation/
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppaa-qz-52-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank deploys a Client-to-Agent gateway in front of a customer-facing agent on Agent Runtime. The security architect's design attaches two `CONTENT_AUTHZ` policies to this ingress gateway: a Model Armor policy against prompt injection and jailbreak, and a semantic governance policy that checks user intent. The design must work in production.
+
+        What should you tell the architect?
+    body:
+      options:
+        - { id: a, text: { en: "Ingress allows one `CONTENT_AUTHZ` policy; keep the Model Armor policy to screen the prompts." } }
+        - { id: b, text: { en: "The design works if the Model Armor policy is evaluated before the semantic governance policy." } }
+        - { id: c, text: { en: "Move Model Armor into a `REQUEST_AUTHZ` policy so that both policies fit on the ingress gateway." } }
+        - { id: d, text: { en: "Keep only the semantic governance policy, because it also detects jailbreaks in the prompts." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Client-to-Agent gateway accepts at most one `CONTENT_AUTHZ` policy, so Model Armor and semantic governance can't be used together on ingress. Model Armor is the control that screens user prompts for injection and jailbreak, and semantic governance is in Preview anyway.
+      options:
+        b: { en: "Order doesn't matter: the ingress limit is one `CONTENT_AUTHZ` policy, so the second policy can't be attached." }
+        c: { en: "`REQUEST_AUTHZ` policies see only request headers, so Model Armor couldn't inspect the prompt there." }
+        d: { en: "Semantic governance checks tool calls against intent and is in Preview; it isn't a production jailbreak filter." }
+    references:
+      - title: Delegate authorization with Service Extensions
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/delegate-authorization
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppaa-qz-52-08
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company runs six ADK agents on Agent Runtime, all deployed with one shared service account; a key created for local tests years ago still exists. Audit logs can't show which agent made a call. The security team wants a distinct principal per agent with only the roles it needs, no long-lived keys, and credentials that no developer can impersonate.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create one service account per agent, delete the old key, and grant each account only the roles it needs" } }
+        - { id: b, text: { en: "Create a workload identity pool with one provider per agent, and grant roles to each pool principal" } }
+        - { id: c, text: { en: "Keep the shared account, delete the old key, and add a label with the agent name to each log entry" } }
+        - { id: d, text: { en: "Redeploy each agent with Agent Identity, and grant each agent principal only the roles it needs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Agent Identity gives each agent its own principal with an auto-rotated certificate. Agent identities aren't shared, can't be impersonated and don't allow long-lived keys, so per-agent roles and per-agent audit entries follow.
+      options:
+        a: { en: "Separate service accounts fix the audit gap, but principals with the Service Account Token Creator role can impersonate them, which the team forbids." }
+        b: { en: "Workload identity federation is for workloads outside Google Cloud; it isn't how Agent Runtime agents get their identity." }
+        c: { en: "A label written by the agent isn't an authenticated principal, and all agents keep the same roles." }
+    references:
+      - title: Agent Identity overview
+        url: https://docs.cloud.google.com/iam/docs/agent-identity-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppaa-qz-52-09
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pharmaceutical company's Agent-to-Anywhere gateway has two authorization policies: an Identity-Aware Proxy (IAP) policy with the `REQUEST_AUTHZ` profile, and a Model Armor policy with the `CONTENT_AUTHZ` profile. The security team asks how the gateway processes an agent's outbound call.
+
+        Which two statements are correct? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The Model Armor policy runs first, so that unsafe payloads are blocked before the agent's identity is checked." } }
+        - { id: b, text: { en: "The IAP policy evaluates the request headers, and if it fails, the call is rejected before any payload inspection." } }
+        - { id: c, text: { en: "The IAP policy reads the full tool response so that Model Armor receives only payloads that IAP has approved." } }
+        - { id: d, text: { en: "The gateway accepts no other `CONTENT_AUTHZ` policy, because egress allows one policy of each profile." } }
+        - { id: e, text: { en: "The Model Armor policy evaluates the complete request and response payloads of the call that passed the IAP check." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          On egress, `REQUEST_AUTHZ` policies run first and evaluate headers before any payload is processed; if one fails, the request is rejected immediately. `CONTENT_AUTHZ` policies then evaluate complete request and response payloads, which is where Model Armor works.
+      options:
+        a: { en: "The order is the reverse: header-based identity checks come before content inspection." }
+        c: { en: "`REQUEST_AUTHZ` sees headers only; full payloads are evaluated by `CONTENT_AUTHZ` policies." }
+        d: { en: "Egress allows up to four authorization policies per gateway, regardless of profile." }
+    references:
+      - title: Delegate authorization with Service Extensions
+        url: https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/delegate-authorization
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppaa-qz-52-10
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company's assistant agent runs on Agent Runtime with Agent Identity. Every night, with no user involved, it writes usage statistics to the BigQuery dataset `ops_stats`, which no employee may modify. During the day, it reads each employee's tickets in a SaaS tracker that supports 3-legged OAuth, and employees must never see tickets that the tracker hides from them. No long-lived credential may be stored.
+
+        Which two design choices should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "For the nightly job, use the token of the last employee who used the agent during the day." } }
+        - { id: b, text: { en: "For the tracker, read all tickets with one integration account and filter them in the instructions." } }
+        - { id: c, text: { en: "For the nightly job, use the agent identity with a BigQuery role on the `ops_stats` dataset only." } }
+        - { id: d, text: { en: "For the tracker, use a 3-legged OAuth auth provider so the tracker enforces each employee's access." } }
+        - { id: e, text: { en: "For BigQuery, store a service account key in Secret Manager and load it when the job starts." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          The nightly job acts on the agent's own authority, so it uses the agent identity, whose certificate-bound credentials need no stored key, with a role on `ops_stats` only. Ticket reads act for each employee, so a delegated identity through a 3-legged OAuth auth provider lets the tracker enforce that employee's permissions.
+      options:
+        a: { en: "No user is involved at night, and employees aren't allowed to modify `ops_stats`, so a user token is both wrong and insufficient." }
+        b: { en: "Broad access filtered by the prompt is the confused-deputy pattern: an injection or bug would expose every ticket." }
+        e: { en: "A service account key is a long-lived credential, which the requirements forbid; the agent identity needs none." }
+    references:
+      - title: Agent Identity overview
+        url: https://docs.cloud.google.com/iam/docs/agent-identity-overview
+      - title: Agent Identity auth manager overview
+        url: https://docs.cloud.google.com/iam/docs/auth-manager-overview
