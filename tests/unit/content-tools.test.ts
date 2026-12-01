@@ -10,7 +10,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { certOfFile, parseCertArgs, requireCertDirs } from "../../tools/cert-args";
 import { splitGroups } from "../../tools/questions/export-blind";
-import { simulate } from "../../tools/questions/simulate";
+import { outsideWeight, simulate } from "../../tools/questions/simulate";
 import { blueprintScoring } from "../../tools/questions/blueprint-scoring";
 import { CONTENT_ROOT, loadCertification } from "@/lib/content/loader";
 import { glossaryConflicts, loadGlossaries, loadVendorGlossary, sharedGlossarySchema, terminologyWarnings, vendorGlossaryConflicts } from "@/lib/content/glossary";
@@ -42,6 +42,19 @@ describe("--cert", () => {
     expect(certOfFile(path.join(CONTENT_ROOT, "dp-900", "questions", "x.yaml"))).toBe("dp-900");
     expect(certOfFile(path.join(CONTENT_ROOT, "glossary.yaml"))).toBeUndefined();
     expect(certOfFile("/elsewhere/file.yaml")).toBeUndefined();
+  });
+});
+
+describe("simulate: domain weight", () => {
+  it("allows one question either side of the range, without rounding errors", () => {
+    // 17–18 % of 50 questions: 8.5 to 9, so 8 to 10 questions are accepted.
+    expect(outsideWeight(10, 50, 0.17, 0.18)).toBe(false);
+    expect(outsideWeight(8, 50, 0.17, 0.18)).toBe(false);
+    expect(outsideWeight(11, 50, 0.17, 0.18)).toBe(true);
+    expect(outsideWeight(7, 50, 0.17, 0.18)).toBe(true);
+    // 20–25 % of 60: 12 to 15, so 11 to 16.
+    expect(outsideWeight(11, 60, 0.2, 0.25)).toBe(false);
+    expect(outsideWeight(17, 60, 0.2, 0.25)).toBe(true);
   });
 });
 

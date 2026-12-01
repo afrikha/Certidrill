@@ -28,6 +28,17 @@ export interface SimulationSummary {
   lines: string[];
 }
 
+/**
+ * Whether `count` questions of a domain out of `total` fall outside its weight
+ * range, with one question of tolerance (a share is a whole number of
+ * questions). Compared in questions, with a margin for rounding: 10 of 50 for
+ * a 17–18 % domain is exactly one question above 18 %, hence within range.
+ */
+export function outsideWeight(count: number, total: number, weightMin: number, weightMax: number): boolean {
+  const eps = 1e-9;
+  return count < weightMin * total - 1 - eps || count > weightMax * total + 1 + eps;
+}
+
 /** Runs `n` exams of one candidate on one certification's bank. */
 export async function simulate(content: CertificationContent, n: number): Promise<SimulationSummary> {
   const bank = await loadBank(content);
@@ -50,10 +61,9 @@ export async function simulate(content: CertificationContent, n: number): Promis
     const exam = assembleExam({ blueprint, bank: assemblyBank, history, seed: `sim-${i}` });
     const ids = exam.sections.flatMap((s) => s.questionIds);
     const shares = blueprint.domains.map((d) => {
-      const share = ids.filter((id) => byId.get(id)!.domain === d.code).length / ids.length;
-      // One question of tolerance: a share is a whole number of questions.
-      const slack = 1 / ids.length;
-      if (share < d.weightMin - slack || share > d.weightMax + slack) {
+      const count = ids.filter((id) => byId.get(id)!.domain === d.code).length;
+      const share = count / ids.length;
+      if (outsideWeight(count, ids.length, d.weightMin, d.weightMax)) {
         summary.outOfRange.push(`exam ${i + 1}: ${d.code} ${Math.round(100 * share)}% (range ${Math.round(100 * d.weightMin)}–${Math.round(100 * d.weightMax)}%)`);
       }
       return `${d.code.slice(0, 4)} ${Math.round(100 * share)}%`;
