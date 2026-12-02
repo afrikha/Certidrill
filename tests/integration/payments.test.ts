@@ -1198,17 +1198,14 @@ describe("terms, invoices, refunds and disputes (offers lot C)", () => {
     expect(calls.sessions).toHaveLength(2);
   });
 
-  it("keeps live payment closed while the terms have a passage between brackets, whatever the switch", async () => {
+  it("opens live payment once the terms have no passage between brackets left", async () => {
     await openSales();
     const user = await verifiedUser("live@example.com");
     const { api, calls } = fakeStripe();
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_example");
+    vi.stubEnv("AUTH_URL", BASE);
     try {
-      // The terms still name the mediator between brackets.
-      await expect(startCheckout(db, api, user, { planCode: "pass_90", certificationCode: "az-104", waiver: true }, { base: BASE })).rejects.toMatchObject({ code: "sales_closed" });
-      vi.stubEnv("AUTH_URL", BASE);
-      expect(await canBuyOnline(db, "pass_90", api)).toBe(false);
-      vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_example");
+      // The terms are final (consumer mediator named): a live key sells like a test one.
       expect(await canBuyOnline(db, "pass_90", api)).toBe(true);
       await startCheckout(db, api, user, { planCode: "pass_90", certificationCode: "az-104", waiver: true }, { base: BASE });
       expect(calls.sessions).toHaveLength(1);

@@ -6,10 +6,10 @@ import fr from "@/messages/fr.json";
 
 describe("terms of sale", () => {
   it("finds the passages still between brackets, in both languages", () => {
-    // Until a consumer mediator is chosen, its name is a placeholder: live payment stays closed.
-    const found = termsPlaceholders();
-    expect(found.some((p) => p.startsWith("fr.terms.sections.mediation"))).toBe(true);
-    expect(found.some((p) => p.startsWith("en.terms.sections.mediation"))).toBe(true);
+    // The terms are final (consumer mediator named): nothing keeps live payment closed.
+    expect(termsPlaceholders()).toEqual([]);
+    expect(fr.terms.sections.mediation.body.join(" ")).toContain("CM2C");
+    expect(en.terms.sections.mediation.body.join(" ")).toContain("CM2C");
     expect(termsPlaceholders({ fr: { terms: { a: ["Final text."] }, billing: { waiver: "I agree." } } })).toEqual([]);
     expect(termsPlaceholders({ fr: { terms: { a: ["Mediator: [to choose]."] } }, en: { billing: { waiver: "[waiver]" } } })).toEqual(["fr.terms.a.0: [to choose]", "en.billing.waiver: [waiver]"]);
   });

@@ -63,7 +63,7 @@ function strings(value: unknown, path: string): { path: string; text: string }[]
 
 /**
  * Passages of the terms still to be written: text between square brackets
- * (the consumer mediator until one is chosen). Empty once the terms are final.
+ * Empty now that the terms are final (consumer mediator: CM2C).
  * Any `[…]` left in `terms` or `billing.waiver` (either language) blocks live
  * sales (liveSalesBlocked): write square brackets there only for a placeholder.
  */
