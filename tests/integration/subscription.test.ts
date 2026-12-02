@@ -298,13 +298,16 @@ describe("months paid", () => {
     const update = vi.fn(async (id: string, params: { cancel_at_period_end: boolean }) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }));
     const stripe = { subscriptions: { update, retrieve: vi.fn() }, invoices: { retrieve: vi.fn() }, charges: { retrieve: vi.fn(async (id: string) => ({ id, customer: null })) } } as never;
     const dispute = { object: "dispute", charge: "ch_restored", payment_intent: intent };
-    await handleStripeEvent(db, event("charge.dispute.created", { id: "dp_restored", status: "needs_response", ...dispute }), at(3), stripe);
+    const created = event("charge.dispute.created", { id: "dp_restored", status: "needs_response", ...dispute });
+    await handleStripeEvent(db, created, at(3), stripe);
     expect(update).toHaveBeenCalledTimes(1);
     // The user restores the renewal from the account page.
     const [row] = await userSubscriptions(db, s.userId);
     await setRenewal(db, stripe, s.userId, { subscriptionId: row!.id, renew: true });
     expect(update).toHaveBeenCalledTimes(2);
-    // The dispute goes on, then is lost: the renewal stays as the user set it.
+    // The opening delivered again (a duplicate), then the dispute goes on and
+    // is lost: the renewal stays as the user set it.
+    expect(await handleStripeEvent(db, created, at(3.5), stripe)).toBe("duplicate");
     await handleStripeEvent(db, event("charge.dispute.updated", { id: "dp_restored", status: "under_review", ...dispute }), at(4), stripe);
     await handleStripeEvent(db, event("charge.dispute.closed", { id: "dp_restored", status: "lost", ...dispute }), at(5), stripe);
     expect(update).toHaveBeenCalledTimes(2);

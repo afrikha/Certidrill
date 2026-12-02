@@ -107,12 +107,15 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
       await tx.stripeEvent.update({ where: { id: event.id }, data: { processedAt: now, error: NOTES[outcome] ?? null } });
       return outcome;
     });
-    // After the transaction (a call to Stripe), and again on a repeat: done once it holds.
-    // Should Stripe fail here, the event stays processed but its error says so,
-    // and Stripe's next delivery (a duplicate) tries again.
-    await stopRenewalOfTakenBack(db, stripe, event).catch((err: unknown) => {
-      throw new Error(`${STOP_FAILED}${err instanceof Error ? err.message : String(err)}`);
-    });
+    // After the transaction (a call to Stripe). Should Stripe fail here, the
+    // event stays processed but its error says so, and Stripe's next delivery
+    // (a duplicate) tries again; any other duplicate leaves the renewal as it
+    // is, which the user may have restored since.
+    if (result !== "duplicate" || (await stopStillPending(db, event.id))) {
+      await stopRenewalOfTakenBack(db, stripe, event).catch((err: unknown) => {
+        throw new Error(`${STOP_FAILED}${err instanceof Error ? err.message : String(err)}`);
+      });
+    }
     return result;
   } catch (err) {
     // Kept for the administrator; the event stays unprocessed and Stripe sends it again.
@@ -133,6 +136,12 @@ const TAKEN_BACK = new Set(["charge.refunded", "charge.dispute.created"]);
 
 /** Error kept on a processed event whose renewal could not be stopped yet. */
 const STOP_FAILED = "renewal not stopped yet: ";
+
+/** Whether an event already processed still has the renewal it takes back to stop (STOP_FAILED). */
+async function stopStillPending(db: PrismaClient, eventId: string): Promise<boolean> {
+  const row = await db.stripeEvent.findUnique({ where: { id: eventId }, select: { error: true } });
+  return row?.error?.startsWith(STOP_FAILED) ?? false;
+}
 
 /**
  * A month refunded in full or contested (owner's choice, 2 December 2026):
