@@ -1,0 +1,305 @@
+chapter: 13-cicd-architecture
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-13-01
+    objective: "1.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team's Cloud Build jobs in europe-west1 pull public base images directly from Docker Hub. Builds stall when Docker Hub is slow or unavailable. The team wants Artifact Registry to fetch each public image once, keep a copy close to the builds, and serve that copy afterward.
+
+        Which kind of Artifact Registry repository should the team create?
+    body:
+      options:
+        - { id: a, text: { en: "A standard Docker repository that a nightly job fills by pushing copies of the images" } }
+        - { id: b, text: { en: "A remote Docker repository that uses the Docker Hub preset as its upstream" } }
+        - { id: c, text: { en: "A virtual Docker repository that lists Docker Hub as its only upstream source" } }
+        - { id: d, text: { en: "A standard Docker repository in the us multi-region with immutable tags" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A remote repository is a caching proxy for one upstream such as Docker Hub (`DOCKER-HUB` preset). The first request downloads and caches the image; later requests are served from the cache in the team's region, and cached images stay available when the upstream is offline.
+      options:
+        a: { en: "A standard repository stores only what you push; a hand-made copy job is extra work and misses images the job didn't copy." }
+        c: { en: "A virtual repository aggregates standard and remote repositories behind one endpoint; it doesn't proxy Docker Hub by itself." }
+        d: { en: "Immutable tags and a multi-region location don't fetch or cache anything from Docker Hub, and a us location is far from europe-west1 builds." }
+    references:
+      - title: Remote repositories overview
+        url: https://docs.cloud.google.com/artifact-registry/docs/repositories/remote-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-13-02
+    objective: "1.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GitHub Actions workflow deploys to Google Cloud by using a JSON key of a service account that is stored as a GitHub secret. The security team wants the workflow to stop using any long-lived credential.
+
+        What should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Rotate the JSON key every 30 days with a scheduled job that updates the GitHub secret" } }
+        - { id: b, text: { en: "Store the JSON key in Secret Manager and have the workflow download it at each run" } }
+        - { id: c, text: { en: "Configure Workload Identity Federation so the workflow exchanges its OIDC token" } }
+        - { id: d, text: { en: "Replace the service account key with an API key restricted to the needed APIs" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With Workload Identity Federation, GitHub issues an OIDC token to the workflow, which exchanges it with the Security Token Service for short-lived Google Cloud credentials. No key file is stored anywhere, which removes the risk and maintenance of service account keys.
+      options:
+        a: { en: "A rotated key is still a long-lived secret stored outside Google Cloud between rotations." }
+        b: { en: "The workflow would still need a credential to read Secret Manager, and the downloaded key remains long-lived." }
+        d: { en: "An API key is itself a long-lived secret stored in GitHub, which is exactly what the security team wants to remove." }
+    references:
+      - title: Configure Workload Identity Federation with deployment pipelines
+        url: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-13-03
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monorepo contains the directories `services/payments/`, `services/catalog/` and `docs/`. Each service has its own Cloud Build trigger on pushes to the main branch. Today every push starts both builds, even when only `docs/` or the other service changed. Each trigger must start a build only when a file of its own service changes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the Included files filter of each trigger to its service directory, such as `services/payments/**`" } }
+        - { id: b, text: { en: "Set the Included files filter of each trigger to its service directory, such as `services/payments/*`" } }
+        - { id: c, text: { en: "Set the Ignored files filter of each trigger to `docs/**` and keep both triggers on every push" } }
+        - { id: d, text: { en: "Change the branch pattern of each trigger to a branch named after its service, such as `payments`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A push trigger with an Included files filter starts a build only when at least one changed file matches the filter. The `**` glob matches files in the directory and in all its subdirectories, so any change under `services/payments/` starts the payments build and nothing else does.
+      options:
+        b: { en: "A single `*` matches only files directly in the directory, not in subdirectories, so changes to nested source files would be missed." }
+        c: { en: "Ignoring `docs/**` stops builds for documentation-only pushes, but a change to the catalog service would still start the payments build." }
+        d: { en: "Per-service branches change the team's Git workflow; the trigger must still react to pushes to main." }
+    references:
+      - title: Create and manage build triggers
+        url: https://docs.cloud.google.com/build/docs/automating-builds/create-manage-triggers
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-13-04
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An open source project on GitHub runs a Cloud Build trigger on every pull request. Anyone can open a pull request, and a malicious one could run code with the trigger's service account. Pull requests from the repository's owners and collaborators must keep building automatically, without extra steps.
+
+        How should you configure comment control on the trigger?
+    body:
+      options:
+        - { id: a, text: { en: "Set comment control to Not required, and grant the trigger's service account fewer roles" } }
+        - { id: b, text: { en: "Set comment control to Required, so a `/gcbrun` comment starts each pull request build" } }
+        - { id: c, text: { en: "Set comment control to Required except for owners and collaborators" } }
+        - { id: d, text: { en: "Keep comment control unchanged, and filter the trigger with an Ignored files pattern" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With "Required except for owners and collaborators", pull requests from owners and collaborators build automatically, while a pull request from an external contributor builds only after an owner or collaborator comments `/gcbrun`. A trusted reviewer looks at outside code before it runs with the build identity.
+      options:
+        a: { en: "Not required builds every pull request automatically; fewer roles limit the damage but still run untrusted code unreviewed." }
+        b: { en: "Required also forces owners and collaborators to comment `/gcbrun`, on every change, which breaks the automatic builds they need." }
+        d: { en: "File filters decide which changes start builds; an attacker can modify files that match them, so outside code still runs unreviewed." }
+    references:
+      - title: Building repositories from GitHub
+        url: https://docs.cloud.google.com/build/docs/automating-builds/github/build-repos-from-github
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-13-05
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer pushed a hotfix image with the tag `2.7.1` to the existing Docker repository `apps`, where that tag already pointed to the image validated in staging. Production Pods that were rescheduled afterward pulled the untested image. From now on, a tag in `apps` must always identify the same image, and the existing pipelines must keep pushing new versions with new tags.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a cleanup policy that keeps the 20 most recent versions of every image in `apps`" } }
+        - { id: b, text: { en: "Create a new repository with immutable tags, because this setting is fixed at creation" } }
+        - { id: c, text: { en: "Grant the developers Artifact Registry Reader on `apps` and keep Writer for the CI only" } }
+        - { id: d, text: { en: "Run `gcloud artifacts repositories update apps --immutable-tags` on the repository" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Immutable tags can be turned on for an existing repository with `gcloud artifacts repositories update --immutable-tags`. A tag then always points to the same digest: pushing an image with a tag already used by another version, or removing the tag, is rejected, while pushes with new tags keep working.
+      options:
+        a: { en: "Cleanup policies decide which versions are deleted or kept; they don't stop a tag from moving to another image." }
+        b: { en: "Immutable tags can be enabled on an existing repository; a new repository adds migration work for nothing." }
+        c: { en: "The CI service account could still overwrite a tag, for example when a pipeline is rerun with the same version." }
+    references:
+      - title: Update repository settings
+        url: https://docs.cloud.google.com/artifact-registry/docs/repositories/update-repo-settings
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-13-06
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer delivers its storefront with Cloud Deploy. Automation rules promote releases from staging to the prod target after a successful staging rollout. From November 20 to December 2, no rollout may start on prod, whether a person or an automation triggers it, while staging must keep receiving releases. During the freeze, the release managers alone must be able to push an emergency fix to prod.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a deploy policy on the prod target with a rollout restriction in a one-time window, and grant the release managers the Cloud Deploy Policy Overrider role" } }
+        - { id: b, text: { en: "Set `requireApproval: true` on the prod target for the freeze period, and grant the release managers the Cloud Deploy Approver role on the pipeline" } }
+        - { id: c, text: { en: "Suspend the automation of the pipeline for the freeze period, and grant the release managers the Cloud Deploy Releaser role on the prod target" } }
+        - { id: d, text: { en: "Create a deploy policy on the whole pipeline with a rollout restriction in a weekly window, and grant the release managers the Cloud Deploy Approver role" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A deploy policy selects the prod target and its rollout restriction blocks rollout actions during a one-time window, for automated actions as well as manual ones. Staging is not selected, so it keeps receiving releases. Overriding the policy needs `clouddeploy.deployPolicies.override`, which the Policy Overrider role grants, so only the release managers can deploy an emergency fix.
+      options:
+        b: { en: "Approval only gates promotions to prod; any approver could still let a rollout through during the freeze, and nothing restricts the dates." }
+        c: { en: "Suspending the automation leaves manual promotions to prod allowed for anyone with deploy rights during the freeze." }
+        d: { en: "Selecting the whole pipeline would also block staging, a weekly window repeats every week instead of covering the fixed dates, and approvers can't override a policy." }
+    references:
+      - title: Restrict deploy behavior using policies
+        url: https://docs.cloud.google.com/deploy/docs/deploy-policy
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-13-07
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Builds of the main branch run as the service account `ci-build`, which has the Cloud Deploy Releaser role in the project `cicd-prod`. The last build step runs `gcloud deploy releases create`. The delivery pipeline's targets render manifests with the execution service account `deploy-render`. The step now fails with a permission error about `iam.serviceAccounts.actAs` on `deploy-render`. You must fix it while following the principle of least privilege.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant `ci-build` the Service Account User role on the project `cicd-prod`, so it can act as every account there" } }
+        - { id: b, text: { en: "Grant `ci-build` the Service Account User role on the `deploy-render` service account only" } }
+        - { id: c, text: { en: "Grant `ci-build` the Service Account Token Creator role on the `deploy-render` service account only" } }
+        - { id: d, text: { en: "Grant `deploy-render` the Cloud Deploy Releaser role, so it can create the release itself" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Creating a release requires the Cloud Deploy Releaser role and permission to act as the service account that renders the manifests. The Service Account User role contains `iam.serviceAccounts.actAs`; granting it on the `deploy-render` service account alone gives `ci-build` exactly that, and nothing on other accounts.
+      options:
+        a: { en: "A project-level grant lets `ci-build` act as every service account in `cicd-prod`, which is far broader than needed." }
+        c: { en: "Token Creator grants permissions to create tokens for the account, not `iam.serviceAccounts.actAs`, so the release creation would still fail." }
+        d: { en: "The error concerns the caller, `ci-build`; giving roles to `deploy-render` doesn't give `ci-build` the `actAs` permission it lacks." }
+    references:
+      - title: Cloud Deploy service accounts
+        url: https://docs.cloud.google.com/deploy/docs/cloud-deploy-service-account
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-13-08
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company's Cloud Deploy pipeline has the targets staging and prod, both with a standard strategy. Today an engineer promotes each release by hand after checking the staging rollout, and when a prod rollout fails, someone must notice it and roll back manually, often an hour later. You need a release to go to prod automatically 30 minutes after a successful staging rollout, and a failed prod rollout to be retried twice and then returned to the last good release without human action.
+
+        Which two automation rules should you add to the pipeline? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A `promoteReleaseRule` with a wait of 30 minutes and prod as the destination" } }
+        - { id: b, text: { en: "An `advanceRolloutRule` with a wait of 30 minutes on the staging target" } }
+        - { id: c, text: { en: "A `repairRolloutRule` that retries twice and then rolls back on prod" } }
+        - { id: d, text: { en: "A `timedPromoteReleaseRule` with a schedule of every 30 minutes for prod" } }
+        - { id: e, text: { en: "A deploy policy with a rollout restriction that blocks failed prod rollouts" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          `promoteReleaseRule` promotes a release to the next or a named target after a successful rollout on the source target, with an optional wait. `repairRolloutRule` retries a failed rollout a set number of times and, if the retries fail, creates a rollout of the most recent successful release on that target.
+      options:
+        b: { en: "`advanceRolloutRule` moves a rollout through the phases of a canary strategy on the same target; it doesn't promote to another target, and these targets use a standard strategy." }
+        d: { en: "A timed promotion promotes on a cron schedule, regardless of when each staging rollout succeeded, so it doesn't implement \"30 minutes after success\"." }
+        e: { en: "Deploy policies restrict actions during time windows; they don't retry or roll back anything." }
+    references:
+      - title: Automate your deployment
+        url: https://docs.cloud.google.com/deploy/docs/automation
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-13-09
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's Cloud Deploy pipeline runs in the project `cicd-prod` and deploys a Cloud Run service to the project `pay-prod`. The service runs as the runtime service account `pay-runtime`. The prod target uses the dedicated execution service account `deployer-prod` for rendering and deploying. You must give `deployer-prod` only the access it needs for rollouts to succeed.
+
+        Which grants should you make?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud Deploy Releaser in `cicd-prod`, Cloud Run Developer in `pay-prod`, and Service Account Token Creator on `pay-runtime`" } }
+        - { id: b, text: { en: "Cloud Deploy Runner in `cicd-prod`, Cloud Run Admin in `pay-prod`, and Service Account User on every account of `pay-prod`" } }
+        - { id: c, text: { en: "Cloud Deploy Runner in `cicd-prod`, Cloud Run Developer in `pay-prod`, and Service Account User on `pay-runtime`" } }
+        - { id: d, text: { en: "Cloud Deploy Approver in `cicd-prod`, Cloud Run Developer in `pay-prod`, and Service Account User on `deployer-prod`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An execution service account needs the Cloud Deploy Runner role (`roles/clouddeploy.jobRunner`) in the Cloud Deploy project to run render and deploy jobs. To deploy the Cloud Run service it needs Cloud Run Developer, plus Service Account User on the runtime account so it can deploy a revision that runs as `pay-runtime`.
+      options:
+        a: { en: "Releaser is for principals that create releases, not for the account that runs jobs, and Token Creator doesn't contain the `actAs` permission that deploying a service as `pay-runtime` requires." }
+        b: { en: "Cloud Run Admin also manages IAM policies of services, and acting as every account in `pay-prod` is broader than the single runtime account needed." }
+        d: { en: "Approver lets a principal approve rollouts, not run them, and acting as itself doesn't let `deployer-prod` deploy a service that runs as `pay-runtime`." }
+    references:
+      - title: Cloud Deploy service accounts
+        url: https://docs.cloud.google.com/deploy/docs/cloud-deploy-service-account
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-13-10
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A healthcare company builds its images with regional Cloud Build triggers in europe-west1 and deploys them to production GKE clusters. A security audit requires that the production clusters admit only images that Cloud Build built, and that the control be enforced at deployment time. Builds already push the images successfully, but no attestation is ever created for them.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `options.requestedVerifyOption` to `VERIFIED` in the build configuration of the regional builds" } }
+        - { id: b, text: { en: "Require the `built-by-cloud-build` attestor in the Binary Authorization policy of the production project" } }
+        - { id: c, text: { en: "Enable Artifact Analysis vulnerability scanning on the repository that stores the production images" } }
+        - { id: d, text: { en: "Set the Binary Authorization policy of the production project to dry-run mode for the admission rule" } }
+        - { id: e, text: { en: "Turn on immutable tags in the repository so that tags of production images can't be moved" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Cloud Build signs and creates attestations for the images it builds, and creates the `built-by-cloud-build` attestor automatically; for builds that specify a location, an attestation exists only when `requestedVerifyOption` is `VERIFIED`. A Binary Authorization admission rule that requires this attestor then blocks every image without the attestation at deployment.
+      options:
+        c: { en: "Scanning reports vulnerabilities; it doesn't prove that Cloud Build built the image or block deployments." }
+        d: { en: "Dry-run mode only logs violations to Cloud Audit Logs; it doesn't enforce the control the audit requires." }
+        e: { en: "Immutable tags stop tags from moving, but an image pushed from a laptop would still be admitted." }
+    references:
+      - title: Deploy only images built by Cloud Build
+        url: https://docs.cloud.google.com/binary-authorization/docs/deploy-cloud-build

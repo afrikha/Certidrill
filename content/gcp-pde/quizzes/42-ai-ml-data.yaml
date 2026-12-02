@@ -1,0 +1,305 @@
+chapter: 42-ai-ml-data
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data team computes customer features in BigQuery tables and is adopting Feature Store on Gemini Enterprise Agent Platform. A data scientist asks where Feature Store keeps the offline feature data that model training reads.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "In an offline store that Feature Store provisions in Cloud Storage and fills from BigQuery" } }
+        - { id: b, text: { en: "In the Bigtable online store, which serves both training reads and online predictions" } }
+        - { id: c, text: { en: "In the BigQuery tables or views that are registered as the feature data source" } }
+        - { id: d, text: { en: "In a managed Spanner database that Feature Store synchronizes from the BigQuery tables" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The current Feature Store uses the BigQuery tables or views themselves as the offline store, so no separate offline store is provisioned. Historical feature values for training are read with BigQuery, while the online store serves the latest values for low-latency predictions.
+      options:
+        a: { en: "Feature Store doesn't create an offline copy in Cloud Storage; the BigQuery source is the offline store." }
+        b: { en: "The online store serves the latest feature values for online predictions; training data is queried from BigQuery." }
+        d: { en: "Feature Store has no Spanner-based offline store; the feature data stays in BigQuery." }
+    references:
+      - title: About Feature Store on Gemini Enterprise Agent Platform | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team stores document-chunk embeddings in a BigQuery table and queries them with `VECTOR_SEARCH`. It is deciding whether to create a vector index on the embedding column or keep searching without one.
+
+        Which statement describes the trade-off of using a vector index?
+    body:
+      options:
+        - { id: a, text: { en: "Queries run faster, and the results are approximate, so some true nearest neighbors can be missed." } }
+        - { id: b, text: { en: "Queries return exact nearest neighbors, and the index must be rebuilt manually after each data load." } }
+        - { id: c, text: { en: "Queries return exact nearest neighbors, and BI Engine accelerates them once the index is built." } }
+        - { id: d, text: { en: "Queries run faster, and the embeddings no longer need to come from the same embedding model." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A vector index uses approximate nearest neighbor search: it improves performance but reduces recall compared with the brute-force search that compares every row. When exact results are needed, brute force can still be used.
+      options:
+        b: { en: "Exact results come from brute-force search, not from the index; and vector indexes are refreshed automatically when the table changes." }
+        c: { en: "Indexed results are approximate, and queries that use `VECTOR_SEARCH` aren't accelerated by BI Engine." }
+        d: { en: "An index changes nothing about model compatibility: embeddings from different models aren't comparable." }
+    references:
+      - title: Introduction to embeddings and vector search | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/vector-search-intro
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs `AI.GENERATE_EMBEDDING` with a remote model over a text embedding model on the table `kb.chunks`, whose columns are `chunk_id`, `doc_id` and `chunk_text`. The query fails because the input has no `content` column. Other pipelines read `kb.chunks`, so its schema must not change.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Rename the `chunk_text` column of `kb.chunks` to `content` with `ALTER TABLE`, and run the function again." } }
+        - { id: b, text: { en: "Pass a query that selects `chunk_text AS content` with the other columns as the function's input." } }
+        - { id: c, text: { en: "Create a vector index on `chunk_text` first, and run the function on the indexed table again." } }
+        - { id: d, text: { en: "Create the remote model over a multimodal embedding model, which doesn't need a `content` column." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For text input, `AI.GENERATE_EMBEDDING` sends the `STRING` column named `content` to the model. When the column has another name, a query that aliases it as `content` solves the problem without touching the table schema.
+      options:
+        a: { en: "Renaming the column works for the function but changes the schema that other pipelines depend on." }
+        c: { en: "A vector index is built on embeddings that already exist; it doesn't change the input that the function expects." }
+        d: { en: "Only object tables used for visual content skip the `content` column; text input still needs it." }
+    references:
+      - title: The AI.GENERATE_EMBEDDING function | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate-embedding
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-42-04
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly job writes the output of `AI.GENERATE_EMBEDDING` for 2 million new chunks to the table `kb.chunk_embeddings`. After the job, retrieval quality drops for some documents, and you find that about 1 % of the output rows have a non-empty `status` value. The job must leave every chunk with a usable embedding at the lowest cost.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run the whole nightly job again for the 2 million chunks so that every row gets a fresh embedding." } }
+        - { id: b, text: { en: "Delete the rows with a non-empty `status` so that only valid embeddings stay in the table." } }
+        - { id: c, text: { en: "Set the `use_brute_force` option in `VECTOR_SEARCH` so that the rows without vectors are compared too." } }
+        - { id: d, text: { en: "Call the function again only for rows with a non-empty `status`, and replace those rows with the results." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `status` column holds the API response status of each row and is empty on success. Selecting the rows with a non-empty status, generating their embeddings again and merging the results fixes the failures without paying again for the rows that succeeded.
+      options:
+        a: { en: "Re-embedding the 99 % of rows that already succeeded costs much more than retrying the failures only." }
+        b: { en: "Deleting the failed rows removes those chunks from retrieval instead of giving them an embedding." }
+        c: { en: "Brute-force search compares the stored vectors exactly, but it can't create the missing embeddings." }
+    references:
+      - title: The AI.GENERATE_EMBEDDING function | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-generate-embedding
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-42-05
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A streaming service already serves user features online through Feature Store on Gemini Enterprise Agent Platform, with a feature view synced from BigQuery to a Bigtable online store. It now needs a new feature, plays in the last 30 minutes, computed from play events in Pub/Sub. A freshness of a few minutes is acceptable, and BigQuery must stay the single source of features for both training and serving.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Compute the feature in Dataflow, and write it to the BigQuery source table that the feature view syncs online." } }
+        - { id: b, text: { en: "Compute the feature in Dataflow, and write it to a new online store that uses Optimized online serving." } }
+        - { id: c, text: { en: "Compute the feature in Dataflow, and write it to Memorystore, which the application reads beside the feature view." } }
+        - { id: d, text: { en: "Compute the feature in Dataflow, and write it to Cloud Storage files that a scheduled job loads into Bigtable." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Feature Store keeps BigQuery as the offline store and syncs feature views from BigQuery sources into the online store. Writing the streaming feature to the BigQuery source keeps one source for training and serving, and the periodic sync publishes it online within the accepted freshness.
+      options:
+        b: { en: "Optimized online serving is deprecated, and writing there would bypass BigQuery as the source of the feature." }
+        c: { en: "A Memorystore copy is a second serving path outside Feature Store, so BigQuery would no longer be the single source." }
+        d: { en: "Loading Bigtable directly from files bypasses both BigQuery and the feature view, creating a separate pipeline to maintain." }
+    references:
+      - title: About Feature Store on Gemini Enterprise Agent Platform | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A lender's analysts trained a boosted tree classifier with BigQuery ML in a dataset in the `US` multi-region. A loan application service must now call the model for each request and receive a prediction within tens of milliseconds. The company wants to reuse the trained model without rewriting it and with the least operational effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Have the service run an `ML.PREDICT` query in BigQuery for each loan application that it receives." } }
+        - { id: b, text: { en: "Register the model in the Agent Platform Model Registry from BigQuery ML, and deploy it to an endpoint." } }
+        - { id: c, text: { en: "Re-create the model as a BigQuery remote model, register it in the Model Registry, and deploy it to an endpoint." } }
+        - { id: d, text: { en: "Export the training data to Cloud Storage, and retrain the model with Agent Platform custom training." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Setting `MODEL_REGISTRY = 'VERTEX_AI'` (or registering the existing model with `ALTER MODEL` or the console) adds the BigQuery ML model to the Model Registry, where it can be deployed to an endpoint for online prediction. A model in the `US` multi-region is moved to `us-central1` when it is registered.
+      options:
+        a: { en: "Each `ML.PREDICT` call is a BigQuery query job, which isn't designed for per-request latency of tens of milliseconds." }
+        c: { en: "Remote models call a model hosted elsewhere and can't be registered in the Model Registry; the trained model would also be lost." }
+        d: { en: "Retraining with custom code rewrites a model that already exists, which is far more effort than registering it." }
+    references:
+      - title: Manage BigQuery ML models in Gemini Enterprise Agent Platform | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/managing-models-vertex
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A delivery company keeps courier features in the BigQuery table `features.courier_daily`, which has one row per courier per day with the columns `courier_id`, `feature_timestamp` and ten feature columns; the history is needed for point-in-time training. An engineer created a Feature Store feature view directly on this table and synced it to a Bigtable online store, and online reads now return inconsistent values for a courier. You must serve the latest values online without adding tables or views to maintain.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the sync frequency of the feature view so that the online store receives the new daily rows sooner." } }
+        - { id: b, text: { en: "Re-create the online store with Optimized online serving, which serves the most recent row for each courier." } }
+        - { id: c, text: { en: "Register the table as a feature group with its entity ID and timestamp columns, and build the feature view on it." } }
+        - { id: d, text: { en: "Partition `features.courier_daily` by `feature_timestamp`, and sync the feature view only from the latest partition." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A feature view built directly on a BigQuery source requires a unique entity ID on every row. With time-series data, you register the source as a feature group with its entity ID and timestamp columns, register the features, and build the feature view from them, so that Feature Store serves only the latest value of each entity.
+      options:
+        a: { en: "Syncing more often still copies several rows per courier, so the duplicate entity IDs remain." }
+        b: { en: "Optimized online serving is deprecated, and the problem is the unregistered time-series source, not the serving type." }
+        d: { en: "Partitioning doesn't make a feature view read a single partition, and it would not remove the need for a unique ID or a registered timestamp." }
+    references:
+      - title: About Feature Store on Gemini Enterprise Agent Platform | Google Cloud Documentation
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/overview
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-42-08
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software vendor's support assistant retrieves chunks from 6 million help-center chunks that were embedded with a BigQuery remote model over `text-embedding-005` and indexed with a vector index. Because that model has a retirement date of April 1, 2027, the team will move to a newer embedding model. Retrieval must stay relevant before, during and after the switch.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Generate new embeddings for all 6 million chunks with the new model, in a new column or table." } }
+        - { id: b, text: { en: "Generate embeddings with the new model only for chunks added after the switch, and keep the old vectors." } }
+        - { id: c, text: { en: "Configure the new model with the old output dimension so that the existing vector index can be reused." } }
+        - { id: d, text: { en: "At the switch, embed questions with the new model and search a vector index built on the new embeddings." } }
+        - { id: e, text: { en: "Keep embedding questions with `text-embedding-005` after the switch until its retirement date is reached." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          Embeddings from different models, or from different versions of a model, aren't compatible, even when they have the same dimension. Migrating means regenerating every embedding with the replacement model, then switching the question-embedding step to the same model and searching an index built on the new embeddings at the same moment.
+      options:
+        b: { en: "Mixing vectors from two models in one index makes similarity scores meaningless across the old and new chunks." }
+        c: { en: "Matching the dimension doesn't make the vector spaces compatible, so the old index and vectors can't be reused." }
+        e: { en: "Questions embedded with the old model can't be compared with chunks embedded with the new one." }
+    references:
+      - title: Introduction to embeddings and vector search | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/vector-search-intro
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-42-09
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research publisher's project runs all its BigQuery queries on a Standard edition reservation. The team created an IVF vector index on 40 million article embeddings, but `VECTOR_SEARCH` queries still compare every row and take minutes. The team must keep approximate search with the index in BigQuery and not move the embeddings to another product.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a BI Engine reservation in the dataset's location so that `VECTOR_SEARCH` runs in memory." } }
+        - { id: b, text: { en: "Assign the project to a reservation of the Enterprise edition, and run the queries there." } }
+        - { id: c, text: { en: "Re-create the index as a TreeAH index, which is optimized for searches over large tables." } }
+        - { id: d, text: { en: "Add the columns that the queries filter on to the `STORING` clause of the vector index." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Using a vector index isn't supported in the Standard edition, so the queries fall back to brute force. Running them on a reservation of a higher edition, such as Enterprise, lets `VECTOR_SEARCH` use the approximate index.
+      options:
+        a: { en: "Queries that use `VECTOR_SEARCH` aren't accelerated by BI Engine." }
+        c: { en: "A TreeAH index is still a vector index, which the Standard edition can't use." }
+        d: { en: "Stored columns help pre-filtering when the index is used, but the edition prevents the index from being used at all." }
+    references:
+      - title: Introduction to embeddings and vector search | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/vector-search-intro
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-42-10
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer's RAG assistant searches 3 million policy-document chunks in a BigQuery table with a vector index. Each night, about 1 % of the documents are edited and a few are withdrawn, and the pipeline currently re-chunks and re-embeds the whole corpus, which is costly and hits embedding quotas. Retrieval must never return text from withdrawn documents or from a superseded version of an edited document, and the index must keep serving queries.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Drop and re-create the vector index after each nightly load so that it reflects the changed rows." } }
+        - { id: b, text: { en: "Detect new and edited documents with a content hash or modification date, and chunk and embed only them." } }
+        - { id: c, text: { en: "Keep every version of the chunks, and drop older versions in the application after `VECTOR_SEARCH` returns." } }
+        - { id: d, text: { en: "Delete the chunks of withdrawn documents and the previous chunks of edited ones from the embeddings table." } }
+        - { id: e, text: { en: "Embed the nightly changes with a cheaper embedding model, and keep the existing vectors for the rest." } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          An incremental refresh embeds only what changed, which cuts cost and quota use, and removes the rows that must no longer be retrieved. BigQuery vector indexes are managed and refresh automatically and asynchronously when the table changes, and rows not indexed yet are still searched by brute force, so the index keeps serving queries.
+      options:
+        a: { en: "The index refreshes automatically; dropping it leaves queries without the index while it is rebuilt." }
+        c: { en: "Filtering after the search can return superseded text to the pipeline and fewer than the requested number of chunks." }
+        e: { en: "Vectors from different models aren't comparable, so a second model would break similarity across the corpus." }
+    references:
+      - title: Manage vector indexes | BigQuery | Google Cloud Documentation
+        url: https://docs.cloud.google.com/bigquery/docs/vector-index

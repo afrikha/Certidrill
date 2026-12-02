@@ -1,0 +1,46 @@
+id: gcpadp-1b-clean-exactly-once-dataflow
+objective: "1.1.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The BigQuery table `iot.readings` has the columns `device_id`, `reading_ts` and `temperature`. Some devices occasionally send a reading without a temperature, stored as NULL. For a report, each NULL temperature must be replaced by the most recent non-null temperature of the same device, even when several consecutive readings are NULL.
+
+    Which expression should you use?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `LAG(temperature) OVER (PARTITION BY device_id ORDER BY reading_ts)`
+    - id: b
+      text:
+        en: |-
+          `LAST_VALUE(temperature IGNORE NULLS) OVER (PARTITION BY device_id ORDER BY reading_ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`
+    - id: c
+      text:
+        en: |-
+          `COALESCE(temperature, AVG(temperature) OVER (PARTITION BY device_id))`
+    - id: d
+      text:
+        en: |-
+          `IFNULL(temperature, 0)`
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      With `IGNORE NULLS`, `LAST_VALUE` excludes NULL values, so over a frame that ends at the current row it returns the latest non-null temperature of the device. A non-null reading returns its own value, and a run of NULLs takes the last known value.
+  options:
+    a:
+      en: |-
+        `LAG` returns the value of the preceding row even if that value is NULL, so the second NULL in a run stays NULL.
+    c:
+      en: |-
+        This fills gaps with the device's average temperature, not with its most recent reading.
+    d:
+      en: |-
+        Zero isn't a measured value; it distorts the report instead of carrying the last reading forward.
+references:
+  - title: "Navigation functions | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/navigation_functions

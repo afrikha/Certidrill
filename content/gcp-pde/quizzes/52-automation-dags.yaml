@@ -1,0 +1,307 @@
+chapter: 52-automation-dags
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DAG in Managed Service for Apache Airflow defines two tasks, `extract` and `load`. The `load` task must run only after the `extract` task has completed.
+
+        Which statement declares this dependency?
+    body:
+      options:
+        - { id: a, text: "`extract << load`" }
+        - { id: b, text: "`load >> extract`" }
+        - { id: c, text: "`extract >> load`" }
+        - { id: d, text: "`extract.set_upstream(load)`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The bitshift operator `>>` makes the task on the right run after the task on the left, so `extract >> load` runs `extract` first. It is the usual way to declare dependencies in a DAG; `<<` declares the same relation in the other direction.
+      options:
+        a: { en: "`extract << load` means that `extract` runs after `load`, the reverse of the requirement." }
+        b: { en: "`load >> extract` also makes `load` run first, then `extract`." }
+        d: { en: "`set_upstream(load)` makes `load` an upstream task of `extract`, so `load` would run first." }
+    references:
+      - title: "Write Airflow DAGs | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/write-dags
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-52-02
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DAG in Managed Service for Apache Airflow contains 12 tasks. Every task must be retried twice, five minutes apart, when it fails, and the team doesn't want to repeat these settings in each operator.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `retries` and `retry_delay` to the `default_args` dictionary passed to the DAG" } }
+        - { id: b, text: { en: "Add `max_active_runs=2` to the DAG so that each failed run starts again" } }
+        - { id: c, text: { en: "Add `catchup=True` to the DAG so that failed intervals are scheduled again" } }
+        - { id: d, text: { en: "Add `retries` and `retry_delay` to the last task, which reruns the tasks before it" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Arguments in `default_args` are passed to every operator of the DAG, so `retries` and `retry_delay` set there apply to all 12 tasks. Google recommends enabling task retries; a task can still override the value with its own `retries` parameter.
+      options:
+        b: { en: "`max_active_runs` limits how many runs of the DAG can be active at the same time; it doesn't retry failed tasks." }
+        c: { en: "`catchup` controls whether runs are created for missed intervals since `start_date`; it doesn't retry failed tasks." }
+        d: { en: "Retries apply only to the task that defines them; retrying the last task doesn't rerun the tasks upstream of it." }
+    references:
+      - title: "Write Airflow DAGs | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/write-dags
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-52-03
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analytics team runs about 60 interdependent SQL transformations in BigQuery every night with a shell script that lists them in a fixed order. The team wants the run order derived from the SQL itself, data quality tests for uniqueness and null values, the code in GitHub, and scheduling without an orchestration environment to manage.
+
+        What should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "60 BigQuery scheduled queries, staggered in time so that each one runs after the ones it reads" } }
+        - { id: b, text: { en: "A Dataform repository with SQLX files that use `ref()` and assertions, run by a workflow configuration" } }
+        - { id: c, text: { en: "A Managed Airflow environment with one `BigQueryInsertJobOperator` task for each transformation" } }
+        - { id: d, text: { en: "A workflow in Workflows with one step for each transformation, started by Cloud Scheduler" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Dataform builds the dependency tree from the `ref()` calls in the SQLX files, runs assertions that test uniqueness, null values or custom conditions, and connects its repositories to GitHub. Workflow configurations schedule the runs without any environment for the team to operate.
+      options:
+        a: { en: "Staggered schedules guess the order from timings instead of deriving it from the SQL, and they provide no data quality tests." }
+        c: { en: "A Managed Airflow environment is an orchestration environment to manage, and the dependencies would still be declared by hand." }
+        d: { en: "The steps would be ordered by hand in the workflow definition, and Workflows has no data quality assertions." }
+    references:
+      - title: "Dataform overview | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/dataform/docs/overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-52-04
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a DAG in Managed Service for Apache Airflow, one `PythonOperator` downloads a partner's daily file from an API, cleans it, and loads it into a BigQuery partition. When the BigQuery load fails transiently, the retry downloads the file again, and the partner's API rate limit is often exceeded. A retry must redo only the step that failed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `retries=0` on the task, and rerun the whole task by hand after each failure" } }
+        - { id: b, text: { en: "Raise `retry_delay` to one hour so that the API rate limit resets between attempts" } }
+        - { id: c, text: { en: "Move the callable into a SubDAG that defines its own retries for each of the steps" } }
+        - { id: d, text: { en: "Split the work into three idempotent tasks: download to Cloud Storage, clean, load" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Google recommends making each task an idempotent unit of work and not wrapping a multi-step workflow in one task. With three tasks that write their output to Cloud Storage or to the date's partition, a failed load is retried alone, and the file isn't downloaded again.
+      options:
+        a: { en: "A manual rerun of the whole task still downloads the file again, and Google recommends enabling retries rather than turning them off." }
+        b: { en: "A longer delay may avoid the rate limit, but each retry still repeats the download and the cleaning." }
+        c: { en: "Google advises against SubDAGs, and a single callable still runs all three steps on each attempt." }
+    references:
+      - title: "Write Airflow DAGs | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/write-dags
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-52-05
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night at 01:00, a company must start a BigQuery load job, then call a stored procedure, then call an internal HTTP API that notifies downstream teams. The company has no other pipelines. It wants a serverless solution billed per executed step, with nothing running between executions.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Write a DAG for a Managed Airflow environment, and schedule it with a cron expression" } }
+        - { id: b, text: { en: "Create a BigQuery scheduled query that runs the procedure, with the load in its SQL" } }
+        - { id: c, text: { en: "Define a workflow in Workflows, and start it from a Cloud Scheduler job every night" } }
+        - { id: d, text: { en: "Create a Dataform workflow configuration that runs the three steps every night" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Workflows is serverless, billed per executed step, and chains API calls such as a BigQuery job and an HTTP request. A Cloud Scheduler job, running as a service account with the Workflows Invoker role, starts an execution on a unix-cron schedule.
+      options:
+        a: { en: "A Managed Airflow environment is provisioned capacity billed while it exists, which fails the requirement of nothing running between executions." }
+        b: { en: "A scheduled query runs SQL only; it can't call the internal HTTP API that notifies the teams." }
+        d: { en: "Dataform runs SQL transformations in BigQuery; it can't call the internal HTTP API." }
+    references:
+      - title: "Schedule a workflow using Cloud Scheduler | Workflows | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/workflows/docs/schedule-workflow
+      - title: "Choose Workflows or Managed Airflow for service orchestration | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/workflows/docs/choose-orchestration
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-52-06
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company runs 40 Apache Airflow DAGs on premises. Each DAG waits for partner files, runs Spark jobs on temporary clusters, and then runs BigQuery transformations, and the team often reruns past months after partners send corrections. The company is moving to Google Cloud, wants to keep its Python DAG code and its reruns over historical periods, and accepts a few seconds of latency between tasks.
+
+        Which orchestration service should you recommend?
+    body:
+      options:
+        - { id: a, text: { en: "Workflows, with one workflow for each DAG started by Cloud Scheduler, because it is billed per executed step" } }
+        - { id: b, text: { en: "Managed workflow templates of Managed Service for Apache Spark, started by Cloud Scheduler for each DAG" } }
+        - { id: c, text: { en: "Dataform, with one repository for each DAG and a workflow configuration that schedules it" } }
+        - { id: d, text: { en: "Managed Service for Apache Airflow, with the existing DAG files deployed to the environment's bucket" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Managed Airflow runs open source Apache Airflow, so the Python DAGs move with few changes, and it supports backfills and reruns of DAGs over historical periods. Google positions it for batch, data-driven pipelines that tolerate a few seconds between tasks and need prebuilt operators for many services.
+      options:
+        a: { en: "Workflows definitions are YAML or JSON, so every DAG would be rewritten, and Workflows has no backfills over historical periods." }
+        b: { en: "Workflow templates run only Spark and Hadoop jobs on a cluster; they can't wait for partner files or run the BigQuery steps, and the DAGs would be rewritten." }
+        c: { en: "Dataform runs SQL transformations in BigQuery; it doesn't run Spark jobs or Python DAG code." }
+    references:
+      - title: "Choose Workflows or Managed Airflow for service orchestration | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/workflows/docs/choose-orchestration
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-52-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        DAGs in a Managed Service for Apache Airflow environment must read the Airflow connection `partner_sftp` from Secret Manager, where the secret `airflow-connections-partner_sftp` has already been created. The security team forbids service account key files, and the configuration must follow Google's recommendations.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `gcp_key_path` in `backend_kwargs` to the key file of a service account that can read the secret." } }
+        - { id: b, text: { en: "Override `secrets.backend` with `airflow.providers.google.cloud.secrets.secret_manager.CloudSecretManagerBackend`." } }
+        - { id: c, text: { en: "Grant the Secret Manager Secret Accessor role to the data engineers who write and deploy the DAGs." } }
+        - { id: d, text: { en: "Grant the Secret Manager Secret Accessor role to the service account of the environment." } }
+        - { id: e, text: { en: "Override `secrets.backend` with `airflow.contrib.secrets.gcp_secrets_manager.CloudSecretsManagerBackend`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Secret Manager becomes the secrets backend when the `secrets.backend` Airflow option is overridden with the `CloudSecretManagerBackend` class of the Google provider; connections are then looked up as secrets named `airflow-connections-<id>`. The account that reads them needs the `secretmanager.versions.access` permission, and Google recommends granting Secret Manager Secret Accessor to the environment's service account.
+      options:
+        a: { en: "A key file is exactly what the security team forbids, and Google advises against it because it increases the risk of credential compromise." }
+        c: { en: "Tasks read the secret as the environment's service account, not as the engineers who wrote the DAGs." }
+        e: { en: "Google advises against this older `airflow.contrib` class, because with it the logs can't be viewed in the Airflow UI." }
+    references:
+      - title: "Configure Secret Manager for your environment | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/configure-secret-manager
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-52-08
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Managed Service for Apache Airflow environment uses Secret Manager as its secrets backend. The connection `warehouse_db` exists both as the secret `airflow-connections-warehouse_db` and as a connection that an engineer created earlier in the Airflow UI. After the database password was rotated, the engineer updated the connection in the Airflow UI, but tasks still fail to authenticate with the old password.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a new version of the secret `airflow-connections-warehouse_db` that contains the new password" } }
+        - { id: b, text: { en: "Delete the connection in the Airflow UI, create it again with the new password, and clear the tasks" } }
+        - { id: c, text: { en: "Define the connection in an environment variable of the environment, with the new password" } }
+        - { id: d, text: { en: "Restart the Airflow web server so that the updated connection replaces the one in its cache" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With the Secret Manager backend, Airflow looks for a connection in Secret Manager first, then in environment variables, then in the Airflow database. The secret still holds the old password and wins over the UI connection, so the new password must go into a new version of that secret.
+      options:
+        b: { en: "The connection in the Airflow database is checked last; the secret with the old password is still found first." }
+        c: { en: "Environment variables are checked after Secret Manager, so the secret with the old password still takes precedence." }
+        d: { en: "The web server only serves the UI; tasks resolve the connection from Secret Manager first, which still has the old password." }
+    references:
+      - title: "Configure Secret Manager for your environment | Managed Service for Apache Airflow | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/composer/docs/composer-3/configure-secret-manager
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-52-09
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A partner uploads files to the Cloud Storage bucket `ins-claims-landing`, in `europe-west1`, at unpredictable times of the day. Each file must be loaded into BigQuery within minutes of its upload. The workflow `load-claim` already loads one file when it receives an event that contains the bucket and object name. The company wants no polling and nothing running between uploads.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a Cloud Scheduler job that starts `load-claim` every five minutes to list and load the bucket's new files" } }
+        - { id: b, text: { en: "Create an Eventarc trigger in `europe-west1` for `google.cloud.storage.object.v1.finalized` on the bucket, targeting `load-claim`" } }
+        - { id: c, text: { en: "Create a Managed Airflow DAG with a deferrable `GCSObjectExistenceSensor` that starts `load-claim` for each new file" } }
+        - { id: d, text: { en: "Create an Eventarc trigger in `europe-west1` for `google.cloud.storage.object.v1.metadataUpdated` on the bucket, targeting `load-claim`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `object.v1.finalized` event is sent when an object is created in the bucket, and an Eventarc trigger with `--destination-workflow` passes it to the workflow as a runtime argument that contains `data.bucket` and `data.name`. The trigger must be in the same region as the bucket, and it starts one execution per upload with nothing running in between.
+      options:
+        a: { en: "A Cloud Scheduler job every five minutes is polling, which the company rules out, and it runs even when no file has arrived." }
+        c: { en: "A Managed Airflow environment runs and is billed all the time, which fails the nothing-running requirement." }
+        d: { en: "`metadataUpdated` is sent when an existing object's metadata changes, not when a new file is uploaded." }
+    references:
+      - title: "Trigger Workflows with direct events from Cloud Storage (gcloud CLI) | Eventarc Standard | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/eventarc/standard/docs/workflows/quickstart-storage
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-52-10
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A BigQuery scheduled query runs every day at 02:00. It contains an `INSERT` statement that adds the previous day's orders to the table `orders_daily`. A few times a month, the table ends up with the same day's orders twice, although nobody triggered a manual run. The team must keep a plain SQL scheduled query, and any extra run must leave the table correct.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the write preference of the scheduled query to `WRITE_TRUNCATE`." } }
+        - { id: b, text: { en: "Change the schedule to a time off the hour, such as 02:03." } }
+        - { id: c, text: { en: "Change the credentials of the scheduled query to a service account." } }
+        - { id: d, text: { en: "Replace the `INSERT` statement with a `MERGE` on the order key." } }
+        - { id: e, text: { en: "Filter the `INSERT` on `@run_date` so that each run reads its own day." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Google warns that schedules set exactly on the hour might trigger more than once, which duplicates data inserted with `INSERT`, and recommends an off-the-hour time. A `MERGE` on the order key makes the statement idempotent, so any extra run updates the same rows instead of adding them again.
+      options:
+        a: { en: "The write preference option can't be used with a DML statement such as `INSERT`." }
+        c: { en: "A service account protects the schedule from changes to a person's account; it doesn't stop duplicate runs." }
+        e: { en: "`@run_date` makes each run read the right day, but a duplicate run of the same date still appends the same rows again." }
+    references:
+      - title: "Scheduling queries | BigQuery | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/bigquery/docs/scheduling-queries

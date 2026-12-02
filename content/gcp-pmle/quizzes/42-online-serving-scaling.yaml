@@ -1,0 +1,307 @@
+chapter: 42-online-serving-scaling
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppmle-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data scientist is new to Agent Platform Feature Store. She asks where the feature data that she will use to build training sets, including historical feature values, is kept.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "In the Bigtable online store, which keeps every past value of each feature" } }
+        - { id: b, text: { en: "In a featurestore offline storage that Feature Store fills with ingestion jobs" } }
+        - { id: c, text: { en: "In the BigQuery tables or views registered as the source of the feature groups" } }
+        - { id: d, text: { en: "In Cloud Storage files that each feature view exports after every data sync" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Agent Platform Feature Store uses BigQuery as its offline store: all feature data, including historical values, stays in the BigQuery tables or views that you register as feature groups. Training sets are read from there, with the feature values that were valid at given timestamps.
+      options:
+        a: { en: "The online store holds the values copied by data sync for low-latency serving; it is not where historical feature data for training is kept." }
+        b: { en: "Featurestores and ingestion jobs belong to Feature Store (Legacy), which is deprecated; the current Feature Store has no separate offline storage." }
+        d: { en: "Feature views don't export their contents to Cloud Storage after a sync; they copy features from BigQuery into an online store." }
+    references:
+      - title: Serve historical feature values
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/serve-historical-features
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppmle-qz-42-02
+    objective: "4.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team deploys a scikit-learn model to an Agent Platform endpoint on CPU machine types, with a minimum and a maximum replica count. The team doesn't specify any autoscaling metric.
+
+        Which CPU utilization target does the autoscaler use?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: "50%" }
+        - { id: b, text: "60%" }
+        - { id: c, text: "70%" }
+        - { id: d, text: "80%" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When no metric is specified, CPU utilization is used with a default target of 60%. The autoscaler adds replicas when the measured utilization is above this target and removes them when it is below, within the minimum and maximum replica counts.
+      options:
+        a: { en: "50% is not a default; you could set it yourself in the autoscaling metric specification to scale out earlier." }
+        c: { en: "70% is not the default target; it is a value you would have to configure explicitly." }
+        d: { en: "80% is not the default target; a value this high would leave little headroom before replicas are added." }
+    references:
+      - title: Scale inference nodes by using autoscaling
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/autoscaling
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppmle-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team serves a PyTorch vision model from a custom container built for GPUs. Load tests show that each replica needs two NVIDIA L4 GPUs. The deployment command currently uses the `g2-standard-8` machine type, which has one L4 GPU, with an accelerator count of 2, and the deployment fails.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep `g2-standard-8` and attach a second L4 GPU with a separate accelerator flag" } }
+        - { id: b, text: { en: "Use an `n1-standard-8` machine type and attach two L4 GPUs to it" } }
+        - { id: c, text: { en: "Use the `a2-highgpu-2g` machine type, which has two GPUs per VM" } }
+        - { id: d, text: { en: "Use the `g2-standard-24` machine type, which has two L4 GPUs per VM" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A2 and G2 machine types come with a fixed, built-in number of GPUs, so the GPU count is chosen through the machine type. `g2-standard-24` provides two L4 GPUs per VM, which matches what each replica needs.
+      options:
+        a: { en: "A G2 machine type's GPU count can't be changed: `g2-standard-8` always has one L4 GPU." }
+        b: { en: "N1 machine types accept optional GPUs, but L4 GPUs are only available on G2 machine types." }
+        c: { en: "`a2-highgpu-2g` has two NVIDIA A100 GPUs, not L4 GPUs, so it doesn't match the tested configuration." }
+    references:
+      - title: Configure compute resources for inference
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/configure-compute
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppmle-qz-42-04
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A sports app sends score predictions to a model on a shared public endpoint. During live matches, traffic peaks at about 45,000 requests per minute, and many requests are rejected with quota errors, while the replicas run at 35% CPU. Clients call over the internet, and the project doesn't use VPC Service Controls.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Redeploy the model on a dedicated public endpoint and update the endpoint URL in the app" } }
+        - { id: b, text: { en: "Raise `maxReplicaCount` so that more replicas can absorb the peaks" } }
+        - { id: c, text: { en: "Lower the CPU utilization target so that replicas are added before the peaks" } }
+        - { id: d, text: { en: "Redeploy the model on a private endpoint that uses private services access" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A shared public endpoint has a quota of 30,000 queries per minute, so 45,000 requests per minute are rejected whatever the number of replicas. A dedicated public endpoint has no such quota, keeps the internet path the app uses and is the recommended public option.
+      options:
+        b: { en: "The replicas are not saturated; the requests fail on the endpoint quota, which more replicas don't raise." }
+        c: { en: "Adding replicas earlier doesn't change the queries-per-minute quota of the shared public endpoint." }
+        d: { en: "A private services access endpoint is reached through VPC Network Peering, so internet clients couldn't call it." }
+    references:
+      - title: Choose an endpoint type
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/choose-endpoint-type
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppmle-qz-42-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team deploys an 8-billion-parameter open model from Model Garden with the vLLM serving container on a G2 machine with one NVIDIA L4 GPU. The team set `max_model_len` to 32,768 tokens, and the server fails at startup because the GPU memory left for the KV cache is too small. Prompts and responses together never exceed 4,000 tokens, and the machine type must not change.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise `maxReplicaCount` so that the KV cache is spread across several replicas" } }
+        - { id: b, text: { en: "Set `--tensor-parallel-size` to 2 so that the cache is split across two GPUs" } }
+        - { id: c, text: { en: "Lower `max_model_len` to about 4,096 tokens to match the real request length" } }
+        - { id: d, text: { en: "Redeploy the model on an `n2-highmem-32` machine to get more memory for the cache" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For a KV cache error, Google advises lowering `max_model_len` or raising `gpu_memory_utilization`. A maximum length that matches the real 4,000-token requests reserves far less cache per sequence, so the model fits on the L4 GPU without changing the machine.
+      options:
+        a: { en: "Each replica loads the whole model and its own cache; more replicas don't help one replica start." }
+        b: { en: "Tensor parallelism spreads the model across the GPUs of one VM, and this machine has a single L4 GPU." }
+        d: { en: "A CPU machine type changes the machine, which is not allowed, and the vLLM GPU container relies on GPU memory, not system memory." }
+    references:
+      - title: vLLM serving for text-only and multimodal language models on Cloud GPUs
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/open-models/vllm/use-vllm
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppmle-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company scores card transactions with a model on an Agent Platform endpoint. For each request, the application first fetches the customer's features from a feature view on a Bigtable online store created with autoscaling, a minimum of 1 node, a maximum of 3 nodes and a 50% CPU utilization target. During evening peaks, the online store runs 3 nodes at over 90% CPU and feature fetches miss the latency SLO, while the endpoint replicas stay at 25% CPU. Feature freshness is already within requirements.
+
+        What should you do with the least change to the architecture?
+    body:
+      options:
+        - { id: a, text: { en: "Raise `maxReplicaCount` of the deployed model so that more replicas fetch features in parallel" } }
+        - { id: b, text: { en: "Switch the feature view from scheduled sync to continuous sync so that fetches read fresher data" } }
+        - { id: c, text: { en: "Change the online store to Optimized online serving, which is built for low-latency lookups" } }
+        - { id: d, text: { en: "Raise the maximum node count of the online store's autoscaling so that it adds nodes at peaks" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The bottleneck is the online store: its Bigtable nodes are capped at 3 and saturated. A Bigtable online store scales between a minimum and a maximum node count around a CPU utilization target, so raising the maximum lets it add nodes during peaks without touching the endpoint or the feature view.
+      options:
+        a: { en: "The endpoint replicas are mostly idle; more replicas send even more lookups to the saturated online store." }
+        b: { en: "Sync mode controls how fresh the values are, which already meets requirements; it doesn't add serving capacity." }
+        c: { en: "Optimized online serving is deprecated, and the serving type of an online store can't be changed after creation." }
+    references:
+      - title: Create an online store instance
+        url: https://docs.cloud.google.com/vertex-ai/docs/featurestore/latest/create-onlinestore
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppmle-qz-42-07
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A video platform serves a tagging model on an Agent Platform endpoint with `g2-standard-8` machines (one NVIDIA L4 GPU each), `minReplicaCount` 2, `maxReplicaCount` 4 and the default autoscaling settings. Three replicas are running. Over the last five minutes, average CPU utilization has stayed at about 30%, and average GPU duty cycle at about 90%.
+
+        How many replicas will the deployed model run after the next scaling decision?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: "2" }
+        - { id: b, text: "3" }
+        - { id: c, text: "4" }
+        - { id: d, text: "5" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With GPUs, default autoscaling follows whichever of CPU or GPU utilization is higher, with a 60% target: here the GPU duty cycle at 90%. The target is ceil(3 × 90 / 60) = ceil(4.5) = 5 replicas, but the deployment can't exceed its maximum of 4, so it runs 4 replicas.
+      options:
+        a: { en: "2 comes from the CPU utilization alone (3 × 30 / 60 rounded up); with GPUs, the higher of the two metrics is used." }
+        b: { en: "Keeping 3 replicas ignores that the GPU duty cycle is well above the 60% target, so the autoscaler scales out." }
+        d: { en: "5 is the computed target, but `maxReplicaCount` 4 caps the number of replicas." }
+    references:
+      - title: Scale inference nodes by using autoscaling
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/autoscaling
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppmle-qz-42-08
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retail bank serves a credit-limit model from a project inside a VPC Service Controls perimeter. The callers are Compute Engine VMs in a VPC network of the same project, requests are under 1 MB and responses take less than 5 seconds. Before each full rollout, the team must send 10% of the traffic to a new model version on the same endpoint, and auditors require request-response logging on the endpoint.
+
+        Which two endpoint types meet all these requirements? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A shared public endpoint" } }
+        - { id: b, text: { en: "A dedicated public endpoint" } }
+        - { id: c, text: { en: "A private endpoint that uses private services access" } }
+        - { id: d, text: { en: "A dedicated private endpoint based on Private Service Connect" } }
+        - { id: e, text: { en: "Two private services access endpoints, one per model version, behind an internal load balancer" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The shared public endpoint supports VPC Service Controls, traffic split and request-response logging, and 1 MB requests answered in 5 seconds fit its 1.5 MB and 60-second limits. The dedicated private endpoint based on Private Service Connect supports the same three features with higher limits.
+      options:
+        b: { en: "A dedicated public endpoint is not supported with VPC Service Controls; Google points to the dedicated private endpoint instead." }
+        c: { en: "A private services access endpoint supports neither traffic split nor request-response logging." }
+        e: { en: "Splitting across two endpoints with a load balancer still gives two endpoints without request-response logging, and it is not the endpoint's traffic split." }
+    references:
+      - title: Choose an endpoint type
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/choose-endpoint-type
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppmle-qz-42-09
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer serves a gradient-boosted XGBoost model with the prebuilt XGBoost container. Load tests show that one `c3-standard-8` replica handles the yearly peak at about 50% CPU. The model must keep serving if one serving VM fails, and the team wants the lowest cost that follows Google's recommendations for high availability.
+
+        Which deployment should you choose?
+    body:
+      options:
+        - { id: a, text: { en: "One `c3-standard-8` replica with `maxReplicaCount` 4, so that autoscaling replaces a failed VM" } }
+        - { id: b, text: { en: "`c3-standard-8` replicas with `minReplicaCount` 2 and the default CPU utilization target" } }
+        - { id: c, text: { en: "`g2-standard-4` replicas with one L4 GPU each and `minReplicaCount` 2" } }
+        - { id: d, text: { en: "One `c3-standard-22` replica, so that the larger VM keeps spare capacity for peaks" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Google recommends deploying on at least two VMs for high availability, and one `c3-standard-8` can carry the whole peak, so two such replicas survive the loss of one VM. A CPU machine type is the right choice because the prebuilt XGBoost container doesn't use GPUs.
+      options:
+        a: { en: "With a single running replica, the model is unavailable while a replacement VM is provisioned and loads the model." }
+        c: { en: "GPUs aren't supported for XGBoost models in the prebuilt container, so the L4 GPUs add cost without speeding up inference." }
+        d: { en: "A larger single VM adds headroom, not availability: the model still stops serving when that VM fails." }
+    references:
+      - title: Configure compute resources for inference
+        url: https://docs.cloud.google.com/vertex-ai/docs/predictions/configure-compute
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppmle-qz-42-10
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A legal publisher serves a 70-billion-parameter open model on an Agent Platform endpoint, with one `a3-highgpu-8g` replica (eight NVIDIA H100 GPUs). The custom container loads the model with a basic Python web server that runs requests one at a time on a single GPU process, and throughput is far below the target. The budget fixes the deployment at this one replica, and the response quality must not change.
+
+        Which two actions should the team take to raise throughput? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise `maxReplicaCount` so that requests are spread over several A3 replicas" } }
+        - { id: b, text: { en: "Serve the model with the vLLM container, which applies continuous batching and PagedAttention" } }
+        - { id: c, text: { en: "Add the request count autoscaling metric so that the replica scales out on request volume" } }
+        - { id: d, text: { en: "Lower `max_model_len` well below the length of the publisher's documents to free memory" } }
+        - { id: e, text: { en: "Set the tensor parallel size to 8 so that the model is split across the VM's eight GPUs" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          vLLM groups concurrent requests into batches as they arrive and manages KV cache memory efficiently, which raises GPU utilization and throughput. Setting the tensor parallel size to the eight GPUs of the VM distributes the model across them, instead of leaving seven GPUs idle.
+      options:
+        a: { en: "More replicas add throughput, but the budget fixes the deployment at one replica." }
+        c: { en: "A scaling metric only adds replicas, which the budget doesn't allow; it doesn't make one replica faster." }
+        d: { en: "A maximum length shorter than the documents truncates them, which changes the responses." }
+    references:
+      - title: vLLM serving for text-only and multimodal language models on Cloud GPUs
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/open-models/vllm/use-vllm

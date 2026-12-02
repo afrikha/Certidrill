@@ -1,0 +1,25 @@
+# Q-gcp-psoe-4b — questions 4.1.7–4.1.12 (2026-12-01)
+
+## Result
+- 42 files in `content/gcp-psoe/questions/detection/gcppsoe-4b-*.yaml`, 7 per objective (4.1.7–4.1.12), English only.
+- Types: single 34, multi 8 (all "Choose two.", 5 options, no scoring NOTE since multi is all_or_nothing). Difficulty: 8 easy / 21 medium / 13 hard. Single answers: a 9, b 9, c 9, d 7.
+- `CERT=gcp-psoe npx tsx factory/validate.ts --prefix gcppsoe-4b-`: 42 files, 0 problem(s).
+- Checked against existing stems (`platform/1a-*`, `data/2a-*`, `data/2c-*`, `hunting/3a-*`): no repeat of the decisions already tested (SCC findings direct ingestion / severity filter / no backfill / role, Cloud Run TD as the product choice, ETD Data Access or network logs, VMTD agentless, attack-mapping gap analysis, stats search for rare processes, prevalence not yet computed on a new tenant, CMDB interval/end_time).
+
+## Verified on the documentation (fetched 2026-12-01)
+- Web Security Scanner overview: tiers (Standard-legacy, Premium, Enterprise deprecated); managed scans Premium/Enterprise only, weekly, public endpoints, no authentication, GET only, no forms, default ports only; custom scans per project, non-default ports, test account; public URLs/IPv4 only, static external IP of the same project for Compute Engine/GKE; Vulnerability vs Misconfiguration categories (CSP, HSTS, clickjacking...); no attack exposure score / not in attack paths; `inq-no-click`; test environment recommended.
+- Ingest Google Cloud logs: Cloud Asset Metadata data type, `roles/securitycenter.adminEditor`, SCC onboarding prerequisite, `roles/chroniclesm.admin`.
+- Composite detections overview: inputs (detections, events, entity context), reference by name/ID/shared meta label, outcome/meta/match variables more deterministic than event samples, 14-day max match window for all detection rules, depth 10, 20 outcome variables, 10,000 detections/day for detection-only rules, Test rule reads only existing detections (retrohunt chain level by level), new input rule versions used automatically, exclusions belong on underlying rules, no SOAR case-status filter, composites count against custom rule quota.
+- MITRE ATT&CK matrix page: `technique` meta key with comma-separated IDs, filters rule type / live status / alerting status, log type counts = detection opportunities, log sources sent data in the past 30 days, custom log types not shown, Export JSON for Navigator, PRE platform for Reconnaissance/Resource Development, Display sub-techniques option.
+- Use context-enriched data in rules: prevalence not visible in views or search; first/last seen for domain, IP, file hash; only first_seen for users and assets; none for groups; low-prevalence example as detection (secondary indicator); uncommon-domain IOC example scoring by `rolling_max`; first-seen + 60-second exfil example.
+- Create context-aware analytics: every multi-event rule needs a UDM event; entity context can't pivot a sliding window; validity interval join; outcome evaluated per detection; deduplication per match variables and window.
+- Cloud Run Threat Detection overview (runtime = second generation only, control plane both; six runtime detectors off by default incl. Launch Remote File Copy Tools in Container); Container Threat Detection overview (guest kernel instrumentation, auto-configured DaemonSet, NLP for Bash/Python, ephemeral data, Added Binary Executed off by default, Low); ETD custom modules overview (templates and their log sources/parameters, severity/description/recommendation).
+
+## Doubts
+- **Course discrepancy**: chapter `41-yara-l-detection-rules.en.md` section `composite-detections` says the composite match window is limited to 48 hours; the composite detections page says all detection rules have a 14-day maximum match window (detection-only rules 14 days). Questions follow the documentation (`composite-slow-chain`, `composite-limits`); the course chapter should be corrected.
+- `wss-misconfiguration-class`: assumes Web Security Scanner header findings (CSP, HSTS) carry the SCC finding class MISCONFIGURATION; the WSS page only says findings are grouped as "Vulnerability" or "Misconfiguration".
+- `rolling-max-reading`: "prevalence = number of assets that accessed the entity" and "rolling_max = highest daily value over the day_count period" come from the course chapter and general knowledge; the fetched excerpt of the enrichment page did not list the field definitions. The `graph.entity.hostname = $domain` join is taken from the chapter's example rule.
+- `prevalence-not-in-search` option a says "about two days" (chapter: about 36 hours, unverified); it is a distractor only.
+- `crtd-disabled-detector`: the stem says "a remote file copy tool" without naming one; whether rsync/scp are covered was not checked.
+- MITRE page title: the search result title "Understand threat coverage with the MITRE ATT&CK matrix" was used with the usual " | Google Security Operations | Google Cloud Documentation" suffix; WebFetch did not return the title.
+- `ctd-added-binary` distractor uses Binary Authorization (real product, prevention); not fetched.

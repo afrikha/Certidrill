@@ -1,0 +1,46 @@
+id: gcppde-3a-ap-bt-row-per-reading
+objective: "3.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A utility stores meter readings in Bigtable with the row key `meter_id`. Its application writes every new reading as a new cell version in the meter's single row and keeps all versions. After a year, reads of a meter's readings for a time range have become slow, and some rows have grown to several hundred MB.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Add a max-versions garbage collection policy of 1 to the column family so that each row stays small
+    - id: b
+      text:
+        en: |-
+          Add nodes to the cluster so that each node serves fewer of the large rows
+    - id: c
+      text:
+        en: |-
+          Prefix the row key with a hash of `meter_id` to spread the large rows across the nodes
+    - id: d
+      text:
+        en: |-
+          Write each reading to its own row, with a row key such as `meter_id#timestamp`
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      The Bigtable schema guidance says not to update a single row per device repeatedly, but to write each new reading to a new row with the timestamp in the row key. Rows then stay small (well under the 100 MB recommendation and the 256 MB limit), and a time-range query becomes a scan of adjacent rows under the meter's prefix.
+  options:
+    a:
+      en: |-
+        Keeping one version per column deletes the history that the time-range queries need.
+    b:
+      en: |-
+        A row is served by one node whatever the cluster size, and rows must stay well below the 256 MB limit (under 100 MB is recommended). More nodes don't fix the row design.
+    c:
+      en: |-
+        The rows stay just as large, and hashing only changes their placement. The problem is that one row per meter keeps growing.
+references:
+  - title: "Schema design best practices | Bigtable | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigtable/docs/schema-design

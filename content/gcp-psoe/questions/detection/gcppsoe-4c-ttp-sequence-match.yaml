@@ -1,0 +1,56 @@
+id: gcppsoe-4c-ttp-sequence-match
+objective: "4.2.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    GTI reports that an actor creates a scheduled task from an Office process and then resolves a new domain from the same host. A detection engineer has written this `events` section:
+
+    ```text
+    $p.metadata.event_type = "PROCESS_LAUNCH"
+    $p.principal.process.file.full_path = /(winword|excel)\.exe$/ nocase
+    $p.target.process.command_line = /schtasks.*\/create/ nocase
+    $p.principal.hostname = $host
+    $n.metadata.event_type = "NETWORK_DNS"
+    $n.principal.hostname = $host
+    $p.metadata.event_timestamp.seconds < $n.metadata.event_timestamp.seconds
+    ```
+
+    The rule must fire when both events occur on the same host within 30 minutes. Which `match` and `condition` sections should the engineer use?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          No `match` section, and `condition: $p and $n`
+    - id: b
+      text:
+        en: |-
+          `match: $host over 30m`, and `condition: $p and $n`
+    - id: c
+      text:
+        en: |-
+          `match: $host over 30m`, and `condition: #p > 1`
+    - id: d
+      text:
+        en: |-
+          `match: $host over 72h`, and `condition: $p and $n`
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      A rule with two event variables is a multi-event rule, so it needs a `match` section that groups the events by the shared placeholder `$host` over the required 30-minute window. The condition `$p and $n` requires that both the scheduled task creation and the DNS lookup exist in that window.
+  options:
+    a:
+      en: |-
+        Two event variables can only be correlated within a match window; without one, the rule isn't valid.
+    c:
+      en: |-
+        This fires on two scheduled task creations and ignores the DNS lookup that the report describes.
+    d:
+      en: |-
+        The window doesn't meet the 30-minute requirement and is longer than the 48-hour maximum for a match window.
+references:
+  - title: "Outcome section syntax | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/yara-l/outcome-syntax

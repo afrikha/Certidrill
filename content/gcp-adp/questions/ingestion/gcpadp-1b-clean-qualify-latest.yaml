@@ -1,0 +1,46 @@
+id: gcpadp-1b-clean-qualify-latest
+objective: "1.1.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A logistics company ingests order events into the BigQuery table `orders_raw` with an at-least-once process. Some orders appear several times with the same `order_id` but a different `ingestion_time`. Analysts need a query that returns exactly one complete row per order: the most recently ingested one.
+
+    Which query should you use?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `SELECT DISTINCT * FROM orders_raw`
+    - id: b
+      text:
+        en: |-
+          `SELECT order_id, MAX(ingestion_time) FROM orders_raw GROUP BY order_id`
+    - id: c
+      text:
+        en: |-
+          `SELECT * FROM orders_raw QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY ingestion_time DESC) = 1`
+    - id: d
+      text:
+        en: |-
+          `SELECT * FROM orders_raw QUALIFY ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY ingestion_time ASC) = 1`
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      `ROW_NUMBER()` numbers the rows of each `order_id` from the newest `ingestion_time`, and `QUALIFY` keeps only the rows whose window function result is 1. The query returns every column of the latest row for each order, which is the usual BigQuery deduplication pattern.
+  options:
+    a:
+      en: |-
+        The duplicates differ by `ingestion_time`, so `DISTINCT` considers them different rows and keeps all of them.
+    b:
+      en: |-
+        This returns only the order ID and the latest timestamp, not the complete row that analysts need.
+    d:
+      en: |-
+        Ascending order numbers the oldest row as 1, so the query keeps the first ingested version instead of the latest.
+references:
+  - title: "Query syntax | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax

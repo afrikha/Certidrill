@@ -1,0 +1,314 @@
+chapter: 22-vpc-routing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-22-01
+    objective: "2.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team wants a static route in VPC network `edge-vpc` to send traffic to a group of firewall VMs through a load balancer, so that a failed firewall stops receiving traffic.
+
+        Which type of load balancer can be the next hop of the static route?
+    body:
+      options:
+        - { id: a, text: { en: "A regional internal Application Load Balancer" } }
+        - { id: b, text: { en: "An internal passthrough Network Load Balancer" } }
+        - { id: c, text: { en: "A regional internal proxy Network Load Balancer" } }
+        - { id: d, text: { en: "An external passthrough Network Load Balancer" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Only an internal passthrough Network Load Balancer forwarding rule can be the next hop of a static route. The load balancer delivers the packets unchanged to backend VMs that have IP forwarding enabled, and health checks remove failed backends from the distribution.
+      options:
+        a: { en: "An internal Application Load Balancer is a proxy that terminates HTTP(S) connections; it can't be a route next hop." }
+        c: { en: "A proxy Network Load Balancer terminates TCP connections on Google's proxies; only passthrough internal forwarding rules are supported as next hops." }
+        d: { en: "External passthrough load balancers receive traffic from the internet; routes accept only internal passthrough forwarding rules as next hops." }
+    references:
+      - title: Internal passthrough Network Load Balancers as next hops
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-22-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `ops-vpc` has a static route for 0.0.0.0/0 to a NAT appliance, created with `--tags=egress-fw`. A new VM, `report-7`, was created with the label `egress-fw=true`, and its internet traffic doesn't go through the appliance.
+
+        What should you do so that `report-7` uses the route?
+    body:
+      options:
+        - { id: a, text: { en: "Add the label `egress-fw` to the subnet that contains `report-7`" } }
+        - { id: b, text: { en: "Attach a service account named `egress-fw` to the VM `report-7`" } }
+        - { id: c, text: { en: "Add the network tag `egress-fw` to the VM `report-7`" } }
+        - { id: d, text: { en: "Add the label `egress-fw=true` to the route itself" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A tag-scoped static route applies only to instances that carry one of its network tags. Labels are metadata for billing and organization and play no part in routing, so the VM needs the network tag `egress-fw`, for example with `gcloud compute instances add-tags`.
+      options:
+        a: { en: "Subnets have no network tags, and labels never select routes; routes are scoped to instances by network tag." }
+        b: { en: "Service accounts can target firewall rules, but static routes are scoped only by network tags." }
+        d: { en: "Routes are matched to VMs through network tags, not labels; the VM still lacks the tag." }
+    references:
+      - title: Routes
+        url: https://docs.cloud.google.com/vpc/docs/routes
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-22-03
+    objective: "2.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `hub-vpc` learns the data center prefixes through HA VPN and Cloud Router. VPC network `app-vpc` is peered with `hub-vpc` through the peering `hub-to-app` (on the hub side), and the `app-vpc` side already has `--import-custom-routes`. Both networks are in one region. VMs in `app-vpc` still have no route to the data center.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `gcloud compute networks peerings update hub-to-app --network=hub-vpc --export-custom-routes`" } }
+        - { id: b, text: { en: "Run `gcloud compute networks peerings update hub-to-app --network=hub-vpc --import-subnet-routes-with-public-ip`" } }
+        - { id: c, text: { en: "Run `gcloud compute networks update app-vpc --bgp-routing-mode=global` so it receives the hub routes" } }
+        - { id: d, text: { en: "Add the `app-vpc` subnet ranges as custom advertised ranges on the Cloud Router of `hub-vpc`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Static and dynamic routes cross a peering only when the sending side exports custom routes and the receiving side imports them. `app-vpc` already imports, so the missing piece is `--export-custom-routes` on the hub's side of the peering.
+      options:
+        b: { en: "This flag imports privately used public IP subnet routes; it doesn't export the hub's dynamic routes to `app-vpc`." }
+        c: { en: "The dynamic routing mode of `app-vpc` doesn't make the hub export its routes, and both networks are already in one region." }
+        d: { en: "Custom advertisement lets the data center reach `app-vpc`; it gives `app-vpc` no route to the data center." }
+    references:
+      - title: Routes
+        url: https://docs.cloud.google.com/vpc/docs/routes
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `shop-vpc` sends internet traffic through two NAT appliance VMs, `nva-a` and `nva-b`, with two static routes for 0.0.0.0/0 at the same priority. Last night the software of `nva-b` hung while the VM kept running, and about half of the connections failed until an engineer stopped the VM. The appliances can't run BGP. A hung appliance must stop receiving traffic automatically.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the route to `nva-b` to a higher priority value so that `nva-a` carries all traffic by default" } }
+        - { id: b, text: { en: "Recreate both routes with `--next-hop-address` so that a route is dropped once its appliance stops answering" } }
+        - { id: c, text: { en: "Add an uptime check and an alert so that an engineer stops the hung appliance VM without delay" } }
+        - { id: d, text: { en: "Place both appliances behind an internal passthrough Network Load Balancer and route 0.0.0.0/0 to it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A static route to an instance is disregarded only when the VM is stopped or deleted, not when its software fails. An internal passthrough Network Load Balancer next hop spreads traffic over healthy appliances, and a health check that tests the forwarding function removes a hung appliance automatically.
+      options:
+        a: { en: "The backup route would remove ECMP, but a hang of `nva-a` would still blackhole all traffic, because a running VM keeps its route active." }
+        b: { en: "A route to a next hop address is disregarded only if the VM is stopped or deleted, exactly like `--next-hop-instance`." }
+        c: { en: "An alert still needs a person to act; the requirement is automatic removal of the failed appliance." }
+    references:
+      - title: Routes
+        url: https://docs.cloud.google.com/vpc/docs/routes
+      - title: Internal passthrough Network Load Balancers as next hops
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-22-05
+    objective: "2.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In VPC network `pay-vpc`, the subnets `cards` (10.10.0.0/20) and `ledger` (10.20.0.0/20) are in the same region. All traffic from `cards` to `ledger` must pass inline through intrusion prevention appliances that sit behind an internal passthrough Network Load Balancer at 10.30.0.10. Traffic between other subnets must not be inspected.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a static route for 10.20.0.0/20 with next hop 10.30.0.10 and priority 100" } }
+        - { id: b, text: { en: "Create a policy-based route from 10.10.0.0/20 to 10.20.0.0/20 with next hop 10.30.0.10" } }
+        - { id: c, text: { en: "Create a Packet Mirroring policy that copies `cards` traffic to the load balancer at 10.30.0.10" } }
+        - { id: d, text: { en: "Create a policy-based route from 10.10.0.0/20 to 10.20.0.0/20 with an appliance VM as next hop" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Policy-based routes are evaluated before subnet routes and match on source and destination ranges, so they can send traffic between two subnets of the same VPC to an internal passthrough Network Load Balancer. Only `cards` to `ledger` traffic matches, so other subnets aren't affected.
+      options:
+        a: { en: "Google Cloud refuses a static route whose destination matches or fits within a subnet route, and a static route would catch every source anyway." }
+        c: { en: "Packet Mirroring sends copies of packets for out-of-band analysis; the original traffic doesn't pass inline through the appliances." }
+        d: { en: "The only supported next hop of a policy-based route is an internal passthrough Network Load Balancer, not a VM." }
+    references:
+      - title: Policy-based routes
+        url: https://docs.cloud.google.com/vpc/docs/policy-based-routes
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-22-06
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        VM `web-1` in VPC network `core-vpc` carries the network tag `web`. No subnet of `core-vpc` contains 10.20.0.0/16, all next hops are up, and no policy-based route exists. `core-vpc` has these routes:
+
+        - R1: static, 10.20.0.0/16, next hop VM `nva-1`, priority 0, tag `web`
+        - R2: static, 10.20.5.0/24, next hop an internal passthrough Network Load Balancer, priority 500, no tag
+        - R3: imported over peering from `shared-vpc`, 10.20.5.0/24, priority 100
+        - R4: imported over peering from `shared-vpc`, 10.20.5.0/25, priority 900
+
+        Which routes does `web-1` use for packets to 10.20.5.9 and to 10.20.5.200?
+    body:
+      options:
+        - { id: a, text: { en: "R1 for both destinations, because the route is tag-scoped to `web-1` and has priority 0" } }
+        - { id: b, text: { en: "R4 for 10.20.5.9, and R3 for 10.20.5.200, because R3 has a lower priority value than R2" } }
+        - { id: c, text: { en: "R4 for 10.20.5.9, and R2 for 10.20.5.200, because a local route beats a peering route" } }
+        - { id: d, text: { en: "R3 for both destinations, because it has the lowest priority value of the /24 routes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Google Cloud first keeps the most specific destination: 10.20.5.9 matches the /25 of R4, which wins whatever its priority. For 10.20.5.200 the best match is /24, shared by R2 and R3; local custom routes are preferred over peering custom routes before priority is compared, so R2 is used.
+      options:
+        a: { en: "Tags and priority are applied only after the most specific prefix is chosen; the /16 route loses to the /25 and /24 routes." }
+        b: { en: "Local custom routes are preferred over peering custom routes before priority is compared, so R2 wins over R3 despite its higher value." }
+        d: { en: "10.20.5.9 matches the more specific /25 of R4, and for the /24 the local route R2 beats the peering route R3." }
+    references:
+      - title: Routes
+        url: https://docs.cloud.google.com/vpc/docs/routes
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-22-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        VPC network `ins-vpc` uses regional dynamic routing. It has Dedicated Interconnect attachments with a Cloud Router in europe-west1 and another in us-east4, both with the default base advertised priority, to the same data center router, which compares MED across all its sessions. The team switches `ins-vpc` to global dynamic routing and keeps default advertisement mode.
+
+        What does the data center router then receive for the europe-west1 subnets on its us-east4 sessions?
+    body:
+      options:
+        - { id: a, text: { en: "The europe-west1 subnets with the same MED as on the europe-west1 sessions, so traffic is spread across both regions" } }
+        - { id: b, text: { en: "No europe-west1 subnets, because each Cloud Router advertises only the subnets of its own region in every mode" } }
+        - { id: c, text: { en: "The europe-west1 subnets only once the us-east4 Cloud Router is switched to custom advertisement mode" } }
+        - { id: d, text: { en: "The europe-west1 subnets with the base MED plus an inter-region cost, so the europe-west1 sessions are preferred" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With global dynamic routing, each Cloud Router advertises the subnets of every region. Subnets of its own region get the base priority as MED, while subnets of other regions get the base priority plus an inter-regional cost, so a router comparing MED prefers the europe-west1 sessions and uses us-east4 as a backup.
+      options:
+        a: { en: "The MED of other-region subnets includes an inter-regional cost, so the two regions don't advertise them at equal MED." }
+        b: { en: "Advertising only the local region's subnets is the regional mode; global mode advertises all regions' subnets." }
+        c: { en: "Default advertisement mode already advertises all subnets that the routing mode allows; custom mode isn't needed." }
+    references:
+      - title: Advertised routes
+        url: https://docs.cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-22-08
+    objective: "2.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        VPC network `corp-vpc` has subnets in europe-west1 and us-central1. A static route for 0.0.0.0/0 with priority 900 now sends traffic to firewall appliances behind an internal passthrough Network Load Balancer in europe-west1, and the system-generated default route (priority 1000) was kept. Since the change, VMs in us-central1 lost all egress, and VMs in europe-west1 can't reach Cloud Storage through Private Google Access with `private.googleapis.com` (199.36.153.8/30). The firewalls must stay in europe-west1 and must inspect all other egress.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enable global access on the forwarding rule of the firewall load balancer" } }
+        - { id: b, text: { en: "Change the priority of the system-generated default route to 800 as a fallback" } }
+        - { id: c, text: { en: "Create a static route for 199.36.153.8/30 to the default internet gateway" } }
+        - { id: d, text: { en: "Enable IP forwarding on the client VMs of the us-central1 subnets" } }
+        - { id: e, text: { en: "Recreate the forwarding rule with the `L3_DEFAULT` protocol for all traffic" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Without global access, an internal passthrough Network Load Balancer next hop is usable only in its own region, and packets from other regions are dropped. Traffic to Google APIs should use the default internet gateway rather than a load balancer next hop, so a more specific route for 199.36.153.8/30 to the default internet gateway restores Private Google Access.
+      options:
+        b: { en: "At priority 800 the default route would beat the firewall route, and all egress would bypass inspection." }
+        d: { en: "IP forwarding is needed on the appliances that forward traffic, not on the clients; the drops come from the missing global access." }
+        e: { en: "Routes whose next hop is an `L3_DEFAULT` forwarding rule have their traffic silently dropped." }
+    references:
+      - title: Internal passthrough Network Load Balancers as next hops
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-22-09
+    objective: "2.2.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In VPC network `pci-vpc`, a policy-based route with priority 500 applies to VMs with the network tag `pci` and sends all their traffic to 10.30.0.10. That address is shared, through an address reserved with the `SHARED_LOADBALANCER_VIP` purpose, by the TCP and UDP forwarding rules of an internal passthrough Network Load Balancer in `pci-vpc`. The IDS backends were created from a template that doesn't enable IP forwarding, and they pass their health checks. The IDS VMs don't carry the `pci` tag. All traffic from tagged VMs is lost.
+
+        Which two changes are required? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Recreate the IDS VMs from a template that enables IP forwarding" } }
+        - { id: b, text: { en: "Change the policy-based route priority to 50 so that it is evaluated first" } }
+        - { id: c, text: { en: "Add a policy-based route with `DEFAULT_ROUTING` for the IDS subnet" } }
+        - { id: d, text: { en: "Use a forwarding rule with its own dedicated IP address as the next hop" } }
+        - { id: e, text: { en: "Move the load balancer into a peered VPC network so it is reachable" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The backends of a policy-based route's load balancer must have IP forwarding enabled to accept packets addressed to other destinations. The next hop must also be a forwarding rule with a dedicated IP address; addresses shared with the `SHARED_LOADBALANCER_VIP` purpose aren't supported.
+      options:
+        b: { en: "Policy-based routes are always evaluated before subnet, static and dynamic routes; with a single route, its priority value changes nothing." }
+        c: { en: "The exemption is needed only when the appliances are inside the route's scope; the IDS VMs don't carry the `pci` tag." }
+        e: { en: "The load balancer can already be in the same VPC network as the route; a peered network is allowed, not required." }
+    references:
+      - title: Policy-based routes
+        url: https://docs.cloud.google.com/vpc/docs/policy-based-routes
+      - title: Internal passthrough Network Load Balancers as next hops
+        url: https://docs.cloud.google.com/load-balancing/docs/internal/ilb-next-hop-overview
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-22-10
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        All networks of a logistics company are in us-east4. VPC network `app-vpc` has its own HA VPN to the data center and learns 192.168.50.0/24 from it as a local dynamic route. It also imports custom routes from the peered `transit-vpc`, which learns 192.168.50.0/24 from the same data center over Dedicated Interconnect, with a lower priority value than the VPN route. `app-vpc` must use the Interconnect path while it is up and fall back to its HA VPN automatically. The data center router can advertise any prefix on either link.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Have the data center send MED 10000 on the HA VPN sessions so the local route gets a worse priority than the peering route" } }
+        - { id: b, text: { en: "Set `--advertised-route-priority=10000` on the BGP sessions of the `app-vpc` Cloud Router toward the data center" } }
+        - { id: c, text: { en: "Switch `app-vpc` to global dynamic routing and standard best path selection so the peering route can compete" } }
+        - { id: d, text: { en: "Have the data center advertise 192.168.50.0/25 and 192.168.50.128/25 on the Interconnect, keeping the /24 on the VPN" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The most specific destination is chosen before the custom route type, and local custom routes are preferred over peering custom routes before priority is compared. Two /25 routes imported from `transit-vpc` win over the local /24 whatever their priority, and if the Interconnect fails they are withdrawn and the HA VPN /24 takes over.
+      options:
+        a: { en: "A local dynamic route is preferred over a peering route for the same prefix before priority counts, so a worse MED doesn't change the choice." }
+        b: { en: "The advertised route priority influences how the data center reaches `app-vpc`, not which route `app-vpc` uses to reach the data center." }
+        c: { en: "These modes change how dynamic routes are shared and compared across regions; they don't let a peering route beat a local route." }
+    references:
+      - title: Routes
+        url: https://docs.cloud.google.com/vpc/docs/routes

@@ -1,0 +1,48 @@
+id: gcppde-3a-dm-nested-order-lines
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An online retailer's BigQuery warehouse has an `orders` table and an `order_lines` table with about 12 lines per order. Almost every report reads orders together with their lines, lines are never changed after the order is placed, and the join between the two tables accounts for most of the query time.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Cluster `order_lines` by `order_id` and keep the join
+    - id: b
+      text:
+        en: |-
+          Move both tables to Bigtable with the order ID as the row key
+    - id: c
+      text:
+        en: |-
+          Store the lines in the `orders` table as a repeated `STRUCT` column and read them with `UNNEST`
+    - id: d
+      text:
+        en: |-
+          Split `order_lines` further into product and price tables
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Data with a parent-child relationship that is always queried together is the case for nested and repeated fields: an `ARRAY` of `STRUCT` stores the lines inside each order row, so no join or shuffle is needed. The relationship has low cardinality and the lines don't change, so the denormalized row is cheap to maintain.
+  options:
+    a:
+      en: |-
+        Clustering reduces the bytes read, but every report still pays for the join that the nested design removes.
+    b:
+      en: |-
+        Bigtable doesn't run SQL reports with aggregations over the whole history; the analytical workload belongs in BigQuery.
+    d:
+      en: |-
+        More normalization adds joins, which is the opposite of what the reports need.
+references:
+  - title: "Use nested and repeated fields | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/best-practices-performance-nested
+  - title: "Specify nested and repeated columns in table schemas | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/nested-repeated

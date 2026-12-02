@@ -1,0 +1,309 @@
+chapter: 12-infrastructure-as-code
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform engineer reads that the team will adopt Config Connector on its GKE clusters. A colleague asks what this tool adds to a cluster.
+
+        What should the engineer answer?
+    body:
+      options:
+        - { id: a, text: { en: "Custom resource definitions and controllers that create and manage Google Cloud resources from Kubernetes objects" } }
+        - { id: b, text: { en: "An agent that pulls Kubernetes manifests from a Git repository and keeps the cluster's objects in sync with it" } }
+        - { id: c, text: { en: "A managed service that runs Terraform plans and applies, and keeps the state and revision history of each run" } }
+        - { id: d, text: { en: "A package manager that installs versioned, templated application charts with per-environment values files" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Config Connector is an open source Kubernetes add-on: it installs CRDs and controllers, and when you apply an object such as a Pub/Sub topic to the cluster, it creates the matching Google Cloud resource and reconciles it toward the declared state.
+      options:
+        b: { en: "Pulling manifests from Git and keeping clusters in sync is what Config Sync does; it is complementary to Config Connector." }
+        c: { en: "Running Terraform as a managed service with state and revisions is Infrastructure Manager." }
+        d: { en: "Packaging applications as templated, versioned charts is Helm." }
+    references:
+      - title: Config Connector overview
+        url: https://docs.cloud.google.com/config-connector/docs/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-12-02
+    objective: "1.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has an active Provisioned Throughput order for the model behind its support agent. The agent's requests don't set the X-Vertex-AI-LLM-Request-Type header. During a sales peak, the agent sends more requests than the order covers.
+
+        What happens to the requests that exceed the order?
+    body:
+      options:
+        - { id: a, text: { en: "They are rejected with HTTP 429 until the order's capacity becomes free again." } }
+        - { id: b, text: { en: "They wait in a queue and run on the reserved capacity as soon as it becomes free." } }
+        - { id: c, text: { en: "They run as pay-as-you-go requests, billed at on-demand rates, and appear as spillover." } }
+        - { id: d, text: { en: "They make the order grow by one GSU, which is billed until the end of the term." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, a request that exceeds the remaining Provisioned Throughput is processed as an on-demand, pay-as-you-go request. Monitoring shows it with the spillover request type.
+      options:
+        a: { en: "A 429 above the order happens only when requests set the header to dedicated, which this agent doesn't do." }
+        b: { en: "Provisioned Throughput doesn't queue excess requests; they either spill over or, with the dedicated header, are rejected." }
+        d: { en: "An order never grows by itself; GSU increases are changes that you request." }
+    references:
+      - title: Use Provisioned Throughput
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/use-provisioned-throughput
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-12-03
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application team's Terraform configuration grants its roles on the project orders-prod with a google_project_iam_policy resource. After each of its applies, roles that the platform team's pipeline grants on the same project, sometimes for the same roles, disappear. Both configurations must keep managing grants on this project.
+
+        What should the application team change?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the policy resource with one google_project_iam_binding resource for each role that the team grants." } }
+        - { id: b, text: { en: "Replace the policy resource with one google_project_iam_member resource for each role and principal that the team grants." } }
+        - { id: c, text: { en: "Keep the policy resource, and run the platform team's pipeline right after each application team apply." } }
+        - { id: d, text: { en: "Keep the policy resource, and add the platform team's grants to it by copying them from the other configuration." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          google_project_iam_policy is authoritative for the whole project policy and replaces grants made elsewhere. google_project_iam_member is non-authoritative: it adds one principal to one role and leaves other grants alone, so several configurations can safely manage the same project.
+      options:
+        a: { en: "google_project_iam_binding is authoritative for its role, so it would still remove the platform team's grants for the roles both teams use." }
+        c: { en: "The two configurations would keep overwriting each other, and grants would be missing between the two applies." }
+        d: { en: "Copying grants couples the two configurations: any new platform grant would be removed until someone copies it again." }
+    references:
+      - title: IAM policy for projects
+        url: https://github.com/hashicorp/terraform-provider-google/blob/main/website/docs/r/google_project_iam.html.markdown
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-12-04
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company requires an owner label on every Compute Engine VM. Teams must still be able to create VMs without being blocked, so the operations team wrote a Python remediation script that adds a default owner label and notifies the team. The script must run within a minute of each VM creation, with no servers to manage.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy the script as a Cloud Run job, and run it every hour with Cloud Scheduler to label the VMs created since the last run." } }
+        - { id: b, text: { en: "Create a custom organization policy constraint that rejects VM creation requests without the owner label." } }
+        - { id: c, text: { en: "Create a log-based alerting policy on VM creation entries that emails the operations team to run the script." } }
+        - { id: d, text: { en: "Deploy the script as a Cloud Run function with an Eventarc trigger on the Cloud Audit Logs event for VM creation." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Eventarc can route Cloud Audit Logs events, such as a Compute Engine instance creation, to Cloud Run services and Cloud Run functions. The function runs as soon as the event arrives, with no infrastructure to operate.
+      options:
+        a: { en: "An hourly schedule leaves unlabeled VMs for up to an hour, which misses the one-minute requirement." }
+        b: { en: "A constraint blocks non-compliant creations, but the requirement is that teams are not blocked." }
+        c: { en: "A human runs the script after an email, so it is neither automatic nor reliably within a minute." }
+    references:
+      - title: Event providers and destinations
+        url: https://docs.cloud.google.com/eventarc/standard/docs/event-providers-targets
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-12-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team has designed three approved architectures, for example a Cloud Run service with Cloud SQL. Application teams who don't write Terraform must be able to pick one of these designs, adjust its parameters and deploy it, while the platform team controls which designs are available to them.
+
+        What should the platform team use?
+    body:
+      options:
+        - { id: a, text: { en: "Publish the designs as Terraform modules in a Git repository, and let each team write a root module that calls them." } }
+        - { id: b, text: { en: "Publish the designs as templates in an Application Design Center catalog shared with the application teams' spaces." } }
+        - { id: c, text: { en: "Publish the designs as KRM manifests in a Config Controller instance, and let each team edit copies of them." } }
+        - { id: d, text: { en: "Publish the designs as Deployment Manager templates, and let each team create deployments from them." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In Application Design Center, platform engineers publish approved templates to catalogs that are shared with other spaces. Application developers select a shared template, customize it into an application and deploy it, without writing the Terraform themselves.
+      options:
+        a: { en: "The teams would have to write and maintain Terraform root modules, which they don't do." }
+        c: { en: "The teams would have to write and edit KRM manifests, and nothing restricts them to the approved designs." }
+        d: { en: "Deployment Manager reached end of support on 2026-03-31, so it isn't an option for new work." }
+    references:
+      - title: Application Design Center overview
+        url: https://docs.cloud.google.com/application-design-center/docs/overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-12-06
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident, an engineer created the Cloud SQL instance orders-replica-2 in the console of the project orders-prod. Production Terraform runs only in a Cloud Build pipeline (Terraform 1.9) that posts the plan of each pull request for review before apply. The instance must now be managed by that pipeline without being recreated, and every change to the production state must go through the reviewed plan.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run terraform import for the instance from the engineer's workstation against the production state, then add its resource block in a pull request." } }
+        - { id: b, text: { en: "Add a resource block for orders-replica-2 in a pull request without import, and let the pipeline apply it so that Terraform adopts the instance." } }
+        - { id: c, text: { en: "Export the project with gcloud beta resource-config bulk-export, and run the generated import script from Cloud Shell against the state." } }
+        - { id: d, text: { en: "Add a resource block and an import block for orders-replica-2 in a pull request, review the plan that shows the import, and let the pipeline apply it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Since Terraform 1.5, an import block declares the import in the configuration, so the plan previews it and the apply performs it. It goes through the same pull request, plan review and pipeline apply as any other change, and the existing instance is adopted instead of recreated.
+      options:
+        a: { en: "terraform import writes to the production state immediately from a workstation, outside the reviewed plan and the pipeline." }
+        b: { en: "Without an import, Terraform plans to create a new instance with the same name, which fails or produces a duplicate instead of adopting it." }
+        c: { en: "Bulk export is a Pre-GA feature, and running the generated script from Cloud Shell changes the state outside the reviewed pipeline." }
+    references:
+      - title: Import your Google Cloud resources into Terraform state
+        url: https://docs.cloud.google.com/docs/terraform/resource-management/import
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-12-07
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's claims agent runs in the project claims-prod and calls a Gemini model in us-central1, covered by a 1-year Provisioned Throughput order bought in claims-prod for that model and region. For data residency, the agent now calls the same model in europe-west4 from the same project. Since the change, peak calls return HTTP 429, and the dashboards show no dedicated traffic. The agent needs reserved capacity in its new region.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Place a Provisioned Throughput order in claims-prod for the model in europe-west4, and don't renew the us-central1 order." } }
+        - { id: b, text: { en: "Increase the GSUs of the us-central1 order so that it also absorbs the agent's peak calls in europe-west4." } }
+        - { id: c, text: { en: "Request a higher pay-as-you-go quota for the model in europe-west4, and keep the us-central1 order as it is." } }
+        - { id: d, text: { en: "Set the X-Vertex-AI-LLM-Request-Type header to dedicated on the agent's calls to europe-west4." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Provisioned Throughput is bought for a specific project, model and region, and it applies only to consumption in the provisioned region. The europe-west4 calls therefore need their own order in claims-prod; the us-central1 order can simply be left to end at its term without renewal.
+      options:
+        b: { en: "Extra GSUs on the us-central1 order still apply only to calls in us-central1." }
+        c: { en: "Quota is a ceiling on shared capacity, not a reservation, so peak calls can still get 429 errors." }
+        d: { en: "With no order in europe-west4, dedicated-only requests have no reserved capacity to use and would be rejected." }
+    references:
+      - title: Use Provisioned Throughput
+        url: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/use-provisioned-throughput
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-12-08
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Python script uses the Compute Engine client library to move 200 development VMs to a new machine type: for each VM it calls stop, sleeps 20 seconds, calls set_machine_type, then calls start. Some set_machine_type calls fail because the VM is still stopping. When the script crashes and is run again, it also stops VMs that were already moved, causing needless downtime.
+
+        Which two changes should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise the sleep after each stop call from 20 seconds to 120 seconds." } }
+        - { id: b, text: { en: "Retry each failed set_machine_type call in a tight loop with no delay until it succeeds." } }
+        - { id: c, text: { en: "Wait on the operation returned by each stop call until it is DONE and check its error field." } }
+        - { id: d, text: { en: "Run the script with a key of a project Owner service account so that no call is refused." } }
+        - { id: e, text: { en: "Read each VM's machine type first, and skip the VMs that already use the new type." } }
+    answer: { optionIds: [ c, e ] }
+    explanation:
+      correct:
+        en: |
+          Compute Engine returns an operation for a request, and the request isn't complete until the operation's status is DONE; waiting on it and checking its error replaces guessing with a fixed sleep. Checking the current state before acting makes the script idempotent, so a re-run leaves already-moved VMs untouched.
+      options:
+        a: { en: "A longer fixed sleep still guesses the stop time: slow stops still fail and fast ones waste time." }
+        b: { en: "Immediate retries in a tight loop hammer the API instead of waiting for the operation, and retries should use exponential backoff." }
+        d: { en: "The failures aren't permission errors, and a key with Owner adds a long-lived, over-privileged secret." }
+    references:
+      - title: Creating API requests and handling responses
+        url: https://docs.cloud.google.com/compute/docs/api/how-tos/api-requests-responses
+      - title: Retry strategy
+        url: https://docs.cloud.google.com/storage/docs/retry-strategy
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-12-09
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer manages its production VPC network, GKE clusters, Cloud SQL instances and the IAM grants of 12 teams in one Terraform root configuration with about 850 resources in one state. Each plan takes 25 minutes, one team's apply locks out all the others, and a mistake in one change can affect every component. The GKE and Cloud SQL configurations need the network's subnet IDs. You want to follow Google's best practices for root modules.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a Terraform CLI workspace for each team in the existing directory, so that each team applies in its own workspace." } }
+        - { id: b, text: { en: "Split the code into root configurations per component, such as network, GKE and databases, each with its own state of fewer than 100 resources." } }
+        - { id: c, text: { en: "Keep one root configuration, and make each team pass -target for its own resources on every plan and apply." } }
+        - { id: d, text: { en: "Keep one root configuration, and raise -parallelism so that the refresh of the 850 resources finishes faster." } }
+        - { id: e, text: { en: "Expose the subnet IDs as outputs of the network root configuration, and read them from the other configurations through remote state." } }
+    answer: { optionIds: [ b, e ] }
+    explanation:
+      correct:
+        en: |
+          Google recommends no more than 100 resources per state, ideally a few dozen, and a separate directory per application or shared service such as networking, which shortens refreshes and limits the blast radius and locking of each apply. Root configurations share data only through their outputs, which dependent configurations read through remote state.
+      options:
+        a: { en: "Google advises using only the default workspace; workspaces share one backend and configuration and don't reduce the state of each run." }
+        c: { en: "With -target the state stays monolithic: every apply still locks the whole state, and all components stay in one blast radius." }
+        d: { en: "More parallelism may speed up a run, but the state stays huge, applies still lock everyone and the blast radius is unchanged." }
+    references:
+      - title: Best practices for root modules
+        url: https://docs.cloud.google.com/docs/terraform/best-practices/root-modules
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team publishes its ingress and logging Helm charts to the Artifact Registry Docker repository platform-charts in europe-west1. Today a Cloud Build pipeline holds credentials for 20 GKE clusters and runs helm upgrade on each one; when someone edits the released objects with kubectl, nothing reverts the change. The team wants each cluster to install the charts from the repository and to reconcile continuously, with no cluster credentials in CI and no service account keys. Workload Identity Federation for GKE is enabled.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Install Config Connector on each cluster, and declare each Helm release as a Config Connector resource in a namespace of the platform team." } }
+        - { id: b, text: { en: "Keep the Cloud Build pipeline, and add a nightly build step that runs helm upgrade again on all 20 clusters to undo manual changes." } }
+        - { id: c, text: { en: "Create a RootSync with sourceType helm and the oci:// URL of platform-charts, and grant the reconciler's Kubernetes ServiceAccount Artifact Registry Reader." } }
+        - { id: d, text: { en: "Create a RootSync with sourceType git and the repository's HTTPS URL, and store a service account key for it in a Kubernetes Secret." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Config Sync can use a Helm chart in Artifact Registry as its source of truth: a RootSync with sourceType helm, an oci:// repository URL and auth k8sserviceaccount pulls the chart through Workload Identity Federation for GKE once the reconciler's Kubernetes ServiceAccount has Artifact Registry Reader. Config Sync then keeps each cluster in line with the chart, so manual drift is reverted.
+      options:
+        a: { en: "Config Connector manages Google Cloud resources from Kubernetes objects; it doesn't install or reconcile Helm releases." }
+        b: { en: "The pipeline keeps cluster credentials, and drift survives until the next night instead of being reconciled continuously." }
+        d: { en: "A Helm chart in Artifact Registry isn't a Git repository, and a service account key is forbidden." }
+    references:
+      - title: Sync Helm charts from Artifact Registry
+        url: https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/how-to/sync-helm-charts-from-artifact-registry
+      - title: Config Sync overview
+        url: https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/config-sync-overview

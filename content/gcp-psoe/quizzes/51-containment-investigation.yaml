@@ -1,0 +1,307 @@
+chapter: 51-containment-investigation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppsoe-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Responders at a logistics company suspect that an attacker generated short-lived access tokens to impersonate a service account. As evidence, they want the audit log entries of the `GenerateAccessToken` calls made to the IAM Service Account Credentials API, which show who created each token.
+
+        In which type of Cloud Audit Logs are these calls recorded?
+    body:
+      options:
+        - { id: a, text: { en: "Admin Activity audit logs" } }
+        - { id: b, text: { en: "System Event audit logs" } }
+        - { id: c, text: { en: "Data Access audit logs" } }
+        - { id: d, text: { en: "Policy Denied audit logs" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |-
+          A `GenerateAccessToken` request to `iamcredentials.googleapis.com` is written to the Data Access audit log. Data Access audit logs are disabled by default for every service except BigQuery, so this evidence exists only if they were enabled for the API before the incident.
+      options:
+        a: { en: "Admin Activity logs, always written, record configuration and metadata changes; token generation calls are written to the Data Access log." }
+        b: { en: "System Event logs record actions taken by Google systems that change resource configurations, not calls made by a principal." }
+        d: { en: "Policy Denied logs record requests refused because of a security policy violation, not successful token creation." }
+    references:
+      - title: "Example logs for service accounts | Identity and Access Management (IAM) | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/iam/docs/audit-logging/examples-service-accounts
+      - title: "Cloud Audit Logs overview | Cloud Logging | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/logging/docs/audit
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppsoe-qz-51-02
+    objective: "5.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker at a retailer used a compromised service account that can read the BigQuery datasets and the Cloud Storage buckets of the project `analytics-prod`. Nobody ever changed the project's Data Access audit log configuration. To scope the incident, responders want to know which data the attacker read.
+
+        Which statement about the available audit logs is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Admin Activity audit logs record both the BigQuery reads and the Cloud Storage object reads." } }
+        - { id: b, text: { en: "Data Access audit logs record the BigQuery reads but not the Cloud Storage object reads." } }
+        - { id: c, text: { en: "Data Access audit logs record both the BigQuery reads and the Cloud Storage object reads." } }
+        - { id: d, text: { en: "No audit log records either the BigQuery reads or the Cloud Storage object reads." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |-
+          Data Access audit logs are disabled by default because of their volume, with one exception: BigQuery. The BigQuery reads were therefore logged, while the Cloud Storage object reads were not, and their scope must be estimated from other sources.
+      options:
+        a: { en: "Admin Activity logs record configuration and metadata changes, not reads of user data." }
+        c: { en: "Cloud Storage Data Access logs are off by default; with an unchanged configuration, object reads weren't written." }
+        d: { en: "BigQuery is the exception: its Data Access audit logs are written by default." }
+    references:
+      - title: "Cloud Audit Logs overview | Cloud Logging | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/logging/docs/audit
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppsoe-qz-51-03
+    objective: "5.1.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Digital Threat Monitoring monitor for the keyword "Brightwave" at Brightwave Health raises a few alerts each week about forum posts on Brightwave Freight, an unrelated company. An analyst reads the latest of these alerts: the post meets the monitor's conditions, but it says nothing about Brightwave Health and calls for no work.
+
+        Which status should the analyst set on the alert?
+    body:
+      options:
+        - { id: a, text: { en: "Resolved" } }
+        - { id: b, text: { en: "Duplicate" } }
+        - { id: c, text: { en: "Escalated" } }
+        - { id: d, text: { en: "Not Relevant" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |-
+          Not Relevant is the closed status for an alert that matches a monitor's conditions but isn't a concern for the organization. Recording it, and refining the monitor if such matches keep coming, keeps the queue focused on real exposures.
+      options:
+        a: { en: "Resolved means that triage is complete and the underlying cause has been fixed; there is no cause to fix here." }
+        b: { en: "Duplicate is for an alert that overlaps with one already under investigation." }
+        c: { en: "Escalated is an open status: the alert was investigated and passed to someone else for action." }
+    references:
+      - title: "Alerts"
+        url: https://gtidocs.virustotal.com/docs/alerts-guide
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppsoe-qz-51-04
+    objective: "5.1.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC uses Google SecOps. Alerts from its EDR vendor's console reach Google SecOps SOAR through a SOAR connector, while firewall and identity provider logs are ingested into Google SecOps SIEM and evaluated by YARA-L rules. Automatic Triage and Investigation Agent results appear on the alerts of the YARA-L rules, but never on the EDR alerts.
+
+        What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "The agent only investigates alerts whose severity is High or Critical, and the EDR alerts are lower." } }
+        - { id: b, text: { en: "The agent starts five minutes after an alert, and EDR alerts are closed by playbooks before then." } }
+        - { id: c, text: { en: "The agent doesn't process alerts that arrive through the SOAR connector, only SIEM-ingested data." } }
+        - { id: d, text: { en: "The agent queues the EDR alerts until the hourly quota used by the YARA-L alerts resets." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |-
+          The Triage and Investigation Agent works on data ingested into Google SecOps SIEM and doesn't process alerts from the SOAR connector. To get agent investigations for endpoint activity, the EDR telemetry must be ingested into the SIEM and detected there.
+      options:
+        a: { en: "Automatic investigations are triggered by supported log types and optional custom criteria, not by alert severity." }
+        b: { en: "Nothing in the scenario says that playbooks close the EDR alerts, and the agent never runs on them at all." }
+        d: { en: "The agent doesn't queue investigations: alerts that arrive after the hourly quota is reached are skipped, not delayed." }
+    references:
+      - title: "Triage alerts with the Triage Agent | Google Security Operations | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/chronicle/docs/secops/triage-agent
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppsoe-qz-51-05
+    objective: "5.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Responders at an aerospace supplier recovered an unknown executable from a compromised engineering workstation. A hash lookup in Google Threat Intelligence returns no report. The file embeds proprietary design data that legal forbids sharing with third parties, but the responders need its sandbox behavior and network indicators. The company's GTI license includes Private Scanning.
+
+        What should the responders do?
+    body:
+      options:
+        - { id: a, text: { en: "Submit the file to Private Scanning and review the sandbox report it produces" } }
+        - { id: b, text: { en: "Upload the file to standard GTI scanning and review the community verdicts" } }
+        - { id: c, text: { en: "Classify the file as benign, because GTI has no report for its hash" } }
+        - { id: d, text: { en: "Search the hash in Google SecOps and treat the hosts found as the full analysis" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |-
+          Private Scanning detonates files in multiple sandboxes and reports their behavior, network traces and extracted indicators. Submitted files aren't shared with third parties, reports are never visible outside the organization, and files are deleted after the retention period.
+      options:
+        b: { en: "A standard upload adds the file to the shared corpus, which the legal constraint forbids." }
+        c: { en: "No report only means GTI hasn't seen the file; a new, targeted binary often has none." }
+        d: { en: "Searching the hash scopes where the file is, but gives no behavior or network indicators to hunt for." }
+    references:
+      - title: "Private Scanning"
+        url: https://gtidocs.virustotal.com/docs/private-scanning
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppsoe-qz-51-06
+    objective: "5.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        At a ticketing company, the Cloud Run service `checkout` sends all traffic to revision `checkout-00042`, deployed an hour ago with a dependency that turned out to contain a backdoor. Revision `checkout-00041` is known to be clean. Responders must stop the compromised code from serving customers immediately, keep the service available, and keep `checkout-00042` for forensic analysis.
+
+        Which command should the responders run first?
+    body:
+      options:
+        - { id: a, text: "`gcloud run revisions delete checkout-00042 --region=europe-west1`" }
+        - { id: b, text: "`gcloud run services update checkout --ingress=internal`" }
+        - { id: c, text: "`gcloud run services update-traffic checkout --to-revisions=checkout-00041=100`" }
+        - { id: d, text: "`gcloud run services delete checkout --region=europe-west1`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |-
+          Rolling back with `update-traffic --to-revisions REVISION=100` sends all traffic to the clean revision at once, so customers keep the service. The compromised revision stays in place with 0% of the traffic, available for analysis.
+      options:
+        a: { en: "A revision can only be deleted when it serves no traffic, and deleting it would destroy the evidence." }
+        b: { en: "Internal ingress cuts external customers off the service, and the compromised revision keeps serving internal traffic." }
+        d: { en: "Deleting the service makes it unavailable and removes its revisions, including the one needed for analysis." }
+    references:
+      - title: "Rollbacks, gradual rollouts, and traffic migration | Cloud Run | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppsoe-qz-51-07
+    objective: "5.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During root cause analysis at a media company, the attacker's audit log entries show `principalEmail` set to the service account `deployer@media-prod.iam.gserviceaccount.com`. The service account has no user-managed keys and isn't attached to any resource, and several engineers hold the Service Account Token Creator role on it. Responders must identify which account created the short-lived credentials that the attacker used.
+
+        What should the responders examine?
+    body:
+      options:
+        - { id: a, text: "`protoPayload.authenticationInfo.serviceAccountKeyName` in the attacker's audit log entries" }
+        - { id: b, text: "`protoPayload.authenticationInfo.serviceAccountDelegationInfo` in the attacker's audit log entries" }
+        - { id: c, text: "`GenerateAccessToken` entries in the project's Admin Activity audit logs" }
+        - { id: d, text: "`protoPayload.requestMetadata.callerIp` in the attacker's audit log entries" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |-
+          When a principal impersonates a service account with short-lived credentials, `principalEmail` holds the service account and `serviceAccountDelegationInfo` holds the identity that created the credentials (`firstPartyPrincipal`). That identity is the next link in the root cause chain. Some services don't log it, so responders confirm it with other evidence.
+      options:
+        a: { en: "This field names the user-managed key used to obtain a token; the service account has none, so it can't identify the impersonator." }
+        c: { en: "`GenerateAccessToken` calls are written to the Data Access audit log, not the Admin Activity log." }
+        d: { en: "The caller IP shows where the request came from, not which account created the credentials." }
+    references:
+      - title: "Example logs for service accounts | Identity and Access Management (IAM) | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/iam/docs/audit-logging/examples-service-accounts
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppsoe-qz-51-08
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an incident in which an application team made a Cloud Storage bucket public with `allUsers`, the CISO of a logistics company requires that no bucket in any of the organization's 300 projects can be made public again, including buckets created later. The cloud platform team administers organization policies. The SOC administers Google SecOps and owns the incident case in SOAR.
+
+        What should the SOC do?
+    body:
+      options:
+        - { id: a, text: { en: "Write a YARA-L rule that alerts when an IAM policy change grants `allUsers` access to a bucket" } }
+        - { id: b, text: { en: "Enforce public access prevention on the incident's bucket and ask every team to do the same on theirs" } }
+        - { id: c, text: { en: "Have the application team remove `allUsers` from the bucket and review its IAM policy every quarter" } }
+        - { id: d, text: { en: "Assign the platform team a case task to enforce the public access prevention constraint at the organization" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |-
+          The `storage.publicAccessPrevention` constraint set at the organization is inherited by every project and bucket, including new ones: requests that rely on `allUsers` or `allAuthenticatedUsers` fail, and adding them is refused. The platform team owns this preventive control, and a case task records the request and lets the SOC verify the change.
+      options:
+        a: { en: "An alert detects the next exposure after it happens; it doesn't prevent buckets from being made public." }
+        b: { en: "Bucket-by-bucket settings depend on each team and don't cover buckets created later." }
+        c: { en: "This fixes one bucket only, and a quarterly review leaves every other bucket open to the same mistake." }
+    references:
+      - title: "Public access prevention | Cloud Storage | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/storage/docs/public-access-prevention
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppsoe-qz-51-09
+    objective: "5.1.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Digital Threat Monitoring alert of type Compromised Credentials at a law firm shows the corporate email address and a plaintext password of a partner, posted on a paste site two days ago. The firm enforces 2-Step Verification, and its identity provider logs are ingested into Google SecOps. The SOC must handle the alert before closing it.
+
+        Which two actions should the SOC take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the alert to Read so that it's recorded as reviewed and leaves the open queue" } }
+        - { id: b, text: { en: "Have the identity team reset the partner's password and revoke the account's sessions" } }
+        - { id: c, text: { en: "Close the alert as No Action Required, because 2-Step Verification protects the account" } }
+        - { id: d, text: { en: "Search the identity provider logs for sign-ins to the account since the post appeared" } }
+        - { id: e, text: { en: "Ask the brand team for a takedown of the paste and close the alert as Resolved" } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |-
+          A leaked password must be invalidated, together with the sessions that it may already have opened, and the SOC must check whether it was used, including any sign-in that bypassed the second factor. Only then is the cause fixed and the alert can be closed as Resolved.
+      options:
+        a: { en: "Read is an open status that is set automatically when an alert is first opened; it records no handling." }
+        c: { en: "A second factor reduces the risk but doesn't make a valid leaked password harmless; it must still be reset and its use checked." }
+        e: { en: "A takedown removes one copy of the post, but the password stays valid, so the cause isn't fixed and Resolved is premature." }
+    references:
+      - title: "Alerts"
+        url: https://gtidocs.virustotal.com/docs/alerts-guide
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppsoe-qz-51-10
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During an incident at a fintech company, an attacker controls a Compute Engine VM. Security Command Center Premium shows a toxic combination finding for the VM with an attack exposure score of 7.3, and a chokepoint on the VM's service account where the attack paths of four toxic combinations converge. The incident lead must decide what to remediate first and asks the analyst what these findings mean.
+
+        Which two statements should the analyst make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The toxic combination finding has High severity, because its attack exposure score is below 10." } }
+        - { id: b, text: { en: "The chokepoint has its own case, which should be assigned to the team that owns the service account." } }
+        - { id: c, text: { en: "Raising the toxic combination's case priority to Critical also raises its finding severity to Critical." } }
+        - { id: d, text: { en: "Fixing the issue at the chokepoint can break the attack paths of the four toxic combinations at once." } }
+        - { id: e, text: { en: "Muting the toxic combination finding makes it inactive and removes its attack path from the simulation." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |-
+          Risk Engine rates a toxic combination Critical at an attack exposure score of 10 or higher and High below 10. A chokepoint is a shared resource where several attack paths converge, so one remediation there can close several toxic combinations, which makes it a strong first target.
+      options:
+        b: { en: "Chokepoints don't generate cases; the cases come from the toxic combination findings." }
+        c: { en: "Changing a case's priority doesn't change the severity of the finding." }
+        e: { en: "A muted finding stays active; remediation is detected at the next attack path simulation." }
+    references:
+      - title: "Toxic combinations and chokepoints overview | Security Command Center | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/security-command-center/docs/toxic-combinations-overview

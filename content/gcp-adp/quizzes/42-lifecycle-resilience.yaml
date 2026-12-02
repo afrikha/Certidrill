@@ -1,0 +1,310 @@
+chapter: 42-lifecycle-resilience
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcpadp-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team uploads two test files to Cloud Storage in the same storage class. It deletes the first file 60 days after upload and the second file 100 days after upload. Only the first file incurs an early deletion charge.
+
+        Which storage class are the files stored in?
+    body:
+      options:
+        - { id: a, text: { en: "Standard" } }
+        - { id: b, text: { en: "Nearline" } }
+        - { id: c, text: { en: "Coldline" } }
+        - { id: d, text: { en: "Archive" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Coldline has a 90-day minimum storage duration. A file deleted after 60 days is billed as if stored for 90 days, while a file deleted after 100 days has met the minimum and incurs no early deletion charge.
+      options:
+        a: { en: "Standard has no minimum storage duration, so neither deletion would incur an early deletion charge." }
+        b: { en: "Nearline's minimum is 30 days; both files exceeded it, so neither would incur the charge." }
+        d: { en: "Archive's minimum is 365 days; both files would incur an early deletion charge." }
+    references:
+      - title: Storage classes
+        url: https://docs.cloud.google.com/storage/docs/storage-classes
+
+  # ------------------------------------------------------------------ 2
+  - id: gcpadp-qz-42-02
+    objective: "4.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs Dataflow and Spark jobs in `us-central1` that read raw files from Cloud Storage several times a day. The files can be reloaded from the source systems, so they don't need to survive a regional outage. The retailer wants the lowest storage price and no replication charges.
+
+        Which bucket location should you choose?
+    body:
+      options:
+        - { id: a, text: { en: "The `US` multi-region" } }
+        - { id: b, text: { en: "The `NAM4` dual-region" } }
+        - { id: c, text: { en: "The `us-central1` region" } }
+        - { id: d, text: { en: "The `us-east1` region" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A regional bucket has the lowest storage price and no replication charges, and placing it in the same region as the processing jobs gives the best performance. Redundancy across zones of that region is enough because the files don't need to survive a regional outage.
+      options:
+        a: { en: "A multi-region stores data in several regions, which costs more and adds replication charges that the requirement doesn't need." }
+        b: { en: "A dual-region pays for redundancy in two regions, which this reloadable data doesn't need." }
+        d: { en: "A region other than the jobs' region adds latency and network charges for every read." }
+    references:
+      - title: Bucket locations
+        url: https://docs.cloud.google.com/storage/docs/locations
+
+  # ------------------------------------------------------------------ 3
+  - id: gcpadp-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Several pipelines write temporary files whose names end in `.tmp` under many different prefixes of the bucket `gs://example-work`, for example `sales/2026/part-01.tmp`. These files must be deleted automatically two days after they are created. Other files in the bucket must not be affected.
+
+        Which lifecycle rule should you add?
+    body:
+      options:
+        - { id: a, text: { en: "Action `Delete` with the conditions `age: 2` and `matchesPrefix: [\".tmp\"]`" } }
+        - { id: b, text: { en: "Action `Delete` with the conditions `age: 2` and `matchesSuffix: [\"*.tmp\"]`" } }
+        - { id: c, text: { en: "Action `Delete` with the conditions `daysSinceNoncurrentTime: 2` and `matchesSuffix: [\".tmp\"]`" } }
+        - { id: d, text: { en: "Action `Delete` with the conditions `age: 2` and `matchesSuffix: [\".tmp\"]`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `matchesSuffix` matches the end of the object name exactly, so `.tmp` selects the temporary files wherever they are. Combined with `age: 2`, which counts days since creation, the rule deletes only those files two days after they are written.
+      options:
+        a: { en: "`matchesPrefix` compares the beginning of the name; no object name starts with `.tmp`, so nothing is deleted." }
+        b: { en: "Lifecycle conditions don't support wildcards: `*` is treated as a literal character, so no name matches." }
+        c: { en: "`daysSinceNoncurrentTime` applies only to noncurrent versions; live temporary files would never be deleted." }
+    references:
+      - title: Object Lifecycle Management
+        url: https://docs.cloud.google.com/storage/docs/lifecycle
+
+  # ------------------------------------------------------------------ 4
+  - id: gcpadp-qz-42-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud SQL for MySQL instance keeps its automated daily backups for a limited number of days. This weekend, the team will run a risky schema migration. It wants a backup taken just before the migration that stays available until the team decides to delete it, with the lowest cost and effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an on-demand backup of the instance right before the migration starts." } }
+        - { id: b, text: { en: "Create a read replica of the instance right before the migration starts." } }
+        - { id: c, text: { en: "Rely on point-in-time recovery to return to the time just before the migration." } }
+        - { id: d, text: { en: "Clone the instance right before the migration and keep the clone running." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An on-demand backup can be taken at any moment, and on-demand backups remain until you delete them or delete the instance: the automated backup retention never removes them. It is the simplest and cheapest way to keep a known-good state before a risky change.
+      options:
+        b: { en: "A read replica receives the migration's changes too, so it can't bring back the state before the migration." }
+        c: { en: "Point-in-time recovery depends on transaction logs that are kept only for a limited number of days, not until the team decides." }
+        d: { en: "A clone keeps the old state, but a running instance costs much more than a backup for the same purpose." }
+    references:
+      - title: Cloud SQL backups overview
+        url: https://docs.cloud.google.com/sql/docs/mysql/backup-recovery/backups
+
+  # ------------------------------------------------------------------ 5
+  - id: gcpadp-qz-42-05
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The BigQuery table `iot.readings` is partitioned by day and holds three years of data. A load job appends a new partition every night, and analysts query the older partitions a few times a month. A finance manager says the table never gets long-term storage pricing because it is loaded every day, and proposes exporting the old partitions to a Coldline bucket.
+
+        What should you recommend, with the least effort?
+    body:
+      options:
+        - { id: a, text: { en: "Export the partitions older than 90 days to the Coldline bucket and delete them from the table." } }
+        - { id: b, text: { en: "Split the table into one table per year so that the older yearly tables become long-term storage." } }
+        - { id: c, text: { en: "Create monthly table snapshots of the older partitions so that the snapshots are billed at a lower rate." } }
+        - { id: d, text: { en: "Keep the table unchanged, because BigQuery already bills each partition unmodified for 90 days at a reduced rate." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          BigQuery evaluates each partition of a partitioned table separately: a partition not modified for 90 consecutive days is billed at the long-term rate automatically, with the same performance. The nightly load modifies only the new partition, so the old partitions already get the discount.
+      options:
+        a: { en: "Exported files can't be queried in BigQuery with the same performance, and the export adds work while the discount already applies." }
+        b: { en: "Splitting the table adds work for nothing: the old partitions already qualify for long-term pricing individually." }
+        c: { en: "Snapshots add copies to manage and don't change how the source partitions are billed; the discount already applies to them." }
+    references:
+      - title: BigQuery pricing
+        url: https://cloud.google.com/bigquery/pricing
+
+  # ------------------------------------------------------------------ 6
+  - id: gcpadp-qz-42-06
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trading firm stores order files in a dual-region Cloud Storage bucket made of `us-east1` and `us-west1`, with default replication. A new disaster recovery requirement says that if one of the two regions is lost, at most 15 minutes of newly written objects may be missing in the other region. Applications must keep using the same bucket name and object paths, with the least change.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable turbo replication on the existing dual-region bucket." } }
+        - { id: b, text: { en: "Move the data to a new bucket in the `US` multi-region with default replication." } }
+        - { id: c, text: { en: "Create a cross-bucket replication job to a regional bucket in `us-central1`." } }
+        - { id: d, text: { en: "Enable Object Versioning and a 30-day soft delete retention on the bucket." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Default replication targets 99.9 % of new objects in one hour and 100 % in 12 hours, which doesn't meet a 15-minute objective. Turbo replication gives a 15-minute RPO and is available for dual-region buckets, so it can be enabled on the existing bucket without changing its name or paths.
+      options:
+        b: { en: "Turbo replication is available only for dual-regions; a multi-region with default replication keeps the one-hour and 12-hour targets, and the bucket name changes." }
+        c: { en: "Cross-bucket replication copies to a different bucket, so paths change during an outage, and it doesn't offer a 15-minute RPO." }
+        d: { en: "Versioning and soft delete recover deleted or overwritten objects; they don't speed up replication between regions." }
+    references:
+      - title: Data availability and durability
+        url: https://docs.cloud.google.com/storage/docs/availability-durability
+      - title: Bucket locations
+        url: https://docs.cloud.google.com/storage/docs/locations
+
+  # ------------------------------------------------------------------ 7
+  - id: gcpadp-qz-42-07
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Many teams create tables in the BigQuery dataset `landing` without setting any expiration option, and they won't change their DDL. Non-partitioned scratch tables must be deleted three days after creation. Date-partitioned tables must keep each partition for 90 days, and those tables themselves must never be deleted as a whole. No scheduled job may be used.
+
+        How should you configure the dataset `landing`?
+    body:
+      options:
+        - { id: a, text: { en: "Set `default_table_expiration_days = 90` and `default_partition_expiration_days = 3`." } }
+        - { id: b, text: { en: "Set `default_table_expiration_days = 3` and `default_partition_expiration_days = 90`." } }
+        - { id: c, text: { en: "Set only `default_partition_expiration_days = 90`." } }
+        - { id: d, text: { en: "Set `default_table_expiration_days = 3` and schedule a query that deletes rows older than 90 days." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A dataset's default table expiration applies to new tables that don't set their own. When both defaults are set, the default partition expiration overrides the default table expiration: new partitioned tables get only a 90-day partition expiration and are never deleted as a whole, while new non-partitioned tables expire three days after creation.
+      options:
+        a: { en: "The values are swapped: scratch tables would live 90 days, and partitioned tables would lose each partition after three days." }
+        c: { en: "Without a default table expiration, non-partitioned scratch tables are never deleted." }
+        d: { en: "The requirement forbids scheduled jobs, and a `DELETE` query pays for the bytes it processes when a partition expiration drops data for free." }
+    references:
+      - title: Update dataset properties
+        url: https://docs.cloud.google.com/bigquery/docs/updating-datasets
+
+  # ------------------------------------------------------------------ 8
+  - id: gcpadp-qz-42-08
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A data team reviews Cloud Storage soft delete before changing its settings. In the bucket `example-scratch`, pipelines rewrite and delete reproducible files every hour. In the bucket `example-lake`, an accidental deletion of a file or of the whole bucket must be recoverable for some days.
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Soft-deleted objects keep accruing storage charges until their retention duration ends." } }
+        - { id: b, text: { en: "A retention duration of 1 day can be set on `example-scratch` to limit costs while keeping some protection." } }
+        - { id: c, text: { en: "Soft delete keeps deleted objects only; an object that is overwritten can't be recovered from it." } }
+        - { id: d, text: { en: "Setting the retention duration of `example-scratch` to 0 disables soft delete on that bucket." } }
+        - { id: e, text: { en: "Soft delete protects objects only; a deleted bucket such as `example-lake` can't be restored." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Soft-deleted data is billed like stored data until its retention duration expires, which makes soft delete expensive on buckets with constant rewrites of reproducible files. A retention duration of 0 disables soft delete on such a bucket, while buckets like `example-lake` keep their protection.
+      options:
+        b: { en: "A custom retention duration must be between 3 and 90 days; the only way to go below 3 is 0, which disables the feature." }
+        c: { en: "Soft delete also retains the previous live object when an object is overwritten, not only on explicit deletion." }
+        e: { en: "A deleted bucket can be restored during its soft delete retention duration, unless a new bucket has taken its name." }
+    references:
+      - title: Soft delete overview
+        url: https://docs.cloud.google.com/storage/docs/soft-delete
+
+  # ------------------------------------------------------------------ 9
+  - id: gcpadp-qz-42-09
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An online shop runs its orders database on a Cloud SQL for MySQL instance in `us-central1`. Heavy reports slow down checkout; the reporting tool also runs in `us-central1` and must read a copy in that region that is at most a few seconds old. In addition, if `us-central1` becomes unavailable, the database must be recoverable in another region with a few minutes of data loss at most, not a day.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a read replica in `us-central1` and point the reporting tool at it." } }
+        - { id: b, text: { en: "Enable high availability on the primary and point the reporting tool at the instance." } }
+        - { id: c, text: { en: "Export the database every night to a dual-region bucket and import it in `us-east1` if needed." } }
+        - { id: d, text: { en: "Create a read replica in `us-east1` and promote it to primary during a regional outage." } }
+        - { id: e, text: { en: "Restore the latest automated backup to a new instance in `us-east1` during an outage." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A read replica offloads read traffic from the primary and is updated asynchronously, so a replica in `us-central1` serves the reports with near-current data. A cross-region read replica guards against a regional failure: it is promoted to primary during the outage, losing at most the changes not yet replicated.
+      options:
+        b: { en: "High availability protects against a zone failure; the reports would still run on the primary and keep slowing checkout." }
+        c: { en: "A nightly export can lose up to a day of orders, which breaks the few-minutes requirement." }
+        e: { en: "Daily automated backups can lose up to a day of data, and a restore takes longer than promoting a replica." }
+    references:
+      - title: About replication in Cloud SQL
+        url: https://docs.cloud.google.com/sql/docs/mysql/replication
+
+  # ------------------------------------------------------------------ 10
+  - id: gcpadp-qz-42-10
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A video platform stores user uploads, all larger than 1 MB, in one bucket. Most videos are never watched after their first week, but some old videos suddenly become popular, and nobody can predict which. The platform wants the lowest storage cost for videos that are never read, no retrieval fees when an old video is watched again, and every video deleted automatically 730 days after upload.
+
+        What should you configure on the bucket?
+    body:
+      options:
+        - { id: a, text: { en: "Lifecycle rules that set Nearline at age 30, Coldline at age 90, Archive at age 365, and delete at age 730" } }
+        - { id: b, text: { en: "Autoclass with the default terminal storage class, and a lifecycle `Delete` rule at age 730" } }
+        - { id: c, text: { en: "Autoclass with Archive as the terminal class, a `SetStorageClass` rule to Archive at age 365, and a `Delete` rule at age 730" } }
+        - { id: d, text: { en: "Autoclass with Archive as the terminal storage class, and a lifecycle `Delete` rule at age 730" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Autoclass moves each object according to its own access and charges no retrieval or early deletion fees; with Archive as the terminal class, unread videos reach Archive after 365 days. A lifecycle `Delete` rule still removes every video at 730 days, since only `SetStorageClass` and `matchesStorageClass` are incompatible with Autoclass.
+      options:
+        a: { en: "Fixed age-based transitions charge retrieval fees whenever an old video in a colder class is watched again." }
+        b: { en: "The default terminal class is Nearline, so unread videos never reach the cheaper Coldline and Archive classes." }
+        c: { en: "A bucket can't combine Autoclass with a `SetStorageClass` lifecycle rule; the request fails." }
+    references:
+      - title: Autoclass
+        url: https://docs.cloud.google.com/storage/docs/autoclass
+      - title: Object Lifecycle Management
+        url: https://docs.cloud.google.com/storage/docs/lifecycle

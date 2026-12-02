@@ -1,0 +1,56 @@
+id: gcppcd-3c-hpa-fast-scale-up
+objective: "3.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    A `ticketing-api` Deployment on GKE Autopilot runs 5 replicas off-peak. When sales open, load rises within a minute to a level that needs about 40 replicas. The HorizontalPodAutoscaler has `maxReplicas: 60`, a 60% CPU target and the following section, added a year ago to save cost:
+
+    ```yaml
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 120
+        policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+    ```
+
+    It takes many minutes to reach 40 replicas. What should you do to make the autoscaler scale out as fast as possible?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Lower the CPU target to 30% and keep the `behavior` section unchanged.
+    - id: b
+      text:
+        en: |-
+          Set the scale-up `stabilizationWindowSeconds` to 0 and replace the policy with `type: Percent`, `value: 100`, `periodSeconds: 15`.
+    - id: c
+      text:
+        en: |-
+          Raise `maxReplicas` to 100 and keep the `behavior` section unchanged.
+    - id: d
+      text:
+        en: |-
+          Add `behavior.scaleDown.stabilizationWindowSeconds: 0` so that replicas are recalculated more often.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      The custom section delays any scale-up by 2 minutes and then caps it at 2 Pods per minute. With no stabilization window and a policy that allows 100% more replicas every 15 seconds, the autoscaler can double the Deployment every period (5, 10, 20, 40) and reach the needed size in about a minute, which is close to the Kubernetes default scale-up behavior.
+  options:
+    a:
+      en: |-
+        A lower target raises the desired count, but the policy still adds at most 2 Pods per minute after a 2-minute window.
+    c:
+      en: |-
+        The limit isn't the maximum: 60 replicas already exceeds the 40 needed, and the policy still throttles the scale-out.
+    d:
+      en: |-
+        The scale-down window affects only the removal of replicas; it doesn't change the recalculation interval or the scale-up limits.
+references:
+  - title: "Horizontal Pod Autoscaling | Kubernetes"
+    url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/

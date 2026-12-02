@@ -1,0 +1,307 @@
+chapter: 12-access-identities
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppsoe-qz-12-01
+    objective: "1.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An external auditor must review Example Corp's Google SecOps instance for two weeks. She must be able to read everything in the application, including the logic of the detection engine rules and the retrohunts that were run, but she must not change anything.
+
+        Which predefined role should you grant her on the project bound to Google SecOps?
+    body:
+      options:
+        - { id: a, text: { en: "Chronicle API Limited Viewer (`roles/chronicle.limitedViewer`)" } }
+        - { id: b, text: { en: "Chronicle API Editor (`roles/chronicle.editor`)" } }
+        - { id: c, text: { en: "Chronicle API Viewer (`roles/chronicle.viewer`)" } }
+        - { id: d, text: { en: "Chronicle API Restricted Data Access Viewer (`roles/chronicle.restrictedDataAccessViewer`)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Chronicle API Viewer gives read-only access to the Google SecOps application and API resources, detection engine rules and retrohunts included. It allows no modification, which fits an auditor.
+      options:
+        a: { en: "Limited Viewer is read-only too, but it excludes the detection engine rules and retrohunts that the auditor must review." }
+        b: { en: "Editor can modify application and API resources such as rules and feeds, which the auditor must not do." }
+        d: { en: "The Restricted Data Access Viewer role makes the user a scoped user for data RBAC; it limits which data she sees rather than granting read access to every feature." }
+    references:
+      - title: Configure feature access
+        url: https://docs.cloud.google.com/chronicle/docs/onboard/configure-feature-access
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppsoe-qz-12-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In Google SecOps data RBAC, the scope `identity-team` contains two allow labels, both of the log type kind: `OKTA` and `WORKSPACE_ACTIVITY`. It has no other label.
+
+        Which data can a scoped user of `identity-team` see?
+    body:
+      options:
+        - { id: a, text: { en: "Only events that carry both log types at the same time, which means no events" } }
+        - { id: b, text: { en: "Events whose log type is either `OKTA` or `WORKSPACE_ACTIVITY`" } }
+        - { id: c, text: { en: "Only `OKTA` events, because the first label of a scope takes precedence" } }
+        - { id: d, text: { en: "All data, because a scope with several allow labels grants global access" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Allow labels of the same type are combined with OR, so the scope matches events of either log type. Labels of different types, such as a log type and a namespace, would be combined with AND.
+      options:
+        a: { en: "AND applies between labels of different types; two log type labels are combined with OR." }
+        c: { en: "Labels of a scope have no order or precedence among allow labels; only deny labels override allow labels." }
+        d: { en: "A user is global only when no scope is assigned; adding labels to a scope never widens it to all data." }
+    references:
+      - title: Data RBAC overview
+        url: https://docs.cloud.google.com/chronicle/docs/administration/datarbac-overview
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppsoe-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's analysts sign in to Google SecOps through the workforce identity pool `secops-pool`, which has a Microsoft Entra ID provider. Example Corp acquired a company whose analysts use Okta, and they must sign in to the same SecOps instance with their Okta accounts. No account may be created in Cloud Identity.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a second workforce identity pool with an Okta provider, and associate it with the SecOps instance as well." } }
+        - { id: b, text: { en: "Synchronize the Okta users into Cloud Identity, and let them sign in with their new Google accounts." } }
+        - { id: c, text: { en: "Add the SecOps application to the Okta dashboard, so that the analysts start their sign-in from Okta." } }
+        - { id: d, text: { en: "Add an Okta provider to `secops-pool`, and grant the SecOps roles to the acquired analysts' groups." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each Google SecOps instance is associated with one workforce identity pool, and a pool can contain several providers. Adding an Okta SAML or OIDC provider to the existing pool lets the acquired analysts federate without any Cloud Identity account.
+      options:
+        a: { en: "A SecOps instance has a single associated workforce identity pool, so a second pool can't be added to it." }
+        b: { en: "Synchronizing users creates Cloud Identity accounts, which the requirement forbids." }
+        c: { en: "Google SecOps supports only SP-initiated sign-in; starting from the IdP dashboard isn't supported." }
+    references:
+      - title: Configure a third-party identity provider
+        url: https://docs.cloud.google.com/chronicle/docs/onboard/configure-authentication
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppsoe-qz-12-04
+    objective: "1.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly script on a Compute Engine VM exports Google SecOps detections to a reporting tool through the Chronicle API. It runs as the Compute Engine default service account, which also serves three other applications and holds the Editor role on the project. You must follow Google-recommended practices for service accounts.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a dedicated service account with Chronicle API Viewer, attach it to the VM, and run the script with it." } }
+        - { id: b, text: { en: "Keep the default service account, and add Chronicle API Viewer to it on the project bound to SecOps." } }
+        - { id: c, text: { en: "Create a dedicated service account with Chronicle API Viewer, and store a key for it on the VM's disk." } }
+        - { id: d, text: { en: "Run the script with the credentials of the analyst who maintains it, signed in with `gcloud auth login`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Google recommends a dedicated service account per application and avoiding default service accounts, which are often broadly privileged and shared. Attaching the new service account to the VM gives the script credentials without any key, and Chronicle API Viewer is enough to read detections.
+      options:
+        b: { en: "The default service account stays shared by several applications and keeps Editor, which is what the best practices advise against." }
+        c: { en: "The script runs on Google Cloud, where an attached service account removes the need for a key; keys should be avoided whenever possible." }
+        d: { en: "An automation shouldn't run with a person's identity; it breaks when the analyst leaves and mixes his actions with the script's." }
+    references:
+      - title: Best practices for using service accounts securely
+        url: https://docs.cloud.google.com/iam/docs/best-practices-service-accounts
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppsoe-qz-12-05
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A detection rule in Example Corp's Google SecOps instance was changed yesterday and now misses events. The instance is migrated to IAM, and its project uses the default audit configuration for the Chronicle API. You must find who changed the rule.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Data Write audit logs for the Chronicle API, and wait for the next change to the rule." } }
+        - { id: b, text: { en: "In Logs Explorer of the project bound to SecOps, filter on the `RuleService.UpdateRule` method of `chronicle.googleapis.com`." } }
+        - { id: c, text: { en: "Query the organization-level audit logs of `chronicleservicemanager.googleapis.com` for operations on the rule." } }
+        - { id: d, text: { en: "Run a UDM search for the events of the rule's name, because SecOps stores its own audit trail as UDM events." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Rule creation and updates are Admin Activity operations of `chronicle.googleapis.com`, which are always written to the project bound to SecOps and can't be disabled. Filtering Logs Explorer on the `google.cloud.chronicle.v1main.RuleService.UpdateRule` method shows the principal who made the change.
+      options:
+        a: { en: "Rule updates are Admin Activity, not Data Access, operations; they are already recorded, and waiting would miss yesterday's change." }
+        c: { en: "The Chronicle Service Manager logs cover Google Cloud associations and log filter settings, not rule changes." }
+        d: { en: "SecOps audit logs are Cloud Audit Logs in Cloud Logging, not UDM events in the SIEM." }
+    references:
+      - title: Manage audit logs
+        url: https://docs.cloud.google.com/chronicle/docs/reference/audit-logging
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppsoe-qz-12-06
+    objective: "1.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Example Corp activated Security Command Center at the organization level. A new Cloud Run job in the project `sec-automation` must read, every hour, the findings of the projects in the folder `retail`, and post a summary to the retail team's chat. It must not read findings from other folders or change any finding. You must follow least privilege and Google-recommended practices for credentials.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a dedicated service account, and attach it to the Cloud Run job." } }
+        - { id: b, text: { en: "Create a service account key, store it in Secret Manager, and load it in the job." } }
+        - { id: c, text: { en: "Grant the service account Security Center Admin Viewer on the organization." } }
+        - { id: d, text: { en: "Grant the service account Security Center Findings Viewer on the `retail` folder." } }
+        - { id: e, text: { en: "Run the job as the Compute Engine default service account of `sec-automation`." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A service account attached to the Cloud Run job gives it credentials without any key, and a dedicated account keeps its permissions specific to this job. Security Center Findings Viewer grants view access to findings, and granted on the `retail` folder it limits the job to the findings of that folder's projects.
+      options:
+        b: { en: "The job runs on Google Cloud, where an attached service account makes a key unnecessary; keys should be avoided whenever possible." }
+        c: { en: "Admin Viewer on the organization lets the job read every finding and asset of the organization, which breaks least privilege." }
+        e: { en: "Default service accounts are shared and often broadly privileged; Google recommends a dedicated service account per application." }
+    references:
+      - title: Control access with organization-level activations
+        url: https://docs.cloud.google.com/security-command-center/docs/access-control-org
+      - title: Best practices for using service accounts securely
+        url: https://docs.cloud.google.com/iam/docs/best-practices-service-accounts
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppsoe-qz-12-07
+    objective: "1.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp federates Google SecOps users from its SAML identity provider. The workforce provider maps `google.subject` to the user's email address. After an analyst's email address changed in the IdP following a name change, she lost every role that had been granted to her own `principal://` identifier, although her group-based access still works. The security team wants to prevent this for future changes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Map `google.display_name` to the email address, and grant roles to the display name instead of the subject." } }
+        - { id: b, text: { en: "Increase the session duration of the workforce identity pool to 12 hours." } }
+        - { id: c, text: { en: "Add an attribute condition that accepts only assertions whose email domain is `example.com`." } }
+        - { id: d, text: { en: "Map `google.subject` to the IdP's immutable user identifier, and update the individual role bindings accordingly." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `google.subject` identifies the user, and `principal://` bindings refer to its value. Google recommends an immutable value, because changing the value in the IdP's directory makes the user lose that access. Mapping it to the IdP's immutable user ID, and rebinding the individual roles to the new identifiers, prevents the problem.
+      options:
+        a: { en: "`google.display_name` only sets the name shown in the console; it can't be used in IAM allow policies." }
+        b: { en: "The session duration controls how often users sign in again; it doesn't change which identifier bindings refer to." }
+        c: { en: "An attribute condition filters which users can sign in; it doesn't keep the subject stable when the email changes." }
+    references:
+      - title: Workforce Identity Federation
+        url: https://docs.cloud.google.com/iam/docs/workforce-identity-federation
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppsoe-qz-12-08
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Example Corp uses data RBAC in Google SecOps. The scope `paris-it` has three allow labels (log type `WINEVTLOG`, log type `OKTA`, and namespace `paris`) and one deny label (ingestion label `dept:hr`). An analyst holds the Chronicle API Restricted Data Access role with an IAM condition for `paris-it`, together with a functional role.
+
+        Which two statements are correct? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "She sees `OKTA` events from the namespace `lyon`, because one matching allow label is enough." } }
+        - { id: b, text: { en: "She sees `WINEVTLOG` events from the namespace `paris` that don't carry the `dept:hr` label." } }
+        - { id: c, text: { en: "She sees `WINEVTLOG` events from the namespace `paris` that carry the `dept:hr` label, because allow labels outnumber deny labels." } }
+        - { id: d, text: { en: "She sees `GCP_CLOUDAUDIT` events from the namespace `paris`, because the namespace label matches." } }
+        - { id: e, text: { en: "If she is also made a global user, she sees all data, including events with the `dept:hr` label." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Allow labels of the same type combine with OR and labels of different types with AND, so the scope allows (`WINEVTLOG` or `OKTA`) events in the namespace `paris`, minus anything that matches the deny label. Global access overrides scoped access, so a user who is also global sees all data.
+      options:
+        a: { en: "The log type and the namespace are labels of different types, combined with AND, so `lyon` events are excluded." }
+        c: { en: "Deny labels override allow labels whatever their number, so `dept:hr` events are hidden." }
+        d: { en: "`GCP_CLOUDAUDIT` matches none of the log type labels, and the log type condition must also be met." }
+    references:
+      - title: Data RBAC overview
+        url: https://docs.cloud.google.com/chronicle/docs/administration/datarbac-overview
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppsoe-qz-12-09
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Security Command Center reported that the bucket `press-kit` grants Storage Object Viewer to `allUsers`. Data Read audit logs have been enabled for Cloud Storage on the project for months, and the investigator holds Private Logs Viewer. She finds Data Access entries for the reads made by an internal service account, but none for the many anonymous downloads shown by the bucket's egress metrics.
+
+        What explains the missing entries?
+    body:
+      options:
+        - { id: a, text: { en: "Audit logs aren't generated for access granted through `allUsers`, which protects the identities of anonymous users." } }
+        - { id: b, text: { en: "Data Access entries for public objects are routed to the `_Required` bucket, which Private Logs Viewer can't read." } }
+        - { id: c, text: { en: "Object downloads are recorded by Data Write audit logs, which must be enabled together with Data Read." } }
+        - { id: d, text: { en: "Anonymous downloads are recorded as Policy Denied audit logs, because the callers have no Google identity." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud Audit Logs aren't generated for resources accessed through `allUsers` or `allAuthenticatedUsers`, nor for unauthenticated callers, to protect end-user identities. Enabling Data Read logs records the service account's reads, but the anonymous downloads must be investigated with other sources, and the public grant removed.
+      options:
+        b: { en: "Data Access audit logs go to the `_Default` bucket, which Private Logs Viewer can read; the entries were never written." }
+        c: { en: "Reading object data is a Data Read operation; Data Write covers writes, and the service account's reads prove Data Read works." }
+        d: { en: "Policy Denied logs record requests refused by a security policy; these downloads were allowed by the public grant." }
+    references:
+      - title: Cloud Audit Logs overview
+        url: https://docs.cloud.google.com/logging/docs/audit
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppsoe-qz-12-10
+    objective: "1.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's Google SecOps roles are granted to `principalSet` identifiers of IdP groups in the workforce identity pool `secops-pool`, whose provider maps `google.groups` from the groups attribute of the SAML assertion. The IdP currently sends every group a user belongs to. Most analysts sign in normally, but those who belong to about 450 groups can't sign in at all. The role bindings must stay unchanged.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the `google.groups` mapping from the provider, so that assertions no longer carry the groups." } }
+        - { id: b, text: { en: "Grant the SecOps roles to each affected analyst's `principal://` identifier." } }
+        - { id: c, text: { en: "Configure the IdP to send only the groups used for Google Cloud access in the assertion's groups attribute." } }
+        - { id: d, text: { en: "Add an attribute condition to the provider that rejects assertions carrying more than 400 groups." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A sign-in fails when a user belongs to more than 400 groups in the `google.groups` mapping, and Google advises mapping only the groups needed to federate users. Filtering the groups at the IdP keeps the groups used in the existing `principalSet` bindings, so every binding keeps working.
+      options:
+        a: { en: "Without `google.groups`, the group-based `principalSet` bindings match no one, and every analyst loses access." }
+        b: { en: "Individual bindings change the role bindings and don't fix the sign-in, which fails before any role is evaluated." }
+        d: { en: "Rejecting those assertions keeps the affected analysts locked out instead of letting them sign in." }
+    references:
+      - title: Workforce Identity Federation
+        url: https://docs.cloud.google.com/iam/docs/workforce-identity-federation

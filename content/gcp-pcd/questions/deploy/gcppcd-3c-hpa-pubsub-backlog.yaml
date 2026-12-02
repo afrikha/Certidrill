@@ -1,0 +1,46 @@
+id: gcppcd-3c-hpa-pubsub-backlog
+objective: "3.2.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    An `invoice-worker` Deployment on GKE pulls messages from the Pub/Sub subscription `invoices-sub` and calls a slow external API for each message, so its Pods use little CPU. Its CPU-based HorizontalPodAutoscaler never adds replicas, and the backlog of the subscription keeps growing during the day. The team wants each replica to handle about 100 waiting messages.
+
+    How should you configure the HorizontalPodAutoscaler?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Use an `External` metric on `pubsub.googleapis.com|subscription|num_undelivered_messages` for `invoices-sub` with an `AverageValue` target of 100.
+    - id: b
+      text:
+        en: |-
+          Keep the `Resource` CPU metric and lower its `averageUtilization` target from 60 to 10.
+    - id: c
+      text:
+        en: |-
+          Use a `Resource` memory metric with an `averageUtilization` target of 50.
+    - id: d
+      text:
+        en: |-
+          Use an `Object` metric on the Deployment with a `Value` target of 100 messages.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      A queue worker should scale on its backlog rather than on CPU. An `External` metric reads the number of undelivered messages of the subscription from Cloud Monitoring, and an `AverageValue` target of 100 sets the replica count to about the backlog divided by 100.
+  options:
+    b:
+      en: |-
+        CPU stays low because the worker waits on an external API, so CPU doesn't track the backlog even with a very low target.
+    c:
+      en: |-
+        Memory use doesn't reflect the number of waiting messages, so the replica count wouldn't follow the backlog.
+    d:
+      en: |-
+        The Pub/Sub backlog isn't a metric of a Kubernetes object; it comes from outside the cluster, which is what `External` metrics are for.
+references:
+  - title: "Optimize Pod autoscaling based on metrics | Kubernetes Engine | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/kubernetes-engine/docs/tutorials/autoscaling-metrics

@@ -1,0 +1,24 @@
+# Q-gcp-pdbe-4c — questions report (2026-12-01)
+
+## Result
+- 42 questions in `content/gcp-pdbe/questions/deploy/`, prefix `gcppdbe-4c-`, English only, `status: draft`.
+- 4.1.5: 21 (single 17, multi 4). 4.1.6: 21 (single 17, multi 4). Total single 34, multi 8 (all "Choose two.", 5 options).
+- Difficulty: easy 9, medium 21, hard 12. Single answers spread a 8 / b 9 / c 9 / d 8.
+- No scoring NOTE sentence: `blueprint.scoring.multi` is `all_or_nothing`.
+- `CERT=gcp-pdbe npx tsx factory/validate.ts --prefix gcppdbe-4c-` → 42 files, 0 problem(s). `npm run content:validate -- --cert gcp-pdbe --prefix gcppdbe-4c-` → 0 problem(s), 0 warning(s).
+
+## Coverage
+- 4.1.5: Infrastructure Manager (managed runner and state, preview, service account roles `roles/config.agent` + Cloud SQL Admin), Terraform `deletion_protection` vs `settings.deletion_protection_enabled`, destroy blocked by a replica created outside Terraform, IAM database authentication users instead of passwords in state, gcs backend (locking + Object Versioning), `gcloud sql operations wait` after `--async`, Config Connector `SQLInstance` for GitOps, AlloyDB cluster without PRIMARY instance, Spanner `autoscaling_config`, Terraform config after a gcloud switchover, read replica with `master_instance_name`, `google_project_service` for new projects, Memorystore for Valkey service connection policy, `disk_autoresize` + `ignore_changes` on `disk_size`, import of console-created instances, Enterprise Plus predefined tiers, private services access resources, replicated Bigtable instance + multi-cluster app profile, Firestore PITR + delete protection.
+- 4.1.6: Cloud SQL `available_for_failover`, autoFailover System Event audit log alert, `database/up` vs serving state for unplanned outages, apply lag vs network lag (two decisions with different answers), replication stopped (negative `replica_lag`, `last_sql_errno`), PostgreSQL `replica_byte_lag`, `auto_failover_request_count` dashboard, `log_archive_failure_count`, failover-blocking conditions, AlloyDB secondary cluster replication status and read pool lag card, Bigtable `replication/max_delay` and `multi_cluster_failovers_count`, Memorystore for Redis Uptime chart and 80 % system memory ratio, metrics scope with a dedicated scoping project, alert policies as code, Ops Agent PostgreSQL receiver for self-managed replication, policy documentation in notifications, snoozes for DR drills, public uptime checks from several regions.
+- Existing stems checked: avoided the decisions already tested in `manage/` (replica_lag as RPO metric, Spanner CPU thresholds, Pub/Sub channel, Database Center fleet view, retest window, custom constraint for HA, public IP org policy).
+
+## Doubts and choices
+- **WebFetch hourly limit** was hit twice; several pages were read in the built-in browser instead (Terraform registry and raw provider docs, Infrastructure Manager pages, Cloud SQL create/delete instance pages, snoozes page). All references were opened by one of the two means.
+- **`gcppdbe-4c-sql-unplanned-outage-up`**: the statement that an unplanned outage keeps the RUNNING serving state while `database/up` drops to 0 comes from the description of the deprecated `database/state` metric. The distractor on `database/instance_state` assumes the same semantics (its RUNNING definition is "running, or ready to run when accessed"). Reviewer may want to confirm.
+- **`gcppdbe-4c-failover-unavailable-causes`**: the HA page says long-running operations such as backups and an unresponsive standby block failover; that `available_for_failover` drops in those cases is an inference from the metric description ("> 0 if the failover operation is available").
+- **`gcppdbe-4c-sql-log-archive-failures`**: the metric description says "failed replication log archive attempts"; linking it to PITR transaction-log archiving is an inference.
+- **Instance name reuse**: memory said a deleted Cloud SQL name is reserved for about a week; the current Delete instances page says the name can be reused immediately. No question uses the old rule.
+- **Bigtable CPU recommendations for multi-cluster routing**: could not find the current figures (the performance page now gives 90 % throughput / 60 % latency for all instances); not used.
+- **Infrastructure Manager "Import a deployment"** and **gcloud terraform vet** not used (purpose / stage not verified).
+- **Memorystore for Redis** memory alert question (`redis-memory-ratio-alert`) relies on the "keep the 80 % system memory usage ratio threshold" recommendation; the link to HA is indirect (availability under memory pressure).
+- Possible overlap with Q-gcp-pdbe-4a/4b (4.1.1–4.1.4): the apply-lag fix (`replica_parallel_workers`) and the AlloyDB secondary replication check before a switchover may also appear there; the reviewer should check for same-decision duplicates.

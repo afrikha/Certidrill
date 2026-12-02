@@ -1,0 +1,13 @@
+# Q-gcp-adp-1a — report
+
+57 questions in `content/gcp-adp/questions/ingestion/`, prefix `gcpadp-1a-`: 1.1.1 = 19, 1.1.2 = 19, 1.1.3 = 19; single 46 / multi 11; difficulty 18 easy / 28 medium / 11 hard. `CERT=gcp-adp npx tsx factory/validate.ts --prefix gcpadp-1a-` → 0 problem(s); `npm run content:validate -- --cert gcp-adp --prefix gcpadp-1a-` → 0 problem(s), 0 warning(s). No scoring NOTE (blueprint scores `multi` all or nothing). No existing gcp-adp question stems to compare with (the folder was empty).
+
+## Doubts and points to check
+
+1. **ETLT has no definition in the Google Cloud docs.** The fetched pages (Migrate data pipelines, Introduction to loading, transforming, and exporting data, What is ELT?, What is ETL?) define ETL, ELT and reverse ETL but never ETLT. The questions use the usual definition (light pre-load transformation such as masking, filtering or format conversion, then the business transformations in the warehouse). Questions concerned: `etlt-definition`, `etlt-mask-pii-before-load`, `etlt-preload-tasks`.
+2. **Dataplex Universal Catalog is now "Knowledge Catalog"** (renamed 2026-04-10 according to the Auto data quality overview page; API, CLI and IAM names unchanged). The profile's list of renamed products doesn't mention it; the questions write "Knowledge Catalog (formerly Dataplex Universal Catalog)". Worth adding to `factory/profiles/gcp-adp.md`.
+3. **Data quality dimensions.** Knowledge Catalog lists seven predefined dimensions (freshness, volume, completeness, validity, consistency, accuracy, uniqueness) but does not define them; the meanings used (consistency = agreement across sources, freshness = up to date) are the standard ones. `dim-consistency` could be read as "accuracy" by a candidate; the stem says nobody knows which value is correct to steer to consistency.
+4. **BigQuery data preparation** left out: its launch stage isn't stated on the overview (only the Pipelines & Connections entry point is marked Preview).
+5. **References not fully read**: the Dataform incremental tables pages failed to load (client error), so `elt-dataform-incremental` cites the Dataform overview (which mentions incremental tables). The SQL function pages (Aggregate functions, Conversion functions) were truncated; SAFE_CAST behavior was confirmed, COUNT/COUNTIF semantics are standard GoogleSQL.
+6. **Pricing** (`sts-s3-costs`): Storage Transfer Service pricing page says agentless transfers have no charge and source-cloud egress may apply; the per-GiB fees are for agent-based file system transfers and the S3 managed private network option. Prices move: recheck at review.
+7. Transfer Appliance capacities were not verified (models TA40/TA300 only named on the overview), so no question uses capacity figures.

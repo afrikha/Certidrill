@@ -1,0 +1,46 @@
+id: gcppdbe-3a-spanner-fallback-sequence
+objective: "3.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two weeks after a cutover from MySQL to Spanner, a critical defect forces the company to fall back to MySQL. The reverse replication pipeline runs in forward_migration filtration mode, and MySQL is online and reachable.
+
+    Which sequence should you follow?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Reroute the application's writes to MySQL, pause Spanner writes, and let the reverse replication catch up afterwards.
+    - id: b
+      text:
+        en: |-
+          Stop the reverse Dataflow job, pause the Spanner writes, and then reroute the application's writes to MySQL.
+    - id: c
+      text:
+        en: |-
+          Pause Spanner writes, resume the forward Datastream stream, and reroute writes to MySQL once it shows RUNNING.
+    - id: d
+      text:
+        en: |-
+          Pause Spanner writes, wait for the reverse replication lag to reach 0 with empty DLQ directories, and reroute writes to MySQL.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Downtime starts when you pause Spanner writes. You then let reverse replication drain until its lag metric is 0, confirm that the severe and retry DLQ directories are empty, and only then reroute the application to MySQL, so the source holds every change made in Spanner.
+  options:
+    a:
+      en: |-
+        Writes reach MySQL before the last Spanner changes are applied, so the late reverse events can overwrite or conflict with them.
+    b:
+      en: |-
+        Stopping the reverse job before the last changes are applied leaves recent Spanner writes missing from MySQL.
+    c:
+      en: |-
+        Resuming the forward stream is optional, and this sequence skips the wait for the reverse replication lag and the DLQ check.
+references:
+  - title: "Perform fallback to MySQL | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/mysql-fallback

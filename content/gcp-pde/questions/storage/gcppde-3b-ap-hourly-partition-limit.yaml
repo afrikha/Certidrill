@@ -1,0 +1,46 @@
+id: gcppde-3b-ap-hourly-partition-limit
+objective: "3.2.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An energy company stores smart-meter readings in a BigQuery table that is partitioned by hour on the `reading_ts` column. Regulators now require five years of history to stay queryable in the same table, and loads have started to fail as the history grows. Most queries filter on a range of days and on `meter_id`.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Recreate the table with ingestion-time partitioning by hour, and filter queries on the `_PARTITIONTIME` pseudocolumn.
+    - id: b
+      text:
+        en: |-
+          Split the data into one table per hour named with a timestamp suffix, and query them with wildcard tables.
+    - id: c
+      text:
+        en: |-
+          Recreate the table partitioned by day on `reading_ts` and clustered by `meter_id`, and copy the existing data into it.
+    - id: d
+      text:
+        en: |-
+          Recreate the table with integer-range partitioning on the hour number since 2020, with one range per hour.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Five years of hourly partitions is about 43,800 partitions, far above BigQuery's limit of 10,000 partitions per table. Daily partitioning keeps the table under the limit (about 1,800 partitions) and still prunes by the day ranges that the queries use, and clustering by `meter_id` sorts the data inside each partition for the meter filter.
+  options:
+    a:
+      en: |-
+        Hourly ingestion-time partitioning creates as many partitions as the current design, so the table still exceeds the 10,000-partition limit.
+    b:
+      en: |-
+        Date- or time-sharded tables are a legacy pattern that performs worse than partitioning, and thousands of hourly tables are hard to manage and query.
+    d:
+      en: |-
+        One integer range per hour produces the same number of partitions as hourly partitioning and hits the same limit.
+references:
+  - title: "Introduction to partitioned tables | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/partitioned-tables

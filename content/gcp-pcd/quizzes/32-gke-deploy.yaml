@@ -1,0 +1,306 @@
+chapter: 32-gke-deploy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team deploys a three-node message broker cluster to GKE. Each broker Pod needs a stable name that its peers can address, such as `broker-0`, and its own persistent disk that stays attached to that identity when the Pod is rescheduled.
+
+        Which workload object should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A Deployment with three replicas and a shared PersistentVolumeClaim" } }
+        - { id: b, text: { en: "A DaemonSet that runs one broker Pod on each node of the pool" } }
+        - { id: c, text: { en: "A StatefulSet with three replicas and a volume claim template" } }
+        - { id: d, text: { en: "A Job with three completions and one volume per completion" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A StatefulSet keeps a sticky identity for each Pod (ordinal names such as `broker-0`) and, through its volume claim template, one PersistentVolumeClaim per replica that follows that identity. It is the object for applications that need persistent storage or a stable, unique network identity.
+      options:
+        a: { en: "Deployment Pods are interchangeable, with random names, and a shared claim gives every replica the same volume instead of one each." }
+        b: { en: "A DaemonSet follows the nodes: the number of Pods changes with the node count, and Pods get no stable identity or per-Pod storage." }
+        d: { en: "A Job runs Pods to completion; a broker is a long-running service." }
+    references:
+      - title: StatefulSets
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each Pod of a Deployment runs two containers: `api`, whose readiness probe succeeds, and a `proxy` sidecar, whose readiness probe fails. Neither container has a liveness probe.
+
+        What happens to the Pod?
+    body:
+      options:
+        - { id: a, text: { en: "It receives Service traffic, because the `api` container that serves requests is ready." } }
+        - { id: b, text: { en: "It receives no Service traffic, because a Pod is ready only when all its containers are ready." } }
+        - { id: c, text: { en: "The kubelet restarts the `proxy` container until its readiness probe succeeds." } }
+        - { id: d, text: { en: "The Deployment deletes the Pod and creates a replacement on another node." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Pod's readiness requires every container to be ready (`ContainersReady`). While the `proxy` readiness probe fails, the Pod's IP address is removed from the EndpointSlices of the matching Services, so it gets no Service traffic; the containers keep running.
+      options:
+        a: { en: "Readiness is evaluated for the whole Pod, not for the container that listens on the Service port." }
+        c: { en: "A failing readiness probe never restarts a container; only liveness and startup probe failures do." }
+        d: { en: "Readiness failures don't make the Deployment replace Pods; the Pod simply stays out of the endpoints." }
+    references:
+      - title: Pod Lifecycle
+        url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-32-03
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The manifest of the `profile-api` Deployment sets `replicas: 1`, and the Deployment is running 1 replica with almost no load. You then create a HorizontalPodAutoscaler for it with a 60 % CPU utilization target, `minReplicas: 3` and `maxReplicas: 10`.
+
+        How many replicas does the Deployment run shortly afterwards, while the load stays low?
+    body:
+      options:
+        - { id: a, text: { en: "1 replica, because the load is below the target and the HPA only scales up under load" } }
+        - { id: b, text: { en: "1 replica, because the `replicas` value of the manifest takes precedence over the HPA" } }
+        - { id: c, text: { en: "3 replicas, because the HPA keeps the replica count within `minReplicas` and `maxReplicas`" } }
+        - { id: d, text: { en: "10 replicas, because a new HPA starts at `maxReplicas` and then scales down" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Once the HPA manages the Deployment, it sets the `replicas` field between its bounds: the desired count computed from the low CPU would be below 3, so it is raised to `minReplicas`. The Deployment runs 3 replicas even without load.
+      options:
+        a: { en: "The HPA also enforces its lower bound; a count below `minReplicas` is raised regardless of the metric." }
+        b: { en: "The HPA overwrites `replicas` on the Deployment; the manifest value matters only until the autoscaler acts." }
+        d: { en: "The HPA starts from the current replica count and computes a desired count; it doesn't jump to `maxReplicas`." }
+    references:
+      - title: Horizontal Pod Autoscaling
+        url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-32-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `orders` Deployment references the image `europe-west1-docker.pkg.dev/example-prod/shop/orders:1.4`. A developer pushed a different build with the same tag by mistake, and Pods rescheduled onto new nodes now run that build while the other Pods run the tested one. Every Pod must run exactly the image that passed testing, whatever happens to the tags later.
+
+        What should you change in the Deployment?
+    body:
+      options:
+        - { id: a, text: { en: "Set `imagePullPolicy: Always` so that every Pod pulls the image again at start." } }
+        - { id: b, text: { en: "Reference the image as `orders@sha256:` followed by the digest of the tested build." } }
+        - { id: c, text: { en: "Set `imagePullPolicy: IfNotPresent` so that nodes keep the image they already cached." } }
+        - { id: d, text: { en: "Reference the image with the `latest` tag so that all Pods agree on one tag." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Tags are mutable: the image a tag points to can change. A digest identifies one image uniquely and immutably, so a Pod template that references the digest always runs the tested build, on every node and at every restart.
+      options:
+        a: { en: "Pulling again resolves the tag each time, so every new Pod would get whichever build the tag points to now." }
+        c: { en: "Nodes that haven't cached the image, such as new nodes, still resolve the moved tag; this is how the problem appeared." }
+        d: { en: "`latest` is just another mutable tag, and it moves with every push." }
+    references:
+      - title: About container image digests
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/about-container-images
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-32-05
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application on GKE serves only HTTPS, on port 8443, with a self-signed certificate. Its liveness probe is an `httpGet` on path `/healthz` and port 8443 with no other field set, and the kubelet keeps restarting healthy containers because the probe fails. The probe must keep checking the `/healthz` endpoint.
+
+        What should you change in the probe?
+    body:
+      options:
+        - { id: a, text: { en: "Set `scheme: HTTPS` in the `httpGet` section of the probe." } }
+        - { id: b, text: { en: "Replace `httpGet` with a `tcpSocket` check on port 8443." } }
+        - { id: c, text: { en: "Add an `httpHeaders` entry `X-Forwarded-Proto: https` to the probe." } }
+        - { id: d, text: { en: "Increase `initialDelaySeconds` so that TLS is ready before the first probe." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `httpGet` probes use plain HTTP unless `scheme: HTTPS` is set, so the kubelet sends HTTP to a TLS port and gets an error. With `scheme: HTTPS` the kubelet probes over TLS without verifying the certificate, so a self-signed certificate works, and any status from 200 to 399 is a success.
+      options:
+        b: { en: "A TCP check only tests that the port accepts connections; it no longer calls `/healthz`, which the requirement forbids." }
+        c: { en: "A header doesn't change the protocol; the request is still plain HTTP sent to a TLS listener." }
+        d: { en: "Every probe fails for a protocol reason, not timing, so waiting longer before the first probe changes nothing." }
+    references:
+      - title: Configure Liveness, Readiness and Startup Probes
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs its `checkout` Deployment on a GKE Autopilot cluster in the project `retail-prod` (project number 123456789012). Its Pods use the Kubernetes ServiceAccount `checkout-ksa` in the namespace `shop`, and they must publish messages to the Pub/Sub topic `order-events` only. Pub/Sub supports federated identities for this use. Security rules forbid service account keys, the team wants the Google-recommended configuration with the fewest resources to manage, and no other workload may get this access.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant Pub/Sub Publisher on the topic to the IAM service account of the cluster nodes, which the Pods use through the metadata server." } }
+        - { id: b, text: { en: "Grant Pub/Sub Publisher on the project to `principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/retail-prod.svc.id.goog/subject/ns/shop/sa/checkout-ksa`." } }
+        - { id: c, text: { en: "Grant Pub/Sub Publisher on the topic to `principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/retail-prod.svc.id.goog/subject/ns/shop/sa/checkout-ksa`." } }
+        - { id: d, text: { en: "Create an IAM service account with Pub/Sub Publisher on the topic, and link `checkout-ksa` to it with an annotation." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Workload Identity Federation for GKE is always enabled on Autopilot, and Google recommends granting roles directly to the IAM principal identifier of the Kubernetes ServiceAccount when the target API supports it. Granting Pub/Sub Publisher on the topic to that principal gives only these Pods access to only that topic, with no key and no extra service account to manage.
+      options:
+        a: { en: "Every Pod scheduled on those nodes would inherit the role, so other workloads would get the access too." }
+        b: { en: "The right principal, but a project-level grant lets the Pods publish to every topic of the project, not only `order-events`." }
+        d: { en: "Linking to an IAM service account works, but it adds a service account to manage; Google presents it as the alternative when an API doesn't support direct grants." }
+    references:
+      - title: Authenticate to Google Cloud APIs from GKE workloads
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-32-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The `catalog` Deployment runs 8 replicas on GKE with the default rolling update strategy and default `progressDeadlineSeconds`. A new image is rolled out, but its configuration is wrong: the readiness probe of every new Pod fails continuously, while its liveness probe succeeds. Nobody intervenes for 20 minutes.
+
+        Which two statements describe what happens during these 20 minutes? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "The rollout stalls, and at least 6 old Pods keep serving through the Service, which sends no traffic to the new Pods." } }
+        - { id: b, text: { en: "After the progress deadline, the Deployment controller rolls the Deployment back to the previous revision by itself." } }
+        - { id: c, text: { en: "The kubelet restarts the new containers each time their readiness probe reaches its failure threshold." } }
+        - { id: d, text: { en: "After 10 minutes, the Deployment reports the condition `Progressing` with status `False` and reason `ProgressDeadlineExceeded`." } }
+        - { id: e, text: { en: "Once 2 new Pods exist, the controller removes the old Pods one by one until none are left, causing an outage." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With the default 25 % `maxUnavailable`, the controller keeps at least 6 of 8 Pods available; because the new Pods never become ready, it can't remove more old Pods, and the Service keeps routing only to the ready old Pods. After `progressDeadlineSeconds` (600 seconds by default), the Deployment status shows `Progressing=False` with `ProgressDeadlineExceeded`, but Kubernetes takes no other action.
+      options:
+        b: { en: "Kubernetes only reports the stalled rollout; a rollback must come from you or a higher-level tool, for example with `kubectl rollout undo`." }
+        c: { en: "Readiness failures remove the Pod from endpoints but never restart containers; the liveness probe, which succeeds, is the one that would." }
+        e: { en: "Old Pods are removed only as new Pods become available; with no ready new Pod, `maxUnavailable` blocks further removals." }
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-32-08
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `search` Deployment on GKE Standard scaled correctly with a HorizontalPodAutoscaler that targets 60 % CPU utilization. The platform team then injected a `log-agent` sidecar container, without CPU or memory requests, into every Pod. Since then the autoscaler never scales, and `kubectl describe hpa search` shows the CPU metric as unknown. The autoscaler must keep scaling on the CPU of the whole Pod, including the sidecar.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the `Resource` metric with a `ContainerResource` metric that names the application container." } }
+        - { id: b, text: { en: "Install the Custom Metrics Stackdriver Adapter so that the HPA can read CPU from Cloud Monitoring." } }
+        - { id: c, text: { en: "Set a CPU request on the `log-agent` container in the Pod template of the Deployment." } }
+        - { id: d, text: { en: "Set a CPU limit on the application container equal to its existing CPU request." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `Utilization` target is a percentage of the request, so it needs a CPU request on every container of the Pod; if one container has none, the Pod's utilization is undefined and the HPA takes no action for that metric. Adding a CPU request to the sidecar restores the calculation over the whole Pod.
+      options:
+        a: { en: "A `ContainerResource` metric would scale on the application container alone, which ignores the sidecar's CPU that must be counted." }
+        b: { en: "CPU and memory come from the resource metrics API, which GKE provides; the adapter serves custom and external metrics and doesn't fix a missing request." }
+        d: { en: "The application container already has a request; the `log-agent` container still has none, so the Pod's utilization stays undefined." }
+    references:
+      - title: Horizontal Pod Autoscaling
+        url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company's Cloud Build pipeline builds an image, pushes it to Artifact Registry with a version tag and deploys it to a GKE cluster in the same project. Two audit findings must be fixed: the pipeline's service account has the Kubernetes Engine Admin role, and the deployed manifests reference tags, so a re-pushed tag could change what runs. The pipeline must still create and update Deployments and Services.
+
+        Which two changes should you make? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "Replace the pipeline account's role with Kubernetes Engine Developer." } }
+        - { id: b, text: { en: "Replace the pipeline account's role with Kubernetes Engine Cluster Viewer." } }
+        - { id: c, text: { en: "Deploy with `gke-deploy`, which rewrites the manifests to use the image digest." } }
+        - { id: d, text: { en: "Set `imagePullPolicy: Always` on the containers of every manifest." } }
+        - { id: e, text: { en: "Push every image with the `latest` tag as well and deploy that tag." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Kubernetes Engine Developer lets the pipeline manage Kubernetes objects such as Deployments and Services inside the cluster without the cluster-management permissions of Kubernetes Engine Admin. `gke-deploy` wraps kubectl and updates the resource files to reference the image by digest instead of tag, so the exact image built is the one that runs.
+      options:
+        b: { en: "Cluster Viewer only lets the account read cluster information; it can't create or update Deployments and Services." }
+        d: { en: "Pulling on every start resolves the tag again, so a re-pushed tag would change what runs even more often." }
+        e: { en: "`latest` is a mutable tag too; it moves with every push and doesn't pin the image." }
+    references:
+      - title: Deploying to GKE
+        url: https://docs.cloud.google.com/build/docs/deploying-builds/deploy-gke
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-32-10
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The `invoice-worker` Deployment on GKE runs 10 replicas. Its `autoscaling/v2` HorizontalPodAutoscaler has `minReplicas: 2`, `maxReplicas: 14` and two metrics: a `Resource` CPU metric with `averageUtilization: 60`, and an `External` metric on the subscription's `num_undelivered_messages` with a target of `type: AverageValue`, `averageValue: "100"`. All metrics are available: the average CPU utilization is 90 % and the backlog is 600 messages.
+
+        How many replicas does the autoscaler set?
+    body:
+      options:
+        - { id: a, text: { en: "6 replicas" } }
+        - { id: b, text: { en: "14 replicas" } }
+        - { id: c, text: { en: "15 replicas" } }
+        - { id: d, text: { en: "21 replicas" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The HPA computes a count per metric and keeps the largest. CPU: ceil(10 × 90 / 60) = 15. External with `AverageValue`: the backlog is divided by the 10 Pods, 60 per Pod against a target of 100, so ceil(10 × 0.6) = 6. The largest, 15, is then capped at `maxReplicas`, so the Deployment gets 14 replicas.
+      options:
+        a: { en: "6 is the count from the backlog metric alone; with several metrics the HPA keeps the highest count, not the one of the external metric." }
+        c: { en: "15 is the CPU result, but the HPA never sets more than `maxReplicas`, which is 14." }
+        d: { en: "The HPA doesn't add the counts of its metrics; it keeps the largest one and then applies the bounds." }
+    references:
+      - title: Horizontal Pod Autoscaling
+        url: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/

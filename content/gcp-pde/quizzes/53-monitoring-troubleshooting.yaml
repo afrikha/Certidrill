@@ -1,0 +1,307 @@
+chapter: 53-monitoring-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-53-01
+    objective: "5.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A compliance officer at a bank requires that every change to the configuration or metadata of the bank's BigQuery datasets, such as a dataset deletion or an access change, is recorded in Cloud Logging. The record must exist even if no one has changed any logging setting, and no one must be able to turn it off.
+
+        Which type of Cloud Audit Logs meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Data Access audit logs" } }
+        - { id: b, text: { en: "System Event audit logs" } }
+        - { id: c, text: { en: "Admin Activity audit logs" } }
+        - { id: d, text: { en: "Policy Denied audit logs" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Admin Activity audit logs record the actions of users that change the configuration or metadata of resources, such as deleting a dataset or changing its access. They are always written, and they can't be configured, excluded or disabled, so they meet both conditions.
+      options:
+        a: { en: "Data Access audit logs record reads of configuration or metadata and access to user data; changes such as deleting a dataset are recorded in Admin Activity audit logs." }
+        b: { en: "System Event audit logs record changes made by Google Cloud systems, not the configuration changes made by users." }
+        d: { en: "Policy Denied audit logs record requests refused by a security policy, not successful configuration changes." }
+    references:
+      - title: Cloud Audit Logs overview
+        url: https://docs.cloud.google.com/logging/docs/audit
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-53-02
+    objective: "5.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A metadata synchronization script sends many BigQuery API requests in quick succession. Some requests fail with the error reason `rateLimitExceeded`, and the same requests succeed when they are sent again later.
+
+        What should the script do when it receives this error?
+    body:
+      options:
+        - { id: a, text: { en: "Wait at least 10 minutes, then send the request again" } }
+        - { id: b, text: { en: "Retry after a few seconds, with exponential backoff" } }
+        - { id: c, text: { en: "Stop and request a quota increase in Cloud Quotas" } }
+        - { id: d, text: { en: "Wait until the daily quota resets the next day" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `rateLimitExceeded` reason indicates a short-term limit. Google recommends retrying after a few seconds and increasing the delay between successive retries (exponential backoff), so the request rate falls back under the limit.
+      options:
+        a: { en: "Waiting 10 minutes or longer is the advice for `quotaExceeded`, which indicates a longer-term quota, not a short-term rate limit." }
+        c: { en: "A short-term rate limit is handled by slowing down and retrying; a quota increase is considered only when a longer-term quota is consistently reached." }
+        d: { en: "The error isn't about a daily quota; the requests succeed again after a short delay." }
+    references:
+      - title: Troubleshoot quota and limit errors
+        url: https://docs.cloud.google.com/bigquery/docs/troubleshoot-quotas
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-53-03
+    objective: "5.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three data teams share the project `analytics-shared`, and every resource of the fraud team carries the label `team:fraud`. The fraud team plans to spend $8,000 per month. Its lead wants an email when the team's own spend is forecast to exceed that amount, without counting the other teams' costs, and with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a budget scoped to the project, with a forecasted threshold at 100% of $8,000" } }
+        - { id: b, text: { en: "Create a budget scoped to the label `team:fraud`, with a forecasted threshold at 100% of $8,000" } }
+        - { id: c, text: { en: "Export billing data to BigQuery and schedule a daily query that emails the fraud team's total" } }
+        - { id: d, text: { en: "Set a custom quota on the project that limits the fraud team to $8,000 of usage per month" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Cloud Billing budget can be scoped to a label (one label per budget), so it tracks only the costs of resources labeled `team:fraud`. A threshold on forecasted cost sends the email as soon as the month is on track to exceed the amount.
+      options:
+        a: { en: "A budget scoped to the project counts the costs of all three teams, so it fails the requirement to track only the fraud team." }
+        c: { en: "A billing export with a custom scheduled query and email delivery could work, but it is far more effort than a budget, and it doesn't forecast spend." }
+        d: { en: "Custom quotas limit resource usage such as bytes processed per day; they are not expressed in dollars and don't send forecast emails." }
+    references:
+      - title: Create, edit, or delete budgets and budget alerts
+        url: https://docs.cloud.google.com/billing/docs/how-to/budgets
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-53-04
+    objective: "5.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst's query builds a `WITH` clause that selects about two billion rows with `ORDER BY event_ts`, and the outer query then aggregates these rows by day. The query fails with the error "Resources exceeded during query execution: The query could not be executed in the allotted memory", and the details name ORDER BY operations as the top memory consumer. The result must stay the same.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the `ORDER BY` from the `WITH` clause, because the aggregation doesn't need sorted input" } }
+        - { id: b, text: { en: "Assign the project to a capacity-based reservation, because that pricing removes the limit" } }
+        - { id: c, text: { en: "Run the query with batch priority, so that it gets more memory when it starts" } }
+        - { id: d, text: { en: "Raise the maximum bytes billed of the query, so that it can process all the rows" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A global sort can run on a single compute unit, which runs out of memory when it must sort many rows. Google recommends removing `ORDER BY` clauses, especially inside subqueries and `WITH` clauses, or adding a `LIMIT`; here the outer aggregation doesn't depend on the order, so removing it keeps the result unchanged.
+      options:
+        b: { en: "Moving to capacity-based pricing removes the on-demand CPU-per-byte limit (`billingTierLimitExceeded`), not the memory needed by a large sort." }
+        c: { en: "Batch priority only changes when the query starts; once it runs, it runs like an interactive query with the same memory behavior." }
+        d: { en: "Maximum bytes billed only makes a query fail when it would bill more than a limit; raising it gives no extra memory." }
+    references:
+      - title: Troubleshoot query issues
+        url: https://docs.cloud.google.com/bigquery/docs/troubleshoot-queries
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-53-05
+    objective: "5.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A persistent Managed Service for Apache Spark cluster named `etl-shared` in europe-west1 runs jobs for several teams. One Spark job, `job-7f3a`, has been stuck for hours and holds YARN resources that other jobs need. The other jobs on the cluster must keep running.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: "`gcloud dataproc clusters stop etl-shared --region=europe-west1`" }
+        - { id: b, text: "`gcloud dataproc jobs delete job-7f3a --region=europe-west1`" }
+        - { id: c, text: "`gcloud dataproc jobs kill job-7f3a --region=europe-west1`" }
+        - { id: d, text: "`gcloud dataproc clusters update etl-shared --num-workers=0 --region=europe-west1`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `gcloud dataproc jobs kill` stops an active job identified by its job ID and region. Only that job stops, and the cluster keeps running the other teams' jobs.
+      options:
+        a: { en: "Stopping the cluster stops its VMs and therefore every job running on it, which fails the requirement to keep the other jobs running." }
+        b: { en: "Deleting a job removes the job resource; it is meant for jobs that are no longer active, not for stopping a running job." }
+        d: { en: "Removing the primary workers isn't a valid way to stop one job and would disrupt every job on the cluster." }
+    references:
+      - title: gcloud dataproc jobs kill
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/dataproc/jobs/kill
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-53-06
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company streams parcel scans from a Pub/Sub subscription into a streaming Dataflow job that writes to BigQuery. The subscription retains messages for 3 days. Last month, the job stayed in the Running state while it fell hours behind, and nobody noticed until some messages had almost reached the retention limit. The on-call team must now be alerted when the pipeline's maximum processing delay exceeds 10 minutes, and long before any unacknowledged message could expire.
+
+        Which two alerting policies should you create? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An alert on the subscription's number of undelivered messages, with a fixed threshold" } }
+        - { id: b, text: { en: "An alert on the Dataflow job's system lag, with a threshold of 10 minutes" } }
+        - { id: c, text: { en: "An alert on the Dataflow job's Failed metric, which is set to 1 when the job fails" } }
+        - { id: d, text: { en: "An alert on the subscription's oldest unacknowledged message age, well below 3 days" } }
+        - { id: e, text: { en: "An alert on the CPU utilization of the Dataflow worker VMs, above 90 percent" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Dataflow system lag is the maximum lag across the whole pipeline, so an alert at 10 minutes covers the processing delay. The age of the oldest unacknowledged message shows how long messages have waited in the backlog; alerting on it well before the retention duration warns the team before data could be lost permanently.
+      options:
+        a: { en: "The raw count of undelivered messages isn't meaningful on its own: a large backlog can be young and a small one can be about to expire, so it doesn't protect against expiry." }
+        c: { en: "The Failed metric fires only when the job exits with a failure; last month's job was still running while it fell behind." }
+        e: { en: "High CPU can be normal for a healthy job, and a job can fall behind with low CPU, for example when it waits on a sink; CPU doesn't measure lag or message age." }
+    references:
+      - title: Use Cloud Monitoring for Dataflow pipelines
+        url: https://docs.cloud.google.com/dataflow/docs/guides/using-cloud-monitoring
+      - title: Monitor Pub/Sub in Cloud Monitoring
+        url: https://docs.cloud.google.com/pubsub/docs/monitoring
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-53-07
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IoT platform receives sensor files continuously. A Cloud Run service starts one BigQuery load job for each file as soon as it arrives, every time appending to the same table `telemetry.readings`, which means several load jobs per second at peak. At peak, many load jobs fail with "Exceeded rate limits: too many table update operations for this table". Data must reach the table within a few minutes, and the team wants a durable fix.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Request an increase of the table update quota on the Cloud Quotas page, and keep one load job per file" } }
+        - { id: b, text: { en: "Load the files in batches every minute, with one load job that lists several Cloud Storage URIs" } }
+        - { id: c, text: { en: "Submit each load job with batch priority, so that BigQuery queues the jobs instead of failing them" } }
+        - { id: d, text: { en: "Retry each failed load job immediately with the same job ID until it succeeds, keeping one job per file" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Every load job that appends to a table counts as a table update operation, and this per-table limit can't be increased. Combining many small loads into one job that lists several URIs (or a wildcard) cuts the number of operations while keeping latency within minutes; the Storage Write API is the other option for high-rate appends.
+      options:
+        a: { en: "The table update operations limit can't be increased, so the request would not fix the failures." }
+        c: { en: "Batch priority applies to query jobs, not load jobs, and it wouldn't reduce the number of update operations on the table." }
+        d: { en: "Immediate retries add operations at the moment the rate is already exceeded, and reusing a job ID returns a duplicate error; Google recommends truncated exponential backoff and fewer operations." }
+    references:
+      - title: Troubleshoot quota and limit errors
+        url: https://docs.cloud.google.com/bigquery/docs/troubleshoot-quotas
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-53-08
+    objective: "5.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company runs a streaming Dataflow job that uses Streaming Engine and holds large windowed aggregation state. Its autoscaling range is 5 to 20 workers, and for a two-week campaign it will need up to 40 workers. The pipeline code doesn't change. The team must apply the new range without stopping the job, without downtime and without changing the job ID.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Launch a replacement job with the same name, the `--update` option and `--max_num_workers=40`" } }
+        - { id: b, text: { en: "Take a snapshot, drain the job, and start a new job from the snapshot with `--max_num_workers=40`" } }
+        - { id: c, text: { en: "Run `gcloud dataflow jobs update-options` on the running job with `--max-num-workers=40`" } }
+        - { id: d, text: { en: "Raise the regional CPU quota so that the autoscaler can add workers beyond the configured maximum" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For a running streaming job that uses Streaming Engine, an in-flight update changes the minimum and maximum number of workers without stopping the job or changing its job ID. The state stays in place because the job is never replaced.
+      options:
+        a: { en: "A replacement job keeps the name and transfers the state, but it gets a new job ID and can cause downtime while the old job stops and the new one starts." }
+        b: { en: "Starting a job from a snapshot creates a new job with a new ID after the old one stops, which fails the no-downtime requirement." }
+        d: { en: "The autoscaler never goes beyond the job's maximum number of workers; quota only matters once the maximum is raised." }
+    references:
+      - title: Update an existing pipeline
+        url: https://docs.cloud.google.com/dataflow/docs/guides/updating-a-pipeline
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-53-09
+    objective: "5.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Four analytics teams share the BigQuery project `bi-common`, which uses on-demand pricing. Each team owns its own datasets, and all teams run their queries from the same project. Finance plans a quarterly chargeback and wants, in the Cloud Billing export to BigQuery, each team's query costs and each team's storage costs, without moving any data or splitting the project.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a `team` label to each team's datasets" } }
+        - { id: b, text: { en: "Add a `team` label to each team's tables and views" } }
+        - { id: c, text: { en: "Add a `team` label to the project `bi-common`" } }
+        - { id: d, text: { en: "Add a `team` label to each team's query jobs" } }
+        - { id: e, text: { en: "Add a `team` label to a reservation created for each team" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A dataset label is included in storage billing data but not in job billing data, so dataset labels split the storage cost by team. A label added to a query job (for example with `bq query --label team:sales`) is included in the billing data of that job, which splits on-demand query costs by team.
+      options:
+        b: { en: "Table and view labels are not included in billing data, so they can't attribute any cost." }
+        c: { en: "All four teams share the project, so a project label attributes every cost to the same value." }
+        e: { en: "Reservations are assigned per project (or folder or organization), so teams that share `bi-common` can't use separate reservations, and the change would leave on-demand pricing." }
+    references:
+      - title: Add labels to resources
+        url: https://docs.cloud.google.com/bigquery/docs/adding-labels
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-53-10
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A health insurer's security team keeps all Cloud KMS keys in the project `sec-keys`. A data engineer creates the dataset `claims` in the project `claims-prd` with a default customer-managed key from `sec-keys`. The first load job into the dataset fails with an access error about the Cloud KMS key, although the engineer holds BigQuery Data Editor on the dataset and the Cloud KMS CryptoKey Encrypter/Decrypter role on the key. Least privilege must be respected.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the Cloud KMS CryptoKey Encrypter/Decrypter role on the key to the BigQuery encryption service account of `claims-prd`" } }
+        - { id: b, text: { en: "Grant the Cloud KMS Admin role on the key ring to the BigQuery encryption service account of `claims-prd`" } }
+        - { id: c, text: { en: "Grant the BigQuery Data Owner role on the dataset to the engineer so that the load job can use the key" } }
+        - { id: d, text: { en: "Grant the Cloud KMS CryptoKey Encrypter/Decrypter role on the key to every user who loads or queries `claims`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          BigQuery encrypts and decrypts CMEK-protected data with its own service account, `bq-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com`, which needs the Cloud KMS CryptoKey Encrypter/Decrypter role on the key. The engineer's own role on the key doesn't help, because BigQuery, not the user, calls Cloud KMS.
+      options:
+        b: { en: "Cloud KMS Admin manages keys but doesn't include using them to encrypt or decrypt, and it is broader than needed." }
+        c: { en: "Dataset roles don't give BigQuery access to the Cloud KMS key; the error comes from the missing key permission of the BigQuery service account." }
+        d: { en: "Users don't need permissions on the key to query or load CMEK-protected tables; only BigQuery needs access, so this grants unnecessary permissions and doesn't fix the error." }
+    references:
+      - title: Customer-managed Cloud KMS keys
+        url: https://docs.cloud.google.com/bigquery/docs/customer-managed-encryption

@@ -1,0 +1,305 @@
+chapter: 41-visualization-bi
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppde-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A finance department uses a desktop reporting tool written in C++. The tool reaches its data sources only through standard database drivers, and it must now read BigQuery tables.
+
+        Which Google-documented option is generally used for this kind of application?
+    body:
+      options:
+        - { id: a, text: { en: "The JDBC driver for BigQuery" } }
+        - { id: b, text: { en: "Connected Sheets for BigQuery" } }
+        - { id: c, text: { en: "BigQuery DataFrames for Python" } }
+        - { id: d, text: { en: "The ODBC driver for BigQuery" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Applications that connect to databases through standard drivers use the BigQuery ODBC or JDBC drivers. The JDBC driver is generally used with Java applications and the ODBC driver otherwise, so a C++ desktop tool uses the ODBC driver.
+      options:
+        a: { en: "The JDBC driver is the one generally used with Java applications, not with a C++ tool." }
+        b: { en: "Connected Sheets brings BigQuery data into Google Sheets; it isn't a driver for a desktop application." }
+        c: { en: "BigQuery DataFrames is a Python library for notebooks and code, not a database driver for a third-party tool." }
+    references:
+      - title: Use the Simba ODBC and JDBC drivers for BigQuery
+        url: https://docs.cloud.google.com/bigquery/docs/reference/odbc-jdbc-drivers
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppde-qz-41-02
+    objective: "4.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst runs a query on a native BigQuery table at 09:00, then runs exactly the same query text again at 11:00 in the same project. The table hasn't changed in between, the query uses no non-deterministic function, and no destination table is set.
+
+        How is the second run billed?
+    body:
+      options:
+        - { id: a, text: { en: "It is billed again for all the bytes the query processes" } }
+        - { id: b, text: { en: "It returns the cached results and isn't charged for compute" } }
+        - { id: c, text: { en: "It is billed for the storage of the cached result table" } }
+        - { id: d, text: { en: "It is billed at a reduced rate for reading the cached results" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BigQuery keeps query results in a cache for about 24 hours, per user and per project. An identical query on unchanged data returns the cached results, and a query answered from the cache isn't charged, although it still counts against quotas.
+      options:
+        a: { en: "The cache applies here: same query text, unchanged table, no destination table and no non-deterministic function." }
+        c: { en: "Cached results are stored in temporary tables, and their storage isn't billed." }
+        d: { en: "There is no reduced rate: a query answered from the cache isn't charged for compute at all." }
+    references:
+      - title: Use cached query results
+        url: https://docs.cloud.google.com/bigquery/docs/cached-results
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppde-qz-41-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's gross margin is computed by a calculated field that was copied into 40 Data Studio reports, and the copies now differ slightly. The same margin is also needed in Connected Sheets and in data science notebooks. The margin must be defined once, computed once per nightly load, and identical everywhere. The curated tables are built by a Dataform workflow.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create one shared Data Studio data source that holds the margin calculated field, and rebuild the reports on it" } }
+        - { id: b, text: { en: "Define the margin as a dimension in a LookML model, and ask each team to query it through Looker" } }
+        - { id: c, text: { en: "Add the margin as a column of the curated table in the Dataform workflow, and have every tool read that column" } }
+        - { id: d, text: { en: "Create a logical view that computes the margin, and have every tool query the view instead of the table" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Precalculating the field in the transformation workflow defines it once, in version control, and computes it once per run; every tool that reads the curated table then gets the same value. Dataform runs these SQL transformations in BigQuery with dependencies and tests.
+      options:
+        a: { en: "A shared data source fixes consistency inside Data Studio only, and the field is still computed at query time; Connected Sheets and notebooks don't use it." }
+        b: { en: "A LookML dimension serves Looker users; Data Studio reports, Connected Sheets and notebooks reading BigQuery wouldn't use it, and it's computed per query." }
+        d: { en: "A logical view stores no data, so the margin is recomputed on every query instead of once per nightly load." }
+    references:
+      - title: Dataform overview
+        url: https://docs.cloud.google.com/dataform/docs/overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppde-qz-41-04
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A dashboard tile lists the 50 customers with the highest lifetime spend. Its query computes the spend of 900 million customers and ends with `ORDER BY lifetime_spend DESC`; the tool keeps the first 50 rows it receives. The query now fails with a `Resources exceeded` error.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Move the `ORDER BY` into a subquery and select the rows from it in the outer query" } }
+        - { id: b, text: { en: "Add `LIMIT 50` after the `ORDER BY` clause of the query" } }
+        - { id: c, text: { en: "Set a destination table for the query so that the full sorted result is stored" } }
+        - { id: d, text: { en: "Run the query with batch priority so that it waits for idle slots" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Sorting a very large number of values in a final `ORDER BY` can exceed resources. When only the first rows are needed, adding a `LIMIT` lets BigQuery sort far less data and avoids the error, and the tile gets the same 50 rows.
+      options:
+        a: { en: "An `ORDER BY` in the middle of a query greatly impacts performance; Google recommends it only in the outermost query or in window clauses." }
+        c: { en: "A destination table helps with very large results, but the global sort of 900 million rows is still performed." }
+        d: { en: "Batch priority changes when the query starts, not how much data its sort stage must process." }
+    references:
+      - title: Optimize query computation
+        url: https://docs.cloud.google.com/bigquery/docs/best-practices-performance-compute
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppde-qz-41-05
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A BI server connects to BigQuery with the service account `bi-sa`, which has BigQuery Data Viewer on the `sales` dataset of project `data-prod`. Its queries must run in, and be billed to, project `bi-tools`. Every query fails with an error saying that `bi-sa` lacks `bigquery.jobs.create` in `bi-tools`. You must follow the principle of least privilege.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant `bi-sa` BigQuery Job User on project `data-prod`" } }
+        - { id: b, text: { en: "Grant `bi-sa` BigQuery Data Viewer on project `bi-tools`" } }
+        - { id: c, text: { en: "Grant `bi-sa` BigQuery Data Editor on the `sales` dataset" } }
+        - { id: d, text: { en: "Grant `bi-sa` BigQuery Job User on project `bi-tools`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          BigQuery Job User contains `bigquery.jobs.create` and lets a principal run jobs, including queries, within the project where it is granted; it can only be granted on projects, folders or organizations. Granted on `bi-tools`, it lets the queries run and be billed there, while Data Viewer on `sales` already lets them read the data.
+      options:
+        a: { en: "Job User on `data-prod` lets jobs run in `data-prod`, which isn't the project the queries must run in and be billed to." }
+        b: { en: "Data Viewer grants read access to data; it doesn't contain `bigquery.jobs.create`." }
+        c: { en: "Data Editor adds write access to the data, which isn't needed, and still doesn't allow creating jobs in `bi-tools`." }
+    references:
+      - title: BigQuery IAM roles and permissions
+        url: https://docs.cloud.google.com/bigquery/docs/access-control
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppde-qz-41-06
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An e-commerce company protects the `email` columns of `crm.customers` and `web.signups` with data policies set directly on the columns, and analysts have only masked access. Each morning, analysts save the masked emails of new sign-ups to a scratch table; the next day, they join that table with `crm.customers` on `email` to measure conversions. The join must keep working across these separate queries, and analysts must never see real addresses.
+
+        Which masking rule should the data policies use?
+    body:
+      options:
+        - { id: a, text: { en: "Random hash" } }
+        - { id: b, text: { en: "Email mask" } }
+        - { id: c, text: { en: "Hash (SHA-256)" } }
+        - { id: d, text: { en: "Default masking value" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Hash (SHA-256) hashes each value deterministically, so the same address always gives the same masked value and joins work across different query executions. Analysts see only hashes, never the addresses.
+      options:
+        a: { en: "Random hash uses a salt generated for each query, so values saved yesterday don't match today's; joins work only within one query." }
+        b: { en: "Email mask redacts the user name and keeps the domain, so different customers of the same domain look the same and the join produces false matches." }
+        d: { en: "A default value is the same for every row, so it can't be used to join customers." }
+    references:
+      - title: Introduction to data masking
+        url: https://docs.cloud.google.com/bigquery/docs/column-data-masking-intro
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppde-qz-41-07
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company's dashboards read `mv_daily_shipments`, an incremental materialized view over the native table `shipments`. To protect dashboard memory from ad hoc queries, an administrator configured the project's BI Engine reservation with `mv_daily_shipments` as its only preferred table. The reservation has free memory, yet the job statistics show that the dashboard queries are never accelerated. The view uses no unsupported feature.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove all preferred tables so that BI Engine can accelerate any table of the project" } }
+        - { id: b, text: { en: "Add the base table `shipments` to the preferred tables, next to the materialized view" } }
+        - { id: c, text: { en: "Set `max_staleness` on the materialized view so that BI Engine can cache its last refresh" } }
+        - { id: d, text: { en: "Replace the materialized view with a logical view over `shipments` and list the view as preferred" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Queries on a materialized view are accelerated only if both the materialized view and its base tables are in the preferred tables list. Adding `shipments` keeps acceleration restricted to the dashboard objects, so ad hoc queries on other tables still can't evict them.
+      options:
+        a: { en: "Without preferred tables, ad hoc queries could again push the dashboard data out of memory, which the administrator wanted to prevent." }
+        c: { en: "`max_staleness` controls how fresh the view's results must be; it doesn't change which objects BI Engine accelerates." }
+        d: { en: "A logical view stores no precomputed results, so the dashboards would lose the benefit of the materialized view." }
+    references:
+      - title: Introduction to BI Engine
+        url: https://docs.cloud.google.com/bigquery/docs/bi-engine-intro
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppde-qz-41-08
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A marketing dashboard counts unique visitors per landing page over 60 billion page views. The query calls a JavaScript UDF that only lower-cases the URL and strips its query string, then computes `COUNT(DISTINCT visitor_id)` per page. The execution graph shows most slot time in the UDF and in the distinct aggregation. Marketing confirms that approximate unique counts are acceptable, and the results must otherwise stay the same.
+
+        Which two changes should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the JavaScript UDF with built-in string functions or a SQL UDF" } }
+        - { id: b, text: { en: "Add `LIMIT 1000` to the query so that fewer rows are processed" } }
+        - { id: c, text: { en: "Run the query with batch priority so that it uses idle slots" } }
+        - { id: d, text: { en: "Replace `COUNT(DISTINCT visitor_id)` with `APPROX_COUNT_DISTINCT(visitor_id)`" } }
+        - { id: e, text: { en: "Move the UDF into a persistent JavaScript function in a shared dataset" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Each JavaScript UDF call needs a subprocess, whereas the optimizer can optimize SQL UDFs and built-in functions; simple string logic belongs in SQL. An approximate aggregation function is faster than the exact distinct count, and marketing accepts approximate counts.
+      options:
+        b: { en: "`LIMIT` on the final result doesn't reduce the rows that the UDF and the aggregation must process, and it would drop pages from the result." }
+        c: { en: "Batch priority changes when the query starts, not how much work the UDF and the distinct count require." }
+        e: { en: "A persistent function helps reuse, but the logic is still JavaScript and keeps the subprocess overhead on every call." }
+    references:
+      - title: Best practices for functions
+        url: https://docs.cloud.google.com/bigquery/docs/best-practices-performance-functions
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppde-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's dashboard places each of its 2 billion transactions into one of ten spend bands with `NTILE(10) OVER (ORDER BY amount)`. As the table grew, the query began to fail with `Resources exceeded`, even after the project's reservation was enlarged. Analysts accept band boundaries that are approximately right, but the bands must still cover all transactions together.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `PARTITION BY branch_id` to the `NTILE` window so that each partition sorts fewer rows" } }
+        - { id: b, text: { en: "Add a `LIMIT` clause to the query so that the global sort handles fewer rows" } }
+        - { id: c, text: { en: "Compute the band boundaries with `APPROX_QUANTILES(amount, 10)`, then assign each row to a band" } }
+        - { id: d, text: { en: "Add more autoscaling slots to the reservation so that the sort gets more workers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `NTILE` needs a global `ORDER BY`, which can fail with `Resources exceeded` on large data. `APPROX_QUANTILES` computes approximate boundaries without that global sort, and assigning each row to a band from those boundaries keeps all transactions in one set of ten bands.
+      options:
+        a: { en: "Partitioning the window computes ten bands per branch, which changes the result: the bands would no longer cover all transactions together." }
+        b: { en: "`LIMIT` would drop transactions from the result, and the window function still needs the global sort first." }
+        d: { en: "The failure comes from the global sort, which more slots don't remove; enlarging the reservation already failed." }
+    references:
+      - title: Best practices for functions
+        url: https://docs.cloud.google.com/bigquery/docs/best-practices-performance-functions
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppde-qz-41-10
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company loads transactions into BigQuery with Dataflow. Account numbers must never be stored in clear text in BigQuery. Analysts must still join transactions with other tables on the protected account number across daily loads, and only the fraud team may recover original numbers when investigating. The design must follow Google's recommended key management, and the account number's format doesn't need to be preserved.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Apply a Hash (SHA-256) dynamic masking rule to the account number column, with Masked Reader for the analysts" } }
+        - { id: b, text: { en: "In the pipeline, tokenize account numbers with Sensitive Data Protection cryptographic hashing and a wrapped key" } }
+        - { id: c, text: { en: "In the pipeline, tokenize account numbers with Sensitive Data Protection deterministic encryption and a Cloud KMS-wrapped key" } }
+        - { id: d, text: { en: "In the pipeline, tokenize account numbers with Sensitive Data Protection format-preserving encryption and a transient key" } }
+        - { id: e, text: { en: "Allow only the fraud team to use the Cloud KMS key that wraps the tokenization key, which re-identification needs" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Deterministic encryption (AES-SIV) produces the same token for the same value, which preserves joins, and it is reversible with the key. A Cloud KMS-wrapped key is the preferred key option and is kept in Cloud KMS for later re-identification, so restricting use of the KMS key to the fraud team limits who can recover numbers.
+      options:
+        a: { en: "Dynamic masking hides values at query time but stores the account numbers in clear text in BigQuery, which is forbidden." }
+        b: { en: "Cryptographic hashing preserves joins but is one-way, so the fraud team could never recover the original numbers." }
+        d: { en: "A transient key isn't kept, so tokens aren't consistent across requests or daily loads and can't be re-identified." }
+    references:
+      - title: Pseudonymization
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/pseudonymization

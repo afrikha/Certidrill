@@ -1,0 +1,46 @@
+id: gcppdbe-2c-spanner-starts-with
+objective: "2.4.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An e-commerce company stores 400 million rows in a Spanner table named Products, with a secondary index on the Sku column. A search endpoint runs SELECT ProductId, Name FROM Products WHERE Sku LIKE @pattern, where the application passes values such as 'AB12%'. The query reads far more rows than it returns and is one of the most expensive in the query statistics. The security team requires all application queries to stay parameterized.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Add a FORCE_INDEX hint for the Sku index to the query so that Spanner always reads the index instead of the base table.
+    - id: b
+      text:
+        en: |-
+          Add the Name column to the Sku index with a STORING clause so that the query doesn't join back to the base table.
+    - id: c
+      text:
+        en: |-
+          Replace the LIKE predicate with STARTS_WITH(Sku, @prefix) and pass the prefix without the wildcard character.
+    - id: d
+      text:
+        en: |-
+          Increase the compute capacity of the instance so that the scan of the Sku index finishes within the latency target.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Spanner evaluates a parameterized LIKE pattern only at execution time, so it must read all rows of the index to filter them, even when the pattern is a simple prefix. STARTS_WITH with a parameter lets Spanner seek directly to the key range of the prefix, which keeps the query parameterized and reads only the matching rows.
+  options:
+    a:
+      en: |-
+        Forcing the index doesn't change how the pattern is evaluated: Spanner still reads every index entry because the LIKE pattern is only known at execution time.
+    b:
+      en: |-
+        Storing Name avoids the back join for matching rows, but the query still scans the whole index to evaluate the LIKE pattern.
+    d:
+      en: |-
+        More compute shortens the scan but keeps reading far more rows than needed, so it increases cost without fixing the query.
+references:
+  - title: "SQL best practices | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/sql-best-practices

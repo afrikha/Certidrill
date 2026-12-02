@@ -1,0 +1,315 @@
+chapter: 13-secure-applications
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-13-01
+    objective: "1.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An invoicing application calls Cloud KMS to encrypt PDF files before storing them and to decrypt them when customers download them. Its service account must be able to use the key `invoices-key` for both operations, but must not be able to change the key's rotation settings or destroy key versions.
+
+        Which role should you grant to the service account on the key?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud KMS Admin (`roles/cloudkms.admin`)" } }
+        - { id: b, text: { en: "Cloud KMS CryptoKey Encrypter/Decrypter (`roles/cloudkms.cryptoKeyEncrypterDecrypter`)" } }
+        - { id: c, text: { en: "Cloud KMS Viewer (`roles/cloudkms.viewer`)" } }
+        - { id: d, text: { en: "Cloud KMS CryptoKey Encrypter (`roles/cloudkms.cryptoKeyEncrypter`)" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud KMS CryptoKey Encrypter/Decrypter grants the permissions to use the key for encryption and for decryption, and nothing that manages the key. Granting it on the single key, rather than on the key ring or project, keeps the service account away from other keys.
+      options:
+        a: { en: "Cloud KMS Admin manages keys, rotation and versions but excludes cryptographic operations, so the application couldn't encrypt or decrypt, and it could destroy key versions." }
+        c: { en: "Cloud KMS Viewer only gets and lists Cloud KMS resources; it has no permission to use a key." }
+        d: { en: "Cloud KMS CryptoKey Encrypter allows encryption only, so customer downloads, which need decryption, would fail." }
+    references:
+      - title: "Permissions and roles | Cloud Key Management Service | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kms/docs/reference/permissions-and-roles
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-13-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two years ago, a company locked a five-year retention policy on the Cloud Storage bucket that holds its signed customer contracts. A new regulation now requires keeping the same contracts for seven years.
+
+        What can you do with the existing bucket?
+    body:
+      options:
+        - { id: a, text: { en: "Unlock the retention policy, change the period to seven years, and lock it again." } }
+        - { id: b, text: { en: "Add a lifecycle rule with an age condition of seven years so that objects are kept longer." } }
+        - { id: c, text: { en: "Increase the retention period of the locked policy from five years to seven years." } }
+        - { id: d, text: { en: "Nothing: a locked retention policy can be neither shortened nor extended." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Locking a retention policy is irreversible: the policy can't be removed and its period can't be reduced. Increasing the period of a locked policy is allowed, so the bucket can meet the new seven-year requirement directly.
+      options:
+        a: { en: "A locked retention policy can't be unlocked; the only way to get rid of it is to delete the bucket once every object has met its retention period." }
+        b: { en: "A lifecycle rule deletes or changes the storage class of objects; it doesn't prevent deletion, so it can't extend a retention guarantee." }
+        d: { en: "Only shortening or removing a locked policy is forbidden; extending its period is allowed." }
+    references:
+      - title: "Bucket Lock | Cloud Storage | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/storage/docs/bucket-lock
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-13-03
+    objective: "1.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A reconciliation job runs on Amazon EC2 and authenticates to Google Cloud with Workload Identity Federation through the pool `aws-pool`, which maps the AWS role of the job to the attribute `aws_role`. The job calls a Google Cloud API that doesn't accept federated identities directly, so it must impersonate the service account `recon-sa`. Other service accounts in the project must stay out of reach of the job.
+
+        Which role binding should you create?
+    body:
+      options:
+        - { id: a, text: { en: "Service Account User on `recon-sa` for the principal set of `aws-pool` with the job's `aws_role` value" } }
+        - { id: b, text: { en: "Workload Identity User on the project for the principal set of `aws-pool` with the job's `aws_role` value" } }
+        - { id: c, text: { en: "Service Account Key Admin on `recon-sa` for the principal set of `aws-pool` with the job's `aws_role` value" } }
+        - { id: d, text: { en: "Workload Identity User on `recon-sa` for the principal set of `aws-pool` with the job's `aws_role` value" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With Workload Identity Federation, a federated principal impersonates a service account through the Workload Identity User role granted on that service account. Binding it on `recon-sa` only, for the principal set that matches the job's AWS role, lets the job impersonate this account and no other.
+      options:
+        a: { en: "Service Account User lets a principal attach a service account to a resource (actAs); it isn't the role that lets federated identities impersonate the account." }
+        b: { en: "Granted on the project, Workload Identity User lets the job impersonate every service account in the project, which breaks the requirement." }
+        c: { en: "Service Account Key Admin manages keys; the job would end up with a long-lived key, which federation is meant to avoid." }
+    references:
+      - title: "Configure Workload Identity Federation with AWS or Azure VMs"
+        url: https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds
+      - title: "Roles for service account authentication | Identity and Access Management (IAM) | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/iam/docs/service-account-permissions
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-13-04
+    objective: "1.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fitness startup is building the API of its consumer mobile app on Cloud Run. Customers must sign up with an email address and a password and can turn on multi-factor authentication. Customers don't have Google Accounts, and the team doesn't want to build or operate its own user store. The API must check who the caller is on every request.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Use Identity Platform for sign-up and sign-in, and verify the ID token it issues on each API request." } }
+        - { id: b, text: { en: "Enable IAP on the Cloud Run service, and grant each customer the IAP-secured Web App User role." } }
+        - { id: c, text: { en: "Create a Cloud Identity account for each customer, and grant the accounts the Cloud Run Invoker role." } }
+        - { id: d, text: { en: "Store salted password hashes in Firestore, and issue a signed session token from the API itself." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Identity Platform is Google Cloud's customer identity service: it provides sign-up and sign-in with email, MFA and SAML or OIDC federation without a user store to operate. The app sends the Identity Platform ID token, a JWT, and the API verifies its signature, audience and expiry on each call.
+      options:
+        b: { en: "IAP authorizes Google identities such as employees of an internal application; consumers without Google Accounts can't be granted a role." }
+        c: { en: "Cloud Identity manages a workforce's accounts; creating one per consumer misuses it, and Cloud Run Invoker would make every customer an IAM principal of the project." }
+        d: { en: "Building the user store and token issuer in-house is exactly what the team wants to avoid, and it moves password security onto the team." }
+    references:
+      - title: "Identity Platform documentation | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/identity-platform/docs
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-13-05
+    objective: "1.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Cloud Run service `quotes` uses Direct VPC egress with `--vpc-egress=private-ranges-only` to reach an internal pricing API. The security team now requires that every outbound request of the service, including calls to public partner APIs on the internet, go through the VPC network so that its egress firewall rules apply.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the ingress of `quotes` to `internal`, so that the service can only reach destinations inside the VPC network." } }
+        - { id: b, text: { en: "Add network tags to the revision, and keep `--vpc-egress=private-ranges-only` on the service." } }
+        - { id: c, text: { en: "Redeploy `quotes` with `--vpc-egress=all-traffic`, keeping the same network and subnet." } }
+        - { id: d, text: { en: "Add a Serverless VPC Access connector, and keep `--vpc-egress=private-ranges-only` on the service." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `--vpc-egress` setting decides which outbound traffic goes through the VPC network: `private-ranges-only` sends only traffic to internal addresses, `all-traffic` sends everything. With `all-traffic`, internet-bound calls also leave through the VPC network, where egress firewall rules apply.
+      options:
+        a: { en: "Ingress controls who can call the service, not where the service sends its own requests." }
+        b: { en: "Network tags let firewall rules target the service's traffic, but only traffic that enters the VPC network; internet calls would still bypass it." }
+        d: { en: "Whatever the egress method, `private-ranges-only` keeps routing internet traffic outside the VPC network." }
+    references:
+      - title: "Direct VPC with a VPC network | Cloud Run | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-13-06
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Artifact Analysis reports a critical vulnerability in an operating system package of `europe-west1-docker.pkg.dev/example-prod/apps/orders:1.4.0`, the image of the production Cloud Run service `orders`. A developer updated the base image, and the Cloud Build pipeline rebuilt the image and pushed it with the same `1.4.0` tag. Artifact Analysis shows no critical vulnerability for the new image, yet a day later the running instances of `orders` still contain the vulnerable package version.
+
+        What should you do to remove the vulnerability from production?
+    body:
+      options:
+        - { id: a, text: { en: "Run an on-demand scan of the `1.4.0` tag, so that Artifact Analysis refreshes the findings of the running service." } }
+        - { id: b, text: { en: "Deploy a new revision of `orders` with the `1.4.0` image, so that the tag is resolved to the rebuilt image's digest." } }
+        - { id: c, text: { en: "Set the service's minimum instances to zero and back, so that new instances pull the image now tagged `1.4.0`." } }
+        - { id: d, text: { en: "Delete the old image digest from Artifact Registry, so that the service falls back to the image now tagged `1.4.0`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When you deploy from a tag, Cloud Run resolves it to a digest, and the revision always serves that digest; revisions are immutable. Moving the tag changes nothing for the running revision, so the fix only reaches production when a new revision is deployed, ideally referencing the new digest.
+      options:
+        a: { en: "On-demand scanning reports vulnerabilities; it doesn't change which image the service runs." }
+        c: { en: "New instances of the same revision start from the digest pinned at deployment, not from whatever the tag points to now." }
+        d: { en: "A revision never falls back to another image; deleting the digest it serves only risks breaking new instances." }
+    references:
+      - title: "Deploy container images to Cloud Run services | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/run/docs/deploying
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-13-07
+    objective: "1.2.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A nightly Cloud Run job runs as `report-job@example-prod.iam.gserviceaccount.com` and writes PDF reports to the bucket `gs://example-exports`, always under the `reports/` prefix. The job must not be able to read, overwrite or delete any object, and must not be able to write outside `reports/`. The bucket currently uses fine-grained access control, and no application relies on object ACLs.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Grant Storage Object User on the bucket with an IAM condition on the `reports/` object name prefix." } }
+        - { id: b, text: { en: "Enable uniform bucket-level access on the bucket." } }
+        - { id: c, text: { en: "Grant Storage Object Creator on the project with an IAM condition on the bucket's name." } }
+        - { id: d, text: { en: "Add a bucket ACL entry that gives the service account the WRITER permission." } }
+        - { id: e, text: { en: "Grant Storage Object Creator on the bucket with an IAM condition on the `reports/` object name prefix." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Storage Object Creator allows creating objects but not viewing, deleting or overwriting them, and an IAM condition on `resource.name` limits it to object names under `reports/`. IAM Conditions can only be used on buckets with uniform bucket-level access, so it must be enabled first; since no application relies on ACLs, nothing breaks.
+      options:
+        a: { en: "Storage Object User also reads, lists, updates and deletes objects, which the job must not do." }
+        c: { en: "A condition on the bucket name alone still lets the job write anywhere in the bucket, outside `reports/`." }
+        d: { en: "A bucket ACL can't be limited to a prefix, WRITER lets the grantee overwrite and delete objects, and ACLs stop applying once uniform bucket-level access is enabled." }
+    references:
+      - title: "Uniform bucket-level access | Cloud Storage | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/storage/docs/uniform-bucket-level-access
+      - title: "IAM roles for Cloud Storage | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/storage/docs/access-control/iam-roles
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-13-08
+    objective: "1.2.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each production project of a company has a Binary Authorization policy that requires an attestation from the release attestor. Developers deploy Cloud Run services with `gcloud run deploy`, and an audit found services deployed without the `--binary-authorization` flag, whose images were never checked. The security team wants every Cloud Run service in the production folder to be checked against its project's policy, whatever flags developers use.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `enforcementMode` to `ENFORCED_BLOCK_AND_AUDIT_LOG` in the default rule of each production project's policy." } }
+        - { id: b, text: { en: "Set `globalPolicyEvaluationMode` to `ENABLE` in each production project's Binary Authorization policy." } }
+        - { id: c, text: { en: "Enable the Binary Authorization API in every production project, and import each project's policy again." } }
+        - { id: d, text: { en: "Set the organization policy constraint `run.allowedBinaryAuthorizationPolicies` to `default` on the production folder." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `run.allowedBinaryAuthorizationPolicies` constraint, set to `default` on an organization, folder or project, requires Cloud Run services to use the Binary Authorization policy of their project. Set on the folder, it covers every production project regardless of how developers deploy. Because it can affect running services, Google advises starting with the policy in dry-run mode and reviewing the audit logs.
+      options:
+        a: { en: "The enforcement mode decides what happens to a violating image of a service that uses Binary Authorization; services deployed without it are never evaluated." }
+        b: { en: "`globalPolicyEvaluationMode` exempts Google-maintained system images on GKE; it doesn't make Cloud Run services use the policy." }
+        c: { en: "The API and the policy already exist; neither makes Binary Authorization mandatory for a Cloud Run service." }
+    references:
+      - title: "Require Binary Authorization for Cloud Run | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/binary-authorization/docs/run/requiring-binauthz-cloud-run
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-13-09
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An expense portal runs as two Cloud Run services, in `europe-west1` and `us-central1`, attached to one backend service of a global external Application Load Balancer. Cloud CDN is enabled on the backend service to cache the portal's static assets. Only members of the `finance-staff` group may use the portal, access must be managed in one place for both regions, and nobody may reach either service without going through the load balancer.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep Cloud CDN, enable IAP on the backend service, and grant the group the IAP-secured Web App User role." } }
+        - { id: b, text: { en: "Set the ingress of both services to `internal-and-cloud-load-balancing`." } }
+        - { id: c, text: { en: "Enable IAP on the backend service and on both services with `--iap`, and grant the group the IAP-secured Web App User role." } }
+        - { id: d, text: { en: "Disable Cloud CDN, enable IAP on the backend service, and grant the group the IAP-secured Web App User role." } }
+        - { id: e, text: { en: "Set the ingress of both services to `internal`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          For services of several regions behind one global backend service, Google recommends enabling IAP on the load balancer to manage access centrally, and IAP is incompatible with Cloud CDN, so CDN must be turned off on that backend. The `internal-and-cloud-load-balancing` ingress accepts traffic from the external Application Load Balancer but refuses direct internet requests to the `run.app` URLs.
+      options:
+        a: { en: "IAP is incompatible with Cloud CDN, so this configuration can't be used." }
+        c: { en: "IAP can't be enabled on both the Cloud Run services and the load balancer; one place must be chosen." }
+        e: { en: "`internal` refuses traffic from external Application Load Balancers, so the portal would become unreachable for the finance staff." }
+    references:
+      - title: "Enable IAP for Cloud Run | Identity-Aware Proxy | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/iap/docs/enabling-cloud-run
+      - title: "Restrict network endpoint ingress for Cloud Run services and instances"
+        url: https://docs.cloud.google.com/run/docs/securing/ingress
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-13-10
+    objective: "1.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The orders service is moving to Cloud Run and runs as `orders-sa`, which has no roles yet. It must connect to a Cloud SQL for PostgreSQL instance that has only a private IP address in the `prod-vpc` network. The code uses the Cloud SQL Go Connector with the `WithPrivateIP` option, so that connections are encrypted and authorized with IAM. The security team forbids a public IP on the instance, and the team wants the least privilege and nothing that runs or is billed while the service is idle.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a Serverless VPC Access connector in `prod-vpc`, and send the service's egress through it." } }
+        - { id: b, text: { en: "Grant `orders-sa` the Cloud SQL Client role in the instance's project." } }
+        - { id: c, text: { en: "Add the outbound IP ranges of Cloud Run as authorized networks of the instance." } }
+        - { id: d, text: { en: "Configure Direct VPC egress for the service, to a subnet of `prod-vpc`." } }
+        - { id: e, text: { en: "Add a public IP to the instance, and add `--add-cloudsql-instances` to the service." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The connectors authorize each connection with IAM, so `orders-sa` needs the Cloud SQL Client role. They don't create a network path: to reach a private IP, Cloud Run must send traffic into the instance's VPC network, and Direct VPC egress does so without instances that run while the service is idle.
+      options:
+        a: { en: "A Serverless VPC Access connector would provide the path, but it is a set of instances that keep running and being billed when the service is idle." }
+        c: { en: "Authorized networks apply to public IP connections; they don't give Cloud Run a route to a private IP address." }
+        e: { en: "The security team forbids a public IP on the instance." }
+    references:
+      - title: "Connect from Cloud Run | Cloud SQL for PostgreSQL | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/sql/docs/postgres/connect-run
+      - title: "Direct VPC with a VPC network | Cloud Run | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc

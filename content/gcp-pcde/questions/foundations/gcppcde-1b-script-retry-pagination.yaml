@@ -1,0 +1,51 @@
+id: gcppcde-1b-script-retry-pagination
+objective: "1.2.3"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Python script uses the Cloud Storage client library to update a custom metadata field on every object of a bucket that contains 3 million objects. The script has two problems: runs stop at random points when an update returns HTTP 429 or 503, and it processes only the first 1,000 objects because it reads only the first page of the list results. You need the script to finish reliably, and an update must never overwrite a newer change made to an object by another process.
+
+    Which two changes should you make? Choose two.
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Catch the 429 and 503 errors and immediately repeat the failed update in a loop until it succeeds.
+    - id: b
+      text:
+        en: |-
+          Pass the object's current metageneration as an `if_metageneration_match` precondition on each update, so that the library retries it with exponential backoff.
+    - id: c
+      text:
+        en: |-
+          Request a higher Cloud Storage request quota for the project so that the updates stop returning 429 or 503 errors.
+    - id: d
+      text:
+        en: |-
+          Increase the timeout of each update request to 10 minutes so that slow calls are no longer reported as errors.
+    - id: e
+      text:
+        en: |-
+          Iterate over the complete iterator returned by `list_blobs`, which fetches the following pages as needed, instead of reading only the first page.
+answer: { optionIds: [ b, e ] }
+explanation:
+  correct:
+    en: |-
+      HTTP 429 and 5xx responses are transient and should be retried with exponential backoff and jitter, but the Python library retries an object metadata update only when it is conditionally idempotent, that is, when a metageneration precondition is set. The precondition also makes an update fail instead of overwriting a newer change. Listing objects returns paged results, so the script must consume every page of the iterator to reach all 3 million objects.
+  options:
+    a:
+      en: |-
+        Retrying immediately, without backoff and jitter, adds load to a service that is already throttling or failing and can make the errors worse.
+    c:
+      en: |-
+        HTTP 503 errors are transient server errors that a quota doesn't remove, and a quota change does nothing for the missing pages of objects.
+    d:
+      en: |-
+        The calls fail with explicit 429 and 503 responses, not timeouts, so a longer timeout doesn't make them succeed.
+references:
+  - title: "Retry strategy | Cloud Storage | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/storage/docs/retry-strategy

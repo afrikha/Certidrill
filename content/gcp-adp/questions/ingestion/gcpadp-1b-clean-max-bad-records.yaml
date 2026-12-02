@@ -1,0 +1,46 @@
+id: gcpadp-1b-clean-max-bad-records
+objective: "1.1.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A load job was accidentally run twice, so every row of the non-partitioned BigQuery table `stage.orders` now appears twice. The table has no primary key, and all its columns are of type STRING, DATE or NUMERIC. The team must keep exactly one copy of each row, with all columns, under the same table name.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `CREATE OR REPLACE TABLE stage.orders AS SELECT DISTINCT * FROM stage.orders`
+    - id: b
+      text:
+        en: |-
+          `CREATE OR REPLACE TABLE stage.orders AS SELECT DISTINCT order_id FROM stage.orders`
+    - id: c
+      text:
+        en: |-
+          `DELETE FROM stage.orders WHERE order_id IN (SELECT order_id FROM stage.orders GROUP BY order_id HAVING COUNT(*) > 1)`
+    - id: d
+      text:
+        en: |-
+          Run the load job again with `--max_bad_records=0`
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      `SELECT DISTINCT *` keeps one copy of each set of identical rows, and `CREATE OR REPLACE TABLE` writes the result back under the same name. This works here because the columns are scalar types; `DISTINCT` can't be used on ARRAY, STRUCT or JSON columns.
+  options:
+    b:
+      en: |-
+        This keeps only the `order_id` column, so all the other columns are lost.
+    c:
+      en: |-
+        This deletes every copy of each duplicated row, including the one that must be kept.
+    d:
+      en: |-
+        `--max_bad_records` tolerates malformed rows during a load; it doesn't remove rows that are already duplicated in the table.
+references:
+  - title: "Query syntax | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/query-syntax

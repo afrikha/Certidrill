@@ -1,0 +1,52 @@
+id: gcppsoe-2c-ioc-rule-join
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A detection engineer writes a YARA-L rule that must detect DNS queries for domains in the SOC's own IOC feed, which is ingested as entities in Google SecOps. The events section already contains these lines:
+
+    ```text
+    $dns.metadata.event_type = "NETWORK_DNS"
+    $dns.network.dns.questions.name = $domain
+    $ioc.graph.metadata.entity_type = "DOMAIN_NAME"
+    ```
+
+    The match section is `$domain over 10m` and the condition is `$dns and $ioc`. Which lines complete the events section?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `$ioc.graph.metadata.source_type = "ENTITY_CONTEXT"` and `$ioc.graph.entity.hostname = $dns.principal.hostname`
+    - id: b
+      text:
+        en: |-
+          `$ioc.graph.metadata.source_type = "GLOBAL_CONTEXT"` and `$ioc.graph.entity.hostname = $domain`
+    - id: c
+      text:
+        en: |-
+          `$ioc.graph.metadata.source_type = "ENTITY_CONTEXT"` and `$ioc.graph.entity.hostname = $domain`
+    - id: d
+      text:
+        en: |-
+          `$ioc.udm.metadata.source_type = "ENTITY_CONTEXT"` and `$ioc.udm.entity.hostname = $domain`
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      The indicator variable must select the SOC's own entities (`ENTITY_CONTEXT`) and join the indicator value to the queried domain through the `$domain` placeholder that the DNS event already sets. The engine then matches only indicators whose validity interval contains the query time.
+  options:
+    a:
+      en: |-
+        This joins the indicator to the hostname of the client that sent the query, not to the queried domain, so malicious lookups are missed.
+    b:
+      en: |-
+        `GLOBAL_CONTEXT` selects Google-provided context, so the rule would ignore the SOC's own feed.
+    d:
+      en: |-
+        Entity context is read through the `graph` source; `udm` addresses events, so these lines don't read the indicators.
+references:
+  - title: "Integrate your own threat intelligence feeds | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/detection/integrate-threat-intel-feeds

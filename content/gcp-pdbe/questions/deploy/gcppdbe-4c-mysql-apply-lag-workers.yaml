@@ -1,0 +1,46 @@
+id: gcppdbe-4c-mysql-apply-lag-workers
+objective: "4.1.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A cross-region read replica of a Cloud SQL for MySQL 8.0 instance serves the reporting workload. Every night during a batch load, cloudsql.googleapis.com/database/replication/replica_lag on the replica climbs to 900 seconds, while database/replication/network_lag stays at about 1 second. The replica has the same machine type as the primary, replica_parallel_workers is 0, and one vCPU of the replica is saturated while the others are mostly idle.
+
+    What should you do to reduce the lag?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Move the replica to a region closer to the primary instance to reduce the time needed to transfer the binary logs.
+    - id: b
+      text:
+        en: |-
+          Set the replica_parallel_workers flag on the replica to about its number of vCPUs so that it applies changes in parallel.
+    - id: c
+      text:
+        en: |-
+          Enable high availability on the replica so that its standby shares the work of applying the replicated changes.
+    - id: d
+      text:
+        en: |-
+          Recreate the replica as a cascading replica of another read replica to reduce the replication load on the primary.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Near-zero network_lag with high replica_lag means the binary logs reach the replica quickly but the SQL thread can't apply them fast enough. With single-threaded apply and one saturated vCPU, enabling parallel replication by setting replica_parallel_workers to roughly the replica's vCPU count is the documented fix.
+  options:
+    a:
+      en: |-
+        Low network_lag shows that the transfer of binary logs is not the bottleneck, so moving the replica wouldn't reduce the apply delay.
+    c:
+      en: |-
+        An HA standby doesn't serve traffic or apply changes for the replica; it only takes over if the replica's zone fails.
+    d:
+      en: |-
+        A cascading replica still applies the same changes in the same single-threaded way, and the primary's load is not what causes this lag.
+references:
+  - title: "Replication lag | Cloud SQL for MySQL | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/sql/docs/mysql/replication/replication-lag

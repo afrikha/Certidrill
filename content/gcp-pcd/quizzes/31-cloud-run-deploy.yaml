@@ -1,0 +1,305 @@
+chapter: 31-cloud-run-deploy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer's project directory contains `package.json`, the application code and a Dockerfile written by the team. She runs `gcloud run deploy web --source . --region=us-central1` from that directory.
+
+        How is the container image of the new revision produced?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud Build detects Node.js with Google Cloud buildpacks and ignores the Dockerfile." } }
+        - { id: b, text: { en: "Cloud Build builds the image from the Dockerfile and stores it in Artifact Registry." } }
+        - { id: c, text: { en: "Cloud Run mounts the uploaded source on a Node.js base image without building an image." } }
+        - { id: d, text: { en: "gcloud builds the image with the local Docker daemon and pushes it to Artifact Registry." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When a Dockerfile is present in the source directory, the uploaded source is built with that Dockerfile on Cloud Build. The image is stored in Artifact Registry (the `cloud-run-source-deploy` repository by default) and a new revision is deployed from it.
+      options:
+        a: { en: "Buildpacks are used only when the source directory has no Dockerfile." }
+        c: { en: "Running source on a base image without a build is the `--no-build` mode, which must be requested explicitly and is in Preview." }
+        d: { en: "The build runs remotely on Cloud Build; a source deploy doesn't need Docker on the developer's machine." }
+    references:
+      - title: Deploy services from source code
+        url: https://docs.cloud.google.com/run/docs/deploying-source-code
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-31-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Run service `nightly-export` requires authentication. A Cloud Scheduler job must call it every night at 02:00 with a service account that has the Cloud Run Invoker role on the service.
+
+        How should the job authenticate to the service?
+    body:
+      options:
+        - { id: a, text: { en: "Send an OAuth access token with `--oauth-service-account-email`." } }
+        - { id: b, text: { en: "Send an API key of the project in a query parameter of the URI." } }
+        - { id: c, text: { en: "Send an OIDC token with `--oidc-service-account-email` and the service URL as audience." } }
+        - { id: d, text: { en: "Send the service account's JSON key in an `Authorization` header." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An authenticated Cloud Run service must be called from Cloud Scheduler with OIDC authentication: the job names the service account with `--oidc-service-account-email` and sets `--oidc-token-audience` to the service URL. Cloud Run checks the ID token and the Cloud Run Invoker role of that account.
+      options:
+        a: { en: "OAuth access tokens are for calling Google APIs; Cloud Run expects an ID (OIDC) token from Cloud Scheduler." }
+        b: { en: "Cloud Run IAM doesn't accept API keys as a caller identity, so the call would be rejected." }
+        d: { en: "A key file isn't a token, and creating service account keys for this is never needed: Cloud Scheduler mints the token itself." }
+    references:
+      - title: Running services on a schedule
+        url: https://docs.cloud.google.com/run/docs/triggering/using-scheduler
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-31-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Eventarc trigger with the event type `google.cloud.pubsub.topic.v1.messagePublished` routes messages from the topic `shipments` to a Cloud Run service. Publishers put a JSON shipment document in each message.
+
+        How should the handler get the shipment document?
+    body:
+      options:
+        - { id: a, text: { en: "Read the `ce-data` header of the request and parse it as JSON." } }
+        - { id: b, text: { en: "Parse the raw request body, which is the shipment document itself." } }
+        - { id: c, text: { en: "Read `message.data` from the JSON request body and base64-decode it." } }
+        - { id: d, text: { en: "Pull the message from the topic with the ID in the `ce-id` header." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Eventarc delivers a CloudEvent: the attributes are `ce-*` headers and, for Pub/Sub events, the body is a Pub/Sub push message whose `data` field holds the message as a base64-encoded string. The handler reads `message.data`, decodes it and parses the JSON.
+      options:
+        a: { en: "There is no `ce-data` header; the event data is in the request body, and the headers carry only the context attributes." }
+        b: { en: "The body is the Pub/Sub message wrapper, not the publisher's payload; the payload is base64-encoded inside it." }
+        d: { en: "`ce-id` identifies the event; messages aren't pulled from a topic, and the payload is already in the request." }
+    references:
+      - title: CloudEvents format - HTTP protocol binding
+        url: https://docs.cloud.google.com/eventarc/docs/cloudevents
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-31-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company exposes its `tracking` Cloud Run service through API Gateway. The service is deployed with `--no-allow-unauthenticated`. The API config was created with `--backend-auth-service-account=gw-backend@example-prod.iam.gserviceaccount.com`. Clients pass the gateway's API key check, but every call returns `403` from the backend.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant `gw-backend` the Cloud Run Invoker role on the `tracking` service." } }
+        - { id: b, text: { en: "Redeploy `tracking` with `--allow-unauthenticated` so the gateway can reach it." } }
+        - { id: c, text: { en: "Grant `gw-backend` the API Gateway Admin role on the project." } }
+        - { id: d, text: { en: "Grant each client's API key the Cloud Run Invoker role on the service." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The gateway calls the backend with tokens signed for the backend service account given in the API config. For a Cloud Run backend that requires authentication, that account must have the Cloud Run Invoker (`run.invoker`) role, ideally on the service only.
+      options:
+        b: { en: "Allowing unauthenticated calls would let anyone bypass the gateway through the `run.app` URL." }
+        c: { en: "API Gateway Admin manages gateways and configs; it doesn't let the account invoke Cloud Run." }
+        d: { en: "API keys aren't IAM principals, so they can't be granted roles." }
+    references:
+      - title: Getting started with API Gateway and Cloud Run
+        url: https://docs.cloud.google.com/api-gateway/docs/get-started-cloud-run
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-31-05
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Version 2 of a pricing API was deployed to the `pricing` Cloud Run service with `--no-traffic --tag=v2`, and testers validated it at its tag URL. All users still reach version 1. You must now send 10 % of user traffic to version 2 and keep 90 % on version 1.
+
+        Which command should you run?
+    body:
+      options:
+        - { id: a, text: "`gcloud run services update-traffic pricing --to-latest`" }
+        - { id: b, text: "`gcloud run services update-traffic pricing --set-tags=v2=10`" }
+        - { id: c, text: "`gcloud run deploy pricing --tag=v2 --region=us-central1`" }
+        - { id: d, text: "`gcloud run services update-traffic pricing --to-tags=v2=10`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `update-traffic --to-tags` assigns a percentage of traffic to the revision that carries the tag, so `v2=10` sends 10 % to version 2 and leaves the rest on the current revision. The percentage can then be increased step by step.
+      options:
+        a: { en: "`--to-latest` sends all traffic to the most recent revision, which is version 2: a full cut-over, not 10 %." }
+        b: { en: "`--set-tags` maps tag names to revisions; it doesn't take a traffic percentage." }
+        c: { en: "Deploying again builds a new revision instead of splitting traffic to the tested one." }
+    references:
+      - title: Rollbacks, gradual rollouts, and traffic migration
+        url: https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech team deploys its `ledger` service with `gcloud run deploy ledger --source .`. The repository's `.gitignore` lists `.env` and `keys/`, and developers keep local credentials there. Last month a developer added a `.gcloudignore` file that contains only `node_modules/` to speed up uploads. A security review now finds the developers' `.env` files in the uploaded source archives.
+
+        You must stop uploading these files while keeping the `node_modules/` exclusion and maintaining the exclusion list in only one place. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the lines `.env` and `keys/` to the `.gcloudignore` file, below the existing `node_modules/` line." } }
+        - { id: b, text: { en: "Add the line `#!include:.gitignore` to the `.gcloudignore` file at the root of the source directory." } }
+        - { id: c, text: { en: "Add a `.dockerignore` file that lists `.env` and `keys/` next to the `.gcloudignore` file." } }
+        - { id: d, text: { en: "Move the `.gcloudignore` file into the `keys/` directory so that its rules apply to that directory." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Once a `.gcloudignore` file exists, gcloud applies only its rules, so the `.gitignore` entries no longer apply. The `#!include:.gitignore` directive inserts the `.gitignore` rules into `.gcloudignore`; the list stays maintained in `.gitignore`, and `node_modules/` stays excluded.
+      options:
+        a: { en: "This stops the upload of these two entries, but the exclusions would then be kept in two files, and any path added later to `.gitignore` would still be uploaded." }
+        c: { en: "`.dockerignore` limits the Docker build context, not what gcloud uploads to Cloud Storage, so the files would still be in the archives." }
+        d: { en: "The include directive and the ignore file are read only from the top-level directory being uploaded." }
+    references:
+      - title: gcloud topic gcloudignore
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/topic/gcloudignore
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An e-commerce company stores orders in the `(default)` Firestore database (Native mode), located in the `nam5` multi-region. A Cloud Run service in `us-central1` must run each time a document is created directly in the `orders` collection, but not for documents in subcollections such as `orders/{id}/items`. The trigger's service account already has the required roles.
+
+        Which trigger should you create?
+    body:
+      options:
+        - { id: a, text: { en: "In `us-central1`, with `type=google.cloud.firestore.document.v1.created`, `database=(default)` and `--event-filters-path-pattern=\"document=orders/*\"`" } }
+        - { id: b, text: { en: "In `nam5`, with `type=google.cloud.firestore.document.v1.created`, `database=(default)` and `--event-filters-path-pattern=\"document=orders/**\"`" } }
+        - { id: c, text: { en: "In `nam5`, with `type=google.cloud.firestore.document.v1.created`, `database=(default)` and `--event-filters=\"document=orders/*\"`" } }
+        - { id: d, text: { en: "In `nam5`, with `type=google.cloud.firestore.document.v1.created`, `database=(default)` and `--event-filters-path-pattern=\"document=orders/*\"`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Firestore trigger must be in the same location as the database (`nam5`), while the Cloud Run destination can be in another region. A path pattern is needed for wildcards, and `*` matches exactly one segment, so `orders/*` selects documents directly in `orders` and not those of subcollections.
+      options:
+        a: { en: "The trigger location must match the Firestore database location, `nam5`, not the region of the Cloud Run service." }
+        b: { en: "`**` matches zero or more segments, so documents created in subcollections would also invoke the service." }
+        c: { en: "`--event-filters` matches values exactly, without wildcards; `*` would be taken literally and match no document." }
+    references:
+      - title: Route Cloud Firestore events to Cloud Run
+        url: https://docs.cloud.google.com/eventarc/standard/docs/run/route-trigger-cloud-firestore
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank's Cloud Run service `ledger-writer` receives account events from a Pub/Sub push subscription with message ordering enabled; the ordering key is the account ID, and all publishers run in one region. Some corporate accounts publish hundreds of events per second, and their backlog keeps growing even though the service never reaches its maximum number of instances. The handler takes about 50 ms per event.
+
+        Which two statements about this receiver are correct? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "Pub/Sub keeps only one outstanding push request per ordering key, so the handler latency caps the throughput of each account." } }
+        - { id: b, text: { en: "Raising the service's maximum number of instances lets Pub/Sub push the events of one busy account in parallel." } }
+        - { id: c, text: { en: "A redelivery of one event also redelivers the later events of the same account, even acknowledged ones, so the handler must be idempotent." } }
+        - { id: d, text: { en: "Message ordering also guarantees that each event reaches the handler exactly once, so deduplication is not needed." } }
+        - { id: e, text: { en: "Events forwarded to a dead-letter topic keep the order of their ordering key, so they can be replayed safely in sequence." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          With ordering, a push subscription has at most one message in flight per ordering key, so an account's events are processed one at a time: at 50 ms each, about 20 events per second per account. And because a redelivery of a message triggers the redelivery of all later messages with that key, even acknowledged ones, the receiver must tolerate duplicates.
+      options:
+        b: { en: "More instances don't help: the limit is one outstanding message per key, not the service's capacity, which is why instances aren't maxed out." }
+        d: { en: "Ordering controls sequence, not uniqueness; push delivery is at least once and ordering adds redeliveries of subsequent messages." }
+        e: { en: "Forwarding to a dead-letter topic is best effort, and order might not be preserved there." }
+    references:
+      - title: Order messages
+        url: https://docs.cloud.google.com/pubsub/docs/ordering
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-31-09
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer exposes its product search API to 40 partner apps through an Apigee API proxy. Partner contracts set no call limits. Two incidents must not happen again: the backend failed when total traffic jumped from about 50 to several hundred requests per second within a few seconds, coming from many apps at once, and a request whose JSON body was nested several hundred levels deep crashed the backend's parser. The proxy must block both problems before requests reach the backend.
+
+        Which two policies should you add to the request flow? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "A SpikeArrest policy with a rate of about 50 requests per second and no Identifier element" } }
+        - { id: b, text: { en: "A Quota policy with an Identifier on the client ID that allows 1,000 calls per day per app" } }
+        - { id: c, text: { en: "A JSONThreatProtection policy with a ContainerDepth element set to a small value, such as 10" } }
+        - { id: d, text: { en: "A ResponseCache policy keyed on the request body so that repeated searches skip the backend" } }
+        - { id: e, text: { en: "A VerifyAPIKey policy so that only the 40 registered partner apps can call the proxy" } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          SpikeArrest caps bursts so that the backend never receives more than the configured rate; without an Identifier it counts all traffic of the proxy, whichever app sends it. JSONThreatProtection rejects JSON payloads that exceed limits such as ContainerDepth (maximum nesting of objects and arrays) with a fault, before the request reaches the backend.
+      options:
+        b: { en: "Quota enforces a business limit per app over a period; a daily per-app counter doesn't stop a burst spread over many apps within seconds." }
+        d: { en: "A cache helps only for identical requests; distinct searches and malicious bodies still reach the backend." }
+        e: { en: "The incidents came from registered apps; API key verification checks who calls, not how fast or with what payload." }
+    references:
+      - title: JSONThreatProtection policy
+        url: https://docs.cloud.google.com/apigee/docs/api-platform/reference/policies/json-threat-protection-policy
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A health-tech company deploys a Python 3.14 Cloud Run service with `gcloud run deploy --source .`. The source directory contains a single-stage Dockerfile that starts with `FROM python:3.14-slim`. A new security policy requires operating system and language runtime patches to reach the running service without the team rebuilding or redeploying it each time a patch is released; a one-time change to the deployment is acceptable. The team wants the least ongoing effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the Dockerfile and redeploy once with `--base-image=python314 --automatic-updates` added to the command." } }
+        - { id: b, text: { en: "Create a Cloud Scheduler job that runs a Cloud Build trigger each night to rebuild and redeploy the service from source." } }
+        - { id: c, text: { en: "Remove the Dockerfile and redeploy once from source with `--base-image=python314 --automatic-updates`." } }
+        - { id: d, text: { en: "Turn on Artifact Analysis scanning for the `cloud-run-source-deploy` repository and alert on new vulnerabilities." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Automatic base image updates apply to source deployments that run on a Google Cloud buildpacks base image: Google patches the base image and the service gets it without a rebuild, a redeploy or a new revision. Without the Dockerfile the source is built with buildpacks, and `--base-image` with `--automatic-updates` enables the feature; Python, as an interpreted language, needs no rebuild for runtime fixes.
+      options:
+        a: { en: "A single-stage Dockerfile bakes its own OS layers from `python:3.14-slim` into the image; automatic updates require the app image to omit OS layers and run on a Google base image." }
+        b: { en: "Nightly rebuilds and redeployments are exactly the recurring build-and-deploy work the policy wants to avoid, and they create a revision each time." }
+        d: { en: "Scanning detects vulnerabilities but doesn't patch anything; the team would still rebuild and redeploy for each fix." }
+    references:
+      - title: Configure automatic base image updates
+        url: https://docs.cloud.google.com/run/docs/configuring/services/automatic-base-image-updates

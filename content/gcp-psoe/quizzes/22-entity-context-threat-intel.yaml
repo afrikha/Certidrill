@@ -1,0 +1,309 @@
+chapter: 22-entity-context-threat-intel
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppsoe-qz-22-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A detection engineer writes a rule that uses the first-seen time of domains, which Google SecOps calculates from the tenant's own DNS events and stores in the Entity Context Graph.
+
+        Which `graph.metadata.source_type` value do these records have?
+    body:
+      options:
+        - { id: a, text: "`ENTITY_CONTEXT`" }
+        - { id: b, text: "`DERIVED_CONTEXT`" }
+        - { id: c, text: "`GLOBAL_CONTEXT`" }
+        - { id: d, text: "`SOURCE_TYPE_UNSPECIFIED`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Context that Google SecOps computes from your own ingested data, such as first-seen and last-seen times and prevalence, is derived context. Rules and searches select it with `graph.metadata.source_type = "DERIVED_CONTEXT"`.
+      options:
+        a: { en: "`ENTITY_CONTEXT` is the context that the customer ingests, such as identity provider, CMDB or IOC feed records." }
+        c: { en: "`GLOBAL_CONTEXT` is the context that Google provides for every customer, such as GTI, WHOIS and Safe Browsing data." }
+        d: { en: "The unspecified value is a default enum value, not the type that the Entity Context Graph assigns to computed context." }
+    references:
+      - title: Entity Context Graph overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/entity-graph
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppsoe-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC with Google SecOps and a Google Threat Intelligence (GTI) license wants its rules to use GTI indicators. An engineer proposes exporting GTI indicators every day and ingesting them as a custom IOC feed.
+
+        What should you tell the engineer?
+    body:
+      options:
+        - { id: a, text: { en: "GTI indicators are already global context in the Entity Context Graph, so rules can join them directly." } }
+        - { id: b, text: { en: "The export is needed, but the feed must use the `STIX` log type so that the indicators become entities." } }
+        - { id: c, text: { en: "The export is needed, but the feed must run every hour so that the indicators don't expire." } }
+        - { id: d, text: { en: "GTI indicators can be used only in the GTI console, so rules must use a third-party feed instead." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Google provides GTI data as global context in the Entity Context Graph: the records carry the vendor `Google Threat Intelligence` and the product `GTI Feed`. Rules and searches can join them without any ingestion by the customer.
+      options:
+        b: { en: "Re-ingesting Google's own indicators as a customer feed duplicates data that is already available as global context." }
+        c: { en: "No customer feed is needed at all, so its schedule is irrelevant." }
+        d: { en: "GTI indicators are available in Google SecOps as global context and are also used by Applied Threat Intelligence curated detections." }
+    references:
+      - title: Entity Context Graph overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/entity-graph
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppsoe-qz-22-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A threat intelligence team runs a Livehunt ruleset for a widespread commodity malware family. The ruleset now sends hundreds of email notifications a day, which the team can't review, but it must keep running so that the team still sees a sample of new matches every day.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Disable the ruleset, and run it as a Retrohunt job once a day." } }
+        - { id: b, text: { en: "Move the rules to a Digital Threat Monitoring monitor with daily alerts." } }
+        - { id: c, text: { en: "Add an `include` statement that loads an exclusion list of known samples." } }
+        - { id: d, text: { en: "Set the ruleset's maximum number of notifications per 24 hours." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each Livehunt ruleset has a limit on the number of notifications it sends in any 24-hour period. Lowering it keeps the ruleset active and caps the daily volume of notifications.
+      options:
+        a: { en: "A disabled ruleset sends no notifications, and a daily Retrohunt job rescans the whole past corpus instead of watching new content." }
+        b: { en: "Digital Threat Monitoring searches web content such as forums and paste sites; it doesn't run YARA rules on analyzed files." }
+        c: { en: "Livehunt rules can't use `include` statements." }
+    references:
+      - title: Livehunt
+        url: https://gtidocs.virustotal.com/docs/livehunt-guide
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppsoe-qz-22-04
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Google SecOps ingests user context from an HR system every day. The record of user `jdoe` had the department `Sales` until February 28, and a new record with the department `Finance` starts on March 1. An analyst reviews jdoe's VPN sign-in events of February 20 and March 5, both enriched with user context.
+
+        Which department does the enrichment show for each event?
+    body:
+      options:
+        - { id: a, text: { en: "`Finance` for both events, because the latest value replaces the old one" } }
+        - { id: b, text: { en: "`Sales` for both events, because the first ingested value is kept" } }
+        - { id: c, text: { en: "`Sales` for February 20, and `Finance` for March 5" } }
+        - { id: d, text: { en: "No department for February 20, and `Finance` for March 5" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Entity Context Graph updates an entity with the value that has the latest start time, but it keeps the previous value for the interval during which it was valid. Each event is therefore matched with the context that was valid at its own time.
+      options:
+        a: { en: "The new value applies from its start time; the earlier value stays valid for events inside its own interval." }
+        b: { en: "Conflicts are resolved by the latest start time, not by the order of ingestion." }
+        d: { en: "The previous value isn't deleted; it remains in search results for the interval in which it was valid." }
+    references:
+      - title: Entity Context Graph overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/entity-graph
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppsoe-qz-22-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Ten minutes ago, a SOC engineer configured a feed that pulls a partner's CSV file of malicious IP addresses with the `CSV_CUSTOM_IOC` log type. A UDM search on `graph.metadata.source_type = "ENTITY_CONTEXT"` for one of the addresses returns nothing.
+
+        What should the engineer do first?
+    body:
+      options:
+        - { id: a, text: { en: "Wait 24 hours, because indicators reach the graph only after full historical correlation." } }
+        - { id: b, text: { en: "Check the Data ingestion dashboard for parser drop rates or schema validation errors." } }
+        - { id: c, text: { en: "Request a log replay through Google Cloud Support to reparse the CSV file." } }
+        - { id: d, text: { en: "Change the search to `GLOBAL_CONTEXT`, because partner feeds are stored as global context." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Indicators are usually searchable within 2 to 5 minutes after ingestion and parsing. When they don't appear after that, the first check is the Data ingestion dashboard, which shows parser drops and schema validation errors.
+      options:
+        a: { en: "The 24-hour figure is for full historical correlation on the IoC matches page; the indicators themselves should be searchable within minutes." }
+        c: { en: "A log replay reparses data that was ingested correctly before a parser change; the cause must be found first." }
+        d: { en: "Indicators that the customer ingests are `ENTITY_CONTEXT`; `GLOBAL_CONTEXT` is for Google-provided data." }
+    references:
+      - title: Integrate your own threat intelligence feeds
+        url: https://docs.cloud.google.com/chronicle/docs/detection/integrate-threat-intel-feeds
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppsoe-qz-22-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A live YARA-L rule joins web proxy events with Safe Browsing threat list entities. On Tuesday, a detection engineer runs a retrohunt of the rule over the last seven days. The retrohunt returns detections for last Wednesday's proxy events, although the live rule raised no detection for them at the time. No rule, parser or proxy log has changed.
+
+        What explains the difference?
+    body:
+      options:
+        - { id: a, text: { en: "Safe Browsing data is timeless, so entries added after Wednesday match Wednesday's events in a retrohunt." } }
+        - { id: b, text: { en: "The live rule saw Safe Browsing entities only after the five-day look-back of the graph had completed." } }
+        - { id: c, text: { en: "Retrohunts ignore the validity interval of every entity, so they match expired Safe Browsing entries too." } }
+        - { id: d, text: { en: "Safe Browsing entities are ingested once a week, so live rules miss the days between two ingestions." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Safe Browsing threat lists are a timeless context source. For timeless sources, a retrohunt run later can produce a detection for an earlier day if a new entry was added to the source in the meantime, which the live rule couldn't see when the events arrived.
+      options:
+        b: { en: "The five-day look-back describes how the graph builds entity context; it doesn't delay live rules by five days." }
+        c: { en: "Retrohunts respect entity time semantics; for timed sources, a retrohunt is expected to reproduce the same detections as the live rule." }
+        d: { en: "Safe Browsing is Google-provided global context; customers don't ingest it on any schedule." }
+    references:
+      - title: Entity Context Graph overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/entity-graph
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppsoe-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A university SOC must flag outbound firewall connections to Tor exit nodes. A detection engineer joins the firewall events with the Tor exit node entities that Google provides, using `$tor.graph.metadata.threat.threat_feed_name = "Tor Exit Nodes"` and `$tor.graph.entity.ip = $e.target.ip`. The rule validates but never fires, although test connections to a known exit node appear in UDM search with the address in `target.ip`.
+
+        What should the engineer change?
+    body:
+      options:
+        - { id: a, text: { en: "Set `$tor.graph.metadata.source_type = \"ENTITY_CONTEXT\"`, because Tor entities are tenant context." } }
+        - { id: b, text: { en: "Ingest a public Tor exit node list as a custom IOC feed, because Google's entities have no IP field." } }
+        - { id: c, text: { en: "Join on `$tor.graph.entity.artifact.ip` instead, because that is where the Tor addresses are stored." } }
+        - { id: d, text: { en: "Join on `$e.principal.ip` instead, because the firewall maps the exit node as the principal." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Google's Tor exit node data is timed global context with the threat feed name `Tor Exit Nodes`, and the IP addresses are stored in `graph.entity.artifact.ip`. Joining on `graph.entity.ip` compares the event with a field that these entities don't populate, so nothing matches.
+      options:
+        a: { en: "Tor exit node entities are global context provided by Google, so an `ENTITY_CONTEXT` condition would exclude them." }
+        b: { en: "Google's Tor entities do carry the addresses, in `artifact.ip`; maintaining a custom feed adds overhead for data that is already available." }
+        d: { en: "For an outbound connection, the internal client is the principal and the exit node is the target; the event already maps it to `target.ip`." }
+    references:
+      - title: Entity Context Graph overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/entity-graph
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppsoe-qz-22-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC ingests a commercial STIX feed into Google SecOps with the `STIX` log type. The default parser creates indicator entities with their type, value, threat name and validity interval, but the vendor's confidence rating sits in a custom STIX property that the parser doesn't map. Rules must use only the vendor's high-confidence indicators. The team wants the least maintenance and must keep the prebuilt parser updates.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Copy the `STIX` parser into a custom parser that also maps the property to `metadata.threat.confidence`." } }
+        - { id: b, text: { en: "Create a parser extension for `STIX` that maps the property to `metadata.threat.confidence`." } }
+        - { id: c, text: { en: "Change the feed to `CSV_CUSTOM_IOC`, and ask the vendor for a CSV export with a confidence column." } }
+        - { id: d, text: { en: "Match the confidence value in the rules with a regular expression on the raw STIX object." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A parser extension adds mappings for fields that the default parser misses, without replacing it, so the `STIX` parser keeps receiving updates. Mapping the vendor's rating to `metadata.threat.confidence` gives rules a normalized field to filter on.
+      options:
+        a: { en: "A custom parser replaces the prebuilt one, so Google's updates would no longer apply and the SOC would maintain all of the parsing." }
+        c: { en: "Changing the format and log type rebuilds the integration around one missing field, and the vendor may not provide such an export." }
+        d: { en: "Rules work on normalized UDM and entity fields; leaving the rating in the raw data keeps it out of the indicator's threat metadata." }
+    references:
+      - title: Integrate your own threat intelligence feeds
+        url: https://docs.cloud.google.com/chronicle/docs/detection/integrate-threat-intel-feeds
+      - title: Develop parser extensions
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/using-parser-extensions
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppsoe-qz-22-09
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A SOC ingests VPN sign-in events and a daily export of its corporate directory into Google SecOps. The VPN events have the account in `principal.user.userid`. A rule that reads each user's department from the Entity Context Graph returns no department for any VPN sign-in, although the directory export lists every VPN user with a department.
+
+        Which two causes could explain the missing enrichment? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The VPN parser writes `CORP\\jdoe`, while the directory records hold `jdoe` in `entity.user.userid`." } }
+        - { id: b, text: { en: "The directory records hold the email address in `entity.user.email_addresses` as well as the account." } }
+        - { id: c, text: { en: "A custom parser maps each directory row to a `USER_UNCATEGORIZED` UDM event." } }
+        - { id: d, text: { en: "The VPN events and the directory export are ingested through two different feeds." } }
+        - { id: e, text: { en: "The directory export runs every day, and each run sends records identical to the previous day's." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A join happens only when the event and the entity carry the same value in a merge-key field: `CORP\jdoe` and `jdoe` are different values. And context must be ingested as entity data to reach the graph; directory rows parsed as UDM events enrich nothing.
+      options:
+        b: { en: "Extra identifiers in the entity record are harmless; `entity.user.email_addresses` is itself a merge key that helps build one profile." }
+        d: { en: "Events and context always come from different sources; enrichment links them through identifiers, not through the feed." }
+        e: { en: "Daily ingestion is the recommended frequency, and identical entities ingested again are simply deduplicated." }
+    references:
+      - title: Entity Context Graph overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/entity-graph
+      - title: Data enrichment and aliasing overview
+        url: https://docs.cloud.google.com/chronicle/docs/event-processing/overview-of-aliasing-and-enrichment
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppsoe-qz-22-10
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A vendor report on a new backdoor provides a YARA rule, file hashes and the IP addresses of its command servers. The SOC lead lists the needs of the coming week and asks which of them the hunting features of Google Threat Intelligence (GTI) can meet. The company's telemetry is in Google SecOps.
+
+        Which two needs can GTI Livehunt or Retrohunt meet? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Be notified whenever a newly submitted or reanalyzed sample matches the YARA rule" } }
+        - { id: b, text: { en: "Find the already analyzed samples of the last months that match the YARA rule" } }
+        - { id: c, text: { en: "Find which company endpoints executed a hash from the report in the last 30 days" } }
+        - { id: d, text: { en: "Alert on future connections from company servers to the report's IP addresses" } }
+        - { id: e, text: { en: "Rerun the SOC's YARA-L rules for the backdoor over the last 30 days of company logs" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Livehunt applies YARA rules to every file that GTI analyzes from now on, including re-analyses, and sends notifications. A Retrohunt job, launched from the same rule editor, scans files that GTI has already analyzed. Both work on GTI's corpus, not on the company's telemetry.
+      options:
+        c: { en: "Finding executions in company endpoints is a search of the SOC's own EDR events in Google SecOps, such as a UDM search on the hash." }
+        d: { en: "Alerting on connections from company servers needs a Google SecOps rule on the company's network events, joined with the indicators." }
+        e: { en: "Rerunning YARA-L rules over past company logs is a Google SecOps retrohunt, which is different from a GTI Retrohunt of YARA rules." }
+    references:
+      - title: Livehunt
+        url: https://gtidocs.virustotal.com/docs/livehunt-guide

@@ -4,23 +4,27 @@ import { hashPassword } from "../../lib/auth/password";
 import { login } from "./helpers";
 
 /**
- * Google Cloud (docs/SPECS-GOOGLE-CLOUD.md §3, §7), for a reader whose
- * interface is in French, the content in English only: a Professional Cloud
+ * Google Cloud (docs/SPECS-GOOGLE-CLOUD.md §2.3, §2.4, §3, §7), for a reader
+ * whose interface is in French. In English only: a Professional Cloud
  * Architect mock exam with two case studies whose questions are mixed with
  * the others, each shown beside its case study (folded on a phone); an
- * Associate Cloud Engineer mock exam without any. Both scored in percent,
- * 70 to pass, with the Google score note and trademark. The banks are
- * published in the e2e database only, and put back as seeded.
+ * Associate Cloud Engineer, a Professional Data Engineer (40–50 questions) and
+ * an Associate Google Workspace Administrator mock exam without any. In
+ * French: the Cloud Digital Leader course and a full mock exam of 90 minutes,
+ * every question answered right. All scored in percent, 70 to pass, with the
+ * Google score note and trademark. The banks and the courses are published in
+ * the e2e database only, and put back as seeded.
  */
 const db = new PrismaClient();
 const USER = { email: "e2e-gcp@certidrill.test", password: "e2e gcp password" };
-const CODES = ["gcp-pca", "gcp-ace"] as const;
+const CODES = ["gcp-pca", "gcp-ace", "gcp-cdl", "gcp-pde", "gcp-gwa"] as const;
 const NOTE = "Cet examen n'existe qu'en anglais : le contenu est en anglais.";
 
 async function setContent(code: string, active: boolean) {
   const cert = await db.certification.update({ where: { code }, data: { active } });
   await db.question.updateMany({ where: { certificationId: cert.id }, data: { status: active ? "published" : "draft" } });
   await db.caseStudy.updateMany({ where: { certificationId: cert.id }, data: { status: active ? "published" : "draft" } });
+  await db.courseChapter.updateMany({ where: { certificationId: cert.id }, data: { status: active ? "published" : "draft" } });
   return cert;
 }
 
@@ -40,19 +44,38 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-/** From the dashboard to the first question; the attempt id. */
-async function startExam(page: Page, code: string): Promise<string> {
+/** From the dashboard to the first question (the content in English, but for gcp-cdl); the attempt id. */
+async function startExam(page: Page, code: string, englishOnly = true): Promise<string> {
   await page.goto(`/dashboard?certification=${code}`);
   await page.getByRole("button", { name: "Nouvel examen blanc" }).click();
   await page.waitForURL(/\/exam\//);
   const attemptId = page.url().split("/exam/")[1]!;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Examen blanc ${code.toUpperCase()}`);
-  await expect(page.getByTestId("english-only")).toHaveText(NOTE);
+  if (englishOnly) await expect(page.getByTestId("english-only")).toHaveText(NOTE);
+  else await expect(page.getByTestId("english-only")).toHaveCount(0);
   return attemptId;
 }
 
+/** The first words of a question, as shown (without Markdown marks). */
+const opening = (markdown: string) => markdown.split("\n")[0]!.replace(/[`*_]/g, "").slice(0, 30);
+
+/** Starts the timer and checks the exam's length; its items, in order. */
+async function startTimer(page: Page, attemptId: string, minutes: number, count: { min: number; max: number }) {
+  await page.getByRole("button", { name: "Démarrer" }).click();
+  const shown = minutes === 90 ? /^(1:30:00|1:29:\d\d)$/ : /^(2:00:00|1:59:\d\d)$/;
+  await expect(page.getByTestId("timer")).toHaveText(shown);
+  const attempt = await db.attempt.findUniqueOrThrow({ where: { id: attemptId } });
+  expect(attempt.deadlineAt!.getTime() - attempt.startedAt!.getTime()).toBe(minutes * 60_000);
+  const items = await db.attemptItem.findMany({ where: { attemptId }, orderBy: { order: "asc" }, include: { question: true, section: true } });
+  expect(items.length).toBeGreaterThanOrEqual(count.min);
+  expect(items.length).toBeLessThanOrEqual(count.max);
+  expect(items.every((i) => i.question.caseStudyId === null && i.section.kind === "main")).toBe(true);
+  await expect(page.getByTestId("case-study-panel")).toHaveCount(0);
+  return items;
+}
+
 /** Submits with the review screen, then checks the report: percent, 70 to pass, the Google note and trademark. */
-async function finishAndCheckReport(page: Page, attemptId: string) {
+async function finishAndCheckReport(page: Page, attemptId: string, verdict = "✗ Échoué") {
   await page.getByRole("button", { name: "Révision", exact: true }).click();
   await page.getByRole("button", { name: "Terminer l'examen" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Terminer l'examen" }).click();
@@ -60,12 +83,11 @@ async function finishAndCheckReport(page: Page, attemptId: string) {
   await expect(page.getByTestId("scaled-score")).toContainText("/ 100");
   await expect(page.getByTestId("scaled-score")).not.toContainText("1000");
   await expect(page.getByText("Seuil de réussite : 70")).toBeVisible();
-  // Nothing answered: failed.
-  await expect(page.getByTestId("verdict")).toHaveText("✗ Échoué");
+  await expect(page.getByTestId("verdict")).toHaveText(verdict);
   await expect(page.getByTestId("score-note")).toHaveText(
     "Google n'indique que la réussite ou l'échec et ne publie aucun seuil. Ici, score = 100 × points obtenus / points possibles, et 70 % est le seuil d'entraînement de Certidrill.",
   );
-  await expect(page.locator("footer")).toContainText("Google Cloud, Professional Cloud Architect et Associate Cloud Engineer sont des marques de Google LLC.");
+  await expect(page.locator("footer")).toContainText("Google Cloud, Google Workspace et les noms des certifications Google Cloud sont des marques de Google LLC.");
 }
 
 test.describe.serial("Google Cloud", () => {
@@ -144,5 +166,57 @@ test.describe.serial("Google Cloud", () => {
     await expect(page.getByTestId("case-study-panel")).toHaveCount(0);
 
     await finishAndCheckReport(page, attemptId);
+  });
+
+  test("Professional Data Engineer: 40–50 questions in 120 minutes, no case study, a score in percent", async ({ page, baseURL }) => {
+    test.setTimeout(120_000);
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: "fr", url: baseURL! }]);
+    await login(page, USER);
+    const attemptId = await startExam(page, "gcp-pde");
+    await expect(page.getByText(/études? de cas/)).toHaveCount(0);
+    const items = await startTimer(page, attemptId, 120, { min: 40, max: 50 });
+    await expect(page.getByText(`Question 1 sur ${items.length}`)).toBeVisible();
+    await expect(page.locator("main article")).toContainText(opening((items[0]!.question.stem as { en: string }).en));
+    await finishAndCheckReport(page, attemptId);
+  });
+
+  test("Associate Google Workspace Administrator: 50–60 questions in 120 minutes, a score in percent", async ({ page, baseURL }) => {
+    test.setTimeout(120_000);
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: "fr", url: baseURL! }]);
+    await login(page, USER);
+    const attemptId = await startExam(page, "gcp-gwa");
+    const items = await startTimer(page, attemptId, 120, { min: 50, max: 60 });
+    await expect(page.locator("main article")).toContainText(opening((items[0]!.question.stem as { en: string }).en));
+    await finishAndCheckReport(page, attemptId);
+  });
+
+  test("Cloud Digital Leader in French: the course and a full mock exam of 90 minutes, all answered right, passed", async ({ page, baseURL }) => {
+    test.setTimeout(240_000);
+    await page.context().addCookies([{ name: "NEXT_LOCALE", value: "fr", url: baseURL! }]);
+    await login(page, USER);
+
+    // The course, in French, without the English-only note.
+    const chapter = await db.courseChapter.findFirstOrThrow({ where: { certification: { code: "gcp-cdl" } }, orderBy: { order: "asc" } });
+    await page.goto("/course/gcp-cdl");
+    await expect(page.getByTestId("course-chapter").first()).toBeVisible();
+    await expect(page.getByTestId("english-only")).toHaveCount(0);
+    await page.goto(`/course/gcp-cdl/${chapter.code}`);
+    await expect(page.getByTestId("english-only")).toHaveCount(0);
+    await expect(page.locator("article[lang=fr]")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText((chapter.title as { fr: string }).fr);
+
+    // The exam: 50–60 questions in 90 minutes, each in French, each answered right.
+    const attemptId = await startExam(page, "gcp-cdl", false);
+    const items = await startTimer(page, attemptId, 90, { min: 50, max: 60 });
+    const main = page.locator("main article");
+    for (const [p, item] of items.entries()) {
+      await expect(page.getByText(`Question ${p + 1} sur ${items.length}`)).toBeVisible();
+      await expect(main).toContainText(opening((item.question.stem as { fr: string }).fr));
+      const answer = item.question.answer as { optionId?: string; optionIds?: string[] };
+      for (const id of answer.optionIds ?? [answer.optionId!]) await main.locator(`input[value="${id}"]`).check();
+      if (p < items.length - 1) await page.getByRole("button", { name: "Suivant →" }).click();
+    }
+    await finishAndCheckReport(page, attemptId, "✓ Réussi");
+    await expect(page.getByTestId("scaled-score")).toContainText("100");
   });
 });

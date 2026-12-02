@@ -1,0 +1,307 @@
+chapter: 64-cloud-nat-swp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-64-01
+    objective: "6.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer must give VMs without external IP addresses in the europe-west1 subnets of `prod-vpc` outbound internet access through Public Cloud NAT.
+
+        On which resource is the Cloud NAT gateway configured?
+    body:
+      options:
+        - { id: a, text: { en: "A Cloud Router in europe-west1 of `prod-vpc`" } }
+        - { id: b, text: { en: "A NAT VM with IP forwarding in each zone" } }
+        - { id: c, text: { en: "A global external Application Load Balancer" } }
+        - { id: d, text: { en: "An HA VPN gateway in europe-west1 of `prod-vpc`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Cloud NAT gateway is created in the region of the subnets that need NAT, and its configuration is held by a Cloud Router of that network and region. It is a software-defined configuration, not a VM or proxy.
+      options:
+        b: { en: "Cloud NAT is a managed, distributed service; it doesn't run on NAT instances that you deploy." }
+        c: { en: "Load balancers handle inbound client traffic; they don't translate outbound connections of VMs." }
+        d: { en: "An HA VPN gateway connects networks through IPsec tunnels; it doesn't provide internet NAT." }
+    references:
+      - title: Cloud NAT overview
+        url: https://docs.cloud.google.com/nat/docs/overview
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-64-02
+    objective: "6.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A Public Cloud NAT gateway is created with default settings, so it uses static port allocation.
+
+        What is the default minimum number of ports allocated to each VM?
+    body:
+      options:
+        - { id: a, text: "32" }
+        - { id: b, text: "64" }
+        - { id: c, text: "1,024" }
+        - { id: d, text: "64,512" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With static port allocation, the default minimum is 64 ports per VM. Each NAT IP address provides 64,512 ports per protocol, so one address serves 1,008 VMs at this default.
+      options:
+        a: { en: "32 is the default minimum for dynamic port allocation, the default of Private NAT." }
+        c: { en: "1,024 becomes the effective minimum only for VMs with alias IP ranges larger than /32 under static allocation." }
+        d: { en: "64,512 is the number of usable ports of one NAT IP address, not the allocation per VM." }
+    references:
+      - title: IP addresses and ports
+        url: https://docs.cloud.google.com/nat/docs/ports-and-addresses
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-64-03
+    objective: "6.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        `data-vpc` has a Public Cloud NAT gateway `nat-usc1` with automatic NAT IP address allocation for all subnets in us-central1. The company adds a subnet in us-east1 to `data-vpc`, and VMs without external IP addresses in that subnet have no internet access.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the us-east1 subnet to the list of subnets served by `nat-usc1`." } }
+        - { id: b, text: { en: "Set the dynamic routing mode of `data-vpc` to global." } }
+        - { id: c, text: { en: "Create a Cloud Router and a Cloud NAT gateway in us-east1." } }
+        - { id: d, text: { en: "Switch `nat-usc1` to manual allocation with a us-east1 address." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Cloud NAT gateway is regional: it is created on a Cloud Router in the region of the subnets it serves. The us-east1 subnet needs its own router and gateway in us-east1.
+      options:
+        a: { en: "A gateway can serve only subnets of its own region, so a us-east1 subnet can't be added to a us-central1 gateway." }
+        b: { en: "The dynamic routing mode affects how Cloud Router learns and programs BGP routes, not which region a NAT gateway serves." }
+        d: { en: "NAT IP addresses are regional resources of the gateway's region; manual allocation doesn't extend a gateway to another region." }
+    references:
+      - title: Cloud NAT overview
+        url: https://docs.cloud.google.com/nat/docs/overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-64-04
+    objective: "6.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A Public Cloud NAT gateway uses manual allocation with three NAT IP addresses and static port allocation with a minimum of 1,024 ports per VM. The VMs have no alias IP ranges.
+
+        What is the maximum number of VMs that the gateway can serve?
+    body:
+      options:
+        - { id: a, text: "63" }
+        - { id: b, text: "189" }
+        - { id: c, text: "192" }
+        - { id: d, text: "3,024" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each NAT IP address provides 64,512 usable ports, so three addresses provide 193,536 ports. Divided by 1,024 ports per VM, and rounded down, the gateway serves 189 VMs.
+      options:
+        a: { en: "63 is the number of VMs that one address serves at 1,024 ports per VM, not three addresses." }
+        c: { en: "192 counts all 65,536 ports of each address, but ports 0 to 1,023 are never used by Cloud NAT." }
+        d: { en: "3,024 is the capacity of three addresses with the default 64 ports per VM, not 1,024." }
+    references:
+      - title: IP addresses and ports
+        url: https://docs.cloud.google.com/nat/docs/ports-and-addresses
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-64-05
+    objective: "6.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Secure Web Proxy in explicit proxy mode protects the egress of `build-vpc`. VMs that run as the service account `ci@build-prj.iam.gserviceaccount.com` must reach `pkgs.example.com` over HTTPS. Path filtering isn't required, and TLS inspection isn't configured.
+
+        Which rule should you add to the gateway security policy?
+    body:
+      options:
+        - { id: a, text: { en: "An `ALLOW` rule whose application matcher tests `request.path` for the package paths" } }
+        - { id: b, text: { en: "An `ALLOW` rule whose session matcher tests the service account and `host()`" } }
+        - { id: c, text: { en: "A `DENY` rule for every other host, because the proxy allows all hosts by default" } }
+        - { id: d, text: { en: "An `ALLOW` rule whose session matcher tests `inIpRange()` on the destination" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A session matcher can combine `source.matchServiceAccount()` with `host()`, which the proxy reads from the CONNECT request in explicit mode, without decrypting HTTPS. Secure Web Proxy denies everything that no rule allows, so this single allow rule is enough.
+      options:
+        a: { en: "Paths of HTTPS requests are visible only with TLS inspection, which isn't configured; host filtering doesn't need it." }
+        c: { en: "Secure Web Proxy denies all traffic by default; an allow rule is needed, not a deny rule." }
+        d: { en: "The requirement is a hostname, whose addresses can change; it should be matched by `host()`, not by IP ranges." }
+    references:
+      - title: Secure Web Proxy overview
+        url: https://docs.cloud.google.com/secure-web-proxy/docs/overview
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-64-06
+    objective: "6.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs two Public Cloud NAT gateways. `nat-a` uses static port allocation with a minimum of 1,024 ports per VM. `nat-b` uses dynamic port allocation with a minimum of 128 and a maximum of 4,096 ports per VM. Both carry long-lived sessions to partners, and changes made during business hours must not break any established connection.
+
+        Which two changes can be made during business hours? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On `nat-a`, raise the minimum ports per VM from 1,024 to 2,048." } }
+        - { id: b, text: { en: "On `nat-b`, lower the maximum ports per VM from 4,096 to 2,048." } }
+        - { id: c, text: { en: "On `nat-b`, switch to static allocation with a minimum of 4,096 ports per VM." } }
+        - { id: d, text: { en: "On `nat-b`, raise the maximum ports per VM from 4,096 to 8,192." } }
+        - { id: e, text: { en: "On `nat-a`, lower the minimum ports per VM from 1,024 to 512." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Raising the minimum of a static allocation doesn't interrupt established connections, and with dynamic port allocation, increasing the minimum or the maximum breaks no connection either.
+      options:
+        b: { en: "Reducing the maximum of a dynamic allocation breaks all existing connections and resets every VM to the minimum." }
+        c: { en: "Switching from dynamic to static allocation is disruptive and breaks all active connections." }
+        e: { en: "Reducing the minimum of a static allocation breaks established connections immediately." }
+    references:
+      - title: IP addresses and ports
+        url: https://docs.cloud.google.com/nat/docs/ports-and-addresses
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-64-07
+    objective: "6.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's Public Cloud NAT gateway uses manual allocation with two reserved addresses, which a payment partner allowlists, and static allocation with the default minimum ports per VM. Each VM keeps at most 50 concurrent connections to the partner. For a sales event, the fleet will grow from 1,500 to 2,600 VMs without external IP addresses, and established sessions must not be interrupted.
+
+        What should you do before the event?
+    body:
+      options:
+        - { id: a, text: { en: "Switch the gateway to automatic allocation so that it adds the addresses the larger fleet needs." } }
+        - { id: b, text: { en: "Lower the minimum ports per VM to 32 so that the two addresses serve the larger fleet." } }
+        - { id: c, text: { en: "Reserve a new address, add it to the gateway's drain list, and send it to the partner." } }
+        - { id: d, text: { en: "Reserve a third address, have the partner allowlist it, then add it to the NAT IP list." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          At 64 ports per VM, each address serves 1,008 VMs, so two addresses serve 2,016 VMs and three serve 3,024. A newly added manual address is used immediately and adding it breaks no connection, so it must be allowlisted by the partner before it is added.
+      options:
+        a: { en: "Automatically allocated addresses can't be predicted for the partner's allowlist, and changing the assignment method breaks all active connections." }
+        b: { en: "Reducing the static minimum breaks established connections, and 32 ports are fewer than the 50 concurrent connections each VM needs." }
+        c: { en: "A new address can't be added in a draining state, and a drained address accepts no new connections anyway." }
+    references:
+      - title: IP addresses and ports
+        url: https://docs.cloud.google.com/nat/docs/ports-and-addresses
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-64-08
+    objective: "6.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company deploys Secure Web Proxy in next hop mode in us-central1 of `ci-vpc` for build agents that carry the network tag `swp-egress` and can't be configured with proxy settings. The network has the default route to the default internet gateway with priority 1000. The engineer will steer the agents' traffic with a static route.
+
+        Which two actions should the engineer take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a static route for 0.0.0.0/0 with priority 900, the proxy as next hop, and the tag `swp-egress`." } }
+        - { id: b, text: { en: "Create a static route for 0.0.0.0/0 with priority 1100, the proxy as next hop, and the tag `swp-egress`." } }
+        - { id: c, text: { en: "Keep the default route to the default internet gateway in the network." } }
+        - { id: d, text: { en: "Delete the default route to the default internet gateway so that agents can't bypass the proxy." } }
+        - { id: e, text: { en: "Set the agents' subnet range as the source range of the static route instead of a tag." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A next hop static route uses the proxy as next hop, is scoped by a network tag shared by the clients, and must have a numerically lower priority than the default internet route so that it wins. Google's deployment checklist also requires the default route to the internet gateway to remain in place.
+      options:
+        b: { en: "With priority 1100, the default internet route at 1000 wins, and the agents' traffic bypasses the proxy." }
+        d: { en: "The deployment checklist requires a default route to the default internet gateway; deleting it breaks the design." }
+        e: { en: "Static routes can't define a source range; source ranges require policy-based routes." }
+    references:
+      - title: Deploy Secure Web Proxy as next hop
+        url: https://docs.cloud.google.com/secure-web-proxy/docs/deploy-next-hop
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-64-09
+    objective: "6.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pricing service VM sends requests to one partner API endpoint through a Public Cloud NAT gateway created several years ago, which uses static allocation with 1,024 ports per VM and has a Cloud NAT TCP TIME_WAIT timeout of 120 seconds. The VM keeps only about 150 connections open, but it opens and closes 25 new connections per second. Cloud NAT logs show dropped packets for this VM. The team must not change the per-VM port allocation.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Lower the TIME_WAIT timeout in the VM's operating system to 30 seconds." } }
+        - { id: b, text: { en: "Add two NAT IP addresses to the gateway's list of manual addresses." } }
+        - { id: c, text: { en: "Lower the Cloud NAT TCP TIME_WAIT timeout of the gateway to 30 seconds." } }
+        - { id: d, text: { en: "Enable endpoint-independent mapping on the gateway for this VM's traffic." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cloud NAT holds a closed connection's NAT 5-tuple for its own TIME_WAIT delay before reuse: 25 connections per second for 120 seconds keep about 3,000 ports busy, beyond 1,024. With 30 seconds, about 750 ports wait plus 150 active ones, which fits the allocation.
+      options:
+        a: { en: "The guest OS TIME_WAIT is separate from Cloud NAT's delay; lowering it doesn't free NAT ports sooner." }
+        b: { en: "With static allocation, each VM still gets 1,024 ports; more addresses don't raise the per-VM limit." }
+        d: { en: "Endpoint-independent mapping keeps the same NAT address and port across destinations; it doesn't release ports held in TIME_WAIT." }
+    references:
+      - title: IP addresses and ports
+        url: https://docs.cloud.google.com/nat/docs/ports-and-addresses
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-64-10
+    objective: "6.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank runs a single Secure Web Proxy in explicit proxy mode in us-central1 of its Shared VPC host project, and compliance requires one proxy and one gateway security policy for all web egress. It was created without global access. New workloads in europe-west1 of the same network are configured with the proxy's address but can't connect to it.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Update the existing proxy to set `allowGlobalAccess` to true and keep its address." } }
+        - { id: b, text: { en: "Recreate the proxy in us-central1 with `allowGlobalAccess` set to true at creation." } }
+        - { id: c, text: { en: "Change the proxy to next hop mode and route europe-west1 traffic to it with a tagged route." } }
+        - { id: d, text: { en: "Deploy a second Secure Web Proxy in europe-west1 that uses its own security policy." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `allowGlobalAccess` can be enabled only when a Secure Web Proxy instance is created, so the existing proxy must be recreated with it. Global access then lets clients in other regions use the single us-central1 proxy and its policy.
+      options:
+        a: { en: "`allowGlobalAccess` can't be changed on an existing Secure Web Proxy instance." }
+        c: { en: "In next hop mode, client traffic must originate in the proxy's region; cross-region traffic is dropped without notice." }
+        d: { en: "A second proxy with its own policy breaks the one-proxy, one-policy compliance requirement." }
+    references:
+      - title: Deploy Secure Web Proxy as next hop
+        url: https://docs.cloud.google.com/secure-web-proxy/docs/deploy-next-hop

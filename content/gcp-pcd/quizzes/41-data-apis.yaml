@@ -1,0 +1,309 @@
+chapter: 41-data-apis
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcd-qz-41-01
+    objective: "4.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A worker pulls messages from a Pub/Sub subscription and writes each one to a database. If the worker crashes halfway through a message, that message must not be lost.
+
+        When should the worker acknowledge each message?
+    body:
+      options:
+        - { id: a, text: { en: "As soon as the message is received, before any processing starts" } }
+        - { id: b, text: { en: "After the database write for that message has succeeded" } }
+        - { id: c, text: { en: "Never, because Pub/Sub removes each message once it is delivered" } }
+        - { id: d, text: { en: "Before the write, then again after it to confirm the result" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An acknowledgment tells Pub/Sub that the message is handled and can be removed. Acknowledging only after the database write succeeds means that a crash before that point leaves the message unacknowledged, so Pub/Sub redelivers it once the acknowledgment deadline expires.
+      options:
+        a: { en: "If the worker acknowledges on receipt and then crashes, Pub/Sub considers the message handled and never redelivers it: the message is lost." }
+        c: { en: "Delivery doesn't remove a message: without an acknowledgment, Pub/Sub redelivers it after the deadline, which causes endless duplicates." }
+        d: { en: "The first acknowledgment already tells Pub/Sub that the message is handled, so a crash during the write loses it; a second acknowledgment adds nothing." }
+    references:
+      - title: Extend ack time with lease management
+        url: https://docs.cloud.google.com/pubsub/docs/lease-management
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcd-qz-41-02
+    objective: "4.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Run service uses a Cloud Client Library with Application Default Credentials (ADC). The container doesn't set `GOOGLE_APPLICATION_CREDENTIALS`, and no `gcloud auth application-default login` credential file exists in the image.
+
+        Which credentials does ADC use?
+    body:
+      options:
+        - { id: a, text: { en: "The credentials of the user who last deployed the service" } }
+        - { id: b, text: { en: "An API key created automatically for the service's project" } }
+        - { id: c, text: { en: "The service account attached to the service, from the metadata server" } }
+        - { id: d, text: { en: "No credentials, so every call to a Google Cloud API is anonymous" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          ADC checks the `GOOGLE_APPLICATION_CREDENTIALS` variable first, then the credential file written by `gcloud auth application-default login`. When neither exists, it gets credentials from the metadata server, which returns the service account attached to the Cloud Run service.
+      options:
+        a: { en: "The deployer's identity is used only to deploy; the running code never receives the deployer's credentials." }
+        b: { en: "ADC never creates or uses API keys; it finds OAuth credentials, here from the metadata server." }
+        d: { en: "On Google Cloud, ADC falls back to the attached service account, so the calls are authenticated." }
+    references:
+      - title: How Application Default Credentials works
+        url: https://docs.cloud.google.com/docs/authentication/application-default-credentials
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcd-qz-41-03
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cloud Run service runs as the user-managed service account `catalog-run`. It reads, creates, updates and deletes documents in a Firestore in Native mode database through the server client library. It must never manage indexes, imports, exports or the database itself. You must follow the principle of least privilege.
+
+        Which role should you grant to `catalog-run`?
+    body:
+      options:
+        - { id: a, text: { en: "`roles/datastore.viewer`" } }
+        - { id: b, text: { en: "`roles/datastore.owner`" } }
+        - { id: c, text: { en: "`roles/datastore.indexAdmin`" } }
+        - { id: d, text: { en: "`roles/datastore.user`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `roles/datastore.user` grants read and write access to the data of a Firestore database: it can create, read, update and delete documents. It can list indexes but not create or delete them, and it can't delete the database, so it matches the service's needs exactly.
+      options:
+        a: { en: "`roles/datastore.viewer` grants read access only, so the service couldn't create, update or delete documents." }
+        b: { en: "`roles/datastore.owner` grants full access to Firestore, including administration the service must never do." }
+        c: { en: "`roles/datastore.indexAdmin` manages index definitions; it doesn't grant the document writes the service needs." }
+    references:
+      - title: Security for server client libraries
+        url: https://docs.cloud.google.com/firestore/native/docs/security/iam
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcd-qz-41-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer must enable the Document AI API in the project `docs-dev` with `gcloud services enable`, but doesn't know the API's service name. The API isn't enabled in the project yet.
+
+        Which command shows the service name?
+    body:
+      options:
+        - { id: a, text: "`gcloud services list --enabled --filter=\"name:documentai\" --project=docs-dev`" }
+        - { id: b, text: "`gcloud services list --available --filter=\"name:documentai\" --project=docs-dev`" }
+        - { id: c, text: "`gcloud services api-keys list --filter=\"name:documentai\" --project=docs-dev`" }
+        - { id: d, text: "`gcloud services operations list --filter=\"name:documentai\" --project=docs-dev`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `--available` lists the services that the project can enable, including those already enabled, so filtering it on `documentai` shows the service name to pass to `gcloud services enable`.
+      options:
+        a: { en: "`--enabled`, the default, lists only the services already enabled in the project, so the Document AI API doesn't appear." }
+        c: { en: "`gcloud services api-keys list` lists the project's API keys, not the services that can be enabled." }
+        d: { en: "Service Usage operations are the long-running enable or disable requests; they don't list the APIs that can be enabled." }
+    references:
+      - title: gcloud services list
+        url: https://docs.cloud.google.com/sdk/gcloud/reference/services/list
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcd-qz-41-05
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        When an order is cancelled, a service must set the status of the order document to `cancelled`, delete the order's reservation document and create an audit document in Firestore in Native mode. The service already has all the values it needs and reads no document in the operation. Either all three changes are applied or none.
+
+        What should the developer use?
+    body:
+      options:
+        - { id: a, text: { en: "Three separate writes sent in parallel, with a retry on each failed write" } }
+        - { id: b, text: { en: "A transaction that reads the three documents before it writes them" } }
+        - { id: c, text: { en: "A batched write that contains the update, the delete and the create" } }
+        - { id: d, text: { en: "A real-time listener that applies the last two changes after the first one" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A batched write is a set of write operations (set, update, delete) on one or more documents, and it is atomic like a transaction. It fits operations that don't need to read any document, as here.
+      options:
+        a: { en: "Separate writes are not atomic: if one fails for good, the other changes stay applied." }
+        b: { en: "A transaction is atomic too, but its reads are useless here: the service needs no data from the documents." }
+        d: { en: "A listener reacts to changes after they are committed; the second step could fail, so the three changes would not be all or nothing." }
+    references:
+      - title: Transactions and batched writes
+        url: https://docs.cloud.google.com/firestore/native/docs/manage-data/transactions
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcd-qz-41-06
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A video-transcoding worker on GKE receives messages from a pull subscription through the high-level Pub/Sub client library for Python. Processing a message takes between 2 and 15 minutes. To release stuck messages faster, a developer set the client's maximum lease extension to 300 seconds. Since then, long jobs are transcoded several times. The subscription's acknowledgment deadline is 60 seconds. No message may be lost if a worker crashes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Update the subscription's acknowledgment deadline to 900 seconds so that it covers the longest job." } }
+        - { id: b, text: { en: "Enable exactly-once delivery on the subscription so that a message being processed isn't redelivered." } }
+        - { id: c, text: { en: "Acknowledge each message when it is received, and then transcode the video in the background." } }
+        - { id: d, text: { en: "Set the client's maximum lease extension above the longest processing time, such as 20 minutes." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The high-level client library keeps extending the deadline of messages that are still being processed by sending modify acknowledgment deadline requests, up to its maximum extension period (one hour by default). Capped at 300 seconds, it stops extending during long jobs, the deadline expires and Pub/Sub redelivers the message. A limit above the longest job stops the duplicates, and a crashed worker still lets the lease expire so that the message is redelivered.
+      options:
+        a: { en: "The acknowledgment deadline of a subscription must be between 10 and 600 seconds, so 900 seconds can't be set." }
+        b: { en: "Exactly-once delivery doesn't extend leases: once the deadline passes without an extension, the message is still redelivered." }
+        c: { en: "Acknowledging on receipt loses the message if the worker crashes during the transcoding, which the requirement forbids." }
+    references:
+      - title: Extend ack time with lease management
+        url: https://docs.cloud.google.com/pubsub/docs/lease-management
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcd-qz-41-07
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cloud Run service handles about 3,000 requests per second. For every request, it calls the Secret Manager API to access the `latest` version of a partner token. At peak, access calls fail with quota errors (`RESOURCE_EXHAUSTED`), and the service then retries them immediately in a loop. The token is rotated once a day, and the service must use a new version within one hour of the rotation, without a redeployment. You can't request more quota.
+
+        Which two changes should you make? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the token in instance memory and access the secret again only after a time-to-live of a few minutes." } }
+        - { id: b, text: { en: "Retry the failed access calls with exponential backoff, a maximum wait and random jitter." } }
+        - { id: c, text: { en: "Call the Secret Manager REST endpoint instead of the client library to avoid the gRPC overhead." } }
+        - { id: d, text: { en: "Pin the service to the current version number and read it only once, when each instance starts." } }
+        - { id: e, text: { en: "Create a new Secret Manager client in each request so that the calls spread over several connections." } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Each call to the access method counts against the per-project access quota, so caching the token with a short time-to-live cuts the calls from thousands per second to a few per instance while still picking up a rotated version well within the hour. Quota errors are transient: they should be retried with exponential backoff and jitter, not in a tight loop that keeps the quota exhausted.
+      options:
+        c: { en: "The quota counts access requests whatever the protocol, so switching to REST doesn't reduce the number of calls." }
+        d: { en: "A version read once at startup is never refreshed, so the rotated token wouldn't be used until the instances are replaced." }
+        e: { en: "Creating a client per request adds latency and connections; it sends the same number of access calls, so the quota is still exceeded." }
+    references:
+      - title: Quotas and limits
+        url: https://docs.cloud.google.com/secret-manager/quotas
+      - title: Retry strategy
+        url: https://docs.cloud.google.com/storage/docs/retry-strategy
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcd-qz-41-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Cloud Run services `billing` and `shipping` in the project `ops-prod` both run as the service account `apps-sa`, which has the Secret Manager Secret Accessor role on the project. A security review requires that `billing` can access only the secret `billing-key` and `shipping` only the secret `shipping-key`, and that audit logs show which service accessed a secret. No service account key may be created.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep `apps-sa` for both services, and replace its project role with Secret Accessor on each of the two secrets." } }
+        - { id: b, text: { en: "Keep `apps-sa` for both services, and add an IAM condition on its project role that matches each service's name." } }
+        - { id: c, text: { en: "Create one service account per service, attach each one to its service, and grant Secret Accessor on its secret only." } }
+        - { id: d, text: { en: "Create one service account per service, and grant both accounts Secret Accessor on the project to keep one binding." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Google recommends a dedicated service account for each application. With one account per service and Secret Accessor granted on a single secret, each service can read only its own secret, and the audit logs name the service account, so they show which service accessed the secret.
+      options:
+        a: { en: "Both services still share one identity, so each can read the other's secret, and the audit logs can't tell them apart." }
+        b: { en: "IAM evaluates the identity that calls; both services present `apps-sa`, so a condition can't tell which service made the call." }
+        d: { en: "A project-level Secret Accessor role lets each account read every secret in the project, including the other service's secret." }
+    references:
+      - title: Best practices for using service accounts securely
+        url: https://docs.cloud.google.com/iam/docs/best-practices-service-accounts
+      - title: Secret Manager best practices
+        url: https://docs.cloud.google.com/secret-manager/docs/best-practices
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcd-qz-41-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Several workers process videos stored in a Cloud Storage bucket. When a worker finishes a step, it reads the object's custom metadata, adds its result to the `steps` metadata key and patches the metadata; the object's data never changes. Sometimes a worker's patch silently erases the result that another worker wrote a moment earlier. The developer also wants the patch calls to be safe to retry automatically.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Send each patch with `ifGenerationMatch` set to the generation that was read, and read again on HTTP 412." } }
+        - { id: b, text: { en: "Send each patch with `ifMetagenerationMatch` set to the metageneration that was read, and read again on HTTP 412." } }
+        - { id: c, text: { en: "Enable Object Versioning on the bucket so that every patch keeps the earlier metadata in a noncurrent version." } }
+        - { id: d, text: { en: "Place an event-based hold on the object during each patch, and release the hold once the patch has succeeded." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The metageneration changes each time an object's metadata changes, so a patch conditioned with `ifMetagenerationMatch` fails with 412 if another worker changed the metadata since it was read; the worker then reads again and merges its result. The precondition also makes the patch conditionally idempotent, which is what makes it safe to retry.
+      options:
+        a: { en: "The generation changes only when the object's data is replaced; a metadata patch keeps it, so this precondition never detects the other worker's change." }
+        c: { en: "Object Versioning creates noncurrent versions when the data is replaced or deleted; it doesn't detect or prevent concurrent metadata changes." }
+        d: { en: "An event-based hold prevents deletion or replacement of the object; it isn't a lock between workers and doesn't make the patch conditional." }
+    references:
+      - title: Retry strategy
+        url: https://docs.cloud.google.com/storage/docs/retry-strategy
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcd-qz-41-10
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A new Cloud Run service in the project `app-proj` runs as `orders-sa@app-proj.iam.gserviceaccount.com`. It must connect with the Cloud SQL Java Connector to a Cloud SQL for PostgreSQL instance over its public IP address. The instance belongs to the project `data-proj`, where the Cloud SQL Admin API is enabled. In `app-proj`, only the Cloud Run and Secret Manager APIs are enabled. The service already reads the password of a built-in database user from Secret Manager, and you must follow the principle of least privilege.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Grant `orders-sa` the Cloud SQL Client role on the project `app-proj`." } }
+        - { id: b, text: { en: "Enable the Cloud SQL Admin API in the project `app-proj`." } }
+        - { id: c, text: { en: "Grant `orders-sa` the Cloud SQL Client role on the project `data-proj`." } }
+        - { id: d, text: { en: "Grant `orders-sa` the Cloud SQL Admin role on the project `data-proj`." } }
+        - { id: e, text: { en: "Add the Cloud Run egress ranges to the instance's authorized networks." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          The Cloud SQL Admin API must be enabled in the project you connect from, here `app-proj`, because the connector calls it to get the instance's connection information. The runtime service account then needs the Cloud SQL Client role where the instance lives, in `data-proj`, to be allowed to connect.
+      options:
+        a: { en: "A role on `app-proj` gives no permission on an instance in `data-proj`, so the connection would still be refused." }
+        d: { en: "Cloud SQL Admin can also create, change and delete instances; Cloud SQL Client is enough to connect, so this breaks least privilege." }
+        e: { en: "The connector encrypts the connection and authorizes it with IAM, so authorized networks aren't needed and would only widen access." }
+    references:
+      - title: Connect from Cloud Run
+        url: https://docs.cloud.google.com/sql/docs/postgres/connect-run

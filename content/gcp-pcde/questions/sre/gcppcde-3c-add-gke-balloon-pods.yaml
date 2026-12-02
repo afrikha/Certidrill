@@ -1,0 +1,46 @@
+id: gcppcde-3c-add-gke-balloon-pods
+objective: "3.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    A retailer runs five services on a GKE Autopilot cluster. Each service has a HorizontalPodAutoscaler, and each one gets sudden traffic spikes at unpredictable times, rarely at the same time as the others. During a spike, new replicas stay Pending for one to two minutes while GKE adds nodes, and the SLO is breached. The team will pay for idle headroom equal to the peak of one service, but not for the peaks of all five.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Raise the `minReplicas` value of each HorizontalPodAutoscaler to the peak replica count of its service.
+    - id: b
+      text:
+        en: |-
+          Deploy placeholder Pods with a PriorityClass of value -20 that request the headroom of one service's peak.
+    - id: c
+      text:
+        en: |-
+          Create a PodDisruptionBudget for each service so that its replicas can't be evicted during a spike.
+    - id: d
+      text:
+        en: |-
+          Deploy placeholder Pods with a PriorityClass of value -10 that request the headroom of one service's peak.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Low-priority placeholder Pods make GKE keep spare nodes running. When a service scales up, its higher-priority Pods preempt the placeholders and start at once on the existing nodes, and the evicted placeholders go back to Pending so that GKE adds capacity again. Because the cluster autoscaler's expendable cutoff is -10, a priority of -10 still makes GKE create nodes for the placeholders, and one shared pool of headroom serves whichever service spikes.
+  options:
+    a:
+      en: |-
+        Running the peak count of every service all the time pays for the five peaks, which the team refuses.
+    b:
+      en: |-
+        Pods with a priority below the cutoff of -10 are expendable for the cluster autoscaler, which doesn't add nodes for them, so no headroom would exist.
+    c:
+      en: |-
+        A PodDisruptionBudget limits voluntary evictions; it doesn't make new replicas start sooner.
+references:
+  - title: "Provision extra compute capacity for rapid Pod scaling | Google Kubernetes Engine (GKE) | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/capacity-provisioning

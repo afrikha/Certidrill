@@ -1,0 +1,46 @@
+id: gcppde-2b-batch-merge-duplicate-source
+objective: "2.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A nightly MERGE statement upserts rows from staging.products into catalog.products on product_id. Since a source system change, the staging table can contain several rows for the same product_id with different updated_at values, and the MERGE now fails with the error "UPDATE/MERGE must match at most one source row for each target row". The target must receive the most recent version of each product.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Add AND staging.updated_at > catalog.updated_at to the WHEN MATCHED clause of the MERGE statement.
+    - id: b
+      text:
+        en: |-
+          Replace the MERGE with an INSERT statement and deduplicate the catalog.products table once a week.
+    - id: c
+      text:
+        en: |-
+          Run the MERGE as a multi-statement transaction so that the conflicting rows are applied one after the other.
+    - id: d
+      text:
+        en: |-
+          In the USING clause, select from staging.products only the row with the latest updated_at for each product_id.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      The error occurs when more than one source row matches a target row. Deduplicating the source in the USING subquery, for example with ROW_NUMBER() over each product_id ordered by updated_at descending, leaves one row per key, so the MERGE succeeds and applies the latest version.
+  options:
+    a:
+      en: |-
+        Several staging rows can still satisfy the extra condition for the same target row, so the error remains.
+    b:
+      en: |-
+        Appending first and deduplicating later leaves duplicates in the target for days.
+    c:
+      en: |-
+        A transaction doesn't change how MERGE matches rows; the statement still fails on the multiple matches.
+references:
+  - title: "Data manipulation language (DML) statements in GoogleSQL | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/dml-syntax

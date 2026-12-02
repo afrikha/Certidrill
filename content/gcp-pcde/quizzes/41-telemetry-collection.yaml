@@ -1,0 +1,307 @@
+chapter: 41-telemetry-collection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A project uses the default Cloud Audit Logs configuration. An auditor asks that, from now on, every download of an object from the Cloud Storage bucket `contracts-prod` is recorded with the identity of the caller.
+
+        Which audit logs must you enable?
+    body:
+      options:
+        - { id: a, text: { en: "Admin Activity audit logs for Cloud Storage" } }
+        - { id: b, text: { en: "System Event audit logs for Cloud Storage" } }
+        - { id: c, text: { en: "Data Access audit logs of type DATA_READ for Cloud Storage" } }
+        - { id: d, text: { en: "Policy Denied audit logs for Cloud Storage" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Reading user-provided data, such as downloading an object, is recorded by Data Access audit logs of type DATA_READ. Data Access audit logs are disabled by default for every service except some BigQuery services, so they must be enabled for Cloud Storage before the downloads happen.
+      options:
+        a: { en: "Admin Activity audit logs record configuration and metadata changes, not reads of object data; they're always on and can't be configured." }
+        b: { en: "System Event audit logs record actions taken by Google systems, not a user's access to data." }
+        d: { en: "Policy Denied audit logs record requests that a security policy refused, not successful downloads." }
+    references:
+      - title: Enable Data Access audit logs
+        url: https://docs.cloud.google.com/logging/docs/audit/configure-data-access
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-41-02
+    objective: "4.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An SRE creates a user-defined counter log-based metric named `payment_failures` in a project and then opens Metrics Explorer to chart it.
+
+        Under which metric type does the metric appear?
+    body:
+      options:
+        - { id: a, text: "`logging.googleapis.com/user/payment_failures`" }
+        - { id: b, text: "`custom.googleapis.com/payment_failures`" }
+        - { id: c, text: "`workload.googleapis.com/payment_failures`" }
+        - { id: d, text: "`logging.googleapis.com/payment_failures`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          User-defined log-based metrics are written under `logging.googleapis.com/user/` followed by the metric name; the string `user` distinguishes them from system log-based metrics. Like custom metrics, they're chargeable in Cloud Monitoring.
+      options:
+        b: { en: "`custom.googleapis.com/` is the prefix of user-defined metrics written through the Monitoring API or client libraries, not of log-based metrics." }
+        c: { en: "`workload.googleapis.com/` is used for metrics that the Ops Agent writes through the Monitoring API, such as OTLP metrics in `googlecloudmonitoring` mode." }
+        d: { en: "Without `user/`, the type has the form of a system-defined log-based metric, which Cloud Logging provides and you can't create." }
+    references:
+      - title: Log-based metrics overview
+        url: https://docs.cloud.google.com/logging/docs/logs-based-metrics
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-41-03
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE Standard cluster named `orders` in `us-central1` was created with managed collection of Google Cloud Managed Service for Prometheus turned off. The team now wants to scrape the `/metrics` endpoint of a Deployment with a `PodMonitoring` resource. The collectors must be run and upgraded by Google with the cluster.
+
+        Which command should you run before you create the `PodMonitoring` resource?
+    body:
+      options:
+        - { id: a, text: "`kubectl apply` with the managed collection setup and operator manifests from the prometheus-engine repository" }
+        - { id: b, text: "`gcloud container clusters update orders --logging=SYSTEM,WORKLOAD --region=us-central1`" }
+        - { id: c, text: "`gcloud compute ssh` to each node, then install the Ops Agent with its Prometheus receiver" }
+        - { id: d, text: "`gcloud container clusters update orders --enable-managed-prometheus --region=us-central1`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On an existing GKE cluster, `gcloud container clusters update` with `--enable-managed-prometheus` turns managed collection on; GKE then runs and upgrades the collectors and operator. Managed collection is on by default only for Standard clusters at 1.27 or later and Autopilot clusters at 1.25 or later, and it can be turned off on Standard clusters, which is the case here.
+      options:
+        a: { en: "The kubectl manifests are the installation path for clusters outside GKE; collectors deployed that way aren't upgraded automatically, which the team requires." }
+        b: { en: "`--logging` selects which log components GKE sends to Cloud Logging; it doesn't enable Prometheus metric collection." }
+        c: { en: "The Ops Agent is for Compute Engine VMs, not GKE nodes, and a per-node install would be managed by the team rather than by GKE." }
+    references:
+      - title: Get started with managed collection
+        url: https://docs.cloud.google.com/stackdriver/docs/managed-prometheus/setup-managed
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-41-04
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A legal team must keep an audit trail of every upload, overwrite and deletion of objects in a Cloud Storage bucket of signed contracts. Nobody needs a record of reads, which happen millions of times a day. Data Access audit logs are currently disabled in the project.
+
+        You need to meet the requirement at the lowest Cloud Logging cost. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable the DATA_READ and DATA_WRITE Data Access audit log types for Cloud Storage in the project." } }
+        - { id: b, text: { en: "Enable only the DATA_WRITE Data Access audit log type for Cloud Storage in the project." } }
+        - { id: c, text: { en: "Keep the current settings, because Admin Activity audit logs already record object writes." } }
+        - { id: d, text: { en: "Enable the DATA_WRITE Data Access audit log type for all services at the organization level." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Writes of user-provided data, such as creating, overwriting or deleting objects, are recorded by the DATA_WRITE type of Data Access audit logs. Enabling only that type, only for Cloud Storage and only in this project, records what the audit needs without paying for millions of read entries, because Data Access logs are charged and can be very large.
+      options:
+        a: { en: "DATA_READ would record the millions of daily reads that nobody needs, which adds a large, avoidable logging cost." }
+        c: { en: "Admin Activity audit logs record changes to configuration and metadata, such as bucket settings, not writes of object data." }
+        d: { en: "Enabling DATA_WRITE for every service in the organization records data writes far beyond this bucket and raises costs." }
+    references:
+      - title: Enable Data Access audit logs
+        url: https://docs.cloud.google.com/logging/docs/audit/configure-data-access
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-41-05
+    objective: "4.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team runs an agent built with the Agent Development Kit (ADK) and exports its telemetry to Google Cloud with OpenTelemetry. `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS` is set to `false`. Developers want to read the prompts and model responses in the Logs & Events tab of Trace Explorer, and the security team forbids message content in span attributes.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` to `true`." } }
+        - { id: b, text: { en: "Set `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS` to `true`." } }
+        - { id: c, text: { en: "Set `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` to `EVENT_ONLY`." } }
+        - { id: d, text: { en: "Set `OTEL_SEMCONV_STABILITY_OPT_IN` to `gen_ai_latest_experimental` only." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `EVENT_ONLY`, the generative AI instrumentation attaches prompts and responses as events, which appear as log data linked to the spans (Logs & Events tab). Keeping `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS` at `false` keeps that content, and any PII it holds, out of the span attributes.
+      options:
+        a: { en: "Google's instrumentation guide explicitly says not to set this variable to `true`; `EVENT_ONLY` is the documented value." }
+        b: { en: "This would attach message content to the spans themselves, which the security team forbids." }
+        d: { en: "This variable selects the latest generative AI semantic conventions; it doesn't turn on the capture of prompts and responses." }
+    references:
+      - title: Instrument ADK applications with OpenTelemetry
+        url: https://docs.cloud.google.com/stackdriver/docs/instrumentation/ai-agent-adk
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-41-06
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company exposes a public partner API at `https://api.example.com` through an external Application Load Balancer. The TLS certificate comes from a commercial CA under a company contract and is renewed and uploaded by hand; last quarter it expired unnoticed and partners were down for a day. The SRE team wants to be alerted when `/status` stops returning a body that contains `"status":"ok"` from several regions, and 30 days before the certificate expires. The team wants to write no code.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an HTTPS uptime check on `/status` with a Contains content match and certificate validation, and alerting policies on the check and on `uptime_check/time_until_ssl_cert_expires` below 30 days." } }
+        - { id: b, text: { en: "Create an HTTPS uptime check on `/status` with a Contains content match and certificate validation, and an alerting policy on the check so that it fires when the certificate is no longer valid." } }
+        - { id: c, text: { en: "Create a synthetic monitor from the Mocha template that calls `/status`, checks the body, reads the certificate's expiry date in the test, and fails within 30 days of it." } }
+        - { id: d, text: { en: "Create a TCP uptime check on port 443 of `api.example.com`, and alerting policies on the check and on `uptime_check/time_until_ssl_cert_expires` below 30 days." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An HTTPS uptime check runs from at least three regions, can match the response content, and validates the certificate by default. The metric `uptime_check/time_until_ssl_cert_expires` lets an alerting policy warn before expiry, and the default policy on the check notifies when at least two regions fail, all without code.
+      options:
+        b: { en: "Certificate validation makes the check fail only once the certificate is invalid or expired, which is the outage the team wants to prevent, not a 30-day warning." }
+        c: { en: "A synthetic monitor runs custom Node.js test code in a Cloud Run function, which the team wants to avoid when an uptime check covers both needs." }
+        d: { en: "A TCP check only opens a connection: it can't send the HTTPS request to `/status` or match the response body." }
+    references:
+      - title: Create public uptime checks
+        url: https://docs.cloud.google.com/monitoring/uptime-checks
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-41-07
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company installed the Ops Agent with its default configuration on new Compute Engine VMs that run as a user-managed service account. The agent service is running, the Cloud Logging and Cloud Monitoring APIs are enabled, and the guest memory and disk metrics collected by the agent appear in Cloud Monitoring. However, no log entry from the VMs, not even syslog, reaches Cloud Logging.
+
+        Which two issues could cause this? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A firewall rule denies egress traffic from the VMs to Google APIs." } }
+        - { id: b, text: { en: "The access scopes of the VMs don't include the Cloud Logging write scope." } }
+        - { id: c, text: { en: "Data Access audit logs aren't enabled for Compute Engine in the project." } }
+        - { id: d, text: { en: "The default Ops Agent configuration collects syslog only after a `files` receiver is added." } }
+        - { id: e, text: { en: "The service account lacks the Logs Writer role (`roles/logging.logWriter`)." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Google's ingestion troubleshooting lists a missing Logs Writer role on the attached service account and a missing logging access scope on the VM as causes of a running agent whose data doesn't arrive. Both affect only logs, which matches the symptom: metrics written with the Monitoring Metric Writer role and the monitoring scope still arrive.
+      options:
+        a: { en: "Blocked egress to Google APIs would stop the agent's metrics as well, yet the guest metrics arrive." }
+        c: { en: "Data Access audit logs record API calls to Google Cloud services; they have nothing to do with the guest logs that the agent sends." }
+        d: { en: "The default Ops Agent configuration already collects the system logs (syslog) on Linux; a `files` receiver is needed only for other log files." }
+    references:
+      - title: Troubleshoot Ops Agent data ingestion
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/agents/ops-agent/troubleshoot-run-ingest
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's trading application on Compute Engine used to write its OpenTelemetry metrics to Cloud Monitoring as `workload.googleapis.com/` metric types, and dozens of dashboards and alerting policies query those types. To remove a self-managed collector, the application now sends OTLP to the Ops Agent 2.40, whose `otlp` receiver is configured with only `type: otlp` in the `combined` section. The metrics now arrive under `prometheus.googleapis.com/` with different names, and the dashboards are empty. The team doesn't want to rewrite the dashboards or the alerting policies.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Rewrite the dashboards and alerting policies in PromQL against the new `prometheus.googleapis.com/` metric names." } }
+        - { id: b, text: { en: "Set `metrics_mode: googlemanagedprometheus` on the `otlp` receiver, then restart the agent." } }
+        - { id: c, text: { en: "Add the `otlp` receiver to a pipeline of the `logging` service, then restart the agent." } }
+        - { id: d, text: { en: "Set `metrics_mode: googlecloudmonitoring` on the `otlp` receiver, then restart the agent." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `otlp` receiver's default `metrics_mode` is `googlemanagedprometheus`, which ingests through the Prometheus API under `prometheus.googleapis.com/` and renames the metrics. `googlecloudmonitoring` ingests through the Monitoring API as `workload.googleapis.com/` types on the `gce_instance` resource, so the existing dashboards and policies keep working, with volume-based instead of sample-based billing.
+      options:
+        a: { en: "Rewriting every dashboard and policy is exactly the work the team wants to avoid when a receiver setting restores the original metric types." }
+        b: { en: "`googlemanagedprometheus` is already the default, so setting it explicitly changes nothing." }
+        c: { en: "The OTLP receiver doesn't collect logs, and logs pipelines don't change the type under which metrics are written." }
+    references:
+      - title: Collect OpenTelemetry Protocol (OTLP) metrics and traces
+        url: https://docs.cloud.google.com/stackdriver/docs/solutions/agents/ops-agent/otlp
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-41-09
+    objective: "4.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer deploys a Python agent built with ADK 1.20 to Gemini Enterprise Agent Platform with the Agent Platform SDK. The deployment sets `OTEL_SERVICE_NAME`, `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=EVENT_ONLY` and `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false`. The Telemetry, Logging, Monitoring and Cloud Trace APIs are enabled, and the agent's identity has the writer roles that Google's instrumentation guide lists. When developers ran the agent locally with `adk web --otel_to_cloud`, its spans reached Cloud Trace, but the deployed agent sends no telemetry.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the Cloud Trace User role (`roles/cloudtrace.user`) to the agent's identity." } }
+        - { id: b, text: { en: "Add `GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY=true` to the deployment's environment variables." } }
+        - { id: c, text: { en: "Change `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS` to `true` in the deployment's environment variables." } }
+        - { id: d, text: { en: "Change `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT` to `true` in the deployment's environment variables." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `--otel_to_cloud` flag only applies to `adk web` runs. For an agent deployed to Gemini Enterprise Agent Platform, Google's guide adds `GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY='true'` to the OpenTelemetry environment variables, which turns on the export of traces, logs and metrics through the Telemetry API.
+      options:
+        a: { en: "Cloud Trace User is a viewer role for reading traces; the writer roles are already in place, and the missing piece is the telemetry setting." }
+        c: { en: "This variable only decides whether message content is attached to spans; it doesn't enable export, and it would put possible PII into span attributes." }
+        d: { en: "The guide says not to set this variable to `true`; it controls content capture, not whether telemetry is exported." }
+    references:
+      - title: Instrument ADK applications with OpenTelemetry
+        url: https://docs.cloud.google.com/stackdriver/docs/instrumentation/ai-agent-adk
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-41-10
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A legacy booking service on Compute Engine writes text lines such as `booking confirmed region=eu-west session=8f3a21c9 took=742ms`. Last year the team created a distribution log-based metric, `booking_latency`, that extracts the `took` value and has one label, `session`, extracted from the session ID. The metric now has millions of time series and costs too much. The team needs p95 latency per region on its dashboards and alerting policies from now on, can't change the service, and doesn't need the old metric's history.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a distribution metric whose value extractor is `REGEXP_EXTRACT(textPayload, \"took=([0-9]+)ms\")` and whose only label extracts `region`." } }
+        - { id: b, text: { en: "Edit `booking_latency` to delete the `session` label, and add a `region` label with its own regular expression." } }
+        - { id: c, text: { en: "Edit `booking_latency` to rename the `session` label to `region`, and change its regular expression to match the region." } }
+        - { id: d, text: { en: "Point the dashboards and alerting policies at the new metric, and then delete the `booking_latency` metric." } }
+        - { id: e, text: { en: "Add an exclusion filter for the booking entries to the `_Default` sink so that `booking_latency` stops recording them." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          You can add labels when editing a log-based metric, but you can't delete existing labels or change their names or types, so the high-cardinality `session` label can only disappear with the metric. A new distribution metric extracts the numeric latency from the text with a regular expression capture group and splits it by the low-cardinality `region` label; once dashboards and policies use it, the old metric can be deleted. The new metric starts with no history, which the team accepts.
+      options:
+        b: { en: "Existing labels of a log-based metric can't be deleted; only new labels can be added." }
+        c: { en: "Label names and types of an existing log-based metric can't be changed." }
+        e: { en: "User-defined log-based metrics are calculated from both included and excluded entries, so the metric would keep its time series, and the excluded logs would be lost." }
+    references:
+      - title: Configure distribution metrics
+        url: https://docs.cloud.google.com/logging/docs/logs-based-metrics/distribution-metrics
+      - title: Log-based metrics overview
+        url: https://docs.cloud.google.com/logging/docs/logs-based-metrics

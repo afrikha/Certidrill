@@ -1,0 +1,312 @@
+chapter: 41-access-governance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcpadp-qz-41-01
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer wants to grant BigQuery Job User (`roles/bigquery.jobUser`) to the analysts' group on the dataset `marketing` only, so that the group can run jobs without any project-wide grant. A colleague says that this isn't possible.
+
+        What is the lowest level at which you can grant BigQuery Job User?
+    body:
+      options:
+        - { id: a, text: { en: "The dataset" } }
+        - { id: b, text: { en: "The project" } }
+        - { id: c, text: { en: "The table" } }
+        - { id: d, text: { en: "The folder" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BigQuery Job User contains `bigquery.jobs.create`, which is a project-level permission: the role can be granted only on projects, folders and organizations. Access to the data itself is what you grant at the dataset or table level, with roles such as BigQuery Data Viewer.
+      options:
+        a: { en: "Data roles such as Data Viewer can be granted on a dataset, but Job User can't: jobs run in, and are billed to, a project." }
+        c: { en: "Tables accept data roles, not Job User, which only exists on Resource Manager resources." }
+        d: { en: "Job User can be granted on a folder, but the project is a lower level of the hierarchy than the folder." }
+    references:
+      - title: BigQuery IAM roles and permissions
+        url: https://docs.cloud.google.com/bigquery/docs/access-control
+
+  # ------------------------------------------------------------------ 2
+  - id: gcpadp-qz-41-02
+    objective: "4.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team shares files from a private Cloud Storage bucket with external reviewers by sending V4 signed URLs. The team lead asks for the longest validity period that a single signed URL can have.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "1 hour" } }
+        - { id: b, text: { en: "24 hours" } }
+        - { id: c, text: { en: "7 days" } }
+        - { id: d, text: { en: "30 days" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The expiration of a V4 signed URL can be at most 604,800 seconds, which is 7 days. Anyone who holds the URL can use it until it expires, with or without a Google account, so reviewers who need longer access must receive a new URL.
+      options:
+        a: { en: "One hour is a common choice for short-lived links, but it isn't the maximum." }
+        b: { en: "A signed URL can stay valid well beyond one day; the limit is 7 days." }
+        d: { en: "30 days exceeds the 604,800-second maximum allowed for a V4 signed URL." }
+    references:
+      - title: Signed URLs
+        url: https://docs.cloud.google.com/storage/docs/access-control/signed-urls
+
+  # ------------------------------------------------------------------ 3
+  - id: gcpadp-qz-41-03
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The bucket `gs://example-payroll` contains salary exports. The security team wants a guarantee that nobody can ever make its objects public, through IAM or ACLs, even by mistake. Other buckets in the same project host public website images and must stay public.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set public access prevention to enforced on the bucket `example-payroll`." } }
+        - { id: b, text: { en: "Enable uniform bucket-level access on the bucket `example-payroll`." } }
+        - { id: c, text: { en: "Remove any `allUsers` binding from the IAM policy of `example-payroll`." } }
+        - { id: d, text: { en: "Enforce the `storage.publicAccessPrevention` constraint on the project." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Public access prevention can be enforced on an individual bucket. Once enforced, requests to add `allUsers` or `allAuthenticatedUsers` through IAM or ACLs fail, and existing public grants stop working, while the other buckets of the project keep their own setting.
+      options:
+        b: { en: "Uniform access disables ACLs, but `allUsers` can still be granted a role through IAM, so the bucket could still be made public." }
+        c: { en: "Removing today's public binding doesn't prevent someone from adding one tomorrow; there is no guarantee." }
+        d: { en: "The constraint on the project would apply to every bucket that inherits it, which breaks the public website buckets." }
+    references:
+      - title: Public access prevention
+        url: https://docs.cloud.google.com/storage/docs/public-access-prevention
+
+  # ------------------------------------------------------------------ 4
+  - id: gcpadp-qz-41-04
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The project `northwind-dwh` contains 12 BigQuery datasets. The group `claims-analysts@example.com` must be able to read the tables of the dataset `claims` and of no other dataset. The data team manages all access with SQL scripts in BigQuery.
+
+        Which statement should you run?
+    body:
+      options:
+        - { id: a, text: "``GRANT `roles/bigquery.dataViewer` ON PROJECT `northwind-dwh` TO \"group:claims-analysts@example.com\"``" }
+        - { id: b, text: "``GRANT `roles/bigquery.dataEditor` ON SCHEMA `northwind-dwh`.claims TO \"group:claims-analysts@example.com\"``" }
+        - { id: c, text: "``CREATE ROW ACCESS POLICY claims_read ON `northwind-dwh`.claims.policies GRANT TO (\"group:claims-analysts@example.com\") FILTER USING (TRUE)``" }
+        - { id: d, text: "``GRANT `roles/bigquery.dataViewer` ON SCHEMA `northwind-dwh`.claims TO \"group:claims-analysts@example.com\"``" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In BigQuery DCL, `SCHEMA` means a dataset. Granting BigQuery Data Viewer on the schema `claims` to the group gives read access to all tables of that dataset only, which is the narrowest role at the right scope.
+      options:
+        a: { en: "A grant on the project is inherited by all 12 datasets, so the group could read every dataset, not only `claims`." }
+        b: { en: "Data Editor also lets the group insert, update and delete data; the requirement is read only." }
+        c: { en: "A row access policy filters rows for users who already have read access; it grants no access to the dataset's tables by itself, and covers only one table." }
+    references:
+      - title: Data control language (DCL) statements in GoogleSQL
+        url: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/data-control-language
+
+  # ------------------------------------------------------------------ 5
+  - id: gcpadp-qz-41-05
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data steward has BigQuery Job User on the project `example-dwh` and BigQuery Metadata Viewer on the dataset `inventory`. She can see the tables and their schemas, but previewing or querying `inventory.stock` fails because she lacks `bigquery.tables.getData`. She must now read the data of that dataset.
+
+        What should you grant her, following the principle of least privilege?
+    body:
+      options:
+        - { id: a, text: { en: "BigQuery User on the project `example-dwh`" } }
+        - { id: b, text: { en: "BigQuery Data Viewer on the dataset `inventory`" } }
+        - { id: c, text: { en: "BigQuery Data Editor on the dataset `inventory`" } }
+        - { id: d, text: { en: "BigQuery Admin on the project `example-dwh`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Metadata Viewer exposes datasets, tables and schemas but doesn't include `bigquery.tables.getData`. BigQuery Data Viewer adds read access to the table data, and granting it on the dataset `inventory` limits it to that dataset. She already has Job User, so she can then run the queries.
+      options:
+        a: { en: "BigQuery User lets her run jobs and create new datasets; it doesn't include `bigquery.tables.getData` on the existing tables of `inventory`." }
+        c: { en: "Data Editor includes `getData` but also lets her modify and delete data, which is more than she needs." }
+        d: { en: "BigQuery Admin gives full control of all BigQuery resources in the project, far beyond reading one dataset." }
+    references:
+      - title: BigQuery IAM roles and permissions
+        url: https://docs.cloud.google.com/bigquery/docs/access-control
+
+  # ------------------------------------------------------------------ 6
+  - id: gcpadp-qz-41-06
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Thirty days ago, a media company enabled uniform bucket-level access on the bucket `example-assets`, which previously used object ACLs. Since then, a legacy upload tool that sets an ACL on every object it writes fails with `400 Bad Request`. The tool will be rewritten next quarter. Until then, uploads must work again today, and the objects that existed before the change must get their former access back. The bucket has no IAM conditions and no managed folders, and no organization policy requires uniform access.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep uniform access and grant the tool's service account Storage Object Admin on the bucket." } }
+        - { id: b, text: { en: "Keep uniform access and recreate the old object ACLs as IAM conditions on the bucket." } }
+        - { id: c, text: { en: "Disable uniform bucket-level access on the bucket and let the tool keep setting ACLs." } }
+        - { id: d, text: { en: "Copy all objects to a new bucket that uses fine-grained access and point the tool at it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Uniform bucket-level access can still be disabled because it has been active for fewer than 90 consecutive days, and none of the blockers (IAM conditions, managed folders, an organization policy) applies. Cloud Storage saved the existing object ACLs when the feature was enabled and gives them back when it is disabled, and ACL requests from the tool stop failing.
+      options:
+        a: { en: "With uniform access, every request that sets an ACL fails with `400 Bad Request`, whatever IAM role the caller has, so the tool still fails." }
+        b: { en: "IAM conditions can restrict a bucket-level grant, but they don't make ACL requests work, so the tool still fails with `400 Bad Request`." }
+        d: { en: "Copied objects don't carry their old ACLs back, and the copy adds cost and effort when the original bucket can simply be switched back." }
+    references:
+      - title: Uniform bucket-level access
+        url: https://docs.cloud.google.com/storage/docs/uniform-bucket-level-access
+
+  # ------------------------------------------------------------------ 7
+  - id: gcpadp-qz-41-07
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company publishes the dataset `shipments_curated` as a listing in a private BigQuery sharing exchange. An analyst at a partner company, in another organization, must subscribe to the listing and create the linked dataset in the partner's project `partner-analytics`, where the analyst has no role yet. You must follow the principle of least privilege.
+
+        Which two roles does the analyst need? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Analytics Hub Subscriber on the listing, granted by the publisher" } }
+        - { id: b, text: { en: "Analytics Hub Publisher on the exchange, granted by the publisher" } }
+        - { id: c, text: { en: "BigQuery Data Viewer on `shipments_curated`, granted by the publisher" } }
+        - { id: d, text: { en: "BigQuery User on the project `partner-analytics`" } }
+        - { id: e, text: { en: "BigQuery Data Owner on the project `partner-analytics`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Subscribing requires Analytics Hub Subscriber on the listing or exchange, which the publisher grants. Creating the linked dataset requires `bigquery.datasets.create` in the subscriber project, which BigQuery User provides; the analyst then queries the read-only linked dataset from that project.
+      options:
+        b: { en: "Publisher lets the analyst create and manage listings in the exchange; that is the publisher's job, not a subscriber's." }
+        c: { en: "A direct grant on the source dataset bypasses BigQuery sharing; subscribers read the data through their linked dataset instead." }
+        e: { en: "Data Owner gives full control of datasets and their access; BigQuery User is enough to create the linked dataset and run queries." }
+    references:
+      - title: View and subscribe to listings and data exchanges
+        url: https://docs.cloud.google.com/bigquery/docs/analytics-hub-view-subscribe-listings
+
+  # ------------------------------------------------------------------ 8
+  - id: gcpadp-qz-41-08
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The bucket `example-inbound` uses uniform bucket-level access and receives files from several suppliers under separate prefixes. The service account of supplier B must be able to write new objects under `supplier-b/` only. It must not read, list or delete any object, and it must not write under another supplier's prefix.
+
+        Which IAM binding should you add to the bucket?
+    body:
+      options:
+        - { id: a, text: { en: "Storage Object User, with the condition `resource.name.startsWith(\"projects/_/buckets/example-inbound/objects/supplier-b/\")`" } }
+        - { id: b, text: { en: "Storage Object Creator, with the condition `resource.name.startsWith(\"gs://example-inbound/supplier-b/\")`" } }
+        - { id: c, text: { en: "Storage Object Creator, without a condition, and an instruction to the supplier to use the `supplier-b/` prefix" } }
+        - { id: d, text: { en: "Storage Object Creator, with the condition `resource.name.startsWith(\"projects/_/buckets/example-inbound/objects/supplier-b/\")`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Storage Object Creator allows creating objects without reading, listing or deleting them. An IAM condition on `resource.name` restricts the grant to the prefix; for Cloud Storage, object resource names use the format `projects/_/buckets/BUCKET/objects/OBJECT`, with an underscore instead of the project ID.
+      options:
+        a: { en: "The condition is correct, but Storage Object User also lets the supplier read and delete objects under the prefix." }
+        b: { en: "`resource.name` never starts with `gs://`; the condition never matches, so the supplier can't write anything." }
+        c: { en: "Without a condition the supplier can write anywhere in the bucket, including other suppliers' prefixes; an instruction enforces nothing." }
+    references:
+      - title: Resource attributes for IAM Conditions
+        url: https://docs.cloud.google.com/iam/docs/conditions-resource-attributes
+      - title: Uniform bucket-level access
+        url: https://docs.cloud.google.com/storage/docs/uniform-bucket-level-access
+
+  # ------------------------------------------------------------------ 9
+  - id: gcpadp-qz-41-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A financial analyst has BigQuery Job User on the project `fin-prj` and no other role. Every month, she must export the table `fin.ledger` as Parquet files to the existing bucket `gs://fin-exports` with an extract job, replacing the files of the previous run. She must not be able to modify BigQuery data or manage the bucket itself. You must grant the least privilege among the following roles.
+
+        Which two roles should you grant? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "BigQuery Data Editor on the dataset `fin`" } }
+        - { id: b, text: { en: "BigQuery Data Viewer on the dataset `fin`" } }
+        - { id: c, text: { en: "Storage Object Creator on the bucket `fin-exports`" } }
+        - { id: d, text: { en: "Storage Admin on the project `fin-prj`" } }
+        - { id: e, text: { en: "Storage Object Admin on the bucket `fin-exports`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          An extract job needs `bigquery.jobs.create` (she has Job User), `bigquery.tables.export` on the table, which BigQuery Data Viewer includes, and both `storage.objects.create` and `storage.objects.delete` on the destination bucket. Storage Object Admin on the bucket provides both object permissions without control of the bucket's own settings.
+      options:
+        a: { en: "Data Editor includes the export permission but also lets her change table data, which the requirement forbids." }
+        c: { en: "Storage Object Creator has `storage.objects.create` but not `storage.objects.delete`, which writing the export to the bucket requires." }
+        d: { en: "Storage Admin on the project controls every bucket and its settings, far beyond writing objects to one bucket." }
+    references:
+      - title: Export table data to Cloud Storage
+        url: https://docs.cloud.google.com/bigquery/docs/exporting-data
+      - title: BigQuery IAM roles and permissions
+        url: https://docs.cloud.google.com/bigquery/docs/access-control
+
+  # ------------------------------------------------------------------ 10
+  - id: gcpadp-qz-41-10
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The group `finance-global@example.com` has BigQuery Data Viewer on the dataset `sales` and has always queried all rows of the table `sales.orders`. Yesterday, an engineer created a row access policy on `sales.orders` that grants `emea-managers@example.com` the rows where `region = "EMEA"`. Since then, the finance group's queries on the table return zero rows. EMEA managers must keep seeing only EMEA rows.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the finance group to the grantee list of the existing EMEA row access policy." } }
+        - { id: b, text: { en: "Grant the finance group BigQuery Data Viewer on the table `sales.orders` itself." } }
+        - { id: c, text: { en: "Create a row access policy for the finance group on the table with `FILTER USING (TRUE)`." } }
+        - { id: d, text: { en: "Grant the finance group the Fine-Grained Reader role on the table `sales.orders`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Once a table has a row access policy, any user or group that isn't in a policy's grantee list sees no rows, even with Data Viewer. Users who previously had full access must be given a policy with a TRUE filter. Policies are additive, so the finance group sees all rows while the EMEA policy still limits the managers.
+      options:
+        a: { en: "The finance group would then see only the EMEA rows, because that policy's filter applies to every grantee." }
+        b: { en: "A table-level grant gives the same read access the group already has; row access policies still filter its queries to zero rows." }
+        d: { en: "Fine-Grained Reader is the role for columns protected by policy tags; it doesn't grant rows filtered by row-level security." }
+    references:
+      - title: Introduction to BigQuery row-level security
+        url: https://docs.cloud.google.com/bigquery/docs/row-level-security-intro
+      - title: Use row-level security
+        url: https://docs.cloud.google.com/bigquery/docs/managing-row-level-security

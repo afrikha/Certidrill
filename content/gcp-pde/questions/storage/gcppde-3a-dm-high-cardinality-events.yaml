@@ -1,0 +1,48 @@
+id: gcppde-3a-dm-high-cardinality-events
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A streaming video platform keeps a `customers` table in BigQuery. A designer proposes storing each customer's playback events as a repeated `STRUCT` column in `customers` so that queries avoid joins. Active customers generate millions of events per year, events arrive continuously, and most queries analyze events by date across all customers.
+
+    What should you recommend?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Keep the events in a separate table partitioned by event date and clustered by customer ID
+    - id: b
+      text:
+        en: |-
+          Add the repeated column as proposed and append each new event to the customer's array
+    - id: c
+      text:
+        en: |-
+          Add the repeated column and partition the `customers` table by event date
+    - id: d
+      text:
+        en: |-
+          Store the events in Bigtable and query them from BigQuery through an external table
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Nested and repeated fields work well when the child data is bounded and read with its parent; with very high cardinality they lose their advantage. A separate events table partitioned by date prunes the data for date-based queries, and clustering by customer ID keeps per-customer filters efficient.
+  options:
+    b:
+      en: |-
+        The relationship has very high cardinality, rows would grow without limit, and each new event would rewrite the customer's row with DML.
+    c:
+      en: |-
+        A table can't be partitioned by a field inside a repeated column, so queries by date would scan every customer row.
+    d:
+      en: |-
+        Queries that scan events by date across all customers are analytical scans, which are slower and costlier through Bigtable than in a native table.
+references:
+  - title: "Use nested and repeated fields | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/best-practices-performance-nested
+  - title: "Introduction to partitioned tables | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/partitioned-tables

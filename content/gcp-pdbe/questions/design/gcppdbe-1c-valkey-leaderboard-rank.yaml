@@ -1,0 +1,46 @@
+id: gcppdbe-1c-valkey-leaderboard-rank
+objective: "1.4.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A mobile game keeps player accounts and match history in Cloud SQL for PostgreSQL. It now needs a global leaderboard for 50 million players: a player's score changes after every match, and the game must return a player's exact rank and the top 100 players with in-memory latency, thousands of times per second. The leaderboard can be rebuilt from Cloud SQL if it's lost.
+
+    What should you add?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          A Cloud SQL read replica that ranks players with a window function on each request.
+    - id: b
+      text:
+        en: |-
+          A Bigtable table whose row keys start with each player's current score.
+    - id: c
+      text:
+        en: |-
+          A Memorystore for Valkey instance that keeps the scores in a sorted set.
+    - id: d
+      text:
+        en: |-
+          A Firestore collection with a descending index on the score field.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      A ranking that changes constantly and is read thousands of times per second is best served from memory by an ordered structure: a Valkey sorted set keeps members ordered by score, so updating a score, reading a player's rank and listing the top 100 are fast in-memory operations. Because the leaderboard can be rebuilt from Cloud SQL, an in-memory store complements the relational system of record.
+  options:
+    a:
+      en: |-
+        Ranking 50 million rows with a window function on every request is far slower than an in-memory lookup, and the replica lags the primary.
+    b:
+      en: |-
+        A row key can't be updated in place, so every score change becomes a delete and a write, and finding one player's rank needs a large scan.
+    d:
+      en: |-
+        An index returns the top scores, but a player's exact rank requires counting every higher score, which isn't an in-memory lookup at this rate.
+references:
+  - title: "Memorystore for Valkey overview | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/memorystore/docs/valkey/product-overview

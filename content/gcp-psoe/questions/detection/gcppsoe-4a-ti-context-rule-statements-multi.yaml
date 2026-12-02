@@ -1,0 +1,78 @@
+id: gcppsoe-4a-ti-context-rule-statements-multi
+objective: "4.1.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A detection engineer at a defense contractor reviews the following rule before setting it live.
+
+    ```text
+    rule known_bad_hash_by_user {
+      meta:
+        severity = "High"
+      events:
+        $proc.metadata.event_type = "PROCESS_LAUNCH"
+        $proc.target.process.file.sha256 = $hash
+        $proc.principal.user.userid = $user
+
+        $ioc.graph.metadata.entity_type = "FILE"
+        $ioc.graph.metadata.source_type = "ENTITY_CONTEXT"
+        $ioc.graph.entity.file.sha256 = $hash
+
+        $ctx.graph.metadata.entity_type = "USER"
+        $ctx.graph.metadata.source_type = "ENTITY_CONTEXT"
+        $ctx.graph.entity.user.userid = $user
+      match:
+        $hash, $user over 1h
+      outcome:
+        $risk_score = max(if($ctx.graph.entity.user.title = /admin/i, 90, 60))
+      condition:
+        $proc and $ioc and $ctx
+    }
+    ```
+
+    Which two statements about this rule are true? Choose two.
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          An IOC or user context record is used only if the process event's timestamp falls within the record's validity interval.
+    - id: b
+      text:
+        en: |-
+          If the same hash and user match twice in one window with different risk scores, the rule keeps two separate detections.
+    - id: c
+      text:
+        en: |-
+          The `$proc` variable could be removed so that the rule creates a detection for every new IOC entity.
+    - id: d
+      text:
+        en: |-
+          Risk Analytics adds the `severity` value of the `meta` section to the user's entity risk score.
+    - id: e
+      text:
+        en: |-
+          A known-bad hash run by a user who has no context record in the window doesn't create a detection.
+answer: { optionIds: [ a, e ] }
+explanation:
+  correct:
+    en: |-
+      Entity context is joined to an event only when the event time falls within the entity's validity interval, which Google SecOps enforces implicitly. The condition requires `$ctx`, so a process launch by a user without a matching user context record can't satisfy the rule, even when the hash matches the IOC.
+  options:
+    b:
+      en: |-
+        Detections are deduplicated on the match variables and the time window; outcome values such as the risk score don't split them.
+    c:
+      en: |-
+        A rule must include at least one UDM event variable; a rule made only of entity context isn't possible.
+    d:
+      en: |-
+        Risk Analytics uses the detection's risk score, set by the `$risk_score` outcome variable; the `meta` severity is descriptive.
+references:
+  - title: "Create context-aware analytics | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/detection/context-aware-analytics
+  - title: "Risk Analytics overview | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/detection/risk-analytics-overview

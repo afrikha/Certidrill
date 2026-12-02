@@ -1,0 +1,48 @@
+id: gcppcd-3a-push-iam-propagation
+objective: "3.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A developer creates a service account, grants it Cloud Run Invoker on a private Cloud Run service and immediately creates a Pub/Sub push subscription that uses it with `--push-auth-service-account`. For the first few minutes, the service logs show `403` responses to the push requests. Then deliveries succeed without any further change.
+
+    What explains this behavior?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Push subscriptions send unauthenticated requests until the push window grows past its initial size.
+    - id: b
+      text:
+        en: |-
+          The Pub/Sub service agent was missing a role that Google grants automatically after the first failures.
+    - id: c
+      text:
+        en: |-
+          Cloud Run rejected the requests until the service had scaled out to its minimum number of instances.
+    - id: d
+      text:
+        en: |-
+          The IAM grant took several minutes to propagate, and the messages that failed were redelivered afterwards.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      IAM changes can take several minutes to propagate, and Cloud Run returns `403` while the invoker grant isn't effective yet. A `403` is a negative acknowledgement, so Pub/Sub redelivers those messages and they succeed once the grant is in effect.
+  options:
+    a:
+      en: |-
+        The push window limits how many requests are in flight; it doesn't change authentication.
+    b:
+      en: |-
+        Google doesn't add roles in response to failures; nothing changed in the configuration.
+    c:
+      en: |-
+        Cloud Run starts instances on demand; scaling doesn't produce `403` errors.
+references:
+  - title: "Use Pub/Sub with Cloud Run tutorial | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/run/docs/triggering/pubsub-push
+  - title: "Push subscriptions | Pub/Sub | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/pubsub/docs/push

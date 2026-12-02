@@ -1,0 +1,46 @@
+id: gcppde-3b-ap-incremental-mv-dashboard
+objective: "3.2.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A 30 TB BigQuery table of orders is partitioned by order date and clustered by `country`, then `customer_id`. A customer service application now queries it many times a minute with filters on `order_date` and `customer_id` only, and query plans show that these queries read almost every block of the selected partitions. The team wants these queries to read far fewer bytes.
+
+    What should you do?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Recreate the table with `customer_id` as its first clustering column, and switch the application to it.
+    - id: b
+      text:
+        en: |-
+          Add a `LIMIT` clause to the application's queries so that they stop after the first matching rows.
+    - id: c
+      text:
+        en: |-
+          Create a logical view that filters on `customer_id` and `order_date`, and point the application at the view.
+    - id: d
+      text:
+        en: |-
+          Set `require_partition_filter` to true on the table so that every query must filter on `order_date`.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      The order of clustered columns affects query performance: block pruning works for filters on the leading clustered columns, so filters on `customer_id` alone don't benefit from a table clustered by `country` first. Changing the clustering of an existing table doesn't recluster the data already stored, so recreating the table clustered by `customer_id` makes the application's queries read only the matching blocks.
+  options:
+    b:
+      en: |-
+        On a clustered table, `LIMIT` doesn't stop BigQuery from reading the blocks that match the filters, and the application needs every matching row.
+    c:
+      en: |-
+        A logical view runs the same query on the same table, so it reads the same blocks.
+    d:
+      en: |-
+        The queries already filter on the partitioning column; the problem is the clustering order.
+references:
+  - title: "Introduction to clustered tables | BigQuery | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/bigquery/docs/clustered-tables

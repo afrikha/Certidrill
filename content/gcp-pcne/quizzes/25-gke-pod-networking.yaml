@@ -1,0 +1,312 @@
+chapter: 25-gke-pod-networking
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcne-qz-25-01
+    objective: "2.4.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team is about to create a new GKE Standard cluster named `orders-prd`. Its Pods must use the eBPF dataplane based on Cilium, which replaces `kube-proxy` and enforces Kubernetes network policies natively.
+
+        Which flag should the team add to `gcloud container clusters create`?
+    body:
+      options:
+        - { id: a, text: "`--enable-network-policy`" }
+        - { id: b, text: "`--addons=NetworkPolicy`" }
+        - { id: c, text: "`--enable-ip-alias`" }
+        - { id: d, text: "`--enable-dataplane-v2`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `--enable-dataplane-v2` creates the cluster with GKE Dataplane V2, the eBPF dataplane based on Cilium. Dataplane V2 is chosen when the cluster is created, and it enforces Kubernetes network policies natively.
+      options:
+        a: { en: "`--enable-network-policy` turns on Calico enforcement on the legacy dataplane; it doesn't select Dataplane V2, and it is refused on a Dataplane V2 cluster." }
+        b: { en: "The `NetworkPolicy` add-on belongs to the legacy Calico enforcement path, not to Dataplane V2." }
+        c: { en: "`--enable-ip-alias` makes the cluster VPC-native; it doesn't change the dataplane." }
+    references:
+      - title: "Using GKE Dataplane V2 | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/dataplane-v2
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcne-qz-25-02
+    objective: "2.4.9"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a VPC-native GKE Standard cluster, an engineer creates a node pool with `--max-pods-per-node=64`.
+
+        Which block of the Pod range does GKE assign to each node of this pool?
+    shuffle: false
+    body:
+      options:
+        - { id: a, text: "A /23 (512 addresses)" }
+        - { id: b, text: "A /24 (256 addresses)" }
+        - { id: c, text: "A /25 (128 addresses)" }
+        - { id: d, text: "A /26 (64 addresses)" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          GKE gives each node a Pod block with about twice as many addresses as its maximum number of Pods, rounded to a power of two. A maximum from 33 to 64 Pods per node takes a /25, which holds 128 addresses.
+      options:
+        a: { en: "A /23 is assigned for a maximum of 129 to 256 Pods per node." }
+        b: { en: "A /24 is assigned for a maximum of 65 to 128 Pods per node, for example the default of 110." }
+        d: { en: "A /26 is assigned for a maximum of 17 to 32 Pods per node; 64 Pods need twice that space." }
+    references:
+      - title: "Configure maximum Pods per node | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/flexible-pod-cidr
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcne-qz-25-03
+    objective: "2.4.11"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE Standard cluster was created with Cloud DNS for GKE and `--cluster-dns-scope=cluster`. The architecture board now requires VPC scope (`--cluster-dns-scope=vpc`) for this workload, so that every VM of the VPC network resolves its Service names.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `clusters update` with `--cluster-dns-scope=vpc`, then upgrade each node pool to recreate the nodes" } }
+        - { id: b, text: { en: "Create a new cluster with Cloud DNS and VPC scope, then move the workloads to it" } }
+        - { id: c, text: { en: "Switch the cluster back to kube-dns, then switch it to Cloud DNS again with VPC scope" } }
+        - { id: d, text: { en: "Run `clusters update` with `--cluster-dns-scope=vpc`; the change applies without node recreation" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Once the DNS scope of a cluster is set with `--cluster-dns-scope`, it can't be changed. Meeting the requirement means creating a new cluster with VPC scope and migrating the workloads to it.
+      options:
+        a: { en: "Recreating nodes is how a kube-dns cluster moves to Cloud DNS, but the scope itself can't be updated once it is set." }
+        c: { en: "Going through kube-dns doesn't reset anything: the scope set on this cluster stays fixed for its lifetime." }
+        d: { en: "The update is refused because the scope is immutable, and DNS provider changes on Standard clusters need node recreation anyway." }
+    references:
+      - title: "Use Cloud DNS for GKE | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cloud-dns
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcne-qz-25-04
+    objective: "2.4.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE Standard cluster runs the `ip-masq-agent` DaemonSet. During a test, an engineer created the `ip-masq-agent` ConfigMap in `kube-system` with a short `nonMasqueradeCIDRs` list. The test is over, and Pod traffic must again follow the default non-masquerade destinations, with the least effort.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete both the `ip-masq-agent` DaemonSet and its ConfigMap from `kube-system`" } }
+        - { id: b, text: { en: "Set `masqLinkLocal: true` in the ConfigMap and keep the custom list in place" } }
+        - { id: c, text: { en: "Delete the `ip-masq-agent` ConfigMap and keep the DaemonSet running" } }
+        - { id: d, text: { en: "Update the cluster with `--disable-default-snat` to restore the default destinations" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A custom `nonMasqueradeCIDRs` list replaces the default non-masquerade destinations. When the DaemonSet is present, deleting the ConfigMap makes the agent fall back to the default list on the nodes it manages.
+      options:
+        a: { en: "Deleting both the DaemonSet and the ConfigMap doesn't restore default SNAT on the nodes; the DaemonSet must remain to apply the defaults." }
+        b: { en: "`masqLinkLocal` only controls traffic to 169.254.0.0/16; the custom list would still replace the defaults." }
+        d: { en: "`--disable-default-snat` stops masquerading for all destinations; it doesn't bring back the default list." }
+    references:
+      - title: "IP masquerade agent | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/ip-masquerade-agent
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcne-qz-25-05
+    objective: "2.4.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE cluster with GKE Dataplane V2 uses the Pod range 10.64.0.0/14. In the namespace `ledger`, a NetworkPolicy selects the Pods labelled `app: db` and allows ingress on TCP port 5432 from an `ipBlock` with the CIDR 10.64.0.0/14. The `app: reports` Pods of the same namespace can't connect to the database Pods.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Widen the `ipBlock` to 10.0.0.0/8 so that it also covers the addresses of Pods created later" } }
+        - { id: b, text: { en: "Replace the `ipBlock` with a `podSelector` that matches the label `app: reports`" } }
+        - { id: c, text: { en: "Add a VPC firewall rule that allows TCP 5432 from 10.64.0.0/14 to the cluster's nodes" } }
+        - { id: d, text: { en: "Run `clusters update --enable-network-policy` so that `ipBlock` rules apply to Pods" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With Dataplane V2, `ipBlock` can't be used to match Pod or Service IP addresses, so the rule never admits the reports Pods. Selecting Pods by label with `podSelector` (and `namespaceSelector` for other namespaces) is the supported and recommended method, since Pod IP addresses are ephemeral.
+      options:
+        a: { en: "Any `ipBlock` CIDR, however wide, still doesn't match Pod traffic on Dataplane V2." }
+        c: { en: "VPC firewall rules don't override Kubernetes network policies, which are enforced on the node for traffic between Pods." }
+        d: { en: "Enabling network policy enforcement on a Dataplane V2 cluster is refused: enforcement is already built in." }
+    references:
+      - title: "Control communication between Pods and Services using network policies | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/network-policy
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcne-qz-25-06
+    objective: "2.4.10"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company runs the VPC-native GKE Standard cluster `orders-prd` with a single node pool, `default-pool`. Its Pod secondary range `pods-1` is exhausted, and the cluster autoscaler can't add nodes. Yesterday, a network engineer added the secondary range `pods-2` (100.72.0.0/18) to the subnet and ran `gcloud container clusters update orders-prd --additional-pod-ipv4-ranges=pods-2`. Today, scale-ups of `default-pool` still fail with an IP space exhausted error. The cluster must not be recreated.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Expand `pods-1` with `gcloud compute networks subnets expand-ip-range` so that `default-pool` finds free blocks" } }
+        - { id: b, text: { en: "Lower the maximum Pods per node of `default-pool` so that each node takes a smaller block from `pods-1`" } }
+        - { id: c, text: { en: "Update `default-pool` so that it draws its Pod blocks from `pods-2` instead of `pods-1`" } }
+        - { id: d, text: { en: "Create a node pool that uses `pods-2` with `--pod-ipv4-range`, then move workloads to it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Adding a Pod range at the cluster level doesn't make it available to existing node pools, and a node pool's Pod range is immutable. The scale-out capacity therefore comes from a new node pool that uses `pods-2`; workloads can then be moved to it, and `default-pool` can be drained or kept at its current size.
+      options:
+        a: { en: "`expand-ip-range` expands the primary range of a subnet; it doesn't grow a secondary range that a cluster uses." }
+        b: { en: "The maximum Pods per node of a node pool can't be changed after the pool is created." }
+        c: { en: "The Pod range of an existing node pool is fixed at creation; there's no update that moves it to another range." }
+    references:
+      - title: "Adding Pod IPv4 address ranges | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/multi-pod-cidr
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcne-qz-25-07
+    objective: "2.4.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer will move its workloads from a legacy-dataplane GKE Standard cluster to a new cluster created with GKE Dataplane V2. The migration review lists the following items of the current platform: Kubernetes NetworkPolicy manifests that select Pods with `podSelector` and `namespaceSelector`; about 500 Services of type LoadBalancer; a Service backed by 4,000 Pods; a security agent DaemonSet that attaches its own eBPF programs to the nodes' `eth0` and `veth` interfaces; and an internal passthrough Network Load Balancer that the network team created manually in front of a NodePort Service.
+
+        Which two items must be redesigned before the migration? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The NetworkPolicy manifests that select Pods with `podSelector` and `namespaceSelector`" } }
+        - { id: b, text: { en: "The security agent DaemonSet that attaches eBPF programs to node interfaces" } }
+        - { id: c, text: { en: "The roughly 500 Services of type LoadBalancer in the cluster" } }
+        - { id: d, text: { en: "The internal passthrough Network Load Balancer created manually for a NodePort Service" } }
+        - { id: e, text: { en: "The Service that has 4,000 Pods as its backends" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          GKE doesn't support custom eBPF programs attached to the node interfaces that Dataplane V2 uses, because they can interfere with its networking, so the agent must be replaced or reconfigured. Manually created internal passthrough Network Load Balancers associated with a NodePort Service aren't supported on Dataplane V2 either: expose the Service through a Service of type LoadBalancer or another supported design.
+      options:
+        a: { en: "Dataplane V2 enforces standard Kubernetes NetworkPolicy objects natively, and label selectors are the recommended way to write them." }
+        c: { en: "Dataplane V2 supports up to 750 Services of type LoadBalancer per cluster, so 500 is within the limit." }
+        e: { en: "Dataplane V2 supports up to 10,000 Pods behind a single Service." }
+    references:
+      - title: "GKE Dataplane V2 | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/dataplane-v2
+      - title: "Using GKE Dataplane V2 | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/dataplane-v2
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcne-qz-25-08
+    objective: "2.4.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A research institute runs the VPC-native GKE Standard cluster `batch-prd`. Its only node pool uses the default maximum of 110 Pods per node and draws from the /20 Pod secondary range `pods-a`, which is fully used by the current 16 nodes. Each node never runs more than 12 Pods. The cluster must grow to 100 nodes without being recreated, a short maintenance window is acceptable, and the subnet has free space for new secondary ranges.
+
+        Which two actions would each let the cluster reach 100 nodes? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Delete the original node pool, then create a node pool with `--max-pods-per-node=32` and redeploy the workloads" } }
+        - { id: b, text: { en: "Delete the original node pool, then create a node pool with `--max-pods-per-node=16` and redeploy the workloads" } }
+        - { id: c, text: { en: "Add the secondary range `pods-b` (/17) to the subnet and create a node pool with `--pod-ipv4-range=pods-b`" } }
+        - { id: d, text: { en: "Update the existing node pool to `--max-pods-per-node=16` so that its nodes release part of their blocks" } }
+        - { id: e, text: { en: "Expand the subnet's primary range to /20 with `expand-ip-range` so that more node addresses are free" } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          A /20 holds 4,096 addresses. With 16 Pods per node, each node takes a /27 (32 addresses), so the /20 fits 128 nodes once the old pool has released its blocks. Alternatively, a new node pool on a /17 range (32,768 addresses) at the default /24 per node adds 128 nodes on top of the existing 16.
+      options:
+        a: { en: "With 32 Pods per node, each node takes a /26 (64 addresses), so the /20 fits only 64 nodes." }
+        d: { en: "The maximum Pods per node of an existing node pool can't be changed; a new pool is required." }
+        e: { en: "The limit is the Pod range, not the primary range: expanding node addresses gives no new Pod blocks." }
+    references:
+      - title: "Configure maximum Pods per node | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/flexible-pod-cidr
+      - title: "Adding Pod IPv4 address ranges | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/multi-pod-cidr
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcne-qz-25-09
+    objective: "2.4.11"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer replaces a kube-dns GKE Standard cluster with a new Standard cluster that uses Cloud DNS for GKE with VPC scope. In the old cluster, the `kube-dns` ConfigMap forwarded `corp.example.com` to the on-premises DNS servers 192.168.20.10 and 192.168.20.11, reached over Cloud Interconnect. The team applied the same ConfigMap to the new cluster, but Pods there can't resolve `corp.example.com`. The on-premises DNS servers already answer queries forwarded by Cloud DNS for other zones of this VPC network.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Restart the `kube-dns` Pods in `kube-system` so that they reload the stub domain from the ConfigMap" } }
+        - { id: b, text: { en: "Upgrade each node pool so that the nodes are recreated and the Pods pick up the ConfigMap" } }
+        - { id: c, text: { en: "Create a Cloud DNS private forwarding zone for `corp.example.com` targeting the two servers, for the VPC network" } }
+        - { id: d, text: { en: "Enable NodeLocal DNSCache so that the node caches forward `corp.example.com` per the ConfigMap" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A VPC scope cluster ignores the `kube-dns` ConfigMap: stub domains and upstream servers must be configured directly in Cloud DNS. A private forwarding zone for `corp.example.com`, authorized for the VPC network, sends these queries to the on-premises servers for the Pods and the VMs of the network.
+      options:
+        a: { en: "With VPC scope, Pods don't use kube-dns to resolve names, and the ConfigMap is ignored, so a restart changes nothing." }
+        b: { en: "Node recreation is needed when a cluster switches from kube-dns to Cloud DNS; it doesn't make a VPC scope cluster read the ConfigMap." }
+        d: { en: "NodeLocal DNSCache caches answers on each node; it doesn't make the ConfigMap's stub domains apply to a VPC scope cluster." }
+    references:
+      - title: "Use Cloud DNS for GKE | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/cloud-dns
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcne-qz-25-10
+    objective: "2.4.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company runs a GKE cluster with GKE Dataplane V2. In the namespace `ledger`, the policy `allow-web` lets Pods labelled `app: web` reach the `app: api` Pods on TCP 9000, and the policy `allow-batch` lets Pods labelled `app: batch` reach them on TCP 9000. To block the batch Pods, an engineer applied a third policy, `block-batch`, that selects `app: api`, sets `policyTypes: [Ingress]` and has no ingress rule. The batch Pods can still reach the api Pods. The web Pods must keep their access.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete `allow-batch`, because the allowed ingress is the union of all policies that select the api Pods" } }
+        - { id: b, text: { en: "Add an `ipBlock` with an `except` list of the batch Pods' addresses to `block-batch`" } }
+        - { id: c, text: { en: "Add `Egress` to the `policyTypes` of `block-batch` so that it also filters the batch Pods' egress" } }
+        - { id: d, text: { en: "Add a VPC firewall rule that denies TCP 9000 from the nodes where the batch Pods run" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Kubernetes network policies don't conflict: they are additive, and the ingress allowed to a Pod is the union of what every policy that selects it allows. `block-batch` adds nothing to that union, so `allow-batch` still admits the batch Pods; removing it (or its rule) blocks them while `allow-web` keeps the web Pods' access.
+      options:
+        b: { en: "There is no deny rule in a NetworkPolicy, and on Dataplane V2 `ipBlock` can't match Pod addresses anyway." }
+        c: { en: "`block-batch` selects the api Pods, so adding `Egress` only restricts the api Pods' outgoing traffic, not the batch Pods' access to them." }
+        d: { en: "A rule based on nodes is the wrong granularity: Pods are rescheduled across nodes, web Pods can share nodes with batch Pods, and Pods on the same node never cross the VPC firewall." }
+    references:
+      - title: "Network Policies | Kubernetes"
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+      - title: "Control communication between Pods and Services using network policies | GKE networking | Google Cloud Documentation"
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/network-policy

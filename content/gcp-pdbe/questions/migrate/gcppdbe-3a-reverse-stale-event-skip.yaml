@@ -1,0 +1,46 @@
+id: gcppdbe-3a-reverse-stale-event-skip
+objective: "3.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    During a load test of the Spanner reverse replication pipeline, some change events that failed with lock contention on MySQL are retried from the retry directory several minutes later. By then, newer changes to the same primary keys have already been written to MySQL. The team worries that the retried events overwrite the newer values.
+
+    Which mechanism of the pipeline prevents this?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          It keeps the retried events in the retry directory until the maximum retry count is reached, and then deletes them.
+    - id: b
+      text:
+        en: |-
+          It compares each event's commit timestamp with the one tracked in the shadow tables, and skips older events.
+    - id: c
+      text:
+        en: |-
+          It excludes TTL-based deletes from the change stream, so stale events are dropped before they reach MySQL.
+    - id: d
+      text:
+        en: |-
+          It acknowledges the Pub/Sub notifications of stale events before Dataflow reads them, so they aren't applied.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Consistency is maintained per primary key with commit timestamps. Shadow tables in the metadata database record the commit timestamp of the last write applied to the source, and when the source already has more recent data for a key, the older event is skipped so it doesn't overwrite newer data.
+  options:
+    a:
+      en: |-
+        Retryable events are retried until they succeed or exceed the retry count; this doesn't decide which version of a row wins.
+    c:
+      en: |-
+        exclude_ttl_deletes only concerns deletes made by a row deletion policy, not the ordering of retried events.
+    d:
+      en: |-
+        The Pub/Sub subscription only notifies the pipeline of files in the retry directory; it doesn't compare event versions.
+references:
+  - title: "Configure fallback to MySQL | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/mysql-configure-fallback

@@ -1,0 +1,67 @@
+id: gcppsoe-4a-anom-read-bruteforce-rule
+objective: "4.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A SOC analyst at an online travel agency inherits the following rule and must document what it detects.
+
+    ```text
+    rule sso_failures_then_success {
+      meta:
+        severity = "High"
+      events:
+        $bad.metadata.event_type = "USER_LOGIN"
+        $bad.security_result.action = "BLOCK"
+        $bad.target.user.userid = $account
+
+        $good.metadata.event_type = "USER_LOGIN"
+        $good.security_result.action = "ALLOW"
+        $good.target.user.userid = $account
+
+        $bad.metadata.event_timestamp.seconds < $good.metadata.event_timestamp.seconds
+      match:
+        $account over 15m
+      condition:
+        #bad >= 10 and $good
+    }
+    ```
+
+    Which description is correct?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          At least 10 failed logins followed by at least one successful login for the same account, within a 15-minute window.
+    - id: b
+      text:
+        en: |-
+          At least 10 failed logins for the same account from 10 different source IP addresses, within a 15-minute window.
+    - id: c
+      text:
+        en: |-
+          A successful login followed by at least 10 failed logins for the same account, within a 15-minute window.
+    - id: d
+      text:
+        en: |-
+          At least 10 failed logins for the same account in each 15-minute block, whether or not a login succeeds.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Both event variables share the `$account` placeholder and are grouped in a 15-minute hop window. The timestamp comparison requires the failures to happen before the success, and the condition requires at least 10 distinct failure events and at least one successful login.
+  options:
+    b:
+      en: |-
+        `#bad` counts distinct failure events; the rule doesn't look at source IP addresses at all.
+    c:
+      en: |-
+        The comparison puts the failures before the success, not after it.
+    d:
+      en: |-
+        The condition requires `$good`, so failures alone never create a detection, and `over` defines a hop window, not fixed blocks.
+references:
+  - title: "Get started with YARA-L | Google Security Operations | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/chronicle/docs/detection/yara-l-2-0-syntax

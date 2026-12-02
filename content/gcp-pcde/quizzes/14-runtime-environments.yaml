@@ -1,0 +1,309 @@
+chapter: 14-runtime-environments
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-14-01
+    objective: "1.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs most of its workloads on GKE and one Amazon EKS cluster that it can't move yet. The platform team wants to manage the EKS cluster with the same fleet tools as its GKE clusters, such as Config Sync and Connect gateway.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Attach the EKS cluster to the fleet as a GKE attached cluster" } }
+        - { id: b, text: { en: "Recreate the EKS cluster as a GKE cluster in a peered VPC network" } }
+        - { id: c, text: { en: "Create a second fleet in the project that hosts the current fleet" } }
+        - { id: d, text: { en: "Deploy Config Sync on the EKS cluster without registering it anywhere" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          GKE attached clusters let you attach conformant Kubernetes clusters that you run elsewhere, with explicit support for Amazon EKS and Azure AKS, to GKE management. Once attached, the cluster can use fleet features such as Connect gateway and Config Sync.
+      options:
+        b: { en: "The cluster can't be moved yet; recreating it on GKE is the migration the company wants to avoid for now." }
+        c: { en: "A Google Cloud project can host only one fleet." }
+        d: { en: "Fleet features such as Connect gateway need a registered member; an isolated Config Sync install isn't managed from the fleet." }
+    references:
+      - title: GKE attached clusters overview
+        url: https://docs.cloud.google.com/kubernetes-engine/multi-cloud/docs/attached/generic/concepts/overview
+      - title: How fleets work
+        url: https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/fleet-concepts
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-14-02
+    objective: "1.4.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GKE cluster is enrolled in the Stable release channel. The operations team accepts automatic upgrades, but they must start only on Saturday and Sunday nights, every week.
+
+        What should you configure?
+    body:
+      options:
+        - { id: a, text: { en: "A maintenance exclusion that covers Monday to Friday" } }
+        - { id: b, text: { en: "A recurring weekly maintenance window on weekend nights" } }
+        - { id: c, text: { en: "A static GKE version outside of any release channel" } }
+        - { id: d, text: { en: "Rollout sequencing with a soak time of five days" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A maintenance window is a recurring period in which GKE automatic maintenance is allowed to start; a weekly recurrence on weekend nights matches the requirement. Work that runs past the window pauses and resumes in the next window.
+      options:
+        a: { en: "Exclusions are non-repeating periods, so one exclusion can't block every weekday of every week." }
+        c: { en: "Leaving the release channel doesn't choose when upgrades happen, and the version is still upgraded when it reaches end of support." }
+        d: { en: "Rollout sequencing orders upgrades between groups of clusters; it doesn't set the days or hours of maintenance." }
+    references:
+      - title: Maintenance windows and exclusions
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/maintenance-windows-and-exclusions
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-14-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        For each pull request, a team needs a complete preview stack: its own VPC network, Cloud SQL instance and Cloud Run service, all defined in one Terraform root module stored in Git. The team doesn't want to operate Terraform runners or state storage. When the pull request closes, every resource of its stack must be removed.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy the pull request's image as a tagged Cloud Run revision with no traffic, and remove the tag on close" } }
+        - { id: b, text: { en: "Create an Infrastructure Manager deployment per pull request from the module, and delete the deployment on close" } }
+        - { id: c, text: { en: "Run `terraform apply` in a Cloud Build step that keeps the state in `/workspace`, and rerun it on close" } }
+        - { id: d, text: { en: "Create an Infrastructure Manager deployment per pull request, and delete only its Cloud Run service on close" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Infrastructure Manager runs Terraform for you in Google-managed Cloud Build jobs and stores the state and metadata of each deployment. One deployment per pull request creates the whole stack, and deleting the deployment runs `terraform destroy`, which removes every resource of that stack.
+      options:
+        a: { en: "A tagged revision previews only the service; it creates no network or database for the pull request." }
+        c: { en: "`/workspace` is discarded after each build, so the state is lost and a later run can't destroy the stack; the team would also run Terraform itself." }
+        d: { en: "Deleting only the service leaves the network and the Cloud SQL instance running and billing." }
+    references:
+      - title: Infrastructure Manager overview
+        url: https://docs.cloud.google.com/infrastructure-manager/docs/overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-14-04
+    objective: "1.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Cloud Run service `billing` was configured by hand in the console in the projects `billing-staging` and `billing-prod`, and the two have drifted apart. The team wants each environment's full service configuration stored in Git, reviewed in pull requests, and applied as a whole.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Export each service with `gcloud run services describe --format export`, commit the files, and apply them with `gcloud run services replace`" } }
+        - { id: b, text: { en: "Export each service with `gcloud run services describe --format export`, commit the files, and apply them with `gcloud run services update`" } }
+        - { id: c, text: { en: "Keep the console as the source of truth, and add labels to each service that record the Git commit of the configuration" } }
+        - { id: d, text: { en: "Store every setting as environment variables in a `.env` file in Git, and pass it with `gcloud run deploy --source`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `gcloud run services describe SERVICE --format export` saves a service's configuration as YAML, and `gcloud run services replace service.yaml` deploys that file, replacing the existing configuration; a configuration change creates a new revision. Keeping one file per environment in Git makes every change reviewed and repeatable.
+      options:
+        b: { en: "`gcloud run services update` changes individual settings passed as flags; it doesn't apply a whole YAML service definition." }
+        c: { en: "Labels only describe the service; the configuration would still be changed by hand and drift again." }
+        d: { en: "Environment variables cover only part of the configuration, leaving out settings such as scaling, identity and ingress, and `--source` rebuilds the image per environment." }
+    references:
+      - title: Deploy container images to Cloud Run services
+        url: https://docs.cloud.google.com/run/docs/deploying
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-14-05
+    objective: "1.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        GKE clusters for development run in the project `shop-dev`, and production clusters run in `shop-prod`. Production must admit only images that Cloud Build built. In development, engineers still deploy images built on their laptops, but the security team wants every such deployment recorded in Cloud Audit Logs so it can measure the gap before enforcing.
+
+        What should you configure?
+    body:
+      options:
+        - { id: a, text: { en: "In each project, a policy requiring the `built-by-cloud-build` attestor, enforced in `shop-prod`, dry-run in `shop-dev`" } }
+        - { id: b, text: { en: "In each project, a policy requiring the `built-by-cloud-build` attestor, enforced in `shop-prod`, allow-all in `shop-dev`" } }
+        - { id: c, text: { en: "In `shop-prod` only, a policy requiring the `built-by-cloud-build` attestor, enforced, and no policy in `shop-dev`" } }
+        - { id: d, text: { en: "In each project, a policy requiring the `built-by-cloud-build` attestor, dry-run in `shop-prod`, enforced in `shop-dev`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Binary Authorization policy belongs to a project, so each environment gets its own. In `shop-prod` the rule requiring the `built-by-cloud-build` attestor blocks other images; in `shop-dev` the same rule in dry-run mode admits them but logs each violation to Cloud Audit Logs.
+      options:
+        b: { en: "An allow-all rule admits every image without recording any violation, so the security team gets nothing to measure." }
+        c: { en: "Without a rule that evaluates the attestation in `shop-dev`, no violation is logged for development deployments." }
+        d: { en: "This inverts the modes: production would only log violations, and development deployments of laptop images would be blocked." }
+    references:
+      - title: Deploy only images built by Cloud Build
+        url: https://docs.cloud.google.com/binary-authorization/docs/deploy-cloud-build
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-14-06
+    objective: "1.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company runs long batch jobs on GKE Standard clusters enrolled in the Regular release channel. From September through December, the jobs must not be interrupted by node drains, and the Kubernetes minor version must not change. During that period, the control planes must still receive security patch versions.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a maintenance exclusion with the No upgrades scope that covers September through December" } }
+        - { id: b, text: { en: "Create a maintenance exclusion with the No minor upgrades scope that covers September through December" } }
+        - { id: c, text: { en: "Create a maintenance exclusion with the No minor or node upgrades scope that covers September through December" } }
+        - { id: d, text: { en: "Unenroll the clusters from the release channel, and set a maintenance window on Sundays only" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The No minor or node upgrades scope blocks control plane minor upgrades and all node upgrades, so no node is drained, while control plane patch upgrades continue. Like No minor upgrades, it can last until the minor version's end of support, so four months is allowed if the version stays supported.
+      options:
+        a: { en: "No upgrades also blocks control plane patches and is limited to 90 days, shorter than four months." }
+        b: { en: "No minor upgrades still allows node patch upgrades, which drain nodes and interrupt the jobs." }
+        d: { en: "Without a release channel only the No upgrades scope is available, and weekly windows still let node upgrades drain nodes." }
+    references:
+      - title: Maintenance windows and exclusions
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/maintenance-windows-and-exclusions
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-14-07
+    objective: "1.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer's fleet contains 20 GKE clusters shared by several teams. The loyalty team runs workloads on 6 of these clusters. Members of the Google group `loyalty-devs` must be able to manage objects in the team's namespaces on those 6 clusters only, through Connect gateway. The platform team wants to manage this access once at fleet level, not cluster by cluster.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Grant `loyalty-devs` the Kubernetes Engine Developer IAM role on the projects that contain the 6 clusters" } }
+        - { id: b, text: { en: "Create a team scope bound to the 6 clusters, add fleet namespaces to it, and bind `loyalty-devs` to the scope" } }
+        - { id: c, text: { en: "Distribute RoleBindings for `loyalty-devs` in a `loyalty` namespace to every cluster of the fleet with Config Sync" } }
+        - { id: d, text: { en: "Move the 6 clusters to a separate fleet for the loyalty team, and grant `loyalty-devs` admin access to that fleet" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A team scope ties a team to a subset of the fleet's member clusters, and fleet namespaces created in the scope exist on those clusters. Scope-level role bindings for the group give its members access to the team's namespaces only on the clusters of the scope, configured once for the fleet.
+      options:
+        a: { en: "This project-level IAM role applies to every namespace of every cluster in those projects, not only to the team's namespaces." }
+        c: { en: "Distributing the bindings to every cluster gives the team access on all 20 clusters, not only the 6 it uses." }
+        d: { en: "The clusters are shared with other teams; moving them to another fleet breaks fleet features for those teams and gives the loyalty team far too much access." }
+    references:
+      - title: Fleet team management
+        url: https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/team-management
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-14-08
+    objective: "1.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cloud Deploy pipeline's last stage is the multi-target `prod`, whose child targets are the GKE targets `prod-eu` and `prod-us`. Each release must go to both regions with the same image and the same rendered manifests, except for the `CACHE_ENDPOINT` environment variable, which must have a different value in each region. Releases are created by a single `gcloud deploy releases create` command.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In the Deployment manifest, give `CACHE_ENDPOINT` a default value followed by a `# from-param: ${cache_endpoint}` comment" } }
+        - { id: b, text: { en: "Set a `deployParameters` block with its own `cache_endpoint` value on each child target, `prod-eu` and `prod-us`" } }
+        - { id: c, text: { en: "Set a `deployParameters` block with a `cache_endpoint` value on the `prod` multi-target definition itself" } }
+        - { id: d, text: { en: "Pass `--deploy-parameters=cache_endpoint=VALUE` twice in the release command, once for each of the regions" } }
+        - { id: e, text: { en: "Build one image per region in Cloud Build, with the region's `CACHE_ENDPOINT` value set in the image" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Deploy parameters replace placeholders after rendering and before the manifests are applied, so the release keeps one set of manifests. A placeholder is a property with a default value followed by `# from-param: ${NAME}`, and a `deployParameters` block on each child target gives that target its own value for every release.
+      options:
+        c: { en: "A value on the multi-target would apply to every child target alike; to give child targets different values, set them on the child targets." }
+        d: { en: "A parameter assigned more than one value makes release creation fail, and release-level values would apply to every target." }
+        e: { en: "Per-region images break the requirement of one image for both regions and mean production runs images built differently." }
+    references:
+      - title: Pass parameters to your deployment
+        url: https://docs.cloud.google.com/deploy/docs/parameters
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-14-09
+    objective: "1.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A zonal GKE Standard node pool of 10 nodes runs a service that needs the capacity of all 10 nodes at all times. The project's Compute Engine quota leaves room for only 2 additional nodes of this machine type, and quota can't be raised before the next upgrade. The team doesn't need a quick rollback of node upgrades, and wants upgrades to finish as fast as these limits allow.
+
+        How should you configure the node pool's upgrade strategy?
+    body:
+      options:
+        - { id: a, text: { en: "Blue-green upgrades, with a node pool soak duration of one hour" } }
+        - { id: b, text: { en: "Surge upgrades, with `maxSurge` set to 0 and `maxUnavailable` set to 2" } }
+        - { id: c, text: { en: "Surge upgrades, with `maxSurge` set to 3 and `maxUnavailable` set to 0" } }
+        - { id: d, text: { en: "Surge upgrades, with `maxSurge` set to 2 and `maxUnavailable` set to 0" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With surge upgrades, `maxSurge` extra nodes are created before old nodes are drained, and `maxUnavailable` set to 0 keeps every existing node serving until its replacement is ready. Two surge nodes use exactly the free quota, which upgrades two nodes at a time without reducing capacity.
+      options:
+        a: { en: "Blue-green upgrades use double the resources of the node pool during the upgrade, so the quota for 10 extra nodes isn't available." }
+        b: { en: "Without surge nodes, two existing nodes are drained and recreated at a time, so capacity drops below 10 nodes." }
+        c: { en: "Three surge nodes exceed the free quota; with `maxUnavailable` at 0, GKE waits for resources instead of upgrading faster." }
+    references:
+      - title: Node upgrade strategies
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/node-pool-upgrade-strategies
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-14-10
+    objective: "1.4.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A fintech company is adding a data analysis agent that runs LLM-generated Python code on a GKE cluster with Agent Sandbox and a gVisor node pool. The security team requires that the generated code can't reach internal services of the VPC network or the Compute Engine metadata server, and that sandbox Pods hold no Kubernetes API credential. The isolation must use Google-supported components, with as little custom security configuration to maintain as possible.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Provision sandboxes through SandboxClaims from a SandboxTemplate whose Pods use `runtimeClassName: gvisor`" } }
+        - { id: b, text: { en: "Set `automountServiceAccountToken: false` in the Pod template of the SandboxTemplate used for the agent" } }
+        - { id: c, text: { en: "Create each Sandbox directly with its own `podTemplate` that sets `runtimeClassName: gvisor` and no template" } }
+        - { id: d, text: { en: "Install Kata Containers on the node pool, and set the sandboxes' runtime class to the Kata Containers runtime" } }
+        - { id: e, text: { en: "Run the sandboxes in a dedicated namespace with a ResourceQuota and the default runtime of the node pool" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          For each SandboxTemplate, the Agent Sandbox controller creates a default-deny NetworkPolicy that blocks internal networks, the control plane and the metadata server, and the gVisor runtime isolates the code from the node kernel. Setting `automountServiceAccountToken: false` in the template keeps a Kubernetes API credential out of the sandbox Pods.
+      options:
+        c: { en: "The controller creates no NetworkPolicy for Sandboxes created directly, so the team would have to write and maintain its own." }
+        d: { en: "Kata Containers is self-managed open source, not a Google Cloud product, so Google support and SLAs don't apply." }
+        e: { en: "A namespace and a quota limit resources but give neither network isolation nor kernel isolation; the default runtime shares the node kernel." }
+    references:
+      - title: About Agent Sandbox on GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/machine-learning/agent-sandbox
+      - title: Isolate AI code execution with Agent Sandbox on GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/agent-sandbox

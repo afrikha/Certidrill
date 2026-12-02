@@ -1,0 +1,305 @@
+chapter: 42-logs-traces
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcde-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In Logs Explorer, an SRE needs the entries whose `jsonPayload.orderId` starts with `EU-` and continues with digits only, such as `EU-10442`, but not values such as `XEU-1` or `EU-12A`.
+
+        Which comparison should the SRE use?
+    body:
+      options:
+        - { id: a, text: "`jsonPayload.orderId:\"EU-\"`" }
+        - { id: b, text: "`jsonPayload.orderId=~\"^EU-[0-9]+$\"`" }
+        - { id: c, text: "`jsonPayload.orderId=\"EU-*\"`" }
+        - { id: d, text: "`SEARCH(jsonPayload.orderId, \"EU-\")`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `=~` runs a regular expression search with RE2 syntax. Regular expressions aren't anchored by default, so `^` and `$` are needed to require that the whole value is `EU-` followed by digits.
+      options:
+        a: { en: "`:` is the \"has\" operator: it matches any substring, so `XEU-1` and `EU-12A` would match too." }
+        c: { en: "`=` is an exact equality comparison; the asterisk isn't a wildcard there, so the clause looks for the literal value `EU-*`." }
+        d: { en: "`SEARCH` matches whole tokens without regard to case; it can't require that only digits follow the prefix." }
+    references:
+      - title: Logging query language
+        url: https://docs.cloud.google.com/logging/docs/view/logging-query-language
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcde-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A compliance rule requires the application logs of a project to remain searchable in Logs Explorer for five years (1,825 days). The logs are routed to a user-defined log bucket.
+
+        Which statement about Cloud Logging retention is true?
+    body:
+      options:
+        - { id: a, text: { en: "Log bucket retention is limited to 400 days, so the logs must also be routed to Cloud Storage." } }
+        - { id: b, text: { en: "Only the `_Required` bucket keeps logs longer than 30 days, so the logs must be routed to it." } }
+        - { id: c, text: { en: "A log bucket can keep logs for 1 to 3,650 days, so the bucket's retention can be set to 1,825 days." } }
+        - { id: d, text: { en: "Retention longer than 365 days is accepted only after the log bucket has been locked." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A log bucket's retention can be set anywhere between 1 day and 3,650 days, and logs stay searchable in Logs Explorer during that period. Retention beyond the default 30 days is billed, but five years is within the limit.
+      options:
+        a: { en: "400 days is the fixed retention of the `_Required` bucket, not a limit on user-defined buckets." }
+        b: { en: "You can't route application logs to `_Required`, and its retention can't be changed; user-defined buckets support custom retention." }
+        d: { en: "Locking a bucket makes its retention policy and the bucket itself undeletable; it isn't a prerequisite for long retention." }
+    references:
+      - title: Configure log buckets
+        url: https://docs.cloud.google.com/logging/docs/buckets
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcde-qz-42-03
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS company's 12 services on GKE export their spans to Cloud Trace. Before a capacity review, the SRE lead wants to rank the operations (span names) of each service by their average latency over the last 7 days.
+
+        Which Trace Explorer feature should the SRE lead use?
+    body:
+      options:
+        - { id: a, text: { en: "The Spans table, sorted by the duration column" } }
+        - { id: b, text: { en: "The heatmap, with the chart view set to Span rate" } }
+        - { id: c, text: { en: "The Graph view in the details of a slow trace" } }
+        - { id: d, text: { en: "The grouped table, by span name and service" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The grouped table of Trace Explorer groups spans by span name and by service or workload name and shows statistics such as average latency, which is what ranking operations needs. Span data is kept 30 days, so a 7-day window is available.
+      options:
+        a: { en: "The Spans table lists individual spans; sorting by duration finds outliers but gives no average per operation." }
+        b: { en: "Span rate shows how fast spans arrive over time, not their latency per operation." }
+        c: { en: "The Graph view shows the call hierarchy of one trace only, with no statistics across requests." }
+    references:
+      - title: Find and explore traces
+        url: https://docs.cloud.google.com/trace/docs/trace-overview
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcde-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs the query `resource.type="cloud_run_revision" and severity>=ERROR` in Logs Explorer. It returns only a few of the error entries that the engineer can see when selecting the Cloud Run resource and the Error severity in the Fields pane.
+
+        What should the engineer change?
+    body:
+      options:
+        - { id: a, text: { en: "Replace `severity>=ERROR` with `severity=ERROR`, because severity can only be compared for equality." } }
+        - { id: b, text: { en: "Write the Boolean operator in uppercase, `AND`, so that it isn't parsed as a search term." } }
+        - { id: c, text: { en: "Wrap the whole query in the `SEARCH()` function so that both clauses are evaluated as tokens." } }
+        - { id: d, text: { en: "Put the `severity>=ERROR` clause first, because the clauses are evaluated in reading order." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Boolean operators of the Logging query language must be uppercase: a lowercase `and` is parsed as a search term, so the query also requires the word "and" to appear in each entry. With `AND` (or with each clause on its own line, joined implicitly), the query returns every error entry of the service.
+      options:
+        a: { en: "Severity values are ordered, so `>=` is valid and also returns CRITICAL and higher entries." }
+        c: { en: "`SEARCH` matches tokens in text; it doesn't evaluate field comparisons such as `resource.type` and `severity`." }
+        d: { en: "The order of the comparisons doesn't change which entries match; the lowercase operator is the problem." }
+    references:
+      - title: Logging query language
+        url: https://docs.cloud.google.com/logging/docs/view/logging-query-language
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcde-qz-42-05
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the project `web-prod`, a platform engineer created a sink that routes load balancer logs to the BigQuery dataset `lb_logs` in the project `analytics-prj`. The engineer has no role in `analytics-prj`. The dataset stays empty, and the sink reports errors.
+
+        What should you do, following the principle of least privilege?
+    body:
+      options:
+        - { id: a, text: { en: "Grant the platform engineer the BigQuery Data Editor role on the `lb_logs` dataset." } }
+        - { id: b, text: { en: "Grant the sink's writer identity the BigQuery Admin role on the `analytics-prj` project." } }
+        - { id: c, text: { en: "Grant the sink's writer identity the BigQuery Data Editor role on the `lb_logs` dataset." } }
+        - { id: d, text: { en: "Grant the sink's writer identity the Logs Bucket Writer role on the `analytics-prj` project." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A sink writes as its writer identity, a service account that Cloud Logging associates with the sink. For a BigQuery destination, that identity needs the BigQuery Data Editor role; granting it on the dataset is the narrowest scope that works.
+      options:
+        a: { en: "The sink doesn't write with the credentials of the person who created it, so the engineer's roles don't matter." }
+        b: { en: "BigQuery Admin on the whole project grants far more than writing to one dataset." }
+        d: { en: "Logs Bucket Writer is the role for a log bucket destination, not for a BigQuery dataset." }
+    references:
+      - title: Route logs to supported destinations
+        url: https://docs.cloud.google.com/logging/docs/export/configure_export_v2
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcde-qz-42-06
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company's booking agent runs on Cloud Run, is instrumented with OpenTelemetry, and calls tools on several MCP servers; its spans reach Cloud Trace. Users report that some answers take very long. For the last 24 hours, the SRE must list the MCP tool calls that took more than 3 seconds, slowest first, with the service that handled each one. The code can't change.
+
+        What should the SRE do?
+    body:
+      options:
+        - { id: a, text: { en: "Open the slowest trace of the period and use Find in Trace with the text `tools/call` to list the calls across the last 24 hours." } }
+        - { id: b, text: { en: "In Logs Explorer, run `SEARCH(\"tools/call\")` on the last 24 hours, and sort the matching entries by their latency field." } }
+        - { id: c, text: { en: "In Trace Explorer, set the heatmap chart view to Span rate, and select the cells above 3 seconds for the last 24 hours." } }
+        - { id: d, text: { en: "In Trace Explorer, filter on `mcp.method.name` equal to `tools/call` and on a duration above 3 seconds, then sort the Spans table by duration." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          MCP tool calls are spans whose attribute `mcp.method.name` has the value `tools/call`, and the Filter bar of Trace Explorer accepts attribute keys together with a duration filter. The Spans table lists the individual matching spans, can be sorted by duration, and shows each span's service.
+      options:
+        a: { en: "Find in Trace searches span names, services and attributes inside the one trace that is open; it doesn't search other traces." }
+        b: { en: "Spans are stored by Cloud Trace, not as log entries, so a log search neither returns the tool calls nor their durations." }
+        c: { en: "Span rate shows how fast spans arrive, not their latency, and the heatmap alone doesn't restrict the view to MCP tool calls." }
+    references:
+      - title: Find and explore traces
+        url: https://docs.cloud.google.com/trace/docs/trace-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcde-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An online retailer routes the application logs of its project `shop-prod` to a user-defined log bucket named `app-logs`, which is unlocked and keeps logs for 90 days. Analysts must run SQL queries in BigQuery that join these logs with the `crm.customers` table. The company doesn't want to store or pay for a second copy of the logs, and wants the least ongoing effort.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a sink that routes the application logs to a new BigQuery dataset that the analysts can query." } }
+        - { id: b, text: { en: "Upgrade the `app-logs` bucket to use Observability Analytics." } }
+        - { id: c, text: { en: "Lock the `app-logs` bucket so that its retention can't be shortened while analysts use it." } }
+        - { id: d, text: { en: "Create a linked BigQuery dataset for `app-logs`, and let the analysts query it from BigQuery." } }
+        - { id: e, text: { en: "Copy the entries to Cloud Storage with `gcloud logging copy`, and define an external table on them." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A bucket upgraded to Observability Analytics can be linked to one BigQuery dataset. The linked dataset is read-only and is queried like any other dataset, so analysts can join the log data with business tables while the logs are stored only once, in the log bucket.
+      options:
+        a: { en: "A sink to BigQuery stores a second copy of the logs, which the company wants to avoid, and it only routes entries received after its creation." }
+        c: { en: "Locking is irreversible, and only unlocked buckets (other than `_Required`) can be upgraded, so it would block the solution." }
+        e: { en: "Copying creates a second copy in Cloud Storage and must be repeated to stay current, which adds storage and effort." }
+    references:
+      - title: Configure log buckets
+        url: https://docs.cloud.google.com/logging/docs/buckets
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcde-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The project `corp-ops` has two log buckets: `hr-logs`, whose entries contain employees' personal data, and `web-logs`. An administrator created the log view `web-contractors` on `web-logs` with a filter on the storefront service, then granted the contractors the Logs View Accessor role on the project. The contractors can now also read entries of `hr-logs`. HR staff read `hr-logs` through its `_AllLogs` view and must keep this access.
+
+        What should you do, following the principle of least privilege?
+    body:
+      options:
+        - { id: a, text: { en: "Add an IAM condition to the contractors' binding so that it applies only when `resource.name` is the full path of the `web-contractors` view." } }
+        - { id: b, text: { en: "Replace the contractors' Logs View Accessor binding with a Logs Viewer binding on the `corp-ops` project, without a condition." } }
+        - { id: c, text: { en: "Delete the `_AllLogs` view of the `hr-logs` bucket, so that no log view gives access to the entries of that bucket." } }
+        - { id: d, text: { en: "Restrict the personal data fields of `hr-logs` with `--restricted-fields`, so that the contractors can't read those fields." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Logs View Accessor granted on a project without a condition gives access to every log view of every bucket in that project. An IAM condition on `resource.name` that names the `web-contractors` view (or a binding on that view's own IAM policy) limits the contractors to the storefront entries.
+      options:
+        b: { en: "Logs Viewer is a broad project-level reading role, not one limited to the storefront view, so the contractors would keep wide access." }
+        c: { en: "HR staff read `hr-logs` through its `_AllLogs` view, so deleting it would remove the access they must keep." }
+        d: { en: "Restricted fields hide only the listed fields; the contractors could still read the rest of every HR entry." }
+    references:
+      - title: Configure log views on a log bucket
+        url: https://docs.cloud.google.com/logging/docs/logs-views
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcde-qz-42-09
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A European bank has 200 Google Cloud projects with the default logging configuration and creates new projects every week. A new regulation requires that, from now on, the application logs that the `_Default` sink routes are stored only in `europe-west1`, for existing and future projects. Entries already stored can stay where they are.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Update the location of each existing `_Default` bucket to `europe-west1` with `gcloud logging buckets update`." } }
+        - { id: b, text: { en: "In the organization's default resource settings, set `europe-west1` as the storage location for new `_Default` and `_Required` buckets." } }
+        - { id: c, text: { en: "Update the `_Required` sink of each existing project so that it routes to a log bucket in `europe-west1`." } }
+        - { id: d, text: { en: "Create an aggregated sink on the organization that routes all logs to a log bucket in the `global` location of a central project." } }
+        - { id: e, text: { en: "In each existing project, create a log bucket in `europe-west1`, and update the `_Default` sink to route to it." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Existing `_Default` buckets were created in `global`, and a bucket's location can't change, so existing projects need a new regional bucket and a `_Default` sink redirected to it; future entries then go there. The organization's default resource settings set the storage location of the `_Default` and `_Required` buckets created for new projects.
+      options:
+        a: { en: "The location of an existing log bucket can't be changed after creation." }
+        c: { en: "The `_Required` sink can't be changed; it also routes audit logs, not the application logs of the `_Default` sink." }
+        d: { en: "A bucket in the `global` location doesn't keep the logs in `europe-west1`, which the regulation requires." }
+    references:
+      - title: Regionalize your logs
+        url: https://docs.cloud.google.com/logging/docs/regionalized-logs
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcde-qz-42-10
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer's `quotes` service in the project `quotes-prod` calls the `pricing` service in the project `pricing-prod`. Each service exports its spans to its own project, both in the same location, and the `traceparent` header is propagated: the log entries of both services carry the same trace ID. In Trace Explorer opened on `quotes-prod`, the waterfall of a slow request ends at the client span of the call to `pricing`, with no `pricing` spans below it. Each team must keep its spans in its own project.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the `pricing` exporter so that it writes its spans to `quotes-prod`, and grant its identity Cloud Trace Agent there." } }
+        - { id: b, text: { en: "Add `pricing-prod` to the metrics scope of `quotes-prod`, and grant the engineers Monitoring Viewer on `pricing-prod`." } }
+        - { id: c, text: { en: "Create a trace scope that lists the `_AllSpans` views of both projects, set it as default, and grant Cloud Trace User on `pricing-prod`." } }
+        - { id: d, text: { en: "Create a trace sink in `pricing-prod` that exports its spans to `quotes-prod`, and grant the sink's identity access there." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, Trace Explorer searches only the selected project. A trace scope that lists the default trace view (`_Trace/Spans/_AllSpans`) of each project, set as the default, lets Trace Explorer assemble spans stored in several projects of the same location; viewers need Cloud Trace User on each project that stores the data.
+      options:
+        a: { en: "Exporting `pricing` spans to `quotes-prod` breaks the requirement that each team keeps its spans in its own project." }
+        b: { en: "A metrics scope lets Cloud Monitoring chart metrics of other projects; Trace Explorer searches trace data through a trace scope." }
+        d: { en: "Trace sinks are deprecated, and copying the spans into `quotes-prod` would also break the per-team storage requirement." }
+    references:
+      - title: View traces across projects
+        url: https://docs.cloud.google.com/trace/docs/cross-project-traces

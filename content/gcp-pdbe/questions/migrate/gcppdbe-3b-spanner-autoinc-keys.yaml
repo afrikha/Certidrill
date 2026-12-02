@@ -1,0 +1,46 @@
+id: gcppdbe-3b-spanner-autoinc-keys
+objective: "3.1.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A ticketing company is migrating a MySQL database to Spanner. The orders table uses an AUTO_INCREMENT primary key, and the application expects existing order IDs to stay unchanged. After cutover, Spanner must absorb thousands of new orders per second without write hotspots.
+
+    How should you design the primary key in Spanner?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Keep an INT64 key and have the application compute MAX(order_id) + 1 in a read-write transaction for each new order.
+    - id: b
+      text:
+        en: |-
+          Make the commit timestamp the first column of the primary key, followed by the existing order ID.
+    - id: c
+      text:
+        en: |-
+          Migrate the existing IDs unchanged, and generate new keys from a bit-reversed sequence that skips the range of migrated IDs.
+    - id: d
+      text:
+        en: |-
+          Keep the existing key and add a secondary index on order_id so that inserts are spread across splits.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Monotonically increasing keys concentrate inserts on one split. A bit-reversed positive sequence spreads new values across the key space, and skipping the range already used by migrated rows keeps existing order IDs valid without collisions.
+  options:
+    a:
+      en: |-
+        MAX + 1 still produces increasing keys that hotspot, and it adds contention on every insert.
+    b:
+      en: |-
+        A commit timestamp as the first key part is monotonically increasing and creates the hotspot the design must avoid.
+    d:
+      en: |-
+        A secondary index doesn't change how base table rows are distributed; sequential keys still hotspot, and the index itself is sequential too.
+references:
+  - title: "Migrate primary keys | Spanner | Google Cloud Documentation"
+    url: https://docs.cloud.google.com/spanner/docs/migrating-primary-keys

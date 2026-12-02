@@ -1,0 +1,307 @@
+chapter: 31-sensitive-data
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gcppcse-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Support agents of a telecom company read customer tickets that sometimes contain full 16-digit card numbers. The agents must see only the last four digits, with the other digits replaced by `#`, and nobody needs the original numbers from the tickets.
+
+        Which Sensitive Data Protection transformation should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Redaction, which removes each detected card number from the text" } }
+        - { id: b, text: { en: "Character masking, which replaces all but the last four digits with `#`" } }
+        - { id: c, text: { en: "Format-preserving encryption, which replaces the digits with other digits" } }
+        - { id: d, text: { en: "Replacement with the infoType name, which writes `[CREDIT_CARD_NUMBER]`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Character masking replaces a chosen number of characters with a fixed character, can work in reverse order and can skip characters, so it can hide all but the last four digits. It is a one-way transformation, which suits a case where no one needs the original values.
+      options:
+        a: { en: "Redaction removes the whole value, so agents would lose the last four digits that they need." }
+        c: { en: "Format-preserving encryption changes every digit and is reversible with the key; it doesn't show the real last four digits." }
+        d: { en: "Replacing the value with its infoType name hides the whole number, including the last four digits." }
+    references:
+      - title: Transformation reference
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference
+
+  # ------------------------------------------------------------------ 2
+  - id: gcppcse-qz-31-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application on a Compute Engine VM calls Cloud Storage through a client library and Application Default Credentials, with no key file on the VM. A reviewer asks what limits the Google Cloud resources that this application can reach.
+
+        What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "The IAM roles of the user who created the VM, combined with the access scopes of the instance" } }
+        - { id: b, text: { en: "The IAM roles of the attached service account, combined with the access scopes of the instance" } }
+        - { id: c, text: { en: "The IAM roles of the Compute Engine service agent, combined with the firewall rules of the network" } }
+        - { id: d, text: { en: "The IAM roles of the project owners, combined with the metadata keys that are set on the instance" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Code on the VM authenticates with the credentials of the service account attached to the instance, which it gets without any key. Both the service account's IAM roles and the instance's access scopes must allow a request, so Google recommends a dedicated service account with only the roles the application needs.
+      options:
+        a: { en: "The creator of the VM doesn't lend their identity to the code running on it; requests use the attached service account." }
+        c: { en: "The Compute Engine service agent manages resources on Google's side; the application doesn't act as it, and firewall rules don't grant API access." }
+        d: { en: "Project owners' roles don't apply to the VM's code, and metadata keys don't grant access to Google Cloud APIs." }
+    references:
+      - title: Service accounts
+        url: https://docs.cloud.google.com/compute/docs/access/service-accounts
+
+  # ------------------------------------------------------------------ 3
+  - id: gcppcse-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A health insurer shares a claims table with a university. The `age` column holds exact ages, which the privacy officer considers too identifying. The researchers need ages only as ranges of ten years (0–9, 10–19, and so on), and the exact values must never be recoverable from the shared table.
+
+        Which transformation should you apply to `age`?
+    body:
+      options:
+        - { id: a, text: { en: "Fixed-size bucketing with a bucket size of 10" } }
+        - { id: b, text: { en: "Deterministic encryption with a KMS-wrapped key" } }
+        - { id: c, text: { en: "Date shifting with a range of 10 years" } }
+        - { id: d, text: { en: "Cryptographic hashing with a KMS-wrapped key" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Bucketing generalizes a value by replacing it with the range it falls in; fixed-size bucketing builds equal ranges from a bucket size and lower and upper bounds. The exact age can't be recovered from the range, which meets both requirements.
+      options:
+        b: { en: "Deterministic encryption produces a token that the key holder can re-identify, and researchers couldn't read an age range from it." }
+        c: { en: "Date shifting applies to date values, not to integer ages, and it shifts values instead of producing ranges." }
+        d: { en: "A hash can't be reversed, but it hides the age completely instead of giving the researchers a usable range." }
+    references:
+      - title: Transformation reference
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference
+
+  # ------------------------------------------------------------------ 4
+  - id: gcppcse-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments team stores an API signing key in the Secret Manager secret `psp-signing-key`. Its production services must keep using the version validated by the security team even when newer versions are added for testing. Operators must be able to switch production to another version without redeploying the services or editing their configuration.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Have the services read the `latest` version, and disable new versions until they are validated" } }
+        - { id: b, text: { en: "Have the services read a pinned version number, and update that number at each validation" } }
+        - { id: c, text: { en: "Add a `prod` label to the secret, and have the services read the version that the label names" } }
+        - { id: d, text: { en: "Assign the alias `prod` to the validated version, and have the services read the version `prod`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A version alias names a secret version, and clients access the version through the alias as they would with a version number. Operators move `prod` to another version with `gcloud secrets update --update-version-aliases`, and the services follow without any change on their side.
+      options:
+        a: { en: "`latest` follows every new enabled version, so production would pick up test versions unless operators disabled them, which also blocks testing." }
+        b: { en: "Changing a pinned version number means editing the services' configuration and redeploying them, which the requirement forbids." }
+        c: { en: "Labels are metadata for organizing secrets; they can't point to a version, and clients can't access a version through a label." }
+    references:
+      - title: Assign an alias to a secret version
+        url: https://docs.cloud.google.com/secret-manager/docs/assign-alias-to-secret-version
+
+  # ------------------------------------------------------------------ 5
+  - id: gcppcse-qz-31-05
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An audit of a retailer's organization finds 12 Cloud SQL for MySQL instances with public IP addresses. The security team requires that no Cloud SQL instance in the organization have public IP access, whether it exists today or is created later.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enforce `constraints/sql.restrictPublicIp` on the organization; it removes public IP access from the 12 instances" } }
+        - { id: b, text: { en: "Enforce `constraints/sql.restrictPublicIp` on the organization, and disable public IP on the 12 instances" } }
+        - { id: c, text: { en: "Enforce `constraints/sql.restrictAuthorizedNetworks` on the organization, and remove their authorized networks" } }
+        - { id: d, text: { en: "Enforce `constraints/compute.vmExternalIpAccess` on the organization with an empty list of allowed instances" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `constraints/sql.restrictPublicIp` stops new instances, and configuration changes, from using public IP, but it isn't retroactive: existing instances with public IP access keep working. The 12 instances must also be switched off public IP to meet the requirement.
+      options:
+        a: { en: "The constraint isn't retroactive; existing instances with public IP access still work after it is enforced." }
+        c: { en: "This constraint blocks new authorized networks for unproxied access; instances keep their public IP, which the Auth Proxy can still use." }
+        d: { en: "This constraint controls external IP addresses of Compute Engine VMs, not Cloud SQL instances." }
+    references:
+      - title: Cloud SQL organization policies
+        url: https://docs.cloud.google.com/sql/docs/mysql/org-policy/org-policy
+
+  # ------------------------------------------------------------------ 6
+  - id: gcppcse-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A public health agency will release a de-identified table of hospital stays with the columns `zip3`, `birth_year`, `sex` and `diagnosis`. A risk analysis already shows that every combination of `zip3`, `birth_year` and `sex` is shared by at least 15 rows. The privacy board now worries that, in some of these groups, every row has the same diagnosis, so knowing a neighbor's three attributes would reveal the neighbor's diagnosis.
+
+        Which Sensitive Data Protection risk analysis should you run to measure this risk?
+    body:
+      options:
+        - { id: a, text: { en: "k-anonymity, with `zip3`, `birth_year`, `sex` and `diagnosis` as quasi-identifiers" } }
+        - { id: b, text: { en: "k-map, with `zip3`, `birth_year` and `sex` as quasi-identifiers and census data as the population" } }
+        - { id: c, text: { en: "l-diversity, with `zip3`, `birth_year` and `sex` as quasi-identifiers and `diagnosis` as the sensitive attribute" } }
+        - { id: d, text: { en: "δ-presence, with `zip3`, `birth_year` and `sex` as quasi-identifiers and a larger population as reference" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          l-diversity measures, for each group of rows that share the same quasi-identifiers, how many distinct values of a sensitive attribute the group contains. A group whose rows all have one diagnosis has l = 1, which is exactly the attribute disclosure the board describes, even though the table is already k-anonymous.
+      options:
+        a: { en: "k-anonymity measures how many rows share the same quasi-identifiers, which says nothing about whether the diagnoses inside a group differ." }
+        b: { en: "k-map estimates re-identifiability against a larger attack population; it doesn't measure the variety of diagnoses within a group." }
+        d: { en: "δ-presence estimates the probability that a person of a larger population is in the dataset, a membership risk rather than diagnosis disclosure." }
+    references:
+      - title: Re-identification risk analysis
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/concepts-risk-analysis
+
+  # ------------------------------------------------------------------ 7
+  - id: gcppcse-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In BigQuery, the `card_number` column of `payments.tx` carries the policy tag `pan`. Two data policies use this tag: `pan_last4` (rule: last four characters), on which the group `support` holds BigQuery Masked Reader, and `pan_hash` (rule: hash SHA-256), on which the group `fraud-analytics` holds BigQuery Masked Reader. Nobody in these groups holds Data Catalog Fine-Grained Reader on `pan`. Maya, a member of both groups, queries `card_number`.
+
+        What does Maya see?
+    body:
+      options:
+        - { id: a, text: { en: "The SHA-256 hash of each card number" } }
+        - { id: b, text: { en: "The last four characters of each card number" } }
+        - { id: c, text: { en: "A `NULL` value for each card number" } }
+        - { id: d, text: { en: "An access denied error for the column" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          When a user's group memberships trigger several data policies on the same column, BigQuery applies one masking rule according to a fixed hierarchy. Hash (SHA-256) ranks above last four characters, so Maya sees hashed values.
+      options:
+        b: { en: "Last four characters ranks below Hash (SHA-256) in the hierarchy, so it isn't the rule applied to a member of both groups." }
+        c: { en: "Nullify is the lowest rule of the hierarchy, and neither data policy uses it." }
+        d: { en: "Maya holds Masked Reader on data policies of the column, so she gets masked values instead of an error; only users without any of these roles are denied." }
+    references:
+      - title: Introduction to data masking
+        url: https://docs.cloud.google.com/bigquery/docs/column-data-masking-intro
+
+  # ------------------------------------------------------------------ 8
+  - id: gcppcse-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A European bank is creating the Secret Manager secret `core-db-password` in the project `core-prod`. Its policy requires that secret payloads be stored only in `europe-west1` and `europe-west3`, with a replica in each region, and that they be encrypted with customer-managed encryption keys (CMEK) that the bank controls. The application reads the secret as the service account `core-app`.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create the secret with automatic replication and a Cloud KMS key from a key ring in the `global` location" } }
+        - { id: b, text: { en: "Create the secret with user-managed replication in the two regions, each replica using a key from a key ring in its region" } }
+        - { id: c, text: { en: "Create the secret with user-managed replication in the two regions, both replicas using one key from the `europe` multi-region" } }
+        - { id: d, text: { en: "Grant Cloud KMS CryptoKey Encrypter/Decrypter on the two keys to the Secret Manager service agent of `core-prod`" } }
+        - { id: e, text: { en: "Grant Cloud KMS CryptoKey Encrypter/Decrypter on the two keys to `core-app`, which reads the secret" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With user-managed replication, the Cloud KMS keys must map exactly to the locations where the versions are stored, so each regional replica uses a key in its own region. Secret Manager encrypts and decrypts through its service agent (`service-PROJECT_NUMBER@gcp-sa-secretmanager.iam.gserviceaccount.com`), which needs Encrypter/Decrypter on those keys.
+      options:
+        a: { en: "Automatic replication lets Google choose the storage locations, which breaks the residency requirement, even though its CMEK must indeed be in `global`." }
+        c: { en: "Keys must be in the exact location of each replica; a key in the `europe` multi-region doesn't match `europe-west1` or `europe-west3`." }
+        e: { en: "The application never calls Cloud KMS for Secret Manager; it needs Secret Manager Secret Accessor on the secret, and the service agent uses the keys." }
+    references:
+      - title: Enable customer-managed encryption keys for Secret Manager
+        url: https://docs.cloud.google.com/secret-manager/docs/cmek
+
+  # ------------------------------------------------------------------ 9
+  - id: gcppcse-qz-31-09
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A penetration test of the GKE Standard cluster `shop-prod` shows that a compromised Pod in the node pool `web-pool` could query the Compute Engine metadata server and obtain an access token for the node's service account. The Pods don't use host networking. Pods in `web-pool` must no longer reach the Compute Engine metadata server, and the change must be made on the existing cluster and node pool.
+
+        Which two actions should you take? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Update the cluster with `--workload-pool=PROJECT_ID.svc.id.goog` to enable Workload Identity Federation for GKE" } }
+        - { id: b, text: { en: "Update `web-pool` with `--workload-metadata=GKE_METADATA` so that its nodes use the GKE metadata server" } }
+        - { id: c, text: { en: "Rely on the cluster update alone, because existing node pools switch to the GKE metadata server automatically" } }
+        - { id: d, text: { en: "Set `disable-legacy-endpoints=true` in the node metadata of `web-pool` so that Pods can't query the metadata server" } }
+        - { id: e, text: { en: "Enable Shielded GKE Nodes on the cluster so that Pods can't obtain the node service account's credentials" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Enabling Workload Identity Federation for GKE on an existing cluster affects only new node pools; an existing node pool must be updated with `--workload-metadata=GKE_METADATA`. On those nodes, Pods (other than host-network Pods) can no longer access the Compute Engine metadata server: the GKE metadata server intercepts their requests.
+      options:
+        c: { en: "Existing node pools are unaffected by the cluster update; only new node pools use the GKE metadata server automatically." }
+        d: { en: "Disabling the legacy endpoints leaves the current metadata endpoint, and the node's token, available to Pods." }
+        e: { en: "Shielded GKE Nodes protect the integrity and identity of the nodes; they don't stop Pods from querying the metadata server." }
+    references:
+      - title: Authenticate to Google Cloud APIs from GKE workloads
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity
+      - title: About Workload Identity Federation for GKE
+        url: https://docs.cloud.google.com/kubernetes-engine/docs/concepts/workload-identity
+
+  # ------------------------------------------------------------------ 10
+  - id: gcppcse-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs Sensitive Data Protection discovery for Cloud SQL at the organization level, from the project `sec-dlp`, and the service agent holds DLP Organization Data Profiles Driver. The connection that discovery created for the Cloud SQL for MySQL instance `orders-db`, in the project `shop-prod`, shows errors, and no profiles are generated for its databases. You must get the instance profiled while giving discovery read-only access only.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable IAM database authentication on `orders-db`, add the service agent as a database user, and grant it Cloud SQL Instance User in `shop-prod`" } }
+        - { id: b, text: { en: "Create a MySQL user with SELECT and SHOW VIEW, store its password in a secret in `sec-dlp`, grant the service agent Secret Accessor on it, and set it in the connection" } }
+        - { id: c, text: { en: "Grant the service agent Cloud SQL Admin on `shop-prod`, so that discovery can create its own database user and store the credentials" } }
+        - { id: d, text: { en: "Create a MySQL user with SELECT and SHOW VIEW, store its password in a secret in `shop-prod`, grant the service agent Secret Accessor on it, and set it in the connection" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Discovery creates a default connection for each Cloud SQL instance in scope, but each instance needs a database user with the privileges to profile the data; for MySQL, SELECT and SHOW VIEW. The user's password goes into a Secret Manager secret in the instance's project, the service agent gets Secret Manager Secret Accessor, and the connection references the secret version.
+      options:
+        a: { en: "Discovery offers IAM database authentication only for Cloud SQL for PostgreSQL instances, not for MySQL." }
+        b: { en: "The connection's secret must be stored in the project that contains the instance, `shop-prod`, not in the project that holds the scan configuration." }
+        c: { en: "Discovery doesn't create database users; Cloud SQL Admin is far beyond read-only access and still leaves the connection without credentials." }
+    references:
+      - title: Manage connections for use with discovery
+        url: https://docs.cloud.google.com/sensitive-data-protection/docs/manage-connections
