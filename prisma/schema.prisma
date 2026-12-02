@@ -70,6 +70,8 @@ enum PlanKind {
   subscription
   team
   pack
+  /// Monthly subscription to one certification, renewed automatically until cancelled.
+  monthly
 }
 
 enum TaxBehavior {
@@ -153,6 +155,7 @@ model User {
   reports        QuestionReport[]
   outcomes       ExamOutcome[]
   entitlements   Entitlement[]
+  subscriptions  Subscription[]
   courseProgress CourseProgress[]
   quizAttempts   QuizAttempt[]
   billing        BillingCustomer?
@@ -232,6 +235,7 @@ model Certification {
   outcomes       ExamOutcome[]
   entitlements   Entitlement[]
   payments       Payment[]
+  subscriptions  Subscription[]
   planPrices     PlanPrice[]
   courseModules  CourseModule[]
   courseChapters CourseChapter[]
@@ -620,8 +624,9 @@ model Plan {
   active        Boolean         @default(true)
   createdAt     DateTime        @default(now())
 
-  payments Payment[]
-  prices   PlanPrice[]
+  payments      Payment[]
+  prices        PlanPrice[]
+  subscriptions Subscription[]
 
   @@map("plan")
 }
@@ -686,8 +691,9 @@ model BillingCustomer {
   eraseAttempts    Int       @default(0)
   eraseAfter       DateTime?
 
-  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  payments Payment[]
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  payments      Payment[]
+  subscriptions Subscription[]
 
   @@map("billing_customer")
 }
@@ -708,6 +714,8 @@ model Payment {
   stripePaymentIntentId   String?
   /// The Stripe invoice of the purchase (shared by the payments of a cart), and its page (invoiceUrl).
   stripeInvoiceId         String?
+  /// The Stripe subscription this payment is a month of (monthly plans): the first payment, then one per renewal.
+  stripeSubscriptionId    String?
   /// The price asked (the plan's).
   amountCents             Int
   /// What Stripe charged, tax included, once paid, and in which currency (that of the session).
@@ -736,7 +744,45 @@ model Payment {
   @@index([checkoutId])
   @@index([stripeCheckoutSessionId])
   @@index([stripePaymentIntentId])
+  @@index([stripeInvoiceId])
+  @@index([stripeSubscriptionId])
   @@map("payment")
+}
+
+/// A monthly subscription to one certification (plan kind monthly), as
+/// Stripe reports it (customer.subscription.* events). Access itself comes
+/// from the months paid: each paid invoice grants a right (entitlement) for
+/// its period. This row says whether it renews, and lets the user cancel.
+model Subscription {
+  id                   String    @id @default(cuid())
+  /// Null once the account is deleted (the Stripe customer, deleted then, cancels it at Stripe).
+  userId               String?
+  billingCustomerId    String
+  planId               String
+  certificationId      String
+  stripeSubscriptionId String    @unique
+  /// The purchase that started it (payment.checkoutId).
+  checkoutId           String
+  /// Stripe's status: incomplete, active, past_due, canceled, unpaid, incomplete_expired…
+  status               String
+  /// End of the month paid; the next renewal, unless cancelled.
+  currentPeriodEnd     DateTime?
+  /// Cancelled by the user: no renewal, access until currentPeriodEnd.
+  cancelAtPeriodEnd    Boolean   @default(false)
+  endedAt              DateTime?
+  /// Date of the last Stripe event applied: an older event delivered late changes nothing.
+  stripeUpdatedAt      DateTime
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customer      BillingCustomer @relation(fields: [billingCustomerId], references: [id])
+  plan          Plan            @relation(fields: [planId], references: [id])
+  certification Certification   @relation(fields: [certificationId], references: [id])
+
+  @@index([userId, certificationId])
+  @@index([checkoutId])
+  @@map("subscription")
 }
 
 /// Stripe events already handled (webhook idempotence): an event received

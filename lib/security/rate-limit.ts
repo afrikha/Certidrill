@@ -71,6 +71,9 @@ export const signupLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60_000
 /** Checkout sessions: 10 per hour per user (each one creates Stripe objects). */
 export const checkoutLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });
 
+/** Cancelling or restoring a subscription's renewal: 10 per hour per user (each one calls Stripe). */
+export const renewalLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 });
+
 /** "Mark as read" in the course: 60 per minute per user, far above reading speed. */
 export const courseReadLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 });
 

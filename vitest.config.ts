@@ -8,5 +8,9 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
+    // Some tests copy a whole certification folder (content/<code>) before
+    // loading it: a few seconds on the Windows runners, whose file system is
+    // much slower. The default 5 s stays everywhere else.
+    testTimeout: process.platform === "win32" ? 30_000 : 5_000,
   },
 });

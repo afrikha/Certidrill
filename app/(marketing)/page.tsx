@@ -6,22 +6,19 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { readSwitches } from "@/lib/settings";
 import { freeExamQuota } from "@/lib/access";
-import { getOffers, type Offer } from "@/lib/access/offers";
-import { passPricing } from "@/lib/billing/checkout";
-import { stripeApi } from "@/lib/billing/stripe";
-import { taxLabelKey } from "@/lib/billing/terms";
+import { publishedPosts } from "@/lib/blog";
+import { landingFacts, type LandingCertification } from "@/lib/landing";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, blogPostPath, localizedPath } from "@/lib/i18n/routing";
 import { SITE_NAME, activeCodes, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { activeCatalog, joinNames } from "@/lib/catalog";
-import { groupByVendor } from "@/lib/vendors";
 import { VendorGroups } from "@/components/vendor-groups";
 import { isPerformance, PerformanceBadge } from "@/components/performance";
 import { isExerciseType } from "@/lib/exercises/grade";
 import { EnglishOnlyBadge } from "@/components/english-only";
-import { CorrectionPreview, CoursePreview, ExamPreview, Icon, MasteryPreview, OverviewPreview, QuizPreview, XpPreview, type IconName } from "./landing-visuals";
+import { CorrectionPreview, CoursePreview, ExamPreview, Icon, MasteryPreview, OverviewPreview, QuizPreview, TerminalPreview, XpPreview, type IconName } from "./landing-visuals";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +56,13 @@ const STEPS = [
   { key: "review", icon: "chat" },
   { key: "pass", icon: "award" },
 ] as const satisfies readonly { key: string; icon: IconName }[];
-const FAQ = ["dumps", "score", "languages", "resume", "free", "several"] as const;
+const PRACTICE = [
+  { key: "command", icon: "terminal" },
+  { key: "manifest", icon: "file" },
+  { key: "timed", icon: "clock" },
+] as const satisfies readonly { key: string; icon: IconName }[];
+const FULL = ["exams", "correction", "course", "progress"] as const;
+const FAQ = ["account", "dumps", "score", "languages", "resume", "free", "several"] as const;
 
 /** A section heading: a short label above, the title, an optional subtitle. */
 function SectionHeading({ id, eyebrow, title, subtitle, dark = false }: Readonly<{ id: string; eyebrow: string; title: string; subtitle?: string; dark?: boolean }>) {
@@ -84,67 +87,58 @@ function Feature({ icon, title, text, className, children }: Readonly<{ icon: Ic
   );
 }
 
+/** "40–60" or "65": the number of questions of an exam. */
+const questionRange = (exam: NonNullable<LandingCertification["exam"]>) => (exam.minQuestions === exam.maxQuestions ? String(exam.minQuestions) : `${exam.minQuestions}–${exam.maxQuestions}`);
+
 /**
- * The public home page. The catalogue (certifications, vendors, languages)
- * is read from the database and the offers from the plan table, so the page
- * never states a figure the platform does not apply.
+ * The public home page. Every figure (certifications, questions, chapters,
+ * quizzes, exercises, case studies, exam formats, blog posts) is counted in
+ * the database at request time, on the active certifications only; a figure
+ * of 0 is not shown. No price: the pricing page states them.
  */
 export default async function HomePage() {
   const t = await getTranslations("home");
   const tSeo = await getTranslations("seo");
   const locale = await pageLocale();
-  const tOffer = await getTranslations("offer");
-  const tBilling = await getTranslations("billing");
   const format = await getFormatter();
   const session = await auth();
-  const [certifications, { signupOpen }, offers, quota] = await Promise.all([
-    prisma.certification.findMany({
-      where: { active: true },
-      orderBy: { code: "asc" },
-      select: {
-        id: true, code: true, title: true, vendor: true, languages: true, format: true, freeAccess: true,
-        blueprints: { where: { current: true }, take: 1, select: { durationMin: true, minQuestions: true, maxQuestions: true, passScore: true, maxScore: true, _count: { select: { domains: true } } } },
-      },
-    }),
-    readSwitches(prisma),
-    getOffers(prisma),
-    freeExamQuota(prisma),
-  ]);
-  const blueprint = certifications.find((c) => c.blueprints[0])?.blueprints[0];
-  const pass = offers.find((o) => o.kind === "pass");
-  const pricing = pass ? await passPricing(prisma, pass.code, stripeApi()) : null;
-  const buyable = (pricing?.buyable.length ?? 0) > 0;
-  const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
-  // The Pass is priced per certification: "from X" when the prices differ.
-  const price = (o: Offer) => {
-    const range = o.kind === "pass" ? pricing?.range : null;
-    if (range && range.min !== range.max) return tOffer("priceFrom", { price: money(range.min, range.currency) });
-    return range ? money(range.min, range.currency) : money(o.amountCents, o.currency);
-  };
+  const [facts, { signupOpen }, quota, blog] = await Promise.all([landingFacts(prisma), readSwitches(prisma), freeExamQuota(prisma), publishedPosts(prisma, locale)]);
+  const { certifications, vendors: vendorFacts, totals } = facts;
+  const blueprint = certifications.find((c) => c.exam)?.exam;
   const freeExams = quota === null ? null : t("freeExams", { count: quota });
   // The vendors of the certifications on offer: their documentation, their names.
-  const groups = groupByVendor(certifications);
-  const vendors = groups.map((g) => g.vendor);
+  const vendors = vendorFacts.map((g) => g.vendor);
   const docsNames = vendors.length ? joinNames(locale, vendors.map((v) => v.docsName)) : t("docsOfficial");
   const vendorNames = vendors.length ? joinNames(locale, vendors.map((v) => v.name)) : t("vendorFallback");
   // Some certifications are prepared in English only (no French exam): said once, under the catalogue.
   const englishOnly = certifications.some((c) => !c.languages.includes("fr"));
-  // The practical exercises (kubectl commands, YAML manifests) only once a performance-based certification is on offer.
-  const formats = FORMATS.filter((f) => !isExerciseType(f) || certifications.some((c) => isPerformance(c.format)));
+  // The hands-on certifications (kubectl commands, YAML manifests), and their formats, only once one is on offer.
+  const performance = certifications.filter((c) => isPerformance(c.format));
+  const formats = FORMATS.filter((f) => !isExerciseType(f) || performance.length > 0);
   // One certification per vendor in the overview picture, then the others.
-  const sampleCodes = [...new Set([...groups.map((g) => g.certifications[0]!.code), ...certifications.map((c) => c.code)])];
+  const sampleCodes = [...new Set([...vendorFacts.map((g) => g.certifications[0]!.code), ...certifications.map((c) => c.code)])];
+  const posts = blog.posts.slice(0, 3);
+  const pricingPath = localizedPath(locale, "/pricing");
+  const number = (n: number) => format.number(n);
 
-  // The main call to action, the same in every section that offers one.
+  // The main call to action, the same in every section that offers one: a free account is needed for the free mock exam.
   let primary = { href: "/login", label: t("cta") };
   if (session) primary = { href: "/dashboard", label: t("ctaDashboard") };
-  else if (signupOpen) primary = { href: "/signup", label: t("ctaStart") };
+  else if (signupOpen) primary = { href: "/signup", label: t("ctaSignup") };
 
-  const stats = [
-    [String(certifications.length), t("stats.certifications")],
-    [String(vendors.length), t("stats.vendors", { count: vendors.length, names: vendorNames })],
-    [String(formats.length), t("stats.formats")],
-    ["FR · EN", t("stats.languages")],
-  ] as const;
+  const stats = (
+    [
+      ["certifications", certifications.length],
+      ["questions", totals.questions],
+      ["chapters", totals.chapters],
+      ["quizzes", totals.quizzes],
+      ["exercises", totals.exercises],
+      ["caseStudies", totals.caseStudies],
+    ] as const
+  )
+    .filter(([, n]) => n > 0)
+    .map(([key, n]) => [number(n), t(`stats.${key}`, { count: n })] as const);
+  if (certifications.length > 0) stats.push(["FR · EN", t("stats.languages")]);
 
   return (
     <div className="overflow-x-clip">
@@ -154,44 +148,47 @@ export default async function HomePage() {
       <section className="relative isolate">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_80%_0%,var(--color-blue-100),transparent),radial-gradient(40%_40%_at_0%_20%,var(--color-indigo-50),transparent)]" />
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,color-mix(in_srgb,var(--color-slate-200)_45%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_srgb,var(--color-slate-200)_45%,transparent)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)]" />
-        <div className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-20 px-4 pb-28 pt-14 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pb-32">
+        <div className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-16 px-4 pb-24 pt-12 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pb-28">
           <div>
             {certifications.length > 0 && (
-              <p className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/70 px-3 py-1 text-sm font-medium text-blue-900 shadow-sm backdrop-blur">
-                <span aria-hidden className="relative flex size-2">
+              <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-blue-200 bg-white/70 px-3 py-1 text-sm font-medium text-blue-900 shadow-sm backdrop-blur">
+                <span aria-hidden className="relative flex size-2 shrink-0">
                   <span className="absolute inline-flex size-full rounded-full bg-blue-400 opacity-75 motion-safe:animate-ping" />
                   <span className="relative inline-flex size-2 rounded-full bg-primary" />
                 </span>
                 {t("eyebrow", { count: certifications.length, vendors: vendorNames })}
               </p>
             )}
-            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              {t("title")}
-            </h1>
+            <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">{t("title")}</h1>
             <p className="mt-6 max-w-xl text-lg text-muted-foreground text-pretty">{t("subtitle")}</p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              {session && <Link href="/dashboard" className={buttonClasses("primary", "px-5 py-3 text-base")}>{t("ctaDashboard")}<Icon name="arrow" className="size-4" /></Link>}
-              {!session && signupOpen && (
-                <>
-                  <Link href="/signup" className={buttonClasses("primary", "px-5 py-3 text-base")}>{t("ctaSignup")}<Icon name="arrow" className="size-4" /></Link>
-                  <Link href="/login" className={buttonClasses("secondary", "px-5 py-3 text-base")}>{t("cta")}</Link>
-                </>
-              )}
-              {!session && !signupOpen && <Link href="/login" className={buttonClasses("primary", "px-5 py-3 text-base")}>{t("cta")}</Link>}
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link href={primary.href} className={buttonClasses("primary", "px-5 py-3 text-base")}>{primary.label}<Icon name="arrow" className="size-4" /></Link>
+              {!session && signupOpen && <Link href="/login" className={buttonClasses("secondary", "px-5 py-3 text-base")}>{t("cta")}</Link>}
               {certifications.length > 0 && (
                 <a href="#certifications" className={buttonClasses("ghost", "px-4 py-3 text-base text-muted-foreground hover:text-foreground")}>{t("ctaCatalog")}</a>
               )}
             </div>
-            {!session && <p className="mt-4 text-sm text-muted-foreground">{signupOpen ? t("reassurance") : t("closed")}</p>}
+            {!session && (
+              <div className="mt-5 max-w-xl text-sm text-muted-foreground">
+                {signupOpen ? (
+                  <>
+                    <p className="flex items-center gap-2 font-medium text-foreground"><Icon name="check" className="size-4 shrink-0 text-success" />{t("reassurance")}</p>
+                    <p className="mt-1 text-pretty">{t("accountNote")}</p>
+                  </>
+                ) : (
+                  <p className="text-pretty">{t("closed")}</p>
+                )}
+              </div>
+            )}
           </div>
-          {blueprint && <ExamPreview blueprint={{ ...blueprint, domains: blueprint._count.domains }} />}
+          {blueprint && <ExamPreview blueprint={blueprint} />}
         </div>
       </section>
 
-      {/* The catalogue in figures */}
-      {certifications.length > 0 && (
+      {/* The content in figures */}
+      {stats.length > 0 && (
         <section aria-label={t("statsLabel")} className="border-y border-border bg-muted/50">
-          <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 lg:grid-cols-4">
+          <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
             {stats.map(([value, label]) => (
               <div key={label} className="flex flex-col-reverse justify-end">
                 <dt className="mt-1 text-sm text-muted-foreground text-pretty">{label}</dt>
@@ -199,6 +196,39 @@ export default async function HomePage() {
               </div>
             ))}
           </dl>
+        </section>
+      )}
+
+      {/* The vendors */}
+      {vendorFacts.length > 0 && (
+        <section aria-labelledby="vendors" className="mx-auto max-w-6xl px-4 pt-24">
+          <SectionHeading id="vendors" eyebrow={t("vendorsEyebrow")} title={t("vendorsTitle")} subtitle={t("vendorsSubtitle")} />
+          <ul className={cn("mt-14 grid gap-5 sm:grid-cols-2", vendorFacts.length >= 4 ? "lg:grid-cols-4" : vendorFacts.length === 3 && "lg:grid-cols-3")}>
+            {vendorFacts.map((g) => {
+              const lines = [
+                g.questions > 0 && t("vendor.questions", { count: g.questions }),
+                g.chapters > 0 && t("vendor.chapters", { count: g.chapters }),
+                g.exercises > 0 && t("vendor.exercises", { count: g.exercises }),
+                g.caseStudies > 0 && t("vendor.caseStudies", { count: g.caseStudies }),
+              ].filter((l): l is string => Boolean(l));
+              return (
+                <li key={g.vendor.key} className="flex flex-col rounded-2xl border border-border bg-background p-6 shadow-sm">
+                  <h3 className="text-lg font-semibold">{g.vendor.name}</h3>
+                  <p className="text-sm font-medium text-primary">{t("vendor.certifications", { count: g.certifications.length })}</p>
+                  {lines.length > 0 && (
+                    <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
+                      {lines.map((l) => <li key={l} className="flex items-center gap-2"><Icon name="check" className="size-4 shrink-0 text-success" />{l}</li>)}
+                    </ul>
+                  )}
+                  <ul className="mt-auto flex flex-wrap gap-1.5 pt-5" aria-label={t("vendor.certifications", { count: g.certifications.length })}>
+                    {g.certifications.map((c) => (
+                      <li key={c.id} title={c.title} className="rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-blue-800 ring-1 ring-blue-200">{c.code.toUpperCase()}</li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 
@@ -237,6 +267,33 @@ export default async function HomePage() {
         </ul>
       </section>
 
+      {/* Hands-on exams: only once a performance-based certification has exercises */}
+      {performance.length > 0 && totals.exercises > 0 && (
+        <section aria-labelledby="practice" className="border-y border-border bg-muted/50">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 lg:grid-cols-2">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wider text-primary">{t("practiceEyebrow")}</p>
+              <h2 id="practice" className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t("practiceTitle")}</h2>
+              <p className="mt-4 text-lg text-muted-foreground text-pretty">
+                {t("practiceSubtitle", { codes: joinNames(locale, performance.map((c) => c.code.toUpperCase())) })}
+              </p>
+              <ul className="mt-8 space-y-6">
+                {PRACTICE.map(({ key, icon }) => (
+                  <li key={key} className="flex gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-900/20"><Icon name={icon} /></span>
+                    <div>
+                      <h3 className="font-semibold">{t(`practice.${key}`)}</h3>
+                      <p className="mt-1 text-muted-foreground text-pretty">{t(`practice.${key}Text`)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <TerminalPreview />
+          </div>
+        </section>
+      )}
+
       {/* The journey */}
       <section aria-labelledby="steps" className="relative isolate overflow-hidden bg-slate-950 text-slate-100">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(50%_60%_at_50%_0%,color-mix(in_srgb,var(--color-blue-600)_35%,transparent),transparent)]" />
@@ -265,20 +322,28 @@ export default async function HomePage() {
             {/* Grouped by vendor, with a filter, once several vendors are on offer: named, never a logo. */}
             <VendorGroups
               className="mt-12"
-              groups={groups.map((g) => ({
+              groups={vendorFacts.map((g) => ({
                 key: g.vendor.key,
                 name: g.vendor.name,
                 content: (
                   <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {g.certifications.map((c) => (
-                      <li key={c.id} className="flex items-start gap-3 rounded-xl border border-border bg-background p-4 shadow-sm">
-                        <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 font-mono text-xs font-bold text-blue-800 ring-1 ring-blue-200">{c.code.toUpperCase()}</span>
-                        <span className="min-w-0 text-sm font-medium leading-snug">
-                          {c.title}
-                          {c.freeAccess && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">{t("freeCertification")}</span>}
-                          <EnglishOnlyBadge languages={c.languages} />
-                          <PerformanceBadge format={c.format} />
-                        </span>
+                      <li key={c.id} className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4 shadow-sm">
+                        <div className="flex items-start gap-3">
+                          <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 font-mono text-xs font-bold text-blue-800 ring-1 ring-blue-200">{c.code.toUpperCase()}</span>
+                          <span className="min-w-0 text-sm font-medium leading-snug">
+                            {c.title}
+                            {c.freeAccess && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">{t("freeCertification")}</span>}
+                            <EnglishOnlyBadge languages={c.languages} />
+                            <PerformanceBadge format={c.format} />
+                          </span>
+                        </div>
+                        {(c.exam || c.chapters > 0) && (
+                          <p className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                            {c.exam && <span className="inline-flex items-center gap-1.5"><Icon name="clock" className="size-3.5" />{t("catalogExam", { duration: c.exam.durationMin, questions: questionRange(c.exam) })}</span>}
+                            {c.chapters > 0 && <span className="inline-flex items-center gap-1.5"><Icon name="book" className="size-3.5" />{t("catalogCourse", { count: c.chapters })}</span>}
+                          </p>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -292,13 +357,44 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Pricing */}
+      {/* The latest posts */}
+      {posts.length > 0 && (
+        <section aria-labelledby="blog" className="mx-auto max-w-6xl px-4 pt-24">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wider text-primary">{t("blogEyebrow")}</p>
+              <h2 id="blog" className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t("blogTitle")}</h2>
+            </div>
+            <Link href={localizedPath(locale, BLOG_PATH)} className="inline-flex items-center gap-1.5 rounded-md text-sm font-semibold text-primary hover:underline">
+              {t("blogAll")}<Icon name="arrow" className="size-4" />
+            </Link>
+          </div>
+          <ul className="mt-10 grid gap-5 md:grid-cols-3">
+            {posts.map((p) => (
+              <li key={p.slug} className="relative flex flex-col rounded-2xl border border-border bg-background p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-950/5">
+                <time dateTime={p.publishedAt.toISOString()} className="text-xs text-muted-foreground">{format.dateTime(p.publishedAt, { dateStyle: "long" })}</time>
+                <h3 className="mt-2 font-semibold leading-snug">
+                  {/* The whole card is the link. */}
+                  <Link href={localizedPath(locale, blogPostPath(p.slug))} className="after:absolute after:inset-0 after:rounded-2xl">{p.title}</Link>
+                </h3>
+                {p.description && <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{p.description}</p>}
+                {p.certifications.length > 0 && (
+                  <p className="mt-auto flex flex-wrap gap-1.5 pt-4">
+                    {p.certifications.map((code) => <span key={code} className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-semibold uppercase text-muted-foreground">{code}</span>)}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Pricing: what is free, what the subscription adds; the prices are on the pricing page */}
       <section aria-labelledby="pricing" className="mx-auto max-w-6xl px-4 py-24">
         <SectionHeading id="pricing" eyebrow={t("pricingEyebrow")} title={t("pricingTitle")} subtitle={t("pricingSubtitle")} />
         <ul className="mx-auto mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
           <li className="flex flex-col rounded-3xl border border-border bg-background p-8 shadow-sm">
             <h3 className="text-lg font-semibold">{t("free")}</h3>
-            <p className="mt-4 text-5xl font-extrabold tracking-tight">{format.number(0, { style: "currency", currency: (offers[0]?.currency ?? "eur").toUpperCase(), maximumFractionDigits: 0 })}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t("freeTerms")}</p>
             <ul className="mt-8 space-y-3 text-sm">
               {[freeExams, t("freeCorrection"), t("freeCourse"), t("freeProgress")].filter(Boolean).map((b) => (
@@ -306,40 +402,25 @@ export default async function HomePage() {
               ))}
             </ul>
             <div className="mt-auto pt-8">
-              <Link href={primary.href} className={buttonClasses("secondary", "w-full py-2.5")}>{primary.label}</Link>
+              <Link href={primary.href} className={buttonClasses("primary", "w-full py-2.5")}>{primary.label}</Link>
             </div>
           </li>
-          {pass && (
-            <li className="relative flex flex-col rounded-3xl bg-gradient-to-b from-blue-600 to-indigo-700 p-px shadow-xl shadow-blue-900/20">
-              <div className="flex flex-1 flex-col rounded-[calc(1.5rem-1px)] bg-background p-8">
-                <span className="absolute -top-3 left-8 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-0.5 text-xs font-semibold text-white shadow-sm">{t("popular")}</span>
-                <h3 className="text-lg font-semibold">{tOffer("name_pass")}</h3>
-                <p className="mt-4 text-5xl font-extrabold tracking-tight tabular-nums">{price(pass)}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {tOffer("termsPass", { tax: tOffer(taxLabelKey(pass.taxBehavior)), days: pass.durationDays ?? 0 })}
-                </p>
-                <ul className="mt-8 space-y-3 text-sm">
-                  {(["benefitExams", "benefitCorrection", "benefitCourse", "benefitProgress"] as const).map((k) => (
-                    <li key={k} className="flex gap-3"><Icon name="check" className="size-5 shrink-0 text-primary" />{tOffer(k, { format: "other" })}</li>
-                  ))}
-                </ul>
-                <div className="mt-auto pt-8">
-                  {buyable ? (
-                    <Link href={localizedPath(locale, "/pricing")} className={buttonClasses("primary", "w-full py-2.5")}>{tBilling("buy")}</Link>
-                  ) : (
-                    <p className="text-center text-sm text-muted-foreground">{t("soonHint")}</p>
-                  )}
-                  <p className="mt-3 text-center text-xs text-muted-foreground">{t("cartHint")}</p>
-                </div>
+          <li className="relative flex flex-col rounded-3xl bg-gradient-to-b from-blue-600 to-indigo-700 p-px shadow-xl shadow-blue-900/20">
+            <div className="flex flex-1 flex-col rounded-[calc(1.5rem-1px)] bg-background p-8">
+              <span className="absolute -top-3 left-8 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-0.5 text-xs font-semibold text-white shadow-sm">{t("popular")}</span>
+              <h3 className="text-lg font-semibold">{t("fullTitle")}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{t("fullTerms")}</p>
+              <ul className="mt-8 space-y-3 text-sm">
+                {FULL.map((k) => (
+                  <li key={k} className="flex gap-3"><Icon name="check" className="size-5 shrink-0 text-primary" />{t(`full.${k}`)}</li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-8">
+                <Link href={pricingPath} className={buttonClasses("secondary", "w-full py-2.5")}>{t("pricingMore")}<Icon name="arrow" className="size-4" /></Link>
               </div>
-            </li>
-          )}
+            </div>
+          </li>
         </ul>
-        <p className="mt-8 text-center">
-          <Link href={localizedPath(locale, "/pricing")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-            {t("pricingMore")}<Icon name="arrow" className="size-4" />
-          </Link>
-        </p>
       </section>
 
       {/* FAQ */}
@@ -349,7 +430,7 @@ export default async function HomePage() {
           <div className="mt-12 space-y-3">
             {FAQ.map((q) => (
               <details key={q} className="group rounded-2xl border border-border bg-background px-6 py-5 shadow-sm open:shadow-md [&_summary::-webkit-details-marker]:hidden">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md font-semibold">
                   {t(`faq.${q}Q`)}
                   <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-lg leading-none text-muted-foreground transition-transform group-open:rotate-45">+</span>
                 </summary>
@@ -370,6 +451,7 @@ export default async function HomePage() {
           <Link href={primary.href} className={cn(buttonClasses("secondary", "mt-9 border-transparent px-6 py-3 text-base text-primary shadow-lg"), "hover:bg-blue-50")}>
             {primary.label}<Icon name="arrow" className="size-4" />
           </Link>
+          {!session && signupOpen && <p className="mt-4 text-sm text-blue-100">{t("reassurance")}</p>}
         </div>
       </section>
     </div>

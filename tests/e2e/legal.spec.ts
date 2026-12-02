@@ -25,6 +25,7 @@ test("the terms of sale are reachable from the footer, with the withdrawal and V
   }
   await expect(page.locator('[data-section="withdrawal"]')).toContainText("L221-28");
   await expect(page.locator('[data-section="price"]')).toContainText("293 B");
+  await expect(page.locator('[data-section="mediation"]')).toContainText("CM2C");
   await expect(page.locator('[data-section="data"]').getByRole("link")).toHaveAttribute("href", "/privacy");
   await expect(page.locator("main")).not.toContainText("__");
 });

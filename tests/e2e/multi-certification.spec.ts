@@ -32,7 +32,7 @@ test("an inactive certification is invisible; an active one with its own price s
   await expect(page.getByTestId("pass-prices")).toHaveCount(0);
   await expect(page.getByText("AZ-900", { exact: false })).toHaveCount(0);
 
-  const pass = await db.plan.findUniqueOrThrow({ where: { code: "pass_90" } });
+  const pass = await db.plan.findUniqueOrThrow({ where: { code: "cert_monthly" } });
   const az900 = await db.certification.findUniqueOrThrow({ where: { code: "az-900" } });
   await db.planPrice.create({ data: { planId: pass.id, certificationId: az900.id, amountCents: 900, currency: "eur" } });
   // Priced but still inactive: nothing shows.
@@ -41,12 +41,12 @@ test("an inactive certification is invisible; an active one with its own price s
 
   await setActive("az-900", true);
   await page.reload();
-  const card = page.locator('[data-offer="pass_90"]');
-  await expect(card).toContainText("From €9.00");
+  const card = page.locator('[data-offer="cert_monthly"]');
+  await expect(card).toContainText("From €9.00 / month");
   await card.getByText("Price per certification").click();
   const prices = page.getByTestId("pass-prices");
-  await expect(prices.getByRole("row", { name: /az-900/i })).toContainText("€9.00");
-  await expect(prices.getByRole("row", { name: /az-104/i })).toContainText("€19.00");
+  await expect(prices.getByRole("row", { name: /az-900/i })).toContainText("€9.00 / month");
+  await expect(prices.getByRole("row", { name: /az-104/i })).toContainText("€19.00 / month");
 });
 
 test("the dashboard shows every certification in the global indicator and one at a time below", async ({ page }) => {

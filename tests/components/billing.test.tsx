@@ -180,7 +180,7 @@ describe("PurchaseStatus", () => {
       .mockImplementationOnce(() => reply(200, purchase({ status: "pending", startsAt: null, expiresAt: null })))
       .mockImplementation(() => reply(200, purchase({})));
     renderIntl(<PurchaseStatus sessionId="cs_9" initial={purchase({ status: "pending", startsAt: null, expiresAt: null })} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Payment received, activating your Pass…");
+    expect(screen.getByRole("status")).toHaveTextContent("Payment received, activating your access…");
     for (let i = 0; i < 3; i++) await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(fetchMock).toHaveBeenCalledWith("/api/billing/status?session_id=cs_9", expect.anything());
     expect(screen.getByTestId("purchase-status")).toHaveAttribute("data-status", "paid");
@@ -189,7 +189,7 @@ describe("PurchaseStatus", () => {
 
   it("says a payment without a Pass is being checked, and stops polling", () => {
     renderIntl(<PurchaseStatus sessionId="cs_held" initial={purchase({ status: "paid", startsAt: null, expiresAt: null })} />, "fr");
-    expect(screen.getByRole("status")).toHaveTextContent("Paiement reçu. Nous le vérifions avant d'activer votre Pass");
+    expect(screen.getByRole("status")).toHaveTextContent("Paiement reçu. Nous le vérifions avant d'activer votre accès");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -209,8 +209,8 @@ describe("PurchaseStatus", () => {
       ["failed", "The payment did not go through"],
       ["expired", "The payment session expired without payment."],
       ["refunded", "This payment was refunded."],
-      ["disputed", "This payment was disputed with the bank: the Pass was withdrawn."],
-      ["held", "We are checking it before activating your Pass"],
+      ["disputed", "This payment was disputed with the bank: the access it paid for was withdrawn."],
+      ["held", "We are checking it before activating your access"],
     ] as const) {
       const { unmount } = renderIntl(<PurchaseStatus sessionId="cs" initial={purchase({ status })} />);
       expect(screen.getByRole("status")).toHaveTextContent(text);

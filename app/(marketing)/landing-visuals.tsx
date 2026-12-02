@@ -21,6 +21,8 @@ const ICONS = {
   award: <><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" /></>,
   stack: <><rect x="3" y="4" width="18" height="5" rx="1.5" /><rect x="3" y="10" width="18" height="5" rx="1.5" /><rect x="3" y="16" width="18" height="4" rx="1.5" /></>,
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
+  terminal: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></>,
+  file: <><path d="M6 3h8l4 4v14H6V3Z" /><path d="M14 3v4h4M9 12h6M9 16h4" /></>,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z" /></>,
 } as const;
 
@@ -244,6 +246,33 @@ export async function QuizPreview() {
         </div>
       ))}
       <p className="pt-1 text-right font-semibold text-slate-700">{t("quizScore", { score: 4, total: 5 })}</p>
+    </div>
+  );
+}
+
+/** A hands-on exercise: the task, the kubectl commands typed, the check. */
+export async function TerminalPreview() {
+  const t = await getTranslations("home.preview");
+  return (
+    <div aria-hidden className="select-none overflow-hidden rounded-2xl border border-white/10 bg-slate-900 text-xs shadow-2xl shadow-blue-950/40">
+      <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
+        {["bg-rose-400", "bg-amber-400", "bg-emerald-400"].map((c) => <span key={c} className={cn("size-2.5 rounded-full", c)} />)}
+        <span className="ml-3 font-mono text-slate-400">kubectl</span>
+      </div>
+      <div className="space-y-3 p-5 font-mono leading-relaxed">
+        <p className="font-sans text-sm text-slate-300">{t("terminalTask")}</p>
+        <p className="break-all text-slate-100">
+          <span className="text-emerald-400">$ </span>kubectl create deployment web --image=nginx:1.27 --replicas=3
+        </p>
+        <p className="text-slate-400">deployment.apps/web created</p>
+        <p className="break-all text-slate-100">
+          <span className="text-emerald-400">$ </span>kubectl expose deployment web --port=80
+          <span className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 bg-slate-300 motion-safe:animate-pulse" />
+        </p>
+        <p className="flex items-center gap-2 rounded-lg bg-emerald-400/10 px-3 py-2 font-sans text-emerald-300 ring-1 ring-emerald-400/25">
+          <Icon name="check" className="size-4 shrink-0" />{t("terminalCheck")}
+        </p>
+      </div>
     </div>
   );
 }

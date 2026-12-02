@@ -18,7 +18,7 @@ import { BillingError, buyableCertifications, CHECKOUT_MINUTES, heldPayments, pa
 import { apiBase, stripeApi, verifyEvent, WebhookSignatureError, type StripeApi } from "@/lib/billing/stripe";
 import { eraseDeletedCustomers, eraseRetryDelay } from "@/lib/billing/erase";
 import { handleStripeEvent, HELD_NOTE, REVIEW_NOTE, share } from "@/lib/billing/webhook";
-import { TERMS_VERSION } from "@/lib/billing/terms";
+import { INVOICE_FOOTER, TERMS_VERSION } from "@/lib/billing/terms";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 import { drainOutbox, MAX_ATTEMPTS, type Mail } from "@/lib/email/outbox";
@@ -62,6 +62,7 @@ function fakeStripe({ failCheckout = null as "refused" | "timeout" | null, noUrl
         calls.customerIds.push(customer.id);
         return customer;
       }),
+      update: vi.fn(async (id: string) => ({ id })),
       del: vi.fn(async (id: string) => {
         calls.deleted.push(id);
         if (failDelete) throw Object.assign(new Error("Request timed out"), { type: "StripeConnectionError" });
@@ -81,6 +82,7 @@ function fakeStripe({ failCheckout = null as "refused" | "timeout" | null, noUrl
           calls.expired.push(id);
           return { id, status: "expired" };
         }),
+        retrieve: vi.fn(async (id: string) => ({ id, status: "expired" })),
       },
     },
   };
@@ -124,6 +126,10 @@ function event(type: string, object: Record<string, unknown>, id = `evt_${++n}`)
 const paid = (payment: { checkoutId: string; stripeCheckoutSessionId: string | null }, id?: string) => event("checkout.session.completed", sessionObject(payment), id);
 
 beforeAll(async () => {
+  // The Pass, no longer on sale since the monthly subscription, keeps working
+  // for the payments made with it: these tests cover it on its own.
+  await db.plan.update({ where: { code: "pass_90" }, data: { active: true } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { active: false } });
   await db.$executeRawUnsafe(
     'TRUNCATE "email_outbox","stripe_event","entitlement","plan_price","payment","billing_customer","attempt_item","attempt_section","attempt","audit_log","question_report","question","case_study","question_series","objective","domain","blueprint","certification","auth_account","auth_session","auth_verification_token","user" CASCADE',
   );
@@ -138,7 +144,8 @@ beforeEach(() => {
 });
 afterAll(async () => {
   await setSwitch(SWITCHES.checkoutOpen, false);
-  await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: null } });
+  await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: null, active: false } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { active: true } });
   await db.$disconnect();
 });
 
@@ -209,7 +216,7 @@ describe("checkout", () => {
     expect(JSON.stringify(params)).not.toContain("1900");
     expect(options.idempotencyKey).toBe(`checkout-${payment.checkoutId}`);
     expect(calls.customers[0]).toEqual([
-      { email: "buyer@example.com", preferred_locales: ["fr"], metadata: { userId: user } },
+      { email: "buyer@example.com", preferred_locales: ["fr"], metadata: { userId: user }, invoice_settings: { footer: INVOICE_FOOTER } },
       { idempotencyKey: expect.stringMatching(new RegExp(`^customer-${user}-[0-9a-f-]{36}$`)) },
     ]);
 
@@ -219,7 +226,7 @@ describe("checkout", () => {
     expect(await db.billingCustomer.count({ where: { userId: user } })).toBe(1);
     // Nothing is granted before the webhook, even with the session id in hand.
     expect(await getAccess(db, user, certificationId, T0)).toMatchObject({ level: "free" });
-    expect(await purchaseStatus(db, user, payment.stripeCheckoutSessionId!)).toEqual({ status: "pending", passes: [{ status: "pending", certification: "az-104", startsAt: null, expiresAt: null, chained: false }] });
+    expect(await purchaseStatus(db, user, payment.stripeCheckoutSessionId!)).toEqual({ status: "pending", passes: [{ status: "pending", certification: "az-104", startsAt: null, expiresAt: null, chained: false, renewsAt: null }] });
   });
 
   it("charges the certification's own price when it has one, the plan's otherwise", async () => {
@@ -381,7 +388,7 @@ describe("webhook", () => {
     expect(rows[0]).toMatchObject({ source: "purchase", paymentId: payment.id, startsAt: T0, expiresAt: at(90), revokedAt: null });
     expect(await db.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ status: "paid", paidAt: T0, amountCents: 1900, chargedCents: 1900, taxCents: 317, stripePaymentIntentId: "pi_123" });
     expect(await getAccess(db, user, certificationId, at(1))).toMatchObject({ level: "full", source: "pass", expiresAt: at(90) });
-    expect(await purchaseStatus(db, user, payment.stripeCheckoutSessionId!)).toEqual({ status: "paid", passes: [{ status: "paid", certification: "az-104", startsAt: T0.toISOString(), expiresAt: at(90).toISOString(), chained: false }] });
+    expect(await purchaseStatus(db, user, payment.stripeCheckoutSessionId!)).toEqual({ status: "paid", passes: [{ status: "paid", certification: "az-104", startsAt: T0.toISOString(), expiresAt: at(90).toISOString(), chained: false, renewsAt: null }] });
     expect((await db.emailOutbox.findMany({ where: { userId: user }, orderBy: { sendAfter: "asc" } })).map((e) => [e.kind, e.sendAfter])).toEqual([
       ["purchase", T0],
       ["pass_reminder", at(83)],
@@ -1193,17 +1200,14 @@ describe("terms, invoices, refunds and disputes (offers lot C)", () => {
     expect(calls.sessions).toHaveLength(2);
   });
 
-  it("keeps live payment closed while the terms have a passage between brackets, whatever the switch", async () => {
+  it("opens live payment once the terms have no passage between brackets left", async () => {
     await openSales();
     const user = await verifiedUser("live@example.com");
     const { api, calls } = fakeStripe();
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_example");
+    vi.stubEnv("AUTH_URL", BASE);
     try {
-      // The terms still name the mediator between brackets.
-      await expect(startCheckout(db, api, user, { planCode: "pass_90", certificationCode: "az-104", waiver: true }, { base: BASE })).rejects.toMatchObject({ code: "sales_closed" });
-      vi.stubEnv("AUTH_URL", BASE);
-      expect(await canBuyOnline(db, "pass_90", api)).toBe(false);
-      vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_example");
+      // The terms are final (consumer mediator named): a live key sells like a test one.
       expect(await canBuyOnline(db, "pass_90", api)).toBe(true);
       await startCheckout(db, api, user, { planCode: "pass_90", certificationCode: "az-104", waiver: true }, { base: BASE });
       expect(calls.sessions).toHaveLength(1);

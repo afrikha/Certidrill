@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { MAX_CART } from "@/lib/billing/cart";
 import { groupByVendor } from "@/lib/vendors";
 
-const KNOWN_ERRORS = new Set(["sales_closed", "unavailable", "email_unverified", "rate_limited"]);
+const KNOWN_ERRORS = new Set(["sales_closed", "unavailable", "email_unverified", "rate_limited", "already_subscribed"]);
 
 /** Stripe's payment page is on HTTPS; plain HTTP only on this machine (the fake Stripe of the e2e tests). */
 export function isPaymentUrl(value: unknown): value is string {
@@ -23,7 +23,9 @@ export function isPaymentUrl(value: unknown): value is string {
 }
 
 /**
- * The purchase of one Pass or several at once (a cart: one Pass per
+ * The monthly subscription to one certification (`single`: one choice, and
+ * the certifications already subscribed to greyed out), or the purchase of
+ * one Pass or several at once (a cart: one Pass per
  * certification, one payment): asks the server for a Stripe Checkout session
  * (only the plan and the certifications are sent, never a price), then goes
  * to Stripe's payment page. The total shown is for information: the server
@@ -35,9 +37,15 @@ export function BuyPass({
   planCode,
   certifications,
   defaultCertification,
+  single = false,
+  subscribed = [],
   className,
 }: Readonly<{
   planCode: string;
+  /** The monthly subscription: one certification per purchase. */
+  single?: boolean;
+  /** Certifications the user already subscribes to: a second subscription is refused. */
+  subscribed?: readonly string[];
   /** The certifications on sale, with their price and vendor (certification.vendor). */
   certifications: readonly { code: string; title: string; vendor?: string; amountCents: number; currency: string }[];
   /** Ticked first: one code, or several separated by commas (a cart back from Stripe). */
@@ -50,11 +58,13 @@ export function BuyPass({
   // Several vendors: the certifications under their vendor's name, with a filter (the ticked ones stay ticked).
   const groups = groupByVendor(certifications.map((c) => ({ ...c, vendor: c.vendor ?? "" })));
   const [vendorShown, setVendorShown] = useState<string | null>(null);
+  const limit = single ? 1 : MAX_CART;
+  const open = (code: string) => !single || !subscribed.includes(code);
   const [selected, setSelected] = useState<string[]>(() => {
     // One code, or a cart back from Stripe ("a,b"): the known ones, in the limit.
-    const wanted = (defaultCertification ?? "").split(",").filter((code) => certifications.some((c) => c.code === code));
-    const first = certifications[0]?.code;
-    if (wanted.length > 0) return [...new Set(wanted)].slice(0, MAX_CART);
+    const wanted = (defaultCertification ?? "").split(",").filter((code) => open(code) && certifications.some((c) => c.code === code));
+    const first = certifications.find((c) => open(c.code))?.code;
+    if (wanted.length > 0) return [...new Set(wanted)].slice(0, limit);
     return first ? [first] : [];
   });
   const waiverId = useId();
@@ -78,17 +88,18 @@ export function BuyPass({
     }
   }
 
-  const toggle = (code: string, on: boolean) => setSelected((s) => (on ? [...s, code] : s.filter((c) => c !== code)));
+  const toggle = (code: string, on: boolean) => setSelected((s) => (single ? [code] : on ? [...s, code] : s.filter((c) => c !== code)));
   const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
   const chosen = certifications.filter((c) => selected.includes(c.code));
   const currencies = new Set(chosen.map((c) => c.currency.toLowerCase()));
   const total = currencies.size === 1 ? money(chosen.reduce((n, c) => n + c.amountCents, 0), chosen[0]!.currency) : null;
-  const full = selected.length >= MAX_CART;
+  const full = !single && selected.length >= MAX_CART;
+  const name = useId();
   return (
     <div className={cn("space-y-3", className)}>
       {certifications.length > 1 && (
         <fieldset className="space-y-1 text-left">
-          <legend className="text-sm font-medium">{t("certifications")}</legend>
+          <legend className="text-sm font-medium">{single ? t("certificationOne") : t("certifications")}</legend>
           {groups.length > 1 && (
             <fieldset className="flex flex-wrap gap-2 py-1" data-testid="cart-vendors">
               <legend className="sr-only">{tVendor("filterLabel")}</legend>
@@ -119,20 +130,23 @@ export function BuyPass({
               }
               const c = row.certification;
               const on = selected.includes(c.code);
+              const taken = !open(c.code);
               return (
                 <li key={c.code} hidden={vendorShown !== null && vendorShown !== row.vendor.key}>
                   <label className="flex items-start gap-2 text-sm">
                     <input
-                      type="checkbox"
+                      type={single ? "radio" : "checkbox"}
+                      name={single ? name : undefined}
                       className="mt-0.5 size-4 accent-primary"
                       checked={on}
-                      disabled={!on && full}
+                      disabled={taken || (!on && full)}
                       onChange={(e) => toggle(c.code, e.target.checked)}
                     />
-                    <span className="flex-1">
+                    <span className={cn("flex-1", taken && "text-muted-foreground")}>
                       <span className="font-mono font-semibold">{c.code.toUpperCase()}</span> — {c.title}
+                      {taken && <span className="ml-1 text-xs">({t("alreadySubscribed")})</span>}
                     </span>
-                    <span className="tabular-nums">{money(c.amountCents, c.currency)}</span>
+                    <span className="tabular-nums">{single ? t("perMonthShort", { price: money(c.amountCents, c.currency) }) : money(c.amountCents, c.currency)}</span>
                   </label>
                 </li>
               );
@@ -143,7 +157,7 @@ export function BuyPass({
       )}
       {total && (
         <p className="text-sm font-medium" data-testid="pass-price" aria-live="polite">
-          {t("cartTotal", { count: chosen.length, total })}
+          {single ? t("monthlyTotal", { total }) : t("cartTotal", { count: chosen.length, total })}
         </p>
       )}
       <div className="space-y-1 text-left text-xs" data-testid="waiver">
@@ -154,9 +168,10 @@ export function BuyPass({
         <Link href="/terms" className="ml-6 inline-block text-primary underline" target="_blank" rel="noopener">{t("waiverRead")}</Link>
       </div>
       <Button type="button" onClick={buy} disabled={busy || chosen.length === 0 || !waived} className="w-full py-2.5" data-testid="buy-pass">
-        {busy ? t("redirecting") : t("buyMany", { count: chosen.length })}
+        {busy ? t("redirecting") : single ? t("subscribe") : t("buyMany", { count: chosen.length })}
       </Button>
       {!waived && chosen.length > 0 && <p className="text-xs text-muted-foreground">{t("waiverRequired")}</p>}
+      {single && chosen.length === 0 && subscribed.length > 0 && <p className="text-xs text-muted-foreground">{t("allSubscribed")}</p>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </div>
   );

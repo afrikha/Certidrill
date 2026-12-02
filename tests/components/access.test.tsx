@@ -23,7 +23,7 @@ describe("AccessBadge", () => {
 
   it("counts the days left of a Pass", () => {
     renderIntl(<AccessBadge access={{ level: "full", source: "pass", expiresAt: "2026-12-01T09:00:00Z", examsLeft: null }} certification="az-104" now={NOW} />);
-    expect(screen.getByTestId("access")).toHaveTextContent("Full accessPass: 18 days left (until December 1, 2026)");
+    expect(screen.getByTestId("access")).toHaveTextContent("Full access18 days left (until December 1, 2026)");
     expect(screen.queryByRole("link")).toBeNull();
   });
 

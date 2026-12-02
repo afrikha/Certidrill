@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { getAccessSummary } from "@/lib/access";
 import { paymentHistory } from "@/lib/billing/checkout";
+import { userSubscriptions } from "@/lib/billing/subscriptions";
+import { SubscriptionRenewal } from "@/components/billing/subscription-renewal";
 import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,14 +13,14 @@ import { cn } from "@/lib/utils";
 export const metadata = { title: "Billing" };
 export const dynamic = "force-dynamic";
 
-/** The user's access per certification and their payments (specs des offres §7). */
+/** The user's subscriptions, access per certification and payments (specs des offres §7). */
 export default async function AccountBillingPage() {
   const user = await requireUser();
   const t = await getTranslations("billing");
   const tAccess = await getTranslations("access");
   const tOffer = await getTranslations("offer");
   const format = await getFormatter();
-  const [access, payments] = await Promise.all([getAccessSummary(prisma, user.id), paymentHistory(prisma, user.id)]);
+  const [access, payments, subscriptions] = await Promise.all([getAccessSummary(prisma, user.id), paymentHistory(prisma, user.id), userSubscriptions(prisma, user.id)]);
   const date = (d: Date | string) => format.dateTime(new Date(d), { dateStyle: "medium" });
   const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
 
@@ -28,6 +30,31 @@ export default async function AccountBillingPage() {
         <h1 className="text-2xl font-bold">{t("accountTitle")}</h1>
         <Link href="/pricing" className={buttonClasses("primary")}>{t("buyOrExtend")}</Link>
       </div>
+
+      {subscriptions.length > 0 && (
+        <Card>
+          <h2 className="mb-3 font-semibold">{t("subscriptionsTitle")}</h2>
+          <ul className="divide-y divide-border text-sm" data-testid="subscriptions">
+            {subscriptions.map((s) => {
+              const end = s.currentPeriodEnd ? date(s.currentPeriodEnd) : null;
+              const late = s.status === "past_due" || s.status === "unpaid" || s.status === "incomplete";
+              let state: string;
+              if (late) state = t("subscriptionLate");
+              else if (s.cancelAtPeriodEnd) state = end ? t("subscriptionEnds", { date: end }) : t("subscriptionEndsSoon");
+              else state = end ? t("subscriptionRenews", { date: end }) : t("subscriptionActive");
+              return (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3" data-certification={s.certification.code} data-cancelled={s.cancelAtPeriodEnd} data-status={s.status}>
+                  <div>
+                    <p><span className="font-mono font-semibold uppercase">{s.certification.code}</span> — {s.certification.title}</p>
+                    <p className={cn("text-xs", late ? "text-danger" : "text-muted-foreground")}>{state}</p>
+                  </div>
+                  <SubscriptionRenewal key={`${s.id}-${s.cancelAtPeriodEnd}`} subscriptionId={s.id} cancelled={s.cancelAtPeriodEnd} certification={s.certification.code.toUpperCase()} endsOn={end} />
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <Card>
         <h2 className="mb-3 font-semibold">{t("accessTitle")}</h2>

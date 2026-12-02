@@ -11,10 +11,10 @@ import fr from "@/messages/fr.json";
 const MESSAGES = { en, fr } as const;
 
 /** The version of the terms shown on /terms, stored with each payment. Change it with the text. */
-export const TERMS_VERSION = "2026-11-27";
+export const TERMS_VERSION = "2026-12-02";
 
 /** The seller, on invoices (as on /legal). */
-export const SELLER = "Square-soft, SARL en cours d'immatriculation, 4 rue Saint-Michel, 78430 Louveciennes, France";
+export const SELLER = "Square-soft, SARL, SIREN 818 556 938, 4 rue Saint-Michel, 78430 Louveciennes, France";
 
 /**
  * VAT franchise (franchise en base, art. 293 B du CGI): no VAT is charged,
@@ -63,7 +63,7 @@ function strings(value: unknown, path: string): { path: string; text: string }[]
 
 /**
  * Passages of the terms still to be written: text between square brackets
- * (the consumer mediator until one is chosen). Empty once the terms are final.
+ * Empty now that the terms are final (consumer mediator: CM2C).
  * Any `[…]` left in `terms` or `billing.waiver` (either language) blocks live
  * sales (liveSalesBlocked): write square brackets there only for a placeholder.
  */

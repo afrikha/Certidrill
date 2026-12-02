@@ -17,6 +17,9 @@ vi.mock("@/auth", () => ({ auth, signOut }));
 vi.mock("@/lib/db", () => ({ prisma: { certification: { findMany: async () => active.current }, blogPost: { count: async () => posts.current } } }));
 vi.mock("@/lib/course/read", () => ({ hasVisibleCourse }));
 vi.mock("@/lib/settings", () => ({ readSwitches }));
+// The address being read (the current link of the navigation).
+const pathname = vi.hoisted(() => ({ current: "/en" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 vi.mock("next-intl/server", async () => {
   const m = await import("./server-intl");
   return { getTranslations: m.getTranslationsMock, getLocale: async () => m.serverLocale.current };
@@ -35,6 +38,7 @@ beforeEach(() => {
   readSwitches.mockResolvedValue({ signupOpen: false });
   serverLocale.current = "en";
   posts.current = 0;
+  pathname.current = "/en";
   active.current = [{ code: "az-104", title: "Azure Administrator", vendor: "Microsoft", blueprints: [] }];
 });
 
@@ -95,6 +99,22 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin/users");
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await vi.waitFor(() => expect(signOut).toHaveBeenCalledWith({ redirectTo: "/" }));
+  });
+  it("marks the link of the section being read as the current page, whatever the language prefix", async () => {
+    auth.mockResolvedValue({ user: { id: "u", email: "a@b.c", role: "admin", locale: "fr" } });
+    serverLocale.current = "fr";
+    pathname.current = "/fr/pricing";
+    const first = render(await SiteHeader());
+    expect(screen.getByRole("link", { name: "Tarifs" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tableau de bord" })).not.toHaveAttribute("aria-current");
+    first.unmount();
+    // A sub-page of a section: /admin/blog is in the section of the Admin link (/admin/users).
+    pathname.current = "/admin/blog";
+    render(await SiteHeader());
+    expect(screen.getByRole("link", { name: "Administration" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tarifs" })).not.toHaveAttribute("aria-current");
+    // One current page at a time.
+    expect(screen.queryAllByRole("link", { current: "page" })).toHaveLength(1);
   });
 });
 

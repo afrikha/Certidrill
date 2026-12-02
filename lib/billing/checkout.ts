@@ -1,7 +1,9 @@
 /**
  * Starting a purchase (POST /api/billing/checkout): a Stripe Checkout session
- * in payment mode for one Pass or several (a cart: one Pass per
- * certification, paid at once). The browser only names the plan and the
+ * in subscription mode for a monthly subscription to one certification (plan
+ * kind monthly, the offer on sale), or in payment mode for one Pass or
+ * several (a cart: one Pass per certification, paid at once; no longer sold
+ * since the monthly subscription, kept should a Pass plan be reactivated). The browser only names the plan and the
  * certifications; each price is read here: the certification's own price for
  * the plan, or the plan's (./prices.ts). One payment row per Pass, grouped by
  * checkoutId. Nothing is granted here: the rights come with the verified
@@ -9,6 +11,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
+import type Stripe from "stripe";
 import { z } from "zod";
 import { AccessError } from "@/lib/access";
 import { getOffers } from "@/lib/access/offers";
@@ -17,11 +20,12 @@ import { readSwitches } from "@/lib/settings";
 import { priceFor, priceRange, pricesByCertification, type CertificationPrice } from "./prices";
 import type { StripeApi } from "./stripe";
 import { MAX_CART } from "./cart";
+import { LIVE_SUBSCRIPTION, renewalDate } from "./renewal";
 import { INVOICE_FOOTER, liveSalesBlocked, TERMS_VERSION, waiverText } from "./terms";
 
-export type BillingErrorCode = "sales_closed" | "unavailable" | "not_found" | "rate_limited";
+export type BillingErrorCode = "sales_closed" | "unavailable" | "not_found" | "rate_limited" | "already_subscribed";
 
-const STATUS: Record<BillingErrorCode, number> = { sales_closed: 403, unavailable: 503, not_found: 404, rate_limited: 429 };
+const STATUS: Record<BillingErrorCode, number> = { sales_closed: 403, unavailable: 503, not_found: 404, rate_limited: 429, already_subscribed: 409 };
 
 export class BillingError extends Error {
   readonly status: number;
@@ -87,19 +91,79 @@ export async function passPricing(db: PrismaClient, planCode: string, stripe: St
   return { prices, buyable, range: priceRange(prices) };
 }
 
+/** The user's running subscriptions to a certification (LIVE_SUBSCRIPTION). */
+function liveSubscriptions(db: Prisma.TransactionClient, userId: string, certificationId: string): Promise<number> {
+  return db.subscription.count({ where: { userId, certificationId, status: { in: [...LIVE_SUBSCRIPTION] } } });
+}
+
+/** A subscription checkout whose payment row exists but has no session yet: another request is creating it. */
+const CREATING_MINUTES = 2;
+
+/**
+ * Before a new subscription to a certification: refuses it (already_subscribed)
+ * while one runs, while a month was just paid whose subscription the webhook
+ * has not recorded yet, or while another request is opening a session; else
+ * returns the sessions still open for it, to close. Call under the user's lock.
+ * A checkout's time is its waiver's (set when it starts; a renewal keeps the first one).
+ */
+async function openSubscriptionCheckouts(db: Prisma.TransactionClient, userId: string, certificationId: string, now: Date): Promise<string[]> {
+  if ((await liveSubscriptions(db, userId, certificationId)) > 0) throw new BillingError("already_subscribed");
+  const recent = await db.payment.findMany({
+    where: {
+      customer: { userId },
+      certificationId,
+      plan: { kind: "monthly" },
+      status: { in: ["pending", "paid", "held"] },
+      // A recent checkout, or one whose session completed (its subscription known at Stripe),
+      // however long its events take to arrive (Stripe retries for days).
+      OR: [{ waiverAcceptedAt: { gte: new Date(now.getTime() - CHECKOUT_MINUTES * 60_000) } }, { stripeSubscriptionId: { not: null } }],
+    },
+    select: { checkoutId: true, status: true, stripeCheckoutSessionId: true, stripeSubscriptionId: true, waiverAcceptedAt: true },
+  });
+  if (recent.length === 0) return [];
+  // A subscription that ended since: its payments no longer count.
+  const ended = new Set(
+    (await db.subscription.findMany({ where: { checkoutId: { in: recent.map((p) => p.checkoutId) }, status: { notIn: [...LIVE_SUBSCRIPTION] } }, select: { checkoutId: true } })).map((s) => s.checkoutId),
+  );
+  const sessions = new Set<string>();
+  for (const p of recent.filter((r) => !ended.has(r.checkoutId))) {
+    // Paid, or its session completed (the subscription is known, its first invoice not yet paid).
+    if (p.status !== "pending" || p.stripeSubscriptionId) throw new BillingError("already_subscribed");
+    if (p.stripeCheckoutSessionId) sessions.add(p.stripeCheckoutSessionId);
+    else if (p.waiverAcceptedAt && p.waiverAcceptedAt.getTime() >= now.getTime() - CREATING_MINUTES * 60_000) throw new BillingError("already_subscribed");
+  }
+  return [...sessions];
+}
+
+/** Closes a Checkout session so it can no longer be paid: false if it was paid first. */
+async function closeSession(stripe: StripeApi, id: string): Promise<boolean> {
+  try {
+    await stripe.checkout.sessions.expire(id);
+    return true;
+  } catch (err) {
+    // Only an open session can be closed: Stripe says why through its status.
+    const session = await stripe.checkout.sessions.retrieve(id);
+    if (session.status === "complete") return false;
+    if (session.status === "expired") return true;
+    throw err;
+  }
+}
+
 /** The user's Stripe customer, created on their first purchase. */
+/** The user's Stripe customer; `created` when made now, with the current invoice footer. */
 async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: string; email: string; locale: string }) {
   const existing = await db.billingCustomer.findUnique({ where: { userId: user.id } });
-  if (existing) return existing;
+  if (existing) return { ...existing, created: false };
   // A new idempotency key for each purchase: the client's own network retries
   // reuse it, but a later purchase never gets Stripe's cached answer, which
   // would name a customer deleted meanwhile (forgetCustomer).
   const customer = await stripe.customers.create(
-    { email: user.email, preferred_locales: [user.locale], metadata: { userId: user.id } },
+    // The footer of the invoices Stripe makes for the subscription's months (a Pass sets it on its own invoice).
+    { email: user.email, preferred_locales: [user.locale], metadata: { userId: user.id }, invoice_settings: { footer: INVOICE_FOOTER } },
     { idempotencyKey: `customer-${user.id}-${randomUUID()}` },
   );
   try {
-    return await db.billingCustomer.create({ data: { userId: user.id, stripeCustomerId: customer.id } });
+    return { ...(await db.billingCustomer.create({ data: { userId: user.id, stripeCustomerId: customer.id } })), created: true };
   } catch (err) {
     if ((err as Prisma.PrismaClientKnownRequestError).code !== "P2002") {
       await forgetCustomer(db, stripe, customer.id);
@@ -109,7 +173,7 @@ async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: s
     // one is not kept, at Stripe either.
     const stored = await db.billingCustomer.findUniqueOrThrow({ where: { userId: user.id } });
     if (stored.stripeCustomerId !== customer.id) await forgetCustomer(db, stripe, customer.id);
-    return stored;
+    return { ...stored, created: false };
   }
 }
 
@@ -149,37 +213,79 @@ export async function startCheckout(
   if (!user) throw new BillingError("not_found");
   // Paying needs a verified address (specs des offres §4), like taking an exam.
   if (!user.emailVerified) throw new AccessError("email_unverified");
-  // Only a Pass on sale can be bought here (subscriptions come with lot D).
-  if (!plan || plan.kind !== "pass" || !offers.some((o) => o.code === plan.code)) throw new BillingError("not_found");
+  // A monthly subscription or a Pass on sale ("Tout accès", teams and packs are not sold here).
+  if (!plan || (plan.kind !== "monthly" && plan.kind !== "pass") || !offers.some((o) => o.code === plan.code)) throw new BillingError("not_found");
+  const monthly = plan.kind === "monthly";
+  // A subscription is for one certification.
+  if (monthly && certificationCodes.length !== 1) throw new BillingError("not_found");
   // Every certification asked must be on sale, in the order asked.
   const certifications = certificationCodes.map((c) => found.find((f) => f.code === c));
   if (certifications.some((c) => !c)) throw new BillingError("not_found");
+  // One running subscription per certification: a second would charge twice for the same access.
+  // Checked here for a quick answer, then again under the lock below.
+  if (monthly && (await liveSubscriptions(db, user.id, certifications[0]!.id)) > 0) throw new BillingError("already_subscribed");
   // The certification's own price for the plan, or the plan's.
   const lines = await Promise.all(certifications.map(async (c) => ({ certification: c!, price: await priceFor(db, plan, c!.id) })));
-  if (!stripe || !base || !plan.durationDays || lines.some((l) => !l.price.stripePriceId)) throw new BillingError("unavailable");
+  if (!stripe || !base || (!monthly && !plan.durationDays) || lines.some((l) => !l.price.stripePriceId)) throw new BillingError("unavailable");
   // One Checkout session charges one currency.
   if (new Set(lines.map((l) => l.price.currency.toLowerCase())).size > 1) throw new BillingError("unavailable");
 
   const customer = await ensureCustomer(db, stripe, user);
+  // The months' invoices take the customer's footer: a customer created before
+  // it was set there (a Pass bought earlier), or since the seller's mention
+  // changed, gets the current one before subscribing.
+  if (monthly && !customer.created) await stripe.customers.update(customer.stripeCustomerId, { invoice_settings: { footer: INVOICE_FOOTER } });
   const checkoutId = randomUUID();
   // The waiver as ticked, kept with each Pass of the purchase (proof of the express consent).
   const waiver = { waiverAcceptedAt: now, waiverText: waiverText(locale ?? user.locale), termsVersion: TERMS_VERSION };
-  await db.payment.createMany({
-    data: lines.map((l) => ({ checkoutId, billingCustomerId: customer.id, planId: plan.id, certificationId: l.certification.id, amountCents: l.price.amountCents, currency: l.price.currency, ...waiver })),
-  });
+  const data = lines.map((l) => ({ checkoutId, billingCustomerId: customer.id, planId: plan.id, certificationId: l.certification.id, amountCents: l.price.amountCents, currency: l.price.currency, ...waiver }));
+  if (monthly) {
+    // Under a lock on the user, so that two requests (double click, two tabs) cannot both pass the check.
+    const previous = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${user.id} FOR UPDATE`;
+      const open = await openSubscriptionCheckouts(tx, user.id, lines[0]!.certification.id, now);
+      await tx.payment.createMany({ data });
+      return open;
+    });
+    // An earlier session for the same certification, left open (buyer back from Stripe): closed
+    // first, so that it can no longer be paid. Already paid: the subscription exists.
+    for (const sessionId of previous) {
+      let closed: boolean;
+      try {
+        closed = await closeSession(stripe, sessionId);
+      } catch (err) {
+        await db.payment.deleteMany({ where: { checkoutId } });
+        throw err;
+      }
+      if (!closed) {
+        await db.payment.deleteMany({ where: { checkoutId } });
+        throw new BillingError("already_subscribed");
+      }
+      await db.payment.updateMany({ where: { stripeCheckoutSessionId: sessionId, status: "pending" }, data: { status: "expired" } });
+    }
+  } else {
+    await db.payment.createMany({ data });
+  }
   const codes = lines.map((l) => l.certification.code.toUpperCase());
+  // Subscription: Stripe invoices each month itself; the webhook finds the purchase by the
+  // subscription's metadata (invoice.paid). Pass: one payment, with its own invoice.
+  const mode: Pick<Stripe.Checkout.SessionCreateParams, "mode" | "subscription_data" | "payment_intent_data" | "invoice_creation"> = monthly
+    ? { mode: "subscription", subscription_data: { metadata: { checkoutId, certificationCode: lines[0]!.certification.code }, description: `${codes[0]} — monthly subscription` } }
+    : {
+        mode: "payment",
+        payment_intent_data: { metadata: { checkoutId }, description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` },
+        // A Stripe invoice for the purchase, found again by its metadata (webhook: invoice.finalized).
+        invoice_creation: { enabled: true, invoice_data: { metadata: { checkoutId }, footer: INVOICE_FOOTER, description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` } },
+      };
   let session;
   try {
     session = await stripe.checkout.sessions.create(
       {
-        mode: "payment",
+        ...mode,
         customer: customer.stripeCustomerId,
         client_reference_id: checkoutId,
         line_items: lines.map((l) => ({ price: l.price.stripePriceId!, quantity: 1 })),
         metadata: { checkoutId, planCode: plan.code, certificationCodes: lines.map((l) => l.certification.code).join(",") },
-        payment_intent_data: { metadata: { checkoutId }, description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` },
-        // A Stripe invoice for the purchase, found again by its metadata (webhook: invoice.finalized).
-        invoice_creation: { enabled: true, invoice_data: { metadata: { checkoutId }, footer: INVOICE_FOOTER, description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` } },
         custom_text: { submit: { message: lines.length === 1 ? `${codes[0]} — ${lines[0]!.certification.title}` : codes.join(", ") } },
         locale: user.locale === "fr" ? "fr" : "en",
         expires_at: Math.floor(now.getTime() / 1000) + CHECKOUT_MINUTES * 60,
@@ -227,7 +333,7 @@ export async function purchaseStatus(db: PrismaClient, userId: string, sessionId
   const payments = await db.payment.findMany({
     where: { stripeCheckoutSessionId: sessionId, customer: { userId } },
     orderBy: { certification: { code: "asc" } },
-    select: { status: true, paidAt: true, certification: { select: { code: true } }, entitlement: { select: { startsAt: true, expiresAt: true } } },
+    select: { status: true, paidAt: true, certification: { select: { code: true } }, plan: { select: { kind: true } }, entitlement: { select: { startsAt: true, expiresAt: true } } },
   });
   if (payments.length === 0) throw new BillingError("not_found");
   const status = PURCHASE_ORDER.find((s) => payments.some((p) => p.status === s)) ?? payments[0]!.status;
@@ -242,6 +348,8 @@ export async function purchaseStatus(db: PrismaClient, userId: string, sessionId
         expiresAt: pass?.expiresAt.toISOString() ?? null,
         /** Bought while a Pass was running: it starts when that one ends. */
         chained: !!pass && !!payment.paidAt && pass.startsAt > payment.paidAt,
+        /** A monthly subscription: the date of its next renewal (the access runs a few days more). */
+        renewsAt: pass && payment.plan.kind === "monthly" ? renewalDate(pass.expiresAt).toISOString() : null,
       };
     }),
   };

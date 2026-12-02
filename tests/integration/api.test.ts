@@ -71,6 +71,12 @@ describe("API guards", () => {
     expect(await json(await progress.GET(req("GET", "/api/me/progress"), ctx({})))).toEqual({ status: 401, body: { error: "unauthenticated" } });
   });
 
+  it("needs an account for any mock exam, the free one included", async () => {
+    as(null);
+    const anonymous = req("POST", "/api/attempts", { certification: "az-104", locale: "en" }, { origin: ORIGIN });
+    expect(await json(await attempts.POST(anonymous, ctx({})))).toEqual({ status: 401, body: { error: "unauthenticated" } });
+  });
+
   it("rejects mutating requests from another origin (CSRF) with 403, before authentication", async () => {
     as(null);
     const evil = req("POST", "/api/attempts", { certification: "az-104", locale: "en" }, { origin: "https://evil.example" });

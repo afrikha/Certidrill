@@ -56,6 +56,28 @@ export function purchaseMessage(p: { locale: string; certification: string; form
   });
 }
 
+/** The confirmation of a monthly subscription: active now, renewed on `renewsAt` until cancelled from the account. */
+export function subscriptionMessage(p: { locale: string; certification: string; format?: string; renewsAt: Date; amountCents: number; currency: string; url: string; waiver?: WaiverRecord | null }): EmailMessage {
+  const t = translator(p.locale);
+  const f = formatters(p.locale);
+  const values = { certification: label(p.certification), date: f.date(p.renewsAt), format: formatValue(p.format) };
+  const waiver = p.waiver
+    ? [
+        t("purchaseWaiver", { date: f.dateTime(p.waiver.acceptedAt), version: termsVersionLabel(p.waiver.termsVersion, f.date), text: p.waiver.text }),
+        t("purchaseTerms", { url: p.waiver.termsUrl }),
+      ]
+    : [];
+  return render({
+    locale: p.locale,
+    subject: t("subscriptionSubject", values),
+    preheader: t("subscriptionPreheader", values),
+    intro: t("subscriptionIntro", values),
+    button: { label: t("purchaseButton"), url: p.url },
+    notes: [t("subscriptionAmount", { amount: f.money(p.amountCents, p.currency) }), t("subscriptionCancel"), ...waiver, t("purchaseNote"), t("subscriptionWhy")],
+    fallback: t("fallback"),
+  });
+}
+
 export function reminderMessage(p: { locale: string; certification: string; format?: string; expiresAt: Date; days: number; url: string }): EmailMessage {
   const t = translator(p.locale);
   const values = { certification: label(p.certification), date: formatters(p.locale).date(p.expiresAt), days: p.days, format: formatValue(p.format) };

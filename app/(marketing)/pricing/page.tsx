@@ -5,8 +5,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { readSwitches } from "@/lib/settings";
 import { freeExamQuota } from "@/lib/access";
-import { getOffers, type Offer } from "@/lib/access/offers";
+import { getOffers, onlineOffer, type Offer } from "@/lib/access/offers";
 import { passPricing } from "@/lib/billing/checkout";
+import { userSubscriptions } from "@/lib/billing/subscriptions";
 import { stripeApi } from "@/lib/billing/stripe";
 import { BuyPass } from "@/components/billing/buy-pass";
 import { taxLabelKey } from "@/lib/billing/terms";
@@ -22,12 +23,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const dynamic = "force-dynamic";
 
-const FAQ = ["secure", "extend", "end"] as const;
+const FAQ = ["secure", "one", "extend", "end"] as const;
 
 /**
  * The offers on sale and their prices, from the plan table (specs des offres
- * §7). The Pass is bought here once online payment is open; other offers come
- * with their lots.
+ * §7). The monthly subscription to a certification is taken here once online
+ * payment is open; other offers come with their lots.
  */
 export default async function PricingPage({ searchParams }: Readonly<{ searchParams: Promise<{ certification?: string | string[] }> }>) {
   const sp = await searchParams;
@@ -37,18 +38,24 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
   const format = await getFormatter();
   const session = await auth();
   const [offers, quota, { signupOpen }] = await Promise.all([getOffers(prisma), freeExamQuota(prisma), readSwitches(prisma)]);
-  const pass = offers.find((o) => o.kind === "pass");
-  const others = offers.filter((o) => o.kind !== "pass");
-  const pricing = pass ? await passPricing(prisma, pass.code, stripeApi()) : null;
+  const pass = onlineOffer(offers);
+  const monthly = pass?.kind === "monthly";
+  const others = offers.filter((o) => o !== pass && o.kind !== "pass");
+  const [pricing, subscribed] = await Promise.all([
+    pass ? passPricing(prisma, pass.code, stripeApi()) : null,
+    // The certifications already subscribed to: greyed out in the choice.
+    monthly && session?.user?.id ? userSubscriptions(prisma, session.user.id).then((list) => list.map((s) => s.certification.code)) : [],
+  ]);
   const buyable = (pricing?.buyable.length ?? 0) > 0;
   const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
   const range = pricing?.range;
   // The Pass is priced per certification: "from X" when the prices differ, and the list below.
   const perCertification = !!range && range.min !== range.max;
   const price = (o: Offer) => {
-    if (o.kind !== "pass" || !range) return money(o.amountCents, o.currency);
+    if (o !== pass || !range) return money(o.amountCents, o.currency);
     return perCertification ? tOffer("priceFrom", { price: money(range.min, range.currency) }) : money(range.min, range.currency);
   };
+  const perPeriod = (amount: string) => (monthly ? tOffer("perMonth", { price: amount }) : amount);
   const certifications = (pricing?.buyable ?? []).map((c) => ({ code: c.code, title: c.title, vendor: c.vendor, amountCents: c.amountCents, currency: c.currency }));
   // The Pass of each vendor together; a vendor's name above its rows once there are several.
   const priceGroups = groupByVendor(pricing?.prices ?? []);
@@ -77,9 +84,10 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
         {pass && (
           <li className="relative flex flex-col rounded-2xl border-2 border-primary p-8 shadow-lg shadow-blue-900/10" data-offer={pass.code}>
             <span className="absolute -top-3 left-8 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-primary-foreground">{tHome("popular")}</span>
-            <h2 className="text-lg font-semibold">{tOffer("name_pass")}</h2>
-            <p className="mt-4 text-4xl font-bold tracking-tight tabular-nums">{price(pass)}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{tOffer("termsPass", { tax: tax(pass), days: pass.durationDays ?? 0 })}</p>
+            <h2 className="text-lg font-semibold">{tOffer(`name_${pass.kind}`)}</h2>
+            <p className="mt-4 text-4xl font-bold tracking-tight tabular-nums">{perPeriod(price(pass))}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{monthly ? tOffer("termsMonthly", { tax: tax(pass) }) : tOffer("termsPass", { tax: tax(pass), days: pass.durationDays ?? 0 })}</p>
+            <p className="mt-3 text-sm">{tOffer(`scope_${pass.kind}`)}</p>
             <ul className="mt-6 space-y-3 text-sm">
               {(["benefitExams", "benefitCorrection", "benefitCourse", "benefitProgress", "benefitTime"] as const).map((k) => (
                 <li key={k} className="flex gap-3"><Icon name="check" className="size-5 shrink-0 text-primary" />{tOffer(k, { format: "other" })}</li>
@@ -88,10 +96,10 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
             <div className="mt-auto pt-8">
               {!buyable && <p className="text-center text-sm text-muted-foreground">{tOffer("soonHint")}</p>}
               {buyable && session && (
-                <BuyPass planCode={pass.code} certifications={certifications} defaultCertification={typeof sp.certification === "string" ? sp.certification : undefined} />
+                <BuyPass planCode={pass.code} single={monthly} subscribed={subscribed} certifications={certifications} defaultCertification={typeof sp.certification === "string" ? sp.certification : undefined} />
               )}
               {buyable && !session && <Link href={signIn.href} className={buttonClasses("primary", "w-full py-2.5")}>{signIn.label}</Link>}
-              {buyable && <p className="mt-3 text-center text-xs text-muted-foreground">{t("extendHint")}</p>}
+              {buyable && <p className="mt-3 text-center text-xs text-muted-foreground">{monthly ? t("monthlyHint") : t("extendHint")}</p>}
             </div>
             {perCertification && pricing && (
               <details className="mt-6 text-sm" data-testid="pass-prices">
@@ -107,7 +115,7 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
                       {g.certifications.map((c) => (
                         <tr key={c.code} className="border-b border-border">
                           <th scope="row" className="py-1.5 pr-3 font-normal"><span className="font-mono uppercase">{c.code}</span> <span className="text-muted-foreground">{c.title}</span></th>
-                          <td className="py-1.5 text-right font-semibold tabular-nums">{money(c.amountCents, c.currency)}</td>
+                          <td className="py-1.5 text-right font-semibold tabular-nums">{perPeriod(money(c.amountCents, c.currency))}</td>
                         </tr>
                       ))}
                     </tbody>
