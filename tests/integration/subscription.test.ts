@@ -306,6 +306,23 @@ describe("cancelling", () => {
     expect(await db.entitlement.findFirstOrThrow({ where: { userId: s.userId } })).toMatchObject({ startsAt: T0, expiresAt: ended });
   });
 
+  it("finds the purchase by its session whatever the order of the events, and confirms a first month paid after its session expired", async () => {
+    const s = await subscribe("reversed@example.com");
+    const sub = `sub_${++n}`;
+    // The session id was not saved by startCheckout (its last update failed).
+    await db.payment.update({ where: { id: s.payment.id }, data: { stripeCheckoutSessionId: null } });
+    await handleStripeEvent(db, event("customer.subscription.created", subscriptionObject(sub, s.checkoutId)), T0);
+    await handleStripeEvent(db, event("checkout.session.completed", { id: s.sessionId, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid", metadata: { checkoutId: s.checkoutId }, client_reference_id: s.checkoutId, subscription: sub }), T0);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: s.payment.id } })).toMatchObject({ stripeCheckoutSessionId: s.sessionId, stripeSubscriptionId: sub });
+    expect(await purchaseStatus(db, s.userId, s.sessionId)).toMatchObject({ status: "pending" });
+
+    // Its row marked expired meanwhile: the first invoice paid still completes it, with its e-mail.
+    await db.payment.update({ where: { id: s.payment.id }, data: { status: "expired" } });
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END })), T0);
+    expect(await db.payment.findMany({ where: { checkoutId: s.checkoutId } })).toEqual([expect.objectContaining({ id: s.payment.id, status: "paid" })]);
+    expect(await db.emailOutbox.count({ where: { userId: s.userId } })).toBe(1);
+  });
+
   it("touches only the user's own subscriptions, and changes nothing when Stripe fails", async () => {
     const s = await paidSubscription("own@example.com");
     const other = (await createUser(db, { email: "other@example.com", locale: "en" })).id;

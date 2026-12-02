@@ -418,10 +418,11 @@ async function linkSubscription(tx: Tx, session: Stripe.Checkout.Session): Promi
   const payments = await lockPayments(tx, session);
   if (payments.length === 0) return "ignored";
   const subscription = idOf(session.subscription);
-  await tx.payment.updateMany({
-    where: { id: { in: payments.map((p) => p.id) }, stripeSubscriptionId: null },
-    data: { stripeCheckoutSessionId: session.id, ...(subscription && { stripeSubscriptionId: subscription }) },
-  });
+  const ids = payments.map((p) => p.id);
+  // Each on its own: the subscription's events may have recorded its id first (Stripe keeps no order),
+  // and the session must still be found by the return page (purchaseStatus).
+  await tx.payment.updateMany({ where: { id: { in: ids }, stripeCheckoutSessionId: null }, data: { stripeCheckoutSessionId: session.id } });
+  if (subscription) await tx.payment.updateMany({ where: { id: { in: ids }, stripeSubscriptionId: null }, data: { stripeSubscriptionId: subscription } });
   return "processed";
 }
 
