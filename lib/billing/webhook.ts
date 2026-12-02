@@ -54,7 +54,11 @@ const SUBSCRIPTION_EVENTS = new Set(["customer.subscription.created", "customer.
 /** The subscription of a subscription event, the invoice of an invoice payment, as Stripe has them now. */
 async function readAtStripe(event: Stripe.Event, stripe: StripeReader | null): Promise<Fresh> {
   if (!stripe) return {};
-  if (SUBSCRIPTION_EVENTS.has(event.type)) return { subscription: await stripe.subscriptions.retrieve((event.data.object as Stripe.Subscription).id) };
+  if (SUBSCRIPTION_EVENTS.has(event.type)) {
+    // Only ours (a checkout in its metadata): another application's on the same Stripe account costs no call.
+    const reported = event.data.object as Stripe.Subscription;
+    return reported.metadata?.checkoutId ? { subscription: await stripe.subscriptions.retrieve(reported.id) } : {};
+  }
   if (event.type === "charge.refunded") return { customer: idOf(event.data.object.customer) };
   if (event.type.startsWith("charge.dispute.")) {
     const charge = idOf((event.data.object as Stripe.Dispute).charge);

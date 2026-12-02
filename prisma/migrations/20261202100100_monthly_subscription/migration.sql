@@ -59,13 +59,6 @@ SELECT 'plan_cert_monthly', 'cert_monthly', 'monthly', "amountCents", "currency"
 FROM "plan" WHERE "code" = 'pass_90'
 ON CONFLICT ("code") DO NOTHING;
 
--- Fallback for a database whose pass_90 was removed: the plan exists but is
--- not on sale (inactive) until its price is checked in Administration and it is
--- activated, so that no default price is ever sold by mistake.
-INSERT INTO "plan" ("id", "code", "kind", "amountCents", "currency", "taxBehavior", "interval", "durationDays", "minSeats", "examQuota", "active")
-VALUES ('plan_cert_monthly', 'cert_monthly', 'monthly', 1900, 'eur', 'inclusive', 'month', NULL, NULL, NULL, false)
-ON CONFLICT ("code") DO NOTHING;
-
 INSERT INTO "plan_price" ("id", "planId", "certificationId", "amountCents", "currency", "updatedAt")
 SELECT 'pp_monthly_' || pp."certificationId", 'plan_cert_monthly', pp."certificationId", pp."amountCents", pp."currency", CURRENT_TIMESTAMP
 FROM "plan_price" pp JOIN "plan" p ON p."id" = pp."planId"

@@ -399,6 +399,16 @@ describe("cancelling", () => {
     await expect(handleStripeEvent(db, paidEvent("in_ours_later"), T0, stripe)).rejects.toThrow(/not recorded yet/);
   });
 
+  it("does not ask Stripe about a subscription that is not one of ours", async () => {
+    const retrieve = vi.fn(async () => {
+      throw new Error("Stripe is down");
+    });
+    const stripe = { subscriptions: { retrieve }, invoices: { retrieve: vi.fn() } } as never;
+    const foreign = { id: "sub_other_app", object: "subscription", status: "active", metadata: {}, items: { object: "list", data: [] } };
+    expect(await handleStripeEvent(db, event("customer.subscription.updated", foreign), T0, stripe)).toBe("ignored");
+    expect(retrieve).not.toHaveBeenCalled();
+  });
+
   it("gives no access beyond the end of a subscription whose end arrives before its invoice", async () => {
     const s = await subscribe("end-first@example.com");
     const sub = `sub_${++n}`;
