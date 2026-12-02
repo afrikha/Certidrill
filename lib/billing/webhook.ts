@@ -35,8 +35,7 @@ import { addPass } from "@/lib/access/passes";
 import { audit, auditMany } from "@/lib/audit";
 import { enqueuePassEmails, enqueueSubscriptionEmail } from "@/lib/email/outbox";
 import { logEvent } from "@/lib/log";
-import { LIVE_SUBSCRIPTION } from "./checkout";
-import { RENEWAL_GRACE_DAYS } from "./renewal";
+import { LIVE_SUBSCRIPTION, RENEWAL_GRACE_DAYS } from "./renewal";
 import type { StripeApi } from "./stripe";
 
 /** What the webhook reads again at Stripe: subscriptions and invoices, whose events come in any order. */
@@ -109,7 +108,11 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
       return outcome;
     });
     // After the transaction (a call to Stripe), and again on a repeat: done once it holds.
-    await stopRenewalOfTakenBack(db, stripe, event);
+    // Should Stripe fail here, the event stays processed but its error says so,
+    // and Stripe's next delivery (a duplicate) tries again.
+    await stopRenewalOfTakenBack(db, stripe, event).catch((err: unknown) => {
+      throw new Error(`${STOP_FAILED}${err instanceof Error ? err.message : String(err)}`);
+    });
     return result;
   } catch (err) {
     // Kept for the administrator; the event stays unprocessed and Stripe sends it again.
@@ -121,8 +124,15 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
   }
 }
 
-/** Events that take back the money of a payment: refunded in full, or contested. */
-const TAKEN_BACK = new Set(["charge.refunded", "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed"]);
+/**
+ * Events that take back the money of a payment: refunded in full, or
+ * contested. Only when it happens: a later dispute.updated or dispute.closed
+ * does not stop again a renewal the user has since restored.
+ */
+const TAKEN_BACK = new Set(["charge.refunded", "charge.dispute.created"]);
+
+/** Error kept on a processed event whose renewal could not be stopped yet. */
+const STOP_FAILED = "renewal not stopped yet: ";
 
 /**
  * A month refunded in full or contested (owner's choice, 2 December 2026):
@@ -152,6 +162,8 @@ async function stopRenewalOfTakenBack(db: PrismaClient, stripe: StripeReader | n
     });
     logEvent("billing.subscription_stopped", { subscription: subscription.stripeSubscriptionId, event: event.type });
   }
+  // Done: an earlier failure noted on the event no longer holds.
+  await db.stripeEvent.updateMany({ where: { id: event.id, error: { startsWith: STOP_FAILED } }, data: { error: null } });
 }
 
 function apply(tx: Tx, event: Stripe.Event, now: Date, fresh: Fresh): Promise<WebhookOutcome> {

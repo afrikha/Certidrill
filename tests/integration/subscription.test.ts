@@ -245,6 +245,11 @@ describe("months paid", () => {
     await handleStripeEvent(db, event("charge.refunded", { id: "ch_r1", object: "charge", refunded: true, amount: 1900, amount_refunded: 1900, payment_intent: "pi_refund_1" }), at(3));
     const months = await db.entitlement.findMany({ where: { userId: s.userId }, orderBy: { startsAt: "asc" } });
     expect(months.map((m) => m.revokedAt !== null)).toEqual([true, false]);
+    // The two months overlap by the grace days; access runs to the end of the
+    // later one, not to their sum, and the refund of the first keeps it.
+    const second = months[1]!;
+    expect(second.startsAt.getTime()).toBeLessThan(months[0]!.expiresAt.getTime());
+    expect(await getAccess(db, s.userId, certificationId, MONTH_END)).toMatchObject({ level: "full", expiresAt: second.expiresAt });
   });
 
   it("waits for the payment of the month when its refund or dispute comes first", async () => {
@@ -284,6 +289,47 @@ describe("months paid", () => {
       await handleStripeEvent(db, taken, at(3), stripe);
       expect(update).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("does not stop again a renewal restored during the dispute", async () => {
+    const s = await paidSubscription("dispute-restored@example.com");
+    const intent = "pi_dispute_restored";
+    await handleStripeEvent(db, event("invoice_payment.paid", { id: "inpay_restored", object: "invoice_payment", invoice: `in_${s.sub}_1`, payment: { type: "payment_intent", payment_intent: intent } }), T0);
+    const update = vi.fn(async (id: string, params: { cancel_at_period_end: boolean }) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }));
+    const stripe = { subscriptions: { update, retrieve: vi.fn() }, invoices: { retrieve: vi.fn() }, charges: { retrieve: vi.fn(async (id: string) => ({ id, customer: null })) } } as never;
+    const dispute = { object: "dispute", charge: "ch_restored", payment_intent: intent };
+    await handleStripeEvent(db, event("charge.dispute.created", { id: "dp_restored", status: "needs_response", ...dispute }), at(3), stripe);
+    expect(update).toHaveBeenCalledTimes(1);
+    // The user restores the renewal from the account page.
+    const [row] = await userSubscriptions(db, s.userId);
+    await setRenewal(db, stripe, s.userId, { subscriptionId: row!.id, renew: true });
+    expect(update).toHaveBeenCalledTimes(2);
+    // The dispute goes on, then is lost: the renewal stays as the user set it.
+    await handleStripeEvent(db, event("charge.dispute.updated", { id: "dp_restored", status: "under_review", ...dispute }), at(4), stripe);
+    await handleStripeEvent(db, event("charge.dispute.closed", { id: "dp_restored", status: "lost", ...dispute }), at(5), stripe);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(await db.subscription.findUniqueOrThrow({ where: { stripeSubscriptionId: s.sub } })).toMatchObject({ cancelAtPeriodEnd: false });
+  });
+
+  it("tries again to stop the renewal when Stripe fails, and says so on the event meanwhile", async () => {
+    const s = await paidSubscription("refund-stop-fails@example.com");
+    const intent = "pi_stop_fails";
+    await handleStripeEvent(db, event("invoice_payment.paid", { id: "inpay_stop_fails", object: "invoice_payment", invoice: `in_${s.sub}_1`, payment: { type: "payment_intent", payment_intent: intent } }), T0);
+    const update = vi
+      .fn(async (id: string, params: { cancel_at_period_end: boolean }) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }))
+      .mockRejectedValueOnce(new Error("Stripe is down"));
+    const stripe = { subscriptions: { update, retrieve: vi.fn() }, invoices: { retrieve: vi.fn() }, charges: { retrieve: vi.fn() } } as never;
+    const refunded = event("charge.refunded", { id: "ch_stop_fails", object: "charge", refunded: true, amount: 1900, amount_refunded: 1900, payment_intent: intent });
+    await expect(handleStripeEvent(db, refunded, at(3), stripe)).rejects.toThrow(/renewal not stopped yet: Stripe is down/);
+    // The refund itself is recorded; only the renewal is left to stop.
+    expect(await db.stripeEvent.findUniqueOrThrow({ where: { id: refunded.id } })).toMatchObject({ processedAt: expect.any(Date), error: expect.stringMatching(/^renewal not stopped yet/) });
+    expect(await db.entitlement.findFirstOrThrow({ where: { userId: s.userId } })).toMatchObject({ revokedAt: expect.any(Date) });
+    expect(await db.subscription.findUniqueOrThrow({ where: { stripeSubscriptionId: s.sub } })).toMatchObject({ cancelAtPeriodEnd: false });
+    // Stripe sends it again: a duplicate, and the renewal is stopped this time.
+    expect(await handleStripeEvent(db, refunded, at(3.1), stripe)).toBe("duplicate");
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(await db.subscription.findUniqueOrThrow({ where: { stripeSubscriptionId: s.sub } })).toMatchObject({ cancelAtPeriodEnd: true });
+    expect(await db.stripeEvent.findUniqueOrThrow({ where: { id: refunded.id } })).toMatchObject({ error: null });
   });
 });
 

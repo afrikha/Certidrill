@@ -20,7 +20,7 @@ import { readSwitches } from "@/lib/settings";
 import { priceFor, priceRange, pricesByCertification, type CertificationPrice } from "./prices";
 import type { StripeApi } from "./stripe";
 import { MAX_CART } from "./cart";
-import { renewalDate } from "./renewal";
+import { LIVE_SUBSCRIPTION, renewalDate } from "./renewal";
 import { INVOICE_FOOTER, liveSalesBlocked, TERMS_VERSION, waiverText } from "./terms";
 
 export type BillingErrorCode = "sales_closed" | "unavailable" | "not_found" | "rate_limited" | "already_subscribed";
@@ -90,12 +90,6 @@ export async function passPricing(db: PrismaClient, planCode: string, stripe: St
   const [prices, buyable] = await Promise.all([pricesByCertification(db, planCode), buyableCertifications(db, planCode, stripe)]);
   return { prices, buyable, range: priceRange(prices) };
 }
-
-/**
- * Stripe statuses of a subscription that still runs or may still start: a
- * second one on the same certification is refused while one is in these.
- */
-export const LIVE_SUBSCRIPTION = ["incomplete", "trialing", "active", "past_due", "unpaid", "paused"] as const;
 
 /** The user's running subscriptions to a certification (LIVE_SUBSCRIPTION). */
 function liveSubscriptions(db: Prisma.TransactionClient, userId: string, certificationId: string): Promise<number> {

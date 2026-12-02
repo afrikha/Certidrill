@@ -9,10 +9,11 @@ import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
 import { logError, logEvent } from "@/lib/log";
+import { LIVE_SUBSCRIPTION } from "./renewal";
 import type { StripeApi } from "./stripe";
 
 /** Statuses shown on the account page: a subscription that runs, or still has to be paid. */
-const SHOWN = ["incomplete", "trialing", "active", "past_due", "unpaid", "paused"];
+const SHOWN = [...LIVE_SUBSCRIPTION];
 
 /** The user's subscriptions still running, by certification. */
 export function userSubscriptions(db: PrismaClient, userId: string) {
