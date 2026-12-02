@@ -40,12 +40,14 @@ import { RENEWAL_GRACE_DAYS } from "./renewal";
 import type { StripeApi } from "./stripe";
 
 /** What the webhook reads again at Stripe: subscriptions and invoices, whose events come in any order. */
-type StripeReader = Pick<StripeApi, "subscriptions" | "invoices">;
+type StripeReader = Pick<StripeApi, "subscriptions" | "invoices" | "charges">;
 
 /** What Stripe says now about the object of an event, read before the transaction. */
 interface Fresh {
   subscription?: Stripe.Subscription;
   invoice?: Stripe.Invoice;
+  /** The Stripe customer of a charge refunded or contested. */
+  customer?: string | null;
 }
 
 const SUBSCRIPTION_EVENTS = new Set(["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "customer.subscription.paused", "customer.subscription.resumed"]);
@@ -54,6 +56,11 @@ const SUBSCRIPTION_EVENTS = new Set(["customer.subscription.created", "customer.
 async function readAtStripe(event: Stripe.Event, stripe: StripeReader | null): Promise<Fresh> {
   if (!stripe) return {};
   if (SUBSCRIPTION_EVENTS.has(event.type)) return { subscription: await stripe.subscriptions.retrieve((event.data.object as Stripe.Subscription).id) };
+  if (event.type === "charge.refunded") return { customer: idOf(event.data.object.customer) };
+  if (event.type.startsWith("charge.dispute.")) {
+    const charge = idOf((event.data.object as Stripe.Dispute).charge);
+    return charge ? { customer: idOf((await stripe.charges.retrieve(charge)).customer) } : {};
+  }
   if (event.type === "invoice_payment.paid") {
     const invoice = idOf(event.data.object.invoice);
     return invoice ? { invoice: await stripe.invoices.retrieve(invoice) } : {};
@@ -168,12 +175,12 @@ function apply(tx: Tx, event: Stripe.Event, now: Date, fresh: Fresh): Promise<We
       // A month of a subscription, or the invoice of a Pass.
       return subscriptionOf(event.data.object) ? payMonth(tx, event.data.object, now) : recordInvoice(tx, event.data.object);
     case "charge.refunded":
-      return refund(tx, event, now);
+      return refund(tx, event, now, fresh);
     case "charge.dispute.created":
     case "charge.dispute.updated":
-      return dispute(tx, event, now);
+      return dispute(tx, event, now, fresh);
     case "charge.dispute.closed":
-      return closeDispute(tx, event, now);
+      return closeDispute(tx, event, now, fresh);
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted":
@@ -336,6 +343,20 @@ async function recordInvoice(tx: Tx, invoice: Stripe.Invoice): Promise<WebhookOu
 
 const idOf = (value: string | { id: string } | null | undefined) => (typeof value === "string" ? value : (value?.id ?? null));
 
+/**
+ * A refund or dispute whose payment intent is not known yet. For a month of a
+ * subscription, the intent comes with invoice_payment.paid, which Stripe may
+ * send later: while the event is young and the charge is one of our
+ * customers', it fails, so that Stripe sends it again. Else it is not ours.
+ */
+async function notRecordedYet(tx: Tx, event: Stripe.Event, now: Date, fresh: Fresh): Promise<WebhookOutcome> {
+  const young = now.getTime() - event.created * 1000 < WAIT_FOR_INVOICE_MS;
+  if (young && fresh.customer && (await tx.billingCustomer.count({ where: { stripeCustomerId: fresh.customer } })) > 0) {
+    throw new Error(`payment of ${event.type} not recorded yet`);
+  }
+  return "ignored";
+}
+
 /** The payments of a Stripe payment intent (one per Pass of the purchase), locked, with their Pass. */
 async function lockByIntent(tx: Tx, intent: string | null) {
   if (!intent) return [];
@@ -378,10 +399,10 @@ async function revokePasses(tx: Tx, payments: IntentPayment[], reason: "refund" 
  * payments read refunded. In part: nothing changes here, as the part refunded
  * may be for one Pass of a cart, or a gesture: an administrator decides.
  */
-async function refund(tx: Tx, event: Stripe.ChargeRefundedEvent, now: Date): Promise<WebhookOutcome> {
+async function refund(tx: Tx, event: Stripe.ChargeRefundedEvent, now: Date, fresh: Fresh): Promise<WebhookOutcome> {
   const charge = event.data.object;
   const payments = await lockByIntent(tx, idOf(charge.payment_intent));
-  if (payments.length === 0) return "ignored";
+  if (payments.length === 0) return notRecordedYet(tx, event, now, fresh);
   // Already refunded in full: a later partial refund event (or a repeat) has nothing left to decide.
   if (payments.every((p) => p.status === "refunded")) return "processed";
   if (!charge.refunded) {
@@ -405,10 +426,10 @@ const OPEN_DISPUTE = new Set<Stripe.Dispute.Status>(["needs_response", "under_re
  * and stays in the list for an administrator, so that closing the dispute
  * never makes it paid.
  */
-async function dispute(tx: Tx, event: Stripe.ChargeDisputeCreatedEvent | Stripe.ChargeDisputeUpdatedEvent, now: Date): Promise<WebhookOutcome> {
+async function dispute(tx: Tx, event: Stripe.ChargeDisputeCreatedEvent | Stripe.ChargeDisputeUpdatedEvent, now: Date, fresh: Fresh): Promise<WebhookOutcome> {
   const contest = event.data.object;
   const payments = await lockByIntent(tx, idOf(contest.payment_intent));
-  if (payments.length === 0) return "ignored";
+  if (payments.length === 0) return notRecordedYet(tx, event, now, fresh);
   if (!OPEN_DISPUTE.has(contest.status)) return "processed";
   // Stripe does not keep the order of events: one opening the dispute that comes after its close changes nothing.
   const open = payments.filter((p) => p.status === "paid" && !p.disputeClosedAt);
@@ -427,10 +448,10 @@ async function dispute(tx: Tx, event: Stripe.ChargeDisputeCreatedEvent | Stripe.
  * Passes back by hand if they are still wanted (a Pass may have been bought
  * again meanwhile, or the account closed).
  */
-async function closeDispute(tx: Tx, event: Stripe.ChargeDisputeClosedEvent, now: Date): Promise<WebhookOutcome> {
+async function closeDispute(tx: Tx, event: Stripe.ChargeDisputeClosedEvent, now: Date, fresh: Fresh): Promise<WebhookOutcome> {
   const contest = event.data.object;
   const payments = await lockByIntent(tx, idOf(contest.payment_intent));
-  if (payments.length === 0) return "ignored";
+  if (payments.length === 0) return notRecordedYet(tx, event, now, fresh);
   // An inquiry closed (warning_closed) was never a dispute: the bank may still open one.
   if (contest.status !== "won" && contest.status !== "lost") return "processed";
   // A dispute over: a late event that opens it again is ignored (dispute()).

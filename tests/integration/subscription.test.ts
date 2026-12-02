@@ -247,6 +247,24 @@ describe("months paid", () => {
     expect(months.map((m) => m.revokedAt !== null)).toEqual([true, false]);
   });
 
+  it("waits for the payment of the month when its refund or dispute comes first", async () => {
+    const s = await paidSubscription("refund-first@example.com");
+    const customer = (await db.billingCustomer.findUniqueOrThrow({ where: { userId: s.userId } })).stripeCustomerId;
+    const charges = { retrieve: vi.fn(async (id: string) => ({ id, customer })) };
+    const stripe = { subscriptions: { update: vi.fn(async (id: string) => ({ id, status: "active", cancel_at_period_end: true })), retrieve: vi.fn() }, invoices: { retrieve: vi.fn() }, charges } as never;
+    const refunded = event("charge.refunded", { id: "ch_first", object: "charge", refunded: true, amount: 1900, amount_refunded: 1900, payment_intent: "pi_first", customer }, T0);
+    const contested = event("charge.dispute.created", { id: "dp_first", object: "dispute", status: "needs_response", charge: "ch_first", payment_intent: "pi_first" }, T0);
+    // Our customer, the intent not known yet: Stripe is asked to send them again.
+    await expect(handleStripeEvent(db, refunded, T0, stripe)).rejects.toThrow(/not recorded yet/);
+    await expect(handleStripeEvent(db, contested, T0, stripe)).rejects.toThrow(/not recorded yet/);
+    // Someone else's charge: not ours.
+    expect(await handleStripeEvent(db, event("charge.refunded", { id: "ch_other", object: "charge", refunded: true, amount: 500, amount_refunded: 500, payment_intent: "pi_other", customer: "cus_other" }, T0), T0, stripe)).toBe("ignored");
+    // Once the payment of the invoice is known, the refund sent again withdraws the month.
+    await handleStripeEvent(db, event("invoice_payment.paid", { id: "inpay_first", object: "invoice_payment", invoice: `in_${s.sub}_1`, payment: { type: "payment_intent", payment_intent: "pi_first" } }), T0);
+    expect(await handleStripeEvent(db, refunded, at(0.01), stripe)).toBe("processed");
+    expect(await db.entitlement.findFirstOrThrow({ where: { userId: s.userId } })).toMatchObject({ revokedAt: expect.any(Date) });
+  });
+
   it("stops the renewal of a subscription whose month is refunded in full or contested, once", async () => {
     for (const [email, type, object] of [
       ["refund-stop@example.com", "charge.refunded", { object: "charge", refunded: true, amount: 1900, amount_refunded: 1900 }],
@@ -256,7 +274,7 @@ describe("months paid", () => {
       const intent = `pi_${email}`;
       await handleStripeEvent(db, event("invoice_payment.paid", { id: `inpay_${email}`, object: "invoice_payment", invoice: `in_${s.sub}_1`, payment: { type: "payment_intent", payment_intent: intent } }), T0);
       const update = vi.fn(async (id: string, params: { cancel_at_period_end: boolean }) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }));
-      const stripe = { subscriptions: { update, retrieve: vi.fn() }, invoices: { retrieve: vi.fn() } } as never;
+      const stripe = { subscriptions: { update, retrieve: vi.fn() }, invoices: { retrieve: vi.fn() }, charges: { retrieve: vi.fn(async (id: string) => ({ id, customer: null })) } } as never;
       const taken = event(type, { id: `x_${email}`, ...object, payment_intent: intent });
       await handleStripeEvent(db, taken, at(3), stripe);
       expect(update).toHaveBeenCalledExactlyOnceWith(s.sub, { cancel_at_period_end: true });
