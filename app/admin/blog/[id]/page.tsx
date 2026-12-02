@@ -49,7 +49,9 @@ export default async function AdminBlogPostPage({ params, searchParams }: Readon
         {live && (
           <p className="flex flex-wrap gap-3 text-sm">
             {post.languages.map((l) => (
-              <Link key={l} href={localizedPath(l, blogPostPath(post.slug))} className="text-primary underline">{t("viewIn", { language: l.toUpperCase() })}</Link>
+              // No prefetch: a full prefetch of a dynamic page carries no next-router-prefetch header, so the
+              // proxy would take it for a page read and switch the session's language (lib/i18n/cookie.ts).
+              <Link key={l} href={localizedPath(l, blogPostPath(post.slug))} prefetch={false} className="text-primary underline">{t("viewIn", { language: l.toUpperCase() })}</Link>
             ))}
           </p>
         )}

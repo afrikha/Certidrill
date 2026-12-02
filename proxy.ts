@@ -38,7 +38,8 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = localized.path;
   const response = NextResponse.rewrite(url, { request: { headers } });
-  // A page prefetched by a link (the back-office's "View in EN / FR") is not a page read: the language stays.
+  // A page prefetched by a link is not a page read: the language stays. A full prefetch of a dynamic page
+  // carries no such header, hence prefetch={false} on the back-office links to public pages.
   const prefetch = request.headers.has("next-router-prefetch");
   if (!prefetch && cookieLocale((n) => request.cookies.get(n)?.value) !== localized.locale) {
     response.cookies.set(PAGE_LOCALE_COOKIE, localized.locale, localeCookieOptions({ chosen: false }));
