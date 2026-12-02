@@ -33,7 +33,11 @@ async function readForm(req) {
   return new URLSearchParams(body);
 }
 
+/** Invoices and subscriptions sent, as Stripe returns them when read again (GET /v1/invoices|subscriptions/:id). */
+const objects = new Map();
+
 async function post(id, type, object) {
+  if (object.object === "invoice" || object.object === "subscription") objects.set(object.id, { ...objects.get(object.id), ...object });
   const payload = JSON.stringify({ id, object: "event", type, created: Math.floor(Date.now() / 1000), data: { object } });
   const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET });
   const res = await fetch(`${APP_URL}/api/webhooks/stripe`, { method: "POST", headers: { "content-type": "application/json", "stripe-signature": signature }, body: payload });
@@ -50,9 +54,6 @@ const sendInvoice = (session) =>
   });
 
 /** The first month of a subscription, in the order Stripe usually sends it. */
-/** The subscriptions opened, as Stripe would return them (read again by the webhook, stopped by the account page). */
-const subscriptions = new Map();
-
 async function sendSubscription(session) {
   const now = Math.floor(Date.now() / 1000);
   const sub = `sub_fake_${session.id}`;
@@ -62,13 +63,10 @@ async function sendSubscription(session) {
     id: session.id, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid",
     client_reference_id: session.clientReferenceId, metadata: session.metadata, subscription: sub,
   });
-  if (!subscriptions.has(sub)) {
-    subscriptions.set(sub, {
-      id: sub, object: "subscription", status: "active", metadata, cancel_at_period_end: false, ended_at: null,
-      items: { object: "list", data: [{ id: `si_${session.id}`, current_period_start: now, current_period_end: now + MONTH_S }] },
-    });
-  }
-  await post(`evt_fake_sub_${session.id}`, "customer.subscription.created", subscriptions.get(sub));
+  await post(`evt_fake_sub_${session.id}`, "customer.subscription.created", objects.get(sub) ?? {
+    id: sub, object: "subscription", status: "active", metadata, cancel_at_period_end: false, ended_at: null,
+    items: { object: "list", data: [{ id: `si_${session.id}`, current_period_start: now, current_period_end: now + MONTH_S }] },
+  });
   await post(`evt_fake_invoice_${session.id}`, "invoice.paid", {
     id: invoice, object: "invoice", status: "paid", amount_paid: session.amount, currency: "eur", total_taxes: [],
     hosted_invoice_url: `https://invoice.stripe.com/i/acct_fake/${session.id}`,
@@ -151,12 +149,13 @@ createServer(async (req, res) => {
   const subscription = /^\/v1\/subscriptions\/([\w-]+)$/.exec(url.pathname);
   if (req.method === "POST" && subscription) {
     const form = await readForm(req);
-    const known = subscriptions.get(subscription[1]) ?? { id: subscription[1], object: "subscription", status: "active" };
+    const known = objects.get(subscription[1]) ?? { id: subscription[1], object: "subscription", status: "active" };
     const updated = { ...known, cancel_at_period_end: form.get("cancel_at_period_end") === "true" };
-    subscriptions.set(updated.id, updated);
+    objects.set(updated.id, updated);
     return json(res, 200, updated);
   }
-  if (req.method === "GET" && subscription && subscriptions.has(subscription[1])) return json(res, 200, subscriptions.get(subscription[1]));
+  const read = /^\/v1\/(?:subscriptions|invoices)\/([\w-]+)$/.exec(url.pathname);
+  if (req.method === "GET" && read && objects.has(read[1])) return json(res, 200, objects.get(read[1]));
   if (url.pathname === "/health") return json(res, 200, { ok: true });
   return json(res, 404, { error: { message: `fake Stripe: no route ${req.method} ${url.pathname}` } });
 }).listen(PORT, () => console.log(`[fake-stripe] listening on ${PORT}`));

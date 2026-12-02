@@ -276,24 +276,39 @@ describe("cancelling", () => {
     expect(await userSubscriptions(db, s.userId)).toEqual([]);
   });
 
-  it("keeps the latest state: an event older than a change made here, and two events of the same second", async () => {
+  it("keeps Stripe's latest state, whatever the order and the clocks: the subscription is read again", async () => {
     const s = await paidSubscription("late-event@example.com");
     const [row] = await userSubscriptions(db, s.userId);
-    // Cancelled on the account page at T0 + 1 h; Stripe then delivers late an event of T0 + 30 min (still renewing).
-    await setRenewal(db, fakeStripe().api, s.userId, { subscriptionId: row!.id, renew: false }, at(1 / 24));
-    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId), at(1 / 48)), at(1 / 24));
-    expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true });
-
-    // Resumed then cancelled again at Stripe within one second, delivered in the wrong order:
-    // the subscription is read again at Stripe, which has it cancelled.
-    const second = at(2);
+    // At Stripe, the subscription is now cancelled (on the account page).
     const retrieve = vi.fn(async (id: string) => subscriptionObject(id, s.checkoutId, { cancel_at_period_end: true }));
-    const stripe = { subscriptions: { retrieve } } as never;
-    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: true }), second), second, stripe);
-    expect(retrieve).not.toHaveBeenCalled();
-    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: false }), second), second, stripe);
+    const stripe = { subscriptions: { retrieve }, invoices: { retrieve: vi.fn() } } as never;
+    await setRenewal(db, fakeStripe().api, s.userId, { subscriptionId: row!.id, renew: false });
+    // An event of before the cancellation, delivered after it (or dated by a clock behind ours):
+    // what it reports is replaced by what Stripe says now.
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId), at(1 / 48)), at(1 / 24), stripe);
     expect(retrieve).toHaveBeenCalledExactlyOnceWith(s.sub);
+    expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true, stripeUpdatedAt: at(1 / 48) });
+    // Two events of the same second, in the wrong order: the same.
+    const second = at(2);
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: true }), second), second, stripe);
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: false }), second), second, stripe);
     expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true, stripeUpdatedAt: second });
+    // An event older than the last applied is not even read again.
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId), at(1)), second, stripe);
+    expect(retrieve).toHaveBeenCalledTimes(3);
+  });
+
+  it("ignores at once the payment of an invoice that is not one of ours", async () => {
+    const s = await paidSubscription("foreign@example.com");
+    const invoices = new Map<string, Record<string, unknown>>([
+      ["in_other_app", { id: "in_other_app", metadata: {}, parent: null }],
+      ["in_ours_later", { id: "in_ours_later", metadata: {}, parent: { subscription_details: { metadata: { checkoutId: s.checkoutId } } } }],
+    ]);
+    const stripe = { subscriptions: { retrieve: vi.fn() }, invoices: { retrieve: vi.fn(async (id: string) => invoices.get(id)) } } as never;
+    const paidEvent = (invoice: string) => event("invoice_payment.paid", { id: `inpay_${invoice}`, object: "invoice_payment", invoice, payment: { type: "payment_intent", payment_intent: `pi_${invoice}` } });
+    expect(await handleStripeEvent(db, paidEvent("in_other_app"), T0, stripe)).toBe("ignored");
+    // One of ours, not recorded yet (its invoice.paid still to come): retried.
+    await expect(handleStripeEvent(db, paidEvent("in_ours_later"), T0, stripe)).rejects.toThrow(/not recorded yet/);
   });
 
   it("gives no access beyond the end of a subscription whose end arrives before its invoice", async () => {

@@ -111,8 +111,9 @@ test("a user subscribes to a certification: paid on Stripe, active once the webh
   await buyer.goto("/pricing");
   await expect(buyer.getByText("You already subscribe to every certification on offer.")).toBeVisible();
 
-  // Leaving the payment page: nothing charged, nothing granted.
-  await db.subscription.deleteMany({ where: { userId: user.id } });
+  // Leaving the payment page: nothing charged, nothing granted. (The subscription ended first:
+  // while it runs, or just after its month was paid, a second one is refused.)
+  await db.subscription.updateMany({ where: { userId: user.id }, data: { status: "canceled", endedAt: new Date() } });
   await buyer.goto("/pricing");
   await buyer.getByRole("checkbox", { name: /I accept the terms of sale/ }).check();
   await buyer.getByTestId("buy-pass").click();

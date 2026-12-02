@@ -7,7 +7,7 @@
 import Stripe from "stripe";
 
 /** What Certidrill uses of the API: a fake with the same shape stands in for it in tests. */
-export type StripeApi = Pick<Stripe, "customers" | "checkout" | "prices" | "products" | "subscriptions">;
+export type StripeApi = Pick<Stripe, "customers" | "checkout" | "prices" | "products" | "subscriptions" | "invoices">;
 
 let client: Stripe | null = null;
 
