@@ -97,6 +97,56 @@ export async function passPricing(db: PrismaClient, planCode: string, stripe: St
  */
 export const LIVE_SUBSCRIPTION = ["incomplete", "trialing", "active", "past_due", "unpaid", "paused"] as const;
 
+/** The user's running subscriptions to a certification (LIVE_SUBSCRIPTION). */
+function liveSubscriptions(db: Prisma.TransactionClient, userId: string, certificationId: string): Promise<number> {
+  return db.subscription.count({ where: { userId, certificationId, status: { in: [...LIVE_SUBSCRIPTION] } } });
+}
+
+/** A subscription checkout whose payment row exists but has no session yet: another request is creating it. */
+const CREATING_MINUTES = 2;
+
+/**
+ * Before a new subscription to a certification: refuses it (already_subscribed)
+ * while one runs, while a month was just paid whose subscription the webhook
+ * has not recorded yet, or while another request is opening a session; else
+ * returns the sessions still open for it, to close. Call under the user's lock.
+ * A checkout's time is its waiver's (set when it starts; a renewal keeps the first one).
+ */
+async function openSubscriptionCheckouts(db: Prisma.TransactionClient, userId: string, certificationId: string, now: Date): Promise<string[]> {
+  if ((await liveSubscriptions(db, userId, certificationId)) > 0) throw new BillingError("already_subscribed");
+  const recent = await db.payment.findMany({
+    where: { customer: { userId }, certificationId, plan: { kind: "monthly" }, status: { in: ["pending", "paid", "held"] }, waiverAcceptedAt: { gte: new Date(now.getTime() - CHECKOUT_MINUTES * 60_000) } },
+    select: { checkoutId: true, status: true, stripeCheckoutSessionId: true, stripeSubscriptionId: true, waiverAcceptedAt: true },
+  });
+  if (recent.length === 0) return [];
+  // A subscription that ended since: its payments no longer count.
+  const ended = new Set(
+    (await db.subscription.findMany({ where: { checkoutId: { in: recent.map((p) => p.checkoutId) }, status: { notIn: [...LIVE_SUBSCRIPTION] } }, select: { checkoutId: true } })).map((s) => s.checkoutId),
+  );
+  const sessions = new Set<string>();
+  for (const p of recent.filter((r) => !ended.has(r.checkoutId))) {
+    // Paid, or its session completed (the subscription is known, its first invoice not yet paid).
+    if (p.status !== "pending" || p.stripeSubscriptionId) throw new BillingError("already_subscribed");
+    if (p.stripeCheckoutSessionId) sessions.add(p.stripeCheckoutSessionId);
+    else if (p.waiverAcceptedAt && p.waiverAcceptedAt.getTime() >= now.getTime() - CREATING_MINUTES * 60_000) throw new BillingError("already_subscribed");
+  }
+  return [...sessions];
+}
+
+/** Closes a Checkout session so it can no longer be paid: false if it was paid first. */
+async function closeSession(stripe: StripeApi, id: string): Promise<boolean> {
+  try {
+    await stripe.checkout.sessions.expire(id);
+    return true;
+  } catch (err) {
+    // Only an open session can be closed: Stripe says why through its status.
+    const session = await stripe.checkout.sessions.retrieve(id);
+    if (session.status === "complete") return false;
+    if (session.status === "expired") return true;
+    throw err;
+  }
+}
+
 /** The user's Stripe customer, created on their first purchase. */
 async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: string; email: string; locale: string }) {
   const existing = await db.billingCustomer.findUnique({ where: { userId: user.id } });
@@ -169,9 +219,8 @@ export async function startCheckout(
   const certifications = certificationCodes.map((c) => found.find((f) => f.code === c));
   if (certifications.some((c) => !c)) throw new BillingError("not_found");
   // One running subscription per certification: a second would charge twice for the same access.
-  if (monthly && (await db.subscription.count({ where: { userId: user.id, certificationId: certifications[0]!.id, status: { in: [...LIVE_SUBSCRIPTION] } } })) > 0) {
-    throw new BillingError("already_subscribed");
-  }
+  // Checked here for a quick answer, then again under the lock below.
+  if (monthly && (await liveSubscriptions(db, user.id, certifications[0]!.id)) > 0) throw new BillingError("already_subscribed");
   // The certification's own price for the plan, or the plan's.
   const lines = await Promise.all(certifications.map(async (c) => ({ certification: c!, price: await priceFor(db, plan, c!.id) })));
   if (!stripe || !base || (!monthly && !plan.durationDays) || lines.some((l) => !l.price.stripePriceId)) throw new BillingError("unavailable");
@@ -182,9 +231,34 @@ export async function startCheckout(
   const checkoutId = randomUUID();
   // The waiver as ticked, kept with each Pass of the purchase (proof of the express consent).
   const waiver = { waiverAcceptedAt: now, waiverText: waiverText(locale ?? user.locale), termsVersion: TERMS_VERSION };
-  await db.payment.createMany({
-    data: lines.map((l) => ({ checkoutId, billingCustomerId: customer.id, planId: plan.id, certificationId: l.certification.id, amountCents: l.price.amountCents, currency: l.price.currency, ...waiver })),
-  });
+  const data = lines.map((l) => ({ checkoutId, billingCustomerId: customer.id, planId: plan.id, certificationId: l.certification.id, amountCents: l.price.amountCents, currency: l.price.currency, ...waiver }));
+  if (monthly) {
+    // Under a lock on the user, so that two requests (double click, two tabs) cannot both pass the check.
+    const previous = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${user.id} FOR UPDATE`;
+      const open = await openSubscriptionCheckouts(tx, user.id, lines[0]!.certification.id, now);
+      await tx.payment.createMany({ data });
+      return open;
+    });
+    // An earlier session for the same certification, left open (buyer back from Stripe): closed
+    // first, so that it can no longer be paid. Already paid: the subscription exists.
+    for (const sessionId of previous) {
+      let closed: boolean;
+      try {
+        closed = await closeSession(stripe, sessionId);
+      } catch (err) {
+        await db.payment.deleteMany({ where: { checkoutId } });
+        throw err;
+      }
+      if (!closed) {
+        await db.payment.deleteMany({ where: { checkoutId } });
+        throw new BillingError("already_subscribed");
+      }
+      await db.payment.updateMany({ where: { stripeCheckoutSessionId: sessionId, status: "pending" }, data: { status: "expired" } });
+    }
+  } else {
+    await db.payment.createMany({ data });
+  }
   const codes = lines.map((l) => l.certification.code.toUpperCase());
   // Subscription: Stripe invoices each month itself; the webhook finds the purchase by the
   // subscription's metadata (invoice.paid). Pass: one payment, with its own invoice.

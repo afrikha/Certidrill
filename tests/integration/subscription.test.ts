@@ -14,6 +14,7 @@ import { createUser } from "@/lib/users";
 import { getAccess } from "@/lib/access";
 import { BillingError, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
 import { handleStripeEvent } from "@/lib/billing/webhook";
+import { eraseDeletedCustomers } from "@/lib/billing/erase";
 import { RENEWAL_GRACE_DAYS } from "@/lib/billing/renewal";
 import { setRenewal, SubscriptionError, userSubscriptions } from "@/lib/billing/subscriptions";
 import type { StripeApi } from "@/lib/billing/stripe";
@@ -32,8 +33,8 @@ const NEXT_END = new Date("2027-02-02T10:00:00Z");
 let certificationId: string;
 let n = 0;
 
-function fakeStripe({ failUpdate = false } = {}) {
-  const calls = { sessions: [] as unknown[][], updates: [] as unknown[][] };
+function fakeStripe({ failUpdate = false, paidBeforeExpiry = false } = {}) {
+  const calls = { sessions: [] as unknown[][], updates: [] as unknown[][], expired: [] as string[] };
   const api = {
     customers: { create: vi.fn(async () => ({ id: `cus_sub_${++n}` })), del: vi.fn() },
     checkout: {
@@ -43,7 +44,13 @@ function fakeStripe({ failUpdate = false } = {}) {
           const id = `cs_sub_${++n}`;
           return { id, url: `https://checkout.stripe.test/${id}` };
         }),
-        expire: vi.fn(),
+        // Like Stripe, only an open session can be closed: one paid meanwhile is refused.
+        expire: vi.fn(async (id: string) => {
+          if (paidBeforeExpiry) throw Object.assign(new Error("Only Checkout Sessions with a status of open can be expired."), { type: "StripeInvalidRequestError", statusCode: 400 });
+          calls.expired.push(id);
+          return { id, status: "expired" };
+        }),
+        retrieve: vi.fn(async (id: string) => ({ id, status: paidBeforeExpiry ? "complete" : "expired" })),
       },
     },
     subscriptions: {
@@ -141,6 +148,39 @@ describe("subscribing", () => {
     const again = startCheckout(db, api, subscriber, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: T0 });
     await expect(again).rejects.toBeInstanceOf(BillingError);
     await expect(again).rejects.toMatchObject({ code: "already_subscribed", status: 409 });
+  });
+
+  const monthly = { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true as const };
+
+  it("leaves one session to pay for two requests at the same time (double click, two tabs)", async () => {
+    const userId = (await createUser(db, { email: "double@example.com", locale: "en" })).id;
+    const stripe = fakeStripe();
+    const both = await Promise.allSettled([startCheckout(db, stripe.api, userId, monthly, { base: BASE, now: T0 }), startCheckout(db, stripe.api, userId, monthly, { base: BASE, now: T0 })]);
+    // The second waits for the first: refused while its session is being opened, else closes it.
+    expect(both.some((r) => r.status === "fulfilled")).toBe(true);
+    for (const r of both) if (r.status === "rejected") expect(r.reason).toMatchObject({ code: "already_subscribed" });
+    expect(stripe.calls.sessions.length - stripe.calls.expired.length).toBe(1);
+    expect(await db.payment.count({ where: { customer: { userId }, status: "pending" } })).toBe(1);
+  });
+
+  it("closes the session left open before opening a new one", async () => {
+    const first = await subscribe("back@example.com");
+    const { url } = await startCheckout(db, first.stripe.api, first.userId, monthly, { base: BASE, now: at(0.01) });
+    expect(first.stripe.calls.expired).toEqual([first.sessionId]);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: first.payment.id } })).toMatchObject({ status: "expired" });
+    expect(await db.payment.findFirstOrThrow({ where: { stripeCheckoutSessionId: url.split("/").at(-1)! } })).toMatchObject({ status: "pending" });
+  });
+
+  it("refuses a second subscription while the first is paid but not yet recorded", async () => {
+    // Paid at Stripe, no event received yet: Stripe refuses to close the session.
+    const first = await subscribe("early@example.com", fakeStripe({ paidBeforeExpiry: true }));
+    await expect(startCheckout(db, first.stripe.api, first.userId, monthly, { base: BASE, now: at(0.01) })).rejects.toMatchObject({ code: "already_subscribed" });
+    expect(await db.payment.count({ where: { customer: { userId: first.userId } } })).toBe(1);
+    // Session completed, subscription not recorded yet.
+    const second = await subscribe("between@example.com");
+    await handleStripeEvent(db, event("checkout.session.completed", { id: second.sessionId, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid", metadata: { checkoutId: second.checkoutId }, client_reference_id: second.checkoutId, subscription: "sub_between" }), T0);
+    await expect(startCheckout(db, second.stripe.api, second.userId, monthly, { base: BASE, now: at(0.01) })).rejects.toMatchObject({ code: "already_subscribed" });
+    expect(second.stripe.calls.sessions).toHaveLength(1);
   });
 });
 
@@ -245,6 +285,22 @@ describe("cancelling", () => {
     const failing = setRenewal(db, fakeStripe({ failUpdate: true }).api, s.userId, { subscriptionId: row!.id, renew: false });
     await expect(failing).rejects.toBeInstanceOf(SubscriptionError);
     expect(await userSubscriptions(db, s.userId)).toEqual([expect.objectContaining({ cancelAtPeriodEnd: false })]);
+  });
+
+  it("ends the subscription of a deleted account: the Stripe customer goes, Stripe cancels it", async () => {
+    const s = await paidSubscription("erased@example.com");
+    const customer = await db.billingCustomer.findUniqueOrThrow({ where: { userId: s.userId } });
+    await db.user.delete({ where: { id: s.userId } });
+    // The subscription stays as a record without the person, until Stripe ends it.
+    expect(await db.subscription.findUniqueOrThrow({ where: { stripeSubscriptionId: s.sub } })).toMatchObject({ userId: null, status: "active" });
+    const del = vi.fn(async (id: string) => ({ id, deleted: true }));
+    expect(await eraseDeletedCustomers(db, { customers: { del } } as never, at(1))).toMatchObject({ erased: 1 });
+    expect(del).toHaveBeenCalledExactlyOnceWith(customer.stripeCustomerId);
+    // Deleting the customer cancels its subscriptions at Stripe, at once: no renewal is charged.
+    const ended = at(1);
+    expect(await handleStripeEvent(db, event("customer.subscription.deleted", subscriptionObject(s.sub, s.checkoutId, { status: "canceled", ended_at: unix(ended) }), ended), ended)).toBe("processed");
+    expect(await db.subscription.findUniqueOrThrow({ where: { stripeSubscriptionId: s.sub } })).toMatchObject({ userId: null, status: "canceled", endedAt: ended });
+    expect(await db.payment.count({ where: { checkoutId: s.checkoutId } })).toBe(1);
   });
 });
 

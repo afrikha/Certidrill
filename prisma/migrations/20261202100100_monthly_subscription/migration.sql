@@ -59,6 +59,8 @@ SELECT 'plan_cert_monthly', 'cert_monthly', 'monthly', "amountCents", "currency"
 FROM "plan" WHERE "code" = 'pass_90'
 ON CONFLICT ("code") DO NOTHING;
 
+-- Fallback for a database without pass_90 (never seeded): the plan is created
+-- with a default price of 19 €, to change in Administration -> Billing.
 INSERT INTO "plan" ("id", "code", "kind", "amountCents", "currency", "taxBehavior", "interval", "durationDays", "minSeats", "examQuota", "active")
 VALUES ('plan_cert_monthly', 'cert_monthly', 'monthly', 1900, 'eur', 'inclusive', 'month', NULL, NULL, NULL, true)
 ON CONFLICT ("code") DO NOTHING;

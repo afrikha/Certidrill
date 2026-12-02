@@ -81,6 +81,7 @@ function fakeStripe({ failCheckout = null as "refused" | "timeout" | null, noUrl
           calls.expired.push(id);
           return { id, status: "expired" };
         }),
+        retrieve: vi.fn(async (id: string) => ({ id, status: "expired" })),
       },
     },
   };
