@@ -12,7 +12,8 @@ import type { EmailOutbox, Prisma, PrismaClient } from "@prisma/client";
 import { getAccess } from "@/lib/access";
 import { send, type EmailMessage } from "@/lib/auth/email";
 import { logError } from "@/lib/log";
-import { expiredMessage, purchaseMessage, reminderMessage } from "./billing";
+import { renewalDate } from "@/lib/billing/renewal";
+import { expiredMessage, purchaseMessage, reminderMessage, subscriptionMessage } from "./billing";
 import { adminNotifyAddress, signupNoticeMessage } from "./admin";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -43,6 +44,14 @@ export async function enqueuePassEmails(
   ];
   if (remindAt > now) rows.push({ userId, kind: "pass_reminder", payload: pass, dedupeKey: `pass_reminder:${userId}:${certificationId}:${end}`, sendAfter: remindAt });
   await db.emailOutbox.createMany({ data: rows, skipDuplicates: true });
+}
+
+/**
+ * Queues the confirmation of a monthly subscription (its first month paid):
+ * no reminder nor expiry notice, as it renews until cancelled.
+ */
+export async function enqueueSubscriptionEmail(db: Db, { userId, paymentId, now }: { userId: string; paymentId: string; now: Date }) {
+  await db.emailOutbox.createMany({ data: [{ userId, kind: "purchase", payload: { paymentId }, dedupeKey: `purchase:${paymentId}`, sendAfter: now }], skipDuplicates: true });
 }
 
 /**
@@ -182,6 +191,7 @@ async function composePurchase(db: PrismaClient, { to, locale, paymentId }: { to
       termsVersion: true,
       certification: { select: { code: true, format: true } },
       entitlement: { select: { expiresAt: true, revokedAt: true } },
+      plan: { select: { kind: true } },
     },
   });
   // Refunded or revoked before the e-mail left: no confirmation.
@@ -194,7 +204,11 @@ async function composePurchase(db: PrismaClient, { to, locale, paymentId }: { to
     payment.waiverAcceptedAt && payment.waiverText && payment.termsVersion
       ? { acceptedAt: payment.waiverAcceptedAt, text: payment.waiverText, termsVersion: payment.termsVersion, termsUrl: link("/terms") }
       : null;
-  const message = purchaseMessage({ locale, certification: payment.certification.code, format: payment.certification.format, expiresAt: payment.entitlement.expiresAt, ...charged, url, waiver });
+  const details = { locale, certification: payment.certification.code, format: payment.certification.format, ...charged, url, waiver };
+  const message =
+    payment.plan.kind === "monthly"
+      ? subscriptionMessage({ ...details, renewsAt: renewalDate(payment.entitlement.expiresAt) })
+      : purchaseMessage({ ...details, expiresAt: payment.entitlement.expiresAt });
   return { to, kind: "purchase", message, link: url };
 }
 

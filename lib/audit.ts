@@ -7,7 +7,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 /** Every action written to audit_log; each has a billingAdmin.action_* label in both languages (tests/unit/audit-labels.test.ts). */
-export const AUDIT_ACTIONS = ["blog.delete", "blog.save", "blog.status", "certification.active", "course.status", "entitlement.grant", "entitlement.revoke", "price.update", "question.status", "setting.update", "user.create"] as const;
+export const AUDIT_ACTIONS = ["blog.delete", "blog.save", "blog.status", "certification.active", "course.status", "entitlement.grant", "entitlement.revoke", "price.update", "question.status", "setting.update", "subscription.cancel", "subscription.resume", "user.create"] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 type Db = PrismaClient | Prisma.TransactionClient;

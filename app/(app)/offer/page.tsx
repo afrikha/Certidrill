@@ -2,8 +2,9 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
-import { getOffers, type Offer } from "@/lib/access/offers";
+import { getOffers, onlineOffer, type Offer } from "@/lib/access/offers";
 import { passPricing } from "@/lib/billing/checkout";
+import { userSubscriptions } from "@/lib/billing/subscriptions";
 import { stripeApi } from "@/lib/billing/stripe";
 import { BuyPass } from "@/components/billing/buy-pass";
 import { taxLabelKey } from "@/lib/billing/terms";
@@ -24,7 +25,8 @@ const isReason = (r: unknown): r is Reason => typeof r === "string" && (REASONS 
 /**
  * The offer screen (specs des offres §7): the reason of the block, what full
  * access gives, and the offers on sale with their prices from the plan table.
- * The Pass is bought here directly once online payment is open (offers lot B).
+ * The monthly subscription to the certification is taken here directly once
+ * online payment is open.
  */
 export default async function OfferPage({ searchParams }: Readonly<{ searchParams: Promise<{ reason?: string | string[]; certification?: string | string[] }> }>) {
   const user = await requireUser();
@@ -42,21 +44,29 @@ export default async function OfferPage({ searchParams }: Readonly<{ searchParam
     hasVisibleCourse(prisma, { userId: user.id, isAdmin: false }),
   ]);
   const benefits = ["benefitExams", "benefitCorrection", ...(course ? ["benefitCourse" as const] : []), "benefitProgress", "benefitTime"] as const;
-  const pass = offers.find((o) => o.kind === "pass");
-  const pricing = pass ? await passPricing(prisma, pass.code, stripeApi()) : null;
+  const pass = onlineOffer(offers);
+  const monthly = pass?.kind === "monthly";
+  // The Pass is no longer offered once the subscription is: one way to buy.
+  const shown = offers.filter((o) => o === pass || o.kind !== "pass");
+  const [pricing, subscribed] = await Promise.all([
+    pass ? passPricing(prisma, pass.code, stripeApi()) : null,
+    monthly ? userSubscriptions(prisma, user.id).then((list) => list.map((s) => s.certification.code)) : [],
+  ]);
   const buyable = (pricing?.buyable.length ?? 0) > 0;
   const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
   // The Pass is priced per certification: the price of the certification asked for, else "from X" when the prices differ.
-  const price = (o: Offer) => {
-    const own = o.kind === "pass" && certification ? pricing?.prices.find((p) => p.code === certification.code) : undefined;
+  const amount = (o: Offer) => {
+    const own = o === pass && certification ? pricing?.prices.find((p) => p.code === certification.code) : undefined;
     if (own) return money(own.amountCents, own.currency);
-    const range = o.kind === "pass" ? pricing?.range : null;
+    const range = o === pass ? pricing?.range : null;
     if (range && range.min !== range.max) return t("priceFrom", { price: money(range.min, range.currency) });
     return range ? money(range.min, range.currency) : money(o.amountCents, o.currency);
   };
+  const price = (o: Offer) => (o.kind === "monthly" ? t("perMonth", { price: amount(o) }) : amount(o));
   const certifications = (pricing?.buyable ?? []).map((c) => ({ code: c.code, title: c.title, amountCents: c.amountCents, currency: c.currency }));
   const terms = (o: Offer) => {
       const tax = t(taxLabelKey(o.taxBehavior));
+    if (o.kind === "monthly") return t("termsMonthly", { tax });
     if (o.kind === "pass") return t("termsPass", { tax, days: o.durationDays ?? 0 });
     if (o.kind === "team") return t("termsTeam", { tax, seats: o.minSeats ?? 1 });
     return t(o.interval === "year" ? "termsYear" : "termsMonth", { tax });
@@ -84,15 +94,15 @@ export default async function OfferPage({ searchParams }: Readonly<{ searchParam
       <section aria-labelledby="offers-title" className="space-y-3">
         <h2 id="offers-title" className="font-semibold">{t("offersTitle")}</h2>
         <ul className="grid gap-4 sm:grid-cols-2">
-          {offers.map((o) => (
+          {shown.map((o) => (
             <li key={o.code}>
-              <Card className={cn("flex h-full flex-col gap-2", o.kind === "pass" && "border-primary")} data-offer={o.code}>
+              <Card className={cn("flex h-full flex-col gap-2", o === pass && "border-primary")} data-offer={o.code}>
                 <h3 className="font-semibold">{t(`name_${o.kind}`)}</h3>
                 <p className="text-3xl font-bold tabular-nums">{price(o)}</p>
                 <p className="text-sm text-muted-foreground">{terms(o)}</p>
                 <p className="text-sm">{t(`scope_${o.kind}`)}</p>
-                {o.kind === "pass" && buyable ? (
-                  <BuyPass planCode={o.code} certifications={certifications} defaultCertification={certification?.code} className="mt-auto" />
+                {o === pass && buyable ? (
+                  <BuyPass planCode={o.code} single={monthly} subscribed={subscribed} certifications={certifications} defaultCertification={certification?.code} className="mt-auto" />
                 ) : (
                   <button type="button" disabled className={cn(buttonClasses("primary", "mt-auto"), "disabled:opacity-60")}>{t("soon")}</button>
                 )}

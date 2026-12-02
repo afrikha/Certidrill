@@ -45,7 +45,8 @@ export default async function AdminBillingPage({ searchParams }: Readonly<{ sear
     findUsers(prisma, q),
     userId ? prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, name: true, role: true, emailVerified: true, createdAt: true } }) : null,
     prisma.certification.findMany({ where: { active: true }, orderBy: { code: "asc" }, select: { code: true, title: true } }),
-    prisma.plan.findUnique({ where: { code: "pass_90" }, include: { prices: true } }),
+    // The prices of the offer on sale: the monthly subscription, else the Pass.
+    prisma.plan.findMany({ where: { code: { in: ["cert_monthly", "pass_90"] } }, include: { prices: true } }).then((plans) => plans.find((p) => p.code === "cert_monthly") ?? plans[0] ?? null),
     heldPayments(prisma),
   ]);
   // Every certification, active or not, so that a price can be set before it opens.
@@ -217,7 +218,7 @@ export default async function AdminBillingPage({ searchParams }: Readonly<{ sear
 
           <Card>
             <h3 className="mb-4 font-semibold">{t("grantTitle")}</h3>
-            <GrantForm userId={selected.id} certifications={certifications} defaultDays={passPlan?.durationDays ?? 90} />
+            <GrantForm userId={selected.id} certifications={certifications} defaultDays={passPlan?.durationDays ?? 30} />
           </Card>
 
           <Card className="overflow-x-auto p-0">

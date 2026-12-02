@@ -1,0 +1,263 @@
+/**
+ * The monthly subscription to one certification, on a real PostgreSQL,
+ * without Stripe: a fake API client, and events built as Stripe sends them
+ * (API 2026-10-28). Each paid invoice gives one month of access; cancelling
+ * stops the renewal and the access ends with the month paid.
+ */
+import path from "node:path";
+import type Stripe from "stripe";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { prisma as db } from "@/lib/db";
+import { loadCertification } from "@/lib/content/loader";
+import { seedReferential } from "@/lib/content/seed";
+import { createUser } from "@/lib/users";
+import { getAccess } from "@/lib/access";
+import { BillingError, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
+import { handleStripeEvent } from "@/lib/billing/webhook";
+import { RENEWAL_GRACE_DAYS } from "@/lib/billing/renewal";
+import { setRenewal, SubscriptionError, userSubscriptions } from "@/lib/billing/subscriptions";
+import type { StripeApi } from "@/lib/billing/stripe";
+import { drainOutbox, type Mail } from "@/lib/email/outbox";
+import { SWITCHES } from "@/lib/settings";
+
+const BASE = "http://localhost:3000";
+const T0 = new Date("2026-12-02T10:00:00Z");
+const DAY = 86_400_000;
+const at = (days: number) => new Date(T0.getTime() + days * DAY);
+const unix = (d: Date) => Math.floor(d.getTime() / 1000);
+/** One month of the tests: 2 December → 2 January → 2 February. */
+const MONTH_END = new Date("2027-01-02T10:00:00Z");
+const NEXT_END = new Date("2027-02-02T10:00:00Z");
+
+let certificationId: string;
+let n = 0;
+
+function fakeStripe({ failUpdate = false } = {}) {
+  const calls = { sessions: [] as unknown[][], updates: [] as unknown[][] };
+  const api = {
+    customers: { create: vi.fn(async () => ({ id: `cus_sub_${++n}` })), del: vi.fn() },
+    checkout: {
+      sessions: {
+        create: vi.fn(async (...args: unknown[]) => {
+          calls.sessions.push(args);
+          const id = `cs_sub_${++n}`;
+          return { id, url: `https://checkout.stripe.test/${id}` };
+        }),
+        expire: vi.fn(),
+      },
+    },
+    subscriptions: {
+      update: vi.fn(async (id: string, params: { cancel_at_period_end: boolean }) => {
+        calls.updates.push([id, params]);
+        if (failUpdate) throw Object.assign(new Error("Request timed out"), { type: "StripeConnectionError" });
+        return { id, status: "active", cancel_at_period_end: params.cancel_at_period_end };
+      }),
+    },
+  };
+  return { api: api as unknown as StripeApi, calls };
+}
+
+const event = (type: string, object: Record<string, unknown>, created = T0): Stripe.Event =>
+  ({ id: `evt_sub_${++n}`, object: "event", type, created: unix(created), data: { object } }) as unknown as Stripe.Event;
+
+/** A subscription as Stripe reports it (customer.subscription.*). */
+const subscriptionObject = (id: string, checkoutId: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  object: "subscription",
+  status: "active",
+  metadata: { checkoutId, certificationCode: "az-104" },
+  cancel_at_period_end: false,
+  ended_at: null,
+  items: { object: "list", data: [{ id: "si_1", current_period_start: unix(T0), current_period_end: unix(MONTH_END) }] },
+  ...extra,
+});
+
+/** A paid invoice of the subscription: the month it pays is its line's period. */
+const invoiceObject = (id: string, subscription: string, checkoutId: string, period: { start: Date; end: Date }, extra: Record<string, unknown> = {}) => ({
+  id,
+  object: "invoice",
+  status: "paid",
+  amount_paid: 1900,
+  currency: "eur",
+  hosted_invoice_url: `https://invoice.stripe.com/i/${id}`,
+  total_taxes: [],
+  parent: { type: "subscription_details", subscription_details: { subscription, metadata: { checkoutId, certificationCode: "az-104" } } },
+  lines: { object: "list", data: [{ id: `il_${id}`, period: { start: unix(period.start), end: unix(period.end) } }] },
+  ...extra,
+});
+
+async function subscribe(email: string, stripe = fakeStripe()) {
+  const userId = (await createUser(db, { email, locale: "en" })).id;
+  const { url } = await startCheckout(db, stripe.api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: T0 });
+  const sessionId = url.split("/").at(-1)!;
+  const payment = await db.payment.findFirstOrThrow({ where: { stripeCheckoutSessionId: sessionId } });
+  return { userId, sessionId, payment, checkoutId: payment.checkoutId, stripe };
+}
+
+/** Subscribed and first month paid, the events in Stripe's usual order. */
+async function paidSubscription(email: string) {
+  const s = await subscribe(email);
+  const sub = `sub_${++n}`;
+  await handleStripeEvent(db, event("checkout.session.completed", { id: s.sessionId, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid", metadata: { checkoutId: s.checkoutId }, client_reference_id: s.checkoutId, subscription: sub }), T0);
+  await handleStripeEvent(db, event("customer.subscription.created", subscriptionObject(sub, s.checkoutId)), T0);
+  await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END })), T0);
+  return { ...s, sub };
+}
+
+beforeAll(async () => {
+  await db.$executeRawUnsafe(
+    'TRUNCATE "subscription","email_outbox","stripe_event","entitlement","plan_price","payment","billing_customer","attempt_item","attempt_section","attempt","audit_log","question_report","question","case_study","question_series","objective","domain","blueprint","certification","auth_account","auth_session","auth_verification_token","user" CASCADE',
+  );
+  await seedReferential(db, await loadCertification(path.resolve(__dirname, "../../content/az-104")));
+  certificationId = (await db.certification.findUniqueOrThrow({ where: { code: "az-104" } })).id;
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { active: true, stripePriceId: "price_cert_monthly" } });
+  await db.appSetting.upsert({ where: { key: SWITCHES.checkoutOpen }, create: { key: SWITCHES.checkoutOpen, value: true }, update: { value: true } });
+});
+afterAll(async () => {
+  await db.appSetting.update({ where: { key: SWITCHES.checkoutOpen }, data: { value: false } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: null } });
+  await db.$disconnect();
+});
+
+describe("subscribing", () => {
+  it("opens a Stripe subscription for one certification, the purchase in its metadata", async () => {
+    const { stripe, payment, checkoutId } = await subscribe("monthly@example.com");
+    const [params] = stripe.calls.sessions[0] as [Record<string, unknown>];
+    expect(params).toMatchObject({
+      mode: "subscription",
+      line_items: [{ price: "price_cert_monthly", quantity: 1 }],
+      subscription_data: { metadata: { checkoutId, certificationCode: "az-104" } },
+    });
+    expect(params).not.toHaveProperty("payment_intent_data");
+    expect(params).not.toHaveProperty("invoice_creation");
+    expect(payment).toMatchObject({ status: "pending", amountCents: 1900, certificationId, stripeInvoiceId: null });
+  });
+
+  it("refuses several certifications at once, and a second subscription to the same one", async () => {
+    const userId = (await createUser(db, { email: "two@example.com", locale: "en" })).id;
+    const { api } = fakeStripe();
+    await expect(startCheckout(db, api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104", "az-900"], waiver: true }, { base: BASE, now: T0 })).rejects.toMatchObject({ code: "not_found" });
+    const { userId: subscriber } = await paidSubscription("again@example.com");
+    const again = startCheckout(db, api, subscriber, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: T0 });
+    await expect(again).rejects.toBeInstanceOf(BillingError);
+    await expect(again).rejects.toMatchObject({ code: "already_subscribed", status: 409 });
+  });
+});
+
+describe("months paid", () => {
+  it("gives one month of access per paid invoice, plus a few days for the renewal, once", async () => {
+    const s = await paidSubscription("month@example.com");
+    const grace = new Date(MONTH_END.getTime() + RENEWAL_GRACE_DAYS * DAY);
+    const rows = await db.entitlement.findMany({ where: { userId: s.userId } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: "purchase", paymentId: s.payment.id, startsAt: T0, expiresAt: grace });
+    expect(await db.payment.findUniqueOrThrow({ where: { id: s.payment.id } })).toMatchObject({ status: "paid", stripeInvoiceId: `in_${s.sub}_1`, stripeSubscriptionId: s.sub, chargedCents: 1900 });
+    expect(await getAccess(db, s.userId, certificationId, at(20))).toMatchObject({ level: "full", source: "pass" });
+    expect(await userSubscriptions(db, s.userId)).toEqual([expect.objectContaining({ status: "active", currentPeriodEnd: MONTH_END, cancelAtPeriodEnd: false, certification: expect.objectContaining({ code: "az-104" }) })]);
+    // The return page: active, renewed on the day the month ends.
+    expect(await purchaseStatus(db, s.userId, s.sessionId)).toEqual({
+      status: "paid",
+      passes: [{ status: "paid", certification: "az-104", startsAt: T0.toISOString(), expiresAt: grace.toISOString(), chained: false, renewsAt: MONTH_END.toISOString() }],
+    });
+
+    // The same invoice reported again: nothing more.
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${s.sub}_1`, s.sub, s.checkoutId, { start: T0, end: MONTH_END })), T0);
+    expect(await db.entitlement.count({ where: { userId: s.userId } })).toBe(1);
+
+    // The renewal: a new payment and a new month, no new confirmation e-mail, not on the return page.
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${s.sub}_2`, s.sub, s.checkoutId, { start: MONTH_END, end: NEXT_END })), MONTH_END);
+    const months = await db.entitlement.findMany({ where: { userId: s.userId }, orderBy: { startsAt: "asc" } });
+    expect(months.map((m) => [m.startsAt, m.expiresAt])).toEqual([
+      [T0, grace],
+      [MONTH_END, new Date(NEXT_END.getTime() + RENEWAL_GRACE_DAYS * DAY)],
+    ]);
+    expect(await db.payment.count({ where: { checkoutId: s.checkoutId, status: "paid" } })).toBe(2);
+    expect(await db.emailOutbox.count({ where: { userId: s.userId } })).toBe(1);
+    expect((await purchaseStatus(db, s.userId, s.sessionId)).passes).toHaveLength(1);
+  });
+
+  it("works whatever the order of the events, and waits for the invoice before its payment", async () => {
+    const s = await subscribe("order@example.com");
+    const sub = `sub_${++n}`;
+    // The invoice's payment first: retried by Stripe until the invoice is recorded.
+    const early = event("invoice_payment.paid", { id: "inpay_1", object: "invoice_payment", invoice: `in_${sub}_1`, payment: { type: "payment_intent", payment_intent: "pi_month_1" } });
+    await expect(handleStripeEvent(db, early, T0)).rejects.toThrow(/not recorded yet/);
+    // The invoice before the subscription and the session.
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END })), T0);
+    expect(await getAccess(db, s.userId, certificationId, at(1))).toMatchObject({ level: "full" });
+    await handleStripeEvent(db, early, T0);
+    await handleStripeEvent(db, event("customer.subscription.created", subscriptionObject(sub, s.checkoutId)), T0);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: s.payment.id } })).toMatchObject({ stripePaymentIntentId: "pi_month_1", stripeSubscriptionId: sub });
+    expect(await db.subscription.count({ where: { stripeSubscriptionId: sub } })).toBe(1);
+  });
+
+  it("holds an invoice paid below the price, without access", async () => {
+    const s = await subscribe("short@example.com");
+    const sub = `sub_${++n}`;
+    expect(await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END }, { amount_paid: 100 })), T0)).toBe("held");
+    expect(await db.entitlement.count({ where: { userId: s.userId } })).toBe(0);
+  });
+
+  it("withdraws the month refunded in full, and only that month", async () => {
+    const s = await paidSubscription("refund@example.com");
+    await handleStripeEvent(db, event("invoice_payment.paid", { id: "inpay_r1", object: "invoice_payment", invoice: `in_${s.sub}_1`, payment: { type: "payment_intent", payment_intent: "pi_refund_1" } }), T0);
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${s.sub}_2`, s.sub, s.checkoutId, { start: MONTH_END, end: NEXT_END })), MONTH_END);
+    await handleStripeEvent(db, event("charge.refunded", { id: "ch_r1", object: "charge", refunded: true, amount: 1900, amount_refunded: 1900, payment_intent: "pi_refund_1" }), at(3));
+    const months = await db.entitlement.findMany({ where: { userId: s.userId }, orderBy: { startsAt: "asc" } });
+    expect(months.map((m) => m.revokedAt !== null)).toEqual([true, false]);
+  });
+});
+
+describe("cancelling", () => {
+  it("stops the renewal at Stripe, can be undone, and the access ends with the month paid", async () => {
+    const s = await paidSubscription("cancel@example.com");
+    const { api, calls } = fakeStripe();
+    const [row] = await userSubscriptions(db, s.userId);
+    await setRenewal(db, api, s.userId, { subscriptionId: row!.id, renew: false });
+    expect(calls.updates).toEqual([[s.sub, { cancel_at_period_end: true }]]);
+    expect(await userSubscriptions(db, s.userId)).toEqual([expect.objectContaining({ cancelAtPeriodEnd: true })]);
+    expect(await db.auditLog.findFirst({ where: { targetUserId: s.userId, action: "subscription.cancel" } })).toMatchObject({ actorId: s.userId, details: { certification: "az-104", subscription: s.sub } });
+    // Asked again: nothing to change, Stripe is not called.
+    await setRenewal(db, api, s.userId, { subscriptionId: row!.id, renew: false });
+    expect(calls.updates).toHaveLength(1);
+
+    await setRenewal(db, api, s.userId, { subscriptionId: row!.id, renew: true });
+    expect(calls.updates[1]).toEqual([s.sub, { cancel_at_period_end: false }]);
+    expect(await db.auditLog.count({ where: { targetUserId: s.userId, action: "subscription.resume" } })).toBe(1);
+    await setRenewal(db, api, s.userId, { subscriptionId: row!.id, renew: false });
+
+    // Stripe ends it at the end of the month: no more days of grace, gone from the account page.
+    await handleStripeEvent(db, event("customer.subscription.deleted", subscriptionObject(s.sub, s.checkoutId, { status: "canceled", cancel_at_period_end: true, ended_at: unix(MONTH_END) }), MONTH_END), MONTH_END);
+    expect((await db.entitlement.findFirstOrThrow({ where: { userId: s.userId } })).expiresAt).toEqual(MONTH_END);
+    expect(await getAccess(db, s.userId, certificationId, new Date(MONTH_END.getTime() + 60_000))).toMatchObject({ level: "free" });
+    expect(await userSubscriptions(db, s.userId)).toEqual([]);
+    // An older event arriving late does not bring it back.
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId), T0), MONTH_END);
+    expect(await userSubscriptions(db, s.userId)).toEqual([]);
+  });
+
+  it("touches only the user's own subscriptions, and changes nothing when Stripe fails", async () => {
+    const s = await paidSubscription("own@example.com");
+    const other = (await createUser(db, { email: "other@example.com", locale: "en" })).id;
+    const [row] = await userSubscriptions(db, s.userId);
+    await expect(setRenewal(db, fakeStripe().api, other, { subscriptionId: row!.id, renew: false })).rejects.toMatchObject({ code: "not_found" });
+    await expect(setRenewal(db, null, s.userId, { subscriptionId: row!.id, renew: false })).rejects.toMatchObject({ code: "unavailable" });
+    const failing = setRenewal(db, fakeStripe({ failUpdate: true }).api, s.userId, { subscriptionId: row!.id, renew: false });
+    await expect(failing).rejects.toBeInstanceOf(SubscriptionError);
+    expect(await userSubscriptions(db, s.userId)).toEqual([expect.objectContaining({ cancelAtPeriodEnd: false })]);
+  });
+});
+
+describe("confirmation e-mail", () => {
+  it("says the subscription is active, when it renews and how to cancel", async () => {
+    const s = await paidSubscription("mail@example.com");
+    const sent: Mail[] = [];
+    await drainOutbox(db, { now: at(0.01), base: BASE, sender: async (m) => void sent.push(m), limit: 100 });
+    const mine = sent.find((m) => m.to === "mail@example.com");
+    expect(mine?.message.subject).toBe("Your AZ-104 subscription is active");
+    expect(mine?.message.text).toContain("January 2, 2027");
+    expect(mine?.message.text).toMatch(/cancel/i);
+    expect(mine?.link).toBe(`${BASE}/account/billing`);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: s.payment.id } })).toMatchObject({ status: "paid" });
+  });
+});

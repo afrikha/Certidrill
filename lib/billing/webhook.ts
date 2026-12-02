@@ -19,13 +19,23 @@
  * grant them again. A cart shares one Stripe payment: its Passes go
  * together. A partial refund is left to an administrator, who knows which
  * Pass it is for.
+ *
+ * Monthly subscription (plan kind monthly): Stripe invoices each month. Every
+ * paid invoice (invoice.paid) is a payment row and grants the access of its
+ * month (an entitlement until the end of the period, plus a few days for the
+ * renewal to be paid); the first one completes the payment row created at
+ * checkout. So a month refunded or disputed is withdrawn like a Pass, and a
+ * month not paid simply ends. The subscription row (customer.subscription.*)
+ * only says whether it renews, for the account page and its cancel button.
+ * Its payment intent comes with invoice_payment.paid.
  */
 import type { PaymentStatus, Prisma, PrismaClient } from "@prisma/client";
 import type Stripe from "stripe";
 import { addPass } from "@/lib/access/passes";
 import { auditMany } from "@/lib/audit";
-import { enqueuePassEmails } from "@/lib/email/outbox";
+import { enqueuePassEmails, enqueueSubscriptionEmail } from "@/lib/email/outbox";
 import { logEvent } from "@/lib/log";
+import { RENEWAL_GRACE_DAYS } from "./renewal";
 
 /**
  * held: paid, but no Pass can be granted (charged too little, another
@@ -72,18 +82,23 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
 function apply(tx: Tx, event: Stripe.Event, now: Date): Promise<WebhookOutcome> {
   switch (event.type) {
     case "checkout.session.completed":
+      // A subscription: its months are paid by invoice (invoice.paid); the session only links it.
+      if (event.data.object.mode === "subscription") return linkSubscription(tx, event.data.object);
       // Paid now (card), or later for delayed methods (async_payment_succeeded).
       // Nothing to pay (a 100 % discount, should one exist): fulfilled, and held below the price.
       return event.data.object.payment_status === "unpaid" ? track(tx, event.data.object) : fulfil(tx, event.data.object, now);
     case "checkout.session.async_payment_succeeded":
+      if (event.data.object.mode === "subscription") return linkSubscription(tx, event.data.object);
       return fulfil(tx, event.data.object, now);
     case "checkout.session.async_payment_failed":
       return settle(tx, event.data.object, "failed");
     case "checkout.session.expired":
       return settle(tx, event.data.object, "expired");
     case "invoice.finalized":
-    case "invoice.paid":
       return recordInvoice(tx, event.data.object);
+    case "invoice.paid":
+      // A month of a subscription, or the invoice of a Pass.
+      return subscriptionOf(event.data.object) ? payMonth(tx, event.data.object, now) : recordInvoice(tx, event.data.object);
     case "charge.refunded":
       return refund(tx, event, now);
     case "charge.dispute.created":
@@ -91,20 +106,29 @@ function apply(tx: Tx, event: Stripe.Event, now: Date): Promise<WebhookOutcome> 
       return dispute(tx, event, now);
     case "charge.dispute.closed":
       return closeDispute(tx, event, now);
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+    case "customer.subscription.paused":
+    case "customer.subscription.resumed":
+      return recordSubscription(tx, event.data.object, event.created);
+    case "invoice_payment.paid":
+      return recordInvoicePayment(tx, event, now);
     default:
       return Promise.resolve("ignored");
   }
 }
 
 /**
- * The payments of the purchase a session is for (one per Pass), locked until
+ * The payments of the purchase a session is for (one per Pass, or the first
+ * month of a subscription), locked until
  * the end of the transaction, in id order. Empty for a session Certidrill did
  * not create (another application on the same Stripe account) or that does
  * not match the recorded one. Sessions created before carts name their one
  * payment by paymentId, which is also its checkoutId.
  */
 async function lockPayments(tx: Tx, session: Stripe.Checkout.Session) {
-  if (session.mode !== "payment") return [];
+  if (session.mode !== "payment" && session.mode !== "subscription") return [];
   const checkoutId = session.metadata?.checkoutId ?? session.metadata?.paymentId ?? session.client_reference_id;
   if (!checkoutId) return [];
   const rows = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "payment" WHERE "checkoutId" = ${checkoutId} ORDER BY "id" FOR UPDATE`;
@@ -112,8 +136,10 @@ async function lockPayments(tx: Tx, session: Stripe.Checkout.Session) {
   const payments = await tx.payment.findMany({
     where: { id: { in: rows.map((r) => r.id) } },
     orderBy: { id: "asc" },
-    include: { customer: { select: { userId: true } }, plan: { select: { durationDays: true } } },
+    include: { customer: { select: { userId: true } }, plan: { select: { durationDays: true, kind: true } } },
   });
+  // A subscription session pays a monthly plan, a payment session the other plans: anything else is not ours.
+  if (payments.some((p) => (p.plan.kind === "monthly") !== (session.mode === "subscription"))) return [];
   if (payments.some((p) => p.stripeCheckoutSessionId !== null && p.stripeCheckoutSessionId !== session.id)) {
     logEvent("billing.session_mismatch", { checkoutId, sessionId: session.id });
     return [];
@@ -357,4 +383,200 @@ async function closeDispute(tx: Tx, event: Stripe.ChargeDisputeClosedEvent, now:
   // again meanwhile).
   logEvent("billing.dispute_won", { paymentIntent: idOf(contest.payment_intent), payments: disputed.length });
   return "review";
+}
+
+
+// ------------------------------------------------------------------ monthly subscription
+
+const DAY_MS = 86_400_000;
+
+/** The subscription a Stripe invoice is a month of, with the metadata set at checkout; null for another invoice. */
+function subscriptionOf(invoice: Stripe.Invoice): { id: string; checkoutId: string | null } | null {
+  const details = invoice.parent?.subscription_details;
+  if (!details) return null;
+  return { id: idOf(details.subscription)!, checkoutId: details.metadata?.checkoutId ?? null };
+}
+
+/** The payment rows of a subscription's purchase (the first month, then the renewals), locked. */
+async function lockPurchase(tx: Tx, checkoutId: string) {
+  const rows = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "payment" WHERE "checkoutId" = ${checkoutId} ORDER BY "createdAt", "id" FOR UPDATE`;
+  if (rows.length === 0) return [];
+  return tx.payment.findMany({
+    where: { id: { in: rows.map((r) => r.id) } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    include: { customer: { select: { userId: true } }, plan: { select: { kind: true } } },
+  });
+}
+
+/** The session of a subscription completed: its id and the subscription's are recorded on the first payment. */
+async function linkSubscription(tx: Tx, session: Stripe.Checkout.Session): Promise<WebhookOutcome> {
+  const payments = await lockPayments(tx, session);
+  if (payments.length === 0) return "ignored";
+  const subscription = idOf(session.subscription);
+  await tx.payment.updateMany({
+    where: { id: { in: payments.map((p) => p.id) }, stripeSubscriptionId: null },
+    data: { stripeCheckoutSessionId: session.id, ...(subscription && { stripeSubscriptionId: subscription }) },
+  });
+  return "processed";
+}
+
+/** The end of the current month of a subscription (on its item since the 2025 API versions). */
+function periodEnd(subscription: Stripe.Subscription): Date | null {
+  const ends = subscription.items.data.map((i) => i.current_period_end).filter((n): n is number => typeof n === "number");
+  return ends.length === 0 ? null : new Date(Math.max(...ends) * 1000);
+}
+
+/**
+ * A subscription created, renewed, cancelled or ended, as Stripe reports it:
+ * the row says whether it renews and until when it is paid. Found by the
+ * checkoutId of its metadata; an event older than the last one applied
+ * (Stripe does not keep the order) changes nothing.
+ */
+async function recordSubscription(tx: Tx, subscription: Stripe.Subscription, created: number): Promise<WebhookOutcome> {
+  const checkoutId = subscription.metadata?.checkoutId;
+  if (!checkoutId) return "ignored";
+  const payments = await lockPurchase(tx, checkoutId);
+  const first = payments[0];
+  if (!first || first.plan.kind !== "monthly") return "ignored";
+  const at = new Date(created * 1000);
+  const state = {
+    status: subscription.status,
+    currentPeriodEnd: periodEnd(subscription),
+    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    endedAt: subscription.ended_at ? new Date(subscription.ended_at * 1000) : null,
+    stripeUpdatedAt: at,
+  };
+  const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true } });
+  if (existing) {
+    if (existing.stripeUpdatedAt > at) return "processed";
+    await tx.subscription.update({ where: { id: existing.id }, data: state });
+  } else {
+    await tx.subscription.create({
+      data: {
+        ...state,
+        stripeSubscriptionId: subscription.id,
+        checkoutId,
+        userId: first.customer.userId,
+        billingCustomerId: first.billingCustomerId,
+        planId: first.planId,
+        certificationId: first.certificationId,
+      },
+    });
+  }
+  await tx.payment.updateMany({ where: { checkoutId, stripeSubscriptionId: null }, data: { stripeSubscriptionId: subscription.id } });
+  // Ended (cancelled at the end of the month paid, or unpaid): the access stops
+  // then, without the days kept for a renewal that will not come.
+  if (state.endedAt) {
+    await tx.entitlement.updateMany({
+      where: { payment: { is: { checkoutId } }, revokedAt: null, startsAt: { lt: state.endedAt }, expiresAt: { gt: state.endedAt } },
+      data: { expiresAt: state.endedAt },
+    });
+  }
+  logEvent("billing.subscription", { subscription: subscription.id, status: subscription.status, cancelAtPeriodEnd: subscription.cancel_at_period_end });
+  return "processed";
+}
+
+/** The period an invoice of a subscription pays for: that of its line (invoice.period_* is the previous one). */
+function paidPeriod(invoice: Stripe.Invoice): { start: Date; end: Date } | null {
+  const line = invoice.lines?.data.find((l) => l.period?.end);
+  if (!line) return null;
+  return { start: new Date(line.period.start * 1000), end: new Date(line.period.end * 1000) };
+}
+
+/** The tax of an invoice, all rates together. */
+const invoiceTax = (invoice: Stripe.Invoice) => (invoice.total_taxes ?? []).reduce((n, t) => n + t.amount, 0);
+
+/**
+ * A month of a subscription paid (invoice.paid): the first one completes the
+ * payment created at checkout, each renewal is a new payment row of the same
+ * purchase. Each grants the access of its month. Charged below the price (or
+ * in another currency): held for an administrator, like a Pass.
+ */
+async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<WebhookOutcome> {
+  const ref = subscriptionOf(invoice)!;
+  if (!ref.checkoutId) return "ignored";
+  const payments = await lockPurchase(tx, ref.checkoutId);
+  const first = payments[0];
+  if (!first || first.plan.kind !== "monthly") return "ignored";
+  // Already recorded (the same invoice reported again).
+  if (payments.some((p) => p.stripeInvoiceId === invoice.id)) return "processed";
+  const period = paidPeriod(invoice);
+  if (!period) throw new Error(`invoice ${invoice.id} has no period`);
+  const currency = invoice.currency.toLowerCase();
+  const short = invoice.amount_paid < first.amountCents || currency !== first.currency.toLowerCase();
+  if (invoice.amount_paid !== first.amountCents || currency !== first.currency.toLowerCase()) {
+    logEvent("billing.amount_mismatch", { checkoutId: first.checkoutId, invoice: invoice.id, expected: first.amountCents, charged: invoice.amount_paid, currency, held: short });
+  }
+  const userId = first.customer.userId;
+  const paid = {
+    status: (short || !userId ? "held" : "paid") as PaymentStatus,
+    paidAt: now,
+    stripeInvoiceId: invoice.id,
+    stripeSubscriptionId: ref.id,
+    invoiceUrl: invoice.hosted_invoice_url?.startsWith("https://") ? invoice.hosted_invoice_url : null,
+    chargedCents: invoice.amount_paid,
+    chargedCurrency: currency,
+    taxCents: invoiceTax(invoice),
+  };
+  // The first month: the row created at checkout, not paid yet.
+  const opening = first.stripeInvoiceId === null && first.status !== "paid" && first.status !== "held";
+  const payment = opening
+    ? await tx.payment.update({ where: { id: first.id }, data: paid })
+    : await tx.payment.create({
+        data: {
+          ...paid,
+          checkoutId: first.checkoutId,
+          billingCustomerId: first.billingCustomerId,
+          planId: first.planId,
+          certificationId: first.certificationId,
+          amountCents: first.amountCents,
+          currency: first.currency,
+          // No checkout session: the return page of the subscription shows its first month only.
+          // The waiver and the terms accepted when subscribing cover its renewals.
+          waiverAcceptedAt: first.waiverAcceptedAt,
+          waiverText: first.waiverText,
+          termsVersion: first.termsVersion,
+        },
+      });
+  if (paid.status === "held") {
+    if (!userId) logEvent("billing.paid_without_user", { paymentId: payment.id });
+    return "held";
+  }
+  const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "user" WHERE id = ${userId!} FOR UPDATE`;
+  if (locked.length === 0) {
+    await tx.payment.update({ where: { id: payment.id }, data: { status: "held" } });
+    logEvent("billing.paid_without_user", { paymentId: payment.id });
+    return "held";
+  }
+  // The month paid, from its start (or now, if paid late), plus the grace for the next renewal.
+  const startsAt = period.start < now ? period.start : now;
+  const access = await tx.entitlement.create({
+    data: { userId: userId!, certificationId: first.certificationId, source: "purchase", paymentId: payment.id, startsAt, expiresAt: new Date(period.end.getTime() + RENEWAL_GRACE_DAYS * DAY_MS) },
+    select: { id: true },
+  });
+  if (opening) await enqueueSubscriptionEmail(tx, { userId: userId!, paymentId: payment.id, now });
+  logEvent("billing.month_granted", { paymentId: payment.id, entitlementId: access.id, renewal: !opening });
+  return "processed";
+}
+
+/** Events younger than this are retried when their invoice is not recorded yet (events arrive in any order). */
+const WAIT_FOR_INVOICE_MS = 60 * 60_000;
+
+/**
+ * The payment of a subscription's invoice (invoice_payment.paid): its payment
+ * intent, so that a refund or a dispute of that month finds it (charge.*).
+ * Sent at about the same time as invoice.paid: while the invoice's payment
+ * row does not exist yet, the event fails and Stripe sends it again.
+ */
+async function recordInvoicePayment(tx: Tx, event: Stripe.InvoicePaymentPaidEvent, now: Date): Promise<WebhookOutcome> {
+  const paymentOfInvoice = event.data.object;
+  const intent = idOf(paymentOfInvoice.payment.payment_intent);
+  const invoice = idOf(paymentOfInvoice.invoice);
+  if (!intent || !invoice) return "ignored";
+  const { count } = await tx.payment.updateMany({ where: { stripeInvoiceId: invoice, stripePaymentIntentId: null }, data: { stripePaymentIntentId: intent } });
+  if (count > 0) return "processed";
+  if (await tx.payment.count({ where: { stripeInvoiceId: invoice } })) return "processed";
+  // Not recorded yet: Stripe retries. An invoice that is not ours stops being retried after a while.
+  if (now.getTime() - event.created * 1000 < WAIT_FOR_INVOICE_MS) throw new Error(`invoice ${invoice} not recorded yet`);
+  return "ignored";
 }

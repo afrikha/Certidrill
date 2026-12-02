@@ -9,8 +9,9 @@ import { requestLocale } from "@/lib/i18n/request-locale";
 
 /**
  * POST /api/billing/checkout { planCode, certificationCodes: [...] } (or
- * certificationCode for one Pass) — starts a Stripe Checkout session for one
- * Pass per certification and answers its URL. Never an amount: the prices are read on the server.
+ * certificationCode for one) — starts a Stripe Checkout session (the monthly
+ * subscription to one certification, or one Pass per certification) and
+ * answers its URL. Never an amount: the prices are read on the server.
  * Nor the language of the waiver text stored: that of the pages the buyer saw
  * (cookies, then Accept-Language, as for rendering), not the client's say.
  */
@@ -23,7 +24,7 @@ export const POST = apiRoute(async ({ request, user }) => {
     return await startCheckout(prisma, stripeApi(), user.id, input as Parameters<typeof startCheckout>[3]);
   } catch (err) {
     // Refused before Stripe was asked anything: not an attempt.
-    if (err instanceof ZodError || err instanceof AccessError || (err instanceof BillingError && (err.code === "sales_closed" || err.code === "not_found"))) slot.release();
+    if (err instanceof ZodError || err instanceof AccessError || (err instanceof BillingError && (err.code === "sales_closed" || err.code === "not_found" || err.code === "already_subscribed"))) slot.release();
     throw err;
   }
 });

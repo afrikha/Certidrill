@@ -96,7 +96,7 @@ test("the administrator opens sign-ups; a visitor signs up, follows the link and
   await expect(granted).toContainText("reason: Goodwill gesture");
 
   await visitor.reload();
-  await expect(visitor.getByTestId("access").first()).toContainText(/Pass: (29|30) days left/);
+  await expect(visitor.getByTestId("access").first()).toContainText(/(29|30) days left/);
   await visitor.close();
 });
 
@@ -105,8 +105,9 @@ test("the offer screen gives the reason and the offers on sale, and resists odd 
   await page.goto("/offer?reason=quota_exhausted&certification=az-104");
   await expect(page.getByTestId("offer")).toHaveAttribute("data-reason", "quota_exhausted");
   await expect(page.locator("[data-offer]")).toHaveCount(1);
-  await expect(page.locator('[data-offer="pass_90"]')).toContainText("€19.00");
-  await expect(page.locator('[data-offer="pass_90"] button')).toBeDisabled();
+  await expect(page.locator('[data-offer="cert_monthly"]')).toContainText("€19.00 / month");
+  await expect(page.locator('[data-offer="cert_monthly"]')).toContainText("no commitment, cancel at any time");
+  await expect(page.locator('[data-offer="cert_monthly"] button')).toBeDisabled();
 
   const odd = await page.goto("/offer?reason=a&reason=b&certification=x&certification=y");
   expect(odd?.status()).toBe(200);

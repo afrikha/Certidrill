@@ -8,10 +8,10 @@ import { buttonClasses } from "@/components/ui/button";
 
 type Status = "pending" | "paid" | "held" | "failed" | "expired" | "refunded" | "disputed";
 
-/** One purchase (one payment at Stripe): one Pass or several (a cart). */
+/** One purchase (one payment at Stripe): a monthly subscription, or one Pass or several (a cart). */
 export interface Purchase {
   status: Status;
-  passes: { status: Status; certification: string; startsAt: string | null; expiresAt: string | null; chained: boolean }[];
+  passes: { status: Status; certification: string; startsAt: string | null; expiresAt: string | null; chained: boolean; renewsAt?: string | null }[];
 }
 
 /** Waits for the webhook: the page only shows what the server has recorded, it never grants anything. */
@@ -50,6 +50,7 @@ export function PurchaseStatus({ sessionId, initial }: Readonly<{ sessionId: str
   const passMessage = (pass: Purchase["passes"][number]) => {
     const certification = pass.certification.toUpperCase();
     if (!pass.expiresAt || !pass.startsAt) return t("successHeld");
+    if (pass.renewsAt) return t("successSubscribed", { certification, date: date(pass.renewsAt) });
     return pass.chained
       ? t("successPaidLater", { certification, start: date(pass.startsAt), date: date(pass.expiresAt) })
       : t("successPaid", { certification, date: date(pass.expiresAt) });

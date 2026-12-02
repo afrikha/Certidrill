@@ -4,11 +4,13 @@ import { hashPassword } from "../../lib/auth/password";
 import { loginAsAdmin } from "./helpers";
 
 /**
- * Offers lot B end to end, on the production build, with a fake Stripe
+ * Online payment end to end, on the production build, with a fake Stripe
  * (tests/e2e/fake-stripe.mjs): the administrator opens online payment, a user
- * buys a Pass on /pricing, pays on the payment page and comes back; the Pass
- * is active once the signed webhook arrives (sent twice: one Pass, one
- * payment). Leaving the payment page charges nothing.
+ * subscribes to a certification on /pricing, pays on the payment page and
+ * comes back; the access is active once the signed webhooks arrive (sent
+ * twice: one month, one payment), then the user cancels from the account
+ * page and undoes it. Leaving the payment page charges nothing. The Pass,
+ * no longer on sale, is still covered by the cart test.
  */
 const db = new PrismaClient();
 const BUYER = { email: "e2e-buyer@certidrill.test", password: "e2e buyer password" };
@@ -23,16 +25,18 @@ test.beforeAll(async () => {
   await db.user.create({ data: { email: BUYER.email, passwordHash: await hashPassword(BUYER.password), emailVerified: new Date(), locale: "en" } });
   await setCheckout(false);
   // What npm run stripe:sync-prices stores, against the fake Stripe.
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: "price_e2e_cert_monthly" } });
   await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: "price_e2e_pass_90" } });
 });
 test.afterAll(async () => {
   // The other specs (and their snapshots) see payment closed, as in production.
   await setCheckout(false);
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: null } });
   await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: null } });
   await db.$disconnect();
 });
 
-test("a user buys a Pass: paid on Stripe, active once the webhook arrives, once", async ({ page, browser }) => {
+test("a user subscribes to a certification: paid on Stripe, active once the webhooks arrive, then cancels and undoes it", async ({ page, browser }) => {
   await page.goto("/pricing");
   await expect(page.getByRole("heading", { name: "Pricing", level: 1 })).toBeVisible();
   await expect(page.getByText("Online payment opens soon.")).toBeVisible();
@@ -58,7 +62,9 @@ test("a user buys a Pass: paid on Stripe, active once the webhook arrives, once"
   // No purchase before the waiver box is ticked (terms, immediate access, right of withdrawal).
   await expect(buyer.getByTestId("buy-pass")).toBeDisabled();
   await expect(buyer.getByTestId("waiver").getByRole("link", { name: "Read the terms of sale" })).toHaveAttribute("href", "/terms");
-  await buyer.getByRole("checkbox", { name: /I accept the terms of sale/ }).check();
+  await expect(buyer.locator('[data-offer="cert_monthly"]')).toContainText("€19.00 / month");
+  await buyer.getByRole("checkbox", { name: /I accept the terms of sale, including the automatic monthly renewal/ }).check();
+  await expect(buyer.getByTestId("buy-pass")).toHaveText("Subscribe");
   await buyer.getByTestId("buy-pass").click();
   await buyer.waitForURL(/\/pay\/cs_fake_/);
   await expect(buyer.getByRole("heading", { name: "Fake Stripe Checkout" })).toBeVisible();
@@ -69,7 +75,7 @@ test("a user buys a Pass: paid on Stripe, active once the webhook arrives, once"
   // Back before the webhook: the page waits for it, it grants nothing itself.
   await expect(status).toHaveAttribute("data-status", "pending");
   await expect(status).toHaveAttribute("data-status", "paid", { timeout: 15_000 });
-  await expect(status).toContainText("Your AZ-104 Pass is active until");
+  await expect(status).toContainText("Your AZ-104 subscription is active. It renews automatically on");
 
   const user = await db.user.findUniqueOrThrow({ where: { email: BUYER.email } });
   // The fake Stripe sends the webhook a second time.
@@ -78,7 +84,7 @@ test("a user buys a Pass: paid on Stripe, active once the webhook arrives, once"
   expect(await db.entitlement.count({ where: { userId: user.id, source: "purchase" } })).toBe(1);
   expect(await db.payment.count({ where: { customer: { userId: user.id }, status: "paid" } })).toBe(1);
   // The waiver ticked is stored with the payment.
-  expect(await db.payment.findFirstOrThrow({ where: { customer: { userId: user.id } } })).toMatchObject({ termsVersion: expect.any(String), waiverText: expect.stringContaining("I ask for immediate access") });
+  expect(await db.payment.findFirstOrThrow({ where: { customer: { userId: user.id } } })).toMatchObject({ termsVersion: expect.any(String), waiverText: expect.stringContaining("I ask for immediate access"), stripeSubscriptionId: expect.stringMatching(/^sub_fake_/) });
 
   await buyer.getByRole("link", { name: "See billing" }).click();
   await buyer.waitForURL("**/account/billing");
@@ -87,10 +93,26 @@ test("a user buys a Pass: paid on Stripe, active once the webhook arrives, once"
   await expect(buyer.getByTestId("payments")).toContainText("€19.00");
   // The invoice the fake Stripe finalized after the payment.
   await expect.poll(async () => (await db.payment.findFirstOrThrow({ where: { customer: { userId: user.id } } })).invoiceUrl, { timeout: 10_000 }).toMatch(/^https:/);
-  await buyer.reload();
   await expect(buyer.getByTestId("payments").getByRole("link", { name: "Invoice" })).toHaveAttribute("href", /^https:\/\/invoice\.stripe\.com\//);
 
+  // Cancelling: one click, then a confirmation; the month paid runs to its end.
+  const subscription = buyer.getByTestId("subscriptions").locator('[data-certification="az-104"]');
+  await expect(subscription).toContainText("Active · renews automatically on");
+  await subscription.getByTestId("subscription-cancel").click();
+  await expect(subscription.getByRole("status")).toContainText("Cancel the AZ-104 subscription? It will not renew");
+  await subscription.getByRole("button", { name: "Confirm cancellation" }).click();
+  await expect(subscription).toHaveAttribute("data-cancelled", "true");
+  await expect(subscription).toContainText("Cancelled · full access until");
+  expect(await db.auditLog.count({ where: { targetUserId: user.id, action: "subscription.cancel" } })).toBe(1);
+  // Undone while the month runs.
+  await subscription.getByRole("button", { name: /Undo cancellation/ }).click();
+  await expect(subscription).toHaveAttribute("data-cancelled", "false");
+  // Subscribed already: not offered again.
+  await buyer.goto("/pricing");
+  await expect(buyer.getByText("You already subscribe to every certification on offer.")).toBeVisible();
+
   // Leaving the payment page: nothing charged, nothing granted.
+  await db.subscription.deleteMany({ where: { userId: user.id } });
   await buyer.goto("/pricing");
   await buyer.getByRole("checkbox", { name: /I accept the terms of sale/ }).check();
   await buyer.getByTestId("buy-pass").click();
@@ -103,7 +125,9 @@ test("a user buys a Pass: paid on Stripe, active once the webhook arrives, once"
 });
 
 test("a user buys two Passes at once: one payment, both active", async ({ browser }) => {
-  const pass = await db.plan.findUniqueOrThrow({ where: { code: "pass_90" } });
+  // The Pass, replaced on sale by the monthly subscription, is sold again for this test.
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { active: false } });
+  const pass = await db.plan.update({ where: { code: "pass_90" }, data: { active: true } });
   const fundamentals = await db.certification.update({ where: { code: "az-900" }, data: { active: true } });
   await db.planPrice.upsert({
     where: { planId_certificationId: { planId: pass.id, certificationId: fundamentals.id } },
@@ -149,6 +173,8 @@ test("a user buys two Passes at once: one payment, both active", async ({ browse
     await db.user.deleteMany({ where: { email } });
     await db.planPrice.deleteMany({ where: { certificationId: fundamentals.id } });
     await db.certification.update({ where: { code: "az-900" }, data: { active: false } });
+    await db.plan.update({ where: { code: "pass_90" }, data: { active: false } });
+    await db.plan.update({ where: { code: "cert_monthly" }, data: { active: true } });
     await setCheckout(false);
   }
 });

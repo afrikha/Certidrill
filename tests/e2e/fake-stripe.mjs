@@ -3,7 +3,10 @@
 // sessions), serves a payment page, and on "Pay" sends the webhook signed
 // with the test secret, as Stripe does: after the redirect, so the return
 // page has to wait for it, then a second time, as Stripe may, then the
-// invoice of the purchase (invoice_creation).
+// invoice of the purchase (invoice_creation). A subscription (mode
+// "subscription") gets what Stripe sends for its first month instead: the
+// session completed, the subscription created, its invoice paid and that
+// invoice's payment; its renewal can be stopped (POST /v1/subscriptions/:id).
 //   FAKE_STRIPE_PORT=12111 APP_URL=http://localhost:3100 STRIPE_WEBHOOK_SECRET=whsec_… node tests/e2e/fake-stripe.mjs
 import { createServer } from "node:http";
 import Stripe from "stripe";
@@ -12,7 +15,8 @@ const PORT = Number(process.env.FAKE_STRIPE_PORT ?? 12111);
 const APP_URL = process.env.APP_URL ?? "http://localhost:3100";
 const SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "whsec_e2e";
 // What each Stripe price of the tests charges (a cart charges the sum of its lines).
-const AMOUNTS = { price_e2e_pass_90: 1900, price_e2e_pass_90_az900: 900 };
+const AMOUNTS = { price_e2e_pass_90: 1900, price_e2e_pass_90_az900: 900, price_e2e_cert_monthly: 1900 };
+const MONTH_S = 30 * 86_400;
 const sessions = new Map();
 let counter = 0;
 // Ids unique across runs: a local database keeps the customers of earlier runs.
@@ -44,6 +48,31 @@ const sendInvoice = (session) =>
     metadata: { checkoutId: session.metadata.checkoutId },
     hosted_invoice_url: `https://invoice.stripe.com/i/acct_fake/${session.id}`,
   });
+
+/** The first month of a subscription, in the order Stripe usually sends it. */
+async function sendSubscription(session) {
+  const now = Math.floor(Date.now() / 1000);
+  const sub = `sub_fake_${session.id}`;
+  const invoice = `in_fake_${session.id}`;
+  const metadata = session.subscriptionMetadata;
+  await post(`evt_fake_${session.id}`, "checkout.session.completed", {
+    id: session.id, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid",
+    client_reference_id: session.clientReferenceId, metadata: session.metadata, subscription: sub,
+  });
+  await post(`evt_fake_sub_${session.id}`, "customer.subscription.created", {
+    id: sub, object: "subscription", status: "active", metadata, cancel_at_period_end: false, ended_at: null,
+    items: { object: "list", data: [{ id: `si_${session.id}`, current_period_start: now, current_period_end: now + MONTH_S }] },
+  });
+  await post(`evt_fake_invoice_${session.id}`, "invoice.paid", {
+    id: invoice, object: "invoice", status: "paid", amount_paid: session.amount, currency: "eur", total_taxes: [],
+    hosted_invoice_url: `https://invoice.stripe.com/i/acct_fake/${session.id}`,
+    parent: { type: "subscription_details", subscription_details: { subscription: sub, metadata } },
+    lines: { object: "list", data: [{ id: `il_${session.id}`, period: { start: now, end: now + MONTH_S } }] },
+  });
+  await post(`evt_fake_inpay_${session.id}`, "invoice_payment.paid", {
+    id: `inpay_${session.id}`, object: "invoice_payment", invoice, payment: { type: "payment_intent", payment_intent: `pi_fake_${session.id}` },
+  });
+}
 
 async function sendWebhook(session) {
   const payload = JSON.stringify({
@@ -88,13 +117,16 @@ createServer(async (req, res) => {
     const form = await readForm(req);
     const id = `cs_fake_${RUN}_${++counter}`;
     const metadata = {};
+    const subscriptionMetadata = {};
     for (const [k, v] of form) {
       const m = /^metadata\[(.+)\]$/.exec(k);
       if (m) metadata[m[1]] = v;
+      const s = /^subscription_data\[metadata\]\[(.+)\]$/.exec(k);
+      if (s) subscriptionMetadata[s[1]] = v;
     }
     let amount = 0;
     for (const [k, v] of form) if (/^line_items\[\d+\]\[price\]$/.test(k)) amount += AMOUNTS[v] ?? 1900;
-    sessions.set(id, { id, metadata, amount, clientReferenceId: form.get("client_reference_id"), successUrl: form.get("success_url"), cancelUrl: form.get("cancel_url") });
+    sessions.set(id, { id, mode: form.get("mode"), metadata, subscriptionMetadata, amount, clientReferenceId: form.get("client_reference_id"), successUrl: form.get("success_url"), cancelUrl: form.get("cancel_url") });
     return json(res, 200, { id, object: "checkout.session", url: `http://localhost:${PORT}/pay/${id}` });
   }
   const pay = /^\/pay\/([\w-]+)$/.exec(url.pathname);
@@ -106,8 +138,14 @@ createServer(async (req, res) => {
   if (session && req.method === "POST") {
     res.writeHead(303, { location: session.successUrl.replace("{CHECKOUT_SESSION_ID}", session.id) });
     res.end();
-    setTimeout(() => void sendWebhook(session).then(() => sendWebhook(session)).then(() => sendInvoice(session)).catch((err) => console.error("[fake-stripe]", err)), 1500);
+    const send = session.mode === "subscription" ? () => sendSubscription(session).then(() => sendSubscription(session)) : () => sendWebhook(session).then(() => sendWebhook(session)).then(() => sendInvoice(session));
+    setTimeout(() => void send().catch((err) => console.error("[fake-stripe]", err)), 1500);
     return;
+  }
+  const subscription = /^\/v1\/subscriptions\/([\w-]+)$/.exec(url.pathname);
+  if (req.method === "POST" && subscription) {
+    const form = await readForm(req);
+    return json(res, 200, { id: subscription[1], object: "subscription", status: "active", cancel_at_period_end: form.get("cancel_at_period_end") === "true" });
   }
   if (url.pathname === "/health") return json(res, 200, { ok: true });
   return json(res, 404, { error: { message: `fake Stripe: no route ${req.method} ${url.pathname}` } });

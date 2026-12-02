@@ -258,18 +258,22 @@ describe("correction by access level", () => {
 });
 
 describe("offers on sale", () => {
-  it("shows the Pass, and the other offers only when their switch is on", async () => {
-    expect((await getOffers(db)).map((o) => o.code)).toEqual(["pass_90"]);
+  it("shows the monthly subscription, and the other offers only when their switch is on", async () => {
+    expect((await getOffers(db)).map((o) => o.code)).toEqual(["cert_monthly"]);
     await db.appSetting.update({ where: { key: "offer.all_access.enabled" }, data: { value: true } });
     await db.appSetting.update({ where: { key: "offer.team.enabled" }, data: { value: true } });
     try {
-      expect((await getOffers(db)).map((o) => o.code)).toEqual(["pass_90", "all_monthly", "all_yearly", "team_monthly"]);
+      expect((await getOffers(db)).map((o) => o.code)).toEqual(["cert_monthly", "all_monthly", "all_yearly", "team_monthly"]);
       // An inactive plan is not on sale, whatever the switch.
       await db.plan.update({ where: { code: "all_yearly" }, data: { active: false } });
-      expect((await getOffers(db)).map((o) => o.code)).toEqual(["pass_90", "all_monthly", "team_monthly"]);
-      expect((await getOffers(db))[0]).toEqual({ code: "pass_90", kind: "pass", amountCents: 1900, currency: "eur", taxBehavior: "inclusive", interval: "none", durationDays: 90, minSeats: null });
+      expect((await getOffers(db)).map((o) => o.code)).toEqual(["cert_monthly", "all_monthly", "team_monthly"]);
+      expect((await getOffers(db))[0]).toEqual({ code: "cert_monthly", kind: "monthly", amountCents: 1900, currency: "eur", taxBehavior: "inclusive", interval: "month", durationDays: null, minSeats: null });
+      // The Pass, made inactive by the subscription, comes after it if reactivated.
+      await db.plan.update({ where: { code: "pass_90" }, data: { active: true } });
+      expect((await getOffers(db)).map((o) => o.code).slice(0, 2)).toEqual(["cert_monthly", "pass_90"]);
     } finally {
       await db.plan.update({ where: { code: "all_yearly" }, data: { active: true } });
+      await db.plan.update({ where: { code: "pass_90" }, data: { active: false } });
       await db.appSetting.update({ where: { key: "offer.all_access.enabled" }, data: { value: false } });
       await db.appSetting.update({ where: { key: "offer.team.enabled" }, data: { value: false } });
     }

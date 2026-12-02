@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 export const metadata: Metadata = { title: "Terms of sale" };
 
-const SECTIONS = ["scope", "service", "account", "price", "order", "access", "withdrawal", "conformity", "availability", "data", "mediation", "law", "changes"] as const;
+const SECTIONS = ["scope", "service", "account", "price", "order", "access", "cancellation", "withdrawal", "conformity", "availability", "data", "mediation", "law", "changes"] as const;
 
 /**
  * The terms of sale (CGV, offers lot C), accepted at each purchase with the
