@@ -32,14 +32,34 @@
 import type { PaymentStatus, Prisma, PrismaClient } from "@prisma/client";
 import type Stripe from "stripe";
 import { addPass } from "@/lib/access/passes";
-import { auditMany } from "@/lib/audit";
+import { audit, auditMany } from "@/lib/audit";
 import { enqueuePassEmails, enqueueSubscriptionEmail } from "@/lib/email/outbox";
 import { logEvent } from "@/lib/log";
+import { LIVE_SUBSCRIPTION } from "./checkout";
 import { RENEWAL_GRACE_DAYS } from "./renewal";
 import type { StripeApi } from "./stripe";
 
 /** What the webhook reads again at Stripe: subscriptions and invoices, whose events come in any order. */
 type StripeReader = Pick<StripeApi, "subscriptions" | "invoices">;
+
+/** What Stripe says now about the object of an event, read before the transaction. */
+interface Fresh {
+  subscription?: Stripe.Subscription;
+  invoice?: Stripe.Invoice;
+}
+
+const SUBSCRIPTION_EVENTS = new Set(["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "customer.subscription.paused", "customer.subscription.resumed"]);
+
+/** The subscription of a subscription event, the invoice of an invoice payment, as Stripe has them now. */
+async function readAtStripe(event: Stripe.Event, stripe: StripeReader | null): Promise<Fresh> {
+  if (!stripe) return {};
+  if (SUBSCRIPTION_EVENTS.has(event.type)) return { subscription: await stripe.subscriptions.retrieve((event.data.object as Stripe.Subscription).id) };
+  if (event.type === "invoice_payment.paid") {
+    const invoice = idOf(event.data.object.invoice);
+    return invoice ? { invoice: await stripe.invoices.retrieve(invoice) } : {};
+  }
+  return {};
+}
 
 /**
  * held: paid, but no Pass can be granted (charged too little, another
@@ -62,11 +82,14 @@ type Tx = Prisma.TransactionClient;
 /**
  * `stripe` reads again at Stripe the subscription of a subscription event
  * (recordSubscription) and the invoice of an invoice payment
- * (recordInvoicePayment); without it, events apply as received.
+ * (recordInvoicePayment), and stops the renewal of a month taken back
+ * (stopRenewalOfTakenBack); without it, events apply as received.
  */
 export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, now = new Date(), stripe: StripeReader | null = null): Promise<WebhookOutcome> {
   try {
-    return await db.$transaction(async (tx) => {
+    // Read at Stripe first, never inside the transaction: it holds row locks and has a short time limit.
+    const fresh = await readAtStripe(event, stripe);
+    const result = await db.$transaction(async (tx) => {
       // Claims the event. A concurrent delivery of the same event waits here
       // for this transaction, then finds it processed.
       const claimed = await tx.$queryRaw<{ id: string }[]>`
@@ -74,10 +97,13 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
         ON CONFLICT ("id") DO UPDATE SET "error" = NULL WHERE "stripe_event"."processedAt" IS NULL
         RETURNING "id"`;
       if (claimed.length === 0) return "duplicate";
-      const outcome = await apply(tx, event, now, stripe);
+      const outcome = await apply(tx, event, now, fresh);
       await tx.stripeEvent.update({ where: { id: event.id }, data: { processedAt: now, error: NOTES[outcome] ?? null } });
       return outcome;
     });
+    // After the transaction (a call to Stripe), and again on a repeat: done once it holds.
+    await stopRenewalOfTakenBack(db, stripe, event);
+    return result;
   } catch (err) {
     // Kept for the administrator; the event stays unprocessed and Stripe sends it again.
     const error = (err instanceof Error ? err.message : String(err)).slice(0, 1000);
@@ -88,7 +114,40 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
   }
 }
 
-function apply(tx: Tx, event: Stripe.Event, now: Date, stripe: StripeReader | null): Promise<WebhookOutcome> {
+/** Events that take back the money of a payment: refunded in full, or contested. */
+const TAKEN_BACK = new Set(["charge.refunded", "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed"]);
+
+/**
+ * A month refunded in full or contested (owner's choice, 2 December 2026):
+ * its subscription no longer renews; it ends with the month paid, which is
+ * already withdrawn. Without it, the next month would be charged and granted
+ * without anyone deciding it. Stripe first, then the row; in the audit log
+ * with no author (Stripe).
+ */
+async function stopRenewalOfTakenBack(db: PrismaClient, stripe: StripeReader | null, event: Stripe.Event): Promise<void> {
+  if (!stripe || !TAKEN_BACK.has(event.type)) return;
+  const intent = idOf((event.data.object as { payment_intent?: string | { id: string } | null }).payment_intent);
+  if (!intent) return;
+  const payments = await db.payment.findMany({
+    where: { stripePaymentIntentId: intent, status: { in: ["refunded", "disputed"] }, stripeSubscriptionId: { not: null } },
+    select: { stripeSubscriptionId: true },
+  });
+  if (payments.length === 0) return;
+  const subscriptions = await db.subscription.findMany({
+    where: { stripeSubscriptionId: { in: payments.map((p) => p.stripeSubscriptionId!) }, cancelAtPeriodEnd: false, status: { in: [...LIVE_SUBSCRIPTION] } },
+    select: { id: true, userId: true, stripeSubscriptionId: true, certification: { select: { code: true } } },
+  });
+  for (const subscription of subscriptions) {
+    const updated = await stripe.subscriptions.update(subscription.stripeSubscriptionId, { cancel_at_period_end: true });
+    await db.$transaction(async (tx) => {
+      await tx.subscription.update({ where: { id: subscription.id }, data: { cancelAtPeriodEnd: updated.cancel_at_period_end, status: updated.status } });
+      await audit(tx, { actorId: null, action: "subscription.cancel", targetUserId: subscription.userId, details: { certification: subscription.certification.code, subscription: subscription.stripeSubscriptionId, reason: event.type === "charge.refunded" ? "refund" : "dispute", stripeEvent: event.id } });
+    });
+    logEvent("billing.subscription_stopped", { subscription: subscription.stripeSubscriptionId, event: event.type });
+  }
+}
+
+function apply(tx: Tx, event: Stripe.Event, now: Date, fresh: Fresh): Promise<WebhookOutcome> {
   switch (event.type) {
     case "checkout.session.completed":
       // A subscription: its months are paid by invoice (invoice.paid); the session only links it.
@@ -120,9 +179,9 @@ function apply(tx: Tx, event: Stripe.Event, now: Date, stripe: StripeReader | nu
     case "customer.subscription.deleted":
     case "customer.subscription.paused":
     case "customer.subscription.resumed":
-      return recordSubscription(tx, event.data.object, event.created, stripe);
+      return recordSubscription(tx, event.data.object, event.created, fresh.subscription);
     case "invoice_payment.paid":
-      return recordInvoicePayment(tx, event, now, stripe);
+      return recordInvoicePayment(tx, event, now, fresh.invoice);
     default:
       return Promise.resolve("ignored");
   }
@@ -445,7 +504,7 @@ function periodEnd(subscription: Stripe.Subscription): Date | null {
  * the latest: two events of the same second, or one delivered late, cannot
  * bring back an older state.
  */
-async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created: number, stripe: StripeReader | null): Promise<WebhookOutcome> {
+async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created: number, fresh: Stripe.Subscription | undefined): Promise<WebhookOutcome> {
   let subscription = reported;
   const checkoutId = subscription.metadata?.checkoutId;
   if (!checkoutId) return "ignored";
@@ -456,7 +515,7 @@ async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created
   const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true } });
   if (existing && existing.stripeUpdatedAt > at) return "processed";
   // Stripe's state now, whatever the order the events came in (two of the same second, one late).
-  if (stripe) subscription = await stripe.subscriptions.retrieve(subscription.id);
+  if (fresh) subscription = fresh;
   const state = {
     status: subscription.status,
     currentPeriodEnd: periodEnd(subscription),
@@ -586,8 +645,7 @@ async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<Web
 }
 
 /** An invoice of one of our purchases: its metadata (Pass) or its subscription's (monthly) name a checkout we have. */
-async function ourInvoice(tx: Tx, stripe: StripeReader, id: string): Promise<boolean> {
-  const invoice = await stripe.invoices.retrieve(id);
+async function ourInvoice(tx: Tx, invoice: Stripe.Invoice): Promise<boolean> {
   const checkoutId = invoice.parent?.subscription_details?.metadata?.checkoutId ?? invoice.metadata?.checkoutId;
   return !!checkoutId && (await tx.payment.count({ where: { checkoutId } })) > 0;
 }
@@ -601,7 +659,7 @@ const WAIT_FOR_INVOICE_MS = 60 * 60_000;
  * Sent at about the same time as invoice.paid: while the invoice's payment
  * row does not exist yet, the event fails and Stripe sends it again.
  */
-async function recordInvoicePayment(tx: Tx, event: Stripe.InvoicePaymentPaidEvent, now: Date, stripe: StripeReader | null): Promise<WebhookOutcome> {
+async function recordInvoicePayment(tx: Tx, event: Stripe.InvoicePaymentPaidEvent, now: Date, fresh: Stripe.Invoice | undefined): Promise<WebhookOutcome> {
   const paymentOfInvoice = event.data.object;
   const intent = idOf(paymentOfInvoice.payment.payment_intent);
   const invoice = idOf(paymentOfInvoice.invoice);
@@ -610,7 +668,7 @@ async function recordInvoicePayment(tx: Tx, event: Stripe.InvoicePaymentPaidEven
   if (count > 0) return "processed";
   if (await tx.payment.count({ where: { stripeInvoiceId: invoice } })) return "processed";
   // An invoice of another application on the same Stripe account: not ours, nothing to wait for.
-  if (stripe && !(await ourInvoice(tx, stripe, invoice))) return "ignored";
+  if (fresh && !(await ourInvoice(tx, fresh))) return "ignored";
   // Not recorded yet: Stripe retries. An invoice that is not ours stops being retried after a while.
   if (now.getTime() - event.created * 1000 < WAIT_FOR_INVOICE_MS) throw new Error(`invoice ${invoice} not recorded yet`);
   return "ignored";

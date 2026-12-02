@@ -115,7 +115,15 @@ const CREATING_MINUTES = 2;
 async function openSubscriptionCheckouts(db: Prisma.TransactionClient, userId: string, certificationId: string, now: Date): Promise<string[]> {
   if ((await liveSubscriptions(db, userId, certificationId)) > 0) throw new BillingError("already_subscribed");
   const recent = await db.payment.findMany({
-    where: { customer: { userId }, certificationId, plan: { kind: "monthly" }, status: { in: ["pending", "paid", "held"] }, waiverAcceptedAt: { gte: new Date(now.getTime() - CHECKOUT_MINUTES * 60_000) } },
+    where: {
+      customer: { userId },
+      certificationId,
+      plan: { kind: "monthly" },
+      status: { in: ["pending", "paid", "held"] },
+      // A recent checkout, or one whose session completed (its subscription known at Stripe),
+      // however long its events take to arrive (Stripe retries for days).
+      OR: [{ waiverAcceptedAt: { gte: new Date(now.getTime() - CHECKOUT_MINUTES * 60_000) } }, { stripeSubscriptionId: { not: null } }],
+    },
     select: { checkoutId: true, status: true, stripeCheckoutSessionId: true, stripeSubscriptionId: true, waiverAcceptedAt: true },
   });
   if (recent.length === 0) return [];

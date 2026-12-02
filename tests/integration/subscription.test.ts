@@ -246,6 +246,27 @@ describe("months paid", () => {
     const months = await db.entitlement.findMany({ where: { userId: s.userId }, orderBy: { startsAt: "asc" } });
     expect(months.map((m) => m.revokedAt !== null)).toEqual([true, false]);
   });
+
+  it("stops the renewal of a subscription whose month is refunded in full or contested, once", async () => {
+    for (const [email, type, object] of [
+      ["refund-stop@example.com", "charge.refunded", { object: "charge", refunded: true, amount: 1900, amount_refunded: 1900 }],
+      ["dispute-stop@example.com", "charge.dispute.created", { object: "dispute", status: "needs_response" }],
+    ] as const) {
+      const s = await paidSubscription(email);
+      const intent = `pi_${email}`;
+      await handleStripeEvent(db, event("invoice_payment.paid", { id: `inpay_${email}`, object: "invoice_payment", invoice: `in_${s.sub}_1`, payment: { type: "payment_intent", payment_intent: intent } }), T0);
+      const update = vi.fn(async (id: string, params: { cancel_at_period_end: boolean }) => ({ id, status: "active", cancel_at_period_end: params.cancel_at_period_end }));
+      const stripe = { subscriptions: { update, retrieve: vi.fn() }, invoices: { retrieve: vi.fn() } } as never;
+      const taken = event(type, { id: `x_${email}`, ...object, payment_intent: intent });
+      await handleStripeEvent(db, taken, at(3), stripe);
+      expect(update).toHaveBeenCalledExactlyOnceWith(s.sub, { cancel_at_period_end: true });
+      expect(await db.subscription.findUniqueOrThrow({ where: { stripeSubscriptionId: s.sub } })).toMatchObject({ cancelAtPeriodEnd: true });
+      expect(await db.auditLog.findFirst({ where: { targetUserId: s.userId, action: "subscription.cancel" } })).toMatchObject({ actorId: null, details: { reason: type === "charge.refunded" ? "refund" : "dispute" } });
+      // Delivered again: nothing more to stop.
+      await handleStripeEvent(db, taken, at(3), stripe);
+      expect(update).toHaveBeenCalledTimes(1);
+    }
+  });
 });
 
 describe("cancelling", () => {
@@ -293,9 +314,9 @@ describe("cancelling", () => {
     await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: true }), second), second, stripe);
     await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: false }), second), second, stripe);
     expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true, stripeUpdatedAt: second });
-    // An event older than the last applied is not even read again.
+    // An event older than the last applied changes nothing.
     await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId), at(1)), second, stripe);
-    expect(retrieve).toHaveBeenCalledTimes(3);
+    expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ stripeUpdatedAt: second });
   });
 
   it("ignores at once the payment of an invoice that is not one of ours", async () => {
@@ -344,6 +365,16 @@ describe("cancelling", () => {
     expect(outcome).toBe("review");
     expect(await db.entitlement.count({ where: { userId: s.userId } })).toBe(0);
     expect(await db.payment.findUniqueOrThrow({ where: { id: s.payment.id } })).toMatchObject({ status: "pending", stripeInvoiceId: null });
+  });
+
+  it("refuses a second subscription while the first one's events are late, even by hours", async () => {
+    const s = await subscribe("late-webhook@example.com");
+    await handleStripeEvent(db, event("checkout.session.completed", { id: s.sessionId, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid", metadata: { checkoutId: s.checkoutId }, client_reference_id: s.checkoutId, subscription: "sub_late" }), T0);
+    // Three hours later, still no customer.subscription.created nor invoice.paid.
+    await expect(startCheckout(db, s.stripe.api, s.userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: at(3 / 24) })).rejects.toMatchObject({ code: "already_subscribed" });
+    // Once it is recorded as ended, a new one is possible.
+    await handleStripeEvent(db, event("customer.subscription.deleted", subscriptionObject("sub_late", s.checkoutId, { status: "incomplete_expired", ended_at: unix(at(1)) }), at(1)), at(1));
+    await expect(startCheckout(db, s.stripe.api, s.userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: at(1) })).resolves.toMatchObject({ url: expect.any(String) });
   });
 
   it("touches only the user's own subscriptions, and changes nothing when Stripe fails", async () => {
