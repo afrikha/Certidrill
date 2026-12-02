@@ -423,6 +423,16 @@ describe("cancelling", () => {
     expect(await db.emailOutbox.count({ where: { userId: s.userId } })).toBe(1);
   });
 
+  it("keeps a first row that is neither pending nor expired, and records the month paid in a row of its own", async () => {
+    const s = await subscribe("first-failed@example.com");
+    const sub = `sub_${++n}`;
+    await db.payment.update({ where: { id: s.payment.id }, data: { status: "failed" } });
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END })), T0);
+    const rows = await db.payment.findMany({ where: { checkoutId: s.checkoutId }, orderBy: { createdAt: "asc" } });
+    expect(rows).toEqual([expect.objectContaining({ id: s.payment.id, status: "failed", stripeInvoiceId: null }), expect.objectContaining({ status: "paid", stripeInvoiceId: `in_${sub}_1` })]);
+    expect(await db.entitlement.count({ where: { userId: s.userId } })).toBe(1);
+  });
+
   it("grants nothing for an invoice of another customer naming the purchase", async () => {
     const s = await subscribe("other-customer@example.com");
     const outcome = await handleStripeEvent(db, event("invoice.paid", invoiceObject("in_foreign", "sub_foreign", s.checkoutId, { start: T0, end: MONTH_END }, { customer: "cus_someone_else" })), T0);

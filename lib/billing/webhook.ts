@@ -632,8 +632,11 @@ async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<Web
     chargedCurrency: currency,
     taxCents: invoiceTax(invoice),
   };
-  // The first month: the row created at checkout, not paid yet.
-  const opening = first.stripeInvoiceId === null && first.status !== "paid" && first.status !== "held";
+  // The first month: the row created at checkout, not paid yet. Pending, or
+  // expired when the session's expiry was recorded before its invoice (a
+  // session closed as it was paid). Any other row is a month already recorded:
+  // a new month is a new row.
+  const opening = first.stripeInvoiceId === null && (first.status === "pending" || first.status === "expired");
   const payment = opening
     ? await tx.payment.update({ where: { id: first.id }, data: paid })
     : await tx.payment.create({
