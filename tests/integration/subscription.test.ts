@@ -296,6 +296,16 @@ describe("cancelling", () => {
     expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true, stripeUpdatedAt: second });
   });
 
+  it("gives no access beyond the end of a subscription whose end arrives before its invoice", async () => {
+    const s = await subscribe("end-first@example.com");
+    const sub = `sub_${++n}`;
+    const ended = at(3);
+    await handleStripeEvent(db, event("checkout.session.completed", { id: s.sessionId, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid", metadata: { checkoutId: s.checkoutId }, client_reference_id: s.checkoutId, subscription: sub }), T0);
+    await handleStripeEvent(db, event("customer.subscription.deleted", subscriptionObject(sub, s.checkoutId, { status: "canceled", ended_at: unix(ended) }), ended), ended);
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END }), T0), ended);
+    expect(await db.entitlement.findFirstOrThrow({ where: { userId: s.userId } })).toMatchObject({ startsAt: T0, expiresAt: ended });
+  });
+
   it("touches only the user's own subscriptions, and changes nothing when Stripe fails", async () => {
     const s = await paidSubscription("own@example.com");
     const other = (await createUser(db, { email: "other@example.com", locale: "en" })).id;

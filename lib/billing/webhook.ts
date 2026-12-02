@@ -559,8 +559,12 @@ async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<Web
   }
   // The month paid, from its start (or now, if paid late), plus the grace for the next renewal.
   const startsAt = period.start < now ? period.start : now;
+  // The subscription already ended (its end delivered before this invoice): no access beyond that end.
+  const ended = (await tx.subscription.findUnique({ where: { stripeSubscriptionId: ref.id }, select: { endedAt: true } }))?.endedAt;
+  let expiresAt = new Date(period.end.getTime() + RENEWAL_GRACE_DAYS * DAY_MS);
+  if (ended && ended < expiresAt) expiresAt = ended < startsAt ? startsAt : ended;
   const access = await tx.entitlement.create({
-    data: { userId: userId!, certificationId: first.certificationId, source: "purchase", paymentId: payment.id, startsAt, expiresAt: new Date(period.end.getTime() + RENEWAL_GRACE_DAYS * DAY_MS) },
+    data: { userId: userId!, certificationId: first.certificationId, source: "purchase", paymentId: payment.id, startsAt, expiresAt },
     select: { id: true },
   });
   if (opening) await enqueueSubscriptionEmail(tx, { userId: userId!, paymentId: payment.id, now });
