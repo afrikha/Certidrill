@@ -62,6 +62,7 @@ function fakeStripe({ failCheckout = null as "refused" | "timeout" | null, noUrl
         calls.customerIds.push(customer.id);
         return customer;
       }),
+      update: vi.fn(async (id: string) => ({ id })),
       del: vi.fn(async (id: string) => {
         calls.deleted.push(id);
         if (failDelete) throw Object.assign(new Error("Request timed out"), { type: "StripeConnectionError" });

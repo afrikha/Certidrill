@@ -14,6 +14,7 @@ import { createUser } from "@/lib/users";
 import { getAccess } from "@/lib/access";
 import { BillingError, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
 import { handleStripeEvent } from "@/lib/billing/webhook";
+import { INVOICE_FOOTER } from "@/lib/billing/terms";
 import { eraseDeletedCustomers } from "@/lib/billing/erase";
 import { RENEWAL_GRACE_DAYS } from "@/lib/billing/renewal";
 import { setRenewal, SubscriptionError, userSubscriptions } from "@/lib/billing/subscriptions";
@@ -36,7 +37,7 @@ let n = 0;
 function fakeStripe({ failUpdate = false, paidBeforeExpiry = false } = {}) {
   const calls = { sessions: [] as unknown[][], updates: [] as unknown[][], expired: [] as string[] };
   const api = {
-    customers: { create: vi.fn(async () => ({ id: `cus_sub_${++n}` })), del: vi.fn() },
+    customers: { create: vi.fn(async () => ({ id: `cus_sub_${++n}` })), update: vi.fn(async (id: string) => ({ id })), del: vi.fn() },
     checkout: {
       sessions: {
         create: vi.fn(async (...args: unknown[]) => {
@@ -434,6 +435,18 @@ describe("cancelling", () => {
     await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, s.checkoutId, { start: T0, end: MONTH_END })), T0);
     expect(await db.payment.findMany({ where: { checkoutId: s.checkoutId } })).toEqual([expect.objectContaining({ id: s.payment.id, status: "paid" })]);
     expect(await db.emailOutbox.count({ where: { userId: s.userId } })).toBe(1);
+  });
+
+  it("gives an existing Stripe customer the current invoice footer before subscribing", async () => {
+    const first = await subscribe("footer@example.com");
+    expect(first.stripe.api.customers.update).not.toHaveBeenCalled();
+    // The same buyer subscribes later (to another certification): their customer exists.
+    await db.payment.updateMany({ where: { checkoutId: first.checkoutId }, data: { status: "expired", waiverAcceptedAt: at(-1) } });
+    const stripe = fakeStripe();
+    await startCheckout(db, stripe.api, first.userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: T0 });
+    const customer = (await db.billingCustomer.findUniqueOrThrow({ where: { userId: first.userId } })).stripeCustomerId;
+    expect(stripe.api.customers.update).toHaveBeenCalledExactlyOnceWith(customer, { invoice_settings: { footer: INVOICE_FOOTER } });
+    expect(INVOICE_FOOTER).toContain("SIREN 818 556 938");
   });
 
   it("keeps a first row that is neither pending nor expired, and records the month paid in a row of its own", async () => {

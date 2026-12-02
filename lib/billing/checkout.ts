@@ -150,9 +150,10 @@ async function closeSession(stripe: StripeApi, id: string): Promise<boolean> {
 }
 
 /** The user's Stripe customer, created on their first purchase. */
+/** The user's Stripe customer; `created` when made now, with the current invoice footer. */
 async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: string; email: string; locale: string }) {
   const existing = await db.billingCustomer.findUnique({ where: { userId: user.id } });
-  if (existing) return existing;
+  if (existing) return { ...existing, created: false };
   // A new idempotency key for each purchase: the client's own network retries
   // reuse it, but a later purchase never gets Stripe's cached answer, which
   // would name a customer deleted meanwhile (forgetCustomer).
@@ -162,7 +163,7 @@ async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: s
     { idempotencyKey: `customer-${user.id}-${randomUUID()}` },
   );
   try {
-    return await db.billingCustomer.create({ data: { userId: user.id, stripeCustomerId: customer.id } });
+    return { ...(await db.billingCustomer.create({ data: { userId: user.id, stripeCustomerId: customer.id } })), created: true };
   } catch (err) {
     if ((err as Prisma.PrismaClientKnownRequestError).code !== "P2002") {
       await forgetCustomer(db, stripe, customer.id);
@@ -172,7 +173,7 @@ async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: s
     // one is not kept, at Stripe either.
     const stored = await db.billingCustomer.findUniqueOrThrow({ where: { userId: user.id } });
     if (stored.stripeCustomerId !== customer.id) await forgetCustomer(db, stripe, customer.id);
-    return stored;
+    return { ...stored, created: false };
   }
 }
 
@@ -230,6 +231,10 @@ export async function startCheckout(
   if (new Set(lines.map((l) => l.price.currency.toLowerCase())).size > 1) throw new BillingError("unavailable");
 
   const customer = await ensureCustomer(db, stripe, user);
+  // The months' invoices take the customer's footer: a customer created before
+  // it was set there (a Pass bought earlier), or since the seller's mention
+  // changed, gets the current one before subscribing.
+  if (monthly && !customer.created) await stripe.customers.update(customer.stripeCustomerId, { invoice_settings: { footer: INVOICE_FOOTER } });
   const checkoutId = randomUUID();
   // The waiver as ticked, kept with each Pass of the purchase (proof of the express consent).
   const waiver = { waiverAcceptedAt: now, waiverText: waiverText(locale ?? user.locale), termsVersion: TERMS_VERSION };

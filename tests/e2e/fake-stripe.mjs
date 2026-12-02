@@ -117,6 +117,10 @@ createServer(async (req, res) => {
   }
   const customer = /^\/v1\/customers\/([\w-]+)$/.exec(url.pathname);
   if (req.method === "DELETE" && customer) return json(res, 200, { id: customer[1], object: "customer", deleted: true });
+  if (req.method === "POST" && customer) {
+    await readForm(req);
+    return json(res, 200, { id: customer[1], object: "customer" });
+  }
   if (req.method === "POST" && url.pathname === "/v1/checkout/sessions") {
     const form = await readForm(req);
     const id = `cs_fake_${RUN}_${++counter}`;
