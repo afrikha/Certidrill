@@ -276,6 +276,26 @@ describe("cancelling", () => {
     expect(await userSubscriptions(db, s.userId)).toEqual([]);
   });
 
+  it("keeps the latest state: an event older than a change made here, and two events of the same second", async () => {
+    const s = await paidSubscription("late-event@example.com");
+    const [row] = await userSubscriptions(db, s.userId);
+    // Cancelled on the account page at T0 + 1 h; Stripe then delivers late an event of T0 + 30 min (still renewing).
+    await setRenewal(db, fakeStripe().api, s.userId, { subscriptionId: row!.id, renew: false }, at(1 / 24));
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId), at(1 / 48)), at(1 / 24));
+    expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true });
+
+    // Resumed then cancelled again at Stripe within one second, delivered in the wrong order:
+    // the subscription is read again at Stripe, which has it cancelled.
+    const second = at(2);
+    const retrieve = vi.fn(async (id: string) => subscriptionObject(id, s.checkoutId, { cancel_at_period_end: true }));
+    const stripe = { subscriptions: { retrieve } } as never;
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: true }), second), second, stripe);
+    expect(retrieve).not.toHaveBeenCalled();
+    await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: false }), second), second, stripe);
+    expect(retrieve).toHaveBeenCalledExactlyOnceWith(s.sub);
+    expect(await db.subscription.findUniqueOrThrow({ where: { id: row!.id } })).toMatchObject({ cancelAtPeriodEnd: true, stripeUpdatedAt: second });
+  });
+
   it("touches only the user's own subscriptions, and changes nothing when Stripe fails", async () => {
     const s = await paidSubscription("own@example.com");
     const other = (await createUser(db, { email: "other@example.com", locale: "en" })).id;

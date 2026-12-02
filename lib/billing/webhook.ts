@@ -36,6 +36,7 @@ import { auditMany } from "@/lib/audit";
 import { enqueuePassEmails, enqueueSubscriptionEmail } from "@/lib/email/outbox";
 import { logEvent } from "@/lib/log";
 import { RENEWAL_GRACE_DAYS } from "./renewal";
+import type { StripeApi } from "./stripe";
 
 /**
  * held: paid, but no Pass can be granted (charged too little, another
@@ -55,7 +56,11 @@ const NOTES: Partial<Record<WebhookOutcome, string>> = { held: HELD_NOTE, review
 
 type Tx = Prisma.TransactionClient;
 
-export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, now = new Date()): Promise<WebhookOutcome> {
+/**
+ * `stripe` reads a subscription again when two of its events share the same
+ * second (recordSubscription); without it, they apply in the order received.
+ */
+export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, now = new Date(), stripe: Pick<StripeApi, "subscriptions"> | null = null): Promise<WebhookOutcome> {
   try {
     return await db.$transaction(async (tx) => {
       // Claims the event. A concurrent delivery of the same event waits here
@@ -65,7 +70,7 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
         ON CONFLICT ("id") DO UPDATE SET "error" = NULL WHERE "stripe_event"."processedAt" IS NULL
         RETURNING "id"`;
       if (claimed.length === 0) return "duplicate";
-      const outcome = await apply(tx, event, now);
+      const outcome = await apply(tx, event, now, stripe);
       await tx.stripeEvent.update({ where: { id: event.id }, data: { processedAt: now, error: NOTES[outcome] ?? null } });
       return outcome;
     });
@@ -79,7 +84,7 @@ export async function handleStripeEvent(db: PrismaClient, event: Stripe.Event, n
   }
 }
 
-function apply(tx: Tx, event: Stripe.Event, now: Date): Promise<WebhookOutcome> {
+function apply(tx: Tx, event: Stripe.Event, now: Date, stripe: Pick<StripeApi, "subscriptions"> | null): Promise<WebhookOutcome> {
   switch (event.type) {
     case "checkout.session.completed":
       // A subscription: its months are paid by invoice (invoice.paid); the session only links it.
@@ -111,7 +116,7 @@ function apply(tx: Tx, event: Stripe.Event, now: Date): Promise<WebhookOutcome> 
     case "customer.subscription.deleted":
     case "customer.subscription.paused":
     case "customer.subscription.resumed":
-      return recordSubscription(tx, event.data.object, event.created);
+      return recordSubscription(tx, event.data.object, event.created, stripe);
     case "invoice_payment.paid":
       return recordInvoicePayment(tx, event, now);
     default:
@@ -430,15 +435,21 @@ function periodEnd(subscription: Stripe.Subscription): Date | null {
  * A subscription created, renewed, cancelled or ended, as Stripe reports it:
  * the row says whether it renews and until when it is paid. Found by the
  * checkoutId of its metadata; an event older than the last one applied
- * (Stripe does not keep the order) changes nothing.
+ * (Stripe does not keep the order) changes nothing. Stripe dates its events
+ * to the second: for one of the same second as the last applied, the
+ * subscription is read again at Stripe, whose state is then the latest.
  */
-async function recordSubscription(tx: Tx, subscription: Stripe.Subscription, created: number): Promise<WebhookOutcome> {
+async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created: number, stripe: Pick<StripeApi, "subscriptions"> | null): Promise<WebhookOutcome> {
+  let subscription = reported;
   const checkoutId = subscription.metadata?.checkoutId;
   if (!checkoutId) return "ignored";
   const payments = await lockPurchase(tx, checkoutId);
   const first = payments[0];
   if (!first || first.plan.kind !== "monthly") return "ignored";
   const at = new Date(created * 1000);
+  const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true } });
+  if (existing && existing.stripeUpdatedAt > at) return "processed";
+  if (existing && stripe && existing.stripeUpdatedAt.getTime() === at.getTime()) subscription = await stripe.subscriptions.retrieve(subscription.id);
   const state = {
     status: subscription.status,
     currentPeriodEnd: periodEnd(subscription),
@@ -446,9 +457,7 @@ async function recordSubscription(tx: Tx, subscription: Stripe.Subscription, cre
     endedAt: subscription.ended_at ? new Date(subscription.ended_at * 1000) : null,
     stripeUpdatedAt: at,
   };
-  const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true } });
   if (existing) {
-    if (existing.stripeUpdatedAt > at) return "processed";
     await tx.subscription.update({ where: { id: existing.id }, data: state });
   } else {
     await tx.subscription.create({

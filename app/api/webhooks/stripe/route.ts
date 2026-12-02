@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { MAX_BODY_BYTES, PayloadTooLargeError, readBody } from "@/lib/api";
-import { verifyEvent, WebhookSignatureError } from "@/lib/billing/stripe";
+import { stripeApi, verifyEvent, WebhookSignatureError } from "@/lib/billing/stripe";
 import { handleStripeEvent } from "@/lib/billing/webhook";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { logError, logEvent } from "@/lib/log";
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     throw err;
   }
   try {
-    const outcome = await handleStripeEvent(prisma, event);
+    const outcome = await handleStripeEvent(prisma, event, new Date(), stripeApi());
     if (outcome === "held" || outcome === "review") logError(`billing.${outcome}`, new Error(outcome === "held" ? "payment held for review" : "Stripe event for review"), { id: event.id, type: event.type });
     else logEvent("billing.webhook", { id: event.id, type: event.type, outcome });
     // The confirmation e-mail leaves now rather than at the next minute.

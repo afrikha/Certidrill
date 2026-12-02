@@ -37,7 +37,7 @@ const renewalSchema = z.object({ subscriptionId: z.string().trim().min(1).max(64
  * user's subscriptions, at Stripe first, then here. The webhook that follows
  * (customer.subscription.updated) confirms it.
  */
-export async function setRenewal(db: PrismaClient, stripe: StripeApi | null, userId: string, input: z.input<typeof renewalSchema>): Promise<void> {
+export async function setRenewal(db: PrismaClient, stripe: StripeApi | null, userId: string, input: z.input<typeof renewalSchema>, now = new Date()): Promise<void> {
   const { subscriptionId, renew } = renewalSchema.parse(input);
   const subscription = await db.subscription.findFirst({
     where: { id: subscriptionId, userId, status: { in: SHOWN } },
@@ -55,7 +55,12 @@ export async function setRenewal(db: PrismaClient, stripe: StripeApi | null, use
     throw new SubscriptionError("unavailable");
   }
   await db.$transaction(async (tx) => {
-    await tx.subscription.update({ where: { id: subscription.id }, data: { cancelAtPeriodEnd: updated.cancel_at_period_end, status: updated.status } });
+    // Dated like a Stripe event (to the second): an older event delivered after this changes nothing,
+    // and the event of this very change, of the same second, has the subscription read again.
+    await tx.subscription.update({
+      where: { id: subscription.id },
+      data: { cancelAtPeriodEnd: updated.cancel_at_period_end, status: updated.status, stripeUpdatedAt: new Date(Math.floor(now.getTime() / 1000) * 1000) },
+    });
     await audit(tx, { actorId: userId, action: renew ? "subscription.resume" : "subscription.cancel", targetUserId: userId, details: { certification: subscription.certification.code, subscription: subscription.stripeSubscriptionId } });
   });
   logEvent(renew ? "billing.subscription_resumed" : "billing.subscription_cancelled", { subscription: subscription.stripeSubscriptionId });
