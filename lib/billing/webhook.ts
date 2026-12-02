@@ -413,7 +413,7 @@ async function lockPurchase(tx: Tx, checkoutId: string) {
   return tx.payment.findMany({
     where: { id: { in: rows.map((r) => r.id) } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    include: { customer: { select: { userId: true } }, plan: { select: { kind: true } } },
+    include: { customer: { select: { userId: true, stripeCustomerId: true } }, plan: { select: { kind: true } } },
   });
 }
 
@@ -516,6 +516,12 @@ async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<Web
   if (!first || first.plan.kind !== "monthly") return "ignored";
   // Already recorded (the same invoice reported again).
   if (payments.some((p) => p.stripeInvoiceId === invoice.id)) return "processed";
+  // The metadata name the purchase; the invoice must also be its buyer's: else nothing is granted.
+  const customer = idOf(invoice.customer);
+  if (customer && customer !== first.customer.stripeCustomerId) {
+    logEvent("billing.customer_mismatch", { checkoutId: first.checkoutId, invoice: invoice.id });
+    return "review";
+  }
   const period = paidPeriod(invoice);
   if (!period) throw new Error(`invoice ${invoice.id} has no period`);
   const currency = invoice.currency.toLowerCase();

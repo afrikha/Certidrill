@@ -338,6 +338,14 @@ describe("cancelling", () => {
     expect(await db.emailOutbox.count({ where: { userId: s.userId } })).toBe(1);
   });
 
+  it("grants nothing for an invoice of another customer naming the purchase", async () => {
+    const s = await subscribe("other-customer@example.com");
+    const outcome = await handleStripeEvent(db, event("invoice.paid", invoiceObject("in_foreign", "sub_foreign", s.checkoutId, { start: T0, end: MONTH_END }, { customer: "cus_someone_else" })), T0);
+    expect(outcome).toBe("review");
+    expect(await db.entitlement.count({ where: { userId: s.userId } })).toBe(0);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: s.payment.id } })).toMatchObject({ status: "pending", stripeInvoiceId: null });
+  });
+
   it("touches only the user's own subscriptions, and changes nothing when Stripe fails", async () => {
     const s = await paidSubscription("own@example.com");
     const other = (await createUser(db, { email: "other@example.com", locale: "en" })).id;
