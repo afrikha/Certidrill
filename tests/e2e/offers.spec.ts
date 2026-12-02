@@ -42,7 +42,9 @@ test("the administrator opens sign-ups; a visitor signs up, follows the link and
 
   const visitor = await browser.newPage();
   await visitor.goto("/");
-  await visitor.getByRole("link", { name: "Create a free account" }).click();
+  // A free account is required for the free mock exam: the home page says so, then leads to sign-up.
+  await expect(visitor.getByText("Free account, no credit card.").first()).toBeVisible();
+  await visitor.getByRole("link", { name: "Create my free account" }).first().click();
   await visitor.waitForURL("**/signup");
   await visitor.locator("#signup-email").fill(EMAIL);
   await visitor.locator("#signup-password").fill(PASSWORD);
