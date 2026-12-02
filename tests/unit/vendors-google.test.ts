@@ -51,6 +51,7 @@ describe("the Google Cloud vendor", () => {
     expect(vendorOfUrl("https://docs.cloud.google.com/run/docs")?.key).toBe("google");
     // A CNCF repository stays the CNCF's.
     expect(vendorOfUrl("https://github.com/kubernetes/kubernetes")?.key).toBe("cncf");
+    expect(vendorOfUrl("https://kubernetes.io/docs/")?.key).toBe("cncf");
   });
 
   it("keeps its links as they are (English only)", () => {
