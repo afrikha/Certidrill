@@ -14,7 +14,7 @@ const MESSAGES = { en, fr } as const;
 export const TERMS_VERSION = "2026-12-02";
 
 /** The seller, on invoices (as on /legal). */
-export const SELLER = "Square-soft, SARL au capital de 1 000 €, SIREN 818 556 938, 4 rue Saint-Michel, 78430 Louveciennes, France";
+export const SELLER = "Square-soft, SARL, SIREN 818 556 938, 4 rue Saint-Michel, 78430 Louveciennes, France";
 
 /**
  * VAT franchise (franchise en base, art. 293 B du CGI): no VAT is charged,

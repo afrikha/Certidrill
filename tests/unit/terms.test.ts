@@ -1,10 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { defaultLocale } from "@/lib/i18n/config";
-import { INVOICE_FOOTER, isLiveKey, liveSalesBlocked, termsPlaceholders, VAT_MENTION, waiverText } from "@/lib/billing/terms";
+import { INVOICE_FOOTER, isLiveKey, SELLER, liveSalesBlocked, termsPlaceholders, VAT_MENTION, waiverText } from "@/lib/billing/terms";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
+/** Every string of a message tree. */
+const strings = (node: unknown): string[] =>
+  typeof node === "string" ? [node] : Array.isArray(node) ? node.flatMap(strings) : node && typeof node === "object" ? Object.values(node).flatMap(strings) : [];
+
 describe("terms of sale", () => {
+  it("names the seller on /legal, /privacy and /terms as on invoices", () => {
+    const siren = /SIREN (\d{3} \d{3} \d{3})/.exec(SELLER)![1]!;
+    const address = SELLER.slice(SELLER.indexOf(siren) + siren.length + 2);
+    for (const messages of [fr, en]) {
+      const mentions = strings(messages).filter((s) => s.includes("SIREN"));
+      expect(mentions.length).toBeGreaterThanOrEqual(3);
+      for (const mention of mentions) {
+        expect(mention).toContain(siren);
+        expect(mention).toContain(address);
+        expect(mention).not.toMatch(/capital/i);
+      }
+    }
+  });
+
   it("finds the passages still between brackets, in both languages", () => {
     // The terms are final (consumer mediator named): nothing keeps live payment closed.
     expect(termsPlaceholders()).toEqual([]);
