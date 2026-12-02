@@ -72,7 +72,8 @@ import { setChapterStatusAction, setSectionReadAction } from "@/lib/actions/cour
 import { setCertificationActiveAction, setCourseStatusesAction, setQuestionStatusesAction } from "@/lib/actions/publish";
 import { loadCourse } from "@/lib/content/course";
 import { seedCourse } from "@/lib/content/seed";
-import { courseReadLimiter } from "@/lib/security/rate-limit";
+import { courseReadLimiter, renewalLimiter } from "@/lib/security/rate-limit";
+import { setRenewalAction } from "@/lib/actions/subscriptions";
 
 const PASSWORD = "correct horse battery";
 let userId: string;
@@ -537,5 +538,18 @@ describe("course actions", () => {
     const trace = await prisma.auditLog.findFirstOrThrow({ where: { action: "course.status" }, orderBy: { createdAt: "desc" } });
     expect([trace.actorId, trace.targetUserId, trace.details]).toEqual([adminId, null, { certification: "az-104", chapter: "12-rbac", from: "draft", to: "published" }]);
     await setChapterStatusAction(form({ chapter: chapter.id, status: "draft" }));
+  });
+});
+
+describe("subscription renewal action", () => {
+  it("counts only the changes made: a refusal never uses up the user's attempts", async () => {
+    try {
+      // An unknown subscription, eleven times: refused each time, never limited.
+      for (let i = 0; i < 11; i++) expect(await setRenewalAction(undefined, form({ subscriptionId: "sub_unknown", renew: "false" }))).toEqual({ error: "not_found" });
+      for (let i = 0; i < 10; i++) renewalLimiter.hit(`renewal:${userId}`);
+      expect(await setRenewalAction(undefined, form({ subscriptionId: "sub_unknown", renew: "false" }))).toEqual({ error: "rate_limited" });
+    } finally {
+      renewalLimiter.reset(`renewal:${userId}`);
+    }
   });
 });

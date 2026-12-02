@@ -22,8 +22,8 @@ export async function setRenewalAction(_prev: RenewalState, formData: FormData):
   try {
     await setRenewal(prisma, stripeApi(), user.id, { subscriptionId: formString(formData, "subscriptionId"), renew: formString(formData, "renew") === "true" });
   } catch (err) {
-    // Refused before Stripe was asked anything: not an attempt.
-    if (err instanceof ZodError || (err instanceof SubscriptionError && err.code === "not_found")) slot.release();
+    // Only changes made count: a refusal, or Stripe failing, never keeps the user from cancelling.
+    slot.release();
     if (err instanceof ZodError) return { error: "not_found" };
     if (err instanceof SubscriptionError) return { error: err.code };
     throw err;
