@@ -10,6 +10,7 @@ import { hasPublishedPosts } from "@/lib/blog";
 import { activeCatalog, joinNames } from "@/lib/catalog";
 import { buttonClasses } from "@/components/ui/button";
 import { LocaleSwitcher } from "./locale-switcher";
+import { NavLink } from "./nav-link";
 
 /** The mark and name of the site; the mark is decorative, the name is the link text. */
 export function Logo() {
@@ -31,6 +32,8 @@ export function Logo() {
 }
 
 const navLink = "shrink-0 rounded-md px-2.5 py-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+/** The link of the section being read: highlighted, and announced as the current page. */
+const navActive = "bg-blue-50 font-medium text-blue-800 hover:bg-blue-50 hover:text-blue-800";
 
 export async function SiteHeader() {
   const session = await auth();
@@ -51,14 +54,14 @@ export async function SiteHeader() {
         </Link>
         {/* On a phone, the links scroll sideways on their own line rather than widening the page. */}
         <div className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-1 overflow-x-auto px-4 pb-1 text-sm [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:p-0">
-          <Link href={localizedPath(locale, "/pricing")} className={navLink}>{t("pricing")}</Link>
-          {blog && <Link href={localizedPath(locale, BLOG_PATH)} className={navLink}>{t("blog")}</Link>}
+          <NavLink href={localizedPath(locale, "/pricing")} className={navLink} activeClassName={navActive}>{t("pricing")}</NavLink>
+          {blog && <NavLink href={localizedPath(locale, BLOG_PATH)} className={navLink} activeClassName={navActive}>{t("blog")}</NavLink>}
           {user ? (
             <>
-              <Link href="/dashboard" className={navLink}>{t("dashboard")}</Link>
-              {course && <Link href="/course" className={navLink}>{t("course")}</Link>}
-              <Link href="/account" className={navLink}>{t("account")}</Link>
-              {user.role === "admin" && <Link href="/admin/users" className={navLink}>{t("admin")}</Link>}
+              <NavLink href="/dashboard" className={navLink} activeClassName={navActive}>{t("dashboard")}</NavLink>
+              {course && <NavLink href="/course" className={navLink} activeClassName={navActive}>{t("course")}</NavLink>}
+              <NavLink href="/account" className={navLink} activeClassName={navActive}>{t("account")}</NavLink>
+              {user.role === "admin" && <NavLink href="/admin/users" section="/admin" className={navLink} activeClassName={navActive}>{t("admin")}</NavLink>}
               <form
                 action={async () => {
                   "use server";
@@ -70,7 +73,7 @@ export async function SiteHeader() {
             </>
           ) : (
             <>
-              <Link href="/login" className={navLink}>{t("signIn")}</Link>
+              <NavLink href="/login" className={navLink} activeClassName={navActive}>{t("signIn")}</NavLink>
               {signupOpen && <Link href="/signup" className={buttonClasses("primary", "ml-1 shrink-0 px-3 py-1.5")}>{t("signUp")}</Link>}
             </>
           )}
