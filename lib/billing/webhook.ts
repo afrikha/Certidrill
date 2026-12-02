@@ -557,6 +557,12 @@ async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created
   const payments = await lockPurchase(tx, checkoutId);
   const first = payments[0];
   if (!first || first.plan.kind !== "monthly") return "ignored";
+  // The metadata name the purchase; the subscription must also be its buyer's (as in payMonth).
+  const customer = idOf(subscription.customer);
+  if (customer && customer !== first.customer.stripeCustomerId) {
+    logEvent("billing.customer_mismatch", { checkoutId: first.checkoutId, subscription: subscription.id });
+    return "review";
+  }
   const at = new Date(created * 1000);
   const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true } });
   if (existing && existing.stripeUpdatedAt > at) return "processed";

@@ -446,6 +446,13 @@ describe("cancelling", () => {
     expect(await db.entitlement.count({ where: { userId: s.userId } })).toBe(1);
   });
 
+  it("does not attach to the buyer a subscription of another customer naming the purchase", async () => {
+    const s = await subscribe("other-customer-sub@example.com");
+    const foreign = subscriptionObject("sub_foreign_customer", s.checkoutId, { customer: "cus_someone_else" });
+    expect(await handleStripeEvent(db, event("customer.subscription.created", foreign), T0)).toBe("review");
+    expect(await db.subscription.count({ where: { stripeSubscriptionId: "sub_foreign_customer" } })).toBe(0);
+  });
+
   it("grants nothing for an invoice of another customer naming the purchase", async () => {
     const s = await subscribe("other-customer@example.com");
     const outcome = await handleStripeEvent(db, event("invoice.paid", invoiceObject("in_foreign", "sub_foreign", s.checkoutId, { start: T0, end: MONTH_END }, { customer: "cus_someone_else" })), T0);
