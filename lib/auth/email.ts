@@ -121,27 +121,34 @@ function brandHeader(home: string): string {
 export function render({ locale, subject, preheader, heading, intro, details = [], button, notes, legal = [], why, fallback }: Layout): EmailMessage {
   const lang = isLocale(locale) ? locale : defaultLocale;
   const link = escapeHtml(button.url);
-  const origin = new URL(button.url).origin;
-  const home = escapeHtml(origin);
-  const site = escapeHtml(new URL(button.url).host);
+  const target = new URL(button.url);
+  const home = escapeHtml(target.origin);
+  const site = escapeHtml(target.host);
   const note = `margin:16px 0 0;font-size:14px;line-height:1.6;color:${MUTED}`;
   const [first, ...rest] = notes;
   const linkTo = (url: string) => `<a href="${escapeHtml(url)}" style="color:${BRAND};word-break:break-all">${escapeHtml(url)}</a>`;
+  const rowSeparator = `padding:12px 16px;border-top:1px solid ${LINE};`;
   const summary = details.length
     ? [
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;background:#f8fafc;border:1px solid ${LINE};border-radius:10px">`,
-        ...details.map(
-          (d, i) =>
-            `<tr><td style="padding:12px 16px;${i ? `border-top:1px solid ${LINE};` : ""}font-size:14px;color:${MUTED}">${escapeHtml(d.label)}</td>` +
-            `<td align="right" style="padding:12px 16px;${i ? `border-top:1px solid ${LINE};` : ""}font-size:14px;font-weight:600;color:${INK}">${escapeHtml(d.value)}</td></tr>`,
-        ),
+        ...details.map((d, i) => {
+          const cell = i ? rowSeparator : "padding:12px 16px;";
+          return (
+            `<tr><td style="${cell}font-size:14px;color:${MUTED}">${escapeHtml(d.label)}</td>` +
+            `<td align="right" style="${cell}font-size:14px;font-weight:600;color:${INK}">${escapeHtml(d.value)}</td></tr>`
+          );
+        }),
         "</table>",
       ]
     : [];
   const record = legal.length
     ? [
         `<div style="margin:28px 0 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #cbd5e1;border-radius:4px">`,
-        ...legal.map((l, i) => `<p style="margin:${i ? "8px" : "0"} 0 0;font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(l.text)}${l.link ? ` ${linkTo(l.link)}` : ""}</p>`),
+        ...legal.map((l, i) => {
+          const margin = i ? "8px" : "0";
+          const after = l.link ? " " + linkTo(l.link) : "";
+          return `<p style="margin:${margin} 0 0;font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(l.text)}${after}</p>`;
+        }),
         "</div>",
       ]
     : [];
@@ -164,11 +171,11 @@ export function render({ locale, subject, preheader, heading, intro, details = [
     ...(first ? [`<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:${MUTED}">${escapeHtml(first)}</p>`] : []),
     ...rest.map((n) => `<p style="${note}">${escapeHtml(n)}</p>`),
     ...record,
-    `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:#64748b">${escapeHtml(fallback)}<br>${linkTo(button.url)}</p>`,
+    `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(fallback)}<br>${linkTo(button.url)}</p>`,
     "</td></tr>",
-    `<tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:1.6;color:#64748b">`,
+    `<tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:1.6;color:${MUTED}">`,
     ...(why ? [`<p style="margin:0 0 8px">${escapeHtml(why)}</p>`] : []),
-    `<p style="margin:0"><a href="${home}" style="color:#64748b;text-decoration:none;font-weight:600">Certidrill</a> · <a href="${home}" style="color:#64748b">${site}</a></p>`,
+    `<p style="margin:0"><a href="${home}" style="color:${MUTED};text-decoration:none;font-weight:600">Certidrill</a> · <a href="${home}" style="color:${MUTED}">${site}</a></p>`,
     "</td></tr>",
     "</table>",
     "</td></tr></table>",

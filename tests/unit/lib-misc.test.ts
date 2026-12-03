@@ -174,7 +174,7 @@ describe("magic link e-mail", () => {
     expect(mail.html).toContain(">Votre abonnement AZ-104 est actif</h1>");
     expect(mail.html).toMatch(/>Premier mois<\/td><td[^>]*>19,00\s€<\/td>/);
     expect(mail.html).toContain('Conditions générales de vente : <a href="https://certidrill.com/fr/terms"');
-    expect(mail.html).toContain('<a href="https://certidrill.com" style="color:#64748b">certidrill.com</a>');
+    expect(mail.html).toContain('<a href="https://certidrill.com" style="color:#475569">certidrill.com</a>');
     const lines = mail.text.split("\n");
     expect(lines).toContain("Prochain renouvellement : 2 janvier 2027");
     expect(lines).toContain("Conditions générales de vente : https://certidrill.com/fr/terms");
