@@ -45,6 +45,12 @@ export function planAmount(plan: PlanPriceFields, currency: string): { amountCen
   return { amountCents: plan.amountCents, currency: plan.currency.toLowerCase(), stripePriceId: plan.stripePriceId };
 }
 
+/** The certification's own prices as a list (none, one or several). */
+function ownPrices(own: readonly OwnPrice[] | OwnPrice | null | undefined): readonly OwnPrice[] {
+  if (!own) return [];
+  return Array.isArray(own) ? own : [own as OwnPrice];
+}
+
 /**
  * The price of a plan for a certification, for a visitor paying in
  * `currency`: the certification's own price in the currency charged when it
@@ -53,7 +59,7 @@ export function planAmount(plan: PlanPriceFields, currency: string): { amountCen
  */
 export function resolvePrice(plan: PlanPriceFields, own: readonly OwnPrice[] | OwnPrice | null | undefined, currency: Currency = "eur"): Price {
   const charged = chargedCurrency(plan, currency);
-  const mine = (Array.isArray(own) ? own : own ? [own] : []).find((p) => p.currency.toLowerCase() === charged);
+  const mine = ownPrices(own).find((p) => p.currency.toLowerCase() === charged);
   if (mine) return { amountCents: mine.amountCents, currency: charged, stripePriceId: mine.stripePriceId, custom: true };
   return { ...planAmount(plan, charged), custom: false };
 }

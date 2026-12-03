@@ -57,6 +57,11 @@ function geoReader(): Reader<Response> | null {
   return reader;
 }
 
+/** Whether the country database could be read: without it, every visitor pays in US dollars. */
+export function geoDatabaseReady(): boolean {
+  return geoReader() !== null;
+}
+
 /** The country of an IP address (two capital letters), or null: private, unknown or malformed address. */
 export function countryOf(ip: string): string | null {
   if (!ip || ip === "unknown") return null;

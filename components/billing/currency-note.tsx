@@ -1,4 +1,14 @@
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
+
+/** The DB-IP link of the note. */
+function DbIpLink(chunks: ReactNode) {
+  return (
+    <a href="https://db-ip.com" className="underline underline-offset-2 hover:text-foreground" rel="noopener">
+      {chunks}
+    </a>
+  );
+}
 
 /**
  * Why the prices are in this currency: euros in the euro area, US dollars
@@ -10,13 +20,7 @@ export async function CurrencyNote({ className }: Readonly<{ className?: string 
   const t = await getTranslations("billing");
   return (
     <p className={className} data-testid="currency-note">
-      {t.rich("currencyNote", {
-        link: (chunks) => (
-          <a href="https://db-ip.com" className="underline underline-offset-2 hover:text-foreground" rel="noopener">
-            {chunks}
-          </a>
-        ),
-      })}
+      {t.rich("currencyNote", { link: DbIpLink })}
     </p>
   );
 }

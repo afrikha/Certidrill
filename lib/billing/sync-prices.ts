@@ -62,18 +62,22 @@ function productToRename(want: Wanted, price: Stripe.Price): string | null {
   return product.name === want.productName ? null : product.id;
 }
 
+/** A price already in Stripe: checked, linked to its row, its product renamed if needed. */
+async function syncFound(stripe: StripeApi, want: Wanted, found: Stripe.Price, dryRun: boolean): Promise<SyncLine> {
+  const diff = differences(want, found);
+  if (diff.length > 0) return { code: want.code, action: "mismatch", priceId: found.id, detail: diff.join(", ") };
+  const rename = productToRename(want, found);
+  const linked = want.current === found.id;
+  if (linked && !rename) return { code: want.code, action: "unchanged", priceId: found.id };
+  if (dryRun) return { code: want.code, action: linked ? "would_rename" : "would_link", priceId: found.id };
+  if (rename) await stripe.products.update(rename, { name: want.productName });
+  if (!linked) await want.save(found.id);
+  return { code: want.code, action: linked ? "renamed" : "linked", priceId: found.id };
+}
+
 async function syncOne(stripe: StripeApi, want: Wanted, dryRun: boolean): Promise<SyncLine> {
   const found = (await stripe.prices.list({ lookup_keys: [want.lookupKey], active: true, limit: 1, expand: ["data.product"] })).data[0];
-  if (found) {
-    const diff = differences(want, found);
-    if (diff.length > 0) return { code: want.code, action: "mismatch", priceId: found.id, detail: diff.join(", ") };
-    const rename = productToRename(want, found);
-    if (want.current === found.id && !rename) return { code: want.code, action: "unchanged", priceId: found.id };
-    if (dryRun) return { code: want.code, action: want.current === found.id ? "would_rename" : "would_link", priceId: found.id };
-    if (rename) await stripe.products.update(rename, { name: want.productName });
-    if (want.current !== found.id) await want.save(found.id);
-    return { code: want.code, action: want.current === found.id ? "renamed" : "linked", priceId: found.id };
-  }
+  if (found) return syncFound(stripe, want, found, dryRun);
   if (dryRun) return { code: want.code, action: "would_create", priceId: null };
   const product = await stripe.products.create({ name: want.productName, metadata: want.metadata }, { idempotencyKey: `product-${want.lookupKey}` });
   const price = await stripe.prices.create(
@@ -136,7 +140,8 @@ export async function syncPrices(db: PrismaClient, stripe: StripeApi, { dryRun =
           },
         ]),
     ...plan.prices.map((p) => ({
-      code: `${plan.code}/${p.certification.code}${p.currency.toLowerCase() === plan.currency.toLowerCase() ? "" : `/${p.currency.toLowerCase()}`}`,
+      // The currency in the code when it is not the plan's: "pass_90/az-104/usd".
+      code: [plan.code, p.certification.code, ...(p.currency.toLowerCase() === plan.currency.toLowerCase() ? [] : [p.currency.toLowerCase()])].join("/"),
       lookupKey: `${plan.code}.${p.certification.code}.${p.amountCents}${p.currency.toLowerCase()}`,
       productName: `${productName(plan)} — ${p.certification.code.toUpperCase()}`,
       amountCents: p.amountCents,

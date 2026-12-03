@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { countryOf, currencyForCountry, EURO_COUNTRIES, isCurrency, visitorCurrency } from "@/lib/billing/zone";
+import { describe, expect, it, vi } from "vitest";
+import { countryOf, currencyForCountry, EURO_COUNTRIES, geoDatabaseReady, isCurrency, visitorCurrency } from "@/lib/billing/zone";
 import { chargedCurrency, planAmount, planSellsIn, resolvePrice } from "@/lib/billing/prices";
 
 describe("visitor's currency", () => {
@@ -53,5 +53,26 @@ describe("price in a currency", () => {
     const both = [...own, { amountCents: 1000, currency: "USD", stripePriceId: null }];
     expect(resolvePrice(plan, both, "usd")).toEqual({ amountCents: 1000, currency: "usd", stripePriceId: null, custom: true });
     expect(resolvePrice(plan, own[0], "eur")).toMatchObject({ amountCents: 900, custom: true });
+  });
+});
+
+describe("country database", () => {
+  it("is read from the package, and reported missing (dollars for everyone) when it cannot be read", async () => {
+    expect(geoDatabaseReady()).toBe(true);
+    vi.resetModules();
+    vi.stubEnv("GEOIP_DB_PATH", "/nonexistent/dbip-country.mmdb");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const zone = await import("@/lib/billing/zone");
+      expect(zone.geoDatabaseReady()).toBe(false);
+      expect(zone.countryOf("82.64.1.1")).toBeNull();
+      expect(zone.visitorCurrency(new Headers({ "x-real-ip": "82.64.1.1" }))).toBe("usd");
+      // Logged once, not at every request.
+      expect(error).toHaveBeenCalledTimes(1);
+    } finally {
+      error.mockRestore();
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });
