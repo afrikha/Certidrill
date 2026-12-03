@@ -142,8 +142,8 @@ test("the page of an exam offered in English only exists in English only", async
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("KCNA practice exam");
     await expect(page.locator('head link[rel="alternate"][hreflang="fr"]')).toHaveCount(0);
     expect(await head(page, 'link[rel="alternate"][hreflang="x-default"]')).toBe(`${baseURL}/en/certifications/kcna`);
-    // A score in percent.
-    await expect(page.getByText("75%").first()).toBeVisible();
+    // A score on the scale of its blueprint.
+    await expect(page.getByText("75 out of 100").first()).toBeVisible();
   } finally {
     await db.certification.update({ where: { code: "kcna" }, data: { active: false } });
   }

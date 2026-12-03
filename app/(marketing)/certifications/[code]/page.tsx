@@ -35,9 +35,6 @@ const load = cache(async (code: string, locale: Locale) => (isCertificationCode(
 /** "40–60" or "65": the number of questions of an exam. */
 const questionRange = (exam: NonNullable<CertificationPageData["exam"]>) => (exam.minQuestions === exam.maxQuestions ? String(exam.minQuestions) : `${exam.minQuestions}–${exam.maxQuestions}`);
 
-/** A score on 100 is a percentage (the CNCF exams), any other a scaled score ("700 out of 1000"). */
-const isPercent = (exam: NonNullable<CertificationPageData["exam"]>) => exam.maxScore === 100;
-
 export async function generateMetadata({ params }: Readonly<Params>): Promise<Metadata> {
   const [{ code }, locale] = await Promise.all([params, pageLocale()]);
   const page = await load(code, locale);
@@ -114,8 +111,8 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
   const chapters = page.course.reduce((n, m) => n + m.chapters.length, 0);
   const percent = (w: number) => format.number(w, { style: "percent", maximumFractionDigits: 0 });
   const weight = (d: { weightMin: number; weightMax: number }) => (d.weightMin === d.weightMax ? percent(d.weightMin) : t("weightRange", { min: percent(d.weightMin), max: percent(d.weightMax) }));
-  let passScore: string | null = null;
-  if (exam) passScore = isPercent(exam) ? t("passScorePercent", { pass: exam.passScore }) : t("passScoreValue", { pass: exam.passScore, max: exam.maxScore });
+  // On the scale of its blueprint ("700 out of 1000", "75 out of 100"): nothing tells a percentage from a scaled score.
+  const passScore = exam ? t("passScoreValue", { pass: exam.passScore, max: exam.maxScore }) : null;
   const languages = page.languages.includes("fr") ? "both" : "en";
   const pricingPath = `${localizedPath(locale, "/pricing")}?certification=${page.code}`;
 
@@ -134,7 +131,7 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
     : [];
   const faq = [
     exam && { q: t("faqQuestionsQ", { code: name }), a: t("faqQuestionsA", { questions: questionRange(exam), duration: exam.durationMin }) },
-    exam && passScore && { q: t("faqPassQ", { code: name }), a: t("faqPassA", { score: isPercent(exam) ? t("faqPassPercent", { pass: exam.passScore }) : t("faqPassScore", { pass: exam.passScore, max: exam.maxScore }) }) },
+    exam && { q: t("faqPassQ", { code: name }), a: t("faqPassA", { score: t("faqPassScore", { pass: exam.passScore, max: exam.maxScore }) }) },
     quota !== null && { q: t("faqFreeQ", { code: name }), a: t("faqFreeA", { count: quota }) },
     { q: t("faqDumpsQ"), a: t("faqDumpsA") },
   ].filter((item): item is { q: string; a: string } => Boolean(item));
