@@ -71,4 +71,14 @@ describe("certificationPage", () => {
     }
     expect(await certificationPages(db)).toEqual([{ code: "az-104", languages: ["en", "fr"] }, { code: "kcna", languages: ["en"] }]);
   });
+
+  it("has no page for a certification offered in no language of the site (it would redirect to itself)", async () => {
+    await db.certification.update({ where: { code: "kcna" }, data: { languages: ["de"] } });
+    try {
+      expect(await certificationPage(db, "kcna", "en")).toBeNull();
+      expect((await certificationPages(db)).map((p) => p.code)).toEqual(["az-104"]);
+    } finally {
+      await db.certification.update({ where: { code: "kcna" }, data: { languages: ["en"] } });
+    }
+  });
 });

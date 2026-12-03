@@ -67,7 +67,7 @@ export function pageLanguages(languages: readonly string[]): Locale[] {
   return languages.filter(isLocale);
 }
 
-/** The page of an active certification, its texts in `locale`; null for an unknown or inactive one. */
+/** The page of an active certification, its texts in `locale`; null for an unknown or inactive one, or one offered in no language of the site. */
 export async function certificationPage(db: PrismaClient, code: string, locale: Locale): Promise<CertificationPageData | null> {
   const row = await db.certification.findUnique({
     where: { code },
@@ -89,6 +89,8 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
   });
   if (!row?.active) return null;
   const languages = pageLanguages(row.languages);
+  // No language of the site: no page (it would redirect to itself).
+  if (languages.length === 0) return null;
   // The texts of a certification offered in English only are in English.
   const textLocale: Locale = languages.includes(locale) ? locale : "en";
   const questions = await db.question.count({ where: examBank({ certificationId: row.id, status: { in: examStatuses() } }) });
@@ -121,5 +123,5 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
 /** The active certifications and the languages of their pages, for the sitemap. */
 export async function certificationPages(db: PrismaClient): Promise<{ code: string; languages: Locale[] }[]> {
   const rows = await db.certification.findMany({ where: { active: true }, orderBy: { code: "asc" }, select: { code: true, languages: true } });
-  return rows.map((r) => ({ code: r.code, languages: pageLanguages(r.languages) }));
+  return rows.map((r) => ({ code: r.code, languages: pageLanguages(r.languages) })).filter((r) => r.languages.length > 0);
 }
