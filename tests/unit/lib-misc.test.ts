@@ -168,6 +168,22 @@ describe("magic link e-mail", () => {
     expect(magicLinkMessage({ url: 'https://x.test/"><script>', locale: "fr" }).html).not.toContain("<script>");
   });
 
+  it("lays out the summary, the legal record and the reason for the e-mail", async () => {
+    const { subscriptionMessage, expiredMessage } = await import("@/lib/email/billing");
+    const mail = subscriptionMessage({ locale: "fr", certification: "az-104", renewsAt: new Date("2027-01-02T10:00:00Z"), amountCents: 1900, currency: "eur", url: "https://certidrill.com/fr/dashboard", waiver: { acceptedAt: new Date("2026-12-02T10:00:00Z"), text: "J'accepte.", termsVersion: "2026-12-02", termsUrl: "https://certidrill.com/fr/terms" } });
+    expect(mail.html).toContain(">Votre abonnement AZ-104 est actif</h1>");
+    expect(mail.html).toMatch(/>Premier mois<\/td><td[^>]*>19,00\s€<\/td>/);
+    expect(mail.html).toContain('Conditions générales de vente : <a href="https://certidrill.com/fr/terms"');
+    expect(mail.html).toContain('<a href="https://certidrill.com" style="color:#64748b">certidrill.com</a>');
+    const lines = mail.text.split("\n");
+    expect(lines).toContain("Prochain renouvellement : 2 janvier 2027");
+    expect(lines).toContain("Conditions générales de vente : https://certidrill.com/fr/terms");
+    expect(lines.at(-1)).toBe("Vous recevez ce message parce que vous vous êtes abonné sur Certidrill.");
+    const en = expiredMessage({ locale: "en", certification: "az-104", expiresAt: new Date("2027-01-02T10:00:00Z"), url: "https://certidrill.com/en/pricing" });
+    expect(en.html).not.toContain("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 28px");
+    expect(en.text).not.toContain("Terms of sale");
+  });
+
   it("checks the SMTP settings with a test e-mail", async () => {
     vi.stubEnv("EMAIL_SERVER", "");
     await expect(sendTestEmail({ to: "a@example.com" })).rejects.toThrow("EMAIL_SERVER is not configured");

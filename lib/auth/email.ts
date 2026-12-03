@@ -82,42 +82,111 @@ export interface Layout {
   locale: string;
   subject: string;
   preheader: string;
+  /** The heading of the card. */
+  heading: string;
   intro: string;
+  /** A summary shown in a box under the intro (certification, amount, dates). */
+  details?: { label: string; value: string }[];
   button: { label: string; url: string };
   /** Short paragraphs under the button (expiry, what to do if unexpected). */
   notes: string[];
+  /** Records kept for legal reasons (the waiver of the right of withdrawal), in a box of their own. */
+  legal?: { text: string; link?: string }[];
+  /** Why the recipient gets this e-mail, under the card. */
+  why?: string;
   fallback: string;
 }
 
-/** Plain text and simple HTML (inline styles, as mail clients need) around one call to action. */
-export function render({ locale, subject, preheader, intro, button, notes, fallback }: Layout): EmailMessage {
+const BRAND = "#1d4ed8";
+const INK = "#0f172a";
+const MUTED = "#475569";
+const LINE = "#e2e8f0";
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+/** The logo of the site (components/site-header.tsx) in tables and inline styles: mail clients drop SVG. */
+function brandHeader(home: string): string {
+  return [
+    `<a href="${home}" style="text-decoration:none;color:${INK}">`,
+    '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
+    `<td width="32" height="32" align="center" valign="middle" style="width:32px;height:32px;border-radius:9px;background:#2563eb;background-image:linear-gradient(135deg,#2563eb,#4f46e5);color:#ffffff;font-size:18px;font-weight:700;line-height:32px;font-family:${FONT}">&#10003;</td>`,
+    `<td style="padding-left:10px;font-size:20px;font-weight:700;letter-spacing:-0.3px;color:${INK};font-family:${FONT}">Certi<span style="color:${BRAND}">drill</span></td>`,
+    "</tr></table></a>",
+  ].join("");
+}
+
+/**
+ * Plain text and HTML around one call to action. The HTML follows what mail
+ * clients accept: tables, inline styles, no images (they are often blocked).
+ */
+export function render({ locale, subject, preheader, heading, intro, details = [], button, notes, legal = [], why, fallback }: Layout): EmailMessage {
   const lang = isLocale(locale) ? locale : defaultLocale;
   const link = escapeHtml(button.url);
-  const muted = "margin:16px 0 0;font-size:13px;line-height:1.5;color:#555";
+  const origin = new URL(button.url).origin;
+  const home = escapeHtml(origin);
+  const site = escapeHtml(new URL(button.url).host);
+  const note = `margin:16px 0 0;font-size:14px;line-height:1.6;color:${MUTED}`;
   const [first, ...rest] = notes;
+  const linkTo = (url: string) => `<a href="${escapeHtml(url)}" style="color:${BRAND};word-break:break-all">${escapeHtml(url)}</a>`;
+  const summary = details.length
+    ? [
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;background:#f8fafc;border:1px solid ${LINE};border-radius:10px">`,
+        ...details.map(
+          (d, i) =>
+            `<tr><td style="padding:12px 16px;${i ? `border-top:1px solid ${LINE};` : ""}font-size:14px;color:${MUTED}">${escapeHtml(d.label)}</td>` +
+            `<td align="right" style="padding:12px 16px;${i ? `border-top:1px solid ${LINE};` : ""}font-size:14px;font-weight:600;color:${INK}">${escapeHtml(d.value)}</td></tr>`,
+        ),
+        "</table>",
+      ]
+    : [];
+  const record = legal.length
+    ? [
+        `<div style="margin:28px 0 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #cbd5e1;border-radius:4px">`,
+        ...legal.map((l, i) => `<p style="margin:${i ? "8px" : "0"} 0 0;font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(l.text)}${l.link ? ` ${linkTo(l.link)}` : ""}</p>`),
+        "</div>",
+      ]
+    : [];
   const html = [
     "<!doctype html>",
-    `<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>`,
-    '<body style="margin:0;padding:24px 12px;background:#f4f5f7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">',
+    `<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(subject)}</title></head>`,
+    `<body style="margin:0;padding:0;background:#f1f5f9;font-family:${FONT};color:${INK};-webkit-text-size-adjust:100%">`,
     // Preview text shown by mail clients next to the subject; hidden in the body.
-    `<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(preheader)}</div>`,
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">',
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:8px;padding:32px">',
-    "<tr><td>",
-    '<p style="margin:0 0 24px;font-size:20px;font-weight:700">Certidrill</p>',
-    `<p style="margin:0 0 24px;font-size:16px;line-height:1.5">${escapeHtml(intro)}</p>`,
-    `<p style="margin:0"><a href="${link}" style="display:inline-block;padding:12px 24px;background:#0f6cbd;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600">${escapeHtml(button.label)}</a></p>`,
-    ...(first ? [`<p style="${muted}">${escapeHtml(first)}</p>`] : []),
-    `<p style="${muted}">${escapeHtml(fallback)}<br><a href="${link}" style="color:#0f6cbd;word-break:break-all">${link}</a></p>`,
-    ...rest.map((n) => `<p style="${muted}">${escapeHtml(n)}</p>`),
-    "</td></tr></table>",
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>`,
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9"><tr><td align="center" style="padding:32px 12px">',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">',
+    `<tr><td style="padding:0 4px 20px">${brandHeader(home)}</td></tr>`,
+    `<tr><td style="background:#ffffff;border:1px solid ${LINE};border-top:4px solid ${BRAND};border-radius:12px;padding:32px 32px 28px">`,
+    `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:${INK}">${escapeHtml(heading)}</h1>`,
+    `<p style="margin:0 0 28px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(intro)}</p>`,
+    ...summary,
+    '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
+    `<td style="border-radius:8px;background:${BRAND}"><a href="${link}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a></td>`,
+    "</tr></table>",
+    ...(first ? [`<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:${MUTED}">${escapeHtml(first)}</p>`] : []),
+    ...rest.map((n) => `<p style="${note}">${escapeHtml(n)}</p>`),
+    ...record,
+    `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:#64748b">${escapeHtml(fallback)}<br>${linkTo(button.url)}</p>`,
+    "</td></tr>",
+    `<tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:1.6;color:#64748b">`,
+    ...(why ? [`<p style="margin:0 0 8px">${escapeHtml(why)}</p>`] : []),
+    `<p style="margin:0"><a href="${home}" style="color:#64748b;text-decoration:none;font-weight:600">Certidrill</a> · <a href="${home}" style="color:#64748b">${site}</a></p>`,
+    "</td></tr>",
+    "</table>",
     "</td></tr></table>",
     "</body></html>",
   ].join("\n");
-  return { subject, text: [intro, "", button.url, ...notes.flatMap((n) => ["", n])].join("\n"), html };
+  const text = [
+    intro,
+    ...(details.length ? ["", ...details.map((d) => `${d.label}${lang === "fr" ? " :" : ":"} ${d.value}`)] : []),
+    "",
+    button.url,
+    ...notes.flatMap((n) => ["", n]),
+    ...legal.flatMap((l) => ["", l.link ? `${l.text} ${l.link}` : l.text]),
+    ...(why ? ["", "—", why] : []),
+  ];
+  return { subject, text: text.join("\n"), html };
 }
 
-/** The magic link e-mail, in the user's language: plain text and a simple HTML version. */
+/** The magic link e-mail, in the user's language: plain text and HTML. */
 export function magicLinkMessage({ url, locale }: { url: string; locale: string }): EmailMessage {
   const t = translator(locale);
   const { host } = new URL(url);
@@ -126,6 +195,7 @@ export function magicLinkMessage({ url, locale }: { url: string; locale: string 
     locale,
     subject: t("subject", { host }),
     preheader: t("preheader", { minutes }),
+    heading: t("heading"),
     intro: t("intro"),
     button: { label: t("button"), url },
     notes: [t("expires", { minutes }), t("ignore")],
@@ -141,6 +211,7 @@ export function verificationMessage({ url, locale }: { url: string; locale: stri
     locale,
     subject: t("verifySubject"),
     preheader: t("verifyPreheader", { hours }),
+    heading: t("verifyHeading"),
     intro: t("verifyIntro"),
     button: { label: t("verifyButton"), url },
     notes: [t("verifyExpires", { hours }), t("verifyIgnore")],
@@ -159,6 +230,7 @@ export function accountExistsMessage({ url, locale }: { url: string; locale: str
     locale,
     subject: t("existsSubject"),
     preheader: t("existsIntro"),
+    heading: t("existsSubject"),
     intro: t("existsIntro"),
     button: { label: t("existsButton"), url },
     notes: [t("existsIgnore")],
