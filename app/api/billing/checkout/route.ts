@@ -27,7 +27,7 @@ export const POST = apiRoute(async ({ request, user }) => {
     return await startCheckout(prisma, stripeApi(), user.id, input as Parameters<typeof startCheckout>[3]);
   } catch (err) {
     // Refused before Stripe was asked anything: not an attempt.
-    if (err instanceof ZodError || err instanceof AccessError || (err instanceof BillingError && (err.code === "sales_closed" || err.code === "not_found" || err.code === "already_subscribed"))) slot.release();
+    if (err instanceof ZodError || err instanceof AccessError || (err instanceof BillingError && (err.code === "sales_closed" || err.code === "not_found" || err.code === "already_subscribed" || err.code === "currency_changed"))) slot.release();
     throw err;
   }
 });

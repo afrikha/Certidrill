@@ -263,7 +263,7 @@ Depuis le 14/11/2026, Certidrill (`/opt/certidrill`) partage son VPS avec ClaiRH
   ```
 - **Réseau** : `clairh-caddy-1` est branché sur le réseau `certidrill_default` (déclaré `external` dans `/opt/clairh/deploy/vps/compose.override.yml`) et joint l'application par son nom de conteneur, `certidrill-app-1`, port 3000. Ces deux noms sont écrits en dur côté ClaiRH.
 - **Certificats** : obtenus et renouvelés par le Caddy de ClaiRH (volume `clairh_caddy-data`).
-- **Adresse des visiteurs** : le bloc global `trusted_proxies` de Cloudflare n'a pas été repris, car le bloc global du Caddy de ClaiRH vaut pour tout le serveur. Tant que les noms pointent directement sur le serveur, `{client_ip}` est bien l'adresse du visiteur. Si Cloudflare passe en mode proxy, ce serait l'adresse de Cloudflare et les limites par IP compteraient ensemble les visiteurs d'un même nœud : à régler avec ClaiRH.
+- **Adresse des visiteurs** : le bloc global `trusted_proxies` de Cloudflare n'a pas été repris, car le bloc global du Caddy de ClaiRH vaut pour tout le serveur. Tant que les noms pointent directement sur le serveur, `{client_ip}` est bien l'adresse du visiteur. Si Cloudflare passe en mode proxy, ce serait l'adresse de Cloudflare et les limites par IP compteraient ensemble les visiteurs d'un même nœud ; la devise des prix (euros ou dollars) suivrait aussi le pays du nœud Cloudflare, pas celui du visiteur : à régler avec ClaiRH.
 
 Déployer une nouvelle version, après une sauvegarde :
 

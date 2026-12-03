@@ -24,9 +24,9 @@ import { LIVE_SUBSCRIPTION, renewalDate } from "./renewal";
 import { invoiceFooter, liveSalesBlocked, TERMS_VERSION, waiverText } from "./terms";
 import type { Currency } from "./zone";
 
-export type BillingErrorCode = "sales_closed" | "unavailable" | "not_found" | "rate_limited" | "already_subscribed";
+export type BillingErrorCode = "sales_closed" | "unavailable" | "not_found" | "rate_limited" | "already_subscribed" | "currency_changed";
 
-const STATUS: Record<BillingErrorCode, number> = { sales_closed: 403, unavailable: 503, not_found: 404, rate_limited: 429, already_subscribed: 409 };
+const STATUS: Record<BillingErrorCode, number> = { sales_closed: 403, unavailable: 503, not_found: 404, rate_limited: 429, already_subscribed: 409, currency_changed: 409 };
 
 export class BillingError extends Error {
   readonly status: number;
@@ -107,7 +107,7 @@ export async function passPricing(db: PrismaClient, planCode: string, stripe: St
  * subscriptions and paid one-off invoices do not hold a customer to a
  * currency (Stripe multi-currency customers).
  */
-export async function buyerCurrency(db: PrismaClient, userId: string | null | undefined, visitor: Currency, now = new Date()): Promise<Currency> {
+export async function buyerCurrency(db: Prisma.TransactionClient, userId: string | null | undefined, visitor: Currency, now = new Date()): Promise<Currency> {
   if (!userId) return visitor;
   const running = await db.subscription.findMany({ where: { userId, status: { in: [...LIVE_SUBSCRIPTION] } }, select: { checkoutId: true } });
   const opening = { status: "pending" as const, plan: { kind: "monthly" as const }, stripeSubscriptionId: null, createdAt: { gte: new Date(now.getTime() - CHECKOUT_MINUTES * 60_000) } };
@@ -276,6 +276,9 @@ export async function startCheckout(
     const previous = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "user" WHERE "id" = ${user.id} FOR UPDATE`;
       const open = await openSubscriptionCheckouts(tx, user.id, lines[0]!.certification.id, now);
+      // Read again under the lock: another subscription opened meanwhile (another tab, from
+      // another country) holds the customer to its currency, which Stripe would enforce.
+      if ((await buyerCurrency(tx, user.id, visitor, now)) !== currency) throw new BillingError("currency_changed");
       await tx.payment.createMany({ data });
       return open;
     });

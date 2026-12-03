@@ -219,6 +219,24 @@ describe("currency", () => {
     expect(await buyerCurrency(db, s.userId, "usd")).toBe("usd");
   });
 
+  it("reads the currency again under the lock: a subscription opened meanwhile in another currency wins", async () => {
+    const stripe = fakeStripe();
+    const userId = (await createUser(db, { email: "two-tabs@example.com", locale: "en" })).id;
+    const customer = await db.billingCustomer.create({ data: { userId, stripeCustomerId: `cus_tabs_${++n}` } });
+    const plan = await db.plan.findUniqueOrThrow({ where: { code: "cert_monthly" } });
+    // Another tab, from the euro area, opens its subscription between the first read and the lock
+    // (here while the customer is updated at Stripe, just before the lock).
+    const update = (stripe.api.customers.update as unknown as ReturnType<typeof vi.fn>);
+    update.mockImplementationOnce(async (id: string) => {
+      await db.payment.create({ data: { checkoutId: `other-tab-${n}`, billingCustomerId: customer.id, planId: plan.id, certificationId, amountCents: 1900, currency: "eur" } });
+      return { id };
+    });
+    const attempt = startCheckout(db, stripe.api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true, currency: "usd" }, { base: BASE, now: T0 });
+    await expect(attempt).rejects.toMatchObject({ code: "currency_changed", status: 409 });
+    expect(stripe.calls.sessions).toHaveLength(0);
+    expect(await db.payment.count({ where: { billingCustomerId: customer.id, currency: "usd" } })).toBe(0);
+  });
+
   it("keeps the currency of a subscription checkout not yet confirmed by the webhook, until the session expires", async () => {
     const stripe = fakeStripe();
     const userId = (await createUser(db, { email: "opening@example.com", locale: "en" })).id;
