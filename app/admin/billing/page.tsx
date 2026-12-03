@@ -10,7 +10,8 @@ import { readSwitches, SWITCHES, type Switch } from "@/lib/settings";
 import { setSwitchAction } from "@/lib/actions/billing";
 import { heldPayments } from "@/lib/billing/checkout";
 import { cartsOf } from "@/lib/billing/cart";
-import { resolvePrice } from "@/lib/billing/prices";
+import { planSellsIn, resolvePrice } from "@/lib/billing/prices";
+import { CURRENCIES } from "@/lib/billing/zone";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -51,7 +52,8 @@ export default async function AdminBillingPage({ searchParams }: Readonly<{ sear
   ]);
   // Every certification, active or not, so that a price can be set before it opens.
   const allCertifications = passPlan ? await prisma.certification.findMany({ orderBy: { code: "asc" }, select: { id: true, code: true, title: true, active: true } }) : [];
-  const ownPrices = new Map(passPlan?.prices.map((p) => [p.certificationId, p]) ?? []);
+  // Its currencies: the euro, and US dollars once the plan has a price in dollars (lib/billing/zone.ts).
+  const currencies = passPlan ? CURRENCIES.filter((c) => planSellsIn(passPlan, c)) : [];
   const carts = cartsOf(held);
   const money = (cents: number | null, currency: string) => (cents === null ? "—" : format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() }));
   const [access, entitlements, log] = await Promise.all([
@@ -91,24 +93,32 @@ export default async function AdminBillingPage({ searchParams }: Readonly<{ sear
           <p className="mb-4 text-sm text-muted-foreground">{t("pricesHelp")}</p>
           <table className="w-full text-left text-sm" data-testid="certification-prices">
             <tbody>
-              {allCertifications.map((c) => {
-                const price = resolvePrice(passPlan, ownPrices.get(c.id));
-                return (
-                  <tr key={c.code} className="border-t border-border align-middle" data-price-certification={c.code} data-custom={price.custom}>
-                    <th scope="row" className="py-2 pr-3 font-normal">
-                      <span className="font-mono uppercase">{c.code}</span> <span className="text-muted-foreground">{c.title}</span>
-                      {!c.active && <span className="ml-2 rounded bg-muted px-1.5 text-xs">{t("priceInactive")}</span>}
-                    </th>
-                    <td className="py-2 pr-3 tabular-nums">
-                      <span className="font-semibold">{money(price.amountCents, price.currency)}</span>{" "}
-                      <span className="text-xs text-muted-foreground">{price.custom ? t("priceOwn") : t("pricePlan")}</span>
-                      {!price.stripePriceId && <span className="block text-xs text-danger">{t("priceNotLinked")}</span>}
-                    </td>
-                    <td className="py-2">
-                      <PriceForm planCode={passPlan.code} code={c.code} current={price.custom ? (price.amountCents / 100).toFixed(2) : ""} />
-                    </td>
-                  </tr>
-                );
+              {allCertifications.flatMap((c) => {
+                const own = passPlan.prices.filter((p) => p.certificationId === c.id);
+                return currencies.map((currency, i) => {
+                  const price = resolvePrice(passPlan, own, currency);
+                  return (
+                    <tr key={`${c.code}-${currency}`} className={cn("align-middle", i === 0 && "border-t border-border")} data-price-certification={c.code} data-currency={currency} data-custom={price.custom}>
+                      <th scope="row" className="py-2 pr-3 font-normal">
+                        {i === 0 && (
+                          <>
+                            <span className="font-mono uppercase">{c.code}</span> <span className="text-muted-foreground">{c.title}</span>
+                            {!c.active && <span className="ml-2 rounded bg-muted px-1.5 text-xs">{t("priceInactive")}</span>}
+                          </>
+                        )}
+                        <span className="sr-only">{currency.toUpperCase()}</span>
+                      </th>
+                      <td className="py-2 pr-3 tabular-nums">
+                        <span className="font-semibold">{money(price.amountCents, price.currency)}</span>{" "}
+                        <span className="text-xs text-muted-foreground">{price.custom ? t("priceOwn") : t("pricePlan")}</span>
+                        {!price.stripePriceId && <span className="block text-xs text-danger">{t("priceNotLinked")}</span>}
+                      </td>
+                      <td className="py-2">
+                        <PriceForm planCode={passPlan.code} code={c.code} currency={currency} current={price.custom ? (price.amountCents / 100).toFixed(2) : ""} />
+                      </td>
+                    </tr>
+                  );
+                });
               })}
             </tbody>
           </table>

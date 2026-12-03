@@ -52,7 +52,14 @@ describe("localized public addresses", () => {
 
   it("picks the cookie, else the first supported Accept-Language, else English", () => {
     expect(preferredLocale("fr", "en-US")).toBe("fr");
-    expect(preferredLocale("de", "de-DE,fr;q=0.8,en;q=0.5")).toBe("fr");
+    // French only when it is the visitor's own language: German first, then French, is English.
+    expect(preferredLocale("de", "de-DE,fr;q=0.8,en;q=0.5")).toBe("en");
+    expect(preferredLocale(undefined, "de-DE,fr;q=0.8,en;q=0.5")).toBe("en");
+    expect(preferredLocale(undefined, "en;q=0.5,fr-FR;q=0.9")).toBe("fr");
+    expect(preferredLocale(undefined, "fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7")).toBe("fr");
+    expect(preferredLocale(undefined, "*,fr;q=0.5")).toBe("fr");
+    expect(preferredLocale(undefined, "fr;q=0,de")).toBe("en");
+    expect(preferredLocale(undefined, "en-US,en;q=0.9,fr;q=0.8")).toBe("en");
     expect(preferredLocale(undefined, "FR-ca")).toBe("fr");
     expect(preferredLocale(undefined, null)).toBe("en");
     expect(preferredLocale(undefined, "ja,zh")).toBe("en");

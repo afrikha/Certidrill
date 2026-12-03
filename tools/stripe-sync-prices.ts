@@ -1,7 +1,8 @@
 /**
  * Creates or finds the Stripe price of each active plan (lookup key = plan
- * code) and of each certification price of those plans (plan_price), and
- * stores its id. Safe to run again.
+ * code), of its price in US dollars (outside the euro area) and of each
+ * certification price of those plans (plan_price), and stores its id. A
+ * product still named in French is renamed in English. Safe to run again.
  *   npm run stripe:sync-prices [-- --dry-run]
  * Needs STRIPE_SECRET_KEY (test or live key: the prices are created in that mode).
  */

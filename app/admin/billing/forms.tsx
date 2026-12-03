@@ -79,16 +79,19 @@ export function RevokeForm({ entitlementId }: Readonly<{ entitlementId: string }
   );
 }
 
-/** The Pass price of one certification: a new amount, or empty for the plan's price. */
-export function PriceForm({ planCode, code, current }: Readonly<{ planCode: string; code: string; current: string }>) {
+/** The price of one certification in one currency: a new amount, or empty for the plan's price. */
+export function PriceForm({ planCode, code, currency, current }: Readonly<{ planCode: string; code: string; currency: string; current: string }>) {
   const t = useTranslations("billingAdmin");
   const [state, action, pending] = useActionState(setCertificationPriceAction, undefined);
-  const id = `price-${code}`;
+  // The euro price keeps its original names; the dollar one gets a suffix.
+  const suffix = currency === "eur" ? "" : `-${currency}`;
+  const id = `price-${code}${suffix}`;
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2" data-testid={`price-form-${code}`}>
+    <form action={action} className="flex flex-wrap items-center gap-2" data-testid={`price-form-${code}${suffix}`}>
       <input type="hidden" name="plan" value={planCode} />
       <input type="hidden" name="certification" value={code} />
-      <label htmlFor={id} className="sr-only">{t("priceAmount", { code: code.toUpperCase() })}</label>
+      <input type="hidden" name="currency" value={currency} />
+      <label htmlFor={id} className="sr-only">{t("priceAmount", { code: `${code.toUpperCase()} (${currency.toUpperCase()})` })}</label>
       <Input id={id} name="amount" inputMode="decimal" defaultValue={current} placeholder="—" className="w-24" />
       <Button type="submit" variant="secondary" disabled={pending}>{t("priceSave")}</Button>
       {state?.ok && <output className="text-sm text-success">{t("priceSaved")}</output>}

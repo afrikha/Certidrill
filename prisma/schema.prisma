@@ -607,22 +607,26 @@ model ExamOutcome {
 /// Catalogue of offers and prices. Prices, durations and limits are data:
 /// changing them needs no deployment (lib/access).
 model Plan {
-  id            String          @id @default(cuid())
-  code          String          @unique
-  kind          PlanKind
-  amountCents   Int
-  currency      String          @default("eur")
-  taxBehavior   TaxBehavior     @default(inclusive)
-  interval      BillingInterval @default(none)
+  id               String          @id @default(cuid())
+  code             String          @unique
+  kind             PlanKind
+  amountCents      Int
+  currency         String          @default("eur")
+  taxBehavior      TaxBehavior     @default(inclusive)
+  interval         BillingInterval @default(none)
   /// Length of the access a Pass gives, in days.
-  durationDays  Int?
-  minSeats      Int?
+  durationDays     Int?
+  minSeats         Int?
   /// Full mock exams per certification at this level (the free plan); null: unlimited.
-  examQuota     Int?
+  examQuota        Int?
   /// Set by `npm run stripe:sync-prices` (Stripe price with lookup key = code).
-  stripePriceId String?         @unique
-  active        Boolean         @default(true)
-  createdAt     DateTime        @default(now())
+  stripePriceId    String?         @unique
+  /// The price outside the euro area, in US dollars (lib/billing/zone.ts); null: sold in `currency` everywhere.
+  usdAmountCents   Int?
+  /// Set by `npm run stripe:sync-prices` (lookup key = code, amount and "usd").
+  usdStripePriceId String?         @unique
+  active           Boolean         @default(true)
+  createdAt        DateTime        @default(now())
 
   payments      Payment[]
   prices        PlanPrice[]
@@ -631,9 +635,9 @@ model Plan {
   @@map("plan")
 }
 
-/// The price of a plan for one certification, when it differs from the
-/// plan's (a Pass priced per certification). Without a row, the plan's price
-/// applies.
+/// The price of a plan for one certification in one currency, when it
+/// differs from the plan's (a Pass priced per certification). Without a row,
+/// the plan's price in that currency applies.
 model PlanPrice {
   id              String   @id @default(cuid())
   planId          String
@@ -648,7 +652,7 @@ model PlanPrice {
   plan          Plan          @relation(fields: [planId], references: [id], onDelete: Cascade)
   certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
 
-  @@unique([planId, certificationId])
+  @@unique([planId, certificationId, currency])
   @@index([certificationId])
   @@map("plan_price")
 }

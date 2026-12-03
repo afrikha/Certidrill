@@ -9,7 +9,9 @@ import { getOffers, onlineOffer, type Offer } from "@/lib/access/offers";
 import { passPricing } from "@/lib/billing/checkout";
 import { userSubscriptions } from "@/lib/billing/subscriptions";
 import { stripeApi } from "@/lib/billing/stripe";
+import { pageCurrency } from "@/lib/billing/page-currency";
 import { BuyPass } from "@/components/billing/buy-pass";
+import { CurrencyNote } from "@/components/billing/currency-note";
 import { taxLabelKey } from "@/lib/billing/terms";
 import { buttonClasses } from "@/components/ui/button";
 import { Icon } from "../landing-visuals";
@@ -37,12 +39,14 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
   const tOffer = await getTranslations("offer");
   const format = await getFormatter();
   const session = await auth();
-  const [offers, quota, { signupOpen }] = await Promise.all([getOffers(prisma), freeExamQuota(prisma), readSwitches(prisma)]);
+  // Euros in the euro area, US dollars elsewhere (lib/billing/zone.ts).
+  const currency = await pageCurrency(session?.user?.id);
+  const [offers, quota, { signupOpen }] = await Promise.all([getOffers(prisma, currency), freeExamQuota(prisma), readSwitches(prisma)]);
   const pass = onlineOffer(offers);
   const monthly = pass?.kind === "monthly";
   const others = offers.filter((o) => o !== pass && o.kind !== "pass");
   const [pricing, subscribed] = await Promise.all([
-    pass ? passPricing(prisma, pass.code, stripeApi()) : null,
+    pass ? passPricing(prisma, pass.code, stripeApi(), currency) : null,
     // The certifications already subscribed to: greyed out in the choice.
     monthly && session?.user?.id ? userSubscriptions(prisma, session.user.id).then((list) => list.map((s) => s.certification.code)) : [],
   ]);
@@ -147,6 +151,7 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
         <Icon name="check" className="size-4 text-success" />
         {t("secure")}
       </p>
+      <CurrencyNote className="mt-2 text-center text-xs text-muted-foreground" />
 
       <section className="mx-auto mt-16 max-w-3xl" aria-labelledby="pricing-faq">
         <h2 id="pricing-faq" className="text-center text-2xl font-bold tracking-tight">{t("faqTitle")}</h2>

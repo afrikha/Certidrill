@@ -12,9 +12,9 @@ import { loadCertification } from "@/lib/content/loader";
 import { seedReferential } from "@/lib/content/seed";
 import { createUser } from "@/lib/users";
 import { getAccess } from "@/lib/access";
-import { BillingError, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
+import { BillingError, buyerCurrency, CHECKOUT_MINUTES, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
 import { handleStripeEvent } from "@/lib/billing/webhook";
-import { INVOICE_FOOTER } from "@/lib/billing/terms";
+import { INVOICE_FOOTER, invoiceFooter } from "@/lib/billing/terms";
 import { eraseDeletedCustomers } from "@/lib/billing/erase";
 import { RENEWAL_GRACE_DAYS } from "@/lib/billing/renewal";
 import { setRenewal, SubscriptionError, userSubscriptions } from "@/lib/billing/subscriptions";
@@ -118,12 +118,12 @@ beforeAll(async () => {
   );
   await seedReferential(db, await loadCertification(path.resolve(__dirname, "../../content/az-104")));
   certificationId = (await db.certification.findUniqueOrThrow({ where: { code: "az-104" } })).id;
-  await db.plan.update({ where: { code: "cert_monthly" }, data: { active: true, stripePriceId: "price_cert_monthly" } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { active: true, stripePriceId: "price_cert_monthly", usdStripePriceId: "price_cert_monthly_usd" } });
   await db.appSetting.upsert({ where: { key: SWITCHES.checkoutOpen }, create: { key: SWITCHES.checkoutOpen, value: true }, update: { value: true } });
 });
 afterAll(async () => {
   await db.appSetting.update({ where: { key: SWITCHES.checkoutOpen }, data: { value: false } });
-  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: null } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: null, usdStripePriceId: null } });
   await db.$disconnect();
 });
 
@@ -182,6 +182,71 @@ describe("subscribing", () => {
     await handleStripeEvent(db, event("checkout.session.completed", { id: second.sessionId, object: "checkout.session", mode: "subscription", status: "complete", payment_status: "paid", metadata: { checkoutId: second.checkoutId }, client_reference_id: second.checkoutId, subscription: "sub_between" }), T0);
     await expect(startCheckout(db, second.stripe.api, second.userId, monthly, { base: BASE, now: at(0.01) })).rejects.toMatchObject({ code: "already_subscribed" });
     expect(second.stripe.calls.sessions).toHaveLength(1);
+  });
+});
+
+describe("currency", () => {
+  it("charges 21 $ outside the euro area, and the month paid in dollars grants the access", async () => {
+    const stripe = fakeStripe();
+    const userId = (await createUser(db, { email: "usd@example.com", locale: "en" })).id;
+    const { url } = await startCheckout(db, stripe.api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true, currency: "usd" }, { base: BASE, now: T0 });
+    const sessionId = url.split("/").at(-1)!;
+    const payment = await db.payment.findFirstOrThrow({ where: { stripeCheckoutSessionId: sessionId } });
+    expect(payment).toMatchObject({ amountCents: 2100, currency: "usd" });
+    expect(stripe.calls.sessions[0]![0]).toMatchObject({ line_items: [{ price: "price_cert_monthly_usd", quantity: 1 }], locale: "en" });
+    const sub = `sub_${++n}`;
+    await handleStripeEvent(db, event("customer.subscription.created", subscriptionObject(sub, payment.checkoutId)), T0);
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub}_1`, sub, payment.checkoutId, { start: T0, end: MONTH_END }, { amount_paid: 2100, currency: "usd" })), T0);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ status: "paid", chargedCents: 2100, chargedCurrency: "usd" });
+    expect(await db.entitlement.count({ where: { userId } })).toBe(1);
+    // 19 € charged for a month asked in dollars: another currency, held for an administrator.
+    const other = (await createUser(db, { email: "usd-held@example.com", locale: "en" })).id;
+    const second = await startCheckout(db, stripe.api, other, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true, currency: "usd" }, { base: BASE, now: T0 });
+    const held = await db.payment.findFirstOrThrow({ where: { stripeCheckoutSessionId: second.url.split("/").at(-1)! } });
+    const sub2 = `sub_${++n}`;
+    await handleStripeEvent(db, event("customer.subscription.created", subscriptionObject(sub2, held.checkoutId)), T0);
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${sub2}_1`, sub2, held.checkoutId, { start: T0, end: MONTH_END })), T0);
+    expect(await db.payment.findUniqueOrThrow({ where: { id: held.id } })).toMatchObject({ status: "held" });
+  });
+
+  it("keeps a subscriber in the currency of their running subscription, wherever they connect from", async () => {
+    const s = await paidSubscription("eur-subscriber@example.com");
+    expect(await buyerCurrency(db, s.userId, "usd")).toBe("eur");
+    expect(await buyerCurrency(db, null, "usd")).toBe("usd");
+    expect(await buyerCurrency(db, (await createUser(db, { email: "no-sub@example.com" })).id, "usd")).toBe("usd");
+    // Once it has ended: the visitor's currency again.
+    await db.subscription.updateMany({ where: { userId: s.userId }, data: { status: "canceled" } });
+    expect(await buyerCurrency(db, s.userId, "usd")).toBe("usd");
+  });
+
+  it("reads the currency again under the lock: a subscription opened meanwhile in another currency wins", async () => {
+    const stripe = fakeStripe();
+    const userId = (await createUser(db, { email: "two-tabs@example.com", locale: "en" })).id;
+    const customer = await db.billingCustomer.create({ data: { userId, stripeCustomerId: `cus_tabs_${++n}` } });
+    const plan = await db.plan.findUniqueOrThrow({ where: { code: "cert_monthly" } });
+    // Another tab, from the euro area, opens its subscription between the first read and the lock
+    // (here while the customer is updated at Stripe, just before the lock).
+    const update = (stripe.api.customers.update as unknown as ReturnType<typeof vi.fn>);
+    update.mockImplementationOnce(async (id: string) => {
+      await db.payment.create({ data: { checkoutId: `other-tab-${n}`, billingCustomerId: customer.id, planId: plan.id, certificationId, amountCents: 1900, currency: "eur" } });
+      return { id };
+    });
+    const attempt = startCheckout(db, stripe.api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true, currency: "usd" }, { base: BASE, now: T0 });
+    await expect(attempt).rejects.toMatchObject({ code: "currency_changed", status: 409 });
+    expect(stripe.calls.sessions).toHaveLength(0);
+    expect(await db.payment.count({ where: { billingCustomerId: customer.id, currency: "usd" } })).toBe(0);
+  });
+
+  it("keeps the currency of a subscription checkout not yet confirmed by the webhook, until the session expires", async () => {
+    const stripe = fakeStripe();
+    const userId = (await createUser(db, { email: "opening@example.com", locale: "en" })).id;
+    await startCheckout(db, stripe.api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true, currency: "eur" }, { base: BASE, now: T0 });
+    // No subscription row yet: the pending checkout holds the currency.
+    expect(await db.subscription.count({ where: { userId } })).toBe(0);
+    // (payment.createdAt is the database's clock, not T0.)
+    expect(await buyerCurrency(db, userId, "usd")).toBe("eur");
+    // Once the Checkout session has expired: the visitor's currency.
+    expect(await buyerCurrency(db, userId, "usd", new Date(Date.now() + (CHECKOUT_MINUTES + 1) * 60_000))).toBe("usd");
   });
 });
 
@@ -445,7 +510,8 @@ describe("cancelling", () => {
     const stripe = fakeStripe();
     await startCheckout(db, stripe.api, first.userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: T0 });
     const customer = (await db.billingCustomer.findUniqueOrThrow({ where: { userId: first.userId } })).stripeCustomerId;
-    expect(stripe.api.customers.update).toHaveBeenCalledExactlyOnceWith(customer, { invoice_settings: { footer: INVOICE_FOOTER } });
+    // In the buyer's language, as their invoices.
+    expect(stripe.api.customers.update).toHaveBeenCalledExactlyOnceWith(customer, { preferred_locales: ["en"], invoice_settings: { footer: invoiceFooter("en") } });
     expect(INVOICE_FOOTER).toContain("SIREN 818 556 938");
   });
 

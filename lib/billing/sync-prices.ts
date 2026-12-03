@@ -7,10 +7,10 @@
  */
 import type { Plan, PrismaClient } from "@prisma/client";
 import type Stripe from "stripe";
-import fr from "@/messages/fr.json";
+import en from "@/messages/en.json";
 import type { StripeApi } from "./stripe";
 
-export type SyncAction = "unchanged" | "linked" | "created" | "mismatch" | "would_link" | "would_create";
+export type SyncAction = "unchanged" | "linked" | "created" | "renamed" | "mismatch" | "would_link" | "would_create" | "would_rename";
 
 export interface SyncLine {
   code: string;
@@ -20,10 +20,14 @@ export interface SyncLine {
   detail?: string;
 }
 
-/** The product name shown on the Stripe payment page and receipts. */
+/**
+ * The product name shown on the Stripe payment page, invoices and receipts,
+ * in English: one product serves buyers of every language, and the site is in
+ * English for the world (a product named earlier in French is renamed).
+ */
 export function productName(plan: Pick<Plan, "kind" | "durationDays">): string {
-  const name = fr.offer[`name_${plan.kind}`];
-  return plan.durationDays ? `${name} — ${plan.durationDays} jours` : name;
+  const name = en.offer[`name_${plan.kind}`];
+  return plan.durationDays ? `${name} — ${plan.durationDays} days` : name;
 }
 
 /** What one Stripe price must be: its lookup key, amount and terms, and where its id is stored. */
@@ -51,15 +55,29 @@ function differences(want: Wanted, price: Stripe.Price): string[] {
   return out;
 }
 
+/** The product of a price found, when its name is not the one wanted: its id, to rename it. */
+function productToRename(want: Wanted, price: Stripe.Price): string | null {
+  const product = price.product;
+  if (!product || typeof product === "string" || product.deleted) return null;
+  return product.name === want.productName ? null : product.id;
+}
+
+/** A price already in Stripe: checked, linked to its row, its product renamed if needed. */
+async function syncFound(stripe: StripeApi, want: Wanted, found: Stripe.Price, dryRun: boolean): Promise<SyncLine> {
+  const diff = differences(want, found);
+  if (diff.length > 0) return { code: want.code, action: "mismatch", priceId: found.id, detail: diff.join(", ") };
+  const rename = productToRename(want, found);
+  const linked = want.current === found.id;
+  if (linked && !rename) return { code: want.code, action: "unchanged", priceId: found.id };
+  if (dryRun) return { code: want.code, action: linked ? "would_rename" : "would_link", priceId: found.id };
+  if (rename) await stripe.products.update(rename, { name: want.productName });
+  if (!linked) await want.save(found.id);
+  return { code: want.code, action: linked ? "renamed" : "linked", priceId: found.id };
+}
+
 async function syncOne(stripe: StripeApi, want: Wanted, dryRun: boolean): Promise<SyncLine> {
-  const found = (await stripe.prices.list({ lookup_keys: [want.lookupKey], active: true, limit: 1 })).data[0];
-  if (found) {
-    const diff = differences(want, found);
-    if (diff.length > 0) return { code: want.code, action: "mismatch", priceId: found.id, detail: diff.join(", ") };
-    if (want.current === found.id) return { code: want.code, action: "unchanged", priceId: found.id };
-    if (!dryRun) await want.save(found.id);
-    return { code: want.code, action: dryRun ? "would_link" : "linked", priceId: found.id };
-  }
+  const found = (await stripe.prices.list({ lookup_keys: [want.lookupKey], active: true, limit: 1, expand: ["data.product"] })).data[0];
+  if (found) return syncFound(stripe, want, found, dryRun);
   if (dryRun) return { code: want.code, action: "would_create", priceId: null };
   const product = await stripe.products.create({ name: want.productName, metadata: want.metadata }, { idempotencyKey: `product-${want.lookupKey}` });
   const price = await stripe.prices.create(
@@ -79,8 +97,9 @@ async function syncOne(stripe: StripeApi, want: Wanted, dryRun: boolean): Promis
 }
 
 /**
- * Links every active plan, and every price of a certification for an active
- * plan, to its Stripe price. A plan's lookup key is its code; a
+ * Links every active plan, its price in US dollars, and every price of a
+ * certification for an active plan, to its Stripe price. A plan's lookup key
+ * is its code, its price in dollars "<plan>.<amount>usd"; a
  * certification's price has the key "<plan>.<certification>.<amount><currency>",
  * so that a new amount is a new Stripe price, never a changed one.
  */
@@ -103,8 +122,26 @@ export async function syncPrices(db: PrismaClient, stripe: StripeApi, { dryRun =
       current: plan.stripePriceId,
       save: (id: string) => db.plan.update({ where: { id: plan.id }, data: { stripePriceId: id } }),
     },
+    // The price in US dollars, outside the euro area (lib/billing/zone.ts).
+    ...(plan.usdAmountCents === null || plan.currency.toLowerCase() === "usd"
+      ? []
+      : [
+          {
+            code: `${plan.code}/usd`,
+            lookupKey: `${plan.code}.${plan.usdAmountCents}usd`,
+            productName: productName(plan),
+            amountCents: plan.usdAmountCents,
+            currency: "usd",
+            taxBehavior: plan.taxBehavior,
+            interval: plan.interval,
+            metadata: { planCode: plan.code },
+            current: plan.usdStripePriceId,
+            save: (id: string) => db.plan.update({ where: { id: plan.id }, data: { usdStripePriceId: id } }),
+          },
+        ]),
     ...plan.prices.map((p) => ({
-      code: `${plan.code}/${p.certification.code}`,
+      // The currency in the code when it is not the plan's: "pass_90/az-104/usd".
+      code: [plan.code, p.certification.code, ...(p.currency.toLowerCase() === plan.currency.toLowerCase() ? [] : [p.currency.toLowerCase()])].join("/"),
       lookupKey: `${plan.code}.${p.certification.code}.${p.amountCents}${p.currency.toLowerCase()}`,
       productName: `${productName(plan)} — ${p.certification.code.toUpperCase()}`,
       amountCents: p.amountCents,

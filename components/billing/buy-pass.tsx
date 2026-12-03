@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { MAX_CART } from "@/lib/billing/cart";
 import { groupByVendor } from "@/lib/vendors";
 
-const KNOWN_ERRORS = new Set(["sales_closed", "unavailable", "email_unverified", "rate_limited", "already_subscribed"]);
+const KNOWN_ERRORS = new Set(["sales_closed", "unavailable", "email_unverified", "rate_limited", "already_subscribed", "currency_changed"]);
 
 /** Stripe's payment page is on HTTPS; plain HTTP only on this machine (the fake Stripe of the e2e tests). */
 export function isPaymentUrl(value: unknown): value is string {

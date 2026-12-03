@@ -67,6 +67,8 @@ export async function setCertificationPriceAction(_prev: PriceState, formData: F
     changed = await setCertificationPrice(prisma, admin.id, {
       planCode: formString(formData, "plan"),
       certificationCode: formString(formData, "certification"),
+      // The plan's currency (the euro) when the form names none.
+      currency: (formString(formData, "currency") || undefined) as "eur" | "usd" | undefined,
       amount: formString(formData, "amount"),
     });
   } catch (err) {

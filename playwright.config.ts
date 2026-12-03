@@ -22,6 +22,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
     locale: "en-US",
+    // The visitor's address, as Caddy passes it (lib/security/rate-limit.ts, clientIp): one in
+    // France, so prices are in euros (lib/billing/zone.ts). A test outside the euro area sets its own.
+    extraHTTPHeaders: { "X-Real-IP": "82.64.1.1" },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } }],
   webServer: [
