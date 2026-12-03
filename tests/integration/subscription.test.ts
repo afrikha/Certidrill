@@ -12,7 +12,7 @@ import { loadCertification } from "@/lib/content/loader";
 import { seedReferential } from "@/lib/content/seed";
 import { createUser } from "@/lib/users";
 import { getAccess } from "@/lib/access";
-import { BillingError, buyerCurrency, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
+import { BillingError, buyerCurrency, CHECKOUT_MINUTES, purchaseStatus, startCheckout } from "@/lib/billing/checkout";
 import { handleStripeEvent } from "@/lib/billing/webhook";
 import { INVOICE_FOOTER, invoiceFooter } from "@/lib/billing/terms";
 import { eraseDeletedCustomers } from "@/lib/billing/erase";
@@ -217,6 +217,18 @@ describe("currency", () => {
     // Once it has ended: the visitor's currency again.
     await db.subscription.updateMany({ where: { userId: s.userId }, data: { status: "canceled" } });
     expect(await buyerCurrency(db, s.userId, "usd")).toBe("usd");
+  });
+
+  it("keeps the currency of a subscription checkout not yet confirmed by the webhook, until the session expires", async () => {
+    const stripe = fakeStripe();
+    const userId = (await createUser(db, { email: "opening@example.com", locale: "en" })).id;
+    await startCheckout(db, stripe.api, userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true, currency: "eur" }, { base: BASE, now: T0 });
+    // No subscription row yet: the pending checkout holds the currency.
+    expect(await db.subscription.count({ where: { userId } })).toBe(0);
+    // (payment.createdAt is the database's clock, not T0.)
+    expect(await buyerCurrency(db, userId, "usd")).toBe("eur");
+    // Once the Checkout session has expired: the visitor's currency.
+    expect(await buyerCurrency(db, userId, "usd", new Date(Date.now() + (CHECKOUT_MINUTES + 1) * 60_000))).toBe("usd");
   });
 });
 

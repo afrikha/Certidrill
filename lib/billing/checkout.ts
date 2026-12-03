@@ -98,16 +98,24 @@ export async function passPricing(db: PrismaClient, planCode: string, stripe: St
 }
 
 /**
- * The currency a buyer pays in: that of their running subscriptions, if they
- * have one (Stripe charges a customer's subscriptions in one currency, and a
- * subscriber keeps the price they subscribed at), else the visitor's
- * (lib/billing/zone.ts: euros in the euro area, US dollars elsewhere).
+ * The currency a buyer pays in: that of their running subscriptions, or of a
+ * subscription checkout opened less than CHECKOUT_MINUTES ago (its
+ * subscription is not known before the webhook), if they have one, else the
+ * visitor's (lib/billing/zone.ts: euros in the euro area, US dollars
+ * elsewhere). Stripe refuses a customer subscriptions in two currencies at
+ * once, and a subscriber keeps the price they subscribed at. Ended
+ * subscriptions and paid one-off invoices do not hold a customer to a
+ * currency (Stripe multi-currency customers).
  */
-export async function buyerCurrency(db: PrismaClient, userId: string | null | undefined, visitor: Currency): Promise<Currency> {
+export async function buyerCurrency(db: PrismaClient, userId: string | null | undefined, visitor: Currency, now = new Date()): Promise<Currency> {
   if (!userId) return visitor;
-  const running = await db.subscription.findMany({ where: { userId, status: { in: [...LIVE_SUBSCRIPTION] } }, orderBy: { createdAt: "asc" }, select: { checkoutId: true }, take: 1 });
-  if (running.length === 0) return visitor;
-  const first = await db.payment.findFirst({ where: { checkoutId: running[0]!.checkoutId }, select: { currency: true } });
+  const running = await db.subscription.findMany({ where: { userId, status: { in: [...LIVE_SUBSCRIPTION] } }, select: { checkoutId: true } });
+  const opening = { status: "pending" as const, plan: { kind: "monthly" as const }, stripeSubscriptionId: null, createdAt: { gte: new Date(now.getTime() - CHECKOUT_MINUTES * 60_000) } };
+  const first = await db.payment.findFirst({
+    where: { customer: { userId }, OR: [{ checkoutId: { in: running.map((r) => r.checkoutId) } }, opening] },
+    orderBy: { createdAt: "asc" },
+    select: { currency: true },
+  });
   const currency = first?.currency.toLowerCase();
   return currency === "eur" || currency === "usd" ? currency : visitor;
 }
@@ -245,7 +253,7 @@ export async function startCheckout(
   // Checked here for a quick answer, then again under the lock below.
   if (monthly && (await liveSubscriptions(db, user.id, certifications[0]!.id)) > 0) throw new BillingError("already_subscribed");
   // The certification's own price for the plan, or the plan's, in the buyer's currency.
-  const currency = await buyerCurrency(db, user.id, visitor);
+  const currency = await buyerCurrency(db, user.id, visitor, now);
   const lines = await Promise.all(certifications.map(async (c) => ({ certification: c!, price: await priceFor(db, plan, c!.id, currency) })));
   if (!stripe || !base || (!monthly && !plan.durationDays) || lines.some((l) => !l.price.stripePriceId)) throw new BillingError("unavailable");
   // One Checkout session charges one currency.
