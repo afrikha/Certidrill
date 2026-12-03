@@ -43,16 +43,23 @@ function databasePath(): string {
   return process.env.GEOIP_DB_PATH?.trim() || path.join(process.cwd(), "node_modules", "@ip-location-db", "dbip-country-mmdb", "dbip-country.mmdb");
 }
 
-let reader: Reader<Response> | null | undefined;
+/** After a failed read, the next attempt waits this long: no file read at every request, no restart needed either. */
+export const GEOIP_RETRY_MS = 5 * 60_000;
 
-/** Read once, on first use; null (and logged once) if the file is missing or unreadable. */
+let reader: Reader<Response> | null = null;
+let failedAt: number | null = null;
+
+/** Read on first use and kept; null (and logged) while the file is missing or unreadable, read again every GEOIP_RETRY_MS. */
 function geoReader(): Reader<Response> | null {
-  if (reader !== undefined) return reader;
+  if (reader) return reader;
+  const now = Date.now();
+  if (failedAt !== null && now - failedAt < GEOIP_RETRY_MS) return null;
   try {
     reader = new Reader<Response>(readFileSync(databasePath()));
+    failedAt = null;
   } catch (err) {
-    console.error(`[geoip] country database unavailable, every visitor pays in US dollars: ${err instanceof Error ? err.message : String(err)}`);
-    reader = null;
+    console.error(`[geoip] country database unavailable, every visitor pays in US dollars until it can be read: ${err instanceof Error ? err.message : String(err)}`);
+    failedAt = now;
   }
   return reader;
 }

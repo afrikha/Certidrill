@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
 import { loginAsAdmin } from "./helpers";
 
 /**
@@ -8,6 +9,8 @@ import { loginAsAdmin } from "./helpers";
  * pages behind sign-in.
  */
 const head = (page: import("@playwright/test").Page, selector: string, attr = "href") => page.locator(`head ${selector}`).getAttribute(attr);
+const db = new PrismaClient();
+test.afterAll(() => db.$disconnect());
 
 test("a bare public address opens in the visitor's language, with its canonical and hreflang links", async ({ page, baseURL }) => {
   const response = await page.goto("/");
@@ -94,7 +97,7 @@ test("robots.txt, the sitemap, the icons and the share card", async ({ request, 
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.ok()).toBe(true);
   const xml = await sitemap.text();
-  for (const path of ["/en", "/fr", "/en/pricing", "/fr/pricing"]) expect(xml).toContain(`<loc>${baseURL}${path}</loc>`);
+  for (const path of ["/en", "/fr", "/en/pricing", "/fr/pricing", "/en/certifications/az-104", "/fr/certifications/az-104"]) expect(xml).toContain(`<loc>${baseURL}${path}</loc>`);
   expect(xml).toContain(`hreflang="fr"`);
   expect(xml).toMatch(/<lastmod>\d{4}-\d{2}-\d{2}T/);
 
@@ -102,6 +105,47 @@ test("robots.txt, the sitemap, the icons and the share card", async ({ request, 
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
     expect(res.headers()["content-type"], path).toContain(type);
+  }
+});
+
+test("each active certification has its own page, in the languages of its exam", async ({ page, baseURL }) => {
+  // From the catalogue of the home page.
+  await page.goto("/fr");
+  await page.locator("#certifications").getByRole("link", { name: "Microsoft Azure Administrator" }).click();
+  await page.waitForURL("**/fr/certifications/az-104");
+  await expect(page).toHaveTitle("Examen blanc AZ-104 : Microsoft Azure Administrator · Certidrill");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Examen blanc AZ-104");
+  expect(await head(page, 'link[rel="canonical"]')).toBe(`${baseURL}/fr/certifications/az-104`);
+  expect(await head(page, 'link[rel="alternate"][hreflang="en"]')).toBe(`${baseURL}/en/certifications/az-104`);
+  expect(await head(page, 'meta[name="description"]', "content")).toContain("45–58 questions en 100 minutes");
+  const domains = page.getByTestId("certification-domains");
+  await expect(domains.getByRole("row")).toHaveCount(6);
+  await expect(domains.getByRole("row", { name: /Gérer les identités et la gouvernance Azure/ })).toContainText("20 % à 25 %");
+  await expect(page.getByText("700 sur 1000").first()).toBeVisible();
+  const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "null");
+  expect(ld["@type"]).toBe("BreadcrumbList");
+  expect(ld.itemListElement.map((i: { item: string }) => i.item)).toEqual([`${baseURL}/fr`, `${baseURL}/fr/certifications/az-104`]);
+
+  await page.goto("/en/certifications/az-104");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AZ-104 practice exam");
+  await expect(page.getByTestId("certification-domains").getByRole("row", { name: /Manage Azure identities and governance/ })).toContainText("20%–25%");
+
+  // An inactive certification has no page; an address that is not a code neither.
+  for (const path of ["/en/certifications/kcna", "/en/certifications/AZ_104"]) expect((await page.goto(path))?.status(), path).toBe(404);
+});
+
+test("the page of an exam offered in English only exists in English only", async ({ page, baseURL }) => {
+  await db.certification.update({ where: { code: "kcna" }, data: { active: true } });
+  try {
+    await page.goto("/fr/certifications/kcna");
+    await page.waitForURL("**/en/certifications/kcna");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("KCNA practice exam");
+    await expect(page.locator('head link[rel="alternate"][hreflang="fr"]')).toHaveCount(0);
+    expect(await head(page, 'link[rel="alternate"][hreflang="x-default"]')).toBe(`${baseURL}/en/certifications/kcna`);
+    // A score in percent.
+    await expect(page.getByText("75%").first()).toBeVisible();
+  } finally {
+    await db.certification.update({ where: { code: "kcna" }, data: { active: false } });
   }
 });
 

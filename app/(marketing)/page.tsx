@@ -11,7 +11,7 @@ import { landingFacts, type LandingCertification } from "@/lib/landing";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { BLOG_PATH, blogPostPath, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, blogPostPath, certificationPath, localizedPath } from "@/lib/i18n/routing";
 import { SITE_NAME, activeCodes, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { activeCatalog, joinNames } from "@/lib/catalog";
 import { VendorGroups } from "@/components/vendor-groups";
@@ -32,7 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   // Case studies and Yes/No series only when an active exam has them; the documentation of the vendors on sale.
   const features = [catalog.caseStudies && t("featureCaseStudies"), catalog.series && t("featureSeries"), t("featureReview")].filter(Boolean).join(", ");
   const docs = catalog.vendors.length ? joinNames(locale, catalog.vendors.map((v) => v.docsName)) : t("docsFallback");
-  return publicPageMetadata({ locale, path: "/", title: t("homeTitle", { codes }), description: t("homeDescription", { codes, features, docsNames: docs }), imageAlt: t("shareImageAlt") });
+  // Beyond a few certifications, their vendors rather than every code (titleCodes).
+  const vendors = joinNames(locale, catalog.vendors.map((v) => v.name));
+  return publicPageMetadata({ locale, path: "/", title: t("homeTitle", { codes, vendors }), description: t("homeDescription", { codes, vendors, features, docsNames: docs }), imageAlt: t("shareImageAlt") });
 }
 
 /** schema.org: who publishes the site, and the site itself in the language of the page. */
@@ -328,11 +330,12 @@ export default async function HomePage() {
                 content: (
                   <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {g.certifications.map((c) => (
-                      <li key={c.id} className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4 shadow-sm">
+                      <li key={c.id} className="relative flex flex-col gap-3 rounded-xl border border-border bg-background p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                         <div className="flex items-start gap-3">
                           <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 font-mono text-xs font-bold text-blue-800 ring-1 ring-blue-200">{c.code.toUpperCase()}</span>
                           <span className="min-w-0 text-sm font-medium leading-snug">
-                            {c.title}
+                            {/* The whole card is the link, to the page of the certification in a language its exam is offered in. */}
+                            <Link href={localizedPath(c.languages.includes(locale) ? locale : defaultLocale, certificationPath(c.code))} className="after:absolute after:inset-0 after:rounded-xl hover:text-primary">{c.title}</Link>
                             {c.freeAccess && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">{t("freeCertification")}</span>}
                             <EnglishOnlyBadge languages={c.languages} />
                             <PerformanceBadge format={c.format} />

@@ -18,10 +18,23 @@ export function siteUrl(base = process.env.AUTH_URL): URL | null {
   }
 }
 
-/** "AZ-104" (or "AZ-104 · AZ-305"), "none" without an active certification: the value of {codes} in the seo messages. */
+/** Beyond this many active certifications, titles name their vendors rather than every code. */
+export const MAX_TITLE_CODES = 3;
+
+/**
+ * The value of {codes} in the seo messages: "AZ-104" (or "AZ-104 · AZ-305"),
+ * "none" without an active certification, "many" beyond MAX_TITLE_CODES (a
+ * title listing them all would be cut by search engines; each has its own page).
+ */
+export function titleCodes(codes: readonly string[]): string {
+  if (codes.length === 0) return "none";
+  return codes.length > MAX_TITLE_CODES ? "many" : codes.map((c) => c.toUpperCase()).join(" · ");
+}
+
+/** titleCodes of the active certifications. */
 export const activeCodes = cache(async (): Promise<string> => {
   const rows = await prisma.certification.findMany({ where: { active: true }, orderBy: { code: "asc" }, select: { code: true } });
-  return rows.length ? rows.map((c) => c.code.toUpperCase()).join(" · ") : "none";
+  return titleCodes(rows.map((c) => c.code));
 });
 
 /**

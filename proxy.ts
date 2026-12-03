@@ -14,7 +14,8 @@ import { LOCALE_HEADER, PATH_HEADER, QUERY_HEADER, isPublicPath, keptQuery, loca
  *   read; the language the visitor chose is left as it is (lib/i18n/cookie.ts).
  * - /pricing is redirected (307: it depends on the visitor) to the visitor's
  *   language, the query kept.
- * - The blog likewise: /fr/blog/<slug> is served by /blog/<slug>.
+ * - The blog likewise: /fr/blog/<slug> is served by /blog/<slug>, and the
+ *   page of a certification: /fr/certifications/az-104.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -48,6 +49,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Static list (read at build time): PUBLIC_PATHS and the blog, bare and under each locale.
-  matcher: ["/", "/pricing", "/blog", "/blog/:slug", "/en", "/en/pricing", "/en/blog", "/en/blog/:slug", "/fr", "/fr/pricing", "/fr/blog", "/fr/blog/:slug"],
+  // Static list (read at build time): PUBLIC_PATHS, the blog and the certifications, bare and under each locale.
+  matcher: [
+    "/", "/pricing", "/blog", "/blog/:slug", "/certifications/:code",
+    "/en", "/en/pricing", "/en/blog", "/en/blog/:slug", "/en/certifications/:code",
+    "/fr", "/fr/pricing", "/fr/blog", "/fr/blog/:slug", "/fr/certifications/:code",
+  ],
 };

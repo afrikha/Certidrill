@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { sitemapPosts } from "@/lib/blog";
+import { certificationPages } from "@/lib/certification-page";
 import { locales, type Locale } from "@/lib/i18n/config";
-import { BLOG_PATH, blogPostPath, languageAlternates, localizedPath, type PublicPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, blogPostPath, certificationPath, languageAlternates, localizedPath, type PublicPath } from "@/lib/i18n/routing";
 import { logError } from "@/lib/log";
 import { publicPages, publicPagesModifiedAt, siteUrl } from "@/lib/seo";
 
@@ -19,10 +20,21 @@ async function blogPosts() {
   }
 }
 
+/** The pages of the active certifications; none without the database. */
+async function certifications() {
+  try {
+    return await certificationPages(prisma);
+  } catch (err) {
+    logError("seo.sitemap", err);
+    return [];
+  }
+}
+
 /**
  * Every public page in every language, each listing its translations
  * (hreflang); the blog list in each language that has a post, and each post
- * in the languages it is written in.
+ * in the languages it is written in; each active certification in the
+ * languages its exam is offered in.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
@@ -31,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const alternates = (path: PublicPath, offered?: readonly Locale[]) => ({
     languages: Object.fromEntries(Object.entries(languageAlternates(path, offered)).map(([l, u]) => [l, absolute(u)])),
   });
-  const [lastModified, posts] = await Promise.all([publicPagesModifiedAt(), blogPosts()]);
+  const [lastModified, posts, certs] = await Promise.all([publicPagesModifiedAt(), blogPosts(), certifications()]);
   const pages: MetadataRoute.Sitemap = publicPages().map(({ path, url }) => ({
     url: absolute(url),
     ...(lastModified && { lastModified }),
@@ -57,5 +69,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       alternates: alternates(blogPostPath(post.slug), post.languages),
     })),
   );
-  return [...pages, ...lists, ...articles];
+  const certificationEntries: MetadataRoute.Sitemap = certs.flatMap((c) =>
+    c.languages.map((locale) => ({
+      url: absolute(localizedPath(locale, certificationPath(c.code))),
+      // Its exam, its texts and its price change as the other public pages' (publicPagesModifiedAt).
+      ...(lastModified && { lastModified }),
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+      alternates: alternates(certificationPath(c.code), c.languages),
+    })),
+  );
+  return [...pages, ...certificationEntries, ...lists, ...articles];
 }
