@@ -18,10 +18,12 @@ import { Icon } from "../landing-visuals";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
 import { activeCodes, publicPageMetadata } from "@/lib/seo";
 import { groupByVendor } from "@/lib/vendors";
+import { activeCatalog, joinNames } from "@/lib/catalog";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [locale, t, codes] = await Promise.all([getLocale(), getTranslations("seo"), activeCodes()]);
-  return publicPageMetadata({ locale: isLocale(locale) ? locale : defaultLocale, path: "/pricing", title: t("pricingTitle", { codes }), description: t("pricingDescription"), imageAlt: t("shareImageAlt") });
+  const [locale, t, codes, catalog] = await Promise.all([getLocale(), getTranslations("seo"), activeCodes(), activeCatalog()]);
+  const vendors = joinNames(locale, catalog.vendors.map((v) => v.name));
+  return publicPageMetadata({ locale: isLocale(locale) ? locale : defaultLocale, path: "/pricing", title: t("pricingTitle", { codes, vendors }), description: t("pricingDescription"), imageAlt: t("shareImageAlt") });
 }
 export const dynamic = "force-dynamic";
 

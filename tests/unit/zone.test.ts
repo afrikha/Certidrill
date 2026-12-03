@@ -69,7 +69,16 @@ describe("country database", () => {
       expect(zone.visitorCurrency(new Headers({ "x-real-ip": "82.64.1.1" }))).toBe("usd");
       // Logged once, not at every request.
       expect(error).toHaveBeenCalledTimes(1);
+      // Read again after GEOIP_RETRY_MS, once the file can be read: no restart needed.
+      vi.useFakeTimers();
+      vi.stubEnv("GEOIP_DB_PATH", "");
+      expect(zone.geoDatabaseReady()).toBe(false);
+      vi.advanceTimersByTime(zone.GEOIP_RETRY_MS);
+      expect(zone.geoDatabaseReady()).toBe(true);
+      expect(zone.countryOf("82.64.1.1")).toBe("FR");
+      expect(error).toHaveBeenCalledTimes(1);
     } finally {
+      vi.useRealTimers();
       error.mockRestore();
       vi.unstubAllEnvs();
       vi.resetModules();

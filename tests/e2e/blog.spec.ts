@@ -66,7 +66,7 @@ test.describe.serial("blog", () => {
     await expect(page.locator("footer").getByRole("link", { name: "Blog" })).toHaveAttribute("href", "/en/blog");
     const card = page.getByTestId("blog-card").filter({ hasText: "AZ-104: ten tips for exam day" });
     await expect(card).toContainText("How to manage your time");
-    await expect(card.getByRole("link", { name: "AZ-104", exact: true })).toHaveAttribute("href", "/en/pricing?certification=az-104");
+    await expect(card.getByRole("link", { name: "AZ-104", exact: true })).toHaveAttribute("href", "/en/certifications/az-104");
     expect(await head(page, 'link[rel="canonical"]')).toBe(`${baseURL}/en/blog`);
     await card.getByRole("link", { name: "AZ-104: ten tips for exam day" }).click();
 

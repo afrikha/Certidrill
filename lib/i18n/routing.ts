@@ -14,7 +14,12 @@ export const PUBLIC_PATHS = ["/", "/pricing"] as const;
  * /en/blog/<slug>, whose slug is lowercase words joined by hyphens.
  */
 export const BLOG_PATH = "/blog";
-export type PublicPath = (typeof PUBLIC_PATHS)[number] | typeof BLOG_PATH | `${typeof BLOG_PATH}/${string}`;
+/**
+ * The page of each active certification (lib/certification-page.ts):
+ * /en/certifications/az-104, in the languages its exam is offered in.
+ */
+export const CERTIFICATIONS_PATH = "/certifications";
+export type PublicPath = (typeof PUBLIC_PATHS)[number] | typeof BLOG_PATH | `${typeof BLOG_PATH}/${string}` | `${typeof CERTIFICATIONS_PATH}/${string}`;
 
 export const BLOG_SLUG_MAX = 80;
 const BLOG_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -25,6 +30,16 @@ export function isBlogSlug(value: unknown): value is string {
 
 /** The path of a blog post: blogPostPath("az-104-tips") is "/blog/az-104-tips". */
 export const blogPostPath = (slug: string): PublicPath => `${BLOG_PATH}/${slug}`;
+
+/** A certification code as it appears in an address: "az-104", "gcp-pca". */
+const CERTIFICATION_CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function isCertificationCode(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 32 && CERTIFICATION_CODE.test(value);
+}
+
+/** The path of a certification's page: certificationPath("az-104") is "/certifications/az-104". */
+export const certificationPath = (code: string): PublicPath => `${CERTIFICATIONS_PATH}/${code}`;
 
 /** Set by the proxy on a prefixed public page: its language, then its path without prefix. */
 export const LOCALE_HEADER = "x-certidrill-locale";
@@ -54,6 +69,7 @@ export function keptQuery(get: (name: string) => unknown): string {
 export function isPublicPath(value: unknown): value is PublicPath {
   if (typeof value !== "string") return false;
   if ((PUBLIC_PATHS as readonly string[]).includes(value) || value === BLOG_PATH) return true;
+  if (value.startsWith(`${CERTIFICATIONS_PATH}/`)) return isCertificationCode(value.slice(CERTIFICATIONS_PATH.length + 1));
   return value.startsWith(`${BLOG_PATH}/`) && isBlogSlug(value.slice(BLOG_PATH.length + 1));
 }
 

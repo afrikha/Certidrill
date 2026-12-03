@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 
 const h = vi.hoisted(() => ({
   codes: [] as string[],
+  /** The languages of a certification's exam, by code (default: both). */
+  languages: {} as Record<string, string[]>,
   headers: new Headers(),
   planAt: null as Date | null,
   examAt: null as Date | null,
@@ -11,7 +13,12 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
-    certification: { findMany: async () => h.codes.map((code) => ({ code })) },
+    certification: {
+      findMany: async () => {
+        if (h.dbDown) throw new Error("Can't reach database server");
+        return h.codes.map((code) => ({ code, languages: h.languages[code] ?? ["en", "fr"] }));
+      },
+    },
     plan: {
       aggregate: async () => {
         if (h.dbDown) throw new Error("Can't reach database server");
@@ -29,9 +36,9 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: async () => h.headers }));
 
-import { keptQuery, languageAlternates, localizedPath, parseLocalizedPath, preferredLocale } from "@/lib/i18n/routing";
+import { certificationPath, isPublicPath, keptQuery, languageAlternates, localizedPath, parseLocalizedPath, preferredLocale } from "@/lib/i18n/routing";
 import { currentPublicPage } from "@/lib/i18n/public-page";
-import { activeCodes, jsonLd, publicPageMetadata, publicPages, publicPagesModifiedAt, siteUrl } from "@/lib/seo";
+import { MAX_TITLE_CODES, activeCodes, jsonLd, titleCodes, publicPageMetadata, publicPages, publicPagesModifiedAt, siteUrl } from "@/lib/seo";
 import { config, proxy } from "@/proxy";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -79,10 +86,23 @@ describe("localized public addresses", () => {
     expect(languageAlternates("/pricing")).toEqual({ en: "/en/pricing", fr: "/fr/pricing", "x-default": "/en/pricing" });
   });
 
-  it("covers in the proxy matcher exactly the public pages and the blog, bare and prefixed", () => {
+  it("covers in the proxy matcher exactly the public pages, the blog and the certifications, bare and prefixed", () => {
     const pages = publicPages().map((p) => p.url);
     const blog = ["/blog", "/blog/:slug", "/en/blog", "/en/blog/:slug", "/fr/blog", "/fr/blog/:slug"];
-    expect([...config.matcher].sort()).toEqual([...pages, "/", "/pricing", ...blog].sort());
+    const certifications = ["/certifications/:code", "/en/certifications/:code", "/fr/certifications/:code"];
+    expect([...config.matcher].sort()).toEqual([...pages, "/", "/pricing", ...blog, ...certifications].sort());
+  });
+
+  it("maps the page of a certification to one address per language, checking the code", () => {
+    expect(certificationPath("az-104")).toBe("/certifications/az-104");
+    expect(parseLocalizedPath("/fr/certifications/az-104")).toEqual({ locale: "fr", path: "/certifications/az-104" });
+    expect(parseLocalizedPath("/en/certifications/gcp-pca")).toEqual({ locale: "en", path: "/certifications/gcp-pca" });
+    expect(localizedPath("en", certificationPath("cka"))).toBe("/en/certifications/cka");
+    expect(isPublicPath("/certifications")).toBe(false);
+    for (const bad of ["/fr/certifications", "/fr/certifications/", "/fr/certifications/AZ-104", "/fr/certifications/az_104", "/fr/certifications/az-104/x", "/fr/certifications/-az", `/fr/certifications/${"a".repeat(33)}`]) {
+      expect(parseLocalizedPath(bad), bad).toBeNull();
+    }
+    expect(languageAlternates(certificationPath("cka"), ["en"])).toEqual({ en: "/en/certifications/cka", "x-default": "/en/certifications/cka" });
   });
 
   it("maps the blog list and its posts to one address per language, checking the slug", () => {
@@ -160,6 +180,17 @@ describe("proxy", () => {
     expect(proxy(req("/blog/Not_A_Slug")).headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("serves the page of a certification in a language and redirects a bare one to the visitor's", () => {
+    const page = proxy(req("/fr/certifications/az-104"));
+    expect(page.headers.get("x-middleware-rewrite")).toBe("https://certidrill.com/certifications/az-104");
+    expect(page.headers.get("x-middleware-request-x-certidrill-path")).toBe("/certifications/az-104");
+    const bare = proxy(req("/certifications/az-104", { "accept-language": "fr" }));
+    expect(bare.status).toBe(307);
+    expect(bare.headers.get("location")).toBe("https://certidrill.com/fr/certifications/az-104");
+    // Not a code: let through, to the page's own "not found".
+    expect(proxy(req("/certifications/AZ_104")).headers.get("x-middleware-next")).toBe("1");
+  });
+
   it("lets any other address through", () => {
     const res = proxy(req("/login"));
     expect(res.headers.get("x-middleware-next")).toBe("1");
@@ -185,6 +216,13 @@ describe("metadata", () => {
     expect(await activeCodes()).toBe("AZ-104 · AZ-305");
     h.codes = [];
     expect(await activeCodes()).toBe("none");
+  });
+
+  it("names the vendors rather than every code beyond a few certifications", () => {
+    expect(MAX_TITLE_CODES).toBe(3);
+    expect(titleCodes([])).toBe("none");
+    expect(titleCodes(["az-104", "az-305", "cka"])).toBe("AZ-104 · AZ-305 · CKA");
+    expect(titleCodes(["az-104", "az-305", "cka", "ckad"])).toBe("many");
   });
 
   it("gives a public page its canonical address, its translations and its cards", () => {
@@ -265,6 +303,32 @@ describe("robots.txt and sitemap.xml", () => {
       }
     } finally {
       h.posts = [];
+    }
+  });
+
+  it("adds the page of each active certification in the languages of its exam", async () => {
+    vi.stubEnv("AUTH_URL", "https://certidrill.com");
+    vi.stubEnv("CERTIDRILL_BUILT_AT", "2026-11-14T10:00:00.000Z");
+    h.codes = ["az-104", "cka"];
+    h.languages = { cka: ["en"] };
+    try {
+      const certifications = (await sitemap()).filter((e) => e.url.includes("/certifications/"));
+      expect(certifications.map((e) => e.url)).toEqual([
+        "https://certidrill.com/en/certifications/az-104",
+        "https://certidrill.com/fr/certifications/az-104",
+        "https://certidrill.com/en/certifications/cka",
+      ]);
+      expect(certifications[1]!.alternates?.languages).toEqual({
+        en: "https://certidrill.com/en/certifications/az-104",
+        fr: "https://certidrill.com/fr/certifications/az-104",
+        "x-default": "https://certidrill.com/en/certifications/az-104",
+      });
+      // An exam in English only: no French page, no French alternate.
+      expect(certifications[2]!.alternates?.languages).toEqual({ en: "https://certidrill.com/en/certifications/cka", "x-default": "https://certidrill.com/en/certifications/cka" });
+      expect((certifications[0]!.lastModified as Date).toISOString()).toBe("2026-11-14T10:00:00.000Z");
+    } finally {
+      h.codes = [];
+      h.languages = {};
     }
   });
 
