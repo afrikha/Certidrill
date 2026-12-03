@@ -21,7 +21,8 @@ import { priceFor, priceRange, pricesByCertification, type CertificationPrice } 
 import type { StripeApi } from "./stripe";
 import { MAX_CART } from "./cart";
 import { LIVE_SUBSCRIPTION, renewalDate } from "./renewal";
-import { INVOICE_FOOTER, liveSalesBlocked, TERMS_VERSION, waiverText } from "./terms";
+import { invoiceFooter, liveSalesBlocked, TERMS_VERSION, waiverText } from "./terms";
+import type { Currency } from "./zone";
 
 export type BillingErrorCode = "sales_closed" | "unavailable" | "not_found" | "rate_limited" | "already_subscribed";
 
@@ -43,7 +44,10 @@ const code = z.string().trim().min(1).max(32);
  * cart), or `certificationCode` for one Pass. Codes are lower-cased and
  * deduplicated: one Pass per certification in a purchase. `waiver` is the
  * box the buyer ticked (immediate access, right of withdrawal waived, terms
- * accepted): no purchase without it. `locale` is the language of the page,
+ * accepted): no purchase without it. `currency` is the visitor's
+ * (lib/billing/zone.ts), set by the API route from the request like
+ * `locale`; a subscriber pays in the currency of their subscriptions
+ * (buyerCurrency). `locale` is the language of the page,
  * that of the text ticked (the account's otherwise): the API route sets it
  * from the request, never from the body.
  */
@@ -54,12 +58,14 @@ export const checkoutSchema = z
     certificationCodes: z.array(code).min(1).max(MAX_CART).optional(),
     waiver: z.literal(true),
     locale: z.enum(["en", "fr"]).optional(),
+    currency: z.enum(["eur", "usd"]).optional(),
   })
   .refine((v) => (v.certificationCode === undefined) !== (v.certificationCodes === undefined), "certificationCode or certificationCodes")
-  .transform(({ planCode, certificationCode, certificationCodes, locale }) => ({
+  .transform(({ planCode, certificationCode, certificationCodes, locale, currency }) => ({
     planCode,
     certificationCodes: [...new Set((certificationCodes ?? [certificationCode!]).map((c) => c.toLowerCase()))],
     locale,
+    currency: currency ?? "eur",
   }));
 
 /** A Checkout session stays payable this long (Stripe accepts 30 minutes to 24 hours). */
@@ -70,9 +76,9 @@ export const CHECKOUT_MINUTES = 60;
  * price: payment open, Stripe configured, and a Stripe price for the
  * certification's price. Empty when nothing can be bought.
  */
-export async function buyableCertifications(db: PrismaClient, planCode: string, stripe: StripeApi | null): Promise<CertificationPrice[]> {
+export async function buyableCertifications(db: PrismaClient, planCode: string, stripe: StripeApi | null, currency: Currency = "eur"): Promise<CertificationPrice[]> {
   if (!stripe || !process.env.AUTH_URL || liveSalesBlocked()) return [];
-  const [switches, prices] = await Promise.all([readSwitches(db), pricesByCertification(db, planCode)]);
+  const [switches, prices] = await Promise.all([readSwitches(db), pricesByCertification(db, planCode, currency)]);
   return switches.checkoutOpen ? prices.filter((p) => p.stripePriceId) : [];
 }
 
@@ -85,10 +91,25 @@ export interface PassPricing {
   range: { min: number; max: number; currency: string } | null;
 }
 
-/** The Pass prices shown on the landing, pricing and offer pages. */
-export async function passPricing(db: PrismaClient, planCode: string, stripe: StripeApi | null): Promise<PassPricing> {
-  const [prices, buyable] = await Promise.all([pricesByCertification(db, planCode), buyableCertifications(db, planCode, stripe)]);
+/** The Pass prices shown on the landing, pricing and offer pages, in the visitor's currency (buyerCurrency). */
+export async function passPricing(db: PrismaClient, planCode: string, stripe: StripeApi | null, currency: Currency = "eur"): Promise<PassPricing> {
+  const [prices, buyable] = await Promise.all([pricesByCertification(db, planCode, currency), buyableCertifications(db, planCode, stripe, currency)]);
   return { prices, buyable, range: priceRange(prices) };
+}
+
+/**
+ * The currency a buyer pays in: that of their running subscriptions, if they
+ * have one (Stripe charges a customer's subscriptions in one currency, and a
+ * subscriber keeps the price they subscribed at), else the visitor's
+ * (lib/billing/zone.ts: euros in the euro area, US dollars elsewhere).
+ */
+export async function buyerCurrency(db: PrismaClient, userId: string | null | undefined, visitor: Currency): Promise<Currency> {
+  if (!userId) return visitor;
+  const running = await db.subscription.findMany({ where: { userId, status: { in: [...LIVE_SUBSCRIPTION] } }, orderBy: { createdAt: "asc" }, select: { checkoutId: true }, take: 1 });
+  if (running.length === 0) return visitor;
+  const first = await db.payment.findFirst({ where: { checkoutId: running[0]!.checkoutId }, select: { currency: true } });
+  const currency = first?.currency.toLowerCase();
+  return currency === "eur" || currency === "usd" ? currency : visitor;
 }
 
 /** The user's running subscriptions to a certification (LIVE_SUBSCRIPTION). */
@@ -158,7 +179,7 @@ async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: s
   // would name a customer deleted meanwhile (forgetCustomer).
   const customer = await stripe.customers.create(
     // The footer of the invoices Stripe makes for the subscription's months (a Pass sets it on its own invoice).
-    { email: user.email, preferred_locales: [user.locale], metadata: { userId: user.id }, invoice_settings: { footer: INVOICE_FOOTER } },
+    { email: user.email, preferred_locales: [user.locale], metadata: { userId: user.id }, invoice_settings: { footer: invoiceFooter(user.locale) } },
     { idempotencyKey: `customer-${user.id}-${randomUUID()}` },
   );
   try {
@@ -199,7 +220,7 @@ export async function startCheckout(
   input: z.input<typeof checkoutSchema>,
   { base = process.env.AUTH_URL, now = new Date() }: { base?: string; now?: Date } = {},
 ): Promise<{ url: string }> {
-  const { planCode, certificationCodes, locale } = checkoutSchema.parse(input);
+  const { planCode, certificationCodes, locale, currency: visitor } = checkoutSchema.parse(input);
   const [switches, offers, user, plan, found] = await Promise.all([
     readSwitches(db),
     getOffers(db),
@@ -223,17 +244,21 @@ export async function startCheckout(
   // One running subscription per certification: a second would charge twice for the same access.
   // Checked here for a quick answer, then again under the lock below.
   if (monthly && (await liveSubscriptions(db, user.id, certifications[0]!.id)) > 0) throw new BillingError("already_subscribed");
-  // The certification's own price for the plan, or the plan's.
-  const lines = await Promise.all(certifications.map(async (c) => ({ certification: c!, price: await priceFor(db, plan, c!.id) })));
+  // The certification's own price for the plan, or the plan's, in the buyer's currency.
+  const currency = await buyerCurrency(db, user.id, visitor);
+  const lines = await Promise.all(certifications.map(async (c) => ({ certification: c!, price: await priceFor(db, plan, c!.id, currency) })));
   if (!stripe || !base || (!monthly && !plan.durationDays) || lines.some((l) => !l.price.stripePriceId)) throw new BillingError("unavailable");
   // One Checkout session charges one currency.
   if (new Set(lines.map((l) => l.price.currency.toLowerCase())).size > 1) throw new BillingError("unavailable");
 
   const customer = await ensureCustomer(db, stripe, user);
-  // The months' invoices take the customer's footer: a customer created before
-  // it was set there (a Pass bought earlier), or since the seller's mention
-  // changed, gets the current one before subscribing.
-  if (monthly && !customer.created) await stripe.customers.update(customer.stripeCustomerId, { invoice_settings: { footer: INVOICE_FOOTER } });
+  // The months' invoices take the customer's footer and language: a customer
+  // created before it was set there (a Pass bought earlier), since the
+  // seller's mention changed, or who changed language, gets the current ones
+  // before subscribing.
+  if (monthly && !customer.created) {
+    await stripe.customers.update(customer.stripeCustomerId, { preferred_locales: [user.locale], invoice_settings: { footer: invoiceFooter(user.locale) } });
+  }
   const checkoutId = randomUUID();
   // The waiver as ticked, kept with each Pass of the purchase (proof of the express consent).
   const waiver = { waiverAcceptedAt: now, waiverText: waiverText(locale ?? user.locale), termsVersion: TERMS_VERSION };
@@ -274,7 +299,7 @@ export async function startCheckout(
         mode: "payment",
         payment_intent_data: { metadata: { checkoutId }, description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` },
         // A Stripe invoice for the purchase, found again by its metadata (webhook: invoice.finalized).
-        invoice_creation: { enabled: true, invoice_data: { metadata: { checkoutId }, footer: INVOICE_FOOTER, description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` } },
+        invoice_creation: { enabled: true, invoice_data: { metadata: { checkoutId }, footer: invoiceFooter(user.locale), description: `Pass ${codes.join(", ")} — ${plan.durationDays} days` } },
       };
   let session;
   try {
@@ -287,6 +312,9 @@ export async function startCheckout(
         metadata: { checkoutId, planCode: plan.code, certificationCodes: lines.map((l) => l.certification.code).join(",") },
         custom_text: { submit: { message: lines.length === 1 ? `${codes[0]} — ${lines[0]!.certification.title}` : codes.join(", ") } },
         locale: user.locale === "fr" ? "fr" : "en",
+        // The price shown on the site (19 € or 21 $) is the one charged:
+        // no conversion by Stripe into the buyer's local currency.
+        adaptive_pricing: { enabled: false },
         expires_at: Math.floor(now.getTime() / 1000) + CHECKOUT_MINUTES * 60,
         success_url: `${new URL("/billing/success", base)}?session_id={CHECKOUT_SESSION_ID}`,
         // The whole cart, so that it is ticked again on the way back.

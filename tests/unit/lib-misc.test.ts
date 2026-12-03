@@ -180,7 +180,9 @@ describe("magic link e-mail", () => {
     expect(lines).toContain("Conditions générales de vente : https://certidrill.com/fr/terms");
     expect(lines.at(-1)).toBe("Vous recevez ce message parce que vous vous êtes abonné sur Certidrill.");
     const en = expiredMessage({ locale: "en", certification: "az-104", expiresAt: new Date("2027-01-02T10:00:00Z"), url: "https://certidrill.com/en/pricing" });
-    expect(en.html).not.toContain("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 28px");
+    // No summary for an ended access: no "Certification" row.
+    expect(en.html).not.toMatch(/>Certification<\/td>/);
+    expect(en.text.split("\n").some((l) => l.startsWith("Certification"))).toBe(false);
     expect(en.text).not.toContain("Terms of sale");
   });
 

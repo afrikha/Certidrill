@@ -7,7 +7,7 @@
  */
 import path from "node:path";
 import Stripe from "stripe";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { prisma as db } from "@/lib/db";
 import { loadCertification } from "@/lib/content/loader";
 import { seedReferential } from "@/lib/content/seed";
@@ -630,8 +630,10 @@ describe("cart: several Passes in one purchase", () => {
     }
     await db.planPrice.updateMany({ where: { certificationId: fundamentalsId }, data: { currency: "usd" } });
     try {
-      // One session charges one currency.
-      await expect(cart(user, ["az-104", "az-900"])).rejects.toMatchObject({ code: "unavailable" });
+      // A certification's own price in another currency is not used: the cart is charged in one currency, at the plan's price there.
+      const mixed = await cart(user, ["az-104", "az-900"]);
+      expect(mixed.map((p) => [p.amountCents, p.currency])).toEqual([[1900, "eur"], [1900, "eur"]]);
+      await db.payment.deleteMany({ where: { checkoutId: mixed[0]!.checkoutId } });
     } finally {
       await db.planPrice.updateMany({ where: { certificationId: fundamentalsId }, data: { currency: "eur" } });
     }
@@ -1059,6 +1061,7 @@ describe("price sync", () => {
           products.push(params);
           return { id: `prod_${products.length}` };
         }),
+        update: vi.fn(async (id: string, params: Stripe.ProductUpdateParams) => ({ id, name: params.name })),
       },
     };
     return { api: api as unknown as StripeApi, products, prices };
@@ -1077,8 +1080,8 @@ describe("price sync", () => {
 
       const lines = await syncPrices(db, store.api);
       expect(Object.fromEntries(lines.map((l) => [l.code, l.action]))).toEqual({ all_monthly: "created", all_yearly: "created", pass_90: "linked", team_monthly: "created" });
-      expect(store.products).toContainEqual({ name: "Tout accès", metadata: { planCode: "all_monthly" } });
-      expect(productName({ kind: "pass", durationDays: 90 })).toBe("Pass Certification — 90 jours");
+      expect(store.products).toContainEqual({ name: "All access", metadata: { planCode: "all_monthly" } });
+      expect(productName({ kind: "pass", durationDays: 90 })).toBe("Certification Pass — 90 days");
       expect(store.prices.find((p) => p.lookup_key === "all_yearly")).toMatchObject({ unit_amount: 7900, recurring: { interval: "year" } });
       expect(await db.plan.findUniqueOrThrow({ where: { code: "pass_90" } })).toMatchObject({ stripePriceId: "price_old_pass" });
 
@@ -1091,20 +1094,64 @@ describe("price sync", () => {
       const pass = await db.plan.findUniqueOrThrow({ where: { code: "pass_90" } });
       const own = await db.planPrice.create({ data: { planId: pass.id, certificationId, amountCents: 1200, currency: "eur" } });
       expect((await syncPrices(db, store.api)).find((l) => l.code === "pass_90/az-104")).toMatchObject({ action: "created", priceId: "price_pass_90.az-104.1200eur" });
-      expect(store.products).toContainEqual({ name: "Pass Certification — 90 jours — AZ-104", metadata: { planCode: "pass_90", certificationCode: "az-104" } });
+      expect(store.products).toContainEqual({ name: "Certification Pass — 90 days — AZ-104", metadata: { planCode: "pass_90", certificationCode: "az-104" } });
       expect(await db.planPrice.findUniqueOrThrow({ where: { id: own.id } })).toMatchObject({ stripePriceId: "price_pass_90.az-104.1200eur" });
       expect((await syncPrices(db, store.api)).find((l) => l.code === "pass_90/az-104")).toMatchObject({ action: "unchanged" });
       await db.planPrice.update({ where: { id: own.id }, data: { amountCents: 1500 } });
       expect((await syncPrices(db, store.api)).find((l) => l.code === "pass_90/az-104")).toMatchObject({ action: "created", priceId: "price_pass_90.az-104.1500eur" });
       await db.planPrice.delete({ where: { id: own.id } });
+      // The price in US dollars, outside the euro area: its own Stripe price, as is a certification's own price in dollars.
+      await db.plan.update({ where: { code: "pass_90" }, data: { usdAmountCents: 2100 } });
+      const usd = await db.planPrice.create({ data: { planId: pass.id, certificationId, amountCents: 1300, currency: "usd" } });
+      const withUsd = await syncPrices(db, store.api);
+      expect(withUsd.find((l) => l.code === "pass_90/usd")).toMatchObject({ action: "created", priceId: "price_pass_90.2100usd" });
+      expect(withUsd.find((l) => l.code === "pass_90/az-104/usd")).toMatchObject({ action: "created", priceId: "price_pass_90.az-104.1300usd" });
+      expect(store.prices.find((p) => p.lookup_key === "pass_90.2100usd")).toMatchObject({ unit_amount: 2100, currency: "usd" });
+      expect(await db.plan.findUniqueOrThrow({ where: { code: "pass_90" } })).toMatchObject({ usdStripePriceId: "price_pass_90.2100usd" });
+      expect((await syncPrices(db, store.api)).find((l) => l.code === "pass_90/usd")).toMatchObject({ action: "unchanged" });
+      await db.planPrice.delete({ where: { id: usd.id } });
+      await db.plan.update({ where: { code: "pass_90" }, data: { usdAmountCents: null, usdStripePriceId: null } });
       // The plan's price changed without a new code: reported, not touched.
       await db.plan.update({ where: { code: "pass_90" }, data: { amountCents: 2400 } });
       expect((await syncPrices(db, store.api)).find((l) => l.code === "pass_90")).toMatchObject({ action: "mismatch", detail: "amount 1900 ≠ 2400" });
     } finally {
-      await db.plan.update({ where: { code: "pass_90" }, data: { amountCents: 1900, currency: "eur" } });
+      await db.plan.update({ where: { code: "pass_90" }, data: { amountCents: 1900, currency: "eur", usdAmountCents: null, usdStripePriceId: null } });
       await db.plan.updateMany({ data: { stripePriceId: null } });
       await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: "price_pass_90" } });
     }
+  });
+});
+
+describe("price sync: product names", () => {
+  it("renames in English a product still named in French, and links nothing else", async () => {
+    const { syncPrices } = await import("@/lib/billing/sync-prices");
+    const update = vi.fn(async (id: string, params: Stripe.ProductUpdateParams) => ({ id, name: params.name }));
+    const price = (product: unknown) => ({ id: "price_pass_90", lookup_key: "pass_90", unit_amount: 1900, currency: "eur", tax_behavior: "inclusive", recurring: null, product });
+    let product: unknown = { id: "prod_pass", name: "Pass Certification — 90 jours" };
+    // The other plans' prices are created (pass_90 is the one looked at).
+    const api = {
+      prices: {
+        list: vi.fn(async ({ lookup_keys }: { lookup_keys: string[] }) => ({ data: lookup_keys.includes("pass_90") ? [price(product)] : [] })),
+        create: vi.fn(async (params: Stripe.PriceCreateParams) => ({ id: `price_${params.lookup_key}` })),
+      },
+      products: { update, create: vi.fn(async () => ({ id: "prod_other" })) },
+    } as unknown as StripeApi;
+    const only = async (dryRun = false) => (await syncPrices(db, api, { dryRun })).find((l) => l.code === "pass_90");
+    onTestFinished(async () => {
+      await db.plan.updateMany({ data: { stripePriceId: null } });
+      await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: "price_pass_90" } });
+    });
+    expect(await only(true)).toMatchObject({ action: "would_rename" });
+    expect(update).not.toHaveBeenCalled();
+    expect(await only()).toMatchObject({ action: "renamed", priceId: "price_pass_90" });
+    expect(update).toHaveBeenCalledExactlyOnceWith("prod_pass", { name: "Certification Pass — 90 days" });
+    product = { id: "prod_pass", name: "Certification Pass — 90 days" };
+    expect(await only()).toMatchObject({ action: "unchanged" });
+    // A product id only (not expanded), or a deleted product: nothing to rename.
+    product = "prod_pass";
+    expect(await only()).toMatchObject({ action: "unchanged" });
+    product = { id: "prod_pass", deleted: true };
+    expect(await only()).toMatchObject({ action: "unchanged" });
   });
 });
 
@@ -1138,6 +1185,32 @@ describe("certification prices", () => {
       { plan: "pass_90", certification: "az-104", from: 1250, to: 1500, currency: "eur" },
       { plan: "pass_90", certification: "az-104", from: 1500, to: 1900, currency: "eur" },
     ]);
+  });
+
+  it("sets a certification's own price in US dollars apart from the euro one, once the plan is sold in dollars", async () => {
+    const { setCertificationPrice, pricesByCertification } = await import("@/lib/billing/prices");
+    const admin = (await db.user.create({ data: { email: "price-usd-admin@example.com", role: "admin" } })).id;
+    const set = (amount: string, currency?: "eur" | "usd") => setCertificationPrice(db, admin, { planCode: "pass_90", certificationCode: "az-104", currency, amount });
+    try {
+      // Not sold in dollars yet: no price in dollars to set.
+      expect(await set("10", "usd")).toBeNull();
+      await db.plan.update({ where: { code: "pass_90" }, data: { usdAmountCents: 2100 } });
+      expect(await set("10", "usd")).toBe(true);
+      expect(await db.planPrice.findMany({ where: { certificationId }, select: { amountCents: true, currency: true } })).toEqual([{ amountCents: 1000, currency: "usd" }]);
+      const az = async (currency: "eur" | "usd") => (await pricesByCertification(db, "pass_90", currency)).find((p) => p.code === "az-104");
+      expect(await az("usd")).toMatchObject({ amountCents: 1000, currency: "usd", custom: true });
+      expect(await az("eur")).toMatchObject({ amountCents: 1900, currency: "eur", custom: false });
+      // The euro price, the plan's currency when none is named, is another row.
+      expect(await set("9")).toBe(true);
+      expect(await az("eur")).toMatchObject({ amountCents: 900, custom: true });
+      // The plan's amount in dollars: back to the plan's.
+      expect(await set("21", "usd")).toBe(true);
+      expect(await az("usd")).toMatchObject({ amountCents: 2100, currency: "usd", custom: false });
+      expect((await db.auditLog.findFirst({ where: { action: "price.update", actorId: admin }, orderBy: { createdAt: "desc" } }))?.details).toEqual({ plan: "pass_90", certification: "az-104", from: 1000, to: 2100, currency: "usd" });
+    } finally {
+      await db.planPrice.deleteMany({ where: { certificationId } });
+      await db.plan.update({ where: { code: "pass_90" }, data: { usdAmountCents: null } });
+    }
   });
 
   it("gives a price range for the 'from X' labels, none for mixed currencies", async () => {

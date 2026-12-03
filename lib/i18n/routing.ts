@@ -70,14 +70,35 @@ export function parseLocalizedPath(pathname: string): { locale: Locale; path: Pu
   return isPublicPath(path) ? { locale: first, path } : null;
 }
 
-/** The visitor's language: the language from the cookies (lib/i18n/cookie.ts), else Accept-Language, else English. */
+/**
+ * The visitor's own language, from Accept-Language: the tag the browser
+ * prefers most (highest q, the first one on a tie), reduced to its language
+ * ("fr-CA" → "fr"). Null without one.
+ */
+export function primaryLanguage(acceptLanguage: string | null | undefined): string | null {
+  let best: { tag: string; q: number } | null = null;
+  for (const part of (acceptLanguage ?? "").split(",")) {
+    const [range, ...params] = part.split(";").map((s) => s.trim());
+    const tag = range?.split("-")[0]?.toLowerCase();
+    if (!tag || tag === "*" || !/^[a-z]{2,3}$/.test(tag)) continue;
+    const qParam = params.find((p) => p.toLowerCase().startsWith("q="));
+    const q = qParam ? Number(qParam.slice(2)) : 1;
+    if (!Number.isFinite(q) || q <= 0) continue;
+    if (!best || q > best.q) best = { tag, q };
+  }
+  return best?.tag ?? null;
+}
+
+/**
+ * The visitor's language: the language from the cookies (lib/i18n/cookie.ts),
+ * else French when it is the language the browser prefers, else English. The
+ * site is in English for the whole world: a visitor whose own language is
+ * German, even if French comes second, reads it in English.
+ */
 export function preferredLocale(cookie: string | undefined, acceptLanguage: string | null | undefined): Locale {
   if (isLocale(cookie)) return cookie;
-  for (const part of (acceptLanguage ?? "").split(",")) {
-    const tag = part.split(";")[0]?.trim().slice(0, 2).toLowerCase();
-    if (isLocale(tag)) return tag;
-  }
-  return defaultLocale;
+  const language = primaryLanguage(acceptLanguage);
+  return isLocale(language) ? language : defaultLocale;
 }
 
 /**

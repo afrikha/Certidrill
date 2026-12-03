@@ -15,7 +15,9 @@ const PORT = Number(process.env.FAKE_STRIPE_PORT ?? 12111);
 const APP_URL = process.env.APP_URL ?? "http://localhost:3100";
 const SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? "whsec_e2e";
 // What each Stripe price of the tests charges (a cart charges the sum of its lines).
-const AMOUNTS = { price_e2e_pass_90: 1900, price_e2e_pass_90_az900: 900, price_e2e_cert_monthly: 1900 };
+const AMOUNTS = { price_e2e_pass_90: 1900, price_e2e_pass_90_az900: 900, price_e2e_cert_monthly: 1900, price_e2e_cert_monthly_usd: 2100 };
+// Their currency: euros, but for the prices in US dollars (outside the euro area).
+const CURRENCIES = { price_e2e_cert_monthly_usd: "usd" };
 const MONTH_S = 30 * 86_400;
 const sessions = new Map();
 let counter = 0;
@@ -68,7 +70,7 @@ async function sendSubscription(session) {
     items: { object: "list", data: [{ id: `si_${session.id}`, current_period_start: now, current_period_end: now + MONTH_S }] },
   });
   await post(`evt_fake_invoice_${session.id}`, "invoice.paid", {
-    id: invoice, object: "invoice", status: "paid", amount_paid: session.amount, currency: "eur", total_taxes: [],
+    id: invoice, object: "invoice", status: "paid", amount_paid: session.amount, currency: session.currency, total_taxes: [],
     hosted_invoice_url: `https://invoice.stripe.com/i/acct_fake/${session.id}`,
     parent: { type: "subscription_details", subscription_details: { subscription: sub, metadata } },
     lines: { object: "list", data: [{ id: `il_${session.id}`, period: { start: now, end: now + MONTH_S } }] },
@@ -93,7 +95,7 @@ async function sendWebhook(session) {
         client_reference_id: session.clientReferenceId,
         metadata: session.metadata,
         amount_total: session.amount,
-        currency: "eur",
+        currency: session.currency,
         total_details: { amount_tax: 317 },
         payment_intent: `pi_fake_${session.id}`,
       },
@@ -133,8 +135,13 @@ createServer(async (req, res) => {
       if (s) subscriptionMetadata[s[1]] = v;
     }
     let amount = 0;
-    for (const [k, v] of form) if (/^line_items\[\d+\]\[price\]$/.test(k)) amount += AMOUNTS[v] ?? 1900;
-    sessions.set(id, { id, mode: form.get("mode"), metadata, subscriptionMetadata, amount, clientReferenceId: form.get("client_reference_id"), successUrl: form.get("success_url"), cancelUrl: form.get("cancel_url") });
+    let currency = "eur";
+    for (const [k, v] of form) {
+      if (!/^line_items\[\d+\]\[price\]$/.test(k)) continue;
+      amount += AMOUNTS[v] ?? 1900;
+      currency = CURRENCIES[v] ?? currency;
+    }
+    sessions.set(id, { id, mode: form.get("mode"), metadata, subscriptionMetadata, amount, currency, clientReferenceId: form.get("client_reference_id"), successUrl: form.get("success_url"), cancelUrl: form.get("cancel_url") });
     return json(res, 200, { id, object: "checkout.session", url: `http://localhost:${PORT}/pay/${id}` });
   }
   const pay = /^\/pay\/([\w-]+)$/.exec(url.pathname);

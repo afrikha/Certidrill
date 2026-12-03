@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultLocale } from "@/lib/i18n/config";
-import { INVOICE_FOOTER, isLiveKey, SELLER, liveSalesBlocked, termsPlaceholders, VAT_MENTION, waiverText } from "@/lib/billing/terms";
+import { INVOICE_FOOTER, invoiceFooter, isLiveKey, SELLER, liveSalesBlocked, termsPlaceholders, VAT_MENTION, waiverText } from "@/lib/billing/terms";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
@@ -50,6 +50,11 @@ describe("terms of sale", () => {
     expect(INVOICE_FOOTER).toContain("Square-soft");
     expect(INVOICE_FOOTER).toContain(VAT_MENTION);
     expect(fr.offer.vatExempt).toBe(VAT_MENTION);
+    // In the customer's language; the French mention stays on English invoices.
+    expect(invoiceFooter("fr")).toBe(INVOICE_FOOTER);
+    expect(invoiceFooter("en")).toContain("VAT not applicable, article 293 B of the French General Tax Code");
+    expect(invoiceFooter("en")).toContain(VAT_MENTION);
+    expect(invoiceFooter("de")).toBe(invoiceFooter("en"));
   });
 
   it("stores the waiver text of the page's language, the default one otherwise", () => {

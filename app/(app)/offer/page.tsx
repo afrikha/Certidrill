@@ -6,6 +6,8 @@ import { getOffers, onlineOffer, type Offer } from "@/lib/access/offers";
 import { passPricing } from "@/lib/billing/checkout";
 import { userSubscriptions } from "@/lib/billing/subscriptions";
 import { stripeApi } from "@/lib/billing/stripe";
+import { pageCurrency } from "@/lib/billing/page-currency";
+import { CurrencyNote } from "@/components/billing/currency-note";
 import { BuyPass } from "@/components/billing/buy-pass";
 import { taxLabelKey } from "@/lib/billing/terms";
 import { Card } from "@/components/ui/card";
@@ -37,8 +39,10 @@ export default async function OfferPage({ searchParams }: Readonly<{ searchParam
   const t = await getTranslations("offer");
   const tBilling = await getTranslations("billing");
   const format = await getFormatter();
+  // Euros in the euro area, US dollars elsewhere (lib/billing/zone.ts).
+  const currency = await pageCurrency(user.id);
   const [offers, certification, course] = await Promise.all([
-    getOffers(prisma),
+    getOffers(prisma, currency),
     code ? prisma.certification.findFirst({ where: { code, active: true }, select: { code: true, title: true, format: true } }) : null,
     // The course is a benefit once readers have a chapter to open.
     hasVisibleCourse(prisma, { userId: user.id, isAdmin: false }),
@@ -49,7 +53,7 @@ export default async function OfferPage({ searchParams }: Readonly<{ searchParam
   // The Pass is no longer offered once the subscription is: one way to buy.
   const shown = offers.filter((o) => o === pass || o.kind !== "pass");
   const [pricing, subscribed] = await Promise.all([
-    pass ? passPricing(prisma, pass.code, stripeApi()) : null,
+    pass ? passPricing(prisma, pass.code, stripeApi(), currency) : null,
     monthly ? userSubscriptions(prisma, user.id).then((list) => list.map((s) => s.certification.code)) : [],
   ]);
   const buyable = (pricing?.buyable.length ?? 0) > 0;
@@ -111,6 +115,7 @@ export default async function OfferPage({ searchParams }: Readonly<{ searchParam
           ))}
         </ul>
         <p className="text-sm text-muted-foreground">{buyable ? tBilling("secure") : t("soonHint")}</p>
+        <CurrencyNote className="text-xs text-muted-foreground" />
       </section>
 
       <p className="text-sm"><Link href="/dashboard" className="text-primary underline">← {t("back")}</Link></p>

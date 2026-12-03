@@ -11,7 +11,7 @@ import fr from "@/messages/fr.json";
 const MESSAGES = { en, fr } as const;
 
 /** The version of the terms shown on /terms, stored with each payment. Change it with the text. */
-export const TERMS_VERSION = "2026-12-02";
+export const TERMS_VERSION = "2026-12-03";
 
 /** The seller, on invoices (as on /legal). */
 export const SELLER = "Square-soft, SARL, SIREN 818 556 938, 4 rue Saint-Michel, 78430 Louveciennes, France";
@@ -24,8 +24,17 @@ export const SELLER = "Square-soft, SARL, SIREN 818 556 938, 4 rue Saint-Michel,
 export const VAT_EXEMPT = true;
 export const VAT_MENTION = "TVA non applicable, art. 293 B du CGI";
 
+/** The VAT mention in English, followed by the French one the law asks for. */
+export const VAT_MENTION_EN = `VAT not applicable, article 293 B of the French General Tax Code (${VAT_MENTION})`;
+
 /** The footer of Stripe invoices: the seller, and the VAT mention under the franchise. */
 export const INVOICE_FOOTER = VAT_EXEMPT ? `${SELLER}. ${VAT_MENTION}.` : `${SELLER}.`;
+
+/** The footer of a customer's invoices, in their language: the French mention stays on English invoices. */
+export function invoiceFooter(locale: string): string {
+  if (!VAT_EXEMPT || localeOf(locale) === "fr") return INVOICE_FOOTER;
+  return `${SELLER}. ${VAT_MENTION_EN}.`;
+}
 
 /** The offer message that follows a price: the VAT mention under the franchise, else incl. or excl. VAT. */
 export function taxLabelKey(taxBehavior: string): "vatExempt" | "taxIncluded" | "taxExcluded" {

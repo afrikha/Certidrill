@@ -25,13 +25,13 @@ test.beforeAll(async () => {
   await db.user.create({ data: { email: BUYER.email, passwordHash: await hashPassword(BUYER.password), emailVerified: new Date(), locale: "en" } });
   await setCheckout(false);
   // What npm run stripe:sync-prices stores, against the fake Stripe.
-  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: "price_e2e_cert_monthly" } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: "price_e2e_cert_monthly", usdStripePriceId: "price_e2e_cert_monthly_usd" } });
   await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: "price_e2e_pass_90" } });
 });
 test.afterAll(async () => {
   // The other specs (and their snapshots) see payment closed, as in production.
   await setCheckout(false);
-  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: null } });
+  await db.plan.update({ where: { code: "cert_monthly" }, data: { stripePriceId: null, usdStripePriceId: null } });
   await db.plan.update({ where: { code: "pass_90" }, data: { stripePriceId: null } });
   await db.$disconnect();
 });
@@ -125,13 +125,45 @@ test("a user subscribes to a certification: paid on Stripe, active once the webh
   await buyer.close();
 });
 
+test("outside the euro area, prices are in US dollars and the subscription is paid in dollars", async ({ browser }) => {
+  await setCheckout(true);
+  const email = "e2e-usd-buyer@certidrill.test";
+  await db.user.deleteMany({ where: { email } });
+  await db.user.create({ data: { email, passwordHash: await hashPassword(BUYER.password), emailVerified: new Date(), locale: "en" } });
+  // A visitor in the United States (the address Caddy passes on).
+  const context = await browser.newContext({ extraHTTPHeaders: { "X-Real-IP": "8.8.8.8" } });
+  const buyer = await context.newPage();
+  await buyer.goto("/pricing");
+  await expect(buyer.locator('[data-offer="cert_monthly"]')).toContainText("$21.00 / month");
+  await expect(buyer.getByTestId("currency-note")).toContainText("Prices in euros in the euro area and in US dollars elsewhere");
+  await expect(buyer.getByTestId("currency-note").getByRole("link", { name: "IP geolocation by DB-IP" })).toHaveAttribute("href", "https://db-ip.com");
+  await buyer.goto("/login");
+  await buyer.locator("#email").fill(email);
+  await buyer.locator("#password").fill(BUYER.password);
+  await buyer.locator("main form button[type=submit]").first().click();
+  await buyer.waitForURL("**/dashboard");
+  await buyer.goto("/pricing");
+  await buyer.getByRole("checkbox", { name: /I accept the terms of sale/ }).check();
+  await buyer.getByTestId("buy-pass").click();
+  await buyer.waitForURL(/\/pay\/cs_fake_/);
+  await buyer.getByRole("button", { name: "Pay" }).click();
+  await buyer.waitForURL("**/billing/success?session_id=cs_fake_*");
+  await expect(buyer.getByTestId("purchase-status")).toHaveAttribute("data-status", "paid", { timeout: 15_000 });
+  const user = await db.user.findUniqueOrThrow({ where: { email } });
+  expect(await db.payment.findFirstOrThrow({ where: { customer: { userId: user.id }, status: "paid" } })).toMatchObject({ amountCents: 2100, currency: "usd", chargedCents: 2100, chargedCurrency: "usd" });
+  await buyer.goto("/account/billing");
+  await expect(buyer.getByTestId("payments")).toContainText("$21.00");
+  await context.close();
+  await setCheckout(false);
+});
+
 test("a user buys two Passes at once: one payment, both active", async ({ browser }) => {
   // The Pass, replaced on sale by the monthly subscription, is sold again for this test.
   await db.plan.update({ where: { code: "cert_monthly" }, data: { active: false } });
   const pass = await db.plan.update({ where: { code: "pass_90" }, data: { active: true } });
   const fundamentals = await db.certification.update({ where: { code: "az-900" }, data: { active: true } });
   await db.planPrice.upsert({
-    where: { planId_certificationId: { planId: pass.id, certificationId: fundamentals.id } },
+    where: { planId_certificationId_currency: { planId: pass.id, certificationId: fundamentals.id, currency: "eur" } },
     create: { planId: pass.id, certificationId: fundamentals.id, amountCents: 900, currency: "eur", stripePriceId: "price_e2e_pass_90_az900" },
     update: { amountCents: 900, stripePriceId: "price_e2e_pass_90_az900" },
   });

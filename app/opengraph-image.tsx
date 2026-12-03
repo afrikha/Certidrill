@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 /**
  * The preview card shown when a page is shared (LinkedIn, WhatsApp, X…). It
  * states no figure, only the vendors whose certifications are on offer (named,
- * never a logo); it is in both languages since one image serves every page.
+ * never a logo); in English, the language of the site for the whole world,
+ * since one image serves every page.
  */
 export default async function OpengraphImage() {
   const { vendors } = await activeCatalog();
@@ -31,7 +32,7 @@ export default async function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ fontSize: 72, fontWeight: 700, lineHeight: 1.1 }}>Practice exams that feel like the real thing</div>
-          <div style={{ fontSize: 40, color: "#bfdbfe" }}>Des examens blancs au plus près de l&apos;examen réel</div>
+          <div style={{ fontSize: 40, color: "#bfdbfe" }}>IT certification mock exams, every answer explained</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 32, color: "#cbd5e1" }}>
           <span>{tagline.join(" · ")}</span>
