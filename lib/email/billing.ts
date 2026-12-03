@@ -35,23 +35,34 @@ export interface WaiverRecord {
   termsUrl: string;
 }
 
+/** The waiver and the terms it refers to, for the legal box of the confirmation. */
+function waiverRecord(t: ReturnType<typeof translator>, f: ReturnType<typeof formatters>, waiver: WaiverRecord | null | undefined) {
+  if (!waiver) return [];
+  return [
+    { text: t("purchaseWaiver", { date: f.dateTime(waiver.acceptedAt), version: termsVersionLabel(waiver.termsVersion, f.date), text: waiver.text }) },
+    { text: t("purchaseTerms"), link: waiver.termsUrl },
+  ];
+}
+
 export function purchaseMessage(p: { locale: string; certification: string; format?: string; expiresAt: Date; amountCents: number; currency: string; url: string; waiver?: WaiverRecord | null }): EmailMessage {
   const t = translator(p.locale);
   const f = formatters(p.locale);
   const values = { certification: label(p.certification), date: f.date(p.expiresAt), format: formatValue(p.format) };
-  const waiver = p.waiver
-    ? [
-        t("purchaseWaiver", { date: f.dateTime(p.waiver.acceptedAt), version: termsVersionLabel(p.waiver.termsVersion, f.date), text: p.waiver.text }),
-        t("purchaseTerms", { url: p.waiver.termsUrl }),
-      ]
-    : [];
   return render({
     locale: p.locale,
     subject: t("purchaseSubject", values),
     preheader: t("purchasePreheader", values),
+    heading: t("purchaseSubject", values),
     intro: t("purchaseIntro", values),
+    details: [
+      { label: t("detailCertification"), value: values.certification },
+      { label: t("detailAccessUntil"), value: values.date },
+      { label: t("detailPaid"), value: f.money(p.amountCents, p.currency) },
+    ],
     button: { label: t("purchaseButton"), url: p.url },
-    notes: [t("purchaseAmount", { amount: f.money(p.amountCents, p.currency) }), ...waiver, t("purchaseNote"), t("billingWhy")],
+    notes: [t("purchaseNote")],
+    legal: waiverRecord(t, f, p.waiver),
+    why: t("billingWhy"),
     fallback: t("fallback"),
   });
 }
@@ -61,19 +72,21 @@ export function subscriptionMessage(p: { locale: string; certification: string; 
   const t = translator(p.locale);
   const f = formatters(p.locale);
   const values = { certification: label(p.certification), date: f.date(p.renewsAt), format: formatValue(p.format) };
-  const waiver = p.waiver
-    ? [
-        t("purchaseWaiver", { date: f.dateTime(p.waiver.acceptedAt), version: termsVersionLabel(p.waiver.termsVersion, f.date), text: p.waiver.text }),
-        t("purchaseTerms", { url: p.waiver.termsUrl }),
-      ]
-    : [];
   return render({
     locale: p.locale,
     subject: t("subscriptionSubject", values),
     preheader: t("subscriptionPreheader", values),
+    heading: t("subscriptionSubject", values),
     intro: t("subscriptionIntro", values),
+    details: [
+      { label: t("detailCertification"), value: values.certification },
+      { label: t("detailFirstMonth"), value: f.money(p.amountCents, p.currency) },
+      { label: t("detailRenews"), value: values.date },
+    ],
     button: { label: t("purchaseButton"), url: p.url },
-    notes: [t("subscriptionAmount", { amount: f.money(p.amountCents, p.currency) }), t("subscriptionCancel"), ...waiver, t("purchaseNote"), t("subscriptionWhy")],
+    notes: [t("subscriptionCancel"), t("purchaseNote")],
+    legal: waiverRecord(t, f, p.waiver),
+    why: t("subscriptionWhy"),
     fallback: t("fallback"),
   });
 }
@@ -85,9 +98,15 @@ export function reminderMessage(p: { locale: string; certification: string; form
     locale: p.locale,
     subject: t("reminderSubject", values),
     preheader: t("reminderIntro", values),
+    heading: t("reminderSubject", values),
     intro: t("reminderIntro", values),
+    details: [
+      { label: t("detailCertification"), value: values.certification },
+      { label: t("detailEnds"), value: values.date },
+    ],
     button: { label: t("reminderButton"), url: p.url },
-    notes: [t("billingWhy")],
+    notes: [],
+    why: t("billingWhy"),
     fallback: t("fallback"),
   });
 }
@@ -99,9 +118,11 @@ export function expiredMessage(p: { locale: string; certification: string; expir
     locale: p.locale,
     subject: t("expiredSubject", values),
     preheader: t("expiredIntro", values),
+    heading: t("expiredSubject", values),
     intro: t("expiredIntro", values),
     button: { label: t("expiredButton"), url: p.url },
-    notes: [t("billingWhy")],
+    notes: [],
+    why: t("billingWhy"),
     fallback: t("fallback"),
   });
 }

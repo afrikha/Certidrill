@@ -149,7 +149,6 @@ async function closeSession(stripe: StripeApi, id: string): Promise<boolean> {
   }
 }
 
-/** The user's Stripe customer, created on their first purchase. */
 /** The user's Stripe customer; `created` when made now, with the current invoice footer. */
 async function ensureCustomer(db: PrismaClient, stripe: StripeApi, user: { id: string; email: string; locale: string }) {
   const existing = await db.billingCustomer.findUnique({ where: { userId: user.id } });

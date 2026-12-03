@@ -28,9 +28,11 @@ export function signupNoticeMessage(p: { locale: string; email: string; userLoca
     locale: p.locale,
     subject: t("signupNoticeSubject", values),
     preheader: t("signupNoticeIntro", values),
+    heading: t("signupNoticeHeading"),
     intro: t("signupNoticeIntro", values),
     button: { label: t("signupNoticeButton"), url: p.url },
-    notes: [t("signupNoticeWhy")],
+    notes: [],
+    why: t("signupNoticeWhy"),
     fallback: t("fallback"),
   });
 }
