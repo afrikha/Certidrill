@@ -6,7 +6,7 @@
  * validation, result, best score, outline state and progression XP.
  */
 import path from "node:path";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadCertification, type CertificationContent } from "@/lib/content/loader";
 import { loadBank, type QuestionBank } from "@/lib/content/bank";
@@ -16,7 +16,7 @@ import { seedBank, seedCourse, seedQuizzes, seedReferential } from "@/lib/conten
 import { certificationRows, checkExamBank, setQuestionStatuses } from "@/lib/content/publish";
 import { loadAssemblyBank } from "@/lib/exam/bank-query";
 import { createAttempt } from "@/lib/exam/session";
-import { certificationLevels, quizXp, reportQuestion, startingProgression } from "@/lib/exam/results";
+import { certificationLevels, getProgress, quizXp, reportQuestion, startingProgression } from "@/lib/exam/results";
 import { answerQuizQuestion, getQuizPage, QuizError, quizSummaries, startQuiz } from "@/lib/course/quiz";
 import { createUser } from "@/lib/users";
 import { publishSampleBank } from "./sample-bank";
@@ -258,5 +258,47 @@ describe("the student flow (§3, §5)", () => {
     expect((await certificationLevels(db, free.userId, "en")).map((l) => [l.certification, l.xp, l.level.n])).toEqual([["az-104", 25, 1]]);
     const idle = await createUser(db, { email: "quiz-idle@example.com" });
     expect(await certificationLevels(db, idle.id, "en")).toEqual([]);
+  });
+
+  it("lists the level of each active certification worked on, in code order, from its exams before its quizzes", async () => {
+    const az = await db.blueprint.findFirstOrThrow({ where: { current: true, certificationId } });
+    // Two other certifications, each with a chapter quiz passed: "aa-100" active, "zz-900" inactive.
+    const other = async (code: string, active: boolean) => {
+      const c = await db.certification.create({ data: { code, title: code, vendor: "microsoft", active } });
+      const json = (v: Prisma.JsonValue) => v as Prisma.InputJsonValue;
+      await db.blueprint.create({
+        data: {
+          certificationId: c.id, version: az.version, durationMin: az.durationMin, minQuestions: az.minQuestions, maxQuestions: az.maxQuestions, passScore: az.passScore,
+          typeMix: json(az.typeMix), difficultyMix: json(az.difficultyMix), structure: json(az.structure), current: true,
+        },
+      });
+      const m = await db.courseModule.create({ data: { certificationId: c.id, code: "intro", order: 1, title: { en: "Intro", fr: "Intro" } } });
+      const ch = await db.courseChapter.create({
+        data: { certificationId: c.id, moduleId: m.id, code: "01-intro", order: 1, title: { en: "Intro", fr: "Intro" }, summary: { en: "", fr: "" }, minutes: 5, contentHash: code },
+      });
+      await db.quizAttempt.create({ data: { userId: free.userId, chapterId: ch.id, locale: "en", optionOrder: {}, score: 10, passed: true, completedAt: new Date() } });
+      return c.id;
+    };
+    const others = [await other("zz-900", false), await other("aa-100", true)];
+    const levels = await certificationLevels(db, free.userId, "en");
+    expect(levels.map((l) => [l.certification, l.xp, l.level.n])).toEqual([
+      ["aa-100", 25, 1],
+      ["az-104", 25, 1],
+    ]);
+
+    // With an exam besides the quiz, the level of az-104 comes from the exams (getProgress), not from startingProgression.
+    const exam = await db.attempt.create({
+      data: { userId: free.userId, certificationId, blueprintId: az.id, locale: "en", seed: "levels", status: "submitted", submittedAt: new Date(), scaledScore: 800, passed: true },
+    });
+    try {
+      const fromExams = (await getProgress(db, free.userId, "en")).progression.find((p) => p.certification === "az-104")!;
+      expect(fromExams.xp).toBeGreaterThan(25);
+      const after = await certificationLevels(db, free.userId, "en");
+      expect(after.map((l) => l.certification)).toEqual(["aa-100", "az-104"]);
+      expect(after[1]).toEqual(fromExams);
+    } finally {
+      await db.attempt.delete({ where: { id: exam.id } });
+      await db.certification.deleteMany({ where: { id: { in: others } } });
+    }
   });
 });
