@@ -55,7 +55,8 @@ export interface QuizContext {
   /**
    * The exam formats other than `single` that the blueprint's typeMix offers.
    * With only one (Google Cloud: `multi`), positions 6-10 need two questions
-   * of it instead of two formats (docs/SPECS-QUIZ-CHAPITRE.md §4.3).
+   * of it instead of two formats; with none (`single` only: KCNA, KCSA), no
+   * format rule (docs/SPECS-QUIZ-CHAPITRE.md §4.3). Undefined: the general rule.
    */
   examFormats?: readonly string[];
 }
@@ -286,11 +287,16 @@ export async function checkQuizzes(dir: string, ctx: QuizContext): Promise<Quizz
   return result;
 }
 
-/** The formats other than `single` that a typeMix offers (a share above 0). */
-export function examFormats(typeMix: Readonly<Record<string, { max: number } | undefined>>): string[] {
-  return Object.entries(typeMix)
-    .filter(([type, share]) => type !== "single" && (share?.max ?? 0) > 0)
+/**
+ * The formats other than `single` that a typeMix offers (a share above 0):
+ * empty when it offers `single` only (KCNA, KCSA), undefined when it offers
+ * nothing (empty or mistyped), so that the general rule applies.
+ */
+export function examFormats(typeMix: Readonly<Record<string, { max: number } | undefined>>): string[] | undefined {
+  const offered = Object.entries(typeMix)
+    .filter(([, share]) => (share?.max ?? 0) > 0)
     .map(([type]) => type);
+  return offered.length === 0 ? undefined : offered.filter((type) => type !== "single");
 }
 
 /** The context of the checks from the loaded content, course and bank. */

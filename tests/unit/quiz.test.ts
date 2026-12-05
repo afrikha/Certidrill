@@ -127,8 +127,12 @@ describe("checkQuizFile (§4.3)", () => {
     const allSingle = copy();
     const single = allSingle.questions.find((q) => q.type === "single")!;
     for (let i = 5; i < 10; i++) allSingle.questions[i] = { ...structuredClone(single), id: `az104-qz-12-${String(i + 1).padStart(2, "0")}`, difficulty: 3 };
-    expect(problems(allSingle, { examFormats: [] }).some((p) => p.startsWith("positions 6-10 need"))).toBe(false);
+    expect(problems(allSingle, { examFormats: examFormats({ single: { max: 1 } }) }).some((p) => p.startsWith("positions 6-10 need"))).toBe(false);
     expect(problems(allSingle).some((p) => p.startsWith("positions 6-10 need at least two formats other than single"))).toBe(true);
+    // A typeMix offering nothing (empty or mistyped) never lifts the rule.
+    for (const typeMix of [{}, { single: { max: 0 } }]) {
+      expect(problems(allSingle, { examFormats: examFormats(typeMix) }).some((p) => p.startsWith("positions 6-10 need at least two formats other than single"))).toBe(true);
+    }
   });
 
   it("with more than 10 chapter objectives, needs 10 different ones tested", () => {
@@ -138,6 +142,11 @@ describe("checkQuizFile (§4.3)", () => {
     const r = problems(copy(), eleven);
     expect(r.some((p) => p.includes("is not tested"))).toBe(false);
     expect(r).toContain(`the chapter has 11 objectives: the 10 questions must test 10 different ones (have ${tested.length})`);
+    // Ten different objectives of the eleven: accepted, the eleventh untested.
+    const ten = copy();
+    ten.questions.forEach((q, i) => (q.objective = `9.8.${i + 1}`));
+    const chapter = { chapters: [{ id: "12-rbac", objectives: [...ten.questions.map((q) => q.objective as string), "9.8.11"] }] };
+    expect(problems(ten, chapter).filter((p) => p.includes("objective"))).toEqual([]);
   });
 
   it("examFormats: the formats other than single with a share above 0", () => {
@@ -145,6 +154,9 @@ describe("checkQuizFile (§4.3)", () => {
     expect(examFormats({ single: { max: 1 }, multi: { max: 0.2 }, dragdrop: { max: 0 }, hotspot: undefined })).toEqual(["multi"]);
     expect(examFormats({ single: { max: 0.6 }, multi: { max: 0.2 }, dragdrop: { max: 0.1 } })).toEqual(["multi", "dragdrop"]);
     expect(examFormats({ single: { max: 1 } })).toEqual([]);
+    // Offering nothing: undefined, the general rule applies.
+    expect(examFormats({})).toBeUndefined();
+    expect(examFormats({ single: { max: 0 }, multi: undefined })).toBeUndefined();
   });
 
   it("refuses an objective outside the chapter, an objective not tested, and a wrong option without explanation", () => {

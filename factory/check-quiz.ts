@@ -83,9 +83,11 @@ async function main() {
   const blueprint = parse(await readFile(path.join(ROOT, cert, "blueprint.yaml"), "utf8"));
   const languages: Locale[] = blueprint.certification.languages ?? ["en", "fr"];
   const vendor = vendorOf(blueprint.certification.vendor);
-  const examFormats = Object.entries((blueprint.blueprint?.typeMix ?? {}) as Record<string, { max?: number }>)
-    .filter(([t, m]) => t !== "single" && (m?.max ?? 0) > 0)
+  // As examFormats (lib/content/quiz.ts): [] for a single-answer exam, undefined for a typeMix offering nothing.
+  const offered = Object.entries((blueprint.blueprint?.typeMix ?? {}) as Record<string, { max?: number }>)
+    .filter(([, m]) => (m?.max ?? 0) > 0)
     .map(([t]) => t);
+  const examFormats = offered.length === 0 ? undefined : offered.filter((t) => t !== "single");
   const terms = vendor.glossary ? ((await loadVendorGlossary(vendor.glossary))?.terms ?? []) : [];
   const prefix = cert.replace(/-/g, "") + "-qz-";
 
@@ -201,9 +203,9 @@ async function main() {
       // More objectives than questions: ten different objectives, one per question.
       report(rel, `the chapter has ${chapterObjs.size} objectives: the 10 questions must test 10 different ones (have ${tested.size})`);
     }
-    if (examFormats.length === 0) {
+    if (examFormats?.length === 0) {
       // Single-answer exams (KCNA, KCSA): positions 6-10 stay `single`.
-    } else if (examFormats.length === 1) {
+    } else if (examFormats?.length === 1) {
       if (nonSingleHardCount < 2) report(rel, `positions 6-10 need at least two ${examFormats[0]} questions (the only exam format other than single; have ${nonSingleHardCount})`);
     } else if (nonSingleHard.size < 2) report(rel, `positions 6-10 need at least two exam formats other than single (have: ${[...nonSingleHard].join(", ") || "none"})`);
   }
