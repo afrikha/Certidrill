@@ -403,9 +403,23 @@ function certificationProgression(code: string, history: readonly HistoryEntry[]
   const p = computeProgression(history, rules, recent, baseXp);
   const next = rules.levels[p.level.n];
   // Domains in the blueprint's order, like the other domain charts.
-  const order = new Map(history.at(-1)!.blueprint.domains.map((d) => [d.code, d.order]));
+  const order = new Map((history.at(-1)?.blueprint.domains ?? []).map((d) => [d.code, d.order]));
   p.mastery.sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0));
   return { certification: code, config: rules, ...p, title: pick(rules.levels[p.level.n - 1]!.title, locale), nextTitle: next ? pick(next.title, locale) : null };
+}
+
+/**
+ * Progression of a certification without a finished exam yet, from its current
+ * blueprint (`structure`): level 1, or more with the chapter quizzes mastered,
+ * so that the dashboard shows a level from the first visit. Null without
+ * progression settings (getProgress logs the invalid ones).
+ */
+export async function startingProgression(db: PrismaClient, userId: string, code: string, structure: Prisma.JsonValue, locale: Locale): Promise<CertificationProgression | null> {
+  const settings = structure as { readiness?: unknown; progression?: unknown } | null;
+  const rules = progressionSchema.safeParse(settings?.progression);
+  if (!rules.success) return null;
+  const readiness = readinessSchema.safeParse(settings?.readiness);
+  return certificationProgression(code, [], rules.data, readiness.success ? readiness.data.recent : DEFAULT_RECENT, locale, await quizXp(db, userId, code));
 }
 
 /**

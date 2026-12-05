@@ -16,7 +16,7 @@ import { seedBank, seedCourse, seedQuizzes, seedReferential } from "@/lib/conten
 import { certificationRows, checkExamBank, setQuestionStatuses } from "@/lib/content/publish";
 import { loadAssemblyBank } from "@/lib/exam/bank-query";
 import { createAttempt } from "@/lib/exam/session";
-import { quizXp, reportQuestion } from "@/lib/exam/results";
+import { quizXp, reportQuestion, startingProgression } from "@/lib/exam/results";
 import { answerQuizQuestion, getQuizPage, QuizError, quizSummaries, startQuiz } from "@/lib/course/quiz";
 import { createUser } from "@/lib/users";
 import { publishSampleBank } from "./sample-bank";
@@ -247,5 +247,12 @@ describe("the student flow (§3, §5)", () => {
     expect(await quizXp(db, free.userId, "az-104")).toBe(25);
     expect(await quizXp(db, free.userId, "az-104", new Date("2000-01-01"))).toBe(0);
     expect(await db.attempt.count({ where: { userId: free.userId } })).toBe(0);
+
+    // Before any exam, the dashboard shows a level made of the quiz XP alone.
+    const blueprint = await db.blueprint.findFirstOrThrow({ where: { current: true, certification: { code: "az-104" } } });
+    const start = await startingProgression(db, free.userId, "az-104", blueprint.structure, "en");
+    expect(start).toMatchObject({ certification: "az-104", xp: 25, level: { n: 1, from: 0 }, badges: [], mastery: [] });
+    expect(start!.title).toBeTruthy();
+    expect(await startingProgression(db, free.userId, "az-104", { readiness: null }, "en")).toBeNull();
   });
 });

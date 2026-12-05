@@ -69,7 +69,9 @@ describe("the Google Cloud vendor", () => {
 
   it("is a fourth group of the catalogue, after Microsoft, AWS and the CNCF", () => {
     const groups = groupByVendor([{ vendor: "Google Cloud", code: "gcp-pca" }, { vendor: "CNCF", code: "kcna" }, { vendor: "Microsoft", code: "az-104" }, { vendor: "AWS", code: "saa-c03" }]);
-    expect(groups.map((g) => g.vendor.name)).toEqual(["Microsoft", "AWS", "CNCF", "Google Cloud"]);
+    expect(groups.map((g) => g.vendor.name)).toEqual(["Microsoft", "AWS", "Kubernetes", "Google Cloud"]);
+    // The CNCF stays the organization named where the site says it is not affiliated with it.
+    expect(groups.map((g) => g.vendor.organization ?? g.vendor.name)).toEqual(["Microsoft", "AWS", "CNCF", "Google Cloud"]);
   });
 
   it("lists its certifications Foundational, then Associate, then Professional; the other vendors keep their order", () => {

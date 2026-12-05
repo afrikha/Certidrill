@@ -7,34 +7,7 @@
  */
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
-
-const ICONS = {
-  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-  layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></>,
-  chat: <><path d="M4 5h16v11H8l-4 4V5Z" /><path d="M8 9h8M8 12h5" /></>,
-  trend: <><path d="M3 17 9 11l4 4 8-8" /><path d="M15 7h6v6" /></>,
-  check: <path d="m5 12 4 4 10-10" />,
-  x: <path d="M6 6l12 12M18 6 6 18" />,
-  book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" /><path d="M4 19a2 2 0 0 1 2-2h13" /><path d="M9 7h6" /></>,
-  quiz: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m8 9 1.5 1.5L12 8" /><path d="M14 9h2" /><path d="m8 15 1.5 1.5L12 14" /><path d="M14 15h2" /></>,
-  gauge: <><path d="M4 18a8 8 0 1 1 16 0" /><path d="m12 18 4-6" /></>,
-  award: <><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" /></>,
-  stack: <><rect x="3" y="4" width="18" height="5" rx="1.5" /><rect x="3" y="10" width="18" height="5" rx="1.5" /><rect x="3" y="16" width="18" height="4" rx="1.5" /></>,
-  arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
-  terminal: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m7 9 3 3-3 3M13 15h4" /></>,
-  file: <><path d="M6 3h8l4 4v14H6V3Z" /><path d="M14 3v4h4M9 12h6M9 16h4" /></>,
-  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9Z" /></>,
-} as const;
-
-export type IconName = keyof typeof ICONS;
-
-export function Icon({ name, className }: Readonly<{ name: IconName; className?: string }>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn("size-5", className)}>
-      {ICONS[name]}
-    </svg>
-  );
-}
+import { Icon } from "@/components/icon";
 
 /** Lines of text, drawn as bars. */
 function Lines({ widths, className }: Readonly<{ widths: readonly number[]; className?: string }>) {

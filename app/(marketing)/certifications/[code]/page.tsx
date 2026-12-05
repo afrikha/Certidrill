@@ -17,7 +17,7 @@ import { SITE_NAME, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { vendorOf } from "@/lib/vendors";
 import { buttonClasses } from "@/components/ui/button";
 import { PerformanceBadge } from "@/components/performance";
-import { Icon } from "../../landing-visuals";
+import { Icon } from "@/components/icon";
 
 // Read in the database at each request: the catalogue changes without a new build.
 export const dynamic = "force-dynamic";

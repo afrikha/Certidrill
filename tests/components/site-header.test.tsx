@@ -96,7 +96,7 @@ describe("SiteHeader", () => {
   it("shows the admin link to admins and signs out through the form action", async () => {
     auth.mockResolvedValue({ user: { id: "u", email: "a@b.c", role: "admin", locale: "en" } });
     render(await SiteHeader());
-    expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin/users");
+    expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin");
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     await vi.waitFor(() => expect(signOut).toHaveBeenCalledWith({ redirectTo: "/" }));
   });

@@ -6,6 +6,9 @@ const variants = {
   secondary: "border border-border bg-background shadow-sm hover:bg-muted",
   ghost: "hover:bg-muted",
   danger: "bg-danger text-white shadow-sm hover:bg-red-800",
+  // On a dark background (the dashboard's banner).
+  light: "bg-white font-semibold text-blue-800 shadow-sm shadow-blue-950/30 hover:bg-blue-50",
+  glass: "bg-white/10 text-white ring-1 ring-inset ring-white/30 hover:bg-white/20",
 } as const;
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

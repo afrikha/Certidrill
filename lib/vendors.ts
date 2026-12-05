@@ -11,8 +11,13 @@ type DocsLocale = "en" | "fr";
 
 export interface Vendor {
   key: VendorKey;
-  /** The vendor, as named in the texts (not a logo, not a badge). */
+  /** The vendor, as named in the texts (not a logo, not a badge): what candidates know it by. */
   name: string;
+  /**
+   * The organization behind the exams, when it is not `name`: named where the
+   * site says it is not affiliated with it (the footer's disclaimer).
+   */
+  organization?: string;
   /** The label of the "learn more" links: the vendor's documentation, a name, not translated. */
   docsName: string;
   /** Hosts that the references of questions and chapters may point to. */
@@ -73,7 +78,9 @@ export const VENDORS: Record<VendorKey, Vendor> = {
   },
   cncf: {
     key: "cncf",
-    name: "CNCF",
+    // "Kubernetes" speaks to candidates; the exams are the CNCF's (and The Linux Foundation's).
+    name: "Kubernetes",
+    organization: "CNCF",
     docsName: "Kubernetes Documentation",
     // The Kubernetes docs, the CNCF and Linux Foundation pages of the exams, the CNCF projects' own documentation,
     // and the security frameworks the KCSA curriculum names (NIST, MITRE ATT&CK, SLSA, OWASP).
