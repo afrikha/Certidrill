@@ -23,10 +23,11 @@ export function inSection(pathname: string, section: string): boolean {
  * A link of the main navigation, marked as the current page
  * (aria-current="page", and visibly) while the reader is in its section.
  * `section` defaults to the link's own address (/admin/users → section /admin).
+ * `exact`: the page itself only, not its sub-pages (the home of a section).
  */
-export function NavLink({ href, section = href, className, activeClassName, children }: Readonly<{ href: string; section?: string; className?: string; activeClassName?: string; children: React.ReactNode }>) {
+export function NavLink({ href, section = href, exact = false, className, activeClassName, children }: Readonly<{ href: string; section?: string; exact?: boolean; className?: string; activeClassName?: string; children: React.ReactNode }>) {
   const pathname = usePathname() ?? "";
-  const active = inSection(pathname, section);
+  const active = exact ? withoutLocale(pathname) === withoutLocale(section) : inSection(pathname, section);
   return (
     <Link href={href} aria-current={active ? "page" : undefined} data-active={active || undefined} className={cn(className, active && activeClassName)}>
       {children}

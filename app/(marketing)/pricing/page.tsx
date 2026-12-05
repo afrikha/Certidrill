@@ -14,7 +14,7 @@ import { BuyPass } from "@/components/billing/buy-pass";
 import { CurrencyNote } from "@/components/billing/currency-note";
 import { taxLabelKey } from "@/lib/billing/terms";
 import { buttonClasses } from "@/components/ui/button";
-import { Icon } from "../landing-visuals";
+import { Icon } from "@/components/icon";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
 import { activeCodes, publicPageMetadata } from "@/lib/seo";
 import { groupByVendor } from "@/lib/vendors";

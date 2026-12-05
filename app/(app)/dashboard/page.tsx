@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { expireOverdue } from "@/lib/exam/session";
-import { DEFAULT_RECENT, getProgress } from "@/lib/exam/results";
+import { DEFAULT_RECENT, getProgress, startingProgression } from "@/lib/exam/results";
 import { ScoreLine } from "@/components/charts/score-line";
 import { DomainBars } from "@/components/charts/domain-bars";
 import { ReadinessCard } from "@/components/progress/readiness";
@@ -20,8 +20,11 @@ import { CourseCard } from "./course-card";
 import { OverviewCard } from "@/components/progress/overview-card";
 import { progressOverview, selectedCertification } from "@/lib/progress/overview";
 import { groupByVendor } from "@/lib/vendors";
+import { BADGES } from "@/lib/progress/progression";
+import { LevelHero } from "./level-hero";
 import { formatArg, PerformanceNotice } from "@/components/performance";
 import { EnglishOnlyBadge } from "@/components/english-only";
+import { Icon } from "@/components/icon";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -71,44 +74,83 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
     )
   ).filter((o) => o !== null);
 
+  // The banner: the level of the certification shown, from the first visit.
+  const current = shown[0] ?? null;
+  const currentBp = current?.blueprints[0];
+  const currentHistory = current ? progress.attempts.filter((a) => a.certification === current.code) : [];
+  const currentProgression = current
+    ? (progress.progression.find((p) => p.certification === current.code) ??
+      (currentBp ? await startingProgression(prisma, user.id, current.code, currentBp.structure, courseLocale) : null))
+    : null;
+  const currentReadiness = current ? progress.readiness.find((r) => r.certification === current.code) : undefined;
+  const currentLast = currentHistory.at(-1);
+  const currentBusy = current ? inProgress.find((a) => a.certificationId === current.id) : undefined;
+  const canStart = current && !currentBusy && access.get(current.code)?.examsLeft !== 0;
+  const currentCourse = courses[0]?.outline;
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("welcome", { name: user.name ?? user.email })}</h1>
+      <LevelHero
+        name={user.name ?? user.email}
+        certification={current && { code: current.code, title: current.title, format: current.format }}
+        progression={currentProgression}
+        readiness={currentReadiness ? { index: currentReadiness.index, verdict: currentReadiness.verdict } : null}
+        last={currentLast && currentBp ? { score: currentLast.scaledScore, max: currentBp.maxScore, passed: currentLast.passed } : null}
+        exams={currentHistory.length}
+        badges={currentProgression ? { earned: currentProgression.badges.length, total: BADGES.length } : null}
+        picker={
+          certifications.length > 1 && (
+            <form method="get" className="flex flex-wrap items-end gap-2 lg:justify-end" data-testid="certification-picker">
+              <div className="min-w-0 max-w-full">
+                <label htmlFor="dashboard-certification" className="block text-xs font-medium text-blue-100">{t("chooseCertification")}</label>
+                <select id="dashboard-certification" name="certification" defaultValue={selected ?? undefined} className="mt-1 w-full max-w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-foreground shadow-sm sm:w-72">
+                  {/* Several vendors: one group per vendor, named. */}
+                  {groupByVendor(certifications).map((g, _, groups) => {
+                    const options = g.certifications.map((c) => <option key={c.code} value={c.code}>{c.code.toUpperCase()} — {c.title}</option>);
+                    return groups.length > 1 ? <optgroup key={g.vendor.key} label={g.vendor.name}>{options}</optgroup> : options;
+                  })}
+                </select>
+              </div>
+              <Button type="submit" variant="glass">{t("show")}</Button>
+            </form>
+          )
+        }
+        actions={
+          current && (
+            <>
+              {currentBusy && <Link href={`/exam/${currentBusy.id}`} className={buttonClasses("light")}><Icon name="play" className="size-4" />{t("resume")}</Link>}
+              {canStart && <a href="#new-exam" className={buttonClasses("light")}><Icon name="play" className="size-4" />{t("newExam", { format: formatArg(current.format) })}</a>}
+              {currentCourse && <Link href={`/course/${currentCourse.certification.code}`} className={buttonClasses("glass")}><Icon name="book" className="size-4" />{t("openCourse")}</Link>}
+            </>
+          )
+        }
+      />
 
       {inProgress.map((a) => (
-        <Card key={a.id} className="border-primary bg-blue-50/60" data-testid="in-progress">
-          <p className="font-semibold">
-            {t("inProgress")} — <span className="font-mono uppercase">{a.certification.code}</span>
-            {!a.startedAt && <span className="font-normal text-muted-foreground"> ({t("notStarted")})</span>}
+        <Card key={a.id} className="flex flex-wrap items-center justify-between gap-4 border-primary/40 bg-blue-50/70" data-testid="in-progress">
+          <p className="flex items-center gap-3 font-semibold">
+            <span className="grid size-9 place-items-center rounded-full bg-primary text-white"><Icon name="clock" className="size-4" /></span>
+            <span>
+              {t("inProgress")} — <span className="font-mono uppercase">{a.certification.code}</span>
+              {!a.startedAt && <span className="font-normal text-muted-foreground"> ({t("notStarted")})</span>}
+            </span>
           </p>
-          <Link href={`/exam/${a.id}`} className={buttonClasses("primary", "mt-4")}>{t("resume")}</Link>
+          <Link href={`/exam/${a.id}`} className={buttonClasses("primary")}>{t("resume")}</Link>
         </Card>
       ))}
 
       {overview.rows.length > 0 && <OverviewCard overview={overview} selected={selected} titles={titles} />}
 
-      {certifications.length > 1 && (
-        <form method="get" className="flex flex-wrap items-end gap-3" data-testid="certification-picker">
-          <div className="min-w-0 max-w-full">
-            <label htmlFor="dashboard-certification" className="block text-sm font-medium">{t("chooseCertification")}</label>
-            <select id="dashboard-certification" name="certification" defaultValue={selected ?? undefined} className="mt-1 w-full max-w-full rounded-lg border border-border bg-background px-3 py-2 text-sm shadow-sm shadow-slate-900/5 sm:w-auto">
-              {/* Several vendors: one group per vendor, named. */}
-              {groupByVendor(certifications).map((g, _, groups) => {
-                const options = g.certifications.map((c) => <option key={c.code} value={c.code}>{c.code.toUpperCase()} — {c.title}</option>);
-                return groups.length > 1 ? <optgroup key={g.vendor.key} label={g.vendor.name}>{options}</optgroup> : options;
-              })}
-            </select>
-          </div>
-          <Button type="submit" variant="secondary">{t("show")}</Button>
-        </form>
-      )}
-
+      <div className={courses.length > 0 ? "grid items-start gap-6 lg:grid-cols-2" : "grid gap-6"}>
       {shown.map((c) => {
         const bp = c.blueprints[0];
         const busy = inProgress.some((a) => a.certificationId === c.id);
         return (
           <Card key={c.id} id="new-exam" className="scroll-mt-20">
-            <h2 className="mb-1 font-semibold">{t("newExamFor", { code: c.code.toUpperCase(), format: formatArg(c.format) })}<EnglishOnlyBadge languages={c.languages} /></h2>
+            <h2 className="mb-1 flex flex-wrap items-center gap-2 font-semibold">
+              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-white"><Icon name="quiz" className="size-4" /></span>
+              {t("newExamFor", { code: c.code.toUpperCase(), format: formatArg(c.format) })}<EnglishOnlyBadge languages={c.languages} />
+            </h2>
             <PerformanceNotice format={c.format} className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" />
             {bp && (
               <p className="mb-4 text-sm text-muted-foreground">
@@ -122,6 +164,7 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
       })}
 
       {courses.map(({ outline, suggestions }) => <CourseCard key={outline.certification.code} outline={outline} suggestions={suggestions} />)}
+      </div>
 
       {shown.map((c) => {
         const history = progress.attempts.filter((a) => a.certification === c.code);
@@ -212,22 +255,22 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
         ) : (
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-border">
-                <th scope="col" className="py-2">{t("date")}</th>
-                <th scope="col">Certification</th>
-                <th scope="col">{t("score")}</th>
-                <th scope="col">{t("status")}</th>
-                <th scope="col"><span className="sr-only">{t("viewResults")}</span></th>
+              <tr className="border-b border-border text-xs tracking-wide text-muted-foreground uppercase">
+                <th scope="col" className="py-2 font-medium">{t("date")}</th>
+                <th scope="col" className="font-medium">Certification</th>
+                <th scope="col" className="font-medium">{t("score")}</th>
+                <th scope="col" className="font-medium">{t("status")}</th>
+                <th scope="col" className="font-medium"><span className="sr-only">{t("viewResults")}</span></th>
               </tr>
             </thead>
             <tbody>
               {recent.map((a) => (
-                <tr key={a.id} className="border-b border-border">
-                  <td className="py-2">{a.submittedAt ? format.dateTime(a.submittedAt, { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
+                <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                  <td className="py-2.5">{a.submittedAt ? format.dateTime(a.submittedAt, { dateStyle: "medium", timeStyle: "short" }) : "—"}</td>
                   <td className="font-mono uppercase">{a.certification.code}</td>
                   <td className="font-semibold">{a.scaledScore}</td>
-                  <td className={a.passed ? "text-success" : "text-danger"}>{a.passed ? t("passed") : t("failed")}</td>
-                  <td><Link href={`/results/${a.id}`} className="text-primary underline">{t("viewResults")}</Link></td>
+                  <td><span className={"rounded-full px-2 py-0.5 text-xs font-semibold " + (a.passed ? "bg-success/10 text-success" : "bg-danger/10 text-danger")}>{a.passed ? t("passed") : t("failed")}</span></td>
+                  <td className="text-right"><Link href={`/results/${a.id}`} className="font-medium text-primary hover:underline">{t("viewResults")} →</Link></td>
                 </tr>
               ))}
             </tbody>

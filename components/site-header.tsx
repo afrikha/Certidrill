@@ -61,7 +61,7 @@ export async function SiteHeader() {
               <NavLink href="/dashboard" className={navLink} activeClassName={navActive}>{t("dashboard")}</NavLink>
               {course && <NavLink href="/course" className={navLink} activeClassName={navActive}>{t("course")}</NavLink>}
               <NavLink href="/account" className={navLink} activeClassName={navActive}>{t("account")}</NavLink>
-              {user.role === "admin" && <NavLink href="/admin/users" section="/admin" className={navLink} activeClassName={navActive}>{t("admin")}</NavLink>}
+              {user.role === "admin" && <NavLink href="/admin" section="/admin" className={navLink} activeClassName={navActive}>{t("admin")}</NavLink>}
               <form
                 action={async () => {
                   "use server";
@@ -92,7 +92,7 @@ export async function SiteFooter() {
   const blog = await hasPublishedPosts(prisma, locale);
   // The vendors of the active certifications, and their trademark notices.
   const trademarks = vendors.map((v) => tv(v.key + ".trademark") + " ").join("");
-  const disclaimer = t("disclaimer", { vendors: joinNames(locale, vendors.map((v) => v.name), "disjunction"), trademarks });
+  const disclaimer = t("disclaimer", { vendors: joinNames(locale, vendors.map((v) => v.organization ?? v.name), "disjunction"), trademarks });
   const link = "text-muted-foreground transition-colors hover:text-foreground";
   return (
     <footer className="mt-16 border-t border-border bg-muted/40">

@@ -4,6 +4,7 @@ import type { CourseOutline, SectionLink } from "@/lib/course/read";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/course/progress-bar";
+import { Icon } from "@/components/icon";
 
 /** The course on the dashboard: progress, the next chapter to read and, after a mock exam, the sections to read next. */
 export async function CourseCard({ outline, suggestions }: Readonly<{ outline: CourseOutline; suggestions: SectionLink[] }>) {
@@ -11,7 +12,8 @@ export async function CourseCard({ outline, suggestions }: Readonly<{ outline: C
   const code = outline.certification.code;
   return (
     <Card className="space-y-4" data-testid="dashboard-course">
-      <h2 className="font-semibold">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white"><Icon name="book" className="size-4" /></span>
         <Link href={`/course/${code}`} className="hover:underline">{t("dashboardTitle", { code: code.toUpperCase() })}</Link>
       </h2>
       <ProgressBar read={outline.read} total={outline.sections} label={t("progressLabel")} text={t("progress", { read: outline.read, total: outline.sections })} />

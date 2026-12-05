@@ -9,6 +9,7 @@ import { VendorGroups } from "@/components/vendor-groups";
 import { groupByVendor } from "@/lib/vendors";
 import { PerformanceBadge } from "@/components/performance";
 import { EnglishOnlyBadge } from "@/components/english-only";
+import { Icon } from "@/components/icon";
 
 export const metadata = { title: "Course" };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function CoursesPage() {
   if (courses.length === 1) redirect(`/course/${courses[0]!.code}`);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("chooseTitle")}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{t("chooseTitle")}</h1>
       {courses.length === 0 && <p className="text-muted-foreground">{t("none")}</p>}
       {/* Grouped by vendor, with a filter, once there are several. */}
       <VendorGroups
@@ -33,9 +34,12 @@ export default async function CoursesPage() {
             <ul className="grid gap-4 sm:grid-cols-2">
               {g.certifications.map((c) => (
                 <li key={c.code}>
-                  <Card>
-                    <Link href={`/course/${c.code}`} className="font-semibold text-primary underline">{t("title", { code: c.code.toUpperCase() })}</Link>
-                    <p className="mt-1 text-sm text-muted-foreground">{c.title}<EnglishOnlyBadge languages={c.languages} /><PerformanceBadge format={c.format} /></p>
+                  <Card className="flex h-full items-start gap-4 transition-shadow hover:shadow-md">
+                    <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm"><Icon name="book" /></span>
+                    <div className="min-w-0">
+                      <Link href={`/course/${c.code}`} className="font-semibold text-foreground hover:text-primary hover:underline">{t("title", { code: c.code.toUpperCase() })}</Link>
+                      <p className="mt-1 text-sm text-muted-foreground">{c.title}<EnglishOnlyBadge languages={c.languages} /><PerformanceBadge format={c.format} /></p>
+                    </div>
                   </Card>
                 </li>
               ))}

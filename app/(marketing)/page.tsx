@@ -18,7 +18,8 @@ import { VendorGroups } from "@/components/vendor-groups";
 import { isPerformance, PerformanceBadge } from "@/components/performance";
 import { isExerciseType } from "@/lib/exercises/grade";
 import { EnglishOnlyBadge } from "@/components/english-only";
-import { CorrectionPreview, CoursePreview, ExamPreview, Icon, MasteryPreview, OverviewPreview, QuizPreview, TerminalPreview, XpPreview, type IconName } from "./landing-visuals";
+import { CorrectionPreview, CoursePreview, ExamPreview, MasteryPreview, OverviewPreview, QuizPreview, TerminalPreview, XpPreview } from "./landing-visuals";
+import { Icon, type IconName } from "@/components/icon";
 
 export const dynamic = "force-dynamic";
 

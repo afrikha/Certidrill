@@ -63,12 +63,12 @@ describe("content offered in English only (docs/SPECS-AWS.md §3.7)", () => {
 });
 
 describe("KCNA (docs/SPECS-KUBERNETES.md)", () => {
-  it("is in a CNCF group of the catalogue, after Microsoft", async () => {
+  it("is in a Kubernetes group of the catalogue, after Microsoft", async () => {
     await db.certification.updateMany({ where: { code: { in: ["az-900", "kcna"] } }, data: { active: true } });
     const groups = groupByVendor((await activeCatalog()).certifications);
     expect(groups.map((g) => [g.vendor.name, g.certifications.map((c) => c.code)])).toEqual([
       ["Microsoft", ["az-900"]],
-      ["CNCF", ["kcna"]],
+      ["Kubernetes", ["kcna"]],
     ]);
   });
 
