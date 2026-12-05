@@ -1,0 +1,309 @@
+chapter: 21-scaling
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations engineer plans to add a predictive scaling policy to an Auto Scaling group. Before the policy is allowed to change the group's capacity, the engineer wants to compare its forecasts with the real load for a few days.
+
+        How should the engineer configure the policy?
+    body:
+      options:
+        - { id: a, text: { en: "Set the mode of the policy to forecast and scale, with a scheduling buffer time of 0 seconds." } }
+        - { id: b, text: { en: "Set the mode of the policy to forecast only, and review the forecast in the console." } }
+        - { id: c, text: { en: "Set the mode of the policy to forecast and scale, with the maximum capacity breach behavior set to honor the maximum capacity." } }
+        - { id: d, text: { en: "Create a target tracking policy with scale-in disabled, and review its alarms in the console." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Forecast only is the mode to start with: predictive scaling builds its forecasts but does not scale the group, so the engineer can evaluate their accuracy in the console or with the GetPredictiveScalingForecast API. Switching to forecast and scale afterward lets the policy act on the forecasts.
+      options:
+        a: { en: "In forecast and scale mode the policy launches capacity from the first forecast; a buffer time of 0 only changes when that capacity arrives." }
+        c: { en: "Honoring the maximum capacity limits how far the policy can scale, but the policy still changes the group's capacity." }
+        d: { en: "A target tracking policy is dynamic scaling: it produces no forecast to compare with the real load, and it would still scale out." }
+    references:
+      - title: How predictive scaling works
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-21-02
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application reads an Amazon DynamoDB table through a DynamoDB Accelerator (DAX) cluster. Most reads now take microseconds, but the GetItem requests of the payment module, which set ConsistentRead to true, are as slow as before and still consume read capacity on the table.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "DAX passes strongly consistent reads through to DynamoDB and does not cache their results." } }
+        - { id: b, text: { en: "DAX caches strongly consistent reads only in its query cache, which GetItem requests do not use." } }
+        - { id: c, text: { en: "The item cache TTL of the cluster is too short, so the payment items expire before they are read again." } }
+        - { id: d, text: { en: "The DAX cluster has too few nodes, so it forwards the requests it cannot serve to DynamoDB." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          DAX serves only eventually consistent reads from its cache. When a request sets ConsistentRead to true, DAX sends it to DynamoDB, returns the result and does not cache it, so these reads keep DynamoDB's latency and consume the table's read capacity.
+      options:
+        b: { en: "Neither the item cache nor the query cache stores the result of a strongly consistent read: DAX passes all of them through." }
+        c: { en: "The TTL applies only to items that DAX caches; strongly consistent reads are never cached, whatever the TTL." }
+        d: { en: "Adding nodes adds cache throughput, but strongly consistent reads would still go to DynamoDB." }
+    references:
+      - title: DAX and DynamoDB consistency models
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-21-03
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon RDS for MySQL DB instance runs on db.r6g.large. During business hours its CPU utilization stays above 90%, and Performance Insights shows that almost all of the load comes from INSERT and UPDATE statements of the order service. An engineer created a read replica, but the CPU utilization of the source DB instance did not change.
+
+        What should the engineer do to relieve the DB instance?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the order service to send its INSERT and UPDATE statements to the endpoint of the read replica." } }
+        - { id: b, text: { en: "Create two more read replicas, and spread the order service connections across all three replicas." } }
+        - { id: c, text: { en: "Modify the DB instance to a larger instance class, applied immediately or in the maintenance window." } }
+        - { id: d, text: { en: "Turn on storage autoscaling for the DB instance with a maximum storage threshold of twice its size." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The bottleneck is write load on the primary. Read replicas offload read queries only, and they receive the same changes asynchronously, so they do not reduce write work. Scaling the DB instance class up gives the primary more CPU and memory.
+      options:
+        a: { en: "A read replica is read-only for applications: write statements must go to the primary DB instance." }
+        b: { en: "More replicas add read capacity, but every write still runs on the primary and the replicas cannot accept writes." }
+        d: { en: "Storage autoscaling adds storage when free space runs low; it doesn't add CPU." }
+    references:
+      - title: Working with DB instance read replicas
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function behind a mobile API is invoked through an alias named live. Users complain about slow first responses every weekday morning, when traffic rises from almost zero to about 200 concurrent requests between 08:00 and 18:00. Traffic is very low at night and on weekends. The company wants to remove cold starts during business hours while keeping costs low.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set a reserved concurrency of 200 on the function so that 200 execution environments stay available for it." } }
+        - { id: b, text: { en: "Configure provisioned concurrency on the alias, with Application Auto Scaling scheduled actions for business hours." } }
+        - { id: c, text: { en: "Configure a provisioned concurrency of 200 on the unqualified function so that it applies to $LATEST." } }
+        - { id: d, text: { en: "Configure a provisioned concurrency of 200 on the alias that stays in place at all times." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Provisioned concurrency keeps pre-initialized execution environments ready on a version or alias, so invocations served by them have no cold start. Application Auto Scaling scheduled actions raise it before the weekday peak and lower it afterward, so the extra charge applies only during business hours.
+      options:
+        a: { en: "Reserved concurrency caps and reserves a function's concurrency at no charge, but it does not pre-initialize environments, so cold starts remain." }
+        c: { en: "Provisioned concurrency must be configured on a published version or an alias; it can't be applied to $LATEST." }
+        d: { en: "This removes cold starts, but the company pays for 200 initialized environments at night and on weekends, when traffic is very low." }
+    references:
+      - title: Configuring provisioned concurrency for an Event Function
+        url: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-21-05
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cache behavior of an Amazon CloudFront distribution uses a cache policy with a minimum TTL of 0 seconds, a default TTL of 86,400 seconds and a maximum TTL of 31,536,000 seconds. The origin returns the object /menu.json with the following header.
+
+        ```text
+        Cache-Control: max-age=60, s-maxage=900
+        ```
+
+        How long is the object cached?
+    body:
+      options:
+        - { id: a, text: { en: "60 seconds at CloudFront edge locations and 60 seconds in browsers" } }
+        - { id: b, text: { en: "900 seconds at CloudFront edge locations and 900 seconds in browsers" } }
+        - { id: c, text: { en: "86,400 seconds at CloudFront edge locations and 60 seconds in browsers" } }
+        - { id: d, text: { en: "900 seconds at CloudFront edge locations and 60 seconds in browsers" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When the origin sends both directives, CloudFront caches the object according to s-maxage, bounded by the minimum and maximum TTL, and browsers cache it according to max-age. 900 seconds is within the TTL range, so the edge keeps the object for 900 seconds and browsers for 60 seconds.
+      options:
+        a: { en: "CloudFront uses s-maxage instead of max-age when the origin sends it; max-age applies to browsers." }
+        b: { en: "s-maxage is meant for shared caches such as CloudFront; browsers use the max-age value of 60 seconds." }
+        c: { en: "The default TTL applies only when the origin sends no max-age or s-maxage directive." }
+    references:
+      - title: Manage how long content stays in the cache (expiration)
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs a web application on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer. The instances have EBS root volumes and use On-Demand capacity. A user data script downloads reference data and configures each new instance, which takes about 12 minutes, so scale-out events add capacity far too late. Load peaks are unpredictable. The company wants new capacity to serve traffic within about 2 minutes of a scale-out event, at the lowest additional cost, and no instance may be stopped or put in service before its configuration is complete.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Add a warm pool to the group with the Running pool state." } }
+        - { id: b, text: { en: "Add a warm pool to the group with the Stopped pool state." } }
+        - { id: c, text: { en: "Raise the health check grace period of the group to 900 seconds." } }
+        - { id: d, text: { en: "Add a launch lifecycle hook that the script completes with CONTINUE once configuration ends." } }
+        - { id: e, text: { en: "Add a predictive scaling policy in forecast only mode to the group." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A warm pool keeps pre-initialized instances beside the group, so a scale-out takes an instance that is already configured instead of running the 12-minute script. The Stopped state is the lowest-cost option: only EBS volumes and Elastic IP addresses are billed. Auto Scaling does not wait for user data before stopping an instance that enters the pool, so a launch lifecycle hook is needed to hold the instance until the script finishes; the hook also delays putting an instance in service until it is ready.
+      options:
+        a: { en: "Running instances in a warm pool are billed as full instances; AWS discourages this state because Stopped gives the same benefit at a lower cost." }
+        c: { en: "The grace period only delays health checks; it neither speeds up configuration nor stops the load balancer from sending traffic to an unfinished instance." }
+        e: { en: "Forecast only mode produces forecasts without scaling, and peaks that are unpredictable can't be forecast anyway." }
+    references:
+      - title: Decrease latency for applications with long boot times using warm pools
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-warm-pools.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-21-07
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticketing company stores reservations in an Amazon DynamoDB table in provisioned capacity mode with auto scaling at 70% target utilization. Traffic is low most of the time, but ticket sales open at unannounced times, and write traffic then jumps within seconds and stays high for 5 to 10 minutes. Writes are throttled during the first minutes of every sale. The company wants to stop the throttling without having to plan or adjust capacity, with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Lower the target utilization of the write auto scaling policy to 20% so that more headroom is kept." } }
+        - { id: b, text: { en: "Create Application Auto Scaling scheduled actions that raise the minimum write capacity before each sale." } }
+        - { id: c, text: { en: "Put a DynamoDB Accelerator (DAX) cluster in front of the table to absorb the write bursts." } }
+        - { id: d, text: { en: "Switch the table to on-demand capacity mode, and remove the write auto scaling settings." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On-demand mode is serverless: DynamoDB scales the table without any read or write capacity to specify, and AWS recommends it as the default for most workloads, especially traffic that is hard to forecast. Provisioned capacity with auto scaling suits steady, predictable traffic, because auto scaling reacts only after consumption has stayed high for a while.
+      options:
+        a: { en: "Extra headroom raises the cost of the quiet periods and still requires capacity tuning, and a burst larger than the headroom is throttled until auto scaling reacts." }
+        b: { en: "The sales open at unannounced times, so no schedule can be set in advance." }
+        c: { en: "DAX is a write-through cache: every write still goes to the table and consumes its write capacity." }
+    references:
+      - title: DynamoDB throughput capacity
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-21-08
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An online store caches product records from an Amazon RDS database in Amazon ElastiCache. The application uses lazy loading and stores keys without an expiration time. When merchants change a price, customers keep seeing the old price for hours. The cache also holds many products that nobody has viewed for months. If a cache node is replaced, the application must keep serving every product, reading missing ones from the database on demand.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Keep lazy loading, and also update the cached record each time the application writes a product." } }
+        - { id: b, text: { en: "Stop lazy loading, and cache a product only when the application writes it to the database." } }
+        - { id: c, text: { en: "Set a time to live (TTL) on every key that the application writes to the cache." } }
+        - { id: d, text: { en: "Replace the ElastiCache cluster with a DynamoDB Accelerator (DAX) cluster." } }
+        - { id: e, text: { en: "Scale the cache up to a node type with more memory to keep more products." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Adding write-through to lazy loading updates the cache on every database write, so a new price is visible immediately, while lazy loading still fills an empty or replaced node on demand. A TTL makes keys that are not read again expire, which frees the space held by products nobody views and bounds staleness for data changed outside the application.
+      options:
+        b: { en: "Write-through alone leaves a replaced node empty until each product is written again, so reads of unchanged products would never be cached." }
+        d: { en: "DAX caches only DynamoDB tables; it cannot cache an RDS database." }
+        e: { en: "A larger node keeps even more data that nobody reads and does nothing about stale prices." }
+    references:
+      - title: Caching strategies for Memcached
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Auto Scaling group has a minimum of 2 and a maximum of 40 instances. Its only scaling policy is a predictive scaling policy in forecast and scale mode, based on a recurring daily pattern. Every morning the group scales out on time. In the evening, load drops sharply, but the group keeps about 30 instances until an operator lowers the desired capacity by hand. Evening load varies from day to day. The company wants capacity to follow the actual load at night with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a target tracking scaling policy on average CPU utilization to the group, beside the predictive scaling policy." } }
+        - { id: b, text: { en: "Change the predictive scaling policy to forecast only mode so that it stops holding the capacity at night." } }
+        - { id: c, text: { en: "Add a scheduled action that sets the desired capacity of the group to 2 at 20:00 every day." } }
+        - { id: d, text: { en: "Lower the scheduling buffer time of the predictive scaling policy so that its forecast follows the evening drop." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Predictive scaling only adds capacity: when the forecast expects less load, it does not scale in. AWS states that dynamic scaling policies are needed to remove capacity, and target tracking is the recommended one. With both policies, the desired capacity is the highest of their results, so the forecast still drives the morning scale-out and target tracking scales in at night.
+      options:
+        b: { en: "Forecast only mode stops all scaling by the policy, including the morning scale-out, and still removes no instances." }
+        c: { en: "A fixed 20:00 action ignores the load, which varies from day to day, and drops to 2 instances even on busy evenings." }
+        d: { en: "The scheduling buffer only launches forecast capacity earlier; predictive scaling still never removes instances." }
+    references:
+      - title: How predictive scaling works
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-21-10
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Aurora PostgreSQL DB cluster uses Aurora Serverless v2 for all its DB instances, with a capacity range of 0.5 to 64 ACUs. The writer runs at about 40 ACUs during the day. Reader reader-1 is in promotion tier 0 and must be able to take over the full writer load at any time. Reader reader-2 is in promotion tier 1 and is used only by a reporting job at night, but it stays near 40 ACUs all day without receiving any queries. The company wants to reduce the cost of reader-2 without weakening failover.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Lower the minimum capacity of the cluster to 0 ACUs so that reader-2 can scale down when it is idle." } }
+        - { id: b, text: { en: "Change the promotion tier of reader-1 to 15 so that reader-2 stops following the writer's capacity." } }
+        - { id: c, text: { en: "Lower the maximum capacity of the cluster to 16 ACUs so that reader-2 can't scale above that value." } }
+        - { id: d, text: { en: "Change the promotion tier of reader-2 to a value from 2 to 15 so that it scales independently of the writer." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Serverless v2 reader in promotion tier 0 or 1 has its minimum capacity tied to the writer's current capacity, so reader-2 stays near 40 ACUs while the writer is busy. In tiers 2 to 15, a reader scales on its own load and can drop to the cluster minimum during the day, while reader-1 in tier 0 keeps following the writer for failover.
+      options:
+        a: { en: "The tier 0 and 1 rule overrides the cluster minimum: reader-2 would still follow the writer's 40 ACUs." }
+        b: { en: "Moving reader-1 to tier 15 would make it scale down independently, so it could no longer take over the full load, and reader-2's tier is unchanged." }
+        c: { en: "The capacity range applies to every instance of the cluster, so the writer would also be capped at 16 ACUs, below its 40-ACU load." }
+    references:
+      - title: How Aurora serverless works
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2.how-it-works.html

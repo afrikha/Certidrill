@@ -1,0 +1,301 @@
+chapter: 42-ecosystem-principles
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cloud native systems are described as loosely coupled. In a loosely coupled architecture, how are the components of an application built?
+    body:
+      options:
+        - { id: a, text: { en: "Together, as one binary that is released and scaled as a single unit" } }
+        - { id: b, text: { en: "Independently, each one performing a specific function for other services" } }
+        - { id: c, text: { en: "Around one shared database schema that every component writes to directly" } }
+        - { id: d, text: { en: "On the same node, so that they can exchange data through shared memory" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In a loosely coupled architecture, the components of an application are built independently from one another. Each one, often a microservice, performs a specific function in a way that any number of other services can use, so it can be changed, deployed and scaled on its own.
+      options:
+        a: { en: "One binary released and scaled as a unit is a monolith, the tightly coupled opposite." }
+        c: { en: "Components writing to one shared schema depend on each other's data model, which couples them tightly." }
+        d: { en: "Loosely coupled components talk over APIs and can run anywhere; requiring the same node couples them to one machine." }
+    references:
+      - title: Loosely Coupled Architecture
+        url: https://glossary.cncf.io/loosely-coupled-architecture/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-42-02
+    objective: "4.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage vendor wants its block storage system to be usable as Kubernetes volumes, and to ship fixes on its own schedule, without changing the Kubernetes code or waiting for a Kubernetes release.
+
+        Which standard should the vendor implement?
+    body:
+      options:
+        - { id: a, text: { en: "Container Network Interface (CNI)" } }
+        - { id: b, text: { en: "Container Runtime Interface (CRI)" } }
+        - { id: c, text: { en: "Container Storage Interface (CSI)" } }
+        - { id: d, text: { en: "Open Container Initiative (OCI)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CSI is the standard for exposing block and file storage systems to containerized workloads. With a CSI driver, a storage provider deploys its plugin in the cluster without touching the core Kubernetes code, instead of maintaining an in-tree plugin tied to the Kubernetes release process.
+      options:
+        a: { en: "CNI defines how network plugins connect Pods to the network; it has nothing to do with volumes." }
+        b: { en: "CRI is the interface between the kubelet and the container runtime, not between Kubernetes and storage." }
+        d: { en: "OCI standardizes container images, runtimes and distribution; it does not define how volumes are provisioned." }
+    references:
+      - title: Container Storage Interface (CSI) for Kubernetes GA
+        url: https://kubernetes.io/blog/2019/01/15/container-storage-interface-ga/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A log collector runs as a DaemonSet. During traffic peaks its Pods use a lot of CPU, so a team creates a HorizontalPodAutoscaler that targets the DaemonSet, hoping to add Pods.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing scales: an HPA cannot scale a DaemonSet, which runs one Pod per node" } }
+        - { id: b, text: { en: "The HPA adds Pods to each node as CPU rises, once metrics-server is installed" } }
+        - { id: c, text: { en: "The HPA adds Pods only if it uses `autoscaling/v1` instead of `autoscaling/v2`" } }
+        - { id: d, text: { en: "The HPA adds Pods only if it scales on a memory metric instead of on CPU" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Horizontal Pod autoscaling does not apply to objects that cannot be scaled, such as a DaemonSet: the number of its Pods follows the number of eligible nodes, not a replica count. To give the collector more capacity, raise its resources (requests and limits) or add nodes.
+      options:
+        b: { en: "metrics-server provides the metrics, but the target still has no replica count for the HPA to change." }
+        c: { en: "No API version of the HPA can scale a DaemonSet; `autoscaling/v2` is the current version." }
+        d: { en: "The metric does not matter; the problem is that a DaemonSet cannot be scaled by replicas." }
+    references:
+      - title: Horizontal Pod Autoscaling
+        url: https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-42-04
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An internal HTTP API runs as a Knative Service with the default autoscaling settings. Nobody calls it at night. Every morning, the first request takes several seconds, while the following requests are fast.
+
+        What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "The Knative Route is recreated every night and must be programmed again" } }
+        - { id: b, text: { en: "Knative builds a new Revision from source each morning before serving" } }
+        - { id: c, text: { en: "The HPA waits through its 5-minute stabilization window before it scales up" } }
+        - { id: d, text: { en: "The Service scaled to zero, so the first request waits for a cold start" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The default Knative Pod Autoscaler supports scale to zero: with no traffic, the Service runs no Pod. The first request after idle has to wait while a Pod is started (a cold start); once the Pod runs, the next requests are fast.
+      options:
+        a: { en: "The Route keeps mapping the endpoint to Revisions whether or not Pods run; it is not rebuilt every night." }
+        b: { en: "A Revision is created when the code or configuration changes, not every day, and Knative Serving runs an existing image." }
+        c: { en: "The default stabilization window delays scaling down, not up, and the default Knative autoscaler here is the KPA, not the HPA." }
+    references:
+      - title: Supported autoscaler types - Knative
+        url: https://knative.dev/docs/serving/autoscaling/autoscaler-types/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-42-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team wants TLS certificates for the Ingresses and workloads of its clusters to be issued automatically by Let's Encrypt or by an internal PKI, and renewed before they expire.
+
+        Which CNCF project should it use?
+    body:
+      options:
+        - { id: a, text: { en: "Harbor" } }
+        - { id: b, text: { en: "cert-manager" } }
+        - { id: c, text: { en: "Falco" } }
+        - { id: d, text: { en: "Kyverno" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          cert-manager creates TLS certificates for workloads in Kubernetes clusters and renews them before they expire. It obtains them from several certificate authorities, including Let's Encrypt (ACME), HashiCorp Vault and private PKIs.
+      options:
+        a: { en: "Harbor is a container registry that stores, signs and scans images; it does not issue TLS certificates for workloads." }
+        c: { en: "Falco detects abnormal runtime behaviour from kernel events; it does not manage certificates." }
+        d: { en: "Kyverno is a policy engine that validates, mutates and generates resources; it is not a certificate issuer." }
+    references:
+      - title: cert-manager - cert-manager Documentation
+        url: https://cert-manager.io/docs/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `shop` runs 6 replicas. Each release needs a database schema migration that must run once, as a one-off administrative process, from the same image and configuration as the application, and be repeatable by the delivery pipeline.
+
+        Following the twelve-factor app methodology, how should the migration run?
+    body:
+      options:
+        - { id: a, text: { en: "As a Job that the pipeline creates for each release, using the release's image" } }
+        - { id: b, text: { en: "In an init container of the Pod template, so it runs before the application starts" } }
+        - { id: c, text: { en: "By hand with `kubectl exec` in one running Pod, right after each rollout ends" } }
+        - { id: d, text: { en: "At the start of the container's command, before the server process is launched" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Twelve-factor runs admin tasks as one-off processes in the same environment as the app. In Kubernetes, a Job runs Pods to completion and retries until they succeed, so a Job created by the pipeline for each release runs the migration once, with the release's image and configuration.
+      options:
+        b: { en: "An init container runs in every replica and again whenever a Pod is recreated, so the migration would run 6 times, possibly at once." }
+        c: { en: "A manual `kubectl exec` is neither repeatable nor automated, and it changes a running container instead of starting a one-off process." }
+        d: { en: "Like an init container, the container command runs in each of the 6 replicas and on every restart, not once per release." }
+    references:
+      - title: Jobs
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/job/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-42-07
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a node, the kubelet asks the high-level container runtime, through the CRI, to start a container. A lower-level component, usually invoked by higher-level runtimes rather than by people, then spawns and runs the container process according to the OCI runtime specification.
+
+        Which component is it?
+    body:
+      options:
+        - { id: a, text: { en: "CRI-O" } }
+        - { id: b, text: { en: "kube-proxy" } }
+        - { id: c, text: { en: "runc" } }
+        - { id: d, text: { en: "containerd" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          runc is the CLI tool that spawns and runs containers according to the OCI specification. It is mostly used by higher-level container software: containerd and CRI-O implement the CRI for the kubelet and call an OCI runtime such as runc to create the container.
+      options:
+        a: { en: "CRI-O is a high-level runtime that implements the CRI, like containerd; it is an alternative to containerd, not the layer below it." }
+        b: { en: "kube-proxy programs Service rules on the node; it does not create containers." }
+        d: { en: "containerd is the high-level runtime that receives the CRI request from the kubelet; it delegates the creation of the container to an OCI runtime such as runc." }
+    references:
+      - title: "GitHub - opencontainers/runc: CLI tool for spawning and running containers according to the OCI specification"
+        url: https://github.com/opencontainers/runc
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-42-08
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `web` already has a HorizontalPodAutoscaler that scales on CPU utilization. The team now wants a VerticalPodAutoscaler to apply CPU and memory requests automatically, and still wants replicas to follow the load.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep both on CPU: the HPA reacts first and the VPA adjusts the requests afterwards" } }
+        - { id: b, text: { en: "Set the VPA `updateMode` to `Auto`, which coordinates its changes with the HPA" } }
+        - { id: c, text: { en: "Replace the HPA with the Cluster Autoscaler, which adds replicas when CPU rises" } }
+        - { id: d, text: { en: "Make the HPA scale on a custom or external metric, such as requests per second" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The VPA should not be used with an HPA on the same resource metric (CPU or memory): the VPA would change the requests that the HPA's utilization is computed from, and the two would fight. It can be combined with an HPA that scales on custom or external metrics.
+      options:
+        a: { en: "Running both on CPU is the documented conflict: each VPA change of the request moves the HPA's utilization." }
+        b: { en: "`Auto` is a deprecated alias of `Recreate`; it evicts Pods to apply requests and does not coordinate with the HPA." }
+        c: { en: "The Cluster Autoscaler adds nodes for unschedulable Pods; it never changes a Deployment's replica count." }
+    references:
+      - title: autoscaler/vertical-pod-autoscaler/docs/known-limitations.md at master · kubernetes/autoscaler · GitHub
+        url: https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md
+      - title: Vertical Pod Autoscaling
+        url: https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-42-09
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Knative Service template carries the annotation `autoscaling.knative.dev/class: hpa.autoscaling.knative.dev` with a CPU target. The team expected it to run no Pods at night, when no request arrives, but one Pod keeps running.
+
+        What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "Scale to zero must also be enabled on the Route that sends traffic to the Revision" } }
+        - { id: b, text: { en: "The HPA autoscaler class does not support scale to zero; the default KPA class does" } }
+        - { id: c, text: { en: "Scale to zero needs Knative Eventing to wake the Service when requests arrive" } }
+        - { id: d, text: { en: "Knative always keeps one Pod per Revision unless the Service is deleted" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Knative Serving offers two autoscaler classes. The default Knative Pod Autoscaler (`kpa.autoscaling.knative.dev`) supports scale to zero; the HPA class (`hpa.autoscaling.knative.dev`), which scales on CPU or memory, does not. Removing the annotation (or setting the KPA class) lets the Service scale to zero.
+      options:
+        a: { en: "The Route maps the endpoint to Revisions and splits traffic; scale to zero is an autoscaler feature, not a Route setting." }
+        c: { en: "Scale to zero is a Knative Serving feature for HTTP requests; it does not depend on Knative Eventing." }
+        d: { en: "With the default KPA class, a Revision with no traffic does scale to zero Pods." }
+    references:
+      - title: Supported autoscaler types - Knative
+        url: https://knative.dev/docs/serving/autoscaling/autoscaler-types/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-42-10
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A KEDA ScaledObject targets the Deployment `ingest`, with `minReplicaCount: 0`, `maxReplicaCount: 20` and a scaler on the lag of a message stream. At night the Deployment runs 0 replicas. In the morning, messages arrive and the lag grows until 12 replicas are needed.
+
+        How do the replicas go from 0 to 12?
+    body:
+      options:
+        - { id: a, text: { en: "The KEDA operator activates it from 0 to 1, then the HPA fed by KEDA's metrics scales it to 12" } }
+        - { id: b, text: { en: "The HPA that KEDA created scales it from 0 to 12 directly, using the lag that KEDA reports" } }
+        - { id: c, text: { en: "The KEDA operator scales it from 0 to 12 by itself, because a ScaledObject replaces the HPA" } }
+        - { id: d, text: { en: "The Cluster Autoscaler activates it from 0 to 1, then the KEDA operator scales it to 12" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          KEDA splits the work: its operator activates the workload from zero to one replica (and back to zero when activity stops), and its metrics server exposes the event metrics to an HPA, which decides how many replicas are needed above one. Here the HPA takes `ingest` from 1 to 12.
+      options:
+        b: { en: "An HPA does not scale a workload from zero; activation from 0 to 1 is done by the KEDA operator." }
+        c: { en: "A ScaledObject does not replace the HPA: KEDA creates and feeds an HPA for scaling between 1 and N." }
+        d: { en: "The Cluster Autoscaler adds nodes for unschedulable Pods; it never changes a Deployment's replicas." }
+    references:
+      - title: KEDA Concepts | KEDA
+        url: https://keda.sh/docs/latest/concepts/

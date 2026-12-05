@@ -1,0 +1,313 @@
+chapter: 12-logging
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has never created a CloudTrail trail. An internal audit policy now requires the company to keep a record of all management events and of the object-level operations on one Amazon S3 bucket for 1 year. A security engineer proposes to rely on the CloudTrail Event history.
+
+        What should the security team do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep Event history, and extend its retention period from 90 days to 365 days in the CloudTrail settings." } }
+        - { id: b, text: { en: "Create a trail that logs management events and the bucket's data events to an S3 bucket kept for 1 year." } }
+        - { id: c, text: { en: "Keep Event history, and download its events every 90 days to an S3 bucket with the lookup-events command." } }
+        - { id: d, text: { en: "Turn on S3 server access logging for the bucket, and keep Event history for the management events." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Event history keeps only the past 90 days of management events, per Region, and never shows data events. A trail delivers management events and the selected S3 data events to a bucket, where the retention is set by the company.
+      options:
+        a: { en: "The 90-day limit of Event history can't be extended; an ongoing record needs a trail." }
+        c: { en: "Event history never contains data events, so the object-level operations would still be missing." }
+        d: { en: "Event history still covers only 90 days of management events, and server access logs are best-effort records, not CloudTrail data events." }
+    references:
+      - title: Working with CloudTrail event history
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-12-02
+    objective: "1.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's organization trail has delivered log files to an S3 bucket for 7 years. The trail is not configured to send events to CloudWatch Logs. An investigator must run SQL queries over several years of these files to find every PutBucketPolicy call made by one IAM role, at the lowest cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an Amazon Athena table over the trail's S3 location, and query it with SQL." } }
+        - { id: b, text: { en: "Run a CloudWatch Logs Insights query with SQL syntax directly against the trail's bucket." } }
+        - { id: c, text: { en: "Configure the trail to send its events to CloudWatch Logs, and query them in Logs Insights." } }
+        - { id: d, text: { en: "Use CloudTrail Event history, filtered on the event name PutBucketPolicy and the role." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Athena queries the CloudTrail log files in place in S3 with SQL, and charges only for the data that each query scans. A table with partitions on dates keeps the scanned data small.
+      options:
+        b: { en: "Logs Insights queries log groups in CloudWatch Logs only; it can't read files in an S3 bucket." }
+        c: { en: "Sending events to CloudWatch Logs applies only to new events and adds ingestion cost; the 7 years of history stay in S3." }
+        d: { en: "Event history covers only the past 90 days of management events." }
+    references:
+      - title: Create the table for CloudTrail logs in Athena using partition projection
+        url: https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-partition-projection.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-12-03
+    objective: "1.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To reduce costs, AnyCompany created the log group for its payment API logs in the CloudWatch Logs Essentials log class (formerly Infrequent Access). The security team must now stream every new event of these logs to an Amazon Data Firehose stream that parses and delivers them to its SIEM. The command that creates a subscription filter on the log group fails.
+
+        Which solution will meet the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Change the log class of the existing log group from Essentials to Standard, then create the filter." } }
+        - { id: b, text: { en: "Create the subscription filter with a Kinesis data stream destination instead of Firehose." } }
+        - { id: c, text: { en: "Create a new log group in the Standard log class, send the logs to it, and subscribe it to Firehose." } }
+        - { id: d, text: { en: "Create an account-level subscription filter policy that selects the Essentials log group." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Log groups in the Essentials class support neither subscription filters nor metric filters, and the class of a log group can't be changed after creation. The logs must go to a new Standard log group, which can have the subscription filter to Firehose.
+      options:
+        a: { en: "A log group's class can't be changed after it is created." }
+        b: { en: "The destination type doesn't matter: the Essentials class supports no subscription filter of any kind." }
+        d: { en: "An account-level policy is still a subscription filter, which the Essentials class doesn't support." }
+    references:
+      - title: Log classes
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-12-04
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's member accounts each have a CloudTrail trail that a CloudFormation StackSet deployed and that delivers to the log archive account. Administrators in the member accounts have the AdministratorAccess policy, and some teams still use the root user. Nobody in a member account, except the role SecurityBreakGlass, may stop logging, delete a trail, or change its event selectors.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach a permissions boundary that denies these CloudTrail actions to every administrator IAM role in the member accounts." } }
+        - { id: b, text: { en: "Attach an SCP that denies these CloudTrail actions unless the principal ARN matches the SecurityBreakGlass role." } }
+        - { id: c, text: { en: "Deploy the AWS Config rule cloudtrail-enabled with automatic remediation that turns logging back on." } }
+        - { id: d, text: { en: "Enable S3 Object Lock in compliance mode on the log archive bucket that receives the trail files." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An SCP applies to all users and roles of the member accounts, including the root user, whatever their IAM policies grant. A Deny on cloudtrail:StopLogging, cloudtrail:DeleteTrail and cloudtrail:PutEventSelectors with an aws:PrincipalArn condition that excludes SecurityBreakGlass enforces the requirement.
+      options:
+        a: { en: "A permissions boundary doesn't apply to the root user, and administrators can remove it from their own roles." }
+        c: { en: "Remediation turns logging back on after the fact; it doesn't stop the change, and events are lost in between." }
+        d: { en: "Object Lock protects the files already delivered; it doesn't stop anyone from turning off the trail." }
+    references:
+      - title: Service control policies (SCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-12-05
+    objective: "1.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany logs the DNS queries of a VPC with Route 53 Resolver query logging to CloudWatch Logs. The instances use the Amazon-provided VPC resolver. The endpoint detection agent on one instance shows that a process looked up malicious.example.com five times in 2 minutes, but the query logs contain only the first lookup. The record has a TTL of 300 seconds.
+
+        Which statement explains the difference?
+    body:
+      options:
+        - { id: a, text: { en: "CloudWatch Logs merges identical log events received in the same minute into one event." } }
+        - { id: b, text: { en: "Query logging records only unique queries; repeated answers from the resolver cache are not logged." } }
+        - { id: c, text: { en: "Query logging records only the first query of an instance for a domain until the log stream rotates." } }
+        - { id: d, text: { en: "Query logging records queries over UDP only, and the later lookups were retried over TCP." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Resolver query logging logs only unique queries. When the resolver answers a repeated query from its cache within the TTL, that query isn't logged, so the four later lookups within 300 seconds don't appear.
+      options:
+        a: { en: "CloudWatch Logs stores every event it receives; it doesn't merge identical events." }
+        c: { en: "There is no per-instance or per-stream limit: a new query is logged again once the cached answer expires." }
+        d: { en: "Query logging doesn't depend on the transport protocol; the missing entries are cache answers." }
+    references:
+      - title: Resolver query logging
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's security team is choosing where each type of log data must be stored or sent. The company joined AWS this year.
+
+        Match each requirement with the store or destination that meets it at the lowest cost. Each store or destination can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: standard, text: { en: "CloudWatch Logs log group in the Standard log class" } }
+        - { id: essentials, text: { en: "CloudWatch Logs log group in the Essentials log class" } }
+        - { id: objectlock, text: { en: "S3 bucket with Object Lock in compliance mode" } }
+        - { id: firehose, text: { en: "Amazon Data Firehose stream with a Splunk destination" } }
+        - { id: lake, text: { en: "CloudTrail Lake event data store" } }
+      targets:
+        - { id: t1, text: { en: "Application logs that drive metric filters and alarms on failed sign-ins within minutes." } }
+        - { id: t2, text: { en: "Debug logs read only during rare investigations with Logs Insights queries, and never alarmed on." } }
+        - { id: t3, text: { en: "Audit logs kept 7 years that no user, including the root user, can delete or overwrite." } }
+        - { id: t4, text: { en: "Firewall logs streamed to the SIEM's HTTP Event Collector with no servers to manage." } }
+    answer:
+      mapping: { t1: standard, t2: essentials, t3: objectlock, t4: firehose }
+    explanation:
+      correct:
+        en: |
+          Metric filters exist only in the Standard log class, while the cheaper Essentials class still supports Logs Insights queries. Object Lock in compliance mode prevents any user, including root, from deleting or overwriting objects during the retention period, and Firehose delivers natively to a Splunk HTTP Event Collector.
+      options:
+        lake: { en: "CloudTrail Lake is closed to new customers since May 31, 2026, and it stores CloudTrail events, not application or firewall logs." }
+    references:
+      - title: Log classes
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-12-07
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany uses Amazon Security Lake and added a third-party firewall as a single custom source named fw-logs. The firewall writes JSON files in OCSF 1.1 under the prefix that Security Lake assigned to the source. Each file mixes OCSF Network Activity records and DNS Activity records. Analysts can't query the data through the table of the source.
+
+        Which combination of changes will make the firewall data usable in Security Lake? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Convert the files to Apache Parquet before the firewall writes them to Security Lake." } }
+        - { id: b, text: { en: "Upgrade the records to OCSF 1.4 or later so that Security Lake can read both event classes." } }
+        - { id: c, text: { en: "Create one custom source for each OCSF event class and write each class under its own source." } }
+        - { id: d, text: { en: "Run an AWS Glue crawler on the prefix every hour so that the table learns the schema of both classes." } }
+        - { id: e, text: { en: "Convert the records to ASFF so that Security Lake maps them to its Security Hub CSPM tables." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Custom source objects must be Apache Parquet files whose records all use the same OCSF event class. Data with several event classes must be delivered as one custom source per class, each written under its own prefix.
+      options:
+        b: { en: "Security Lake supports OCSF version 1.3 and earlier for custom sources, so 1.1 is already valid and 1.4 isn't." }
+        d: { en: "Security Lake already sets up a Glue crawler for each custom source; a crawler can't fix files in the wrong format or with mixed classes." }
+        e: { en: "Security Lake normalizes to OCSF; ASFF is the format of Security Hub CSPM findings, not of custom sources." }
+    references:
+      - title: Collecting data from custom sources in Security Lake
+        url: https://docs.aws.amazon.com/security-lake/latest/userguide/custom-sources.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-12-08
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In each workload account, AnyCompany created an account-level subscription filter policy with the scope ALL that sends every log group to an Amazon Data Firehose stream. The stream transforms records with an AWS Lambda function and writes delivery errors to a CloudWatch Logs log group. Ingestion charges in CloudWatch Logs grew sharply, and most new events come from the Lambda function's own log group and from the Firehose error log group. The policy must keep covering every other log group, including those created in the future.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add selection criteria that use LogGroupName IN with the names of all application log groups in the account." } }
+        - { id: b, text: { en: "Add selection criteria that use LogGroupName NOT IN with the Lambda and Firehose error log group names." } }
+        - { id: c, text: { en: "Add a filter pattern to the policy that drops every event whose message contains the word ERROR." } }
+        - { id: d, text: { en: "Turn off error logging on the Firehose stream, and keep the policy without any selection criteria." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A subscription that also covers the log groups of its own delivery workflow creates a recursive loop that inflates ingestion. AWS recommends selection criteria with NOT IN, the only supported operator, to exclude these log groups while every other present and future log group stays covered.
+      options:
+        a: { en: "NOT IN is the only operator supported in selection criteria, and a fixed list wouldn't include future log groups." }
+        c: { en: "Dropping events that contain ERROR also drops application errors, and the loop's other records still flow." }
+        d: { en: "The transformation function's log group still feeds the loop, and the company loses visibility on delivery errors." }
+    references:
+      - title: Account-level subscription filters
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters-AccountLevel.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-12-09
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's trail has delivered log files for one account and one Region to an S3 bucket since 2021, under the default CloudTrail prefixes (`AWSLogs/<account-id>/CloudTrail/<region>/yyyy/MM/dd/`). Analysts query an Amazon Athena table that has no partitions, and every query scans all the files, even when it covers only the last 3 days. New log files arrive every day. The company wants faster, cheaper queries with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run MSCK REPAIR TABLE on the table every day so that Athena loads the new date partitions." } }
+        - { id: b, text: { en: "Schedule a Lambda function that runs ALTER TABLE ADD PARTITION for each new day of log files." } }
+        - { id: c, text: { en: "Recreate the table with partition projection on a date key and a storage location template." } }
+        - { id: d, text: { en: "Configure the trail to also send events to CloudWatch Logs and query them with Logs Insights." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With partition projection, a date partition key (format yyyy/MM/dd, range up to NOW) and a storage.location.template, Athena computes the partitions itself and adds new ones as data arrives. Queries filtered on dates read only those days, with no partition maintenance.
+      options:
+        a: { en: "MSCK REPAIR TABLE loads only Hive-style key=value paths, which the default CloudTrail prefixes are not." }
+        b: { en: "Adding partitions with a scheduled function works but leaves code and a schedule to maintain." }
+        d: { en: "Logs Insights would cover only new events, adds ingestion charges, and leaves the history since 2021 in S3." }
+    references:
+      - title: Create the table for CloudTrail logs in Athena using partition projection
+        url: https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-partition-projection.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-12-10
+    objective: "1.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany connects 20 spoke VPCs to a transit gateway, which sends egress traffic through AWS Network Firewall in an inspection VPC. The instances in the spoke VPCs use the Amazon-provided VPC resolver. The security team must find which spoke VPC sends traffic that the transit gateway drops because of a missing route or a blackhole route, and which instance looks up a list of malicious domains. The team wants as few new log sources as possible.
+
+        Which combination of log sources will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A transit gateway flow log, whose default format includes the packets lost by cause and the source VPC ID." } }
+        - { id: b, text: { en: "VPC flow logs on the inspection VPC subnets, in a custom format with the pkt-srcaddr and tcp-flags fields." } }
+        - { id: c, text: { en: "A Resolver query logging configuration associated with every spoke VPC, with one destination for all of them." } }
+        - { id: d, text: { en: "Network Firewall alert logs, with stateful domain rules that alert on queries for the malicious domains." } }
+        - { id: e, text: { en: "VPC flow logs on the spoke VPC subnets, filtered on destination port 53 to the VPC resolver address." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Transit gateway flow logs in the default format include packets-lost-no-route, packets-lost-blackhole and tgw-src-vpc-id, so they show which VPC sent the dropped traffic. Resolver query logs record the DNS queries that originate in the associated VPCs, with the instance that made them.
+      options:
+        b: { en: "Traffic dropped by the transit gateway never reaches the inspection VPC, so its flow logs can't show it." }
+        d: { en: "Queries to the VPC resolver are answered inside each spoke VPC and never cross the firewall." }
+        e: { en: "Flow logs don't record traffic to the Amazon DNS server, so these records would never appear." }
+    references:
+      - title: AWS Transit Gateway Flow Logs
+        url: https://docs.aws.amazon.com/vpc/latest/tgw/tgw-flow-logs.html
+      - title: Resolver query logging
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html

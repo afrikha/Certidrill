@@ -1,0 +1,313 @@
+chapter: 12-lambda
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-12-01
+    objective: "1.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer packages six shared libraries as six separate Lambda layers in the same AWS account and Region. The first five layers are added to a .zip file archive function without problems, but adding the sixth layer fails.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "A function can use at most five layers." } }
+        - { id: b, text: { en: "Layers work only with container image functions." } }
+        - { id: c, text: { en: "Each layer of a function must be smaller than 1 MB." } }
+        - { id: d, text: { en: "Layers must be added in order of their version numbers." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Lambda quotas allow 5 layers per function. Shared code beyond that limit has to be combined into fewer layers or included in the deployment package, which, with its layers, must stay within 250 MB unzipped.
+      options:
+        b: { en: "It is the opposite: layers are for .zip file archive functions; a container image includes its dependencies in the image." }
+        c: { en: "There is no 1 MB limit per layer; the constraint is the 250 MB unzipped size of the function code and all its layers together." }
+        d: { en: "Layer order sets the extraction order into /opt; no rule ties it to version numbers, and it can't make the sixth layer fit." }
+    references:
+      - title: Lambda quotas
+        url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-12-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Amazon S3 invokes an AWS Lambda function asynchronously when objects are uploaded. For one event, the function code throws an error on every attempt. The function uses the default asynchronous invocation settings and has no dead-letter queue or destination.
+
+        How does Lambda handle this event?
+    body:
+      options:
+        - { id: a, text: { en: "Lambda runs the function two more times, about one and then two minutes apart, and then discards the event." } }
+        - { id: b, text: { en: "Lambda keeps retrying the function with exponential backoff for up to 6 hours, and then discards the event." } }
+        - { id: c, text: { en: "Lambda returns the error to Amazon S3, which sends the same event notification again after a delay." } }
+        - { id: d, text: { en: "Lambda doesn't retry the event and keeps it in an internal queue until a dead-letter queue is configured." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For a function error in an asynchronous invocation, Lambda retries twice by default: one minute after the first attempt, then two minutes after the second. When the event fails all attempts, Lambda discards it, unless a dead-letter queue or an on-failure destination captures it.
+      options:
+        b: { en: "The 6-hour retry window with exponential backoff applies to throttling and system errors, not to errors returned by the function code." }
+        c: { en: "In an asynchronous invocation, S3 hands the event to Lambda's queue and gets a success; retries are done by Lambda, not by S3." }
+        d: { en: "Lambda retries function errors by default, and a dead-letter queue configured later doesn't receive events that were already discarded." }
+    references:
+      - title: How Lambda handles errors and retries with asynchronous invocation
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-12-03
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A developer connects one AWS Lambda function to five event sources in the same account and grants each integration only the permissions it needs.
+
+        For which two event sources must the developer add a statement that allows lambda:InvokeFunction to the function's resource-based policy? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An Amazon SNS topic with a Lambda subscription" } }
+        - { id: b, text: { en: "An Amazon SQS queue read by an event source mapping" } }
+        - { id: c, text: { en: "A Kinesis data stream read by an event source mapping" } }
+        - { id: d, text: { en: "An S3 bucket with an event notification to the function" } }
+        - { id: e, text: { en: "A DynamoDB stream read by an event source mapping" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Amazon SNS and Amazon S3 are triggers: the service pushes events to the function, so the function's resource-based policy must allow lambda:InvokeFunction to the service principal (sns.amazonaws.com, s3.amazonaws.com), ideally limited with a source ARN or source account condition.
+      options:
+        b: { en: "With an event source mapping, Lambda itself polls the queue and invokes the function; the execution role needs the SQS read permissions, not the resource-based policy." }
+        c: { en: "Lambda's event source mapping reads the stream with the execution role (Kinesis read permissions); Kinesis never invokes the function." }
+        e: { en: "DynamoDB Streams records are also polled by an event source mapping that uses the execution role; no resource-based policy statement is needed." }
+    references:
+      - title: Working with resource-based policies in Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html
+      - title: How Lambda processes records from stream and queue-based event sources
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-eventsourcemapping.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-12-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deployment script creates a new AWS Lambda function that is connected to private subnets of a VPC, then invokes it at once to run a smoke test. The invocation fails, but the same invocation succeeds when the script is run again a few minutes later.
+
+        Which change will make the script reliable?
+    body:
+      options:
+        - { id: a, text: { en: "Wait until the function's State is Active, for example by polling GetFunctionConfiguration, before invoking it." } }
+        - { id: b, text: { en: "Connect the function to public subnets so that Lambda doesn't have to create network interfaces for it." } }
+        - { id: c, text: { en: "Attach the AWSLambdaVPCAccessExecutionRole managed policy to the role that runs the deployment script." } }
+        - { id: d, text: { en: "Configure provisioned concurrency on the function so that its environments are ready when it is created." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          When a new function is connected to a VPC, Lambda creates a Hyperplane ENI for its subnet and security group combination, which can take several minutes. Until then the function stays in the Pending state and can't be invoked; it becomes Active when the ENI is ready, so the script must wait for that state.
+      options:
+        b: { en: "Lambda creates the same kind of network interface in a public subnet, and a public subnet gives the function neither a public IP address nor internet access." }
+        c: { en: "The ENI permissions belong to the function's execution role, and a missing permission would make the creation fail every time, not only on the first run." }
+        d: { en: "Provisioned concurrency applies to a published version or alias and doesn't speed up the creation of the Hyperplane ENI; it also adds cost." }
+    references:
+      - title: Giving Lambda Event Functions access to resources in an Amazon VPC
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-12-05
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function writes to a partner database that accepts at most 50 concurrent connections, and each execution environment opens one connection. The function is invoked by an Amazon API Gateway API, by an Amazon EventBridge schedule, and directly by other applications through the AWS SDK. The function must never open more than 50 connections, at no additional cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the reserved concurrency of the function to 50." } }
+        - { id: b, text: { en: "Set provisioned concurrency of 50 on an alias of the function." } }
+        - { id: c, text: { en: "Set the API Gateway stage throttling rate to 50 requests per second." } }
+        - { id: d, text: { en: "Set the maximum event age of the function's invocations to 50 seconds." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Reserved concurrency is both a guarantee and a maximum for the function: whatever invokes it, Lambda never runs more than 50 execution environments at the same time, and further invocations are throttled. It incurs no additional charge.
+      options:
+        b: { en: "Provisioned concurrency keeps environments initialized, at an extra cost, but doesn't stop the function from scaling beyond 50." }
+        c: { en: "A rate in requests per second isn't a concurrency limit, and the schedule and the SDK callers don't go through API Gateway." }
+        d: { en: "The maximum event age only limits how long asynchronous events wait for processing; it doesn't cap concurrent executions." }
+    references:
+      - title: Configuring reserved concurrency for an Event Function
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-12-06
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Java 21 AWS Lambda function behind an Amazon API Gateway API takes about 6 seconds to initialize because it loads a framework. Traffic is low and irregular, and users notice slow first responses. The initialization code also creates the random seed that the function uses to generate session tokens. The company wants to reduce the startup latency in the MOST cost-effective way, and every token must remain unique.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn on SnapStart, publish a version, and point the API integration at an alias of that version." } }
+        - { id: b, text: { en: "Turn on SnapStart for $LATEST so that each code update gets a snapshot without publishing versions." } }
+        - { id: c, text: { en: "Move the creation of the random seed from the initialization code into the function handler." } }
+        - { id: d, text: { en: "Add provisioned concurrency to the alias so that SnapStart restores snapshots ahead of requests." } }
+        - { id: e, text: { en: "Raise the ephemeral storage to 2,048 MB so that Lambda can keep a larger snapshot of the function." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          SnapStart restores an initialized snapshot instead of running the initialization code, at no additional cost for Java managed runtimes; it works on published versions and aliases that point to them. Because one snapshot is reused by many execution environments, unique content such as random seeds must be created after initialization, in the handler.
+      options:
+        b: { en: "SnapStart can't be used on the unpublished $LATEST version." }
+        d: { en: "SnapStart doesn't support provisioned concurrency, and provisioned concurrency is charged while it is configured, which isn't the most cost-effective option." }
+        e: { en: "SnapStart doesn't support ephemeral storage larger than 512 MB, and /tmp size has nothing to do with the snapshot." }
+    references:
+      - title: Improving startup performance with Lambda SnapStart
+        url: https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-12-07
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon EventBridge rule invokes an AWS Lambda function asynchronously to process partner invoices. For every event that still fails after all retries, auditors need a JSON record that contains the original event and the error message returned by the function. The records must be kept for 7 years at low cost, without additional code or compute.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure an Amazon S3 bucket as the on-failure destination of the function's asynchronous invocations." } }
+        - { id: b, text: { en: "Configure an Amazon S3 bucket as the dead-letter queue of the function's asynchronous invocations." } }
+        - { id: c, text: { en: "Allow s3:PutObject and s3:ListBucket on the bucket in the identity-based policy of the function's execution role." } }
+        - { id: d, text: { en: "Add a bucket policy that allows the lambda.amazonaws.com service principal to call s3:PutObject on the bucket." } }
+        - { id: e, text: { en: "Configure an SQS standard queue as the dead-letter queue and a second function that copies its messages to S3." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          An on-failure destination receives an invocation record with the request payload, the response context and the error returned by the function; Amazon S3 is supported as an on-failure destination and stores each record as a JSON object. Lambda writes the record with the function's execution role, which needs s3:PutObject and s3:ListBucket (and kms:GenerateDataKey for a KMS-encrypted bucket).
+      options:
+        b: { en: "A dead-letter queue can only be an SQS standard queue or an SNS standard topic, and it receives the event without the function's response." }
+        d: { en: "Destinations are written with the function's execution role, not by the Lambda service principal, so a bucket policy for lambda.amazonaws.com doesn't grant what is needed." }
+        e: { en: "A second function is additional code and compute, and a dead-letter queue keeps only the first 1 KB of the error message as an attribute." }
+    references:
+      - title: Capturing records of Lambda asynchronous invocations
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-12-08
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Order messages of several types arrive in one Amazon SQS standard queue. A developer creates two event source mappings on the queue: one for a refunds function with a filter on type refund, and one for a shipping function with a filter on type shipment. Some refund and shipment messages are never processed, and no function logs an error. Each function must process every message of its type, with the LEAST custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Publish the orders to an SNS topic that delivers to two SQS queues through subscription filter policies, with one queue and mapping per function." } }
+        - { id: b, text: { en: "Remove both filters, and make each function skip the messages of the other type and return success so that they are deleted." } }
+        - { id: c, text: { en: "Raise the visibility timeout of the queue so that both event source mappings can receive each message before it is deleted." } }
+        - { id: d, text: { en: "Add a redrive policy with a dead-letter queue so that the messages rejected by a filter can be read again by the other function." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          When an SQS message doesn't match the filter criteria of an event source mapping, Lambda removes it from the queue. Both mappings poll the same queue, so a refund message received by the shipping mapping is deleted without being processed. Giving each function its own queue, fed by SNS subscription filter policies, delivers every message of a type to its function without code.
+      options:
+        b: { en: "Each message is still received by only one of the two competing mappings: half of the refunds would be skipped and deleted by the shipping function." }
+        c: { en: "The visibility timeout only hides a message that is being processed; a filtered-out message is deleted, so a longer timeout doesn't let the other mapping receive it." }
+        d: { en: "Filtered-out messages aren't failures: Lambda deletes them, so they are never moved to a dead-letter queue." }
+    references:
+      - title: Control which events Lambda sends to your Event Function
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-eventfiltering.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-12-09
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function processes an Amazon SQS standard queue through an event source mapping with a batching window of 60 seconds. The function timeout is 2 minutes, and the queue's visibility timeout is also 2 minutes. During peaks the function is throttled and some messages are processed twice. Malformed messages are received again and again until the retention period ends. The company wants to fix both issues by following AWS recommendations.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the visibility timeout to 13 minutes, and add a redrive policy to a dead-letter queue on the source queue with maxReceiveCount set to 5." } }
+        - { id: b, text: { en: "Set the visibility timeout to 13 minutes, and configure an SQS standard queue as the dead-letter queue of the Lambda function." } }
+        - { id: c, text: { en: "Set the visibility timeout to 3 minutes, and add a redrive policy to a dead-letter queue on the source queue with maxReceiveCount set to 5." } }
+        - { id: d, text: { en: "Set the visibility timeout to 13 minutes, and add a redrive policy to a dead-letter queue on the source queue with maxReceiveCount set to 1." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          AWS recommends a visibility timeout of six times the function timeout plus the batching window (6 x 2 minutes + 60 seconds = 13 minutes), which leaves Lambda time to retry when it is throttled. Failed messages are set aside by the source queue's redrive policy, with maxReceiveCount of at least 5 so that Lambda gets a few chances before a message moves to the dead-letter queue.
+      options:
+        b: { en: "A function's dead-letter queue applies to asynchronous invocations; messages read by an event source mapping are redriven by the source queue." }
+        c: { en: "3 minutes is far below six times the function timeout plus the batching window, so throttled batches can still become visible again." }
+        d: { en: "With maxReceiveCount set to 1, a message that fails once, for example because of throttling, goes straight to the dead-letter queue; AWS recommends at least 5." }
+    references:
+      - title: Creating and configuring an Amazon SQS event source mapping
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-12-10
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS account has the default concurrency quota of 1,000 in a Region, and only two functions run there. Function A has reserved concurrency of 700, but its peak usage never exceeds 300 concurrent executions. Function B has no reserved concurrency. At peak, B handles 200 requests per second with an average duration of 2 seconds, most of it spent waiting for a partner API, and B is throttled.
+
+        Which two actions will each stop the throttling of function B? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Request an increase of the account's concurrency quota to 1,500." } }
+        - { id: b, text: { en: "Lower the reserved concurrency of function A to 400." } }
+        - { id: c, text: { en: "Set the reserved concurrency of function B to 400." } }
+        - { id: d, text: { en: "Set provisioned concurrency of 400 on an alias of function B." } }
+        - { id: e, text: { en: "Double the memory of function B to shorten each request." } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          B needs 200 requests per second x 2 seconds = 400 concurrent executions, but only 1,000 - 700 = 300 units stay unreserved. With a quota of 1,500, 800 units are unreserved; with A reserved at 400 (still above its peak of 300), 600 are unreserved. Either way B has room for 400.
+      options:
+        c: { en: "Lambda keeps 100 units unreserved, so at most 900 can be reserved in total; 700 + 400 = 1,100 exceeds that and the setting is refused." }
+        d: { en: "Provisioned concurrency counts toward the same account limit; it can't create the 400 units that the account doesn't have free." }
+        e: { en: "B mostly waits for the partner API, so more memory and CPU don't shorten its duration enough to fit in 300 units." }
+    references:
+      - title: Understanding Lambda Event Function scaling
+        url: https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html
+      - title: Configuring reserved concurrency for an Event Function
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html

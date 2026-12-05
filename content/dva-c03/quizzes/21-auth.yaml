@@ -1,0 +1,315 @@
+chapter: 21-auth
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-21-01
+    objective: "2.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer has several AWS CLI profiles and environment variables on a laptop and is not sure which credentials a script picks up. The developer wants to display the account ID and the ARN of the IAM identity that the AWS CLI actually uses.
+
+        Which command should the developer run?
+    body:
+      options:
+        - { id: a, text: "`aws iam get-user`" }
+        - { id: b, text: "`aws configure list-profiles`" }
+        - { id: c, text: "`aws sts get-caller-identity`" }
+        - { id: d, text: "`aws iam list-access-keys`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `aws sts get-caller-identity` returns the UserId, the Account, and the Arn of the identity whose credentials signed the call, whatever the source of those credentials (environment variables, a profile, a role session). It needs no permission, so it works even for a role with no policy.
+      options:
+        a: { en: "`aws iam get-user` without a user name returns the calling IAM user only; it fails for role sessions and needs an IAM permission." }
+        b: { en: "`aws configure list-profiles` only lists the profile names in the config files; it does not show which credentials are in use or the identity behind them." }
+        d: { en: "`aws iam list-access-keys` lists the access key IDs of an IAM user; it does not tell which identity the CLI resolved." }
+    references:
+      - title: "get-caller-identity — AWS CLI 2.43.2 Command Reference"
+        url: https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-21-02
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has 40 AWS accounts in AWS Organizations. Its developers already sign in to a corporate SAML 2.0 identity provider. The developers must use those corporate identities to reach the AWS Management Console and the AWS CLI in the accounts that they are assigned to, without IAM users.
+
+        Which AWS service should the company use?
+    body:
+      options:
+        - { id: a, text: "An Amazon Cognito user pool federated with the identity provider" }
+        - { id: b, text: "AWS IAM Identity Center connected to the identity provider" }
+        - { id: c, text: "An Amazon Cognito identity pool with a SAML provider" }
+        - { id: d, text: "IAM Roles Anywhere with a trust anchor in each account" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          IAM Identity Center is the federation point for workforce users: it connects once to an external SAML 2.0 identity provider and gives users access to their assigned accounts of the organization through the AWS access portal, for the console and the CLI.
+      options:
+        a: { en: "A Cognito user pool is a user directory for the customers of an application; it does not give workforce users console or CLI access to AWS accounts." }
+        c: { en: "A Cognito identity pool hands temporary credentials to application users so that the app can call AWS services; it does not provide console sign-in across 40 accounts." }
+        d: { en: "IAM Roles Anywhere authenticates workloads that hold X.509 certificates, such as servers outside AWS, not people who sign in to an identity provider." }
+    references:
+      - title: "What is IAM Identity Center? - AWS IAM Identity Center"
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-21-03
+    objective: "2.1.4"
+    difficulty: 1
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        A batch job uses the AWS SDK for Python (Boto3) with the long-term access keys of an IAM user to generate Amazon S3 presigned GET URLs. The URLs are signed with Signature Version 4.
+
+        What is the longest validity period that the job can set for these URLs?
+    body:
+      options:
+        - { id: a, text: "12 hours" }
+        - { id: b, text: "36 hours" }
+        - { id: c, text: "7 days" }
+        - { id: d, text: "30 days" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A presigned URL signed with IAM user credentials and Signature Version 4 can be valid for up to 7 days when it is created with the AWS CLI or an AWS SDK. Revoking or deactivating the access key ends the URL earlier.
+      options:
+        a: { en: "12 hours is the upper limit of a presigned URL created in the Amazon S3 console, not with an SDK and IAM user keys." }
+        b: { en: "36 hours is the maximum duration of a GetSessionToken session, which is unrelated to presigned URLs signed with long-term keys." }
+        d: { en: "Signature Version 4 caps presigned URL validity at 7 days; S3 rejects a longer expiration." }
+    references:
+      - title: "Download and upload objects with presigned URLs - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-21-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A multi-tenant Amazon API Gateway REST API must authorize each request with custom code that checks two values together: a session token in the X-Session header and the tenant ID in the tenant query string parameter. Authorization results must be cached separately for each combination of the two values, and requests that lack either value must be rejected without running the code.
+
+        Which authorizer configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "A REQUEST Lambda authorizer whose identity sources are the X-Session header and the tenant query string parameter" }
+        - { id: b, text: "A TOKEN Lambda authorizer whose token source is the X-Session header, with a token validation regular expression" }
+        - { id: c, text: "A Cognito user pool authorizer whose token source is the X-Session header, with a tenant scope on each method" }
+        - { id: d, text: "An API key required on each method, with one usage plan per tenant and a key for each tenant's sessions" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A REQUEST authorizer receives headers, query string parameters, stage variables, and context variables, and can declare several identity sources. With caching on, all identity sources together form the cache key, and API Gateway returns 401 without invoking the function when one of them is missing.
+      options:
+        b: { en: "A TOKEN authorizer receives a single bearer token, and its cache key is that header only, so it cannot use the tenant query string parameter or cache per combination." }
+        c: { en: "A Cognito user pool authorizer validates Cognito JWTs; it cannot run custom code that checks a session token against a tenant ID." }
+        d: { en: "API keys identify and throttle clients in usage plans; they are not an authorization mechanism and run no custom check." }
+    references:
+      - title: "Use API Gateway Lambda authorizers - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-use-lambda-authorizer.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-21-05
+    objective: "2.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data export script runs on an on-premises server with the access keys of an IAM user. The script calls AssumeRole on the role ExportRole with DurationSeconds set to 14400, because an export takes up to 4 hours and the export tool cannot refresh credentials. The call fails with an error that the requested duration exceeds the maximum. ExportRole uses the default settings.
+
+        Which change will allow the script to obtain 4-hour credentials?
+    body:
+      options:
+        - { id: a, text: "Add a session policy to the AssumeRole call that allows the export actions for 14,400 seconds." }
+        - { id: b, text: "Call GetSessionToken first, and then call AssumeRole with the session credentials and the same duration." }
+        - { id: c, text: "Add an sts:DurationSeconds condition with a value of 14400 to the trust policy of ExportRole." }
+        - { id: d, text: "Set the maximum session duration of ExportRole to 4 hours or more by updating the role." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          DurationSeconds cannot exceed the role's maximum session duration, which is 1 hour by default and can be set from 1 to 12 hours, for example with `aws iam update-role --max-session-duration 14400`. After the change, the same AssumeRole call returns 4-hour credentials.
+      options:
+        a: { en: "A session policy only narrows the permissions of the session; it has no effect on how long the credentials last." }
+        b: { en: "Credentials from GetSessionToken are still IAM user credentials, so the AssumeRole call keeps the role's 1-hour maximum; this adds a step without changing the limit." }
+        c: { en: "A trust policy condition can restrict who assumes the role, but it cannot raise the role's maximum session duration." }
+    references:
+      - title: "AssumeRole - AWS Security Token Service"
+        url: https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-21-06
+    objective: "2.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CI/CD job runs with the IAM role DeployRole and creates AWS Lambda functions with the CreateFunction API. Each function must use the existing execution role orders-fn-role. CreateFunction fails with an error stating that DeployRole is not authorized to perform iam:PassRole on orders-fn-role. The security team requires least privilege, and the job must not be able to give orders-fn-role to any other AWS service.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Add lambda.amazonaws.com as a principal that can call sts:AssumeRole in the trust policy of DeployRole." }
+        - { id: b, text: "Allow iam:PassRole on the orders-fn-role ARN in DeployRole's policy, with iam:PassedToService equal to lambda.amazonaws.com." }
+        - { id: c, text: "Allow sts:AssumeRole on the orders-fn-role ARN in DeployRole's policy, and add DeployRole to the trust policy of orders-fn-role." }
+        - { id: d, text: "Allow iam:PassRole on all resources in DeployRole's policy, with a condition that the iam:PassedToService key is present." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Passing a role to a service when creating a resource requires the iam:PassRole permission for the principal that makes the call, on the role that is passed. Limiting the Resource to the orders-fn-role ARN and the iam:PassedToService condition to lambda.amazonaws.com grants exactly this use and nothing more.
+      options:
+        a: { en: "The Lambda service assumes orders-fn-role, not DeployRole; changing DeployRole's trust policy does not grant the missing iam:PassRole permission." }
+        c: { en: "DeployRole doesn't need to assume orders-fn-role; the error is about passing the role, and letting the job assume it would grant the function's permissions to the job." }
+        d: { en: "Allowing iam:PassRole on every role, for any service that the key names, breaks least privilege and lets the job pass orders-fn-role to other services." }
+    references:
+      - title: "Grant a user permissions to pass a role to an AWS service - AWS Identity and Access Management"
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-21-07
+    objective: "2.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A long-running Python service on an Amazon EC2 instance reads the instance profile credentials from the instance metadata service once at startup and passes the access key, secret key, and session token explicitly when it creates its Boto3 clients. After several hours, every call to Amazon DynamoDB fails with ExpiredToken errors until the service is restarted. The company wants the fix that needs the LEAST ongoing maintenance and no long-term credentials.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Create the Boto3 clients without explicit credentials so that the SDK gets and refreshes the instance profile credentials." }
+        - { id: b, text: "Increase the maximum session duration of the instance profile role to 12 hours, and restart the service twice a day." }
+        - { id: c, text: "Schedule a cron job that reads new credentials from the metadata service each hour and writes them to the credentials file." }
+        - { id: d, text: "Call AssumeRole on the instance profile role at startup, and pass the returned credentials to the Boto3 clients." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Instance profile credentials are temporary and rotated automatically, with new credentials available before the old ones expire. When the client is created without explicit credentials, the SDK's default provider chain gets them from the metadata service and refreshes them, so the copied credentials no longer expire inside the service.
+      options:
+        b: { en: "EC2 manages the lifetime of instance profile credentials, not the role's maximum session duration, and the static copy still expires; scheduled restarts are ongoing work." }
+        c: { en: "A cron job that copies credentials into a file is extra maintenance, and the clients created with explicit credentials at startup would still not read the new file." }
+        d: { en: "Credentials from AssumeRole also expire, and the clients keep the same static copy, so ExpiredToken errors come back; AWS advises against assuming the instance's own role." }
+    references:
+      - title: "Retrieve security credentials from instance metadata"
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-security-credentials.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-21-08
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS Lambda function generates Amazon S3 presigned GET URLs that are valid for 15 minutes for reports in a private bucket. The bucket's default encryption is SSE-KMS with a customer managed key whose key policy enables IAM policies. The function's execution role allows only s3:PutObject and s3:ListBucket on the bucket. Customers who open a URL right after it is generated receive 403 AccessDenied. The reports must stay private.
+
+        Which combination of changes will make the downloads work? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Add a bucket policy that allows s3:GetObject to all principals on the reports prefix of the bucket." }
+        - { id: b, text: "Allow s3:GetObject on the reports prefix in the policy of the function's execution role." }
+        - { id: c, text: "Add a CORS configuration to the bucket that allows GET requests from any origin." }
+        - { id: d, text: "Allow kms:Decrypt on the customer managed key in the policy of the function's execution role." }
+        - { id: e, text: "Generate the URLs with an ExpiresIn value of 1 hour instead of 15 minutes." }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          A presigned URL can do only what its signer is allowed to do, so the execution role needs s3:GetObject on the objects. Because the objects use SSE-KMS, downloading them also requires kms:Decrypt on the key for the same principal; the key policy already delegates to IAM, so an identity-based allow is enough.
+      options:
+        a: { en: "Allowing s3:GetObject to every principal makes the reports public, which breaks the requirement to keep them private." }
+        c: { en: "CORS controls whether browser scripts from other origins can read responses; it does not grant S3 or KMS permissions and does not fix a 403 AccessDenied." }
+        e: { en: "The URLs fail immediately, not after 15 minutes, so expiration is not the cause; a longer validity changes nothing about the missing permissions." }
+    references:
+      - title: "Download and upload objects with presigned URLs - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
+      - title: "Using server-side encryption with AWS KMS keys (SSE-KMS) - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A field inspection app obtains AWS credentials from an Amazon Cognito identity pool with the enhanced flow and a default authenticated role; the pool has no role mappings. The app now embeds a third-party upload library that cannot refresh credentials, and uploads over slow satellite links can last up to 3 hours. The app must keep using the identity pool and no long-term credentials.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Activate basic (classic) authentication on the pool, and have the app call GetId, GetOpenIdToken, then AssumeRoleWithWebIdentity for 3 hours." }
+        - { id: b, text: "Keep the enhanced flow, and have the app pass a DurationSeconds value of 10800 in the GetCredentialsForIdentity call." }
+        - { id: c, text: "Add a rule-based role mapping to the identity pool that selects a role whose session duration is 3 hours." }
+        - { id: d, text: "Set the refresh token expiration of the user pool app client to 3 hours so that the credentials last as long as the uploads." }
+        - { id: e, text: "Set the maximum session duration of the authenticated role to 3 hours or more." }
+    answer: { optionIds: [ a, e ] }
+    explanation:
+      correct:
+        en: |
+          Credentials from the enhanced flow are valid for one hour. The basic (classic) flow ends with an STS AssumeRoleWithWebIdentity call made by the app, which can request a custom session duration. That duration cannot exceed the role's maximum session duration, so the role must allow at least 3 hours.
+      options:
+        b: { en: "GetCredentialsForIdentity has no duration setting: enhanced flow credentials always last one hour." }
+        c: { en: "Role mappings choose a role in the enhanced flow but don't lengthen its one-hour credentials, and the basic flow does not support role mappings." }
+        d: { en: "The refresh token renews user pool tokens; it does not change the lifetime of the AWS credentials that the identity pool issues." }
+    references:
+      - title: "Identity pools authentication flow - Amazon Cognito"
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/authentication-flow.html
+      - title: "AssumeRole - AWS Security Token Service"
+        url: https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-21-10
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon API Gateway REST API in account 111111111111 uses AWS_IAM authorization on all methods and is deployed to the prod stage. A Lambda function in account 222222222222 must call GET /rates with SigV4-signed requests by using its execution role, RatesReader. No resource policy is attached to the API, and the calls currently return 403. No other caller may gain access.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "In account 222222222222, allow execute-api:Invoke on the ARN of the GET /rates method in the policy of RatesReader." }
+        - { id: b, text: "In account 111111111111, create an API key and a usage plan for the prod stage, and give the key to the function." }
+        - { id: c, text: "In account 111111111111, attach a resource policy to the API that allows the RatesReader role ARN to call execute-api:Invoke on the method." }
+        - { id: d, text: "In account 111111111111, add apigateway.amazonaws.com to the trust policy of a role that the function assumes before each call." }
+        - { id: e, text: "In account 111111111111, replace AWS_IAM on the method with a Cognito user pool authorizer that accepts the role's session token." }
+        - { id: f, text: "In account 111111111111, deploy the API to the prod stage again after the resource policy is attached." }
+    answer: { optionIds: [ a, c, f ] }
+    explanation:
+      correct:
+        en: |
+          With IAM authorization across accounts, both the caller's IAM policy and the API's resource policy must explicitly allow execute-api:Invoke; within one account either would be enough. A resource policy attached after the API was deployed takes effect only after the API is deployed again.
+      options:
+        b: { en: "API keys identify and throttle clients; they do not authorize a cross-account IAM caller, and the 403 comes from the missing allows." }
+        d: { en: "API Gateway doesn't assume a role to authorize callers; the trust policy change grants nothing to RatesReader." }
+        e: { en: "A Cognito user pool authorizer validates JWTs issued by a user pool, not IAM session tokens, so the function could no longer authenticate with its role." }
+    references:
+      - title: "How API Gateway resource policies affect authorization workflow - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-authorization-flow.html
+      - title: "Create and attach an API Gateway resource policy to an API - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-resource-policies-create-attach.html

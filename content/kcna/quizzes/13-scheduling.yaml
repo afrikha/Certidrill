@@ -1,0 +1,319 @@
+chapter: 13-scheduling
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-13-01
+    objective: "1.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A container has `limits.cpu: 500m`. Under load, its process tries to use two full CPU cores. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The kernel throttles it to about half a core, and it keeps running" } }
+        - { id: b, text: { en: "The kernel kills it, and its status shows `OOMKilled`" } }
+        - { id: c, text: { en: "The scheduler moves its Pod to a node with more free CPU" } }
+        - { id: d, text: { en: "The kubelet raises its limit to match the CPU it needs" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          CPU limits are enforced by throttling: the kernel restricts the container's CPU time to its limit. Container runtimes don't terminate containers for excessive CPU use; the process just runs slower.
+      options:
+        b: { en: "OOM kills enforce memory limits, not CPU limits." }
+        c: { en: "A running Pod is never moved by the scheduler; it only places new Pods." }
+        d: { en: "Limits are hard caps set in the spec; the kubelet doesn't raise them." }
+    references:
+      - title: Resource Management for Pods and Containers
+        url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-13-02
+    objective: "1.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        `node-5` runs eight Pods, none of which has a toleration. You run `kubectl taint nodes node-5 maintenance=true:NoSchedule`. What happens to the eight Pods?
+    body:
+      options:
+        - { id: a, text: { en: "They are evicted at once and recreated on other nodes" } }
+        - { id: b, text: { en: "They keep running; only new Pods without a toleration are kept off" } }
+        - { id: c, text: { en: "They are evicted after a default delay of 300 seconds" } }
+        - { id: d, text: { en: "They are restarted in place so that the taint is applied" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With the `NoSchedule` effect, no new Pod is scheduled on the node unless it tolerates the taint, but Pods already running there are not evicted. Only the `NoExecute` effect evicts running Pods.
+      options:
+        a: { en: "Immediate eviction of running Pods is the `NoExecute` effect, not `NoSchedule`." }
+        c: { en: "The 300-second delay is the default toleration of the `not-ready` and `unreachable` `NoExecute` taints, unrelated to this taint." }
+        d: { en: "Taints affect scheduling and eviction; they don't restart containers." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-13-03
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Some nodes carry the label `spot=true`; other nodes have `spot=false` or no `spot` label at all. A Pod must never run on a node labeled `spot=true` and may run on every other node. Which `matchExpressions` entry of a required node affinity expresses this?
+    body:
+      options:
+        - { id: a, text: { en: "`{key: spot, operator: DoesNotExist}`" } }
+        - { id: b, text: { en: "`{key: spot, operator: In, values: [\"false\"]}`" } }
+        - { id: c, text: { en: "`{key: spot, operator: NotIn, values: [\"true\"]}`" } }
+        - { id: d, text: { en: "`{key: spot, operator: Exists}`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `NotIn` matches nodes whose label value isn't in the list, and nodes without the label also satisfy it. It gives node anti-affinity behavior: only `spot=true` nodes are excluded.
+      options:
+        a: { en: "`DoesNotExist` also excludes the nodes labeled `spot=false`, which the Pod is allowed to use." }
+        b: { en: "`In [false]` requires the label, so nodes without a `spot` label would be excluded." }
+        d: { en: "`Exists` selects only nodes that have a `spot` label, including `spot=true`." }
+    references:
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-13-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which of these settings in a Pod spec can never, on its own, keep the Pod `Pending`?
+    body:
+      options:
+        - { id: a, text: { en: "A `nodeSelector` with a label that the nodes may not carry" } }
+        - { id: b, text: { en: "A `requiredDuringSchedulingIgnoredDuringExecution` node affinity" } }
+        - { id: c, text: { en: "A CPU request larger than the free allocatable CPU of the nodes" } }
+        - { id: d, text: { en: "A `preferredDuringSchedulingIgnoredDuringExecution` node affinity" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A preferred node affinity only adds weight during scoring: if no node matches, the scheduler still places the Pod on another feasible node. The other settings act in filtering, which can leave no feasible node and keep the Pod `Pending`.
+      options:
+        a: { en: "`nodeSelector` is a hard filter: if no node has the label, no node is feasible." }
+        b: { en: "A required node affinity is a hard rule checked in filtering, like `nodeSelector`." }
+        c: { en: "The resource filter drops every node whose free allocatable capacity is smaller than the request." }
+    references:
+      - title: Kubernetes Scheduler
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-13-05
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Deployment's Pods use a topology spread constraint on `topology.kubernetes.io/zone` with `maxSkew: 1` and no `whenUnsatisfiable` field. A new replica could only be placed in a zone that would break the skew. What happens to it?
+    body:
+      options:
+        - { id: a, text: { en: "It is scheduled anyway, on the node that keeps the skew lowest" } }
+        - { id: b, text: { en: "It stays `Pending` until the constraint can be met" } }
+        - { id: c, text: { en: "It is scheduled, and the scheduler evicts a Pod in another zone" } }
+        - { id: d, text: { en: "It is rejected by the API server because the field is required" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `whenUnsatisfiable` defaults to `DoNotSchedule`, which makes the constraint a hard rule: the scheduler lets the incoming Pod stay `Pending` if it can't satisfy the constraint.
+      options:
+        a: { en: "That is the `ScheduleAnyway` behavior, which must be set explicitly." }
+        c: { en: "Topology spread doesn't evict running Pods to rebalance zones." }
+        d: { en: "`whenUnsatisfiable` has a default value; only `maxSkew` and `topologyKey` must be specified." }
+    references:
+      - title: Pod Topology Spread Constraints
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-13-06
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security agent runs as a DaemonSet and must run on every node, including control plane nodes and dedicated nodes that carry custom taints with different keys and effects, some added in the future. Which toleration in the Pod template meets this with one entry?
+    body:
+      options:
+        - { id: a, text: { en: "`{operator: Exists}`, with no `key` and no `effect`" } }
+        - { id: b, text: { en: "`{key: \"*\", operator: Equal, value: \"*\"}`" } }
+        - { id: c, text: { en: "`{key: node-role.kubernetes.io/control-plane, operator: Exists}`" } }
+        - { id: d, text: { en: "`{operator: Exists, effect: NoExecute}`, with no `key`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          When the key is empty, the operator must be `Exists`, which matches every key and value; an empty `effect` matches every effect. This single entry therefore tolerates every taint, including taints added later.
+      options:
+        b: { en: "`Equal` compares literal strings: `*` is not a wildcard, so it tolerates only a taint whose key and value are `*`." }
+        c: { en: "This tolerates only the control plane taint; the custom taints of dedicated nodes still repel the Pods." }
+        d: { en: "The effect still has to match: this tolerates `NoExecute` taints only, not `NoSchedule` ones such as the control plane taint." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-13-07
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod has a single container with these resources:
+
+        ```yaml
+        resources:
+          requests:
+            cpu: 500m
+            memory: 512Mi
+          limits:
+            memory: 512Mi
+        ```
+
+        No LimitRange exists. The node runs out of memory and also hosts BestEffort and Guaranteed Pods that exceed their requests. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod is Guaranteed, because its memory request equals its memory limit, so it is evicted last" } }
+        - { id: b, text: { en: "The Pod is BestEffort, because it has no CPU limit, so it is evicted first" } }
+        - { id: c, text: { en: "The Pod is Guaranteed, because a missing CPU limit is copied from the CPU request" } }
+        - { id: d, text: { en: "The Pod is Burstable, so it is a candidate only after the BestEffort Pods are evicted" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Guaranteed needs a CPU limit equal to the CPU request in every container; this container has no CPU limit, so the Pod is Burstable. Under node pressure, BestEffort Pods are evicted first, then Burstable, and Guaranteed last.
+      options:
+        a: { en: "Equal memory values are not enough: Guaranteed also requires a CPU limit equal to the CPU request." }
+        b: { en: "A Pod with any CPU or memory request or limit is at least Burstable; BestEffort means none at all." }
+        c: { en: "Kubernetes copies a limit into a missing request, not the other way round; a missing CPU limit stays unset." }
+    references:
+      - title: Pod Quality of Service Classes
+        url: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-13-08
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Deployment of 5 replicas uses this rule in its Pod template, and the cluster has 3 schedulable worker nodes with plenty of free capacity:
+
+        ```yaml
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app: api
+              topologyKey: kubernetes.io/hostname
+        ```
+
+        The Pods carry the label `app: api`. What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "Three replicas run, one per node, and two stay `Pending`" } }
+        - { id: b, text: { en: "All five replicas run, so at least one node hosts two of them" } }
+        - { id: c, text: { en: "All five replicas run on the same node, which scores highest" } }
+        - { id: d, text: { en: "No replica runs, because the rule matches the Pods' own label" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A preferred anti-affinity only lowers the score of nodes that already run an `app: api` Pod; it never filters a node out. Once every node has one replica, the scheduler still places the remaining two, so some nodes run two replicas: a preferred rule loses the ability to enforce the spread.
+      options:
+        a: { en: "That is the result of a `required` anti-affinity rule on the hostname, not of a preferred one." }
+        c: { en: "The weight of 100 pushes the scheduler away from nodes that already run an `app: api` Pod, so stacking them all on one node goes against the preference." }
+        d: { en: "Anti-affinity on the Pods' own label is the usual way to spread replicas; it doesn't block the first Pod, and a preferred rule blocks none." }
+    references:
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+      - title: Pod Topology Spread Constraints
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-13-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod that requests 6Gi of memory stays `Pending`. `kubectl describe pod` shows:
+
+        ```text
+        Warning  FailedScheduling  default-scheduler  0/4 nodes are available:
+        1 node(s) had untolerated taint {node-role.kubernetes.io/control-plane: },
+        3 Insufficient memory.
+        ```
+
+        Monitoring shows that each of the three worker nodes uses only 40% of its memory. What explains the event?
+    body:
+      options:
+        - { id: a, text: { en: "The requests already placed leave under 6Gi free on each worker, and the control plane node has a taint" } }
+        - { id: b, text: { en: "The workers are filtered out because their actual memory use is too high, and the control plane node because it runs etcd" } }
+        - { id: c, text: { en: "All four nodes passed filtering, but they got a scoring result too low for the Pod to be bound" } }
+        - { id: d, text: { en: "The kubelets refused the Pod after binding, because their nodes are short of memory" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In filtering, the resource check compares the Pod's request with what the requests of the Pods already placed leave of each node's allocatable memory, not with measured usage. The three workers fail that check, and the control plane node is filtered out by a taint the Pod doesn't tolerate; with no feasible node, the Pod stays `Pending`.
+      options:
+        b: { en: "The scheduler counts requests, not actual usage, and the event names a taint, not etcd, as the control plane node's reason." }
+        c: { en: "Scoring only ranks feasible nodes; `0/4 nodes are available` means none survived filtering." }
+        d: { en: "The Pod was never bound: `FailedScheduling` comes from the scheduler before any kubelet is involved." }
+    references:
+      - title: Kubernetes Scheduler
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+      - title: Resource Management for Pods and Containers
+        url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-13-10
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod `pay-7` with a high-priority PriorityClass can't be scheduled. The scheduler preempts two lower-priority Pods on `node-2`, and `pay-7` shows `status.nominatedNodeName: node-2`. While the victims shut down within their termination grace period, another node frees enough capacity. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "`pay-7` is already bound to `node-2` and waits there until the victims are gone" } }
+        - { id: b, text: { en: "The victims are killed at once, without a grace period, so that `pay-7` can start" } }
+        - { id: c, text: { en: "`pay-7` isn't bound yet and may be scheduled on the other node; the scheduler tries `node-2` first" } }
+        - { id: d, text: { en: "The preemption is cancelled, and the two victims are restarted on `node-2`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `nominatedNodeName` records the node where resources are reserved after preemption; it is not a binding. The preemptor isn't necessarily scheduled on the nominated node: the scheduler tries that node first, but another node can be used if it becomes available, so `nominatedNodeName` and `nodeName` can differ.
+      options:
+        a: { en: "Nomination is not binding: `nodeName` is set only when the Pod is actually bound to a node." }
+        b: { en: "Preempted Pods get their graceful termination period, 30 seconds by default, before they are killed." }
+        d: { en: "Preemption isn't rolled back; the evicted Pods are gone, and their controllers create replacements if they have any." }
+    references:
+      - title: Pod Priority and Preemption
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/

@@ -123,6 +123,23 @@ describe("checkQuizFile (§4.3)", () => {
     expect(problems(copy(), { examFormats: ["multi", "dragdrop"] })).toEqual([]);
   });
 
+  it("with a single-answer exam (KCNA, KCSA: no format other than single), sets no format rule at positions 6-10", () => {
+    const allSingle = copy();
+    const single = allSingle.questions.find((q) => q.type === "single")!;
+    for (let i = 5; i < 10; i++) allSingle.questions[i] = { ...structuredClone(single), id: `az104-qz-12-${String(i + 1).padStart(2, "0")}`, difficulty: 3 };
+    expect(problems(allSingle, { examFormats: [] }).some((p) => p.startsWith("positions 6-10 need"))).toBe(false);
+    expect(problems(allSingle).some((p) => p.startsWith("positions 6-10 need at least two formats other than single"))).toBe(true);
+  });
+
+  it("with more than 10 chapter objectives, needs 10 different ones tested", () => {
+    const tested = [...new Set(raw.questions.map((q) => q.objective as string))];
+    const extra = Array.from({ length: 11 - tested.length }, (_, i) => `9.9.${i + 1}`);
+    const eleven = { chapters: [{ id: "12-rbac", objectives: [...tested, ...extra] }] };
+    const r = problems(copy(), eleven);
+    expect(r.some((p) => p.includes("is not tested"))).toBe(false);
+    expect(r).toContain(`the chapter has 11 objectives: the 10 questions must test 10 different ones (have ${tested.length})`);
+  });
+
   it("examFormats: the formats other than single with a share above 0", () => {
     expect(examFormats({ single: { max: 0.8 }, multi: { max: 0.3 } })).toEqual(["multi"]);
     expect(examFormats({ single: { max: 1 }, multi: { max: 0.2 }, dragdrop: { max: 0 }, hotspot: undefined })).toEqual(["multi"]);

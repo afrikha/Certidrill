@@ -1,0 +1,323 @@
+chapter: 52-data-at-rest
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores contracts in a new Amazon S3 bucket. The security team must be able to cut off all access to the data at once by disabling the encryption key, and must see every use of the key in AWS CloudTrail. The key must stay in AWS.
+
+        Which encryption option should the company configure as the bucket's default encryption?
+    body:
+      options:
+        - { id: a, text: { en: "Server-side encryption with Amazon S3 managed keys (SSE-S3)" } }
+        - { id: b, text: { en: "SSE-KMS with the AWS managed key aws/s3 of the account" } }
+        - { id: c, text: { en: "SSE-KMS with a customer managed key in AWS KMS" } }
+        - { id: d, text: { en: "Server-side encryption with customer-provided keys (SSE-C)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With a customer managed key, the company controls the key policy and can disable the key, which makes the objects unreadable, and every KMS request made for the bucket is recorded in CloudTrail.
+      options:
+        a: { en: "SSE-S3 keys belong to Amazon S3: there is no key to disable and no KMS event to audit." }
+        b: { en: "An AWS managed key is logged in CloudTrail, but its policy can't be edited and the key can't be disabled by the customer." }
+        d: { en: "With SSE-C the company sends its own key with each request, so the key is not kept in AWS and there is no key to disable." }
+    references:
+      - title: Examples of Amazon S3 bucket policies
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-52-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An object version in an Amazon S3 bucket is protected by S3 Object Lock in compliance mode until next year. A user sends a DELETE request for the object's key without specifying a version ID.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon S3 returns 200 OK and adds a delete marker as the current version, and the locked version is kept." } }
+        - { id: b, text: { en: "Amazon S3 returns 403 Forbidden, and the object keeps its locked version as the current version." } }
+        - { id: c, text: { en: "Amazon S3 returns 200 OK and permanently deletes the locked version, because the request has no version ID." } }
+        - { id: d, text: { en: "Amazon S3 returns 202 Accepted and schedules the deletion of the locked version for its retain-until date." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A simple DELETE on a versioned bucket only inserts a delete marker, which Object Lock does not prevent. The protected version stays in the bucket and can still be read by its version ID; only a DELETE that names that version is refused with 403 until the retention ends.
+      options:
+        b: { en: "403 is returned when the request names the locked version ID; a request without a version ID succeeds with a delete marker." }
+        c: { en: "No request can permanently delete a version under compliance-mode retention before its retain-until date." }
+        d: { en: "Amazon S3 has no deferred deletion of locked versions; deletion after the retention period needs a new request or a Lifecycle rule." }
+    references:
+      - title: Locking objects with Object Lock
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-52-03
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Amazon DynamoDB table Orders was created with the default encryption, which uses an AWS owned key. Auditors now require that the table be encrypted with a customer managed KMS key whose use the company can audit. The table must keep its name, its data, and its availability during the change.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Export the table to Amazon S3, and import the export into a new table that is encrypted with the customer managed key." } }
+        - { id: b, text: { en: "Update the encryption settings of the Orders table to use the customer managed key." } }
+        - { id: c, text: { en: "Create an on-demand backup, and restore it to a new table that is encrypted with the customer managed key." } }
+        - { id: d, text: { en: "Turn on encryption at rest for the Orders table, and select the AWS managed key aws/dynamodb." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          DynamoDB lets you switch an existing table between an AWS owned key, the AWS managed key and a customer managed key at any time, in the console or with update-table and an SSE specification. The table keeps its name and data, and the key policy must allow DynamoDB to use the key.
+      options:
+        a: { en: "An import creates a new table with another name, so the table would not keep its name without a migration." }
+        c: { en: "A restore also creates a new table, which breaks the requirement to keep the table and its name." }
+        d: { en: "DynamoDB tables are always encrypted at rest, and the AWS managed key is not a customer managed key." }
+    references:
+      - title: Managing encrypted tables in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/encryption.tutorial.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-52-04
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company writes application logs to Amazon S3 Standard. The retention policy requires each log object to be deleted exactly 60 days after creation, and an S3 Lifecycle expiration rule already does this. After 7 days the logs are rarely read, but they must then be returned in milliseconds and survive the loss of an Availability Zone. The company wants to reduce storage costs without paying any minimum storage duration charge.
+
+        Which Lifecycle transition should the company add?
+    body:
+      options:
+        - { id: a, text: { en: "Transition the objects to S3 One Zone-IA 7 days after creation." } }
+        - { id: b, text: { en: "Transition the objects to S3 Glacier Instant Retrieval 7 days after creation." } }
+        - { id: c, text: { en: "Transition the objects to S3 Glacier Deep Archive 7 days after creation." } }
+        - { id: d, text: { en: "Transition the objects to S3 Standard-IA 7 days after creation." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          S3 Standard-IA stores data across several Availability Zones, returns it in milliseconds and has a 30-day minimum storage duration. Objects moved on day 7 and deleted on day 60 stay 53 days in the class, so no minimum duration charge applies.
+      options:
+        a: { en: "One Zone-IA keeps data in a single Availability Zone, so the logs would not survive the loss of that zone." }
+        b: { en: "Glacier Instant Retrieval has a 90-day minimum, so deleting the objects 53 days after the transition incurs a charge." }
+        c: { en: "Deep Archive retrieval takes hours, and its 180-day minimum would also be charged." }
+    references:
+      - title: Understanding and managing Amazon S3 storage classes
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-52-05
+    objective: "5.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company protects the Amazon EBS volumes of its production account with an Amazon Data Lifecycle Manager default policy. The volumes are encrypted with a customer managed KMS key. The security team now requires that the daily snapshots of the volumes tagged tier=critical be shared automatically with an isolated backup account.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on cross-account sharing in the existing default policy, and allow the backup account in the key policy." } }
+        - { id: b, text: { en: "Create a Recycle Bin retention rule for snapshots with the tag tier=critical, and share the rule with the backup account." } }
+        - { id: c, text: { en: "Create a custom snapshot policy that targets tier=critical with a cross-account sharing rule, and allow the backup account in the key policy." } }
+        - { id: d, text: { en: "Share the snapshots of the default policy with the backup account through AWS RAM, and allow the backup account in the key policy." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Default policies target all volumes without recent snapshots and do not support cross-account sharing; custom policies target tagged resources and can share snapshots with other accounts. Encrypted snapshots can be shared only when they use a customer managed key that the other account is allowed to use.
+      options:
+        a: { en: "Data Lifecycle Manager default policies have no cross-account sharing option." }
+        b: { en: "Recycle Bin retains deleted snapshots for recovery in the same account; it does not share snapshots with other accounts." }
+        d: { en: "EBS snapshots are shared by modifying their permissions, not through AWS RAM, and the default policy cannot automate it." }
+    references:
+      - title: Amazon Data Lifecycle Manager default policies vs custom policies
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/policy-differences.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-52-06
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has an Amazon S3 bucket with 300 million objects, all smaller than 1 GB and encrypted with SSE-S3. An audit requires that every existing and future object be encrypted with SSE-KMS and a customer managed key, with S3 Bucket Keys turned on to limit AWS KMS request costs. S3 Inventory reports for the bucket are already delivered daily. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the bucket default encryption to SSE-KMS with the key and Bucket Keys, and let Amazon S3 re-encrypt the existing objects in the background." } }
+        - { id: b, text: { en: "Set the bucket default encryption to SSE-KMS with the key and Bucket Keys, and turn on Bucket Keys so that existing objects use the key at their next read." } }
+        - { id: c, text: { en: "Set the bucket default encryption to SSE-KMS with the key and Bucket Keys, and schedule a Lambda function that copies each object in place through EventBridge." } }
+        - { id: d, text: { en: "Set the bucket default encryption to SSE-KMS with the key and Bucket Keys, and run an S3 Batch Operations Copy job on the inventory that copies the objects in place." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Default encryption applies only to objects written after the change. S3 Batch Operations can copy existing objects back to the same bucket with the new encryption settings, from an S3 Inventory manifest, for objects up to 5 GB, so all existing objects are re-encrypted by one managed job.
+      options:
+        a: { en: "Amazon S3 never re-encrypts existing objects when the default encryption changes; they keep SSE-S3 until they are rewritten." }
+        b: { en: "Bucket Keys only reduce KMS requests for objects encrypted with SSE-KMS; reading an object does not change its encryption." }
+        c: { en: "A custom Lambda copier for 300 million objects must be written, scheduled, retried and monitored, which is more overhead than a Batch Operations job." }
+    references:
+      - title: Copy objects
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-52-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs Amazon EC2 workloads in four Regions. Some existing Amazon EBS volumes are unencrypted. A new policy requires that all existing and future volumes in the four Regions be encrypted, and that auditors receive a continuous compliance report of attached volumes in each Region. Short maintenance windows are acceptable for the existing volumes.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Turn on EBS encryption by default in one Region, because the setting applies to the whole account." } }
+        - { id: b, text: { en: "Turn on EBS encryption by default in each of the four Regions." } }
+        - { id: c, text: { en: "Run the modify-volume command with encryption enabled on each existing unencrypted volume." } }
+        - { id: d, text: { en: "Copy a snapshot of each unencrypted volume with encryption, and replace the volume with one created from the copy." } }
+        - { id: e, text: { en: "Deploy the AWS Config managed rule encrypted-volumes in each of the four Regions." } }
+        - { id: f, text: { en: "Stop and start each instance, because encryption by default then encrypts its attached volumes." } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          Encryption by default is a Regional setting that applies only to new volumes and snapshot copies, so it must be turned on in each Region. Existing volumes are encrypted by copying a snapshot with encryption, creating a new volume from it and swapping it in. The encrypted-volumes Config rule reports attached volumes that are not encrypted, Region by Region.
+      options:
+        a: { en: "Encryption by default is Region-specific; turning it on in one Region leaves the other three unprotected." }
+        c: { en: "The encryption of an existing volume cannot be changed in place; a new volume must be created from an encrypted snapshot." }
+        f: { en: "Encryption by default has no effect on existing volumes, whatever happens to the instance." }
+    references:
+      - title: Enable Amazon EBS encryption by default
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-52-08
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In one Region of AnyCompany's production account, teams create Amazon EBS snapshots with many tools and do not tag them consistently. After an operator deleted the wrong snapshots, the security team requires that any snapshot deleted in the Region can be recovered for 30 days. Snapshots that the CI pipeline creates carry the tag lifecycle=ci-temp and must be removed for good as soon as they are deleted, to avoid storage costs. The solution must have the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a tag-level Recycle Bin retention rule for EBS snapshots with the tag lifecycle=ci-temp and a retention period of 30 days." } }
+        - { id: b, text: { en: "Create a Region-level Recycle Bin retention rule for EBS snapshots with a retention period of 30 days and the exclusion tag lifecycle=ci-temp." } }
+        - { id: c, text: { en: "Create an Amazon Data Lifecycle Manager default policy for EBS snapshots with a retention period of 30 days in the Region." } }
+        - { id: d, text: { en: "Lock every new snapshot without the tag lifecycle=ci-temp in governance mode for 30 days with an EventBridge rule and a Lambda function." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Region-level retention rule applies to every snapshot of the Region, tagged or not, and its exclusion tags leave out the CI snapshots, which are then deleted immediately. Snapshot retention in Recycle Bin can be 1 to 365 days, so 30 days fits, with no code to maintain.
+      options:
+        a: { en: "A tag-level rule retains only the snapshots that carry the tag, so it would protect the CI snapshots and none of the others." }
+        c: { en: "A default policy creates and expires snapshots of volumes that lack recent ones; it does not make deleted snapshots recoverable." }
+        d: { en: "A snapshot lock blocks deletion rather than allowing recovery after it, and the custom automation adds overhead." }
+    references:
+      - title: How does Recycle Bin work?
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin-concepts.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-52-09
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        After a supply chain incident, AnyCompany's auditors list five integrity checks that its logs, uploads, code and file transfers must pass. The security team must choose one AWS mechanism for each check.
+
+        Which mechanism should the team use for each check? To answer, drag each mechanism to its check. A mechanism can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: ctdigest, text: { en: "CloudTrail log file integrity validation" } }
+        - { id: checksum, text: { en: "Amazon S3 additional checksums" } }
+        - { id: signing, text: { en: "Lambda code signing configuration set to Enforce" } }
+        - { id: datasync, text: { en: "AWS DataSync task verification" } }
+        - { id: mfadelete, text: { en: "S3 Versioning with MFA delete" } }
+        - { id: governance, text: { en: "S3 Object Lock in governance mode" } }
+        - { id: lambdawarn, text: { en: "Lambda code signing configuration set to Warn" } }
+      targets:
+        - id: t1
+          text: { en: "Show auditors, for any hour, whether a delivered API activity log file was later modified or deleted." }
+        - id: t2
+          text: { en: "Make Amazon S3 reject an upload whose content was altered between the client and the service." }
+        - id: t3
+          text: { en: "Block the deployment of any function package that was not signed by an approved signing profile." }
+        - id: t4
+          text: { en: "Confirm that the files copied from an on-premises NFS share match the source after the transfer." }
+        - id: t5
+          text: { en: "Require a second authentication factor before an object version is permanently deleted or the versioning state is changed." }
+    answer:
+      mapping: { t1: ctdigest, t2: checksum, t3: signing, t4: datasync, t5: mfadelete }
+    explanation:
+      correct:
+        en: |
+          CloudTrail delivers hourly digest files with SHA-256 hashes of the log files, signed with SHA-256 with RSA, to prove modification or deletion. With additional checksums, S3 compares the value calculated by the client with its own before storing the object. A code signing configuration in Enforce mode blocks unsigned or invalid packages. DataSync verification compares the transferred data with the source, and MFA delete requires a second factor to permanently delete versions or change the versioning state.
+      options:
+        governance: { en: "Governance mode prevents deletion during a retention period, but users with the bypass permission can delete without any second factor." }
+        lambdawarn: { en: "Warn mode deploys the unsigned package and only reports a signature validation error." }
+    references:
+      - title: Validating CloudTrail log file integrity
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html
+      - title: Locking objects with Object Lock
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-52-10
+    objective: "5.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany's AWS Backup plans copy recovery points from workload accounts to the vault central-vault in a dedicated backup account, which is a member account of its organization. The vault is encrypted with a customer managed KMS key owned by the backup account, and its access policy denies backup:DeleteRecoveryPoint to every principal except the BackupAdmin role. The threat model assumes that an attacker obtains administrator credentials in the backup account. Recovery points must not be deletable by anyone before their 35-day retention ends, and no principal in the backup account may schedule the deletion of the vault's key.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Apply AWS Backup Vault Lock to central-vault in governance mode with a minimum retention of 35 days." } }
+        - { id: b, text: { en: "Attach to the backup account an SCP that denies kms:ScheduleKeyDeletion to all principals." } }
+        - { id: c, text: { en: "Add to the key policy a statement that denies kms:ScheduleKeyDeletion to all principals of the account." } }
+        - { id: d, text: { en: "Remove the BackupAdmin exception so that the vault access policy denies backup:DeleteRecoveryPoint to everyone." } }
+        - { id: e, text: { en: "Apply AWS Backup Vault Lock to central-vault in compliance mode with a minimum retention of 35 days." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          After its grace time of at least 3 days, a compliance-mode Vault Lock cannot be changed or removed by any user, the root user or AWS, and recovery points cannot be deleted before their retention ends. An SCP is managed from the organization, outside the backup account, so even its administrators and root user cannot schedule the deletion of the key.
+      options:
+        a: { en: "Users with sufficient IAM permissions can remove a governance-mode lock, which an attacker with administrator credentials has." }
+        c: { en: "An administrator who can manage the key can edit the key policy and remove the Deny statement." }
+        d: { en: "An administrator in the backup account can change or delete the vault access policy, so it does not stop the attacker." }
+    references:
+      - title: AWS Backup Vault Lock
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html

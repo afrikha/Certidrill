@@ -1,0 +1,308 @@
+chapter: 42-observability
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer changes the log format of an AWS Lambda function from plain text to JSON. The developer does not set an application log level or a system log level.
+
+        Which log levels does Lambda apply to the function?
+    body:
+      options:
+        - { id: a, text: { en: "TRACE for the application logs and DEBUG for the system logs" } }
+        - { id: b, text: { en: "INFO for both the application logs and the system logs" } }
+        - { id: c, text: { en: "WARN for the application logs and INFO for the system logs" } }
+        - { id: d, text: { en: "No level: every log line is sent, whatever its level" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When the log format of a function changes to JSON and no level is set, Lambda sets both the application log level and the system log level to INFO. Lambda then sends only entries at INFO and the more severe levels to CloudWatch Logs.
+      options:
+        a: { en: "TRACE and DEBUG are the most verbose levels. They are available but must be chosen explicitly." }
+        c: { en: "Lambda uses the same default, INFO, for both levels when it switches a function to JSON." }
+        d: { en: "Lambda applies a default level as soon as the format is JSON, so DEBUG and TRACE entries are filtered out." }
+    references:
+      - title: Configuring JSON and plain text log formats - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-logformat.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-42-02
+    objective: "4.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A service is instrumented with the AWS Distro for OpenTelemetry and uses the AWS X-Ray default sampling rule. The service receives a steady 100 requests each second.
+
+        About how many requests does it record each second?
+    body:
+      options:
+        - { id: a, text: { en: "1 request" } }
+        - { id: b, text: { en: "About 6 requests" } }
+        - { id: c, text: { en: "About 10 requests" } }
+        - { id: d, text: { en: "All 100 requests" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The default rule records the first request each second (the reservoir) and 5 percent of the additional requests (the rate). With 100 requests each second, that is 1 + 5 % of 99, about 6 requests.
+      options:
+        a: { en: "1 request is only the reservoir. The default rule also samples 5 percent of the requests beyond it." }
+        c: { en: "10 requests would mean a rate of about 10 percent. The default rate is 5 percent." }
+        d: { en: "Recording every request would require a custom rule with a rate of 100 percent. Sampling exists to avoid that cost." }
+    references:
+      - title: Configuring sampling rules - AWS X-Ray
+        url: https://docs.aws.amazon.com/xray/latest/devguide/xray-console-sampling.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CloudWatch alarm on the ApproximateAgeOfOldestMessage metric of an Amazon SQS queue publishes to an Amazon SNS topic. During an outage, the metric stayed above the threshold for 3 hours, but the on-call team received only one email, at the start of the outage.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The SNS topic delivers at most one email for each subscription in each hour." } }
+        - { id: b, text: { en: "The alarm invokes its actions only when it changes state, not for each period that it stays in ALARM." } }
+        - { id: c, text: { en: "The alarm treats missing data as not breaching, so it returned to the OK state after the first period." } }
+        - { id: d, text: { en: "The alarm uses a period of 3 hours, so it evaluated the metric only once during the outage." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A CloudWatch alarm invokes its actions only when its state changes. The alarm went from OK to ALARM once and stayed there, so it sent one notification. Auto Scaling actions are the only exception: they are invoked again every minute while the alarm stays in the new state.
+      options:
+        a: { en: "SNS does not limit deliveries in this way. The topic received only one message because the alarm published only once." }
+        c: { en: "The metric kept reporting values above the threshold, so the alarm stayed in ALARM. Missing data treatment does not apply." }
+        d: { en: "An evaluation period of 3 hours would delay the notification until the end of the period, not send it at the start of the outage." }
+    references:
+      - title: Using Amazon CloudWatch alarms - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-42-04
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function writes a custom CheckoutLatency metric in the embedded metric format, with the dimensions Service and CustomerId. The application has 2 million customers. The number of custom metrics in the account, and their cost, rises every day. The team needs latency per service, and must still be able to find the latency of one customer's requests in the logs.
+
+        Which change will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep CustomerId as a dimension, and publish the metric with a standard resolution of 60 seconds." } }
+        - { id: b, text: { en: "Remove CustomerId from the dimension set, and keep it as a property at the root of the log event." } }
+        - { id: c, text: { en: "Replace the embedded metric format with one PutMetricData call per request with both dimensions." } }
+        - { id: d, text: { en: "Keep both dimensions, and create a metric filter that sums the latency of all customers." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudWatch treats each unique combination of dimension values as a separate metric, so a customer ID as a dimension creates up to millions of custom metrics. With CustomerId removed from the dimension set, the metric exists once per service. As a root property of the EMF event, CustomerId stays in the log and can be searched with Logs Insights.
+      options:
+        a: { en: "The resolution does not change the number of metrics. Each customer value still creates a separate metric." }
+        c: { en: "PutMetricData creates the same per-customer metrics and adds an API call and latency to every invocation." }
+        d: { en: "The per-customer metrics are still created by the EMF events. A metric filter adds a metric; it removes none." }
+    references:
+      - title: Metrics concepts - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html
+      - title: Publish custom metrics (PutMetricData / EMF) - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-42-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Application Load Balancer target group uses the default HTTP health check settings. When an instance stops answering, the load balancer keeps sending it requests for about a minute. The team wants an unresponsive target to be marked unhealthy after about 20 seconds.
+
+        Which change will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Set the health check interval to 10 seconds, and keep the unhealthy threshold count of 2." } }
+        - { id: b, text: { en: "Set the healthy threshold count to 2, and keep the health check interval of 30 seconds." } }
+        - { id: c, text: { en: "Set the health check timeout to 20 seconds, and keep the unhealthy threshold count of 2." } }
+        - { id: d, text: { en: "Set the deregistration delay to 20 seconds, and keep the default health check settings." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, the target group checks every 30 seconds and marks a target unhealthy after 2 consecutive failures, which is about one minute. With a 10-second interval, 2 failures take about 20 seconds. The interval can be set from 5 to 300 seconds.
+      options:
+        b: { en: "The healthy threshold controls how fast a target returns to service after it recovers, not how fast it is marked unhealthy." }
+        c: { en: "A longer timeout makes each failing check last longer, so detection becomes slower, not faster." }
+        d: { en: "The deregistration delay lets in-flight requests finish when a target is deregistered. It does not change health detection." }
+    references:
+      - title: Health checks for Application Load Balancer target groups - Elastic Load Balancing
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application has written credit card numbers to an Amazon CloudWatch Logs log group of the Standard log class for several weeks. Yesterday, a developer attached a data protection policy with the credit card number managed data identifier to the log group. Support engineers, who do not have the logs:Unmask permission, now see masked card numbers in today's events, but they still see full card numbers in the events of last week when they run CloudWatch Logs Insights queries.
+
+        What is the reason?
+    body:
+      options:
+        - { id: a, text: { en: "CloudWatch Logs Insights queries return the original data, and masking applies only to the console view of log events." } }
+        - { id: b, text: { en: "A policy on one log group masks only the newest log stream, and an account-level policy is needed to mask the older streams." } }
+        - { id: c, text: { en: "The data is detected and masked at ingestion, so the events ingested before the policy was set are not masked." } }
+        - { id: d, text: { en: "Masking of older events works only for log groups in the Essentials log class, so the log class must be changed." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A data protection policy detects and masks sensitive data when log events are ingested. Events ingested before the policy was set are not masked, so last week's card numbers remain readable. The application must also stop logging the data, and the existing events must be handled separately.
+      options:
+        a: { en: "Masking applies at all egress points, including Logs Insights, metric filters and subscription filters. Today's events are masked in the same queries." }
+        b: { en: "A log group policy applies to the whole log group. An account-level policy also masks only data ingested after it applies." }
+        d: { en: "Masking works for both the Standard and the Essentials log classes, and neither class masks events ingested before the policy." }
+    references:
+      - title: Help protect sensitive log data with masking - Amazon CloudWatch Logs
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-42-07
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To reduce API calls, a worker on Amazon EC2 aggregates the durations of the jobs it processes and calls PutMetricData once a minute with a statistic set for a JobDuration custom metric. Each statistic set covers about 2,000 jobs whose durations range from 40 ms to 9 seconds. A developer creates a CloudWatch alarm on the p99 statistic of JobDuration, but the alarm stays in INSUFFICIENT_DATA, although graphs of the Average and Maximum statistics show data.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "Percentiles are available only for custom metrics that are published with a storage resolution of 1 second." } }
+        - { id: b, text: { en: "Percentiles need raw data points, and each statistic set has many samples and a minimum that differs from its maximum." } }
+        - { id: c, text: { en: "Percentile statistics are available only for the metrics that AWS services publish, never for custom metrics." } }
+        - { id: d, text: { en: "The statistic set must include a Unit of Milliseconds for CloudWatch to calculate percentiles from it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudWatch calculates percentiles from raw data points. From a statistic set, percentiles can be retrieved only if its SampleCount is 1 or its Minimum equals its Maximum, which is not the case here. The worker must publish the individual values to alarm on p99.
+      options:
+        a: { en: "Resolution sets the granularity of the data, not whether percentiles can be calculated. Standard-resolution custom metrics support percentiles from raw values." }
+        c: { en: "Custom metrics published as individual values support percentile statistics. The limitation comes from the statistic sets." }
+        d: { en: "The unit describes the values but does not change what CloudWatch stores. A statistic set keeps only four aggregates, whatever its unit." }
+    references:
+      - title: Publish custom metrics (PutMetricData / EMF) - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A security rule requires the developers of an application to be notified as soon as anyone schedules the deletion of an AWS KMS key in the application's account. An Amazon SNS topic whose topic policy allows Amazon EventBridge to publish already exists. The account has no AWS CloudTrail trail.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a CloudTrail trail with logging turned on for the management events of the account." } }
+        - { id: b, text: { en: "Set the state of the EventBridge rule to ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS so that no trail is needed." } }
+        - { id: c, text: { en: "Turn on CloudTrail Insights events so that unusual KMS API activity is reported." } }
+        - { id: d, text: { en: "Create an EventBridge rule that matches the ScheduleKeyDeletion API call event of AWS KMS and targets the topic." } }
+        - { id: e, text: { en: "Create a CloudWatch alarm on the SecondsUntilKeyMaterialExpiration metric of each key, with an SNS action." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          ScheduleKeyDeletion is a KMS API call, so its event reaches EventBridge with the detail type AWS API Call via CloudTrail. EventBridge receives these events only when a CloudTrail trail with logging is enabled, so the account needs a trail. A rule that matches the eventName ScheduleKeyDeletion then publishes each call to the topic.
+      options:
+        b: { en: "This rule state only adds read-only management events to what the rule can match. EventBridge still receives CloudTrail API call events only when a trail with logging is enabled." }
+        c: { en: "Insights events report unusual call volumes or error rates, not each individual call, so a single scheduled deletion may never be reported." }
+        e: { en: "This metric applies to keys with imported key material that expires. It does not change when a deletion is scheduled." }
+    references:
+      - title: AWS service events delivered via AWS CloudTrail - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-42-09
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application on Amazon EC2 used the X-Ray SDK and the X-Ray daemon. The team re-instrumented it with the AWS Distro for OpenTelemetry and installed a current CloudWatch agent configured to receive traces and send them to AWS X-Ray. The X-Ray daemon was left running. The CloudWatch agent log now reports that it cannot bind its trace ports because they are already in use, and no new traces appear. The team must not keep components that are in maintenance mode.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the X-Ray daemon, and configure the CloudWatch agent to use a different port for its X-Ray proxy." } }
+        - { id: b, text: { en: "Uninstall the CloudWatch agent, and let the X-Ray daemon receive the OpenTelemetry traces of the application." } }
+        - { id: c, text: { en: "Stop and remove the X-Ray daemon, then restart the CloudWatch agent so that it can receive the traces." } }
+        - { id: d, text: { en: "Attach the AWSXRayDaemonWriteAccess policy to the instance profile, and restart both processes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The X-Ray SDKs and daemon entered maintenance mode on February 25, 2026, and AWS recommends OpenTelemetry instrumentation with the CloudWatch agent or an OpenTelemetry Collector. The migration guide says to stop the X-Ray daemon before running the CloudWatch agent or the collector to prevent port conflicts. Once the daemon is removed, the agent can bind its ports and forward the traces.
+      options:
+        a: { en: "This keeps the daemon, a component in maintenance mode, which the requirements exclude. The daemon serves no purpose once the SDK is gone." }
+        b: { en: "The daemon is in maintenance mode, and AWS recommends the CloudWatch agent or a collector to receive OpenTelemetry traces." }
+        d: { en: "The error is a port conflict, not a permission problem. Restarting both processes recreates the same conflict." }
+    references:
+      - title: Migrating from X-Ray instrumentation to OpenTelemetry instrumentation - AWS X-Ray
+        url: https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-42-10
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Java API runs on Amazon EKS. Its pods need between 30 seconds and 4 minutes to start, depending on the size of the cache that they load. The only probe is a liveness probe on /healthz with an initialDelaySeconds of 20, so slow pods are restarted before they finish starting, and fast pods receive requests before their cache is loaded. Once a pod has started, a deadlocked container must still be restarted within about 30 seconds.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a startup probe whose failure threshold and period allow up to 4 minutes for the application to start." } }
+        - { id: b, text: { en: "Set the initialDelaySeconds of the liveness probe to 300 so that slow pods are never restarted while they start." } }
+        - { id: c, text: { en: "Add a readiness probe that succeeds only when the pod has loaded its cache and can serve requests." } }
+        - { id: d, text: { en: "Remove the liveness probe so that the kubelet never restarts a container while it is starting." } }
+        - { id: e, text: { en: "Add a PodDisruptionBudget so that only one pod of the API can be restarted at a time." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A startup probe disables the other probes until it succeeds, which suits an application whose startup time is unpredictable. After it succeeds, the existing liveness probe restarts a deadlocked container quickly. A readiness probe keeps the pod out of the Service endpoints until it can serve, without restarting it.
+      options:
+        b: { en: "A fixed delay of 300 seconds would also stop checking pods that started in 30 seconds, so a deadlock in those first minutes would not be detected within 30 seconds." }
+        d: { en: "Without a liveness probe, a deadlocked container would never be restarted, which breaks the last requirement." }
+        e: { en: "A PodDisruptionBudget limits voluntary disruptions such as node drains. It does not stop the kubelet from restarting containers that fail a probe." }
+    references:
+      - title: Running highly-available applications - Amazon EKS
+        url: https://docs.aws.amazon.com/eks/latest/best-practices/application.html

@@ -1,0 +1,375 @@
+chapter: 46-database-retention-migration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: saac03-qz-46-01
+    objective: "4.3.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company adds two Aurora Replicas to an Amazon Aurora MySQL DB cluster to scale read traffic. The finance team asks how the replicas get their data.
+
+        Which statement is correct?
+      fr: |
+        Une entreprise ajoute deux Aurora Replicas à un cluster de base de données Amazon Aurora MySQL pour mettre à l'échelle le trafic de lecture. L'équipe financière demande comment les réplicas obtiennent leurs données.
+
+        Quelle affirmation est correcte ?
+    body:
+      options:
+        - { id: a, text: { en: "Each Aurora Replica receives its own full copy of the data on a separate storage volume.", fr: "Chaque Aurora Replica reçoit sa propre copie complète des données sur un volume de stockage distinct." } }
+        - { id: b, text: { en: "The Aurora Replicas read the shared cluster volume, so they add compute but no separate storage copy.", fr: "Les Aurora Replicas lisent le volume de cluster partagé : ils ajoutent du calcul, mais aucune copie de stockage distincte." } }
+        - { id: c, text: { en: "The Aurora Replicas load the data from the latest automated snapshot of the cluster every hour.", fr: "Les Aurora Replicas chargent les données depuis le dernier instantané automatique du cluster toutes les heures." } }
+        - { id: d, text: { en: "The Aurora Replicas receive the changes synchronously, and the writer waits for each one before it commits.", fr: "Les Aurora Replicas reçoivent les modifications de façon synchrone, et l'instance d'écriture attend chacun avant de valider." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The writer and the Aurora Replicas of a cluster see one logical cluster volume, so little extra work is needed to give each replica the data, and Aurora charges storage only for the space used in that volume. Replica lag is usually well under 100 ms, and a cluster can have up to 15 Aurora Replicas.
+        fr: |
+          L'instance d'écriture et les Aurora Replicas d'un cluster voient un seul volume de cluster logique : fournir les données à chaque réplica demande peu de travail supplémentaire, et Aurora ne facture le stockage que pour l'espace utilisé dans ce volume. Le décalage de réplica est généralement bien inférieur à 100 ms, et un cluster peut avoir jusqu'à 15 Aurora Replicas.
+      options:
+        a: { en: "That describes RDS read replicas, which are separate DB instances with their own storage; Aurora Replicas share the cluster volume.", fr: "Cela décrit les réplicas en lecture RDS, qui sont des instances de base de données distinctes avec leur propre stockage ; les Aurora Replicas partagent le volume de cluster." }
+        c: { en: "Aurora Replicas are not refreshed from snapshots: they read the live cluster volume with very low lag.", fr: "Les Aurora Replicas ne sont pas actualisés à partir d'instantanés : ils lisent le volume de cluster en direct avec un très faible décalage." }
+        d: { en: "The writer doesn't wait for the replicas; they see the shared volume with a small lag, usually under 100 ms.", fr: "L'instance d'écriture n'attend pas les réplicas ; ils voient le volume partagé avec un faible décalage, généralement inférieur à 100 ms." }
+    references:
+      - title: "Replication with Amazon Aurora - Amazon Aurora"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html
+      - title: "Amazon Aurora storage - Amazon Aurora"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html
+
+  # ------------------------------------------------------------------ 2
+  - id: saac03-qz-46-02
+    objective: "4.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application caches customer account balances in Amazon ElastiCache in front of an Amazon RDS database. Every time a balance changes in the database, the cached value must be updated at the same time, so that reads from the cache never return an outdated balance.
+
+        Which caching strategy should the application use?
+      fr: |
+        Une application met en cache les soldes des comptes clients dans Amazon ElastiCache devant une base de données Amazon RDS. Chaque fois qu'un solde change dans la base de données, la valeur en cache doit être mise à jour en même temps, afin que les lectures depuis le cache ne renvoient jamais un solde périmé.
+
+        Quelle stratégie de mise en cache l'application doit-elle utiliser ?
+    body:
+      options:
+        - { id: a, text: { en: "Lazy loading, which writes a balance to the cache after a cache miss", fr: "Le chargement différé (lazy loading), qui écrit un solde dans le cache après un échec d'accès au cache" } }
+        - { id: b, text: { en: "A long TTL on each cached balance, so that keys expire less often", fr: "Une durée de vie (TTL) longue sur chaque solde en cache, pour que les clés expirent moins souvent" } }
+        - { id: c, text: { en: "Write-through, which updates the cache whenever a balance is written", fr: "L'écriture simultanée (write-through), qui met à jour le cache à chaque écriture d'un solde" } }
+        - { id: d, text: { en: "A read replica, which serves the balances to the application", fr: "Un réplica en lecture, qui sert les soldes à l'application" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With write-through, the application adds or updates the cached item every time it writes to the database, so the data in the cache is always current. The cost is a write penalty (two trips per write) and data that nobody reads, which a TTL can limit.
+        fr: |
+          Avec l'écriture simultanée (write-through), l'application ajoute ou met à jour l'élément en cache chaque fois qu'elle écrit dans la base de données : les données du cache sont toujours à jour. Le prix est une pénalité d'écriture (deux allers-retours par écriture) et des données que personne ne lit, ce qu'une TTL peut limiter.
+      options:
+        a: { en: "Lazy loading writes to the cache only on a miss, so a cached balance becomes stale when the database changes.", fr: "Le chargement différé n'écrit dans le cache qu'en cas d'échec d'accès : un solde en cache devient périmé quand la base de données change." }
+        b: { en: "A TTL only limits how long stale data can live; a long TTL makes outdated balances last longer.", fr: "Une TTL limite seulement la durée de vie des données périmées ; une TTL longue fait durer plus longtemps les soldes périmés." }
+        d: { en: "A read replica is not a cache, and its asynchronous replication can return a balance that is slightly behind.", fr: "Un réplica en lecture n'est pas un cache, et sa réplication asynchrone peut renvoyer un solde légèrement en retard." }
+    references:
+      - title: "Caching strategies for Memcached - Amazon ElastiCache"
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+
+  # ------------------------------------------------------------------ 3
+  - id: saac03-qz-46-03
+    objective: "4.3.10"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has turned on point-in-time recovery (PITR) for a large Amazon DynamoDB table with the default recovery period. The company only needs to recover from mistakes made in the last 7 days, so a finance analyst proposes setting the recovery period to 7 days to reduce the PITR bill.
+
+        What will be the effect of this change on the PITR cost?
+      fr: |
+        Une entreprise a activé la récupération à un instant dans le passé (PITR) sur une grande table Amazon DynamoDB, avec la période de récupération par défaut. L'entreprise n'a besoin de récupérer que les erreurs des 7 derniers jours : un analyste financier propose donc de fixer la période de récupération à 7 jours pour réduire la facture PITR.
+
+        Quel sera l'effet de cette modification sur le coût de PITR ?
+    body:
+      options:
+        - { id: a, text: { en: "The cost falls by about 80 %, because PITR is billed per day of recovery period.", fr: "Le coût baisse d'environ 80 %, car PITR est facturée par jour de période de récupération." } }
+        - { id: b, text: { en: "The change is rejected, because the recovery period is fixed at 35 days.", fr: "La modification est refusée, car la période de récupération est fixée à 35 jours." } }
+        - { id: c, text: { en: "The cost doesn't change, because PITR is priced on the size of the table and its local secondary indexes.", fr: "Le coût ne change pas, car PITR est facturée selon la taille de la table et de ses index secondaires locaux." } }
+        - { id: d, text: { en: "The cost falls only after the company deletes the recovery points older than 7 days by hand.", fr: "Le coût ne baisse qu'après la suppression manuelle par l'entreprise des points de récupération de plus de 7 jours." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The PITR recovery period can be set from 1 to 35 days (35 by default), but shortening it has no impact on PITR pricing: the price is based on the size of the table and its local secondary indexes. Shortening the period only reduces how far back the table can be restored.
+        fr: |
+          La période de récupération PITR peut être fixée de 1 à 35 jours (35 par défaut), mais la raccourcir n'a aucun effet sur le prix de PITR : il dépend de la taille de la table et de ses index secondaires locaux. Raccourcir la période réduit seulement jusqu'où la table peut être restaurée.
+      options:
+        a: { en: "PITR isn't billed per day of recovery period; AWS states that shortening the period doesn't change the price.", fr: "PITR n'est pas facturée par jour de période de récupération ; AWS indique que raccourcir la période ne change pas le prix." }
+        b: { en: "The recovery period can be set to any value between 1 and 35 days.", fr: "La période de récupération peut être fixée à n'importe quelle valeur entre 1 et 35 jours." }
+        d: { en: "PITR recovery points aren't managed by hand, and their number doesn't drive the price.", fr: "Les points de récupération PITR ne se gèrent pas à la main, et leur nombre ne détermine pas le prix." }
+    references:
+      - title: "Point-in-time backups for DynamoDB - Amazon DynamoDB"
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html
+
+  # ------------------------------------------------------------------ 4
+  - id: saac03-qz-46-04
+    objective: "4.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Amazon Aurora PostgreSQL DB cluster has one writer and three Aurora Replicas. The reporting application connects to the instance endpoint of one replica, which is saturated while the other two replicas are idle, and reports failed when that replica was restarted. The company wants the MOST cost-effective fix.
+
+        What should a solutions architect recommend?
+      fr: |
+        Le cluster de base de données Amazon Aurora PostgreSQL d'une entreprise compte une instance d'écriture et trois Aurora Replicas. L'application de rapports se connecte au point de terminaison d'instance d'un réplica, qui est saturé alors que les deux autres réplicas sont inactifs, et les rapports ont échoué quand ce réplica a redémarré. L'entreprise veut la correction la PLUS rentable.
+
+        Que doit recommander un architecte de solutions ?
+    body:
+      options:
+        - { id: a, text: { en: "Point the reporting application at the cluster endpoint so that every connection is served by the cluster.", fr: "Diriger l'application de rapports vers le point de terminaison du cluster pour que chaque connexion soit servie par le cluster." } }
+        - { id: b, text: { en: "Create an RDS Proxy for the cluster and send the reporting connections through a read-only proxy endpoint.", fr: "Créer un RDS Proxy pour le cluster et faire passer les connexions de rapports par un point de terminaison de proxy en lecture seule." } }
+        - { id: c, text: { en: "Add two more Aurora Replicas and give the reporting application the instance endpoints of all of them.", fr: "Ajouter deux Aurora Replicas et donner à l'application de rapports les points de terminaison d'instance de tous les réplicas." } }
+        - { id: d, text: { en: "Point the reporting application at the reader endpoint so that its connections are balanced across the replicas.", fr: "Diriger l'application de rapports vers le point de terminaison de lecture pour que ses connexions soient réparties entre les réplicas." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The reader endpoint balances connections among all the Aurora Replicas, and, unlike an instance endpoint, it automatically stops sending connections to a replica that becomes unavailable. It is part of every Aurora cluster, so the fix costs nothing beyond the replicas the company already pays for.
+        fr: |
+          Le point de terminaison de lecture répartit les connexions entre tous les Aurora Replicas et, contrairement à un point de terminaison d'instance, il cesse automatiquement d'envoyer des connexions vers un réplica indisponible. Il fait partie de chaque cluster Aurora : la correction ne coûte rien de plus que les réplicas déjà payés.
+      options:
+        a: { en: "The cluster endpoint points to the writer: the reports would load the writer and leave the three replicas idle.", fr: "Le point de terminaison du cluster pointe vers l'instance d'écriture : les rapports chargeraient l'instance d'écriture et laisseraient les trois réplicas inactifs." }
+        b: { en: "A proxy can route read-only connections, but it adds an hourly charge for a balancing that the reader endpoint already provides.", fr: "Un proxy peut acheminer des connexions en lecture seule, mais il ajoute un coût horaire pour une répartition que le point de terminaison de lecture fournit déjà." }
+        c: { en: "The two existing replicas are idle, so more replicas only add cost, and fixed instance endpoints still don't follow a restarted replica.", fr: "Les deux réplicas existants sont inactifs : d'autres réplicas ne font qu'ajouter du coût, et des points de terminaison d'instance fixes ne suivent toujours pas un réplica redémarré." }
+    references:
+      - title: "Amazon Aurora endpoint connections - Amazon Aurora"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.Endpoints.html
+
+  # ------------------------------------------------------------------ 5
+  - id: saac03-qz-46-05
+    objective: "4.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company keeps 6 years of order history in an Amazon RDS for PostgreSQL DB instance, and storage keeps growing. The application uses only the last 12 months. Analysts run SQL queries on the older orders a few times each year, and the company never needs to load that data back into a database. The company wants to keep the older data queryable at the LOWEST cost.
+
+        Which solution will meet these requirements?
+      fr: |
+        Une entreprise conserve 6 ans d'historique de commandes dans une instance de base de données Amazon RDS for PostgreSQL, et le stockage ne cesse de croître. L'application n'utilise que les 12 derniers mois. Des analystes exécutent des requêtes SQL sur les commandes plus anciennes quelques fois par an, et l'entreprise n'a jamais besoin de recharger ces données dans une base de données. L'entreprise veut que les données anciennes restent interrogeables au coût le plus BAS.
+
+        Quelle solution répond à ces exigences ?
+    body:
+      options:
+        - { id: a, text: { en: "Export a DB snapshot to Amazon S3 in Apache Parquet, query the export with Amazon Athena, then delete the old rows.", fr: "Exporter un instantané de base de données vers Amazon S3 au format Apache Parquet, interroger l'exportation avec Amazon Athena, puis supprimer les anciennes lignes." } }
+        - { id: b, text: { en: "Keep all the rows in the DB instance, and add a read replica that the analysts use for their SQL queries.", fr: "Conserver toutes les lignes dans l'instance de base de données, et ajouter un réplica en lecture que les analystes utilisent pour leurs requêtes SQL." } }
+        - { id: c, text: { en: "Take a manual DB snapshot, delete the old rows, and restore the snapshot to a new DB instance for each analysis.", fr: "Prendre un instantané de base de données manuel, supprimer les anciennes lignes, et restaurer l'instantané dans une nouvelle instance pour chaque analyse." } }
+        - { id: d, text: { en: "Copy the old rows to an Amazon DynamoDB table that uses the Standard-IA table class, then delete them from RDS.", fr: "Copier les anciennes lignes dans une table Amazon DynamoDB de classe Standard-IA, puis les supprimer d'RDS." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Snapshot export writes the data to S3 as compressed Apache Parquet, in the background and without affecting the database, and Athena queries it directly with SQL, billed per query. Once the export exists, the old rows can leave the DB instance. The export can't be restored into a DB instance, which the company doesn't need.
+        fr: |
+          L'exportation d'instantané écrit les données dans S3 au format Apache Parquet compressé, en arrière-plan et sans effet sur la base de données, et Athena les interroge directement en SQL, avec une facturation par requête. Une fois l'exportation faite, les anciennes lignes peuvent quitter l'instance de base de données. L'exportation ne peut pas être restaurée dans une instance, ce dont l'entreprise n'a pas besoin.
+      options:
+        b: { en: "The storage keeps growing, and a full-time replica with its own copy of the data is paid for a few queries a year.", fr: "Le stockage continue de croître, et un réplica permanent avec sa propre copie des données est payé pour quelques requêtes par an." }
+        c: { en: "It works, but each analysis pays for a new DB instance and waits for a full restore, which costs more effort and money than querying S3.", fr: "Cela fonctionne, mais chaque analyse paie une nouvelle instance et attend une restauration complète, ce qui coûte plus d'efforts et d'argent qu'interroger S3." }
+        d: { en: "DynamoDB has no ad hoc SQL joins and aggregations for analysts, and its storage costs more than Parquet files in S3.", fr: "DynamoDB n'offre pas aux analystes de jointures ni d'agrégations SQL ad hoc, et son stockage coûte plus que des fichiers Parquet dans S3." }
+    references:
+      - title: "Exporting DB snapshot data to Amazon S3 for Amazon RDS - Amazon Relational Database Service"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ExportSnapshot.html
+
+  # ------------------------------------------------------------------ 6
+  - id: saac03-qz-46-06
+    objective: "4.3.14"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is moving an on-premises Oracle database to Amazon Aurora PostgreSQL. The schema and code have already been converted with DMS Schema Conversion and applied to the target. The data volume and the rate of change vary a lot during the month and are hard to estimate, the database must stay in use until a short cutover, and the team does not want to size, patch or upgrade replication instances.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+      fr: |
+        Une entreprise migre une base de données Oracle sur site vers Amazon Aurora PostgreSQL. Le schéma et le code ont déjà été convertis avec DMS Schema Conversion et appliqués à la cible. Le volume de données et le rythme des modifications varient beaucoup au cours du mois et sont difficiles à estimer, la base de données doit rester en service jusqu'à une courte bascule, et l'équipe ne veut ni dimensionner, ni corriger, ni mettre à niveau des instances de réplication.
+
+        Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?
+    body:
+      options:
+        - { id: a, text: { en: "Create an AWS DMS replication instance sized for the monthly peak, and run a full load plus CDC task on it.", fr: "Créer une instance de réplication AWS DMS dimensionnée pour le pic mensuel, et y exécuter une tâche de chargement complet plus CDC." } }
+        - { id: b, text: { en: "Create an AWS DMS Serverless replication that runs a full load plus CDC from the Oracle source to Aurora.", fr: "Créer une réplication AWS DMS Serverless qui exécute un chargement complet plus CDC depuis la source Oracle vers Aurora." } }
+        - { id: c, text: { en: "Run AWS DMS homogeneous data migrations from the Oracle source to the Aurora PostgreSQL target.", fr: "Exécuter des migrations de données homogènes AWS DMS depuis la source Oracle vers la cible Aurora PostgreSQL." } }
+        - { id: d, text: { en: "Export the Oracle tables to files, copy them with AWS DataSync to Amazon S3, and load them into Aurora.", fr: "Exporter les tables Oracle dans des fichiers, les copier vers Amazon S3 avec AWS DataSync, et les charger dans Aurora." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AWS DMS Serverless removes replication instance management: it analyzes the workload, provisions and scales capacity automatically, handles patching and engine versions, and bills for what it uses. A full load plus CDC replication copies the existing data and then applies the ongoing changes, so the source stays in use until the cutover.
+        fr: |
+          AWS DMS Serverless supprime la gestion des instances de réplication : il analyse la charge de travail, provisionne et met à l'échelle la capacité automatiquement, gère les correctifs et les versions du moteur, et facture ce qu'il utilise. Une réplication de chargement complet plus CDC copie les données existantes puis applique les modifications continues : la source reste en service jusqu'à la bascule.
+      options:
+        a: { en: "It works, but the team must estimate the peak, size the instance and patch and upgrade it, which it wants to avoid; it also pays for peak capacity all month.", fr: "Cela fonctionne, mais l'équipe doit estimer le pic, dimensionner l'instance, la corriger et la mettre à niveau, ce qu'elle veut éviter ; elle paie aussi la capacité de pic tout le mois." }
+        c: { en: "Homogeneous data migrations use the native tools of the same engine; they don't move data from Oracle to PostgreSQL.", fr: "Les migrations de données homogènes utilisent les outils natifs d'un même moteur ; elles ne déplacent pas de données d'Oracle vers PostgreSQL." }
+        d: { en: "A file export is a one-time copy: changes made after the export are lost unless the database stops, so the cutover isn't short.", fr: "Une exportation de fichiers est une copie ponctuelle : les modifications postérieures sont perdues sauf si la base s'arrête, donc la bascule n'est pas courte." }
+    references:
+      - title: "Working with AWS DMS Serverless - AWS Database Migration Service"
+        url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Serverless.html
+      - title: "Creating tasks for ongoing replication using AWS DMS - AWS Database Migration Service"
+        url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html
+
+  # ------------------------------------------------------------------ 7
+  - id: saac03-qz-46-07
+    objective: "4.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AWS Lambda functions in a VPC connect to an Amazon RDS for PostgreSQL Multi-AZ DB instance with a database password stored in the functions' environment variables. The security team now forbids database passwords in function code or configuration. During traffic bursts, the functions exhaust the database connections, and during each failover they fail for several minutes. The company wants to keep the current DB instance class.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+      fr: |
+        Des fonctions AWS Lambda d'un VPC se connectent à une instance de base de données Multi-AZ Amazon RDS for PostgreSQL avec un mot de passe stocké dans les variables d'environnement des fonctions. L'équipe de sécurité interdit désormais tout mot de passe de base de données dans le code ou la configuration des fonctions. Lors des pics de trafic, les fonctions épuisent les connexions de la base de données, et à chaque basculement elles échouent pendant plusieurs minutes. L'entreprise veut conserver la classe d'instance actuelle.
+
+        Quelle combinaison d'actions répond à ces exigences ? (Choisissez deux réponses.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn on the publicly accessible setting of an RDS Proxy so that the functions can connect without VPC access.", fr: "Activer le paramètre d'accès public d'un RDS Proxy pour que les fonctions se connectent sans accès au VPC." } }
+        - { id: b, text: { en: "Encrypt the password in the environment variables with a customer managed AWS KMS key that only the functions can use.", fr: "Chiffrer le mot de passe des variables d'environnement avec une clé AWS KMS gérée par le client que seules les fonctions peuvent utiliser." } }
+        - { id: c, text: { en: "Create an RDS Proxy for the DB instance that reads the database credentials from an AWS Secrets Manager secret.", fr: "Créer un RDS Proxy pour l'instance de base de données qui lit les informations d'identification dans un secret AWS Secrets Manager." } }
+        - { id: d, text: { en: "Associate the proxy with a read replica of the DB instance so that failovers of the primary don't affect it.", fr: "Associer le proxy à un réplica en lecture de l'instance de base de données pour que les basculements du primaire ne l'affectent pas." } }
+        - { id: e, text: { en: "Require IAM authentication on the proxy and allow the functions' execution role to connect to it with IAM.", fr: "Exiger l'authentification IAM sur le proxy et autoriser le rôle d'exécution des fonctions à s'y connecter avec IAM." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          RDS Proxy pools and reuses connections, queues or sheds excess requests, and reconnects to the standby during a failover while preserving application connections, all without a larger instance. The proxy reaches the database with credentials kept in Secrets Manager, and when IAM authentication is enforced for clients, the functions authenticate with their execution role instead of a password.
+        fr: |
+          RDS Proxy met en commun et réutilise les connexions, met en file d'attente ou rejette les requêtes en excès, et se reconnecte à l'instance de secours lors d'un basculement en préservant les connexions de l'application, sans instance plus grande. Le proxy joint la base de données avec des informations d'identification conservées dans Secrets Manager et, quand l'authentification IAM est imposée aux clients, les fonctions s'authentifient avec leur rôle d'exécution au lieu d'un mot de passe.
+      options:
+        a: { en: "An RDS Proxy can't be publicly accessible; it must be in the same VPC as the database.", fr: "Un RDS Proxy ne peut pas être accessible publiquement ; il doit se trouver dans le même VPC que la base de données." }
+        b: { en: "An encrypted password is still a password in the function configuration, which the security team forbids, and it fixes neither connections nor failovers.", fr: "Un mot de passe chiffré reste un mot de passe dans la configuration des fonctions, ce que l'équipe de sécurité interdit, et il ne règle ni les connexions ni les basculements." }
+        d: { en: "In an RDS replication configuration, a proxy can be associated only with the writer DB instance, not with a read replica.", fr: "Dans une configuration de réplication RDS, un proxy ne peut être associé qu'à l'instance de base de données d'écriture, pas à un réplica en lecture." }
+    references:
+      - title: "Amazon RDS Proxy - Amazon Relational Database Service"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+
+  # ------------------------------------------------------------------ 8
+  - id: saac03-qz-46-08
+    objective: "4.3.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon RDS for MariaDB DB instance in us-east-1. A new analytics team in ap-southeast-2 needs four readable copies of the database in its own Region, with data that lags the source by seconds, not hours. The company wants to minimize data transfer charges.
+
+        Which solution will meet these requirements?
+      fr: |
+        Une entreprise exécute une instance de base de données Amazon RDS for MariaDB dans us-east-1. Une nouvelle équipe d'analyse en ap-southeast-2 a besoin de quatre copies lisibles de la base de données dans sa propre Région, avec des données en retard de quelques secondes sur la source, pas de plusieurs heures. L'entreprise veut réduire au minimum les frais de transfert de données.
+
+        Quelle solution répond à ces exigences ?
+    body:
+      options:
+        - { id: a, text: { en: "Create four cross-Region read replicas in ap-southeast-2, each one created from the source DB instance in us-east-1.", fr: "Créer quatre réplicas en lecture entre Régions dans ap-southeast-2, chacun créé à partir de l'instance source dans us-east-1." } }
+        - { id: b, text: { en: "Copy an automated snapshot to ap-southeast-2 each hour, and restore four DB instances from each new copy.", fr: "Copier chaque heure un instantané automatique vers ap-southeast-2, et restaurer quatre instances de base de données à partir de chaque nouvelle copie." } }
+        - { id: c, text: { en: "Create one cross-Region read replica in ap-southeast-2 from the source, then create three replicas from that read replica.", fr: "Créer un réplica en lecture entre Régions dans ap-southeast-2 à partir de la source, puis créer trois réplicas à partir de ce réplica en lecture." } }
+        - { id: d, text: { en: "Create four read replicas in us-east-1, and let the analytics team query them over an inter-Region VPC peering connection.", fr: "Créer quatre réplicas en lecture dans us-east-1, et laisser l'équipe d'analyse les interroger par une connexion d'appairage de VPC interrégionale." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cross-Region replication charges for the data transferred out of the source Region: the initial snapshot and every change. For MySQL and MariaDB, creating only one replica from the source and the others from that replica means only one stream crosses Regions; replication between replicas in the same Region isn't charged.
+        fr: |
+          La réplication entre Régions facture les données transférées hors de la Région source : l'instantané initial et chaque modification. Pour MySQL et MariaDB, créer un seul réplica à partir de la source et les autres à partir de ce réplica signifie qu'un seul flux traverse les Régions ; la réplication entre réplicas d'une même Région n'est pas facturée.
+      options:
+        a: { en: "Each replica created from the source receives its own snapshot and change stream across Regions, so the transfer is paid four times.", fr: "Chaque réplica créé à partir de la source reçoit son propre instantané et son propre flux de modifications entre Régions : le transfert est payé quatre fois." }
+        b: { en: "Hourly snapshot copies leave the data up to hours behind, and each copy transfers a snapshot across Regions.", fr: "Des copies d'instantané horaires laissent les données jusqu'à plusieurs heures en retard, et chaque copie transfère un instantané entre Régions." }
+        d: { en: "Every analytics query result then crosses Regions and is charged, and the team reads with cross-Region latency.", fr: "Chaque résultat de requête d'analyse traverse alors les Régions et est facturé, et l'équipe lit avec une latence interrégionale." }
+    references:
+      - title: "Creating a read replica in a different AWS Region - Amazon Relational Database Service"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.XRgn.html
+      - title: "Working with DB instance read replicas - Amazon Relational Database Service"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+
+  # ------------------------------------------------------------------ 9
+  - id: saac03-qz-46-09
+    objective: "4.3.10"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company must keep a weekly backup of its Amazon DynamoDB tables and of its Amazon Aurora DB clusters for 7 years, and must be able to restore any of them to a new table or cluster. Backups older than one month are almost never restored. DynamoDB backups are managed by AWS Backup with advanced features turned on. The company wants the MOST cost-effective solution with the LEAST operational overhead.
+
+        Which combination of AWS Backup plan rules will meet these requirements? (Choose two.)
+      fr: |
+        Une entreprise doit conserver pendant 7 ans une sauvegarde hebdomadaire de ses tables Amazon DynamoDB et de ses clusters de base de données Amazon Aurora, et doit pouvoir restaurer chacune d'elles dans une nouvelle table ou un nouveau cluster. Les sauvegardes de plus d'un mois ne sont presque jamais restaurées. Les sauvegardes DynamoDB sont gérées par AWS Backup avec les fonctionnalités avancées activées. L'entreprise veut la solution la PLUS rentable avec le MOINS de charge opérationnelle.
+
+        Quelle combinaison de règles de plan AWS Backup répond à ces exigences ? (Choisissez deux réponses.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "For the DynamoDB tables: weekly backups, moved to cold storage after 30 days, retained for 7 years", fr: "Pour les tables DynamoDB : sauvegardes hebdomadaires, déplacées vers le stockage à froid après 30 jours, conservées 7 ans" } }
+        - { id: b, text: { en: "For the Aurora clusters: weekly backups, moved to cold storage after 30 days, retained for 7 years", fr: "Pour les clusters Aurora : sauvegardes hebdomadaires, déplacées vers le stockage à froid après 30 jours, conservées 7 ans" } }
+        - { id: c, text: { en: "For the Aurora clusters: weekly snapshots exported to Amazon S3 and moved to S3 Glacier Deep Archive after 30 days", fr: "Pour les clusters Aurora : instantanés hebdomadaires exportés vers Amazon S3 et déplacés vers S3 Glacier Deep Archive après 30 jours" } }
+        - { id: d, text: { en: "For the Aurora clusters: weekly backups kept in warm storage and retained for 7 years", fr: "Pour les clusters Aurora : sauvegardes hebdomadaires conservées en stockage à chaud pendant 7 ans" } }
+        - { id: e, text: { en: "For the Aurora clusters: continuous backups with a retention of 7 years for point-in-time restore", fr: "Pour les clusters Aurora : sauvegardes continues avec une conservation de 7 ans pour la restauration à un instant dans le passé" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          AWS Backup supports the lifecycle to cold storage for DynamoDB with advanced features, so old DynamoDB backups can move to cheaper cold storage. It does not support cold storage for Aurora or RDS: Aurora snapshots stay in warm storage, and a 7-year retention rule in the backup plan keeps them restorable with no extra tooling.
+        fr: |
+          AWS Backup prend en charge le cycle de vie vers le stockage à froid pour DynamoDB avec les fonctionnalités avancées : les anciennes sauvegardes DynamoDB peuvent passer dans un stockage à froid moins cher. Il ne le prend pas en charge pour Aurora ni RDS : les instantanés Aurora restent en stockage à chaud, et une règle de conservation de 7 ans dans le plan de sauvegarde les garde restaurables sans outil supplémentaire.
+      options:
+        b: { en: "AWS Backup doesn't offer the lifecycle to cold storage for Aurora or RDS backups, so this rule can't be applied.", fr: "AWS Backup ne propose pas le cycle de vie vers le stockage à froid pour les sauvegardes Aurora ou RDS : cette règle ne peut pas s'appliquer." }
+        c: { en: "Exported snapshot data can't be restored into a DB cluster, so the restore requirement fails; an export is also not a backup plan rule.", fr: "Les données d'instantané exportées ne peuvent pas être restaurées dans un cluster de base de données : l'exigence de restauration échoue ; une exportation n'est pas non plus une règle de plan de sauvegarde." }
+        e: { en: "Continuous backups for point-in-time restore are kept for 35 days at most, not 7 years.", fr: "Les sauvegardes continues pour la restauration à un instant dans le passé sont conservées 35 jours au plus, pas 7 ans." }
+    references:
+      - title: "AWS Backup feature availability - AWS Backup"
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/backup-feature-availability.html
+      - title: "Exporting DB snapshot data to Amazon S3 for Amazon RDS - Amazon Relational Database Service"
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ExportSnapshot.html
+
+  # ------------------------------------------------------------------ 10
+  - id: saac03-qz-46-10
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An ecommerce company caches product data from an Aurora PostgreSQL database in a node-based Amazon ElastiCache for Redis OSS cluster that runs around the clock on nodes sized for its flash sales. Most of the day the cache is almost idle, and flash-sale bursts arrive without notice and reach 20 times the normal load. The application uses standard Redis OSS client libraries. The company wants to reduce the cache cost without planning cache capacity.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+      fr: |
+        Une entreprise de commerce en ligne met en cache les données produits d'une base de données Aurora PostgreSQL dans un cluster Amazon ElastiCache for Redis OSS basé sur des nœuds, qui fonctionne en continu sur des nœuds dimensionnés pour ses ventes flash. La plus grande partie de la journée, le cache est presque inactif, et les pics des ventes flash arrivent sans préavis et atteignent 20 fois la charge normale. L'application utilise des bibliothèques clientes Redis OSS standard. L'entreprise veut réduire le coût du cache sans planifier la capacité du cache.
+
+        Quelle combinaison de modifications répond à ces exigences ? (Choisissez deux réponses.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Purchase ElastiCache reserved nodes for the current node type to lower its hourly price.", fr: "Acheter des nœuds réservés ElastiCache pour le type de nœud actuel afin d'en baisser le prix horaire." } }
+        - { id: b, text: { en: "Replace the cluster with a DynamoDB Accelerator (DAX) cluster in front of the database.", fr: "Remplacer le cluster par un cluster DynamoDB Accelerator (DAX) devant la base de données." } }
+        - { id: c, text: { en: "Move the cache to ElastiCache Serverless, billed for data stored and ECPUs consumed.", fr: "Déplacer le cache vers ElastiCache Serverless, facturé selon les données stockées et les ECPU consommées." } }
+        - { id: d, text: { en: "Move the cluster to r6gd nodes with data tiering to keep less-used items on SSD.", fr: "Déplacer le cluster sur des nœuds r6gd avec la hiérarchisation des données pour garder sur SSD les éléments moins utilisés." } }
+        - { id: e, text: { en: "Use the Valkey engine, which works with Redis OSS clients and is priced lower.", fr: "Utiliser le moteur Valkey, compatible avec les clients Redis OSS et facturé moins cher." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          ElastiCache Serverless bills per GB of data stored and per ECPU consumed and scales without capacity planning, so an idle cache costs little and sudden bursts are absorbed. Valkey is compatible with Redis OSS clients and ElastiCache Serverless for Valkey is priced up to 33 % lower than for Redis OSS, with a 100 MB minimum of data storage.
+        fr: |
+          ElastiCache Serverless facture par Go de données stockées et par ECPU consommée et se met à l'échelle sans planification de capacité : un cache inactif coûte peu et les pics soudains sont absorbés. Valkey est compatible avec les clients Redis OSS, et ElastiCache Serverless pour Valkey coûte jusqu'à 33 % de moins que pour Redis OSS, avec un minimum de stockage de données de 100 Mo.
+      options:
+        a: { en: "Reserved nodes still pay for peak-sized nodes around the clock, they need capacity planning, and they don't apply to ElastiCache Serverless.", fr: "Les nœuds réservés paient toujours des nœuds dimensionnés pour le pic en continu, ils exigent une planification de capacité, et ils ne s'appliquent pas à ElastiCache Serverless." }
+        b: { en: "DAX caches only Amazon DynamoDB; it can't sit in front of an Aurora PostgreSQL database.", fr: "DAX ne met en cache qu'Amazon DynamoDB ; il ne peut pas se placer devant une base de données Aurora PostgreSQL." }
+        d: { en: "Data tiering lowers the cost of very large datasets on node-based clusters; it does nothing for idle capacity and still needs node sizing.", fr: "La hiérarchisation des données réduit le coût de très grands jeux de données sur des clusters basés sur des nœuds ; elle ne change rien à la capacité inactive et exige toujours de dimensionner les nœuds." }
+    references:
+      - title: "Valkey-, Memcached-, and Redis OSS-Compatible Cache – Amazon ElastiCache FAQs - AWS"
+        url: https://aws.amazon.com/elasticache/faqs/

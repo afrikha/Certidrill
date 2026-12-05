@@ -1,0 +1,356 @@
+chapter: 31-provisioning
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team publishes container images to an Amazon ECR private repository. Last week, a build job pushed a new image with the tag `v2.4.1`, which was already used by the image running in production, and the tag silently moved to the new image. The team wants any push that reuses an existing tag in this repository to be rejected.
+
+        Which solution will meet this requirement?
+    body:
+      options:
+        - id: a
+          text: { en: "Add a lifecycle policy rule that expires images whose tag starts with `v` after one day." }
+        - id: b
+          text: { en: "Turn on tag immutability for the repository with `put-image-tag-mutability`." }
+        - id: c
+          text: { en: "Turn on enhanced scanning with Amazon Inspector for the repository on every push." }
+        - id: d
+          text: { en: "Add a replication rule that copies every pushed image to a second repository." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With tag immutability turned on, Amazon ECR returns `ImageTagAlreadyExistsException` when someone pushes an image with a tag that already exists in the repository, so a tag can no longer move to another image. The setting can be changed on an existing repository with `put-image-tag-mutability`.
+      options:
+        a: { en: "Lifecycle policies expire images by count or age; they don't check tags at push time, and expiring tagged images would remove the production image." }
+        c: { en: "Scanning looks for vulnerabilities in pushed images; it doesn't stop a push that reuses a tag." }
+        d: { en: "Replication copies images to other Regions or accounts; the tag in the source repository is still overwritten." }
+    references:
+      - title: Preventing image tags from being overwritten in Amazon ECR - Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-31-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations engineer reads an AWS CDK app written in TypeScript and finds a resource defined with the class `CfnBucket`.
+
+        Which statement describes this construct?
+    body:
+      options:
+        - id: a
+          text: { en: "It is an L2 construct that adds secure defaults and grant methods to an S3 bucket." }
+        - id: b
+          text: { en: "It is an L3 pattern that creates a bucket with the resources that usually go with it." }
+        - id: c
+          text: { en: "It is an L1 construct that maps directly to the `AWS::S3::Bucket` CloudFormation resource." }
+        - id: d
+          text: { en: "It is a CDK bootstrap resource that stores the assets of the app in the target account." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Construct classes whose names start with `Cfn` are L1 constructs, also called CFN resources. Each one maps directly to one CloudFormation resource type, here `AWS::S3::Bucket`, with no abstraction: the engineer must set every property the resource needs.
+      options:
+        a: { en: "The L2 construct for a bucket is `s3.Bucket`, which adds defaults and helper methods such as grants on top of the same resource." }
+        b: { en: "L3 constructs (patterns) combine several resources for a use case; they aren't named with the `Cfn` prefix." }
+        d: { en: "Bootstrapping deploys the `CDKToolkit` stack with its own bucket and roles; it isn't a construct defined in the app." }
+    references:
+      - title: AWS CDK Constructs - AWS Cloud Development Kit (AWS CDK) v2
+        url: https://docs.aws.amazon.com/cdk/v2/guide/constructs.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-31-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs `aws cloudformation create-stack` with `--capabilities CAPABILITY_IAM` for a template that creates an IAM role with the `RoleName` property set to `app-reader`. CloudFormation refuses to create the stack because the required capabilities were not acknowledged.
+
+        What should the engineer do?
+    body:
+      options:
+        - id: a
+          text: { en: "Run the command again with `--capabilities CAPABILITY_NAMED_IAM`." }
+        - id: b
+          text: { en: "Run the command again with `--capabilities CAPABILITY_AUTO_EXPAND`." }
+        - id: c
+          text: { en: "Run the command again with a stack service role that has `iam:CreateRole`." }
+        - id: d
+          text: { en: "Run the command again with `--disable-rollback` to keep the role." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A template that creates IAM resources must be acknowledged with a capability. `CAPABILITY_IAM` is enough for IAM resources with generated names, but when the template gives an IAM resource a custom name, such as `RoleName`, `CAPABILITY_NAMED_IAM` is required.
+      options:
+        b: { en: "`CAPABILITY_AUTO_EXPAND` acknowledges macros and transforms; it doesn't acknowledge custom-named IAM resources." }
+        c: { en: "A service role fixes permission errors during provisioning; the capability check happens before any resource is created." }
+        d: { en: "Disabling rollback keeps resources after a provisioning failure; the stack is refused before provisioning starts." }
+    references:
+      - title: Control CloudFormation access with AWS Identity and Access Management - AWS CloudFormation
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/control-access-with-iam.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-31-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Organizations with trusted access for CloudFormation StackSets. A template creates an IAM role that the security team uses to audit accounts. The role must exist in every account of the Workloads OU, including accounts that are added to the OU later. When an account leaves the OU, the role must be kept in that account.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Create a self-managed StackSet, add each account as a stack instance, and add new accounts by hand after each move." }
+        - id: b
+          text: { en: "Create a service-managed StackSet that targets the Workloads OU, with automatic deployment on and account removal set to retain stacks." }
+        - id: c
+          text: { en: "Create a service-managed StackSet that targets the Workloads OU, with automatic deployment on and account removal set to delete stacks." }
+        - id: d
+          text: { en: "Share the template with the OU by using AWS RAM, and let each account create its own stack from the shared template." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A service-managed StackSet targets OUs and, with automatic deployment on, deploys a stack instance to every account added to a target OU. The account removal behavior set to retain stacks keeps the resources in an account that leaves the OU; they simply stop being part of the StackSet.
+      options:
+        a: { en: "Self-managed StackSets target account IDs, so every new account must be added by hand, which is the overhead the company wants to avoid." }
+        c: { en: "Deleting stacks on account removal removes the role from accounts that leave the OU, which breaks the last requirement." }
+        d: { en: "AWS RAM shares resources such as subnets or transit gateways, not CloudFormation templates, and nothing would deploy the stacks automatically." }
+    references:
+      - title: Enable or disable automatic deployments for StackSets in AWS Organizations - AWS CloudFormation
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-manage-auto-deployment.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-31-05
+    objective: "3.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodeBuild project runs `terraform plan` on infrastructure code stored in a Bitbucket repository. Today, the project authenticates to Bitbucket with a personal access token stored in AWS Secrets Manager, and engineers rotate it by hand. The security team wants no repository credential to be stored or rotated in the AWS account.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Move the token to a Parameter Store SecureString parameter, and rotate it with a scheduled Lambda function." }
+        - id: b
+          text: { en: "Mirror the repository to an AWS CodeCommit repository with a Bitbucket pipeline, and use it as the source." }
+        - id: c
+          text: { en: "Create an AWS CodeConnections connection to Bitbucket, and reference its ARN as the source of the project." }
+        - id: d
+          text: { en: "Store the token in the buildspec as an environment variable, and restrict who can read the project." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A connection of AWS CodeConnections (formerly CodeStar Connections) links services such as CodeBuild, CodePipeline and CodeDeploy to third-party repositories such as Bitbucket. Resources reference the connection ARN, so no secret or parameter holding a token has to be stored or rotated.
+      options:
+        a: { en: "The token is still a stored credential; Parameter Store only moves it and the rotation function adds work." }
+        b: { en: "Mirroring adds a second repository and a pipeline to maintain, and the Bitbucket side still needs credentials to push to CodeCommit." }
+        d: { en: "A token in the buildspec is still a stored credential, and plain-text environment variables are visible to anyone who can read the project." }
+    references:
+      - title: What are connections? - Developer Tools console
+        url: https://docs.aws.amazon.com/dtconsole/latest/userguide/welcome-connections.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-31-06
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon ECS service on AWS Fargate runs 4 tasks behind an Application Load Balancer and uses the rolling update (`ECS`) deployment controller. During a deployment, at least 4 healthy tasks must keep serving traffic at all times. Last month, a release whose new tasks could never reach the `RUNNING` state stayed stuck for hours until an engineer intervened. The company wants ECS to return to the last completed deployment automatically in that case, and it does not want to create or maintain CloudWatch alarms.
+
+        Which combination of deployment settings will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Set `minimumHealthyPercent` to 100 and `maximumPercent` to 200." }
+        - id: b
+          text: { en: "Set `minimumHealthyPercent` to 100 and `maximumPercent` to 100." }
+        - id: c
+          text: { en: "Set `minimumHealthyPercent` to 50 and `maximumPercent` to 200." }
+        - id: d
+          text: { en: "Turn on the deployment circuit breaker with `enable` and `rollback` set to true." }
+        - id: e
+          text: { en: "Add the alarms setting to the deployment configuration with `rollback` set to true." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With `minimumHealthyPercent` at 100, the scheduler never goes below 4 healthy tasks, and `maximumPercent` at 200 lets it start the 4 new tasks before stopping the old ones. The deployment circuit breaker, supported with the rolling update controller, counts tasks that fail to reach `RUNNING` or fail health checks and, with rollback on, returns the service to the last `COMPLETED` deployment without any alarm.
+      options:
+        b: { en: "With both limits at 100 %, the scheduler can neither stop an old task nor start a new one, so the deployment can't progress." }
+        c: { en: "A minimum of 50 % lets the scheduler stop 2 of the 4 tasks before their replacements are healthy, which breaks the capacity requirement." }
+        e: { en: "Deployment alarms roll back on CloudWatch alarms, which the company doesn't want to create or maintain." }
+    references:
+      - title: How the Amazon ECS deployment circuit breaker detects failures - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+      - title: Deploy Amazon ECS services by replacing tasks - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-31-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A new AWS CloudFormation stack launches an Amazon EC2 instance with a `CreationPolicy` that waits for one `cfn-signal`. The creation timed out, CloudFormation deleted the instance, and the stack is now in the `ROLLBACK_COMPLETE` state. Engineers suspect a user data error, but no log is left to read. They must find the cause on the instance itself and then deploy the stack with the fixed template under the same name.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Run `update-stack` on the existing stack with the template, and let it recreate the instance." }
+        - id: b
+          text: { en: "Run `continue-update-rollback` on the stack, and skip the instance so that it is kept." }
+        - id: c
+          text: { en: "Delete the stack, because a stack in this state accepts no operation other than deletion." }
+        - id: d
+          text: { en: "Create the stack with `--disable-rollback`, and read `/var/log/cfn-init.log` on the kept instance." }
+        - id: e
+          text: { en: "Run `detect-stack-drift` on the stack to list the user data that differs from the template." }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          `ROLLBACK_COMPLETE` exists only after a failed creation, and in this state only a delete operation is possible, so the stack must be deleted before the name can be reused. Creating it again with rollback disabled (preserve successfully provisioned resources) leaves the stack in `CREATE_FAILED` with the instance kept, so the engineers can read the cfn-init logs and fix the template.
+      options:
+        a: { en: "A stack in `ROLLBACK_COMPLETE` can't be updated; CloudFormation accepts only its deletion." }
+        b: { en: "`continue-update-rollback` applies to `UPDATE_ROLLBACK_FAILED` after a failed update, not to a stack whose creation was rolled back." }
+        e: { en: "Drift detection compares existing resources with the template; the instance was deleted during the rollback, so there is nothing to compare or read." }
+    references:
+      - title: View CloudFormation stack events - AWS CloudFormation
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/view-stack-events.html
+      - title: Troubleshooting CloudFormation - AWS CloudFormation
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/troubleshooting.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-31-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A 6 TB Amazon Aurora PostgreSQL cluster runs in a production account. Its storage is encrypted with a customer managed AWS KMS key. Every Monday, the QA team must get a writable copy of the current data in its own account, in the same Region and organization, and must be able to start testing within minutes. The copy must use as little additional storage as possible, and nobody may copy or restore 6 TB of data.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Share a manual snapshot of the cluster with the QA account and the key, and restore a new cluster from it in that account." }
+        - id: b
+          text: { en: "Share the cluster with the QA account through AWS RAM, allow that account in the key policy, and create a clone there." }
+        - id: c
+          text: { en: "Create an Aurora read replica of the cluster in the QA account, and promote it each Monday to make it writable." }
+        - id: d
+          text: { en: "Re-encrypt the cluster with the default `aws/rds` key, share it through AWS RAM, and create a clone in the QA account." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Aurora cross-account cloning uses AWS RAM to share the cluster; the QA account then creates a copy-on-write clone, which copies no data and uses extra storage only for pages that change. For an encrypted cluster, the external account must also be allowed in the policy of the customer managed key.
+      options:
+        a: { en: "Restoring from a snapshot creates a full, independent copy of the 6 TB volume, which is slower and uses full storage." }
+        c: { en: "Aurora replicas live in the same cluster and account; there is no read replica in another account to promote, and promotion would not be a weekly refresh." }
+        d: { en: "Cross-account clones of a cluster encrypted with the default RDS key aren't allowed, and the default key can't be shared." }
+    references:
+      - title: Cross-account cloning with AWS RAM and Amazon Aurora - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.Cross-Account.html
+      - title: Cloning a volume for an Amazon Aurora DB cluster - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Managing.Clone.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A build account (111122223333) pushes images to Amazon ECR in us-east-1. An engineer adds a registry replication rule in that account that targets account 444455556666 in eu-west-1. A day later, nothing has appeared in the destination account, not even images pushed after the rule was created. The destination account has no registry permissions policy. Destination repositories must be created automatically, with no manual step for each new repository.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "In 444455556666, add a registry permissions policy that allows 111122223333 the `ecr:ReplicateImage` and `ecr:CreateRepository` actions." }
+        - id: b
+          text: { en: "In 444455556666, add a registry permissions policy that allows 111122223333 only the `ecr:ReplicateImage` action." }
+        - id: c
+          text: { en: "In 111122223333, add a registry permissions policy that allows 444455556666 the `ecr:BatchGetImage` and `ecr:CreateRepository` actions." }
+        - id: d
+          text: { en: "In 111122223333, add a repository policy to each repository that allows 444455556666 the `ecr:ReplicateImage` action." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cross-account replication needs a registry permissions policy in the destination account only. It must allow the source account `ecr:ReplicateImage`, and `ecr:CreateRepository` so that ECR creates missing destination repositories with the same names. Images that existed before the rule aren't replicated by the rule; only later pushes are.
+      options:
+        b: { en: "Without `ecr:CreateRepository`, replication succeeds only into repositories that someone created in advance, which is the manual step to avoid." }
+        c: { en: "The source account needs no registry or repository policy for replication; the permission is granted on the destination side." }
+        d: { en: "Repository policies in the source account don't authorize writes into the destination registry; the destination registry policy is missing." }
+    references:
+      - title: Private image replication in Amazon ECR - Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/replication.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-31-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A production application is deployed as a root AWS CloudFormation stack with a nested stack named `NetworkStack` that contains the security groups. The template of an EC2 instance in the root stack doesn't set the `Monitoring` property. Last week, an operator turned on detailed monitoring of that instance and added an inbound rule to a security group of `NetworkStack`, both in the console. Drift detection run on the root stack reports `IN_SYNC`. From now on, CloudFormation drift detection must report both kinds of change.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Run drift detection directly on `NetworkStack` in addition to the root stack." }
+        - id: b
+          text: { en: "Turn on termination protection on the root stack so that it also covers `NetworkStack`." }
+        - id: c
+          text: { en: "Create a change set on the root stack each week, and review the resources it lists." }
+        - id: d
+          text: { en: "Set the `Monitoring` property of the instance explicitly in the template, even to its default value." }
+        - id: e
+          text: { en: "Attach a stack policy to the root stack that denies `Update:*` on every resource." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Drift detection on a stack doesn't detect drift in its nested stacks; it must be started on the nested stack itself. It also compares only properties set explicitly in the template or through parameters, so a property left at its default is never reported until the template sets it, even to the default value.
+      options:
+        b: { en: "Termination protection blocks stack deletion; it has no effect on what drift detection compares." }
+        c: { en: "A change set compares the new template with the current stack definition, not with the live configuration of the resources." }
+        e: { en: "A stack policy blocks updates made through CloudFormation; it doesn't stop console changes and doesn't change drift results." }
+    references:
+      - title: Detect unmanaged configuration changes to stacks and resources with drift detection - AWS CloudFormation
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html

@@ -189,7 +189,12 @@ export function checkQuizFile(raw: unknown, file: string, ctx: QuizContext, bank
     if (ctx.terms) warnings.push(...terminologyWarnings(frenchTexts(item).join("\n"), ctx.terms).map((w) => `${where} ${w}`));
     questions.push({ ...q, position });
   });
-  for (const o of objectives) if (!tested.has(o)) problems.push(`objective ${o} of the chapter is not tested`);
+  if (objectives.size <= QUIZ_RULES.length) {
+    for (const o of objectives) if (!tested.has(o)) problems.push(`objective ${o} of the chapter is not tested`);
+  } else if (tested.size < QUIZ_RULES.length) {
+    // More objectives than questions: every question tests a different objective.
+    problems.push(`the chapter has ${objectives.size} objectives: the ${QUIZ_RULES.length} questions must test ${QUIZ_RULES.length} different ones (have ${tested.size})`);
+  }
   if (list.length > QUIZ_RULES.easy) {
     const problem = hardFormatProblem(hardFormats, hardOthers, ctx.examFormats);
     if (problem) problems.push(problem);
@@ -199,10 +204,13 @@ export function checkQuizFile(raw: unknown, file: string, ctx: QuizContext, bank
 
 /**
  * Positions 6-10: two formats other than single, or, when the exam offers only
- * one such format, two questions of it (docs/SPECS-QUIZ-CHAPITRE.md §4.3).
+ * one such format, two questions of it, and no rule when the exam is single-answer
+ * only (docs/SPECS-QUIZ-CHAPITRE.md §4.3).
  */
 function hardFormatProblem(formats: ReadonlySet<string>, others: number, examFormats?: readonly string[]): string | undefined {
   const hard = `positions ${QUIZ_RULES.easy + 1}-${QUIZ_RULES.length}`;
+  // Single-answer exams (KCNA, KCSA): no format rule.
+  if (examFormats?.length === 0) return undefined;
   if (examFormats?.length === 1) {
     return others < 2 ? `${hard} need at least two ${examFormats[0]} questions (the only exam format other than single; have ${others})` : undefined;
   }

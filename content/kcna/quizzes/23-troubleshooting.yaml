@@ -1,0 +1,327 @@
+chapter: 23-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Kubernetes records what happens to an object (scheduling, image pulls, probe failures) as Event objects. You want to filter them by their `type` with `kubectl events --types`.
+
+        Which values can the `type` of an Event take?
+    body:
+      options:
+        - { id: a, text: { en: "`Info` and `Error`" } }
+        - { id: b, text: { en: "`Normal` and `Warning`" } }
+        - { id: c, text: { en: "`Info`, `Warning` and `Error`" } }
+        - { id: d, text: { en: "`Normal` and `Error`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An Event is either `Normal` (an expected step such as `Scheduled` or `Pulled`) or `Warning` (something went wrong, such as `FailedScheduling`, `BackOff` or `Unhealthy`). `kubectl events --types=Warning` keeps only the warnings, which is usually what you want when you look for a cause.
+      options:
+        a: { en: "Kubernetes Events have no `Info` or `Error` type; these are log levels of applications, not Event types." }
+        c: { en: "`Warning` exists, but `Info` and `Error` do not: an Event is only `Normal` or `Warning`." }
+        d: { en: "`Normal` exists, but problems are reported as `Warning` Events, not `Error` Events." }
+    references:
+      - title: kubectl events
+        url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-23-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new Pod in namespace `shop` never starts. `kubectl get pods -n shop` shows:
+
+        ```text
+        NAME    READY   STATUS                       RESTARTS   AGE
+        api-1   0/1     CreateContainerConfigError   0          2m
+        ```
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The image tag does not exist in the registry." } }
+        - { id: b, text: { en: "No node has enough free memory for the Pod's request." } }
+        - { id: c, text: { en: "The container's main process exits with an error at startup." } }
+        - { id: d, text: { en: "A ConfigMap or Secret that the container references does not exist." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `CreateContainerConfigError` means the kubelet cannot build the container's configuration, typically because an environment variable or volume refers to a ConfigMap, a Secret or a key that does not exist in the Pod's namespace. The container is never created, so there are no logs: `kubectl describe pod` names the missing object in its events.
+      options:
+        a: { en: "A missing image tag gives `ErrImagePull`, then `ImagePullBackOff`, not a configuration error." }
+        b: { en: "A Pod that no node can fit stays `Pending` with a `FailedScheduling` event; it never reaches container creation." }
+        c: { en: "A process that exits at startup means the container was created and ran: the status would become `CrashLoopBackOff` with a growing restart count." }
+    references:
+      - title: ConfigMaps
+        url: https://kubernetes.io/docs/concepts/configuration/configmap/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-23-03
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cache server listens on TCP port 6379 and speaks its own binary protocol: it has no HTTP endpoint, no gRPC health service, and its minimal image contains no shell or other command to run.
+
+        Which probe mechanism should its liveness probe use?
+    body:
+      options:
+        - { id: a, text: { en: "`exec`, running a command inside the container" } }
+        - { id: b, text: { en: "`httpGet` on port 6379" } }
+        - { id: c, text: { en: "`tcpSocket` on port 6379" } }
+        - { id: d, text: { en: "`grpc` on port 6379" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `tcpSocket` probe makes the kubelet open a TCP connection to the given port: the container is healthy if the connection succeeds. It needs nothing from the application beyond listening on the port, so it suits a server that has no HTTP or gRPC health endpoint.
+      options:
+        a: { en: "An `exec` probe runs a command in the container; with no shell or tool in the image, there is no command to run." }
+        b: { en: "An `httpGet` probe expects an HTTP response with a status from 200 to 399; a non-HTTP protocol makes it fail." }
+        d: { en: "A `grpc` probe calls the gRPC Health Checking Protocol, which this server does not implement." }
+    references:
+      - title: Configure Liveness, Readiness and Startup Probes
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-23-04
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Service `orders` (port 80, targetPort 8080) lists the IP addresses of its two Pods as ready endpoints. Every connection through the Service is refused. Inside one of the Pods, `curl http://127.0.0.1:8080` returns the expected page, but from another Pod, `curl http://<pod-ip>:8080` is refused.
+
+        What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The application listens only on the loopback address, not on the Pod IP." } }
+        - { id: b, text: { en: "The Service selector does not match the labels of the Pods." } }
+        - { id: c, text: { en: "The Pods fail their readiness probe and get no traffic." } }
+        - { id: d, text: { en: "CoreDNS cannot resolve the name of the Service." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The application answers on `127.0.0.1:8080` inside the Pod but refuses connections to the Pod IP on the same port: it is bound to the loopback interface only. Traffic from a Service always arrives on the Pod IP, so the application must listen on all interfaces (`0.0.0.0`) or on the Pod IP.
+      options:
+        b: { en: "A selector mismatch leaves the Service without endpoints, but here both Pods are listed. A direct connection to the Pod IP, without the Service, also fails." }
+        c: { en: "Pods that fail their readiness probe are not listed as ready endpoints; here they are ready." }
+        d: { en: "DNS is not involved: the test uses the Pod IP directly and the connection is refused, which is not a name-resolution error." }
+    references:
+      - title: Debug Services
+        url: https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-23-05
+    objective: "2.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        You have just joined a new worker to a kubeadm cluster. `kubectl get nodes` shows it as `NotReady`, and `kubectl describe node` shows this message for the `Ready` condition:
+
+        ```text
+        container runtime network not ready: NetworkReady=false
+        reason:NetworkPluginNotReady message:Network plugin returns error: cni plugin not initialized
+        ```
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Install kube-proxy on the node" } }
+        - { id: b, text: { en: "Deploy a CNI network plugin in the cluster" } }
+        - { id: c, text: { en: "Restart the CoreDNS Pods" } }
+        - { id: d, text: { en: "Install a CSI driver on the node" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Kubernetes does not ship a Pod network: a CNI plugin is required to implement the Kubernetes network model. Until one is deployed and configured on the node, the container runtime reports `NetworkReady=false` and the node stays `NotReady`.
+      options:
+        a: { en: "kube-proxy implements Services (virtual IPs); it does not give Pods their network, and its absence does not produce a CNI error." }
+        c: { en: "CoreDNS provides name resolution inside the cluster; it runs as Pods that themselves need the Pod network the CNI plugin provides." }
+        d: { en: "A CSI driver provides storage volumes, not networking: the condition is about the network plugin." }
+    references:
+      - title: Network Plugins
+        url: https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-23-06
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `api` in namespace `payments` uses an image from a private registry. A platform engineer created a `kubernetes.io/dockerconfigjson` Secret named `regcred` in namespace `kube-system` and added `imagePullSecrets: [{ name: regcred }]` to the Pod template. The Pods stay in `ImagePullBackOff`, and their events include `FailedToRetrieveImagePullSecret`.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `imagePullPolicy: Never` in the Pod template so that the kubelet stops pulling." } }
+        - { id: b, text: { en: "Create the `regcred` Secret in namespace `payments`, where the Pods run." } }
+        - { id: c, text: { en: "Mount the `regcred` Secret as a volume in the `api` container." } }
+        - { id: d, text: { en: "Reference the Secret as `kube-system/regcred` in `imagePullSecrets`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An image pull Secret must exist in the same namespace as the Pod that references it: `imagePullSecrets` holds only a name, which the kubelet looks up in the Pod's namespace. The kubelet cannot find `regcred` in `payments`, so it pulls without credentials and the private registry refuses it.
+      options:
+        a: { en: "`Never` makes the kubelet use only an image already present on the node; the image is not there, so the container still cannot start." }
+        c: { en: "Registry credentials are used by the kubelet before the container exists; a Secret volume only exposes files to the running container." }
+        d: { en: "An `imagePullSecrets` entry has only a `name` field: a Pod cannot reference a Secret of another namespace." }
+    references:
+      - title: Pull an Image from a Private Registry
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-23-07
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team moved a nightly report script into a Deployment. Its Pod shows `CrashLoopBackOff`, but the logs show a complete, correct report each time, and `kubectl describe pod` shows:
+
+        ```text
+        Last State:     Terminated
+          Reason:       Completed
+          Exit Code:    0
+        Restart Count:  6
+        ```
+
+        What explains the restarts?
+    body:
+      options:
+        - { id: a, text: { en: "The kubelet restarts every container of a Deployment that exits, even with code 0." } }
+        - { id: b, text: { en: "A failing liveness probe kills the container after each report." } }
+        - { id: c, text: { en: "The container exceeds its memory limit at the end of the report." } }
+        - { id: d, text: { en: "The node evicts the Pod because it reports DiskPressure." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Deployment's Pod template only accepts `restartPolicy: Always`, so a container that exits is restarted whatever its exit code, with a growing back-off: a script that ends normally turns into `CrashLoopBackOff`. A task that runs to completion belongs in a Job, or a CronJob for a nightly schedule.
+      options:
+        b: { en: "A container killed by a failed liveness probe ends with a non-zero exit code (usually 137), and the events show `Unhealthy`; here it exited by itself with code 0." }
+        c: { en: "An out-of-memory kill shows `Reason: OOMKilled` and exit code 137, not `Completed` with code 0." }
+        d: { en: "Node-pressure eviction terminates the Pod with the reason `Evicted`; it does not produce a container that ends by itself with `Completed` and exit code 0 again and again." }
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-23-08
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The containers of the `search` Deployment restart only during traffic peaks. The events show `Liveness probe failed: ... context deadline exceeded (Client.Timeout exceeded while awaiting headers)`. Under load, `/healthz` answers correctly in about 2 seconds. The probe is:
+
+        ```yaml
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 10
+          failureThreshold: 3
+        ```
+
+        Which change stops the restarts and still detects a hung process?
+    body:
+      options:
+        - { id: a, text: { en: "Add a readiness probe on `/healthz` with the same settings" } }
+        - { id: b, text: { en: "Set `initialDelaySeconds: 60` on the liveness probe" } }
+        - { id: c, text: { en: "Add a startup probe with `failureThreshold: 30`" } }
+        - { id: d, text: { en: "Set `timeoutSeconds: 5` on the liveness probe" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `timeoutSeconds` is not set, so it keeps its default of 1 second: under load, each 2-second answer counts as a failure, and three in a row make the kubelet restart the container. Raising the timeout above the slowest healthy answer stops the false failures, while a hung process still times out and is restarted.
+      options:
+        a: { en: "A readiness probe adds a separate check that removes the Pod from endpoints; it does not change the liveness probe, which keeps timing out and restarting the container." }
+        b: { en: "`initialDelaySeconds` only delays the first probe after the container starts; the failures happen during peaks long after startup." }
+        c: { en: "A startup probe only protects the start of the container; once it has succeeded, the liveness probe runs with its 1-second timeout again." }
+    references:
+      - title: Configure Liveness, Readiness and Startup Probes
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-23-09
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Service `web` in namespace `shop` is defined with `port: 80` and `targetPort: 8080`, and it has three ready endpoints. From a Pod in namespace `frontend`, `nslookup web.shop` returns the Service's ClusterIP, and `curl http://<pod-ip>:8080` to one of the `web` Pods succeeds. However, `curl http://web.shop:8080` times out.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "A NetworkPolicy in `shop` blocks traffic from the `frontend` namespace." } }
+        - { id: b, text: { en: "The client uses port 8080, but the Service listens only on port 80." } }
+        - { id: c, text: { en: "The `targetPort` of the Service must be changed from 8080 to 80." } }
+        - { id: d, text: { en: "The name `web.shop` must be replaced by the full name `web.shop.svc.cluster.local`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `port` is the port clients use on the Service's ClusterIP; `targetPort` is the container port the traffic is forwarded to. The Service exposes only port 80 on its ClusterIP, so a connection to port 8080 of that address reaches nothing: the client must call `http://web.shop` (port 80).
+      options:
+        a: { en: "A NetworkPolicy also applies to traffic sent directly to the Pod IP, and the direct connection from the same client Pod succeeds." }
+        c: { en: "The containers listen on 8080, as the successful direct test shows: changing `targetPort` to 80 would break the Service." }
+        d: { en: "`web.shop` already resolves to the right ClusterIP; a longer name gives the same address and the same unexposed port." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-23-10
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a cluster, `kubectl` commands work and all nodes are `Ready`. You scale the Deployment `cart` from 2 to 5 replicas: the Deployment shows `5` desired, but its ReplicaSet still shows `2` desired and no new Pod appears. A bare Pod that you create with `kubectl run` is scheduled and starts normally.
+
+        Which component is most likely not working?
+    body:
+      options:
+        - { id: a, text: { en: "kube-scheduler" } }
+        - { id: b, text: { en: "etcd" } }
+        - { id: c, text: { en: "kube-controller-manager" } }
+        - { id: d, text: { en: "The kubelet on the worker nodes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Deployment and ReplicaSet controllers run in kube-controller-manager: they turn the new replica count into an updated ReplicaSet and then into new Pods. The API server accepted the change, but no controller acts on it. A bare Pod needs no controller, only the scheduler and a kubelet, which is why it starts.
+      options:
+        a: { en: "If kube-scheduler were down, the bare Pod would stay `Pending` too; here the problem is earlier: the Pods are never created." }
+        b: { en: "Without etcd, the API server could not store the new replica count or the bare Pod, and `kubectl` writes would fail." }
+        d: { en: "The kubelets run the bare Pod normally and the nodes are `Ready`; a kubelet never creates Pods for a ReplicaSet." }
+    references:
+      - title: Kubernetes Components
+        url: https://kubernetes.io/docs/concepts/overview/components/

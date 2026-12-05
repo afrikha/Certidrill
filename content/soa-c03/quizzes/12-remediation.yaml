@@ -1,0 +1,305 @@
+chapter: 12-remediation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Application Load Balancer writes its access logs, which include the client IP address of each request, to an Amazon CloudWatch Logs log group. Error rates rise sharply at random times. An engineer wants a continuously updated view of the 10 client IP addresses that send the most requests.
+
+        Which CloudWatch feature should the engineer use?
+    body:
+      options:
+        - { id: a, text: { en: "A CloudWatch Metrics Insights query grouped by client IP address" } }
+        - { id: b, text: { en: "A Contributor Insights rule on the log group with the client IP as the key" } }
+        - { id: c, text: { en: "An anomaly detection band on the RequestCount metric of the load balancer" } }
+        - { id: d, text: { en: "CloudTrail Insights on the account trail for the API call rate" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Contributor Insights analyzes log data in real time and shows the top-N contributors of high-cardinality fields, such as the heaviest client IP addresses. A rule on the log group that uses the client IP field as the contributor key gives exactly this view.
+      options:
+        a: { en: "Metrics Insights queries metrics and their dimensions; client IP addresses aren't a dimension of the load balancer metrics." }
+        c: { en: "An anomaly band tells whether the total request count is unusual, not which clients send the requests." }
+        d: { en: "CloudTrail Insights detects unusual rates of AWS API calls, not HTTP requests sent to a load balancer." }
+    references:
+      - title: Use Contributor Insights to analyze high-cardinality data - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContributorInsights.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-12-02
+    objective: "1.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer created a custom event bus named `ops-bus` and, on it, a rule that matches `EC2 Instance State-change Notification` events from the source `aws.ec2`. Instances in the same Region start and stop every day, but the rule's `TriggeredRules` metric stays at zero.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a resource-based policy to ops-bus that allows ec2.amazonaws.com to send events to it." } }
+        - { id: b, text: { en: "Create a CloudTrail trail so that the instance state changes are delivered to EventBridge." } }
+        - { id: c, text: { en: "Create the same rule on the default event bus of the Region, which receives events from AWS services." } }
+        - { id: d, text: { en: "Turn on an archive on ops-bus so that the rule can read the past instance state changes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AWS services send their events to the default event bus of the account in each Region. A rule on a custom bus only sees events that are explicitly put on that bus, so the rule must be created on the default bus (or a default-bus rule must forward the events to ops-bus).
+      options:
+        a: { en: "AWS services don't publish their events to custom buses, whatever the bus policy allows." }
+        b: { en: "Instance state-change notifications are sent by Amazon EC2 directly; CloudTrail is needed only for API call events." }
+        d: { en: "An archive only stores events that reach the bus; ops-bus never receives these events, so there is nothing to archive or replay." }
+    references:
+      - title: Amazon EventBridge event bus (default and Classic) - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-12-03
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An EventBridge rule on the default event bus matches AWS Health events. Today it sends them to five targets. The operations team must add two more targets for the same events: an AWS Step Functions state machine and an Amazon Kinesis data stream.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Request a Service Quotas increase of the targets per rule to 7, then add the two targets to the rule." } }
+        - { id: b, text: { en: "Add an input transformer to one target so that it forwards the event to the two new targets." } }
+        - { id: c, text: { en: "Create an archive of the default event bus, and replay the archived events to the two new targets." } }
+        - { id: d, text: { en: "Create a second rule with the same event pattern on the default event bus, and add the two new targets to it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A rule can have at most five targets, and this quota can't be adjusted. Several rules can match the same events, so a second rule with the same pattern and the two new targets delivers every Health event to all seven targets.
+      options:
+        a: { en: "The targets-per-rule quota of 5 is not adjustable, so no increase can be requested." }
+        b: { en: "An input transformer only reshapes the payload sent to its own target; it can't forward the event elsewhere." }
+        c: { en: "Replay is a manual recovery tool for past events, not a way to deliver every new event continuously." }
+    references:
+      - title: Amazon EventBridge quotas - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-quota.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-12-04
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A custom Automation runbook creates an Amazon EBS volume from a snapshot with an `aws:executeAwsApi` step, then attaches the volume to an instance. The attachment step sometimes fails because the volume is still in the `creating` state. The runbook must continue as soon as the volume is `available`, and fail if this takes more than 5 minutes.
+
+        Which step should be added between the two steps?
+    body:
+      options:
+        - { id: a, text: { en: "An aws:waitForAwsResourceProperty step that calls DescribeVolumes, selects the volume state, expects available, and sets timeoutSeconds to 300" } }
+        - { id: b, text: { en: "An aws:assertAwsResourceProperty step that calls DescribeVolumes, selects the volume state, expects available, and sets timeoutSeconds to 300" } }
+        - { id: c, text: { en: "An aws:sleep step that waits for 300 seconds, followed by the attachment step with maxAttempts set to 1" } }
+        - { id: d, text: { en: "An aws:pause step that stops the runbook until an operator resumes it after checking the volume state" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `aws:waitForAwsResourceProperty` calls an API repeatedly and continues as soon as the selected property (here `$.Volumes[0].State`) has one of the desired values; `timeoutSeconds` makes the step fail after 5 minutes. AWS uses this exact pattern in its own runbooks to wait for a new volume.
+      options:
+        b: { en: "An assert step checks the property once and fails immediately if the volume isn't available yet; it doesn't wait." }
+        c: { en: "A fixed 5-minute sleep always delays the runbook, even when the volume is ready in seconds." }
+        d: { en: "A pause needs an operator to resume the automation, so the runbook would no longer run unattended." }
+    references:
+      - title: Systems Manager Automation actions reference - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/automation-actions.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-12-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's AWS Config rule reports Amazon EC2 instances that don't require IMDSv2 as NON_COMPLIANT. Today, an engineer runs an AWS managed Automation runbook by hand on each noncompliant instance. The company wants every noncompliant instance to be fixed without operator action, including when a first remediation attempt fails because of a transient error.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Configure automatic remediation on the rule with the runbook, the instance ID as resource ID parameter, and retries." } }
+        - { id: b, text: { en: "Create an EventBridge rule on Config compliance change events that invokes a Lambda function which calls the runbook." } }
+        - { id: c, text: { en: "Configure manual remediation on the rule with the runbook, and ask the on-call engineer to run it from the console." } }
+        - { id: d, text: { en: "Change the rule trigger to periodic every hour so that AWS Config evaluates and fixes the instances more often." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          AWS Config automatic remediation runs the associated Systems Manager document on each noncompliant resource, substituting the resource ID into the chosen parameter at run time. Retries (for example 5 within 300 seconds) run the remediation again when it fails.
+      options:
+        b: { en: "An EventBridge rule and a Lambda function work, but they add custom code that automatic remediation provides natively." }
+        c: { en: "Manual remediation still needs an operator to start each run." }
+        d: { en: "A rule only evaluates compliance; evaluating more often never changes the instances by itself." }
+    references:
+      - title: Setting Up Auto Remediation for AWS Config - AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-12-06
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's operations account is the delegated administrator for Systems Manager. The company created `AWS-SystemsManager-AutomationAdministrationRole` in that account and `AWS-SystemsManager-AutomationExecutionRole` in every account of two OUs. An engineer runs `start-automation-execution` with `--target-locations` for the two OUs and three Regions. The run succeeds with the AWS-owned runbook `AWS-RestartEC2Instance`, but fails in every target account with the custom runbook `Ops-RotateAppLogs`, which exists only in the operations account.
+
+        What should the engineer do with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Share the Ops-RotateAppLogs runbook with the target accounts, and run the same command again." } }
+        - { id: b, text: { en: "Grant iam:PassRole on the execution role in each target account to the engineer, and run the command again." } }
+        - { id: c, text: { en: "Set TargetLocationMaxConcurrency to 1 so that each account and Region runs the custom runbook in turn." } }
+        - { id: d, text: { en: "Sign in to each target account and Region, and start Ops-RotateAppLogs locally with rate control." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For a multi-account and multi-Region automation, a custom runbook must be shared with all the target accounts; AWS-owned runbooks are available everywhere. The roles are already correct, as the successful AWS-owned run shows, so sharing the document (for example with `modify-document-permission`) is the only missing step.
+      options:
+        b: { en: "The user needs iam:PassRole on the administration role in the central account, and the AWS-owned run proves the role setup already works." }
+        c: { en: "Concurrency limits change how fast the locations run, not whether the target accounts can find the custom runbook." }
+        d: { en: "Running the runbook account by account is the manual work that target locations are meant to remove." }
+    references:
+      - title: Running automations in multiple AWS Regions and accounts - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/running-automations-multiple-accounts-regions.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-12-07
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company centralizes security events in the custom event bus `central-sec` of account 999988887777. On that bus, a rule already sends the events to an Amazon SQS queue. In member account 111122223333, an engineer used the AWS CLI to create a rule on the default event bus of the same Region, with the ARN of `central-sec` as its only target and no IAM role. The rule's `TriggeredRules` and `FailedInvocations` metrics increase, but no event reaches `central-sec`. The bus `central-sec` has no resource-based policy.
+
+        Which combination of steps will fix the delivery? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Attach to central-sec a resource-based policy that allows account 111122223333 to put events on the bus." } }
+        - { id: b, text: { en: "Add a dead-letter queue to the target of the member account rule so that EventBridge can retry the delivery." } }
+        - { id: c, text: { en: "Set on the target an IAM role that trusts events.amazonaws.com and allows events:PutEvents on central-sec." } }
+        - { id: d, text: { en: "Move the rule of account 999988887777 from central-sec to its default event bus so that it can receive events." } }
+        - { id: e, text: { en: "Create an interface VPC endpoint for EventBridge in account 999988887777 so that the bus can be reached." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Cross-account delivery needs permission on both sides. The receiving bus must have a resource-based policy that allows the sender account (or its organization) to send events. Since March 2, 2023, every new cross-account event bus target must also have an IAM role, which EventBridge assumes to put the events on the target bus; the CLI doesn't create it.
+      options:
+        b: { en: "A dead-letter queue keeps undelivered events, but it doesn't grant the missing permissions, so delivery would still fail." }
+        d: { en: "A custom bus can receive events from other accounts; the existing rule on central-sec is the right place once events arrive." }
+        e: { en: "EventBridge delivers between accounts through the service itself; a VPC endpoint plays no part in rule-to-bus delivery." }
+    references:
+      - title: Sending and receiving events between AWS accounts in Amazon EventBridge - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Config rule, triggered by configuration changes and recorded continuously, uses automatic remediation with a Systems Manager Automation runbook. An engineer fixed a noncompliant resource by hand. A few minutes later, the remediation history shows that the runbook also ran on that resource, although its configuration was already compliant. The remediation is configured with 3 retries in 180 seconds.
+
+        Which statement explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The retries made AWS Config run the runbook again on a resource whose first remediation had succeeded." } }
+        - { id: b, text: { en: "Automatic remediation runs the runbook on every resource in the scope of the rule, compliant or not." } }
+        - { id: c, text: { en: "Automatic remediation used the last compliance snapshot, taken before the fix, which still showed the resource as noncompliant." } }
+        - { id: d, text: { en: "The rule evaluates resources only once a day, so AWS Config hadn't yet seen the manual fix." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Automatic remediation relies on a compliance data snapshot captured periodically. A noncompliant resource updated between two snapshots is still remediated according to the last known compliance data, so remediation can run on a resource that is already compliant. Runbooks used for remediation should therefore be safe to run on a compliant resource.
+      options:
+        a: { en: "Retries happen only when a remediation fails, within the configured period; they don't rerun a successful remediation." }
+        b: { en: "Automatic remediation targets the resources reported as noncompliant, not every resource in scope." }
+        d: { en: "The rule is triggered by configuration changes with continuous recording, so it isn't limited to a daily evaluation." }
+    references:
+      - title: Setting Up Auto Remediation for AWS Config - AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-12-09
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ordering application writes every order to an Amazon SQS queue. Only orders whose `priority` field is `express` must start an AWS Step Functions workflow, and before the workflow starts, each of these orders must be completed with customer data returned by a third-party HTTPS API. The company does not want to write or maintain any custom code.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create a Lambda function that polls the queue, keeps the express orders, calls the API, and starts the workflow." } }
+        - { id: b, text: { en: "Create an EventBridge rule on the default event bus that matches the express orders of the queue and targets the workflow." } }
+        - { id: c, text: { en: "Create an EventBridge rule whose input transformer calls the API and adds the customer data before the workflow starts." } }
+        - { id: d, text: { en: "Create an EventBridge pipe with the queue as source, a filter on express, an API destination as enrichment, and the workflow as target." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          EventBridge Pipes connect a source such as an SQS queue to a target such as Step Functions, point to point. The optional filter drops the other orders, and you are charged only for the events that match it; the enrichment step can call an API destination to add the customer data before the workflow starts.
+      options:
+        a: { en: "A polling Lambda function is custom code that the company must write, deploy and maintain." }
+        b: { en: "Messages in an SQS queue are not events on the default event bus, so no rule can match them." }
+        c: { en: "An input transformer only reshapes the matched event with values it already contains; it can't call an external API." }
+    references:
+      - title: Amazon EventBridge Pipes - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-12-10
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An EventBridge rule starts an AWS Step Functions state machine through an IAM role. An engineer added a dead-letter queue to the target with the `put-targets` command: a standard SQS queue in the same Region, created with the AWS CLI and its default access policy. A cleanup script then deleted the IAM role. Since then, the rule's `FailedInvocations` metric increases, the state machine never starts, and the dead-letter queue stays empty. The company must restore delivery and keep any event that can't be delivered in the future.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise MaximumRetryAttempts to 185 and MaximumEventAgeInSeconds to 86400 on the target so that the events wait for the role." } }
+        - { id: b, text: { en: "Add to the queue access policy a statement that allows events.amazonaws.com to send messages, with the rule ARN as aws:SourceArn." } }
+        - { id: c, text: { en: "Replace the dead-letter queue with an SQS FIFO queue so that EventBridge keeps the failed events in order." } }
+        - { id: d, text: { en: "Create a role that trusts events.amazonaws.com and allows states:StartExecution on the state machine, and set it on the target." } }
+        - { id: e, text: { en: "Move the dead-letter queue to another Region so that undelivered events survive a Regional outage of EventBridge." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          EventBridge needs a role that it can assume to start the state machine, so a new role with `states:StartExecution` must be set on the target. Permission errors aren't retried: those events go straight to the dead-letter queue, but only if the queue policy lets `events.amazonaws.com` send messages, which `put-targets` doesn't add for you (the console does).
+      options:
+        a: { en: "Missing permissions are not retried, so a longer retry policy keeps nothing; the events fail at once." }
+        c: { en: "EventBridge doesn't support FIFO queues as dead-letter queues." }
+        e: { en: "The dead-letter queue must be in the same Region as the rule." }
+    references:
+      - title: Using dead-letter queues to process undelivered events in EventBridge - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-rule-dlq.html

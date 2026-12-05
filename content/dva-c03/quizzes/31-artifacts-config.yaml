@@ -1,0 +1,312 @@
+chapter: 31-artifacts-config
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function reads its settings from environment variables. A developer adds a 12 KB JSON document of pricing rules as one more environment variable, and the configuration update is rejected. The pricing rules are identical in every environment and change only when the code is released.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Split the JSON document across three environment variables of about 4 KB each." } }
+        - { id: b, text: { en: "Encrypt the environment variables with a customer managed AWS KMS key to compress them." } }
+        - { id: c, text: { en: "Add the JSON document as a file in the deployment package and read it from the code." } }
+        - { id: d, text: { en: "Increase the memory of the function so that a larger environment can be stored." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Lambda limits environment variables to 4 KB for all the variables of a function together, so a 12 KB value can't fit. Because the rules are the same everywhere and change only with a release, a configuration file bundled in the deployment package is the simple fit: the function reads it from its code directory.
+      options:
+        a: { en: "The 4 KB quota applies to all the environment variables of the function in aggregate, so splitting the document doesn't help." }
+        b: { en: "Encryption protects the values; it doesn't compress them or raise the 4 KB aggregate quota." }
+        d: { en: "Memory has no effect on the environment variable quota, which is fixed at 4 KB in aggregate." }
+    references:
+      - title: "Lambda quotas - AWS Lambda"
+        url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-31-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A build server runs `aws ecr get-login-password` piped to `docker login` once a day at 06:00. It then pushes an image to an Amazon ECR repository each time a build finishes. Pushes succeed in the morning, but pushes after 18:00 fail with an authentication error. The IAM role of the server has not changed.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on tag immutability so that the late pushes don't conflict with the morning tags." } }
+        - { id: b, text: { en: "Add the ecr:PutImage permission to the role of the server for the evening pushes." } }
+        - { id: c, text: { en: "Add a lifecycle policy that deletes old images so that the repository accepts new pushes." } }
+        - { id: d, text: { en: "Run get-login-password and docker login again before each push, or at least every 12 hours." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The token that `get-login-password` retrieves is valid for 12 hours in the Region that issued it. A login at 06:00 expires at 18:00, so later pushes are refused until the script authenticates again. Logging in before each push, or using the Amazon ECR Docker credential helper, avoids the expiry.
+      options:
+        a: { en: "Tag immutability prevents a tag from being overwritten; it has nothing to do with authentication and would add rejections, not remove them." }
+        b: { en: "The morning pushes succeed with the same role, so the permissions are already sufficient; the expired token is the cause." }
+        c: { en: "Lifecycle policies expire images; they don't affect whether Docker is authenticated to the registry." }
+    references:
+      - title: "Private registry authentication in Amazon ECR - Amazon ECR"
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/registry_auth.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-31-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodeBuild project must build a GitHub repository and start through a webhook on every push. The company already has an AWS CodeConnections connection to its GitHub organization in the AVAILABLE status. The security team does not allow personal access tokens or OAuth tokens to be stored for the project.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a personal access token with the repo scope and import it as the source credential of the project." } }
+        - { id: b, text: { en: "Use the connection as the GitHub App source credential, with codeconnections:GetConnectionToken and GetConnection in the role." } }
+        - { id: c, text: { en: "Copy the repository to an Amazon S3 bucket with a GitHub Actions workflow and change the project source to Amazon S3." } }
+        - { id: d, text: { en: "Store the connection ARN in an environment variable of the project and run git clone with it in the install phase of the buildspec." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CodeBuild can use a CodeConnections connection (GitHub App) as the source credential of a GitHub project, either as the account default or as a custom credential of the project. The connection then serves the webhook and the source download, with no token stored in CodeBuild. The project's role needs codeconnections:GetConnectionToken and codeconnections:GetConnection.
+      options:
+        a: { en: "A personal access token stored as a source credential is exactly what the security team forbids." }
+        c: { en: "An S3 source has no GitHub webhook, and the copy job adds a moving part that a connection makes unnecessary." }
+        d: { en: "A connection ARN is not a Git credential: git clone can't authenticate with it, and the source of the project stays unconfigured." }
+    references:
+      - title: "GitHub App connections for GitHub and GitHub Enterprise Server - AWS CodeBuild"
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/connections-github-app.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-31-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodeBuild project builds the production bundle of a web application. The build script needs the value of the AWS Systems Manager Parameter Store parameter `/shop/prod/api-url` in a variable named `API_URL`. The value must be read from Parameter Store at each build, never copied into the buildspec.
+
+        Which `env` section should the buildspec contain?
+    body:
+      options:
+        - { id: a, text: "`env: { variables: { API_URL: /shop/prod/api-url } }`" }
+        - { id: b, text: "`env: { secrets-manager: { API_URL: /shop/prod/api-url } }`" }
+        - { id: c, text: "`env: { parameter-store: { API_URL: /shop/prod/api-url } }`" }
+        - { id: d, text: "`env: { exported-variables: [ API_URL ] }`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each entry under `env/parameter-store` maps a variable name used in the build commands to the name of a Parameter Store parameter. CodeBuild retrieves the value at build time, so `API_URL` always holds the current value of `/shop/prod/api-url`.
+      options:
+        a: { en: "`variables` defines plain-text values: API_URL would contain the literal string /shop/prod/api-url, not the parameter's value." }
+        b: { en: "`secrets-manager` references AWS Secrets Manager secrets by secret ID, not Parameter Store parameters." }
+        d: { en: "`exported-variables` lists variables to export from the build to later pipeline actions; it doesn't read Parameter Store." }
+    references:
+      - title: "Build specification reference for CodeBuild - AWS CodeBuild"
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-31-05
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer creates an Amazon API Gateway HTTP API with the ID `k7m2p4q9xz` in the us-west-2 Region. The API has a `GET /health` route and only the `$default` stage, with automatic deployments turned on.
+
+        Which URL should clients call to reach the route?
+    body:
+      options:
+        - { id: a, text: "`https://k7m2p4q9xz.execute-api.us-west-2.amazonaws.com/$default/health`" }
+        - { id: b, text: "`https://k7m2p4q9xz.execute-api.us-west-2.amazonaws.com/default/health`" }
+        - { id: c, text: "`https://k7m2p4q9xz.execute-api.us-west-2.amazonaws.com/prod/health`" }
+        - { id: d, text: "`https://k7m2p4q9xz.execute-api.us-west-2.amazonaws.com/health`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `$default` stage of an HTTP API is served from the base of the API's URL, with no stage name in the path. With automatic deployments, route changes are released to that stage without a manual deployment, so the route is at `/health` directly under the invoke URL.
+      options:
+        a: { en: "The $default stage is not part of the path; named stages appear in the URL, $default doesn't." }
+        b: { en: "No stage named default exists; the special stage is $default, and it is served from the root of the URL." }
+        c: { en: "The API has no prod stage, so this path doesn't match any stage of the API." }
+    references:
+      - title: "Stages for HTTP APIs in API Gateway - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-stages.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany publishes its internal Python libraries to an AWS CodeArtifact repository named `team-libs`. The repository already has an external connection to `public:npmjs` for the front-end builds. Python builds in AWS CodeBuild must configure pip with the `team-libs` endpoint only. Public PyPI packages must be fetched through CodeArtifact when they are first requested and kept there, and the builds must never contact PyPI directly. The team wants the LEAST operational overhead.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Associate a second external connection, to public:pypi, with the team-libs repository." } }
+        - { id: b, text: { en: "Create a pypi-store repository in the same domain with an external connection to public:pypi." } }
+        - { id: c, text: { en: "Configure pip with --extra-index-url https://pypi.org/simple in addition to the team-libs endpoint." } }
+        - { id: d, text: { en: "Add the pypi-store repository as an upstream repository of the team-libs repository." } }
+        - { id: e, text: { en: "Download the public packages weekly in a scheduled build and publish them to team-libs with twine." } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          A CodeArtifact repository can have only one external connection, and team-libs already uses its connection for npmjs. AWS recommends one repository per domain with the external connection to a given public repository, added as an upstream of the other repositories. pip then queries team-libs, which resolves public packages through pypi-store, and CodeArtifact keeps a copy of each package it fetches.
+      options:
+        a: { en: "Each CodeArtifact repository can have only one external connection, and team-libs already has public:npmjs." }
+        c: { en: "An extra index URL makes pip contact PyPI directly, which the requirements forbid, and it adds a second endpoint." }
+        e: { en: "A scheduled copy job adds operational overhead and doesn't fetch packages on first request; an upstream with an external connection does." }
+    references:
+      - title: "Connect a CodeArtifact repository to a public repository - CodeArtifact"
+        url: https://docs.aws.amazon.com/codeartifact/latest/ug/external-connection.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs the same service on Amazon ECS in two clusters: one uses tasks with the ARM64 CPU architecture and the other uses X86_64. Both task definitions must reference the same image URI, `111122223333.dkr.ecr.us-east-1.amazonaws.com/orders:2.3.0`, and each task must pull the image built for its own architecture. The CI pipeline already pushes an arm64 image tagged `2.3.0-arm64` and an amd64 image tagged `2.3.0-amd64` to the repository.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Push the arm64 image and then the amd64 image with the 2.3.0 tag so that the tag refers to both images." } }
+        - { id: b, text: { en: "Create a manifest list tagged 2.3.0 that references both images with docker manifest create, then push it." } }
+        - { id: c, text: { en: "Turn on tag immutability with an exclusion filter for 2.3.0 so that both images can keep that tag." } }
+        - { id: d, text: { en: "Add a lifecycle policy rule that keeps both architecture tags so that ECS can choose between them." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A multi-architecture image in Amazon ECR is a manifest list that references one image per architecture. After the per-architecture images are in the repository, `docker manifest create` builds the list and `docker manifest push` pushes it under one tag. An ECS task definition can reference the manifest list like any other image, and each task pulls the image of its platform.
+      options:
+        a: { en: "A tag points to one manifest at a time: the second push moves 2.3.0 to the amd64 image, and the ARM64 tasks get the wrong architecture." }
+        c: { en: "Tag immutability only controls whether a tag can be overwritten; a tag still identifies a single manifest." }
+        d: { en: "Lifecycle policies only expire images; ECS doesn't pick between separate tags, it pulls the URI written in the task definition." }
+    references:
+      - title: "Pushing a multi-architecture image to an Amazon ECR private repository - Amazon ECR"
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-push-multi-architecture-image.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-31-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function named `orders` reads its table name from the `TABLE_NAME` environment variable. Version 14 passed the tests through the `dev` alias against the `orders-dev` table. The release process requires that the exact published version that passed the tests be the one that the `prod` alias runs, against the `orders-prod` table. The team wants to keep one artifact for all environments.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set TABLE_NAME to orders-prod in the prod alias so that it overrides the value stored in version 14." } }
+        - { id: b, text: { en: "Change TABLE_NAME of version 14 to orders-prod after the tests, then point the prod alias to version 14." } }
+        - { id: c, text: { en: "Change TABLE_NAME of $LATEST to orders-prod, publish version 15, and point the prod alias to version 15." } }
+        - { id: d, text: { en: "Store the table names in Parameter Store per alias, and read the path named after the alias in the invoked function ARN." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Environment variables are part of a published version, and a published version can't be changed, so one version can't carry two table names. The `invoked_function_arn` of the context object shows the alias the caller used, so the code can read `/orders/dev/...` or `/orders/prod/...` from Parameter Store. Version 14 then runs unchanged behind both aliases.
+      options:
+        a: { en: "An alias is only a pointer to a version; it has no environment variables of its own to override the version's values." }
+        b: { en: "A published version's code and settings, including environment variables, are immutable; only $LATEST can be edited." }
+        c: { en: "Version 15 is a new version that was never tested, which breaks the rule that prod runs the exact tested version." }
+    references:
+      - title: "Manage Lambda Event Function versions - AWS Lambda"
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html
+      - title: "Using the Lambda context object to retrieve Python Event Function information - AWS Lambda"
+        url: https://docs.aws.amazon.com/lambda/latest/dg/python-context.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-31-09
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has two Regional REST APIs in Amazon API Gateway, `orders-v1` and `orders-v2`, each with a `prod` stage. A Regional custom domain name `api.example.com` already exists with a valid ACM certificate and a Route 53 alias record. Clients must call `https://api.example.com/v1/...` to reach orders-v1 and `https://api.example.com/v2/...` to reach orders-v2. Requests to the default execute-api URLs of both APIs must be refused.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Rename the prod stages to v1 and v2 so that the custom domain forwards each path to the stage of the same name." } }
+        - { id: b, text: { en: "Create API mappings on api.example.com: path v1 to the prod stage of orders-v1, path v2 to the prod stage of orders-v2." } }
+        - { id: c, text: { en: "Add a basePath stage variable set to v1 or v2 so that each prod stage answers only requests on its own path." } }
+        - { id: d, text: { en: "Change the endpoint type of both APIs to private so that only the custom domain name can reach them." } }
+        - { id: e, text: { en: "Set disableExecuteApiEndpoint to true on both APIs, then deploy each API to its prod stage again." } }
+    answer: { optionIds: [ b, e ] }
+    explanation:
+      correct:
+        en: |
+          An API mapping links a custom domain name and an optional path to the stage of an API, so one domain can front several APIs under v1 and v2. Setting `disableExecuteApiEndpoint` makes the default endpoint answer 403 Forbidden for every stage, and the change takes effect only after the API is deployed again.
+      options:
+        a: { en: "A custom domain doesn't route by stage name; without API mappings, the domain sends no request to either API." }
+        c: { en: "Stage variables pass values to integrations and mapping templates; they don't route requests from a custom domain or block a path." }
+        d: { en: "Private APIs are reachable only through an interface VPC endpoint, so the public clients of the Regional custom domain would lose access." }
+    references:
+      - title: "Use API mappings to connect API stages to a custom domain name for REST APIs - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/rest-api-mappings.html
+      - title: "Disable the default endpoint for REST APIs - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/rest-api-disable-default-endpoint.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-31-10
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team stores the feature flags of a Python Lambda function in AWS AppConfig and deploys them with a deployment strategy per environment. The function must use a newly deployed flag configuration without being redeployed, and its own code must not call the AppConfig APIs on each invocation. A developer has written handler code that sends an HTTP GET request for the configuration to a local endpoint.
+
+        Which combination of steps will complete the solution? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Add the AWS AppConfig Agent Lambda extension as a layer, with the ARN for the function's architecture and Region." } }
+        - { id: b, text: { en: "Allow appconfig:StartConfigurationSession and appconfig:GetLatestConfiguration in the execution role." } }
+        - { id: c, text: { en: "Send the request to http://localhost:2772/applications/app/environments/env/configurations/profile." } }
+        - { id: d, text: { en: "Allow appconfig:GetConfiguration in the execution role and call that API in the handler on each invocation." } }
+        - { id: e, text: { en: "Copy the flag values into environment variables of each published version when the flags are deployed." } }
+        - { id: f, text: { en: "Allow appconfig:StartDeployment in the execution role so that the function can pull each new deployment." } }
+    answer: { optionIds: [ a, b, c ] }
+    explanation:
+      correct:
+        en: |
+          The AWS AppConfig Agent Lambda extension is added as a layer matching the function's platform and Region. It retrieves and caches the configuration on behalf of the function, using the execution role, which needs appconfig:StartConfigurationSession and appconfig:GetLatestConfiguration. The code reads the configuration from the extension's local endpoint on port 2772, with the application, environment and configuration profile in the path.
+      options:
+        d: { en: "Calling an AppConfig API from the handler on every invocation is what the requirements exclude; GetConfiguration is also the legacy retrieval API." }
+        e: { en: "Environment variables are frozen in each published version, so a new flag value would need a new version and a redeployment." }
+        f: { en: "StartDeployment starts a configuration deployment; retrieving configuration needs the session and GetLatestConfiguration permissions." }
+    references:
+      - title: "Adding the AWS AppConfig Agent Lambda extension - AWS AppConfig"
+        url: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-integration-lambda-extensions-add.html

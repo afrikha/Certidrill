@@ -1,0 +1,318 @@
+chapter: 42-data-protection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company is building its data classification scheme. As a first step, it must find which objects in its Amazon S3 data lake contain personal data such as passport numbers and bank account numbers.
+
+        Which AWS service should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "AWS Config, with managed rules that evaluate the buckets" } }
+        - { id: b, text: { en: "Amazon Inspector, with scans of the buckets and their objects" } }
+        - { id: c, text: { en: "Amazon Macie, with sensitive data discovery on the buckets" } }
+        - { id: d, text: { en: "Amazon GuardDuty, with S3 Protection turned on for the buckets" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Macie is the data security service that inspects S3 objects for sensitive data. Its managed data identifiers detect many types of personal, financial and credentials data, through automated sensitive data discovery or discovery jobs, and each detection becomes a sensitive data finding.
+      options:
+        a: { en: "AWS Config evaluates resource configurations, such as encryption or public access settings; it never reads the content of objects." }
+        b: { en: "Amazon Inspector finds software vulnerabilities and network exposure in EC2 instances, container images and Lambda functions, not personal data in S3 objects." }
+        d: { en: "GuardDuty S3 Protection detects threats, such as suspicious access to buckets; it doesn't classify the data stored in objects." }
+    references:
+      - title: What is Amazon Macie? - Amazon Macie
+        url: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CloudOps engineer thinks that an old customer managed AWS KMS key is no longer used, but nobody can confirm it. Every use of the key must stop now. If an application turns out to need the key, even several months later, the engineer must be able to make it usable again.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Schedule the deletion of the key with the maximum waiting period of 30 days." } }
+        - { id: b, text: { en: "Disable the key, and enable it again only if an application needs it." } }
+        - { id: c, text: { en: "Turn on automatic rotation of the key with the shortest rotation period." } }
+        - { id: d, text: { en: "Delete the aliases of the key so that applications can no longer find it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A disabled key can't be used in any cryptographic operation, and it can be enabled again at any time. AWS recommends disabling a key instead of deleting it when you aren't sure that it's no longer needed, because deletion is irreversible.
+      options:
+        a: { en: "The key is unusable while pending deletion, but the deletion can be cancelled only during the 7 to 30 days of the waiting period; after that, the key and every piece of data it protects are lost." }
+        c: { en: "Rotation adds new key material and keeps the key usable; it doesn't stop anything." }
+        d: { en: "Applications that call the key by its key ID or ARN keep using it; an alias is only a friendly name." }
+    references:
+      - title: Delete an AWS KMS key - AWS Key Management Service
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-42-03
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The master user password of an Amazon RDS for MySQL DB instance is stored in plain text in a configuration file on an administration server. The company wants the password stored in AWS Secrets Manager and changed automatically on a schedule. The team doesn't want to write or maintain any rotation code.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Store the password as a SecureString parameter in Parameter Store, and add an expiration policy to it." } }
+        - { id: b, text: { en: "Create a secret for the password, and attach a rotation function that the team writes in AWS Lambda." } }
+        - { id: c, text: { en: "Store the password in an S3 bucket encrypted with SSE-KMS, and rotate the KMS key every 90 days." } }
+        - { id: d, text: { en: "Modify the DB instance with the option that lets RDS manage the master user password in Secrets Manager." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With `--manage-master-user-password`, which can be set when the DB instance is modified, RDS generates the master password, stores it in a Secrets Manager secret and rotates it, every seven days by default. No rotation function is needed, and the schedule can be adjusted.
+      options:
+        a: { en: "Parameter Store doesn't rotate values; an expiration policy only notifies or deletes the parameter, and the requirement is Secrets Manager." }
+        b: { en: "A Lambda rotation function works, but the team must write and maintain it, which is the overhead the requirement rules out." }
+        c: { en: "Rotating the KMS key changes the key material, not the database password, and S3 is not a secrets store." }
+    references:
+      - title: Password management with Amazon RDS and AWS Secrets Manager - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-42-04
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores invoices in an Amazon S3 bucket. An audit found that one legacy client still calls the bucket over plain HTTP. The bucket must refuse every request that is not sent over HTTPS, whatever the permissions of the caller.
+
+        Which bucket policy statement will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A statement that allows s3:* to all principals when the aws:SecureTransport condition key is true" } }
+        - { id: b, text: { en: "A statement that denies s3:PutObject when the s3:x-amz-server-side-encryption header is missing" } }
+        - { id: c, text: { en: "A statement that denies s3:* to all principals when the aws:SecureTransport condition key is false" } }
+        - { id: d, text: { en: "A statement that denies s3:* to all principals when the aws:SecureTransport condition key is true" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `aws:SecureTransport` is false when a request arrives over HTTP. An explicit Deny on that condition overrides any Allow in identity or bucket policies, so only HTTPS (TLS) requests can succeed; this is the AWS-recommended way to enforce encryption in transit for S3.
+      options:
+        a: { en: "An Allow statement can't refuse anything: HTTP requests would still succeed through the caller's own IAM permissions, and it would also open the bucket to everyone." }
+        b: { en: "The encryption header concerns encryption at rest of the uploaded object, not the protocol used for the request." }
+        d: { en: "This inverts the condition: it blocks every HTTPS request and lets HTTP requests through." }
+    references:
+      - title: Security best practices for Amazon S3 - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-42-05
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CloudOps engineer enabled Amazon EBS encryption by default in eu-west-1 last week. A new audit report still lists an unencrypted 500 GiB data volume attached to a production Amazon EC2 instance in that Region. The data on the volume must be kept, and the volume must be encrypted with the customer managed key alias/ebs-prod. A short maintenance window is approved.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Snapshot the volume, copy the snapshot with encryption and alias/ebs-prod, create a volume from the copy, and swap it in." } }
+        - { id: b, text: { en: "Run aws ec2 modify-volume on the volume with the encryption option and alias/ebs-prod, then reboot the instance." } }
+        - { id: c, text: { en: "Stop and start the instance so that encryption by default applies the default key to the attached volume." } }
+        - { id: d, text: { en: "Set alias/ebs-prod as the default EBS key of the Region, and turn on automatic rotation of that key." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An existing volume can't be encrypted in place. You copy an unencrypted snapshot to an encrypted snapshot with the chosen KMS key and create a volume from it (or create an encrypted volume directly from the snapshot), then detach the old volume and attach the new one during the window.
+      options:
+        b: { en: "ModifyVolume changes size, type, IOPS and throughput; it has no option to encrypt an existing volume." }
+        c: { en: "Encryption by default applies to volumes and snapshot copies created afterward; existing volumes stay unencrypted, whatever happens to the instance." }
+        d: { en: "The default key only affects volumes created from now on, and rotation has no effect on an unencrypted volume." }
+    references:
+      - title: Amazon EBS encryption examples - Amazon EBS
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/encryption-examples.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-42-06
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Security Hub CSPM, but not the newer AWS Security Hub, in its accounts. It has just enabled Security Hub CSPM and the AWS Foundational Security Best Practices standard in eu-central-1, a Region it started using this month. AWS Config already records resources in the company's other Regions. In eu-central-1, the Config.1 control reports FAILED findings, and most controls that evaluate resources, such as KMS keys and EBS volumes, report only WARNING findings. The security team needs these controls to evaluate the real configuration of the resources in eu-central-1.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure cross-Region aggregation so that eu-central-1 findings are evaluated in the home Region, which records resources." } }
+        - { id: b, text: { en: "Enable AWS Config in eu-central-1 in each account, with recording turned on for the resource types that the controls evaluate." } }
+        - { id: c, text: { en: "Disable the Config.1 control in eu-central-1 so that the other controls stop depending on its FAILED status." } }
+        - { id: d, text: { en: "Create an automation rule that updates the WARNING findings of eu-central-1 to PASSED until the next evaluation." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When Security Hub CSPM runs without Security Hub, the customer must enable AWS Config and record the resource types that the enabled controls evaluate, in every account and every Region where Security Hub CSPM is enabled. Without recording, Config.1 fails and the affected controls produce default WARNING findings that don't evaluate the resources. Global resources only need to be recorded in one Region.
+      options:
+        a: { en: "Aggregation copies findings to the home Region for viewing; the controls still run in eu-central-1, where nothing is recorded." }
+        c: { en: "Config.1 only reports the missing recording; disabling it hides the symptom while the other controls keep producing WARNING findings." }
+        d: { en: "An automation rule can change the workflow or compliance fields of findings, but marking them PASSED fakes the result without evaluating anything." }
+    references:
+      - title: Enabling and configuring AWS Config for Security Hub CSPM - AWS Security Hub
+        url: https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-setup-prereqs.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-42-07
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company terminates HTTPS on Application Load Balancers in eu-west-1 with about 40 certificates issued by a third-party CA and imported into AWS Certificate Manager (ACM). Teams import new certificates every month. The security team must receive an email, through an existing Amazon SNS topic, every day starting 60 days before any of these certificates expires. The account doesn't use AWS Config, and the solution must not need any change when a certificate is added.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create a CloudWatch alarm on the DaysToExpiry metric of each certificate with a threshold of 60, and send it to the topic." } }
+        - { id: b, text: { en: "Create an EventBridge rule for ACM Certificate Renewal Action Required events, and set the SNS topic as its target." } }
+        - { id: c, text: { en: "Turn on ACM managed renewal for the imported certificates, and subscribe the topic to the renewal notifications." } }
+        - { id: d, text: { en: "Set the ACM expiration events setting of eu-west-1 to 60 days, and add an EventBridge rule that sends those events to the topic." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ACM publishes ACM Certificate Approaching Expiration events daily for all active certificates, including imported ones, by default from 45 days before expiry for imported certificates. The PutAccountConfiguration action (Settings, Expiration events) changes that number for the account and Region, so one EventBridge rule covers every current and future certificate.
+      options:
+        a: { en: "DaysToExpiry has one data stream per certificate, so each new import needs a new alarm, which the requirement rules out." }
+        b: { en: "Renewal Action Required is published when ACM fails to renew a certificate it manages; it isn't available for imported certificates." }
+        c: { en: "ACM never renews imported certificates: they must be reissued by their CA and reimported before they expire." }
+    references:
+      - title: Amazon EventBridge support for ACM - AWS Certificate Manager
+        url: https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-42-08
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS Secrets Manager secret stores the credentials of orders_app, the database user that an order service uses to connect to an Amazon RDS for PostgreSQL DB instance. A Lambda rotation function based on the single user strategy rotates the secret every 30 days. During each rotation, a few new connections fail with authentication errors. The order service must always obtain a valid set of credentials, even while a rotation runs, and the secret must keep being rotated automatically.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the rotation function with one that implements the alternating users strategy for PostgreSQL." } }
+        - { id: b, text: { en: "Change the rotation schedule to rate(4 hours) so that each rotation window is shorter." } }
+        - { id: c, text: { en: "Store the credentials of a database superuser in a separate secret that the rotation function can read." } }
+        - { id: d, text: { en: "Move the credentials to a SecureString parameter that the order service reads with its IAM role." } }
+        - { id: e, text: { en: "Modify the DB instance with --manage-master-user-password so that RDS rotates the orders_app password." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          With alternating users, the first rotation clones orders_app, and each rotation then changes the password of the user that isn't current; both users stay valid, so an application that reads the secret during rotation still gets working credentials. Most users can't clone themselves, so the function needs the credentials of a superuser stored in another secret.
+      options:
+        b: { en: "Single user rotation always has a short window between the database change and the secret update; rotating more often creates more of those windows." }
+        d: { en: "Parameter Store has no rotation, so the requirement to keep rotating automatically would be lost." }
+        e: { en: "This option manages and rotates only the master user password, not the password of an application user such as orders_app." }
+    references:
+      - title: Lambda function rotation strategies - AWS Secrets Manager
+        url: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-42-09
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon S3 bucket holds 200 million small objects encrypted with SSE-KMS by using a customer managed key, which is also the bucket's default encryption. An analytics job reads all the objects every night, and an ingestion job adds about a million objects a day. The jobs receive AWS KMS ThrottlingException errors, and the KMS request charges are high. The objects must stay encrypted with the same customer managed key, and the solution must reduce KMS requests for both new and existing objects.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change the bucket's default encryption to SSE-KMS with the AWS managed key aws/s3." } }
+        - { id: b, text: { en: "Turn on automatic rotation of the customer managed key with a rotation period of 90 days." } }
+        - { id: c, text: { en: "Enable an S3 Bucket Key in the default encryption configuration of the bucket." } }
+        - { id: d, text: { en: "Change the default encryption of the bucket to DSSE-KMS with the same customer managed key." } }
+        - { id: e, text: { en: "Copy each existing object onto itself with SSE-KMS and the Bucket Key enabled, for example with S3 Batch Operations." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          An S3 Bucket Key lets S3 derive data keys from a short-lived bucket-level key instead of calling KMS for every object, which can cut KMS requests by up to 99 percent. It applies only to objects written after it is enabled, so the existing objects must be copied in place (CopyObject) to use it.
+      options:
+        a: { en: "The AWS managed key breaks the requirement to keep the customer managed key, and it still costs one KMS request per object." }
+        b: { en: "Rotation changes the key material on a schedule; it doesn't reduce the number of KMS requests." }
+        d: { en: "Dual-layer encryption still calls KMS for each object and doesn't support S3 Bucket Keys, so it doesn't reduce requests." }
+    references:
+      - title: Reducing the cost of SSE-KMS with Amazon S3 Bucket Keys - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-42-10
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Objects in the bucket finance-reports are encrypted with SSE-KMS by using a customer managed key. The key policy lets the role ReportsRole use the key with the following statement. Yesterday, an engineer enabled an S3 Bucket Key on the bucket to reduce KMS costs. Since then, ReportsRole can still download older objects, but it gets AccessDenied errors from KMS when it uploads objects or downloads objects written after the change. The Bucket Key must stay enabled.
+
+        ```json
+        {
+          "Sid": "ReportsRoleUse",
+          "Effect": "Allow",
+          "Principal": { "AWS": "arn:aws:iam::111122223333:role/ReportsRole" },
+          "Action": ["kms:Decrypt", "kms:GenerateDataKey"],
+          "Resource": "*",
+          "Condition": {
+            "StringLike": { "kms:EncryptionContext:aws:s3:arn": "arn:aws:s3:::finance-reports/*" }
+          }
+        }
+        ```
+
+        Which change will resolve the issue while keeping access limited to this bucket?
+    body:
+      options:
+        - { id: a, text: { en: "Add kms:CreateGrant to the actions of the statement so that S3 can create a grant for the Bucket Key." } }
+        - { id: b, text: { en: "Add a kms:ViaService condition with the S3 endpoint of the Region next to the existing condition." } }
+        - { id: c, text: { en: "Change the condition value to arn:aws:s3:::finance-reports, or allow both this value and the current one." } }
+        - { id: d, text: { en: "Replace the StringLike operator with StringEquals so that the condition matches the object ARNs exactly." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With an S3 Bucket Key, S3 uses the bucket ARN, not the object ARN, as the encryption context of its KMS requests. The condition `arn:aws:s3:::finance-reports/*` no longer matches, so requests for new objects are denied, while older objects, still encrypted with the object ARN as context, keep working. AWS says to update such conditions to the bucket ARN before enabling a Bucket Key.
+      options:
+        a: { en: "The error comes from the encryption context condition, not from a missing grant permission; S3 doesn't need the role to create grants for SSE-KMS." }
+        b: { en: "Adding a condition only narrows the statement further; the encryption context value would still not match." }
+        d: { en: "StringEquals can't match a wildcard, and the context value is now the bucket ARN, so access would fail for all objects." }
+    references:
+      - title: Reducing the cost of SSE-KMS with Amazon S3 Bucket Keys - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html

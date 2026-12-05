@@ -1,0 +1,318 @@
+chapter: 22-security-events
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany stores forensic evidence in an S3 bucket that uses S3 Object Lock in governance mode with a retention period of 1 year.
+
+        Who can delete a locked object version before its retention date?
+    body:
+      options:
+        - { id: a, text: { en: "Nobody, not even the root user, until the retention date has passed" } }
+        - { id: b, text: { en: "Any principal that has the s3:DeleteObjectVersion permission on the bucket" } }
+        - { id: c, text: { en: "Only the root user of the account, by using the S3 console" } }
+        - { id: d, text: { en: "A user with s3:BypassGovernanceRetention who sends the bypass header" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In governance mode, users can't delete or overwrite a locked version unless they have the s3:BypassGovernanceRetention permission and include the x-amz-bypass-governance-retention:true header (the S3 console sends it by default). This is why evidence that nobody may delete needs compliance mode.
+      options:
+        a: { en: "This describes compliance mode, in which no user, including the root user, can delete a locked version early." }
+        b: { en: "The delete permission alone is not enough on a locked version; governance mode also requires the bypass permission and header." }
+        c: { en: "Governance mode has no root-only rule; any user granted the bypass permission can override it." }
+    references:
+      - title: Locking objects with Object Lock - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-22-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Amazon GuardDuty, with the default configuration, reports an attack sequence finding in one of AnyCompany's accounts. An analyst wants to understand the finding before assessing its scope.
+
+        Which statement about this finding is correct?
+    body:
+      options:
+        - { id: a, text: { en: "It correlates several signals into one multi-stage attack, and its severity is always Critical." } }
+        - { id: b, text: { en: "It is generated only after the account turns on Extended Threat Detection, which has an extra cost." } }
+        - { id: c, text: { en: "It reports a single suspicious API call, and its severity depends on the protection plan." } }
+        - { id: d, text: { en: "It summarizes the findings of the past 90 days, and its severity is that of the worst signal." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Extended Threat Detection correlates multiple actions, within a 24-hour rolling window, into one attack sequence finding, and GuardDuty considers every attack sequence finding type Critical. It is enabled by default when GuardDuty is enabled in a Region, at no additional cost.
+      options:
+        b: { en: "Extended Threat Detection is enabled by default with GuardDuty and has no additional cost." }
+        c: { en: "A single action produces an ordinary finding; an attack sequence links several actions, and its severity is always Critical." }
+        d: { en: "The correlation window is a 24-hour rolling window, and the severity is fixed at Critical rather than taken from a signal." }
+    references:
+      - title: GuardDuty Extended Threat Detection - Amazon GuardDuty
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-22-03
+    objective: "2.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer at AnyCompany published the access key of the IAM user build-bot, which starts with AKIA, in a public repository. The key must stop working immediately, and the team must keep the ability to investigate what the key did and to identify it during the investigation.
+
+        What should the security team do first?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the access key so that nobody can use it again, then create a new key for the user." } }
+        - { id: b, text: { en: "Change the status of the access key to Inactive, and keep it in place for the investigation." } }
+        - { id: c, text: { en: "Attach the AWSRevokeOlderSessions inline policy to the user so that the key's requests are denied." } }
+        - { id: d, text: { en: "Add a deny statement on aws:TokenIssueTime to the user's policies for requests issued before now." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Deactivating the key stops its use at once while keeping it attached to the user, so responders can still identify it and correlate it with CloudTrail records. Deletion is irreversible and removes the object that the investigation is about; it comes after the scope is known.
+      options:
+        a: { en: "Deleting the key also stops it, but destroys evidence that the investigation still needs, which the requirement excludes." }
+        c: { en: "AWSRevokeOlderSessions is the policy that IAM attaches to a role to revoke its sessions; it is not a mechanism for IAM user keys." }
+        d: { en: "aws:TokenIssueTime is present only in requests signed with temporary credentials, so it doesn't affect a long-term AKIA key." }
+    references:
+      - title: Revoke IAM role temporary security credentials - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-22-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new AWS account at AnyCompany has no CloudTrail trail, no event data store, and no other logging configured. An EC2 instance in eu-central-1 was terminated 10 days ago, and the security team must find out which principal called TerminateInstances, today, with no setup.
+
+        What should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "Create a multi-Region trail now, and query its log files in Amazon S3 with Amazon Athena." } }
+        - { id: b, text: { en: "Enable Amazon Detective, and review the profile of the instance in its behavior graph." } }
+        - { id: c, text: { en: "Search the CloudTrail event history of eu-central-1 for the TerminateInstances event." } }
+        - { id: d, text: { en: "Run a CloudWatch Logs Insights query on the account's default CloudTrail log group." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CloudTrail event history is available in every account with no setup: it is a searchable, immutable record of the past 90 days of management events in each Region. TerminateInstances is a management event, so the event history of eu-central-1 shows who called it.
+      options:
+        a: { en: "A new trail records only events from its creation onward, so it can't contain a call made 10 days ago." }
+        b: { en: "Detective builds its behavior graph from data ingested after it is enabled; it can't show earlier activity, and it needs setup." }
+        d: { en: "No log group receives CloudTrail events unless a trail is configured to send them; there is no default CloudTrail log group." }
+    references:
+      - title: CloudTrail concepts - AWS CloudTrail
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's evidence bucket has S3 Versioning and S3 Object Lock enabled, with a default retention of 1 year in compliance mode. By mistake, an analyst ran aws s3 rm with the --recursive option on the prefix of an open case. The prefix now appears empty in the console's default view, and the command reported no error.
+
+        What happened to the evidence objects?
+    body:
+      options:
+        - { id: a, text: { en: "The locked versions were deleted permanently because the analyst's role had the s3:DeleteObject permission." } }
+        - { id: b, text: { en: "The locked versions were moved to a hidden prefix that only the root user of the account can access." } }
+        - { id: c, text: { en: "The command failed silently on every object, and the console only needs to refresh its cached listing." } }
+        - { id: d, text: { en: "S3 added delete markers; the locked versions are intact and become current again once the markers are removed." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A DELETE request without a version ID on a versioned bucket succeeds and inserts a delete marker, which becomes the current version and hides the object from the default listing. Object Lock protects only the locked versions: a request to delete a specific locked version returns 403, while retention never prevents delete markers. Removing the markers makes the evidence current again.
+      options:
+        a: { en: "A version under compliance-mode retention can't be deleted by any user before its retention date, whatever the IAM permissions." }
+        b: { en: "S3 doesn't move objects to hidden prefixes; the versions stay under the same keys, behind delete markers." }
+        c: { en: "The deletes succeeded with 200 OK by adding delete markers; the listing is accurate, not a cache effect." }
+    references:
+      - title: Locking objects with Object Lock - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-22-06
+    objective: "2.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        GuardDuty reported that the temporary credentials of the role of AnyCompany's web servers were used from outside AWS. Responders revoked the role's sessions and replaced the instances. The root cause analysis finds web server log entries in which the application fetched a user-supplied URL pointing to 169.254.169.254/latest/meta-data/iam/security-credentials/. The instances are launched from a launch template that allows both IMDSv1 and IMDSv2. The team must prevent this attack path from recurring.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach an inline deny policy on aws:TokenIssueTime to the role every day so that stolen credentials expire faster." } }
+        - { id: b, text: { en: "Set the metadata options of the launch template to require IMDSv2 tokens, and fix the URL fetching in the application." } }
+        - { id: c, text: { en: "Set the metadata response hop limit of the launch template to 2 so that requests through the application are refused." } }
+        - { id: d, text: { en: "Create a GuardDuty suppression rule for the finding type on the web server role so that responders aren't paged again." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The attacker used a server-side request forgery to read role credentials through IMDSv1, which answers simple GET requests. When tokens are required, IMDS rejects requests without a valid session token, which is obtained with a PUT request that a typical SSRF can't send; fixing the vulnerable URL fetching removes the other half of the root cause.
+      options:
+        a: { en: "Daily revocation is a containment action that disrupts the application and leaves the attack path open." }
+        c: { en: "A hop limit of 1 is the default and the more restrictive value; raising it to 2 widens who can obtain a token." }
+        d: { en: "Suppression hides future detections of the same attack; it removes the alert, not the cause." }
+    references:
+      - title: Use the Instance Metadata Service to access instance metadata - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-22-07
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The access key of an IAM user with administrator permissions in an AnyCompany workload account was used by an attacker for 3 days. Responders have deactivated the key and preserved the CloudTrail logs. CloudTrail shows that the attacker created the IAM user svc-sync with an access key, added an external account to the trust policy of the role OpsRole, and launched EC2 instances in ap-southeast-3, a Region the company does not use. The team must eradicate the attacker's footholds.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Deactivate and then delete the svc-sync user's access key, and delete the user after recording its details." } }
+        - { id: b, text: { en: "Remove the external account from the trust policy of OpsRole, and revoke the role's active sessions." } }
+        - { id: c, text: { en: "Delete the CloudTrail log files of the 3 days after copying them, so that the attacker can't read them." } }
+        - { id: d, text: { en: "Review every Region, including unused ones, and terminate the attacker's instances after taking evidence snapshots." } }
+        - { id: e, text: { en: "Review only the Regions where the company runs workloads, because the company's instances there are the targets." } }
+        - { id: f, text: { en: "Reactivate the administrator's original key after the review, because the attacker's footholds are then removed." } }
+    answer: { optionIds: [a, b, d] }
+    explanation:
+      correct:
+        en: |
+          Eradication removes every persistence mechanism: new IAM users and keys, modified trust policies, and resources created by the attacker. Revoking OpsRole's sessions also cuts sessions that the external account already obtained. Attackers often launch resources in unused Regions, so every Region must be reviewed, and evidence is kept before the resources are terminated.
+      options:
+        c: { en: "Deleting logs destroys evidence that the investigation and any legal process need; the logs should be protected, not removed." }
+        e: { en: "The attacker already launched instances in an unused Region, so limiting the review to used Regions leaves footholds behind." }
+        f: { en: "The original key is known to the attacker; it must be deleted and replaced, not reactivated." }
+    references:
+      - title: Revoke IAM role temporary security credentials - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-22-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's analysts correlate CloudTrail records across 30 accounts during an investigation. They need to know which field of each record answers their questions.
+
+        Match each question with the CloudTrail record field that answers it. Each field can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: akid, text: { en: "userIdentity.accessKeyId" } }
+        - { id: issuer, text: { en: "userIdentity.sessionContext.sessionIssuer" } }
+        - { id: invoked, text: { en: "userIdentity.invokedBy" } }
+        - { id: utype, text: { en: "userIdentity.type" } }
+        - { id: ua, text: { en: "userAgent" } }
+        - { id: ro, text: { en: "readOnly" } }
+      targets:
+        - id: t1
+          text: { en: "Which calls were signed with one specific set of leaked temporary credentials?" }
+        - id: t2
+          text: { en: "Which role was assumed to obtain the temporary credentials that signed a call?" }
+        - id: t3
+          text: { en: "Was a call made by an AWS service, such as EC2 Auto Scaling, rather than by a person?" }
+        - id: t4
+          text: { en: "Was a call made with the account's root credentials or with an IAM user's credentials?" }
+    answer:
+      mapping: { t1: akid, t2: issuer, t3: invoked, t4: utype }
+    explanation:
+      correct:
+        en: |
+          accessKeyId is the key that signed the request, including the key of temporary credentials, so it follows one leaked credential set. sessionIssuer describes how temporary credentials were obtained, such as the role that was assumed. invokedBy names the AWS service that made a request on the account's behalf. type tells whether the request used root, IAM user, or other credentials.
+      options:
+        ua: { en: "userAgent shows the tool used (console, CLI, SDK); it doesn't identify the credentials or the issuer." }
+        ro: { en: "readOnly says whether the operation only reads; it answers none of the identity questions." }
+    references:
+      - title: CloudTrail userIdentity element - AWS CloudTrail
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-user-identity.html
+      - title: CloudTrail record contents for management, data, and network activity events - AWS CloudTrail
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-22-09
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        GuardDuty reports an anomalous behavior finding for the AKIA access key of the IAM user ci-deployer, whose only policy allows s3:PutObject on the bucket build-artifacts. The trail logs management events and S3 data events for build-artifacts. From an unknown IP address, CloudTrail shows one successful sts:GetCallerIdentity call, then 280 List and Describe calls to IAM, EC2, and Secrets Manager, all with the errorCode AccessDenied.
+
+        Which assessment of the event is supported by this evidence?
+    body:
+      options:
+        - { id: a, text: { en: "The finding is a false positive, because every call except one was denied, so the key can stay active after a review." } }
+        - { id: b, text: { en: "The attacker read secrets from Secrets Manager, so every secret in the account must be rotated before anything else." } }
+        - { id: c, text: { en: "The key is compromised and its reconnaissance failed; the bucket's data events for this key define the impact." } }
+        - { id: d, text: { en: "The event is confined to the finding's Region, so the scope assessment can stop at that Region's CloudTrail records." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A successful call from an unknown address shows that someone outside the company holds a valid key; the denied List and Describe calls (errorCode AccessDenied) are reconnaissance that failed. What the key can do is write to build-artifacts, so the S3 data events for that bucket, filtered on the key, define the impact: for example, whether malicious artifacts were uploaded.
+      options:
+        a: { en: "Denied calls show the attempts failed, not that the activity is legitimate; a valid key used from an unknown IP is a compromise." }
+        b: { en: "Every Secrets Manager call returned AccessDenied, so the evidence doesn't show that any secret was read." }
+        d: { en: "A key works in every Region; the scope must include the calls made with it in all Regions." }
+    references:
+      - title: CloudTrail record contents for management, data, and network activity events - AWS CloudTrail
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-22-10
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A compromised EC2 instance uses a single security group with two rules: inbound TCP port 22 from 0.0.0.0/0, and outbound all traffic to 0.0.0.0/0. An attacker has an SSH session from 203.0.113.50, and malware on the instance holds a reverse shell to 198.51.100.7 on TCP port 443. A responder removes both rules from the security group. The VPC uses IPv4 only, and the subnet's network ACL allows all traffic.
+
+        What happens to the two connections?
+    body:
+      options:
+        - { id: a, text: { en: "Both connections stop immediately, because the security group no longer has any rule that allows them." } }
+        - { id: b, text: { en: "Both connections continue until they time out, because security groups never interrupt existing connections." } }
+        - { id: c, text: { en: "The reverse shell stops immediately, and the SSH session continues until the connection times out." } }
+        - { id: d, text: { en: "The SSH session stops immediately, and the reverse shell continues until the connection times out." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The SSH flow is untracked: it is allowed from 0.0.0.0/0 and the other direction allows all response traffic to 0.0.0.0/0 on any port, and an untracked flow is interrupted as soon as its rule is removed. The reverse shell is tracked, because no inbound rule allows all traffic from 0.0.0.0/0 on every port, so it continues until it times out; a network ACL deny would cut it.
+      options:
+        a: { en: "Tracked connections survive rule changes until they time out; only the untracked SSH flow stops at once." }
+        b: { en: "Untracked flows, such as this SSH session, are interrupted immediately when the rule that allows them is removed." }
+        c: { en: "This reverses the behavior: the reverse shell is the tracked connection, and the SSH session is the untracked one." }
+    references:
+      - title: Amazon EC2 security group connection tracking - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html

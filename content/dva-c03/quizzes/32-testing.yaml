@@ -1,0 +1,312 @@
+chapter: 32-testing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-32-01
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python Lambda function sits behind a REST API in Amazon API Gateway with a Lambda proxy integration. A developer writes a test event in which `body` is a JSON object, and the handler reads `event["body"]["customerId"]`. The test passes in the console, but every real POST request fails with a TypeError.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Parse the body with json.loads(event[\"body\"]) in the handler, and write the body of the test event as a string." } }
+        - { id: b, text: { en: "Read customerId from event[\"queryStringParameters\"], where the proxy integration places the POST data." } }
+        - { id: c, text: { en: "Set isBase64Encoded to true in the test event so that the console sends the body in the same format." } }
+        - { id: d, text: { en: "Read customerId from event[\"requestContext\"], where the proxy integration copies the fields of the body." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In the proxy integration input, `body` is the request payload as a string, not a parsed object. The handler must deserialize it before reading fields, and the test event must use the real shape, a JSON string, so that tests catch this kind of error.
+      options:
+        b: { en: "queryStringParameters holds the URL query string; the POST payload stays in body." }
+        c: { en: "isBase64Encoded marks binary payloads; it doesn't turn a JSON object into the string that API Gateway really sends." }
+        d: { en: "requestContext carries request metadata (stage, identity, request ID), not the fields of the body." }
+    references:
+      - title: "Lambda proxy integrations in API Gateway - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-lambda-proxy-integrations.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-32-02
+    objective: "3.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function has a `test` alias that points to published version 5. A tester finds that the function times out and asks a developer to raise the timeout of the code that the `test` alias runs. The developer tries to change the timeout of version 5 and the change is refused.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the timeout of the test alias so that it overrides the timeout of version 5." } }
+        - { id: b, text: { en: "Change the timeout on $LATEST, publish a new version, and point the test alias to it." } }
+        - { id: c, text: { en: "Delete version 5 and publish it again with the same number and a longer timeout." } }
+        - { id: d, text: { en: "Set reserved concurrency on version 5 so that its configuration becomes editable." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A published version is a snapshot: its code and most settings, including the timeout, can't change. Settings are edited on `$LATEST`, then a new version is published and the alias is moved to it, so callers of the `test` alias get the new configuration without changing anything.
+      options:
+        a: { en: "An alias only points to one or two versions; it has no timeout or other function settings of its own." }
+        c: { en: "Version numbers are never reused: a new publication always gets the next number." }
+        d: { en: "Reserved concurrency is a function-level operational setting; it doesn't make a published version editable." }
+    references:
+      - title: "Manage Lambda Event Function versions - AWS Lambda"
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-versions.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-32-03
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A REST API in Amazon API Gateway uses a mock integration on `POST /orders` so that a web team can work before the back end exists. The web app, served from `https://app.example.com`, sends JSON requests to the API's `dev` stage. The browser blocks every call because the CORS preflight request fails. The team wants the LEAST effort and must keep the mock integration.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the mock with a Lambda proxy integration whose function returns the Access-Control-Allow-* headers." } }
+        - { id: b, text: { en: "Add an Access-Control-Allow-Origin entry to the request mapping template of the POST mock integration." } }
+        - { id: c, text: { en: "Enable CORS on the /orders resource so that an OPTIONS method is created, then deploy the API to the dev stage." } }
+        - { id: d, text: { en: "Recreate the API as an HTTP API with a CORS configuration and keep the POST /orders mock integration." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Enabling CORS on a REST API resource creates an OPTIONS method, itself a mock integration, that answers the preflight with the Access-Control-Allow-* headers, and adds Access-Control-Allow-Origin to the existing method's integration responses. Like any REST API change, it reaches clients only after a new deployment to the stage.
+      options:
+        a: { en: "A Lambda function adds code and compute to a test stub and drops the mock integration that the team must keep." }
+        b: { en: "The request mapping template only shapes what the mock integration receives; the browser needs the headers in responses, including an OPTIONS response." }
+        d: { en: "HTTP APIs have no mock integration type, so the stub couldn't be kept as it is." }
+    references:
+      - title: "CORS for REST APIs in API Gateway - Amazon API Gateway"
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/how-to-cors.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-32-04
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon EventBridge rule invokes a Lambda function when an order service publishes an `OrderPlaced` event. A developer tested the function locally with the event `{"orderId": "42", "total": 18.5}` and the handler reads `event["orderId"]`. Every real invocation fails with a KeyError on `orderId`.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add an input path of $.orderId to the rule target so that EventBridge sends only the order ID." } }
+        - { id: b, text: { en: "Read the fields from event[\"detail\"], and test with an event that has source, detail-type and detail." } }
+        - { id: c, text: { en: "Read the fields from event[\"Records\"][0][\"body\"], as for the other asynchronous event sources." } }
+        - { id: d, text: { en: "Parse the event with json.loads(event) first, because EventBridge sends the whole event as a string." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An EventBridge event wraps the payload in an envelope: metadata such as `source`, `detail-type`, `time` and `resources` at the top level, and the event-specific data in `detail`. The handler must read `event["detail"]["orderId"]`, and the test event must have the same envelope so that local tests match production.
+      options:
+        a: { en: "Sending only the order ID would lose the total and still not match what the handler expects; the fix is to use the real event shape." }
+        c: { en: "Records arrays come from sources such as Amazon SQS and Amazon S3; EventBridge delivers one event object with a detail field." }
+        d: { en: "The Lambda runtime passes the event to the Python handler as a dictionary; detail is already an object." }
+    references:
+      - title: "Event structure - Amazon EventBridge"
+        url: https://docs.aws.amazon.com/eventbridge/latest/ref/overiew-event-structure.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-32-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team writes pytest unit tests for an AWS CDK stack in Python. A design rule says that the stack must contain exactly two Amazon SQS queues: the work queue and its dead-letter queue. A test must fail if a change adds or removes a queue, but must not fail when other resources or properties of the template change.
+
+        Which assertion should the test use?
+    body:
+      options:
+        - { id: a, text: "`template.has_resource_properties(\"AWS::SQS::Queue\", {})`" }
+        - { id: b, text: "`template.resource_count_is(\"AWS::SQS::Queue\", 2)`" }
+        - { id: c, text: "`assert template.to_json() == stored_snapshot`" }
+        - { id: d, text: "`template.has_resource(\"AWS::SQS::Queue\", {\"Count\": 2})`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `resource_count_is` from the CDK assertions module checks how many resources of a type the synthesized template contains. It is a fine-grained assertion: it ignores every other resource and property, so only adding or removing a queue makes it fail.
+      options:
+        a: { en: "An empty property match succeeds as soon as at least one queue exists, so it can't detect a third queue or a missing one." }
+        c: { en: "A snapshot comparison fails on any change to the template, including the unrelated changes that must not break the test." }
+        d: { en: "has_resource matches the keys of one resource definition; Count is not a key of a resource, so this doesn't count queues." }
+    references:
+      - title: "Testing AWS CDK applications - AWS Cloud Development Kit (AWS CDK) v2"
+        url: https://docs.aws.amazon.com/cdk/v2/guide/testing.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-32-06
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pipeline builds a container image once, pushes it to Amazon ECR as `checkout:latest`, runs tests against an Amazon ECS staging service, and then registers a production task definition that references `checkout:latest`. Last week a developer pushed another image to `latest` while the tests were running, and production ran an untested image. The image that production runs must be exactly the image that passed the staging tests.
+
+        Which solutions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Record the image digest when the staging tests start, and reference the image by that digest in the production task definition." } }
+        - { id: b, text: { en: "Rebuild the image from the same commit in the production stage, and reference the rebuilt image in the production task definition." } }
+        - { id: c, text: { en: "Tag each build with its commit SHA in a repository with immutable tags, and reference that tag in both task definitions." } }
+        - { id: d, text: { en: "Keep versionConsistency enabled on the container so that ECS resolves latest to a digest when production deploys." } }
+        - { id: e, text: { en: "Add a lifecycle policy that expires untagged images so that the previous latest image can't be deployed by mistake." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          A digest (`repository@sha256:...`) identifies one image and never moves, so the production task definition runs exactly what staging tested. An immutable tag gives the same guarantee with a readable name: once the commit-SHA tag is pushed, no later push can make it point to another image, and both environments reference it.
+      options:
+        b: { en: "A rebuild produces a new image, possibly with other base layers or dependencies, so production wouldn't run the image that was tested." }
+        d: { en: "ECS resolves the tag to a digest when the production deployment starts, so it would pin whatever latest points to then, which may be the untested image." }
+        e: { en: "Lifecycle rules only expire images; they don't stop latest from being moved to a new, untested image." }
+    references:
+      - title: "Amazon ECS task definition parameters for Fargate - Amazon Elastic Container Service"
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+      - title: "Preventing image tags from being overwritten in Amazon ECR - Amazon ECR"
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-32-07
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Developers test a Lambda function from the Lambda console. One developer can save private test events but gets an access denied error when saving a test event as shareable. The team wants every developer in the account to see, edit and run the shared events from the console, and the security team requires least privilege.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Allow the EventBridge schemas actions on the lambda-testevent-schemas registry for the developers." } }
+        - { id: b, text: { en: "Allow lambda:UpdateFunctionConfiguration on the function so that shared test events are stored with its configuration." } }
+        - { id: c, text: { en: "Allow s3:PutObject and s3:GetObject on a team bucket and keep the shared events there for the console to load." } }
+        - { id: d, text: { en: "Allow events:PutRule and events:PutTargets so that the shared events are saved as EventBridge rules for the function." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Lambda stores shareable test events as schemas in the EventBridge schema registry `lambda-testevent-schemas`. Seeing, sharing and editing them needs the schemas permissions (such as CreateRegistry, CreateSchema, DescribeSchema, UpdateSchema, DeleteSchema); private events need no extra permission, which explains the symptom.
+      options:
+        b: { en: "Shareable test events aren't part of the function configuration, and this permission would let developers change the function itself." }
+        c: { en: "The console doesn't load test events from Amazon S3; shareable events live in the EventBridge schema registry." }
+        d: { en: "Rules and targets route events; test events are schemas in a registry, not rules." }
+    references:
+      - title: "Testing Lambda Event Functions in the console - AWS Lambda"
+        url: https://docs.aws.amazon.com/lambda/latest/dg/testing-functions.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-32-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an AWS SAM template, the function `OrdersFunction` has the environment variable `TABLE_NAME: !Ref OrdersTable`, where `OrdersTable` is a resource of the template. A developer wants to run the function on a laptop with `sam local invoke` against the existing DynamoDB table `orders-dev-7f3k` of the deployed dev stack. The template must not change.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run sam local invoke with --parameter-overrides ParameterKey=TABLE_NAME,ParameterValue=orders-dev-7f3k." } }
+        - { id: b, text: { en: "Add a TABLE_NAME field with the table name to the JSON event file passed to sam local invoke --event." } }
+        - { id: c, text: { en: "Run sam sync --watch against the dev stack so that the local invocation reads the deployed configuration." } }
+        - { id: d, text: { en: "Write {\"OrdersFunction\": {\"TABLE_NAME\": \"orders-dev-7f3k\"}} to env.json and pass it with --env-vars." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `--env-vars` passes a JSON file whose keys are the logical IDs of functions and whose values set their environment variables for the local run. The local container then uses the real dev table name, and the function reaches the deployed table with the developer's credentials, without changing the template.
+      options:
+        a: { en: "--parameter-overrides sets template parameters; TABLE_NAME is an environment variable resolved from a resource, not a parameter." }
+        b: { en: "The event is the function's input payload; it doesn't set environment variables, and the handler reads TABLE_NAME from the environment." }
+        c: { en: "sam sync updates the stack in the cloud; it doesn't configure a local invocation." }
+    references:
+      - title: "Introduction to testing with sam local invoke - AWS Serverless Application Model"
+        url: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/using-sam-cli-local-invoke.html
+      - title: "sam local invoke - AWS Serverless Application Model"
+        url: https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-cli-command-reference-sam-local-invoke.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-32-09
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodeBuild project runs the regression suite of a service on every commit and publishes the JUnit XML results as a test report. Each month, a job asks an Amazon Bedrock model to analyze the raw results of the last 12 months and list flaky tests. The job finds only the results of the last 30 days. The team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the expiration of the report group to 365 days so that the reports stay readable for the monthly job." } }
+        - { id: b, text: { en: "Configure the report group to export the raw test result files to an Amazon S3 bucket, and point the job at the bucket." } }
+        - { id: c, text: { en: "Run the monthly analysis every 30 days on the test reports, before CodeBuild deletes the oldest of them." } }
+        - { id: d, text: { en: "Turn on build logs in CloudWatch Logs, and have the job read the test output from the log streams." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A CodeBuild test report expires 30 days after it is created. To keep results longer, the report group exports the raw test result files to an S3 bucket, where they don't expire; the project's service role uploads them. The AI job then reads 12 months of files from the bucket.
+      options:
+        a: { en: "The 30-day expiry of reports is fixed; only the exported raw files can be kept longer." }
+        c: { en: "Reports older than 30 days are gone whenever the job runs, so it can never see 12 months of results." }
+        d: { en: "Build logs hold console output, not the structured per-test results, which makes the analysis less reliable and adds parsing work." }
+    references:
+      - title: "Test reports in AWS CodeBuild - AWS CodeBuild"
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/test-reporting.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-32-10
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany adds AI-generated regression tests to the AWS CodeBuild step that runs on every pull request. The tests need realistic customer records, but test data must never contain customer PII. Whether a pull request passes must not depend on a model's judgment. Reviewers must see the result of each test case in the CodeBuild console.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Generate synthetic customer records with an Amazon Bedrock model and load them as test fixtures." } }
+        - { id: b, text: { en: "Export the production customer table to the test account each night and use it as test fixtures." } }
+        - { id: c, text: { en: "Fail the build on the exit code of the test run, and give reviewers the AI summary as information only." } }
+        - { id: d, text: { en: "Fail the build when the AI summary of the results contains the word FAIL, and pass it otherwise." } }
+        - { id: e, text: { en: "Add a reports section to the buildspec that publishes the JUnit XML file as a test report." } }
+        - { id: f, text: { en: "Print the AI summary in the build log so that reviewers read the per-test results there." } }
+    answer: { optionIds: [ a, c, e ] }
+    explanation:
+      correct:
+        en: |
+          Synthetic records generated by a model give realistic data without copying customer PII. The pass/fail gate stays deterministic when it is the exit code of the test run; the AI summary only helps reviewers. A `reports` section with the JUNITXML format publishes each test case as a CodeBuild test report that reviewers open in the console.
+      options:
+        b: { en: "A copy of production data brings the customer PII into the test environment, which the requirements forbid." }
+        d: { en: "Parsing the model's text makes the gate depend on a model's judgment and wording, which is not deterministic." }
+        f: { en: "A summary in the log is neither the per-test result view of a test report nor a reliable record of each test case." }
+    references:
+      - title: "Test reports in AWS CodeBuild - AWS CodeBuild"
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/test-reporting.html
+      - title: "Build specification reference for CodeBuild - AWS CodeBuild"
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html

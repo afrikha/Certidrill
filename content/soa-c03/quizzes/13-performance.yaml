@@ -1,0 +1,313 @@
+chapter: 13-performance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-13-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AWS Compute Optimizer reports a fleet of Amazon EC2 Linux instances as over-provisioned and recommends smaller types. The application team knows that the application is memory-bound. The instances don't run the CloudWatch agent.
+
+        What should the operations team do so that Compute Optimizer takes memory into account?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on detailed monitoring so that Amazon EC2 publishes memory metrics every minute." } }
+        - { id: b, text: { en: "Activate enhanced infrastructure metrics so that Compute Optimizer reads 93 days of data." } }
+        - { id: c, text: { en: "Set a CPU headroom preference so that Compute Optimizer keeps more capacity in reserve." } }
+        - { id: d, text: { en: "Install the CloudWatch agent to publish mem_used_percent in CWAgent with the InstanceId dimension." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Compute Optimizer analyzes memory only when the CloudWatch agent publishes it: on Linux, `mem_used_percent` in the `CWAgent` namespace, with the `InstanceId` dimension so that the data can be matched to each instance.
+      options:
+        a: { en: "Amazon EC2 never publishes memory metrics, with or without detailed monitoring." }
+        b: { en: "A longer lookback period gives more CPU and network history, but still no memory data." }
+        c: { en: "CPU headroom changes how CPU data is used; it doesn't add the missing memory data." }
+    references:
+      - title: EC2 instance metrics - AWS Compute Optimizer
+        url: https://docs.aws.amazon.com/compute-optimizer/latest/ug/ec2-metrics-analyzed.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-13-02
+    objective: "1.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A 2 TiB gp3 data volume of an Amazon EC2 Linux instance holds only 300 GiB of data, and the data won't grow. To reduce cost, the company wants a 500 GiB gp3 volume with the same IOPS and throughput.
+
+        What should an engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Run modify-volume on the volume with a size of 500 GiB, then shrink the file system." } }
+        - { id: b, text: { en: "Shrink the file system to 500 GiB, then run modify-volume with a size of 500 GiB." } }
+        - { id: c, text: { en: "Create a 500 GiB gp3 volume, copy the data to it with rsync, then switch and delete the old volume." } }
+        - { id: d, text: { en: "Run modify-volume to change the volume type to sc1, which costs less at the same size." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Elastic Volumes can only increase the size of a volume; it can't decrease it. To get a smaller volume, create one and migrate the data with an application-level tool such as `rsync` on Linux or `robocopy` on Windows.
+      options:
+        a: { en: "modify-volume rejects a smaller size: volume size can only grow." }
+        b: { en: "Shrinking the file system first doesn't change the rule: the volume itself still can't be made smaller." }
+        d: { en: "sc1 keeps the 2 TiB size and is a cold HDD type, which doesn't keep the gp3 performance." }
+    references:
+      - title: Modify an Amazon EBS volume using Elastic Volumes operations - Amazon EBS
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-13-03
+    objective: "1.3.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is deploying a 30-node Apache Cassandra cluster on Amazon EC2 in one Availability Zone. Cassandra must place the replicas of each piece of data on nodes that don't share racks, so it needs to know which instances share hardware.
+
+        Which placement strategy should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "A cluster placement group" } }
+        - { id: b, text: { en: "A partition placement group" } }
+        - { id: c, text: { en: "A spread placement group" } }
+        - { id: d, text: { en: "No placement group, with Dedicated Instances" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A partition placement group puts each partition (up to seven per Availability Zone) on racks that no other partition uses, and it shows which instances are in which partition. Topology-aware systems such as HDFS, HBase and Cassandra use this to place replicas on different partitions.
+      options:
+        a: { en: "A cluster placement group packs instances close together for low latency; it doesn't isolate them on separate racks." }
+        c: { en: "A rack-level spread placement group supports at most seven running instances per Availability Zone, far fewer than 30." }
+        d: { en: "Dedicated Instances isolate hardware from other customers, but they give no control or visibility over rack placement." }
+    references:
+      - title: Placement strategies for your placement groups - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/placement-strategies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-13-04
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A video service uploads large files to an Amazon S3 bucket with multipart upload. When a client disconnects, the service never completes or stops the upload. The storage bill keeps rising, and `aws s3api list-multipart-uploads` shows thousands of uploads started months ago. Successful uploads always complete within a day.
+
+        Which solution will reduce the cost with the LEAST operational effort?
+    body:
+      options:
+        - { id: a, text: { en: "Add an S3 Lifecycle rule with the AbortIncompleteMultipartUpload action and 7 days after initiation." } }
+        - { id: b, text: { en: "Add an S3 Lifecycle rule that expires current objects 7 days after creation in the whole bucket." } }
+        - { id: c, text: { en: "Move the bucket's objects to S3 Intelligent-Tiering so that unused parts go to a cheaper tier." } }
+        - { id: d, text: { en: "Run a weekly script that lists the uploads and calls AbortMultipartUpload for each old upload." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Amazon S3 keeps and bills the parts of a multipart upload until it is completed or stopped. AWS recommends a lifecycle rule with `AbortIncompleteMultipartUpload` (`DaysAfterInitiation`): S3 then stops old uploads and deletes their parts automatically, with no early delete charge.
+      options:
+        b: { en: "An expiration action deletes the completed videos too, and it doesn't apply to the parts of incomplete uploads." }
+        c: { en: "Incomplete uploads are not objects, so they aren't moved to another storage class; their parts stay billed." }
+        d: { en: "A script works but adds code and scheduling to maintain, which the lifecycle action makes unnecessary." }
+    references:
+      - title: Uploading and copying objects using multipart upload in Amazon S3 - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html
+      - title: Configuring a bucket lifecycle configuration to delete incomplete multipart uploads - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpu-abort-incomplete-mpu-lifecycle-config.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-13-05
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application on AWS Lambda reads from and writes to an Amazon RDS for MySQL DB instance. During traffic surges, the DatabaseConnections metric jumps and the functions receive connection errors, while CPUUtilization stays below 40% and FreeableMemory is stable. The company wants to absorb the surges without changing the instance class.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a read replica and send half of the functions' connections to it." } }
+        - { id: b, text: { en: "Convert the DB instance to a Multi-AZ deployment to spread the connections." } }
+        - { id: c, text: { en: "Place RDS Proxy in front of the DB instance and connect the functions to it." } }
+        - { id: d, text: { en: "Raise the Provisioned IOPS of the DB instance storage to speed up connections." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RDS Proxy keeps a pool of database connections and reuses them, so many short-lived function connections share a few database connections. It absorbs surges that would otherwise oversubscribe connections, and it sheds load beyond the limits you set instead of overloading the database.
+      options:
+        a: { en: "A read replica can't accept writes, and the writer would still receive a surge of connections from the functions that write." }
+        b: { en: "The standby of a Multi-AZ DB instance doesn't serve traffic, so it doesn't spread connections." }
+        d: { en: "The symptoms point to connection surges, not storage; more IOPS doesn't change how connections are opened." }
+    references:
+      - title: Amazon RDS Proxy - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-13-06
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineering company moves its project files to AWS. Linux build servers must mount the files over NFS, and Windows workstations must open the same files over SMB at the same time. Users must restore earlier versions of files themselves from snapshots, and the data must be replicated to a file system in another Region for disaster recovery.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon EFS for the Linux servers and Amazon FSx for Windows File Server for the workstations, kept in sync by AWS DataSync" } }
+        - { id: b, text: { en: "Amazon FSx for NetApp ONTAP with multi-protocol access, scheduled snapshots, and SnapMirror replication to another Region" } }
+        - { id: c, text: { en: "Amazon EFS with a Regional file system, EFS replication to another Region, and AWS Backup for earlier versions" } }
+        - { id: d, text: { en: "Amazon FSx for Lustre linked to an S3 bucket, with S3 Cross-Region Replication of the bucket to another Region" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          FSx for NetApp ONTAP gives concurrent NFS and SMB access to the same data, so Linux and Windows clients share one copy. Its snapshots appear to users in `.snapshot` or Windows Previous Versions, and NetApp SnapMirror replicates data between two ONTAP file systems.
+      options:
+        a: { en: "Two file systems kept in sync by scheduled tasks don't give concurrent access to the same files, and the setup is heavy to run." }
+        c: { en: "Amazon EFS is accessed over NFS only, so the Windows workstations can't open the files over SMB." }
+        d: { en: "FSx for Lustre is built for high-performance computing on Linux clients, not for SMB access from Windows workstations." }
+    references:
+      - title: NetApp ONTAP File System Management Resources – Amazon Web Services
+        url: https://aws.amazon.com/fsx/netapp-ontap/faqs/
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-13-07
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A database on a Nitro-based Amazon EC2 instance uses a 1,000 GiB io1 data volume provisioned with 20,000 IOPS. Over the last month, CloudWatch shows a peak of about 7,000 IOPS and 250 MiB/s, and latency is always acceptable. The company wants to reduce the cost of the volume while keeping enough performance for the peak, with no downtime.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Snapshot the volume, create a gp3 volume with 8,000 IOPS and 300 MiB/s from it, and swap the volumes." } }
+        - { id: b, text: { en: "Run modify-volume to change the volume to gp3 with the default 3,000 IOPS and 125 MiB/s." } }
+        - { id: c, text: { en: "Run modify-volume to change the volume to st1, which delivers high throughput at a lower price." } }
+        - { id: d, text: { en: "Run modify-volume to change the volume to gp3 with 8,000 IOPS and 300 MiB/s, while it stays attached." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Elastic Volumes changes the volume type and performance without detaching the volume or restarting a supported instance. gp3 includes 3,000 IOPS and 125 MiB/s and can be provisioned up to 80,000 IOPS and 2,000 MiB/s (0.25 MiB/s per IOPS), so 8,000 IOPS and 300 MiB/s cover the peak with headroom at a lower cost than 20,000 io1 IOPS.
+      options:
+        a: { en: "Swapping volumes means stopping the database while the new volume replaces the old one, which breaks the no-downtime requirement." }
+        b: { en: "The baseline 3,000 IOPS and 125 MiB/s are below the observed peak of 7,000 IOPS and 250 MiB/s." }
+        c: { en: "st1 is an HDD type for large sequential I/O; database random I/O at 7,000 IOPS would suffer." }
+    references:
+      - title: Amazon EBS General Purpose SSD volumes - Amazon EBS
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+      - title: Modify an Amazon EBS volume using Elastic Volumes operations - Amazon EBS
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-13-08
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Partners on three continents upload video files of 2 GB to 5 GB to the Amazon S3 bucket `partner-uploads` in eu-west-1 with an AWS SDK. Each file is sent with a single PutObject request. Long-distance uploads are slow, and when a connection drops, the upload restarts from the beginning. The partners' internet links have unused bandwidth.
+
+        Which combination of changes will improve the uploads? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn on S3 Transfer Acceleration for the bucket, and have the partners use the s3-accelerate endpoint." } }
+        - { id: b, text: { en: "Turn on S3 Cross-Region Replication to buckets in the partners' Regions, and keep the same upload code." } }
+        - { id: c, text: { en: "Have the partners use multipart upload with parts sent in parallel, retrying only the parts that fail." } }
+        - { id: d, text: { en: "Add a random prefix to each object key so that S3 spreads the uploads over more partitions." } }
+        - { id: e, text: { en: "Store the uploads in S3 Intelligent-Tiering so that S3 places each object in the right access tier." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Transfer Acceleration fits customers worldwide who upload gigabytes to a central bucket across continents: data enters at an edge location and crosses the AWS network, through the `bucket-name.s3-accelerate.amazonaws.com` endpoint (the bucket name has no periods). Multipart upload, recommended from 100 MB, sends parts in parallel and retries only the failed parts instead of the whole file.
+      options:
+        b: { en: "Replication copies objects after they reach the source bucket; it doesn't speed up the upload itself." }
+        d: { en: "Key prefixes matter when the request rate per prefix is exceeded, which a few large uploads don't do." }
+        e: { en: "A storage class changes storage cost by access pattern, not transfer speed or resilience." }
+    references:
+      - title: Configuring fast, secure file transfers using Amazon S3 Transfer Acceleration - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/transfer-acceleration.html
+      - title: Uploading and copying objects using multipart upload in Amazon S3 - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-13-09
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AWS Lambda functions connected to a VPC open many short-lived connections to an Amazon RDS for PostgreSQL DB instance and exhaust its connections during surges. The company will put RDS Proxy in front of the database. The security team requires that the functions authenticate with IAM and never handle a database password, and the DB instance credentials are stored in AWS Secrets Manager.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create the proxy in the VPC of the DB instance with the Secrets Manager secret, and require IAM authentication for clients." } }
+        - { id: b, text: { en: "Turn on IAM database authentication on the DB instance so that the proxy requires IAM authentication from clients." } }
+        - { id: c, text: { en: "Associate the proxy with a new read replica of the DB instance so that the writer stops receiving the surges." } }
+        - { id: d, text: { en: "Configure the functions to connect to the proxy endpoint with an IAM authentication token instead of a password." } }
+        - { id: e, text: { en: "Make the proxy publicly accessible so that the functions reach it without a route to the database subnets." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The proxy must be in the same VPC as the database. It can read the database credentials from Secrets Manager and, when configured to require IAM authentication, accepts clients only with IAM credentials. The functions then connect to the proxy endpoint with an IAM authentication token, so they never see the database password.
+      options:
+        b: { en: "Turning on IAM database authentication on the DB instance doesn't make clients of the proxy use IAM; the proxy setting does." }
+        c: { en: "For RDS DB instances in a replication configuration, a proxy can be associated only with the writer, not a read replica." }
+        e: { en: "RDS Proxy can't be publicly accessible, even when the database is." }
+    references:
+      - title: Amazon RDS Proxy - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-13-10
+    objective: "1.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a public UDP service on port 5000 on Amazon EC2 instances that clients reach directly through Elastic IP addresses, without a load balancer. The security group allows inbound UDP 5000 from 0.0.0.0/0, and outbound traffic only to the company's syslog servers. At peak, new client requests are dropped while CPU and network bandwidth are far below their limits, and the ENA `conntrack_allowance_exceeded` counter keeps rising. The company must not change the instance type.
+
+        Which changes will each reduce the number of connections that the instances track? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Put the instances behind a Network Load Balancer that forwards UDP 5000 to them." } }
+        - { id: b, text: { en: "Add an outbound security group rule that allows all traffic on all ports to 0.0.0.0/0." } }
+        - { id: c, text: { en: "Replace 0.0.0.0/0 in the inbound rule with the CIDR blocks of the 50 largest client networks." } }
+        - { id: d, text: { en: "Lower the UDP stream timeout of the network interfaces' connection tracking to 60 seconds." } }
+        - { id: e, text: { en: "Turn on jumbo frames on the instances so that each packet carries more data." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A UDP flow is untracked when a rule allows it from 0.0.0.0/0 and a rule in the other direction allows all response traffic to 0.0.0.0/0 on all ports; the restricted outbound rules make every client flow tracked today. For flows that stay tracked, AWS suggests a 60-second UDP stream timeout for high-UDP workloads so that entries expire sooner.
+      options:
+        a: { en: "Traffic through a Network Load Balancer is automatically tracked, whatever the security group rules." }
+        c: { en: "A narrower source keeps every flow tracked, because untracked flows need rules for all traffic in both directions." }
+        e: { en: "Jumbo frames change packet size inside the VPC; internet clients still open the same number of flows." }
+    references:
+      - title: Amazon EC2 security group connection tracking - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html

@@ -1,0 +1,323 @@
+chapter: 13-troubleshooting-detection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-13-01
+    objective: "1.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security engineer edits the JSON configuration of the CloudWatch agent on a Linux EC2 instance to collect a new audit log, then runs the fetch-config command. The agent no longer starts.
+
+        Which file should the engineer read first to find out why the new configuration was rejected?
+    body:
+      options:
+        - { id: a, text: { en: "/opt/aws/amazon-cloudwatch-agent/logs/state/ files that record the read position" } }
+        - { id: b, text: { en: "/opt/aws/amazon-cloudwatch-agent/etc/common-config.toml with its credentials" } }
+        - { id: c, text: { en: "/opt/aws/amazon-cloudwatch-agent/logs/configuration-validation.log" } }
+        - { id: d, text: { en: "/opt/aws/amazon-cloudwatch-agent/var/ files that hold the process ID" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When the agent fails to start because of its configuration, the problems are written to configuration-validation.log in the agent's logs folder (/opt/aws/amazon-cloudwatch-agent/logs/ on Linux). The agent's own log, amazon-cloudwatch-agent.log, is the next place to look once the agent runs.
+      options:
+        a: { en: "The state files only track how far each monitored log file has been read; they say nothing about configuration errors." }
+        b: { en: "common-config.toml overrides the Region and credentials the agent uses; it is an input file, not a log of validation errors." }
+        d: { en: "The var folder holds the agent's PID file, not its state or any record of why a configuration was rejected." }
+    references:
+      - title: Troubleshooting the CloudWatch agent - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/troubleshooting-CloudWatch-Agent.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-13-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Application Load Balancer health check uses the default settings. After a web server update, every target of the target group is unhealthy, and the target health reason is Target.ResponseCodeMismatch with the code 302.
+
+        What does this reason indicate?
+    body:
+      options:
+        - { id: a, text: { en: "The targets did not answer the health check within the timeout, so the load balancer recorded a failed check." } }
+        - { id: b, text: { en: "The targets answered the health check, but with a status code outside the success codes, which default to 200." } }
+        - { id: c, text: { en: "The security group of the targets blocks the load balancer, so the check could not reach the health check port." } }
+        - { id: d, text: { en: "The targets are in an Availability Zone that is not enabled for the load balancer, so they receive no checks." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Target.ResponseCodeMismatch means the target responded, but with a code that the matcher does not accept. The default success code for HTTP health checks is 200, so a redirect (302) after the update fails the check; the fix is to point the health check path at a page that returns 200 or to adjust the matcher.
+      options:
+        a: { en: "A check that gets no answer in time is reported as Target.Timeout, not as a response code mismatch." }
+        c: { en: "A blocked security group means no response at all, which also shows up as a timeout; here the target returned a code." }
+        d: { en: "A target in an Availability Zone that is not enabled is reported as Target.NotInUse." }
+    references:
+      - title: Health checks for Application Load Balancer target groups - Elastic Load Balancing
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-13-03
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs the CloudWatch agent in a container on EC2 instances that require IMDSv2 with the default metadata settings. The agent takes a long time to start, the EC2 dimensions it should append are missing, and its log contains "Please increase hop limit to 2". The instance role already has the CloudWatchAgentServerPolicy policy. IMDSv2 must stay required.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the instance metadata options to allow IMDSv1 so that the container can read metadata without a token." } }
+        - { id: b, text: { en: "Create interface VPC endpoints for CloudWatch and CloudWatch Logs with private DNS in the instance's VPC." } }
+        - { id: c, text: { en: "Attach the CloudWatchAgentAdminPolicy policy to the instance role so that the agent can read the metadata." } }
+        - { id: d, text: { en: "Set the instance metadata response hop limit to 2 so that the token response can reach the container." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A process in a container is one network hop further from the instance metadata service than the host, so with a hop limit of 1 the IMDSv2 token response never reaches it. Raising the hop limit to 2 (or using EKS Pod Identity or IAM roles for service accounts on EKS) fixes it while IMDSv2 stays required.
+      options:
+        a: { en: "Allowing IMDSv1 breaks the requirement to keep IMDSv2 required and weakens protection against SSRF-style credential theft." }
+        b: { en: "Endpoints fix i/o timeouts to the CloudWatch APIs; the error here is about reaching instance metadata, not the service endpoints." }
+        c: { en: "Metadata access is not an IAM permission; a broader policy does not change how many hops the token response can travel." }
+    references:
+      - title: Troubleshooting the CloudWatch agent - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/troubleshooting-CloudWatch-Agent.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-13-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon CloudFront distribution delivers standard logs (legacy) to an S3 bucket that has ACLs enabled. After a new baseline set the bucket's default encryption to SSE-KMS with the AWS managed key aws/s3, no new log files arrive. The log files must stay encrypted with SSE-KMS, and the distribution must keep standard logging (legacy).
+
+        What should the security engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Edit the key policy of aws/s3 to allow cloudfront.amazonaws.com to call kms:GenerateDataKey* and kms:Decrypt." } }
+        - { id: b, text: { en: "Use a customer managed key whose key policy allows delivery.logs.amazonaws.com to call kms:GenerateDataKey*." } }
+        - { id: c, text: { en: "Add a bucket policy statement that allows the awslogsdelivery account to call s3:PutObject with SSE-KMS headers." } }
+        - { id: d, text: { en: "Change the bucket's Object Ownership to bucket owner enforced so that the bucket owner encrypts every log file." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Legacy standard logging cannot write to a bucket encrypted with the AWS managed key, because that key's policy cannot be changed to let the log delivery service use it. With a customer managed key, the key policy must allow the delivery.logs.amazonaws.com principal to call kms:GenerateDataKey* (plus kms:Decrypt if the bucket uses an S3 Bucket Key).
+      options:
+        a: { en: "The key policy of an AWS managed key can't be edited, and the principal that writes CloudFront logs is delivery.logs.amazonaws.com, not cloudfront.amazonaws.com." }
+        c: { en: "Legacy log delivery already gets its access through the bucket ACL; the failure is the key, which a bucket policy can't fix." }
+        d: { en: "Bucket owner enforced disables ACLs, which stops legacy CloudFront log delivery entirely." }
+    references:
+      - title: Configure standard logging (legacy) - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging-legacy-s3.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-13-05
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany operates only in eu-west-1 and has a single-Region CloudTrail trail there that logs all management events to an S3 bucket. During an investigation, the team finds no iam:CreateAccessKey call in the trail's log files, although the event history shows that the call was made.
+
+        What should the team change so that the trail records IAM activity from now on?
+    body:
+      options:
+        - { id: a, text: { en: "Convert the trail to a multi-Region trail so that it also records the events logged in us-east-1." } }
+        - { id: b, text: { en: "Add a data event selector for IAM to the trail so that IAM API calls are recorded as data events." } }
+        - { id: c, text: { en: "Enable CloudTrail Insights on the trail so that unusual IAM API call volumes are recorded." } }
+        - { id: d, text: { en: "Change the trail to log read-only management events in addition to write-only management events." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Events of global services such as IAM are recorded in US East (N. Virginia), us-east-1, so a single-Region trail in eu-west-1 never receives them, even though the console event history shows the call. A multi-Region trail (or a trail in us-east-1) records them; a multi-Region trail is also the recommended practice.
+      options:
+        b: { en: "CreateAccessKey is a management event, not a data event; data event selectors don't change where IAM events are recorded." }
+        c: { en: "Insights events flag unusual call rates or error rates; they don't record the individual API calls that are missing." }
+        d: { en: "The trail already logs all management events, and CreateAccessKey is a write event anyway; the problem is the Region." }
+    references:
+      - title: CloudTrail concepts - AWS CloudTrail
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-13-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's security team defines the logging of its edge and API resources. Each requirement must be met without recording request or response bodies.
+
+        Match each requirement with the logging feature that meets it. Each feature can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: exec, text: { en: "API Gateway execution logging at the ERROR level" } }
+        - { id: access, text: { en: "API Gateway access logging" } }
+        - { id: trace, text: { en: "API Gateway data tracing" } }
+        - { id: rt, text: { en: "CloudFront real-time logs" } }
+        - { id: v2, text: { en: "CloudFront standard logging (v2)" } }
+        - { id: legacy, text: { en: "CloudFront standard logging (legacy)" } }
+      targets:
+        - id: t1
+          text: { en: "Record the integration errors that API Gateway hits while it processes requests to a REST API stage." }
+        - id: t2
+          text: { en: "Record the source IP address and route of every request to an HTTP API stage." }
+        - id: t3
+          text: { en: "Stream a 10 % sample of a distribution's requests to Amazon Kinesis Data Streams within seconds." }
+        - id: t4
+          text: { en: "Store a distribution's logs in an S3 bucket located in an opt-in Region." }
+    answer:
+      mapping: { t1: exec, t2: access, t3: rt, t4: v2 }
+    explanation:
+      correct:
+        en: |
+          Execution logging records how API Gateway processed requests, and the ERROR level keeps only errors. Access logging writes one line per request with the $context variables you choose, and it is the only log type of HTTP APIs. CloudFront real-time logs deliver sampled, selected fields to Kinesis Data Streams within seconds. Legacy standard logging does not support buckets in opt-in Regions; standard logging (v2) does.
+      options:
+        trace: { en: "Data tracing logs full request and response data, which the requirements forbid; AWS recommends against it for production APIs." }
+        legacy: { en: "Legacy standard logging cannot deliver to S3 buckets in opt-in Regions; AWS points to standard logging (v2) for them." }
+    references:
+      - title: Execution logging for REST APIs - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/rest-api-execution-logging.html
+      - title: Configure standard logging (legacy) - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging-legacy-s3.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-13-07
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's EC2 instances in a private subnet send no data through the CloudWatch agent, and the agent log shows "dial tcp 54.x.x.x:443: i/o timeout" for logs.eu-west-1.amazonaws.com. The VPC has interface endpoints for logs and monitoring with private DNS enabled, and their security group allows TCP 443 from the instances. The VPC's DNS attributes are enabled. From a newly launched instance in the same subnet, nslookup of the same name returns a private IP address, but the affected instances were built from a hardened AMI. The subnet must keep no route to the internet.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the static entries for AWS endpoint names from the /etc/hosts file that the hardened AMI ships with." } }
+        - { id: b, text: { en: "Add a gateway VPC endpoint for Amazon S3 to the private subnet's route table so that agent uploads can succeed." } }
+        - { id: c, text: { en: "Allow inbound TCP 443 from 0.0.0.0/0 in the security group of the interface endpoints for logs and monitoring." } }
+        - { id: d, text: { en: "Attach the CloudWatchAgentAdminPolicy policy to the instance role so that the agent can resolve the endpoints." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The interface endpoints and DNS work, as the new instance shows, yet the affected instances still connect to a public IP address: something local overrides DNS. AWS's troubleshooting guidance for i/o timeouts includes checking that /etc/hosts doesn't override AWS endpoint names, which a hardened image can do. Removing those entries lets the name resolve to the endpoint's private address.
+      options:
+        b: { en: "The agent sends logs and metrics to the CloudWatch Logs and CloudWatch APIs, which the existing interface endpoints serve; S3 is not on this path." }
+        c: { en: "The connections go to a public IP address and never reach the endpoints, so a broader endpoint security group changes nothing and breaks least privilege." }
+        d: { en: "A timeout is a network symptom; IAM permissions don't affect name resolution or routing, and the admin policy breaks least privilege." }
+    references:
+      - title: Troubleshooting the CloudWatch agent - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/troubleshooting-CloudWatch-Agent.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-13-08
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany uses a Route 53 private endpoint health check, with a health check source in its VPC, to monitor an internal service by its name app.corp.example. The name exists only on the on-premises DNS servers, which the VPC's DHCP options set points to and which are reached over AWS Direct Connect. Instances in the VPC resolve the name correctly, but the health check reports the endpoint unhealthy. Security groups and network ACLs allow the source to reach the service. The service's IP addresses change often and are managed only on premises, and the check must keep using the name.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create a private hosted zone for corp.example with a record for the service, associate it with the VPC, and update the record when the IP changes." } }
+        - { id: b, text: { en: "Create a Route 53 Resolver outbound endpoint and a forwarding rule for corp.example to the on-premises DNS servers, and associate the rule with the VPC." } }
+        - { id: c, text: { en: "Replace the private endpoint health check with a public endpoint health check of the same name, and allow the health checker ranges on Direct Connect." } }
+        - { id: d, text: { en: "Create a calculated health check that references the private endpoint health check, and associate the calculated check with the DNS records." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Private endpoint health checks resolve names only through the VPC's Route 53 Resolver, not through custom DNS servers set in the DHCP options set, so the name fails to resolve for the health check even though instances resolve it. A Resolver forwarding rule for the on-premises domain lets the Resolver answer the name, and the records stay managed on premises.
+      options:
+        a: { en: "A private hosted zone also fixes resolution, but copying records that change often and are managed on premises adds ongoing manual work." }
+        c: { en: "Public health checkers run on the internet and can't resolve or reach a private on-premises name; this would also expose the service." }
+        d: { en: "A calculated health check can't reference a private endpoint health check, and it would not fix name resolution anyway." }
+    references:
+      - title: Private endpoint health checks - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-private-endpoints.html
+      - title: Types of Amazon Route 53 health checks - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-types.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-13-09
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany's prod stage of a REST API wrote execution logs at the ERROR level to the log group API-Gateway-Execution-Logs_a1b2c3/prod. A metric filter on that log group feeds a CloudWatch alarm for authorizer errors. Last week, an engineer configured CloudWatch Logs delivery of the stage's execution logs to an S3 bucket for long-term retention. Since then, the alarm shows insufficient data, although errors still occur. The S3 copy must be kept, and the alarm must work again.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn standard execution logging back on for the stage so that the managed log group receives events again." } }
+        - { id: b, text: { en: "Add a CloudWatch Logs log group that the team owns as a second destination of the stage's log delivery." } }
+        - { id: c, text: { en: "Set cloudWatchRoleArn again in the API Gateway account settings of the Region with a new role." } }
+        - { id: d, text: { en: "Create the metric filter on the team's log group, and point the alarm at the metric it publishes." } }
+        - { id: e, text: { en: "Raise the stage's execution logging level to INFO so that more events reach the managed log group." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          CloudWatch Logs delivery replaces standard execution logging: once a delivery is configured, API Gateway stops writing to the auto-managed log group, so the metric filter sees nothing. A delivery can send to several destinations at once, so adding an owned log group keeps the S3 copy, and the metric filter must be re-created on that group, as AWS advises updating alarms and filters before enabling delivery.
+      options:
+        a: { en: "The two paths can't be used at the same time for one stage, so standard logging can't run alongside the S3 delivery." }
+        c: { en: "The role in the account settings serves the managed log group path; the events stopped because delivery replaced that path, not because of the role." }
+        e: { en: "Any level still goes through the configured delivery, not the managed log group, and INFO adds noise without fixing the alarm." }
+    references:
+      - title: Execution logging for REST APIs - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/rest-api-execution-logging.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-13-10
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany has an organization trail that logs all management events in all Regions. In each member account, an EventBridge rule in eu-west-1 on the default event bus, in state ENABLED, forwards events with source aws.iam and detail-type "AWS API Call via CloudTrail" to a central event bus in eu-west-1 of the security account. On the central bus, a rule in state ENABLED sends them to an SNS topic. The central bus's resource policy allows the organization. The team must be alerted on both iam:CreateAccessKey and iam:ListAccessKeys calls, but receives neither.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add data event selectors for the IAM API to the organization trail so that every IAM call reaches EventBridge." } }
+        - { id: b, text: { en: "Set the state of the rule on the central event bus to ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS." } }
+        - { id: c, text: { en: "Create the forwarding rule in us-east-1 of each member account, with state ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS." } }
+        - { id: d, text: { en: "Create a CloudTrail trail in each member account that logs read-only management events in eu-west-1." } }
+        - { id: e, text: { en: "Add a resource policy to the default event bus of each member account that allows the security account." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          IAM events are recorded in us-east-1, so a rule in eu-west-1 never sees them: the forwarding rule must live in us-east-1. ListAccessKeys is a read-only management event, which is matched only by rules in state ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS, and when such events are forwarded to another bus, both the forwarding rule and the rule on the destination bus need that state.
+      options:
+        a: { en: "IAM calls are management events, which the organization trail already logs; data event selectors don't apply to them." }
+        d: { en: "The organization trail already logs read-only events in all Regions, and a trail in eu-west-1 would still not receive IAM events." }
+        e: { en: "The permission that matters is on the destination: the central bus's policy already allows the organization to put events." }
+    references:
+      - title: AWS service events delivered via AWS CloudTrail - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-service-event-cloudtrail.html
+      - title: CloudTrail concepts - AWS CloudTrail
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html

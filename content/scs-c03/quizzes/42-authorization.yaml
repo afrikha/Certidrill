@@ -1,0 +1,324 @@
+chapter: 42-authorization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is building a web application whose users sign in through an Amazon Cognito user pool. Authorization decisions are externalized to Amazon Verified Permissions, and the user pool is configured as the identity source of the policy store. For each request, the application must send the user's ID token and let Verified Permissions build the principal from the token claims.
+
+        Which API operation should the application call to get one authorization decision?
+    body:
+      options:
+        - { id: a, text: { en: "IsAuthorized" } }
+        - { id: b, text: { en: "BatchIsAuthorized" } }
+        - { id: c, text: { en: "IsAuthorizedWithToken" } }
+        - { id: d, text: { en: "CreateIdentitySource" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          IsAuthorizedWithToken takes an ID token or access token issued by the identity source of the policy store, and Verified Permissions populates the principal and its attributes from the token claims. It then evaluates the policies of the store and returns ALLOW or DENY.
+      options:
+        a: { en: "IsAuthorized expects the application to pass the principal, its attributes and the entities itself; it does not read a token." }
+        b: { en: "BatchIsAuthorized evaluates several decisions in one call, and like IsAuthorized it takes an explicit principal rather than a token." }
+        d: { en: "CreateIdentitySource configures the link between the policy store and the user pool, which already exists; it returns no decision." }
+    references:
+      - title: Implementing authorization in Amazon Verified Permissions
+        url: https://docs.aws.amazon.com/verifiedpermissions/latest/userguide/authorization.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses attribute-based access control (ABAC) for Amazon EC2. A developer role can stop and start an instance only when the instance's project tag equals the session's project principal tag. The same role can also call ec2:CreateTags and ec2:DeleteTags on instances so that developers can maintain descriptive tags. A security review finds that a developer could gain control of another project's instances.
+
+        Which additional control closes this gap?
+    body:
+      options:
+        - { id: a, text: { en: "A tag policy in AWS Organizations that lists the allowed values of the project tag key" } }
+        - { id: b, text: { en: "A Deny statement on ec2:CreateTags and ec2:DeleteTags when aws:TagKeys contains project" } }
+        - { id: c, text: { en: "An AWS Config rule that reports instances whose project tag is missing or empty" } }
+        - { id: d, text: { en: "A permissions boundary on the role that allows ec2:CreateTags and ec2:DeleteTags" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The main risk of ABAC is that a principal who can tag a resource can change the tag that authorization relies on, for example by retagging another project's instance with its own project value. Denying tagging and untagging requests whose aws:TagKeys include the authorization key keeps the descriptive tags editable while protecting the project tag.
+      options:
+        a: { en: "A tag policy standardizes tag values, but a developer could still set another valid project value on an instance." }
+        c: { en: "A Config rule detects missing tags after the fact; it does not stop a developer from changing a valid project tag." }
+        d: { en: "A boundary that allows the tagging actions sets a ceiling that includes them, so it prevents nothing." }
+    references:
+      - title: AWS global condition context keys
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-42-03
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A broker application in account 111122223333 calls AssumeRole for the role TenantData and passes an inline session policy that limits each session to one tenant's prefix in the bucket tenant-files. The identity-based policy of TenantData allows s3:GetObject and s3:PutObject on tenant-files/*, and the role has no permissions boundary. Uploads now fail with the following error:
+
+        ```text
+        User: arn:aws:sts::111122223333:assumed-role/TenantData/tenant-0042 is not authorized to perform: s3:PutObject on resource: "arn:aws:s3:::tenant-files/tenant-0042/report.csv" because no session policy allows the s3:PutObject action
+        ```
+
+        Which change will allow the uploads while keeping each session limited to its tenant's prefix?
+    body:
+      options:
+        - { id: a, text: { en: "Add s3:PutObject on tenant-files/* to the identity-based policy of the TenantData role." } }
+        - { id: b, text: { en: "Add a bucket policy statement that allows s3:PutObject on tenant-files/* to the TenantData role ARN." } }
+        - { id: c, text: { en: "Attach a permissions boundary to TenantData that allows s3:PutObject on tenant-files/*." } }
+        - { id: d, text: { en: "Add s3:PutObject on the tenant's prefix to the session policy that the broker passes to AssumeRole." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The message names the session policy: the role allows s3:PutObject, but the policy passed when the session was created allows only some actions, and the effective permissions are the intersection of both. Adding s3:PutObject on the tenant's prefix to the session policy fixes the upload and keeps the per-tenant scope.
+      options:
+        a: { en: "The role's identity-based policy already allows s3:PutObject; the implicit deny comes from the session policy." }
+        b: { en: "A resource-based policy that names the role ARN is limited by an implicit deny in a session policy, so the upload still fails." }
+        c: { en: "A boundary can only cap permissions further; it never adds an action that the session policy does not allow." }
+    references:
+      - title: Troubleshoot access denied error messages
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html
+      - title: Permissions boundaries for IAM entities
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-42-04
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Data engineers in account 111122223333 use the role DataEng to read and write Amazon DynamoDB tables that are encrypted with a customer managed AWS KMS key. The same key also protects Amazon S3 objects and Amazon SQS queues. The security team wants DataEng to be able to use the key only when DynamoDB calls AWS KMS on the engineers' behalf. Direct KMS calls from the engineers, and use of the key through any other service, must fail.
+
+        Which condition should the KMS statement in the DataEng policy contain?
+    body:
+      options:
+        - { id: a, text: { en: "\"Bool\": { \"aws:ViaAWSService\": \"true\" }" } }
+        - { id: b, text: { en: "\"ForAnyValue:StringEquals\": { \"aws:CalledVia\": [\"dynamodb.amazonaws.com\"] }" } }
+        - { id: c, text: { en: "\"StringEquals\": { \"aws:PrincipalServiceName\": \"dynamodb.amazonaws.com\" }" } }
+        - { id: d, text: { en: "\"StringEquals\": { \"aws:SourceAccount\": \"111122223333\" }" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          aws:CalledVia lists the services that made a request with the principal's credentials (forward access sessions). It is multivalued, so it needs a set operator such as ForAnyValue. When the engineer calls KMS directly the key is absent, and when S3 or SQS makes the call the value does not match, so only requests made through DynamoDB are allowed.
+      options:
+        a: { en: "aws:ViaAWSService is true for any service that calls KMS on the principal's behalf, so use of the key through S3 or SQS would also be allowed." }
+        c: { en: "aws:PrincipalServiceName is present only when the caller is a service principal; the caller here is the DataEng role session." }
+        d: { en: "aws:SourceAccount is set when a service principal acts on behalf of a resource; it does not tie the role's KMS use to DynamoDB." }
+    references:
+      - title: AWS global condition context keys
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-42-05
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores its customer managed IAM policies in a Git repository, and a CI/CD pipeline deploys every change. After an over-permissive change reached production, the security team requires that the pipeline fail before deployment whenever an updated identity-based policy grants any access that the currently deployed version does not grant.
+
+        Which IAM Access Analyzer feature should the pipeline run?
+    body:
+      options:
+        - { id: a, text: { en: "The check-access-not-granted custom policy check, with a list of sensitive actions" } }
+        - { id: b, text: { en: "The validate-policy command, failing the build on any security warning finding" } }
+        - { id: c, text: { en: "The check-no-new-access custom policy check, with the deployed and updated policies" } }
+        - { id: d, text: { en: "The check-no-public-access custom policy check, with the updated policy document" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          check-no-new-access compares an updated policy with the existing version and returns FAIL when the update grants new access. Running it in the pipeline with both documents blocks any widening of permissions before deployment.
+      options:
+        a: { en: "check-access-not-granted only verifies that a policy does not allow the actions in a given list; new access to other actions would pass." }
+        b: { en: "Policy validation reports grammar errors and known risky patterns, but it does not compare the update with the deployed version." }
+        d: { en: "check-no-public-access tests whether a resource policy can grant public access; it does not apply to identity-based policy changes." }
+    references:
+      - title: Validate policies with IAM Access Analyzer custom policy checks
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-42-06
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer in a member account of AnyCompany's organization uses the role DevOps. A call to dynamodb:DeleteTable fails with an error that ends "with an explicit deny in a service control policy". An administrator adds an exception for the DevOps role to the SCP statement. The next call fails with an error that ends "because no permissions boundary allows the dynamodb:DeleteTable action". The developer suspects that the administrator also changed the boundary, but AWS CloudTrail shows that nobody changed the boundary or the role's policies during the last 90 days.
+
+        Which statement explains the second error?
+    body:
+      options:
+        - { id: a, text: { en: "When several policy types deny a request, the error names only one of them, so the boundary already blocked the action." } }
+        - { id: b, text: { en: "Removing the explicit deny from the SCP turned the boundary on, because boundaries are evaluated only when no SCP applies." } }
+        - { id: c, text: { en: "The SCP exception was still propagating, and the boundary message is a temporary placeholder for the earlier SCP denial." } }
+        - { id: d, text: { en: "The SCP exception replaced the role's boundary with the default boundary of the organization, which does not allow DynamoDB." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          AWS includes only one of the policy types that deny a request in the error message. The boundary never allowed dynamodb:DeleteTable; once the SCP deny was lifted, the next policy type that refused the request appeared in the message. Review every applicable policy type rather than the one named.
+      options:
+        b: { en: "Every policy type is evaluated for every request; an SCP and a boundary both apply, and the request must be allowed by both." }
+        c: { en: "Error messages name the policy type that denied the request at evaluation time; they are not placeholders for earlier results." }
+        d: { en: "AWS Organizations has no default permissions boundary, and an SCP change never modifies IAM entities in member accounts." }
+    references:
+      - title: Troubleshoot access denied error messages
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's IAM Identity Center instance is in the eu-west-2 Region. Auditors access account 111122223333 through the permission set SecurityAudit. The bucket audit-evidence in that account must allow s3:GetObject to every session created from this permission set and to no other principal. A security engineer writes a bucket policy statement that allows s3:GetObject on audit-evidence/* to Principal "*" with an ArnLike condition on aws:PrincipalArn. The statement must keep working if all assignments of the permission set are removed and recreated.
+
+        Which value should the condition use?
+    body:
+      options:
+        - { id: a, text: { en: "`arn:aws:iam::111122223333:role/AWSReservedSSO_SecurityAudit_*`" } }
+        - { id: b, text: { en: "`arn:aws:iam::111122223333:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_SecurityAudit_*`" } }
+        - { id: c, text: { en: "`arn:aws:iam::111122223333:role/aws-reserved/sso.amazonaws.com/eu-west-2/AWSReservedSSO_SecurityAudit_*`" } }
+        - { id: d, text: { en: "`arn:aws:iam::111122223333:role/aws-reserved/sso.amazonaws.com/eu-west-2/AWSReservedSSO_SecurityAudit_8f3a1c2b7d9e4f60`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Identity Center creates a role named AWSReservedSSO_<permission set>_<unique suffix> under the path aws-reserved/sso.amazonaws.com/, followed by the Region of the instance when it is not us-east-1. The suffix changes when the permission set is reassigned after all its assignments were deleted, so the pattern must keep the full path and replace only the suffix with a wildcard.
+      options:
+        a: { en: "The pattern omits the aws-reserved/sso.amazonaws.com/eu-west-2/ path, so it matches no role that Identity Center created." }
+        b: { en: "The path segment of the Region is omitted only for instances in us-east-1; with an instance in eu-west-2 this pattern never matches." }
+        d: { en: "An exact suffix stops matching when the assignments are recreated, because Identity Center then creates the role with a new suffix." }
+    references:
+      - title: Referencing permission sets in resource policies, Amazon EKS Cluster config maps, and AWS KMS key policies
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/referencingpermissionsets.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-42-08
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's security team is writing a runbook that maps each access denied message to the first fix to apply. In every case, the caller is a role session in a member account of the organization, and the request was refused for the reason given at the end of the message.
+
+        Match each end of an error message with the fix. Each fix can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: scp, text: { en: "Exempt the principal in, or remove, the Deny statement of the SCP" } }
+        - { id: boundary, text: { en: "Add the action to the permissions boundary of the role" } }
+        - { id: session, text: { en: "Add the action to the policy passed when the session is created" } }
+        - { id: resource, text: { en: "Add the caller to the policy of the resource in the other account" } }
+        - { id: vpce, text: { en: "Add an Allow for the action to the policy of the VPC endpoint" } }
+        - { id: identity, text: { en: "Add the action to an identity-based policy of the role" } }
+      targets:
+        - id: t1
+          text: { en: "\"... with an explicit deny in a service control policy\"" }
+        - id: t2
+          text: { en: "\"... because no permissions boundary allows the sqs:SendMessage action\"" }
+        - id: t3
+          text: { en: "\"... because no session policy allows the s3:PutObject action\"" }
+        - id: t4
+          text: { en: "\"... because no resource-based policy allows the secretsmanager:GetSecretValue action\"" }
+        - id: t5
+          text: { en: "\"... because no VPC endpoint policy allows the s3:GetObject action\"" }
+    answer:
+      mapping: { t1: scp, t2: boundary, t3: session, t4: resource, t5: vpce }
+    explanation:
+      correct:
+        en: |
+          Each message names the policy type that refused the request. An explicit deny in an SCP is fixed in the SCP, not in IAM. An implicit deny in a boundary, a session policy or a VPC endpoint policy is fixed by adding an Allow to that policy. "No resource-based policy allows" appears on a cross-account call: the resource policy in the other account must name the caller, in addition to the caller's own allow.
+      options:
+        identity: { en: "The identity-based policy is the fix only when the message ends with \"because no identity-based policy allows\", which is not one of the messages listed." }
+    references:
+      - title: Troubleshoot access denied error messages
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/troubleshoot_access-denied.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-42-09
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany has 60 accounts in AWS Organizations, all in the us-east-1 Region. A security account is the delegated administrator for IAM Access Analyzer, and no analyzer exists yet. Four Amazon S3 buckets in the data account hold regulated data. The security team has two requirements: continuously see which IAM roles and users in any account of the organization can access these four buckets, and get findings for any bucket in the organization that grants access to principals outside the organization. The solution must be the MOST cost-effective.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In the security account, create an internal access analyzer with the organization as the zone of trust, and select the four buckets." } }
+        - { id: b, text: { en: "In the security account, create an internal access analyzer with the organization as the zone of trust, and select every bucket of the organization." } }
+        - { id: c, text: { en: "In the security account, create an unused access analyzer with the organization as the zone of trust, and review the unused permissions findings." } }
+        - { id: d, text: { en: "In the security account, create an external access analyzer with the organization as the zone of trust." } }
+        - { id: e, text: { en: "In every account, create an external access analyzer with the account as the zone of trust." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An internal access analyzer shows which principals inside the zone of trust can reach selected business-critical resources such as S3 buckets, and it is billed per monitored resource, so selecting only the four buckets keeps the cost down. An external access analyzer with the organization as the zone of trust reports resources shared outside the organization, at no charge, from the delegated administrator.
+      options:
+        b: { en: "Monitoring every bucket answers the first requirement too, but internal access analysis is billed per resource, so it is not the most cost-effective." }
+        c: { en: "An unused access analyzer reports permissions that principals do not use; it does not show who can reach a given bucket." }
+        e: { en: "With the account as the zone of trust, intended sharing between member accounts also produces findings, and 60 analyzers add work." }
+    references:
+      - title: Using AWS Identity and Access Management Access Analyzer
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-42-10
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The role Ingest is in account 111122223333, a member account of AnyCompany's organization. The only SCP that applies to the account allows s3:* and sqs:*, and no SCP contains a Deny. The role's permissions boundary allows s3:* and dynamodb:*. Its identity-based policy allows s3:GetObject on raw-data/*, sqs:SendMessage on the queue intake, and dynamodb:PutItem on the table events. The bucket curated, in account 111122223333, has a bucket policy that allows s3:PutObject on curated/* to the principal arn:aws:iam::111122223333:role/Ingest. The bucket partner-drop, in account 444455556666 of the same organization, has a bucket policy that allows s3:PutObject on partner-drop/* to the same principal. No other policy applies, no session policy is used, and all buckets use SSE-S3.
+
+        Which requests from an Ingest role session are allowed? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "s3:GetObject on an object in raw-data, a bucket in account 111122223333" } }
+        - { id: b, text: { en: "sqs:SendMessage on the queue intake in account 111122223333" } }
+        - { id: c, text: { en: "dynamodb:PutItem on the table events in account 111122223333" } }
+        - { id: d, text: { en: "s3:PutObject on an object in curated, in account 111122223333" } }
+        - { id: e, text: { en: "s3:PutObject on an object in partner-drop, in account 444455556666" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          s3:GetObject on raw-data is allowed by the SCP, the boundary and the identity-based policy. s3:PutObject on curated is granted by a same-account bucket policy that names the role ARN: such a grant does not need the identity-based policy, and it is limited only by an implicit deny in the boundary, which allows s3:*. The SCP also allows S3, so the request succeeds.
+      options:
+        b: { en: "The boundary allows only S3 and DynamoDB, so its implicit deny blocks sqs:SendMessage even though the SCP and the identity-based policy allow it." }
+        c: { en: "The SCP allows only S3 and SQS actions, so DynamoDB requests are denied whatever the boundary and the identity-based policy allow." }
+        e: { en: "Across accounts, both the bucket policy and the caller's identity-based policy must allow the action, and Ingest's policy does not allow s3:PutObject." }
+    references:
+      - title: Permissions boundaries for IAM entities
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html

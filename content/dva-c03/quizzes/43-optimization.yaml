@@ -1,0 +1,305 @@
+chapter: 43-optimization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS account has the default Lambda concurrency quota of 1,000 concurrent executions in a Region. A developer tries to set a reserved concurrency of 950 on one function in that Region, but the request is rejected.
+
+        What is the reason?
+    body:
+      options:
+        - { id: a, text: { en: "Reserved concurrency must be configured on a published version, not on the function itself." } }
+        - { id: b, text: { en: "Lambda always keeps 100 units of concurrency unreserved, so at most 900 can be reserved." } }
+        - { id: c, text: { en: "Reserved concurrency cannot exceed half of the account concurrency quota of the Region." } }
+        - { id: d, text: { en: "Provisioned concurrency must be configured on the function before any concurrency is reserved." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Whatever the account quota, Lambda keeps 100 units of concurrency for the functions that do not reserve any. With the default quota of 1,000, a function can reserve at most 900 units. A higher value needs a quota increase first.
+      options:
+        a: { en: "Reserved concurrency is a setting of the function, not of a version or alias. Provisioned concurrency is the one that needs a version or alias." }
+        c: { en: "There is no half-quota rule. The limit is the account quota minus the 100 unreserved units." }
+        d: { en: "Reserved and provisioned concurrency are independent settings; neither one requires the other to be set first." }
+    references:
+      - title: Understanding Lambda Event Function scaling - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-43-02
+    objective: "4.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer enables caching on the prod stage of an Amazon API Gateway REST API and keeps the default cache settings of every method.
+
+        Which responses are cached, and for how long?
+    body:
+      options:
+        - { id: a, text: { en: "Responses of GET methods only, for 300 seconds" } }
+        - { id: b, text: { en: "Responses of all methods, for 300 seconds" } }
+        - { id: c, text: { en: "Responses of GET methods only, for 3,600 seconds" } }
+        - { id: d, text: { en: "Responses of GET and POST methods, for 60 seconds" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, only GET methods have caching enabled, and the default TTL is 300 seconds. The TTL can be raised to 3,600 seconds at most, and 0 disables caching. Other methods can be cached by overriding their method settings.
+      options:
+        b: { en: "Methods other than GET are not cached unless their method settings are overridden." }
+        c: { en: "3,600 seconds is the maximum TTL, not the default, which is 300 seconds." }
+        d: { en: "POST responses are not cached by default, and the default TTL is 300 seconds." }
+    references:
+      - title: Cache settings for REST APIs in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-43-03
+    objective: "4.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon SQS queue is subscribed to an Amazon SNS topic. The consumer of the queue must first parse a JSON wrapper added by SNS, then decode the Message field to get the order that the publisher sent. The team wants the queue to receive the published message as is, so that the consumer code is simpler.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a filter policy with the MessageBody scope to the subscription of the queue." } }
+        - { id: b, text: { en: "Set the RawMessageDelivery attribute of the subscription of the queue to true." } }
+        - { id: c, text: { en: "Publish the orders with the PublishBatch action instead of the Publish action." } }
+        - { id: d, text: { en: "Turn on content-based deduplication for the topic and for the queue." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With raw message delivery enabled on an SQS subscription, SNS strips its metadata and sends the published message as is. The consumer reads the order directly from the message body. The setting is the RawMessageDelivery subscription attribute, set in the console or with SetSubscriptionAttributes.
+      options:
+        a: { en: "A filter policy decides which messages reach the queue. The messages that pass are still wrapped in the SNS JSON envelope." }
+        c: { en: "PublishBatch reduces the number of publish requests, but each delivered message keeps the SNS envelope." }
+        d: { en: "Content-based deduplication applies to FIFO topics and queues and removes duplicates. It does not change the message format." }
+    references:
+      - title: Amazon SNS raw message delivery - Amazon Simple Notification Service
+        url: https://docs.aws.amazon.com/sns/latest/dg/sns-large-payload-raw-message-delivery.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-43-04
+    objective: "4.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function downloads video files of up to 3 GB from Amazon S3 into /tmp, transcodes them, and uploads the result. The function has 4,096 MB of memory and the default ephemeral storage. Invocations for large files fail with "No space left on device", and the REPORT lines show a Max Memory Used of about 900 MB.
+
+        Which change will fix the failures in the MOST cost-effective way?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the memory of the function to 10,240 MB so that /tmp has more space." } }
+        - { id: b, text: { en: "Increase the ephemeral storage of the function to about 7 GB with the EphemeralStorage setting." } }
+        - { id: c, text: { en: "Increase the timeout of the function to 15 minutes so that the files are written more slowly." } }
+        - { id: d, text: { en: "Set a reserved concurrency of 1 so that only one invocation writes to /tmp at a time." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          /tmp is ephemeral storage, configured separately from memory, from 512 MB to 10,240 MB in 1 MB steps. The function needs room for the source file and its output, so about 7 GB of ephemeral storage is enough. Memory use is far below the 4,096 MB setting, so memory does not need to change.
+      options:
+        a: { en: "Memory and ephemeral storage are separate settings. More memory raises the cost and does not enlarge /tmp." }
+        c: { en: "The failure comes from a full disk, not from time. A longer timeout leaves the same space in /tmp." }
+        d: { en: "Each execution environment has its own /tmp, so limiting concurrency does not give one invocation more space." }
+    references:
+      - title: Configure ephemeral storage for Lambda Event Functions - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-ephemeral-storage.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-43-05
+    objective: "4.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The p99 latency of an API rose after a release. Traces show that most of the time is spent in calls to an Amazon Aurora PostgreSQL DB cluster, whose CPU utilization is now high. A developer must find which SQL statements and which wait events generate most of the database load.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Enhanced Monitoring for the DB instances, and review the operating system process list." } }
+        - { id: b, text: { en: "Use CloudWatch Database Insights, and filter the DB load of the cluster by SQL statements and waits." } }
+        - { id: c, text: { en: "Turn on CloudWatch Contributor Insights for the DB cluster, and review the top contributors." } }
+        - { id: d, text: { en: "Create a CloudWatch alarm on the CPUUtilization metric of the DB instances with anomaly detection." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudWatch Database Insights monitors the database load (DB Load) of Aurora instances and lets you filter that load by waits, SQL statements, hosts or users. Its Standard mode is enabled by default for Aurora databases. The statements with the highest load are the ones to optimize first.
+      options:
+        a: { en: "Enhanced Monitoring shows operating system metrics and processes. It does not break the load down by SQL statement or wait event." }
+        c: { en: "Contributor Insights analyzes log data or DynamoDB keys. It does not analyze database load by SQL statement." }
+        d: { en: "An alarm would report that CPU is high. It would not show which statements or waits cause the load." }
+    references:
+      - title: Monitoring Amazon Aurora databases with CloudWatch Database Insights - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/USER_DatabaseInsights.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-43-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Node.js service on Amazon ECS uses one S3Client of the AWS SDK for JavaScript v3, created without a custom request handler. It starts up to 400 GetObject requests at once with Promise.all. Throughput stays at about 50 requests in flight, task CPU and network are low, and Amazon S3 returns no throttling errors. The team wants more requests in flight while reusing connections.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a new S3Client for each GetObject request so that every request opens its own connection." } }
+        - { id: b, text: { en: "Create the S3Client with a request handler whose httpsAgent sets maxSockets to 200." } }
+        - { id: c, text: { en: "Set maxAttempts to 10 when creating the S3Client so that queued requests are retried sooner." } }
+        - { id: d, text: { en: "Double the vCPU and memory of the task so that Node.js can run more requests in parallel." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without a custom agent, the SDK for JavaScript v3 uses a maxSockets value of 50, and the HTTP client queues further requests until a socket is free. That matches the plateau at about 50 requests. A larger maxSockets on the httpsAgent of the request handler raises the limit while one shared client keeps reusing its connections.
+      options:
+        a: { en: "One client per request loses connection reuse and adds overhead to every call, which the team wants to avoid." }
+        c: { en: "The requests do not fail; they wait for a socket. Retry settings do not change how many requests can be in flight." }
+        d: { en: "CPU and network are already low. The limit is the socket pool of the client, which larger tasks do not change." }
+    references:
+      - title: Configure maxSockets in Node.js - AWS SDK for JavaScript
+        url: https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/node-configuring-maxsockets.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-43-07
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application uses a DynamoDB Accelerator (DAX) client for all reads and writes on an Amazon DynamoDB table. After an order's status is changed with UpdateItem through DAX, GetItem for that order returns the new status, but a Query on the same partition key, sent through DAX, returns the old status for several minutes. All reads are eventually consistent.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The update failed in DynamoDB and was written only to the DAX item cache." } }
+        - { id: b, text: { en: "Writes through DAX update the item cache but not the query cache, which keeps the old result until its TTL expires." } }
+        - { id: c, text: { en: "DAX caches only Query results, so the GetItem call was sent to DynamoDB with a strongly consistent read." } }
+        - { id: d, text: { en: "DAX replicates writes to its nodes asynchronously, so the Query was served by a node that had not received them." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          DAX keeps an item cache for GetItem and BatchGetItem and a separate query cache for Query and Scan results. A write through DAX updates the item cache, but DAX does not invalidate cached query results when individual items change, so the update appears in the query cache only when the TTL of that query expires. Lowering the query cache TTL bounds this staleness.
+      options:
+        a: { en: "DAX writes to DynamoDB first; if the write fails, the item is not cached. The new status in GetItem shows the write succeeded." }
+        c: { en: "DAX caches both GetItem and Query results, and the reads here are eventually consistent, so neither is forced through to DynamoDB." }
+        d: { en: "The difference comes from the two caches, not from replication between nodes: the item cache has the new value while the query cache keeps the old result." }
+    references:
+      - title: DAX and DynamoDB consistency models - Amazon DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-43-08
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS Lambda function processes an Amazon SQS standard queue through an event source mapping in standard mode, with a maximum concurrency of 100. Several times a day, a partner drops about 2 million messages at once. The function scales up slowly, and the backlog takes hours to clear, although the function has no reserved concurrency and the account has plenty of unused concurrency. The team accepts extra cost to drain bursts much faster.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure provisioned mode on the event source mapping with minimum and maximum event pollers." } }
+        - { id: b, text: { en: "Set the receive message wait time of the queue to 20 seconds to turn on long polling." } }
+        - { id: c, text: { en: "Remove the maximum concurrency setting from the scaling configuration of the mapping." } }
+        - { id: d, text: { en: "Set a reserved concurrency of 1,000 on the function and keep the mapping in standard mode." } }
+        - { id: e, text: { en: "Increase the visibility timeout of the queue to 12 hours so that no message expires." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          In standard mode, the mapping starts with five concurrent invokes and adds up to 300 per minute. Provisioned mode uses dedicated event pollers with minimum and maximum limits, scales 3 times faster and supports higher processing capacity, at an extra cost. Maximum concurrency and provisioned mode cannot be used at the same time, so the setting must be removed.
+      options:
+        b: { en: "Lambda already long-polls the queue. The wait time does not change how fast the mapping adds concurrent invokes." }
+        d: { en: "The account already has spare concurrency, and reserved concurrency does not speed up the scaling of a standard-mode mapping." }
+        e: { en: "The visibility timeout controls when an unprocessed message becomes visible again. It does not make consumers scale faster." }
+    references:
+      - title: Configuring scaling behavior for SQS event source mappings - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-43-09
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company moved a Python AWS Lambda function to the arm64 architecture to improve price performance. The function is invoked millions of times each month with 3,008 MB of memory. The company opted in to AWS Compute Optimizer more than a month ago, but the function receives no memory recommendation. A developer needs data-based evidence of the memory setting with the best balance of cost and duration.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Wait 93 days so that Compute Optimizer has enough history to recommend a memory setting." } }
+        - { id: b, text: { en: "Activate enhanced infrastructure metrics in Compute Optimizer for the function." } }
+        - { id: c, text: { en: "Run AWS Lambda Power Tuning against the function to compare cost and duration at several memory settings." } }
+        - { id: d, text: { en: "Turn on provisioned concurrency, and compare the ProvisionedConcurrencyUtilization metric across settings." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Compute Optimizer supports only Lambda functions that use the x86_64 architecture, so it never recommends a memory setting for this arm64 function. AWS Lambda Power Tuning runs the function at several memory settings and compares the cost and the duration of each, which gives the evidence the developer needs.
+      options:
+        a: { en: "More history does not help: the arm64 function is not supported by Compute Optimizer, whatever the lookback period." }
+        b: { en: "Enhanced infrastructure metrics extend the lookback period of supported resources. They do not add support for arm64 functions." }
+        d: { en: "This metric shows how much of the provisioned concurrency is used. It says nothing about the memory setting, and it adds cost." }
+    references:
+      - title: Configure Lambda Event Function memory - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-43-10
+    objective: "4.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team at a company that created its AWS account in November 2026 runs a Java service on Amazon ECS. CPU cost is high, and nobody knows which methods consume the most CPU in production. The team wants machine learning recommendations based on profiles of the running service, and then an agentic AI assistant in the IDE that rewrites the identified methods and generates tests for them. The team has no subscriptions to AWS developer tools.
+
+        Which combination of tools will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Amazon CodeGuru Profiler, with its agent running in the service to collect runtime profiles" } }
+        - { id: b, text: { en: "Amazon Q Developer in the IDE to rewrite the methods and generate the tests" } }
+        - { id: c, text: { en: "Kiro, with the agent asked to optimize the identified methods and to write their tests" } }
+        - { id: d, text: { en: "AWS Compute Optimizer, to recommend a different task size for the ECS service" } }
+        - { id: e, text: { en: "CloudWatch Container Insights, to show the CPU utilization of each task and container" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          CodeGuru Profiler collects runtime profiles from Java and other JVM applications and uses machine learning to recommend how to reduce the cost of the most expensive code paths. Kiro is the agentic AI development environment that can then rewrite those methods and generate their tests in the IDE.
+      options:
+        b: { en: "Amazon Q Developer closed to new sign-ups on May 15, 2026, so a team with a new account cannot adopt it. Kiro is its successor." }
+        d: { en: "Compute Optimizer recommends resource sizes from utilization. It does not show which methods consume the CPU or rewrite code." }
+        e: { en: "Container Insights shows resource use per task and container, not per method, and it gives no code recommendations." }
+    references:
+      - title: Optimize Code Performance – Amazon CodeGuru Profiler FAQs – Amazon Web Services
+        url: https://aws.amazon.com/codeguru/profiler/faqs/

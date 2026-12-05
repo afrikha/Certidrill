@@ -13,6 +13,7 @@
  * - no case study, no series; objectives belong to the chapter; every objective of the chapter is tested;
  * - at least two question types other than `single` among positions 6-10 (exam formats); when the blueprint's typeMix
  *   offers a single format other than `single` (Google Cloud: `multi` only), at least two questions of that format;
+ *   when the typeMix offers `single` only (KCNA, KCSA), no format rule;
  * - ids `<prefix>qz-<chapter number>-<01..10>`, unique across the whole repository (bank and quizzes);
  * - no question close to a mock-exam question: same id forbidden, stem shingle similarity below the threshold.
  *
@@ -194,8 +195,15 @@ async function main() {
         console.log(`  ! ${rel}: ${where} ${w}`);
       }
     });
-    for (const o of chapterObjs) if (!tested.has(o)) report(rel, `objective ${o} is not tested`);
-    if (examFormats.length === 1) {
+    if (chapterObjs.size <= 10) {
+      for (const o of chapterObjs) if (!tested.has(o)) report(rel, `objective ${o} is not tested`);
+    } else if (tested.size < 10) {
+      // More objectives than questions: ten different objectives, one per question.
+      report(rel, `the chapter has ${chapterObjs.size} objectives: the 10 questions must test 10 different ones (have ${tested.size})`);
+    }
+    if (examFormats.length === 0) {
+      // Single-answer exams (KCNA, KCSA): positions 6-10 stay `single`.
+    } else if (examFormats.length === 1) {
       if (nonSingleHardCount < 2) report(rel, `positions 6-10 need at least two ${examFormats[0]} questions (the only exam format other than single; have ${nonSingleHardCount})`);
     } else if (nonSingleHard.size < 2) report(rel, `positions 6-10 need at least two exam formats other than single (have: ${[...nonSingleHard].join(", ") || "none"})`);
   }

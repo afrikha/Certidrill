@@ -1,0 +1,307 @@
+chapter: 23-backup-restore
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-23-01
+    objective: "2.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user runs a DELETE request without a version ID on an object in a versioning-enabled Amazon S3 bucket.
+
+        What does Amazon S3 do?
+    body:
+      options:
+        - { id: a, text: { en: "It permanently deletes the current version, and the previous version becomes current." } }
+        - { id: b, text: { en: "It permanently deletes every version of the object stored in the bucket." } }
+        - { id: c, text: { en: "It inserts a delete marker, which becomes the current version, and keeps all versions." } }
+        - { id: d, text: { en: "It rejects the request, because a versioned bucket requires a version ID for deletes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In a versioning-enabled bucket, a simple DELETE doesn't remove data: S3 inserts a delete marker that becomes the current version, so the object appears deleted while every earlier version stays stored and recoverable.
+      options:
+        a: { en: "Permanent deletion of a version requires a DELETE that specifies that version ID." }
+        b: { en: "No simple DELETE removes all versions; protecting against this is the purpose of versioning." }
+        d: { en: "A DELETE without a version ID is accepted; it creates a delete marker." }
+    references:
+      - title: Retaining multiple versions of objects with S3 Versioning
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-23-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company must make sure that the recovery points in an AWS Backup vault cannot be deleted before the end of their retention by anyone, including the root user, and that the protection itself cannot be removed later.
+
+        Which configuration meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "AWS Backup Vault Lock in governance mode, with a minimum retention period" } }
+        - { id: b, text: { en: "AWS Backup Vault Lock in compliance mode, after its grace time has expired" } }
+        - { id: c, text: { en: "A vault access policy that denies backup:DeleteRecoveryPoint to all IAM roles" } }
+        - { id: d, text: { en: "A backup plan rule whose lifecycle keeps the recovery points indefinitely" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In compliance mode, once the grace time (at least 3 days) has expired, the lock can't be changed or removed by any user or by AWS, and nobody, including the root user, can delete a recovery point or shorten its lifecycle.
+      options:
+        a: { en: "In governance mode, users with sufficient IAM permissions can remove the lock, so the protection isn't permanent." }
+        c: { en: "An administrator can edit or delete the vault access policy at any time, so the protection can be removed later." }
+        d: { en: "A lifecycle setting can be changed later, and the recovery points can still be deleted manually." }
+    references:
+      - title: AWS Backup Vault Lock
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-23-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Aurora MySQL DB cluster was created with backtracking enabled and a target backtrack window of 24 hours. Twenty minutes ago, a faulty script updated every row of the customers table. The company accepts losing the writes made since then and wants the cluster back in its earlier state as fast as possible, with the applications keeping the same endpoints.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Pause the applications, and backtrack the DB cluster to a time just before the script ran." } }
+        - { id: b, text: { en: "Restore the DB cluster to a point in time just before the script ran, and point the applications to it." } }
+        - { id: c, text: { en: "Create an Aurora clone of the DB cluster, and copy the customers table from the clone into production." } }
+        - { id: d, text: { en: "Restore the latest automated snapshot of the DB cluster as a new DB cluster, and switch the applications." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Backtracking rewinds the existing Aurora MySQL cluster in place, typically in minutes, so its endpoints don't change. It causes a brief disruption, so the applications must be paused first, and the 20-minute target is well within the 24-hour window.
+      options:
+        b: { en: "A point-in-time restore creates a new DB cluster with new endpoints and can take hours, which is slower than backtracking." }
+        c: { en: "A clone taken now already contains the bad updates, so copying its table restores nothing." }
+        d: { en: "A snapshot restore creates a new cluster with new endpoints and loses everything written since the snapshot, not just since the script." }
+    references:
+      - title: Backtracking an Aurora DB cluster
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Managing.Backtrack.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-23-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company created a Recycle Bin retention rule for Amazon EBS snapshots with a retention period of 14 days. Yesterday, a cleanup script deleted several snapshots that the rule matches, and the team now needs one of them to create a volume.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Restore the snapshot from the archive tier to the standard tier, and create the volume." } }
+        - { id: b, text: { en: "Create a new snapshot from the AWS Backup recovery point of the deleted snapshot." } }
+        - { id: c, text: { en: "Open a case with AWS Support to undelete the snapshot within 14 days." } }
+        - { id: d, text: { en: "Recover the snapshot from the Recycle Bin, and then create the volume from it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Recycle Bin keeps deleted EBS snapshots, EBS volumes and EBS-backed AMIs that match a retention rule for the period the rule sets. A recovered snapshot leaves the Recycle Bin and can be used like any other snapshot, for example to create a volume.
+      options:
+        a: { en: "The snapshot was deleted, not archived; archived snapshots are a different, cheaper storage tier." }
+        b: { en: "Nothing states that AWS Backup protected these snapshots; the retention rule already holds them in the Recycle Bin." }
+        c: { en: "The customer recovers resources from the Recycle Bin directly; AWS Support doesn't undelete snapshots." }
+    references:
+      - title: Recover deleted EBS volumes, EBS snapshots, and EBS-backed AMIs with Recycle Bin
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-23-05
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is choosing a disaster recovery strategy for an application in a second AWS Region. Data loss must be limited to the replication delay, so the database must be replicated continuously. To keep costs low, no application server may run in the recovery Region until a disaster is declared, and the company accepts that servers must then be started and scaled before traffic is switched.
+
+        Which strategy meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Backup and restore" } }
+        - { id: b, text: { en: "Pilot light" } }
+        - { id: c, text: { en: "Warm standby" } }
+        - { id: d, text: { en: "Multi-site active/active" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Pilot light keeps data replication always on and the core infrastructure provisioned, while the application servers are switched off. The recovery Region can't serve requests until servers are turned on and scaled, which the company accepts in exchange for lower cost.
+      options:
+        a: { en: "With backup and restore, the recovery point depends on backup frequency, not continuous replication." }
+        c: { en: "Warm standby runs a scaled-down but working copy of the application, so servers run in the recovery Region all the time." }
+        d: { en: "Active/active runs the full workload in every Region, which is the most expensive option." }
+    references:
+      - title: Disaster recovery options in the cloud
+        url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-23-06
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uploaded the object reports/q1.csv to an Amazon S3 bucket in January, when the bucket was unversioned. In March, an administrator enabled S3 Versioning on the bucket. In April, a user overwrote reports/q1.csv with a wrong file. No lifecycle rule exists on the bucket.
+
+        What will aws s3api list-object-versions return for reports/q1.csv?
+    body:
+      options:
+        - { id: a, text: { en: "One version: the April upload. The January content was lost because it was stored before versioning was enabled." } }
+        - { id: b, text: { en: "Two versions: the April upload as current, and the January content as noncurrent with a version ID that S3 assigned in March." } }
+        - { id: c, text: { en: "Two versions: the January content as current with the version ID null, and the April upload as noncurrent." } }
+        - { id: d, text: { en: "Two versions: the April upload as current, and the January content as noncurrent with the version ID null." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Enabling versioning doesn't change existing objects: an object stored before versioning keeps the version ID null. The April PUT on the versioning-enabled bucket adds a new current version with a generated ID, and the null version becomes noncurrent, so the January content is still recoverable.
+      options:
+        a: { en: "Once versioning is enabled, an overwrite keeps the previous object as a noncurrent version, even when it was stored before versioning." }
+        b: { en: "S3 doesn't assign new IDs to existing objects when versioning is enabled; they keep the version ID null." }
+        c: { en: "The latest PUT always becomes the current version; the January content becomes noncurrent." }
+    references:
+      - title: Retaining multiple versions of objects with S3 Versioning
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-23-07
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon Aurora PostgreSQL global database with its primary DB cluster in us-east-1 and a secondary DB cluster in eu-west-1. Both clusters run the same engine version and are healthy. For a planned six-month rotation, the company must make eu-west-1 the primary Region without losing any committed transaction, and us-east-1 must remain part of the global database as a secondary.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run failover-global-cluster with the eu-west-1 cluster as the target and the --allow-data-loss option." } }
+        - { id: b, text: { en: "Detach the eu-west-1 cluster from the global database, and point the applications to its endpoint." } }
+        - { id: c, text: { en: "Run switchover-global-cluster with the eu-west-1 cluster as the target DB cluster." } }
+        - { id: d, text: { en: "Restore the latest snapshot of the us-east-1 cluster in eu-west-1, and point the applications to it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A switchover is meant for planned changes such as Regional rotation when all clusters are healthy. Aurora synchronizes the secondary with the primary before changing roles, so the RPO is zero, and the old primary becomes a secondary, keeping the global database topology.
+      options:
+        a: { en: "A failover is for unplanned Regional outages; it doesn't wait for replication to catch up, so recent transactions can be lost." }
+        b: { en: "Detaching promotes a standalone cluster and breaks the global database; us-east-1 would no longer be a secondary." }
+        d: { en: "A snapshot restore loses every transaction committed after the snapshot and creates a cluster outside the global database." }
+    references:
+      - title: Using switchover or failover in Amazon Aurora Global Database
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-disaster-recovery.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-23-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two weeks ago, a company locked the AWS Backup vault prod-vault in compliance mode with a grace time of 3 days and a minimum retention of 30 days. Daily backups that go to prod-vault with a 90-day retention succeed. A new rule in the same backup plan takes hourly backups to prod-vault with a 7-day retention, and every one of its jobs fails. Only the daily backups must be immutable, and the hourly recovery points must not be stored longer than 7 days, to control costs.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Lower the minimum retention of the prod-vault lock to 7 days." } }
+        - { id: b, text: { en: "Change the retention of the hourly rule to 30 days." } }
+        - { id: c, text: { en: "Remove the lock from prod-vault, and recreate it in governance mode." } }
+        - { id: d, text: { en: "Create a second vault without a lock, and set it as the target of the hourly rule." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Vault Lock makes backup and copy jobs fail when their retention is outside the lock's minimum and maximum. The grace time has expired, so the compliance-mode lock can no longer be changed or removed. Sending the hourly rule to an unlocked vault lets its recovery points expire after 7 days while the daily ones stay immutable in prod-vault.
+      options:
+        a: { en: "After the grace time, a compliance-mode lock can't be changed by anyone, including AWS." }
+        b: { en: "The jobs would succeed, but the hourly recovery points would be kept 30 days, which breaks the 7-day cost requirement." }
+        c: { en: "After the grace time, a compliance-mode lock can't be removed, and governance mode would weaken the daily backups' immutability." }
+    references:
+      - title: AWS Backup Vault Lock
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-23-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon Data Lifecycle Manager policy creates a monthly snapshot of each Amazon EBS data volume of a company's finance servers. A regulation requires the monthly snapshots to be kept for 7 years, and they are almost never read. The company wants to lower their storage cost as much as possible. After a script recently deleted snapshots by mistake, the company also wants to be able to recover any snapshot for 30 days after it is deleted.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Move the monthly snapshots to the EBS Snapshots Archive tier." } }
+        - { id: b, text: { en: "Enable fast snapshot restore on the monthly snapshots in one Availability Zone." } }
+        - { id: c, text: { en: "Create a Recycle Bin retention rule for EBS snapshots with a 30-day retention period." } }
+        - { id: d, text: { en: "Copy the monthly snapshots to a second Region with a cross-Region copy rule." } }
+        - { id: e, text: { en: "Add an S3 Lifecycle rule that transitions the snapshots to S3 Glacier Deep Archive." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The archive tier costs up to 75% less for snapshots kept 90 days or longer and rarely accessed; an archived snapshot must be restored to the standard tier before use, which suits data that is almost never read. A Recycle Bin retention rule keeps matching snapshots after deletion for the period it sets, so they can be recovered for 30 days; Recycle Bin also covers archived snapshots.
+      options:
+        b: { en: "Fast snapshot restore speeds up volume creation and is billed per hour, so it raises cost and doesn't protect against deletion." }
+        d: { en: "A second copy in another Region adds storage cost, and a script can delete those copies too." }
+        e: { en: "EBS snapshots aren't objects in a bucket the company manages, so S3 Lifecycle rules can't apply to them." }
+    references:
+      - title: Archive Amazon EBS snapshots
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html
+      - title: Recover deleted EBS volumes, EBS snapshots, and EBS-backed AMIs with Recycle Bin
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/recycle-bin.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-23-10
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a payment application in us-east-1, with its data in an Amazon Aurora global database that has a secondary DB cluster in us-west-2. The current warm standby in us-west-2 runs 2 of the 20 Amazon EC2 instances that production needs. A new requirement states that the recovery Region must serve full production load as soon as traffic fails over, and that the failover itself must rely only on data plane operations, because control planes may be impaired during a Regional event.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Keep 2 instances in us-west-2, and add a target tracking policy that scales the group out after the failover." } }
+        - { id: b, text: { en: "Fail over by changing the weights of Route 53 weighted records to send all traffic to us-west-2." } }
+        - { id: c, text: { en: "Run the us-west-2 Auto Scaling group at full production capacity at all times." } }
+        - { id: d, text: { en: "Use Route 53 failover records with health checks so that DNS answers switch to us-west-2 automatically." } }
+        - { id: e, text: { en: "Restore the latest AWS Backup recovery point of the database in us-west-2 when the failover starts." } }
+      choose: 2
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Provisioning full production capacity in the recovery Region (hot standby) is statically stable: nothing has to scale during the event, because Auto Scaling is a control plane activity. Route 53 health checks that drive failover records are a data plane mechanism, which AWS recommends over control plane changes for failover.
+      options:
+        a: { en: "Scaling out relies on the Auto Scaling control plane at the worst time, and the Region can't serve full load until new instances are ready." }
+        b: { en: "Editing record weights is a control plane change, which AWS describes as less resilient during a Regional event." }
+        e: { en: "Restoring from AWS Backup is a control plane operation and would discard the continuous replication that the Aurora secondary already provides." }
+    references:
+      - title: Disaster recovery options in the cloud
+        url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html

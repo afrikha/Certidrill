@@ -1,0 +1,331 @@
+chapter: 41-root-cause
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer creates an AWS Lambda function with the AWS CLI and configures an Amazon S3 event notification so that every new object in a bucket invokes the function. Test invocations from the Lambda console succeed. However, uploads to the bucket never invoke the function, and its log group shows no new log streams.
+
+        Which change will fix the issue?
+    body:
+      options:
+        - { id: a, text: { en: "Attach the AmazonS3ReadOnlyAccess managed policy to the execution role so that the function can receive S3 events." } }
+        - { id: b, text: { en: "Add a statement to the resource-based policy of the function that allows s3.amazonaws.com to call lambda:InvokeFunction." } }
+        - { id: c, text: { en: "Add a bucket policy statement that allows the execution role of the function to call s3:GetObject." } }
+        - { id: d, text: { en: "Increase the timeout of the function so that Amazon S3 has enough time to deliver each event to it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Amazon S3 invokes the function as an AWS service principal, so the function's resource-based policy must allow s3.amazonaws.com to call lambda:InvokeFunction, ideally restricted with aws:SourceArn or aws:SourceAccount. The `aws lambda add-permission` command adds such a statement. Console tests work because they use the developer's own permissions, not the S3 service principal.
+      options:
+        a: { en: "The execution role controls what the function can do once it runs. It does not let Amazon S3 invoke the function, and the function is never invoked here." }
+        c: { en: "Read access to the objects matters only after the function runs. The missing piece is the permission for S3 to invoke the function." }
+        d: { en: "No invocation starts at all, so the timeout is not involved. A timeout would produce log streams with a Task timed out message." }
+    references:
+      - title: Working with resource-based policies in Lambda - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/access-control-resource-based.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-41-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function has active tracing turned on. In the AWS X-Ray trace map for a failed request, the AWS::Lambda::Function node shows an error, and the AWS::Lambda node does not.
+
+        What does this indicate?
+    body:
+      options:
+        - { id: a, text: { en: "The Lambda service failed while it prepared the execution environment for the request." } }
+        - { id: b, text: { en: "The work done by the function itself failed, so the developer should investigate the function code." } }
+        - { id: c, text: { en: "The request was throttled before Lambda could start an execution environment for it." } }
+        - { id: d, text: { en: "The execution role of the function is missing permission to send trace data to X-Ray." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With active tracing, Lambda records two segments: AWS::Lambda covers the steps that prepare the execution environment, and AWS::Lambda::Function covers the work done by the function. An error on the function segment means the function had the issue, so the investigation starts with its code and its downstream calls.
+      options:
+        a: { en: "A problem of the Lambda service while it prepares the environment appears on the AWS::Lambda segment, which shows no error here." }
+        c: { en: "A throttled request never reaches the function, so it would not produce a function segment with an error." }
+        d: { en: "Without permission to send trace data, no segment would reach X-Ray at all. Here both segments are visible." }
+    references:
+      - title: Visualize Lambda Event Function invocations using AWS X-Ray - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-41-03
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Application Load Balancer delivers its access logs to an Amazon S3 bucket. The logs are not sent to CloudWatch Logs. After an incident, a developer must find the client IP addresses whose requests took more than 5 seconds of target processing time during the last 3 days, by using SQL and without running any servers.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run a CloudWatch Logs Insights query with a filter on the target processing time field." } }
+        - { id: b, text: { en: "Create an Amazon Athena table over the access log location in S3, and query it with SQL." } }
+        - { id: c, text: { en: "Create a metric filter on the access logs, and graph the resulting metric in CloudWatch." } }
+        - { id: d, text: { en: "Search the AWS CloudTrail event history for the requests that the load balancer received." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Amazon Athena queries data in place in Amazon S3 with SQL and is serverless. After a table is created over the access log location, a query can filter on the target processing time and group by client IP. Querying ALB access logs is a documented Athena use case.
+      options:
+        a: { en: "Logs Insights queries only log groups in CloudWatch Logs. These access logs exist only in S3." }
+        c: { en: "Metric filters apply to log groups, not to files in S3, and a metric would only count values, not list client IP addresses." }
+        d: { en: "CloudTrail records API calls made to AWS services, not the HTTP requests that clients send to a load balancer." }
+    references:
+      - title: Query Application Load Balancer logs - Amazon Athena
+        url: https://docs.aws.amazon.com/athena/latest/ug/application-load-balancer-logs.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-41-04
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company launches new Amazon EC2 instances from a custom Amazon Linux AMI and adds them to an AWS CodeDeploy deployment group. The first deployment fails with error code HEALTH_CONSTRAINTS, and every lifecycle event on every instance has the status Skipped. The instance profile and the CodeDeploy service role have the required permissions, and the instances can reach the CodeDeploy and Amazon S3 endpoints.
+
+        What should the developer do first?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the timeout of the AfterInstall hook in the AppSpec file, and redeploy the revision." } }
+        - { id: b, text: { en: "Redeploy the revision with the option to ignore ApplicationStop failures on the instances." } }
+        - { id: c, text: { en: "Check that the CodeDeploy agent is installed and running on the instances, and install or start it." } }
+        - { id: d, text: { en: "Change the deployment configuration of the group to CodeDeployDefault.OneAtATime, and redeploy." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When all lifecycle events of an EC2 deployment are skipped, the instances never ran the deployment, and a common cause is a CodeDeploy agent that is not installed or not running. A custom AMI often lacks the agent. On Amazon Linux, `systemctl status codedeploy-agent` shows its state; the other documented causes (permissions, network access) are ruled out by the stem.
+      options:
+        a: { en: "A hook timeout applies to a script that started. Here no lifecycle event ran, so no script timed out." }
+        b: { en: "This option helps when the previous revision's ApplicationStop script fails. These instances have no previous revision, and nothing ran." }
+        d: { en: "Deploying to one instance at a time does not change anything when no instance runs the lifecycle events." }
+    references:
+      - title: Troubleshoot EC2/On-Premises deployment issues - AWS CodeDeploy
+        url: https://docs.aws.amazon.com/codedeploy/latest/userguide/troubleshooting-deployments.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-41-05
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident, a developer runs a CloudWatch Logs Insights query that shows a sudden rise of timeout errors in the logs of an order service. The developer wants AI-generated root cause hypotheses that correlate these errors with related metrics, traces, recent deployments and AWS CloudTrail change events. The account already has a CloudWatch investigation group.
+
+        Which solution will meet these requirements with the LEAST effort?
+    body:
+      options:
+        - { id: a, text: { en: "Use the query generator of Logs Insights to write a query that joins the errors with the deployment events." } }
+        - { id: b, text: { en: "Add the pattern command to the query, and compare the error patterns with the previous time range." } }
+        - { id: c, text: { en: "Start a CloudWatch investigation from the Logs Insights query, and review the hypotheses it proposes." } }
+        - { id: d, text: { en: "Export the query results to Amazon S3, and ask a foundation model in Amazon Bedrock to analyze the file." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CloudWatch investigations can start from an alarm, a metric or a Logs Insights query and analyze the associated resources. Its generative AI scans telemetry such as metrics, logs, traces, deployment events and CloudTrail change events, then proposes observations and root cause hypotheses. The hypotheses still have to be confirmed before any change.
+      options:
+        a: { en: "The query generator only turns a natural language request into a Logs Insights query. It does not correlate logs with traces, deployments or CloudTrail events." }
+        b: { en: "Pattern analysis groups similar log events of the queried log groups. It does not bring in metrics, traces or change events, and it proposes no root cause." }
+        d: { en: "The model would see only the exported log lines, not the other telemetry, and building this flow takes far more effort." }
+    references:
+      - title: CloudWatch investigations - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Investigations.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A developer adds a POST method to a new /refunds resource of an Amazon API Gateway REST API in the console. The method uses a Lambda proxy integration, its authorization type is NONE, and it does not require an API key. Clients that send requests to the prod stage receive the following response, and the Lambda function logs show no invocation.
+
+        ```text
+        HTTP/1.1 403 Forbidden
+        {"message":"Missing Authentication Token"}
+        ```
+
+        Which issues could cause this response? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The resource-based policy of the function does not allow API Gateway to invoke it." } }
+        - { id: b, text: { en: "The API was not deployed to the prod stage after the new method was created." } }
+        - { id: c, text: { en: "The function timeout is longer than the integration timeout of the API." } }
+        - { id: d, text: { en: "The clients send their requests to a path that is not defined in the API, such as /refund." } }
+        - { id: e, text: { en: "The requests exceed the default throttling limits of the prod stage." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          API Gateway returns the MISSING_AUTHENTICATION_TOKEN gateway response (403) when no token is sent to a method that needs one, and also when a client calls a method or resource that the stage does not have. Changes made in the console reach a stage only after the API is deployed to it, so an undeployed method looks like an unknown resource. A mistyped path gives the same response.
+      options:
+        a: { en: "The request would reach the integration and fail there with a server error (5xx). The method exists and needs no authentication, so the 403 token message does not come from this." }
+        c: { en: "A slow function produces the INTEGRATION_TIMEOUT response (504), and the function logs would show the invocation." }
+        e: { en: "Throttled requests receive the THROTTLED gateway response with status 429, not a 403." }
+    references:
+      - title: Gateway response types for API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/supported-gateway-response-types.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-41-07
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Node.js 22 AWS Lambda function behind an Amazon API Gateway API has active tracing. Traffic is predictable during business hours. In AWS X-Ray, the slowest 2 % of traces show the following subsegments of the AWS::Lambda::Function segment, while the other traces have no Initialization subsegment and an Invocation of about 120 ms.
+
+        ```text
+        Initialization   1,640 ms
+        Invocation         118 ms   (DynamoDB GetItem: 31 ms)
+        Overhead             2 ms
+        ```
+
+        The company wants to remove these slow responses without changing the function code. Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure provisioned concurrency on an alias of the function, and invoke that alias from the API." } }
+        - { id: b, text: { en: "Configure reserved concurrency on the function equal to its peak concurrent executions." } }
+        - { id: c, text: { en: "Add a DynamoDB Accelerator (DAX) cluster in front of the table that the function reads." } }
+        - { id: d, text: { en: "Increase the function timeout so that the Initialization phase can complete before the request." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Initialization subsegment represents the init phase of a new execution environment, and only the slow traces have it: these are cold starts. Provisioned concurrency initializes environments in advance, so requests sent to that alias skip the init phase. It needs a published version or an alias, and the predictable traffic makes it easy to size.
+      options:
+        b: { en: "Reserved concurrency guarantees and caps the number of environments, but it does not pre-initialize any of them, so cold starts remain." }
+        c: { en: "The DynamoDB call takes 31 ms in every trace. The delay is in the Initialization phase, which DAX does not change." }
+        d: { en: "The requests do not time out; they wait for initialization. A longer timeout does not make the init phase shorter or earlier." }
+    references:
+      - title: Visualize Lambda Event Function invocations using AWS X-Ray - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-xray.html
+      - title: Understanding Lambda Event Function scaling - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A scheduled job runs a CloudWatch Logs Insights QL query every hour to count the payment errors of the last hour. The query uses a time range of the last 30 days and selects all 40 log groups of the account, although only the /aws/lambda/payments log group contains payment events. The bill for Logs Insights is much higher than expected.
+
+        Which changes will reduce the cost of the query without changing its result? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the time range of the query to the last hour instead of the last 30 days." } }
+        - { id: b, text: { en: "Rewrite the query in OpenSearch Service SQL, which Logs Insights also supports." } }
+        - { id: c, text: { en: "Run the query with aws logs start-query instead of the CloudWatch console." } }
+        - { id: d, text: { en: "Select only the /aws/lambda/payments log group in the query." } }
+        - { id: e, text: { en: "Save the query in CloudWatch so that its results are cached between runs." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Logs Insights charges for the amount of uncompressed log data that a query scans. A one-hour time range and a single log group scan only the events that can match, and the count of payment errors of the last hour stays the same.
+      options:
+        b: { en: "Charges are based on the data scanned regardless of the query language, so a SQL version scans the same 30 days of 40 log groups." }
+        c: { en: "The API and the console run the same query over the same data, so the scanned volume and the cost do not change." }
+        e: { en: "A saved query stores the query text for reuse. Each run still scans the log data in its time range and log groups." }
+    references:
+      - title: Analyzing log data with CloudWatch Logs Insights - Amazon CloudWatch Logs
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AnalyzingLogData.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-41-09
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function reads orders from an Amazon DynamoDB table named Orders. A developer adds code that calls Query on the global secondary index StatusIndex of the table. GetItem and Query calls on the table still work, but the new call fails with an AccessDeniedException. The execution role contains the following statement.
+
+        ```json
+        {
+          "Effect": "Allow",
+          "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+          "Resource": "arn:aws:dynamodb:eu-west-1:111122223333:table/Orders"
+        }
+        ```
+
+        Which change will fix the error while following the principle of least privilege?
+    body:
+      options:
+        - { id: a, text: { en: "Change the Resource element to `arn:aws:dynamodb:eu-west-1:111122223333:table/*`." } }
+        - { id: b, text: { en: "Add `arn:aws:dynamodb:eu-west-1:111122223333:table/Orders/index/StatusIndex` to the Resource element." } }
+        - { id: c, text: { en: "Add the `dynamodb:Scan` action to the statement so that the index can be read." } }
+        - { id: d, text: { en: "Add the `dynamodb:DescribeTable` action so that the SDK can find the index of the table." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An index has its own ARN, in the form table/<table-name>/index/<index-name>, and a policy that names only the table ARN does not cover queries on its indexes. AWS documents policies that list the table ARN and the index ARN as separate resources. Adding only the StatusIndex ARN grants the missing access and nothing more.
+      options:
+        a: { en: "The wildcard grants GetItem and Query on every table of the account and Region and on all their indexes, which is far broader than the one index that the function needs." }
+        c: { en: "The call is a Query, and the action is already allowed. The problem is the resource, and Scan would only add an unneeded permission." }
+        d: { en: "The SDK does not need DescribeTable to query an index. The request is denied because the index ARN is not in the policy." }
+    references:
+      - title: IAM policy to grant access to a specific DynamoDB table and its indexes - Amazon DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-specific-table-indexes.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-41-10
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company deploys a new version of an Amazon ECS service on AWS Fargate behind an Application Load Balancer. The image is pulled, the container starts in about 2 seconds, and the application logs show no errors. After a few minutes, the deployment circuit breaker rolls the service back. The stopped reason of each new task is "Task failed ELB health checks". The /health endpoint of the application returns a static response and calls no other service.
+
+        Which issues could cause these failures? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The security group of the tasks does not allow inbound traffic from the load balancer on the container port." } }
+        - { id: b, text: { en: "The task execution role does not allow the actions that pull the image from Amazon ECR." } }
+        - { id: c, text: { en: "The health check path of the target group is /healthz, a path that the application does not serve." } }
+        - { id: d, text: { en: "The task role does not allow the application to read the Amazon DynamoDB table that it uses." } }
+        - { id: e, text: { en: "The health check timeout of the target group is shorter than the time the application takes to answer." } }
+        - { id: f, text: { en: "The container definition has no log configuration, so the health check results are not recorded." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A target passes only if the load balancer can reach it and gets a successful answer in time. The task security group must allow the health check traffic on the container port, the ping path must exist (a 404 on /healthz fails the default 200 matcher), and a response timeout shorter than the response time fails every check. These are the causes listed in the ECS troubleshooting guide for load balancer health checks.
+      options:
+        b: { en: "A missing pull permission stops the task with CannotPullContainerError before the container starts. Here the image is pulled and the container runs." }
+        d: { en: "The /health endpoint calls no other service, so a missing DynamoDB permission does not make the health check fail." }
+        f: { en: "A log configuration only sends container output to CloudWatch Logs. The load balancer evaluates health checks without it." }
+    references:
+      - title: Troubleshooting service load balancers in Amazon ECS - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/troubleshoot-service-load-balancers.html
+      - title: Health checks for Application Load Balancer target groups - Elastic Load Balancing
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html

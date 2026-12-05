@@ -1,0 +1,320 @@
+chapter: 53-network-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-53-01
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an MQTT broker on Amazon EC2 instances in a public subnet. The instances accept TCP port 8883 from 0.0.0.0/0 through their security group. The custom network ACL of the subnet has inbound rule 100, which allows all traffic from 0.0.0.0/0. The company must stop all traffic from the address range 203.0.113.0/24, which is attacking the broker, and keep serving every other client.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add an inbound rule to the security group that denies all traffic from 203.0.113.0/24." } }
+        - { id: b, text: { en: "Add inbound rule 90 to the network ACL that denies all traffic from 203.0.113.0/24." } }
+        - { id: c, text: { en: "Add inbound rule 110 to the network ACL that denies all traffic from 203.0.113.0/24." } }
+        - { id: d, text: { en: "Remove the outbound rules of the security group so that replies to 203.0.113.0/24 are dropped." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Only a network ACL can deny traffic. Its rules are evaluated from the lowest number, and the first rule that matches is applied, so the deny rule must have a lower number (90) than the rule that allows all traffic (100).
+      options:
+        a: { en: "Security group rules can only allow traffic; there is no deny rule in a security group." }
+        c: { en: "Rule 100 matches the attacker's traffic first and allows it, so a deny rule numbered 110 is never reached." }
+        d: { en: "Security groups are stateful: replies to allowed inbound traffic leave whatever the outbound rules say, so the attack is not stopped." }
+    references:
+      - title: Network ACL rules
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-53-02
+    objective: "5.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company serves its JavaScript and CSS files through an Amazon CloudFront distribution with long TTLs. The files are updated several times each day. After each update, some users still load the old files, including users behind corporate caching proxies, and the invalidation charges keep growing. The files must keep their long TTLs.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an invalidation for the /* path after each update instead of one path per file." } }
+        - { id: b, text: { en: "Set the default TTL and the maximum TTL of the cache policy to 0 seconds for the files." } }
+        - { id: c, text: { en: "Turn on Origin Shield for the distribution in the Region that is closest to the origin." } }
+        - { id: d, text: { en: "Publish each update under new versioned file names, and reference them from the pages." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With versioned file names, every update is a new object, so neither CloudFront, browsers nor corporate proxies can return an old copy of it. AWS recommends versioning for frequently updated files: it gives control over the version served and costs nothing in invalidations, while the files keep their long TTLs.
+      options:
+        a: { en: "An invalidation clears only CloudFront caches: users behind proxies can still get the old files, and invalidations are still paid after the free allowance." }
+        b: { en: "TTLs of 0 stop CloudFront from caching the files, which breaks the requirement to keep long TTLs." }
+        c: { en: "Origin Shield adds a caching layer in front of the origin; it does not replace an object that is already cached at the edge or in a proxy." }
+    references:
+      - title: Invalidate files to remove content
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-53-03
+    objective: "5.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web application runs on Amazon EC2 instances behind an Application Load Balancer (ALB) with the default idle timeout of 60 seconds. After the web server configuration was changed to a keep-alive timeout of 30 seconds, users receive occasional HTTP 502 errors. The ALB access log records of these requests show `elb_status_code` 502 and `target_status_code` `-`, and the `HTTPCode_Target_5XX_Count` metric stays at 0.
+
+        Which solution will resolve the errors?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the idle timeout of the ALB to 120 seconds so that idle connections stay open longer." } }
+        - { id: b, text: { en: "Set the keep-alive timeout of the web servers to a value longer than the idle timeout of the ALB." } }
+        - { id: c, text: { en: "Add network ACL rules that allow return traffic from the targets on ports 1024-65535." } }
+        - { id: d, text: { en: "Register more instances in the target group so that a healthy target is always available." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A 502 generated by the load balancer (no target status code, no target 5XX count) can mean that the target closed the connection while the ALB had a request in flight on it. This happens when the target's keep-alive is shorter than the ALB idle timeout, so the target's keep-alive must be longer than 60 seconds.
+      options:
+        a: { en: "A longer ALB idle timeout widens the gap with the 30-second keep-alive of the targets, so the targets close even more reused connections." }
+        c: { en: "Missing return traffic on ephemeral ports leads to HTTP 504 timeouts, not 502 errors." }
+        d: { en: "No registered or healthy targets causes HTTP 503 errors; the requests here reached a target connection." }
+    references:
+      - title: Troubleshoot your Application Load Balancers
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-troubleshooting.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-53-04
+    objective: "5.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Remote employees connect to a VPC (10.0.0.0/16) through an AWS Client VPN endpoint. The VPC reaches a data center network (172.16.0.0/16) over an AWS Site-to-Site VPN connection, and the data center routes 10.0.0.0/16 back to the VPC. A CloudOps engineer added a route for 172.16.0.0/16 through the associated subnet to the Client VPN route table. Employees still reach the VPC but not the data center. The endpoint has one authorization rule, for 10.0.0.0/16 and all users.
+
+        Which solution will resolve the issue?
+    body:
+      options:
+        - { id: a, text: { en: "Add an authorization rule for 172.16.0.0/16 to the Client VPN endpoint." } }
+        - { id: b, text: { en: "Turn on split-tunnel on the Client VPN endpoint for the employees." } }
+        - { id: c, text: { en: "Add a route for the client CIDR range to the route table of the VPC subnets." } }
+        - { id: d, text: { en: "Associate a second subnet in another Availability Zone with the endpoint." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Client VPN authorization rules act as firewall rules: access to a destination network is denied unless a rule grants it. A route alone is not enough, so the engineer must add an authorization rule for 172.16.0.0/16.
+      options:
+        b: { en: "Split-tunnel only decides which traffic goes through the VPN; it does not grant access to a network that has no authorization rule." }
+        c: { en: "Client traffic leaves the associated subnet with the address of the endpoint's network interface, and the data center already routes the VPC range back." }
+        d: { en: "A second association adds availability; the authorization rule is still missing for 172.16.0.0/16." }
+    references:
+      - title: AWS Client VPN authorization rules
+        url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/cvpn-working-rules.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-53-05
+    objective: "5.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A batch job on Amazon EC2 instances in a private subnet opens a TCP connection to a partner database on the internet through a NAT gateway. The job sends a query, waits about 8 minutes for the result without sending any data, and then fails with a connection reset error. Short queries succeed, and the `ErrorPortAllocation` metric of the NAT gateway is 0.
+
+        Which solution will resolve the issue with the LEAST change to the architecture?
+    body:
+      options:
+        - { id: a, text: { en: "Associate secondary private IPv4 addresses with the NAT gateway." } }
+        - { id: b, text: { en: "Add an outbound network ACL rule for ports 1024-65535 on the private subnet." } }
+        - { id: c, text: { en: "Turn on TCP keepalive on the instances with an interval below 350 seconds." } }
+        - { id: d, text: { en: "Move the NAT gateway to a subnet in the same Availability Zone as the job." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A NAT gateway times out a connection that stays idle for 350 seconds or more and answers further packets with an RST. TCP keepalive with an interval below 350 seconds keeps the connection active without changing the network.
+      options:
+        a: { en: "Secondary addresses fix port allocation errors, and ErrorPortAllocation is 0 here." }
+        b: { en: "A network ACL problem would block short queries too; they succeed, so the path is open." }
+        d: { en: "The Availability Zone of the NAT gateway has no effect on the idle timeout of a connection." }
+    references:
+      - title: Troubleshoot NAT gateways
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-53-06
+    objective: "5.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A news company serves its home page through an Amazon CloudFront distribution. The origin returns a mobile layout or a desktop layout and can choose the layout from either the `User-Agent` header or the `CloudFront-Is-Mobile-Viewer` header. To serve the right layout, the cache policy of the behavior includes the `User-Agent` header in the cache key. The cache hit ratio is below 10 %, and the origin is overloaded. Each viewer must still receive the layout of its device type.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Remove User-Agent from the cache policy and forward it to the origin with an origin request policy." } }
+        - { id: b, text: { en: "Replace User-Agent with CloudFront-Is-Mobile-Viewer in the cache policy of the behavior." } }
+        - { id: c, text: { en: "Remove User-Agent from the cache policy and forward CloudFront-Is-Mobile-Viewer with an origin request policy." } }
+        - { id: d, text: { en: "Keep User-Agent in the cache policy and raise its default TTL and maximum TTL to one week." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `User-Agent` has an enormous number of values, so each value gets its own cached copy. CloudFront sets `CloudFront-Is-Mobile-Viewer` to true or false from the `User-Agent`, and keying the cache on it leaves two variants per page, each viewer still getting its device type's layout.
+      options:
+        a: { en: "Headers in an origin request policy reach the origin but are not in the cache key, so the first layout cached would be served to every device." }
+        c: { en: "Forwarding the device header without keying on it also lets one layout be served to both mobile and desktop viewers." }
+        d: { en: "Longer TTLs keep each of the many User-Agent variants longer, but the cache key stays fragmented and the hit ratio stays low." }
+    references:
+      - title: Increase the proportion of requests that are served directly from the CloudFront caches (cache hit ratio)
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cache-hit-ratio.html
+      - title: Add CloudFront request headers
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/adding-cloudfront-headers.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-53-07
+    objective: "5.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs microservices on Amazon EC2 instances in two Availability Zones. Network Flow Monitor agents run on all instances, and Workload insights showed that the flows between the two Availability Zones are the top contributors to retransmissions. The team created a monitor for these flows. During the latest slowdown, the monitor shows higher packet loss and latency, and its network health indicator shows no AWS network issue for the period. The team wants to restore performance as quickly as possible.
+
+        What should the team do next?
+    body:
+      options:
+        - { id: a, text: { en: "Open an AWS Support case with the monitor data to report a degradation of the AWS network between the zones." } }
+        - { id: b, text: { en: "Create a Network Synthetic Monitor monitor between the two zones to measure where the packets are lost." } }
+        - { id: c, text: { en: "Investigate the instances and the application of the flows, because the cause is in the workloads." } }
+        - { id: d, text: { en: "Create an Internet Monitor monitor for the VPC to find which city-networks cause the packet loss." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The network health indicator of a Network Flow Monitor monitor says whether AWS network issues affected the monitored flows. When it shows no AWS issue, the troubleshooting should focus on the workloads themselves (instances, their configuration and the application), not on AWS.
+      options:
+        a: { en: "The indicator shows no AWS network issue, so a support case for an AWS degradation would delay the fix." }
+        b: { en: "Network Synthetic Monitor probes paths from a VPC subnet to on-premises addresses, not flows between instances in two zones." }
+        d: { en: "Internet Monitor measures traffic between internet users and the application; these flows stay inside the VPC." }
+    references:
+      - title: Using Network Flow Monitor
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-NetworkFlowMonitor.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-53-08
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company acquired a business whose VPC uses the same CIDR block as the company's VPC. The business exposes an API on TCP port 8443 behind a Network Load Balancer, and the company must call it privately. A CloudOps engineer in the business account created an endpoint service for the load balancer, with acceptance required, and allowed the company's account as a principal. An engineer in the company account created an interface VPC endpoint for the service, but the endpoint stays in the PendingAcceptance state.
+
+        Which action will make the endpoint usable?
+    body:
+      options:
+        - { id: a, text: { en: "In the business account, add the CIDR block of the company VPC to the allowed principals of the service." } }
+        - { id: b, text: { en: "In the business account, accept the connection request of the endpoint on the endpoint service." } }
+        - { id: c, text: { en: "In the company account, add a route for the business CIDR block that targets the interface endpoint." } }
+        - { id: d, text: { en: "In both accounts, replace the endpoint with a VPC peering connection and routes to the load balancer." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          PendingAcceptance is the initial state of an endpoint when the service accepts connection requests manually. The service provider must accept the request; the endpoint then becomes Available and works across the overlapping CIDR blocks because clients reach an address in their own VPC.
+      options:
+        a: { en: "Allowed principals are AWS principals (ARNs), not CIDR blocks, and the company's account is already allowed since it could create the endpoint." }
+        c: { en: "Clients reach an interface endpoint through DNS and its network interfaces in their own VPC; a route to the identical business CIDR is not the issue." }
+        d: { en: "VPC peering does not support VPCs with overlapping CIDR blocks." }
+    references:
+      - title: AWS PrivateLink concepts
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html
+      - title: Configure an endpoint service
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/configure-endpoint-service.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-53-09
+    objective: "5.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company added an AWS managed rule group to the AWS WAF web ACL of its Application Load Balancer. Since then, some customers receive HTTP 403 responses when they submit a form. AWS WAF logging to Amazon CloudWatch Logs is already turned on for the web ACL. The company must find the cause and restore the form for customers while keeping the protection of every other rule in the group.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Query the AWS WAF log records of the blocked requests and read the terminating rule inside the rule group." } }
+        - { id: b, text: { en: "Query the ALB access logs of the blocked requests and read the AWS WAF rule that matched each request." } }
+        - { id: c, text: { en: "Set the rule group action override of the managed rule group to Count in the web ACL." } }
+        - { id: d, text: { en: "Add a rule action override that sets only the matching rule of the rule group to Count." } }
+        - { id: e, text: { en: "Query the VPC flow logs of the ALB subnets and read the records that AWS WAF rejected." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          AWS WAF log records show which rule group acted on a request and, in the rule group list, the rule that terminated it. A rule action override then sets only that rule to Count, so the form works again while every other rule of the group keeps blocking.
+      options:
+        b: { en: "ALB access logs show that a WAF action ran, but they do not name the AWS WAF rule that matched." }
+        c: { en: "Overriding the whole rule group's result to Count stops all of its rules from blocking, which removes the protection of the other rules." }
+        e: { en: "VPC flow logs record IP traffic accepted or rejected by security groups and network ACLs; AWS WAF decisions on HTTP requests do not appear there." }
+    references:
+      - title: Log fields for protection pack (web ACL) traffic
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/logging-fields.html
+      - title: Overriding rule group actions in AWS WAF
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-rule-group-override-options.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-53-10
+    objective: "5.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A transit gateway connects a production VPC (10.10.0.0/16) and a shared services VPC (10.50.0.0/16). The production attachment is associated with route table RT-Prod, and the shared services attachment with route table RT-Shared. Both attachments use a subnet in every Availability Zone, and the VPC route tables send each other's CIDR block to the transit gateway. Production instances cannot reach the database at 10.50.0.20. The transit gateway route tables contain the following routes:
+
+        ```text
+        RT-Prod
+        10.50.0.0/16   tgw-attach-shared   propagated   active
+        10.50.0.0/24   -                   static       blackhole
+
+        RT-Shared
+        10.60.0.0/16   tgw-attach-dev      propagated   active
+        ```
+
+        Which combination of actions will restore the connection? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Delete the blackhole static route for 10.50.0.0/24 from route table RT-Prod." } }
+        - { id: b, text: { en: "Associate the production attachment with route table RT-Shared as well as RT-Prod." } }
+        - { id: c, text: { en: "Propagate the production attachment to route table RT-Shared." } }
+        - { id: d, text: { en: "Turn on appliance mode for the attachment of the shared services VPC." } }
+        - { id: e, text: { en: "Add a static route for 10.50.0.0/16 to the shared attachment in RT-Prod." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The transit gateway uses the most specific route, so the blackhole route for 10.50.0.0/24 drops traffic to 10.50.0.20 despite the propagated /16: it must be deleted. The replies are routed by RT-Shared, which has no route to 10.10.0.0/16, so the production attachment must also propagate its CIDR block to RT-Shared.
+      options:
+        b: { en: "An attachment can be associated with only one transit gateway route table; propagation is how its routes reach another table." }
+        d: { en: "Appliance mode keeps flows symmetric through a stateful appliance VPC; it adds no missing route." }
+        e: { en: "A static /16 route would still be less specific than the /24 blackhole, which keeps dropping traffic to 10.50.0.20." }
+    references:
+      - title: How AWS Transit Gateway works
+        url: https://docs.aws.amazon.com/vpc/latest/tgw/how-transit-gateways-work.html
