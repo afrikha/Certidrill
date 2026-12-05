@@ -1,0 +1,300 @@
+chapter: 42-persistence
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Attackers who reach a node sometimes persist with a static Pod. Which statement about static Pods is true?
+    body:
+      options:
+        - { id: a, text: { en: "The scheduler places them on a node that matches their `nodeSelector`" } }
+        - { id: b, text: { en: "Their spec can mount a Secret, which the kubelet fetches from the API" } }
+        - { id: c, text: { en: "The kubelet runs them from a local manifest; the API shows a mirror Pod" } }
+        - { id: d, text: { en: "Deleting the mirror Pod with `kubectl` stops their containers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The kubelet of a node manages static Pods directly from manifest files, without the API server observing them. It creates a mirror Pod on the API server so that they are visible, but they cannot be controlled from there.
+      options:
+        a: { en: "Static Pods are bound to the node whose kubelet reads the manifest; the scheduler is not involved." }
+        b: { en: "A static Pod spec cannot refer to other API objects such as ServiceAccounts, ConfigMaps or Secrets." }
+        d: { en: "The API server cannot control static Pods: the kubelet keeps running them and recreates the mirror Pod." }
+    references:
+      - title: Static Pods
+        url: https://kubernetes.io/docs/concepts/workloads/pods/static-pods/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker who can create Secrets in a namespace creates one of type `kubernetes.io/service-account-token` for a privileged ServiceAccount. Why does this credential suit persistence?
+    body:
+      options:
+        - { id: a, text: { en: "The token it holds does not expire and is never rotated" } }
+        - { id: b, text: { en: "The token is valid only while a Pod uses the ServiceAccount" } }
+        - { id: c, text: { en: "The Secret is encrypted with a key that only the attacker holds" } }
+        - { id: d, text: { en: "The token grants `cluster-admin`, whatever the account's bindings" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          This Secret type is a legacy mechanism that stores a long-lived, non-expiring ServiceAccount token. Unlike tokens from the TokenRequest API, which are short-lived and rotate, it stays valid until the Secret or the ServiceAccount is deleted.
+      options:
+        b: { en: "That describes bound tokens from the TokenRequest API, which are tied to a Pod; the Secret-based token does not depend on any Pod." }
+        c: { en: "Secrets are stored by the API server; the attacker does not choose an encryption key, and the token can be read by anyone who can read the Secret." }
+        d: { en: "The token authenticates as the ServiceAccount, which only has the rights its RoleBindings and ClusterRoleBindings grant." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After exploiting a web application, an attacker downloads tools and a modified startup script into directories of the container that the application user owns. The team wants such changes to be impossible, so that the container only ever runs what its image contains. Which `securityContext` setting achieves this?
+    body:
+      options:
+        - { id: a, text: { en: "`allowPrivilegeEscalation: false`" } }
+        - { id: b, text: { en: "`runAsNonRoot: true`" } }
+        - { id: c, text: { en: "`capabilities: {drop: [ALL]}`" } }
+        - { id: d, text: { en: "`readOnlyRootFilesystem: true`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `readOnlyRootFilesystem: true` mounts the container's root filesystem read-only, so no process can write tools or change files there, whatever the user that owns the directories. Changes are then made by building and deploying a new image, which makes the container immutable.
+      options:
+        a: { en: "This sets `no_new_privs`, which stops gaining privileges through setuid binaries; it does not stop a process from writing files it owns." }
+        b: { en: "The application already runs as a non-root user that owns the target directories, so it can still write there." }
+        c: { en: "Dropping capabilities limits privileged kernel operations; ordinary writes to files the user owns need no capability." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team reviews which RBAC permission would let an attacker add a container to every new Pod of the cluster, without changing any workload manifest. Which permission should it treat as being as sensitive as `cluster-admin`?
+    body:
+      options:
+        - { id: a, text: { en: "`patch` on `deployments` in the `kube-system` namespace" } }
+        - { id: b, text: { en: "`create` on `mutatingwebhookconfigurations`" } }
+        - { id: c, text: { en: "`create` on `podtemplates` in the `default` namespace" } }
+        - { id: d, text: { en: "`update` on `nodes/status`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A mutating admission webhook receives every object admitted to the cluster that matches its rules and can modify it, for example by injecting a container into each new Pod. Control over `mutatingwebhookconfigurations` lets an attacker register such a webhook pointing to their own service.
+      options:
+        a: { en: "Patching the Deployments of `kube-system` changes only those workloads, not every new Pod of the cluster." }
+        c: { en: "PodTemplate objects are not applied to new Pods automatically; creating one changes nothing for other workloads." }
+        d: { en: "This lets a client report node status; it does not change the content of Pods." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-42-05
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The ServiceAccount `deploy-bot` of the `ci` namespace is bound to a powerful role. No token Secret exists for it, and the team wants to keep it that way. Which permission would still let an attacker obtain new tokens for `deploy-bot` at any time?
+    body:
+      options:
+        - { id: a, text: { en: "`get` on `serviceaccounts` in `ci`" } }
+        - { id: b, text: { en: "`update` on `serviceaccounts` in `ci`" } }
+        - { id: c, text: { en: "`create` on `serviceaccounts/token` in `ci`" } }
+        - { id: d, text: { en: "`list` on `secrets` in `ci`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Users with `create` on the `serviceaccounts/token` subresource can send TokenRequests that issue tokens for existing ServiceAccounts. An attacker holding this right can mint a fresh `deploy-bot` token whenever the previous one expires.
+      options:
+        a: { en: "Reading the ServiceAccount object shows its metadata, not a credential; no token is issued." }
+        b: { en: "Updating the ServiceAccount changes its fields; it does not issue a token to the caller." }
+        d: { en: "Listing Secrets would expose a token Secret if one existed, but the stem states that none exists." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod of the `monitoring` namespace runs a cryptominer. Each time responders delete it, a new Pod with a different random suffix appears within seconds. They check its owner:
+
+        ```text
+        $ kubectl get pod node-agent-7f9c6d-x2kqp -n monitoring \
+            -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}'
+        ReplicaSet/node-agent-7f9c6d
+        ```
+
+        What should they do to stop the miner for good?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the ReplicaSet `node-agent-7f9c6d` named in the output" } }
+        - { id: b, text: { en: "Force-delete the Pod with a grace period of zero seconds" } }
+        - { id: c, text: { en: "Remove the static Pod manifest from the node's manifest directory" } }
+        - { id: d, text: { en: "Check the ReplicaSet's own owner, such as a Deployment, and delete it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Pod is a dependent of a ReplicaSet, which recreates deleted Pods. A ReplicaSet named like this is usually itself owned by a Deployment that would recreate it, so the responders must follow the `ownerReferences` chain up to the top-level controller and delete that object.
+      options:
+        a: { en: "If a Deployment owns the ReplicaSet, the Deployment controller creates it again; the owner chain must be followed to the top." }
+        b: { en: "Force deletion removes only this Pod; the ReplicaSet immediately creates a replacement." }
+        c: { en: "A static Pod is run by the kubelet, not by a ReplicaSet, and its mirror Pod keeps a stable name suffixed with the node's hostname." }
+    references:
+      - title: Owners and Dependents
+        url: https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/
+      - title: Static Pods
+        url: https://kubernetes.io/docs/concepts/workloads/pods/static-pods/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-42-07
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp fears that an attacker with push access to `registry.example.com` could replace the image behind an existing tag, such as `shop/web:2.3`, with a backdoored one. Even then, the cluster must run only the builds that the release team approved. Which admission policy meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Admit only images from `registry.example.com`, the company registry" } }
+        - { id: b, text: { en: "Admit only images by digest, signed with the release team's cosign key" } }
+        - { id: c, text: { en: "Admit only containers that set `imagePullPolicy: Always`" } }
+        - { id: d, text: { en: "Admit only containers with `readOnlyRootFilesystem: true`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A digest identifies one exact image content and is immutable, while a tag can be moved to another image. Requiring digests, together with a signature made by the release team's key, ensures that only approved builds run, even if someone with registry access pushes a new image under the old tag.
+      options:
+        a: { en: "The backdoored image is pushed to the company registry itself, so a registry allow list admits it." }
+        c: { en: "`Always` makes every container start resolve the tag again, so new Pods pick up the replaced image even faster." }
+        d: { en: "A read-only root filesystem stops writes at runtime, but a backdoor built into the image runs anyway." }
+    references:
+      - title: Images
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-42-08
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an intrusion, an attacker obtained a client certificate signed by the cluster CA, with `CN=ops-backup` and `O=system:masters`, valid for one year. Responders delete every RoleBinding and ClusterRoleBinding that names `ops-backup`. What is the outcome?
+    body:
+      options:
+        - { id: a, text: { en: "Access ends, because the certificate's rights came only from those bindings" } }
+        - { id: b, text: { en: "Access ends after an API server restart, which reloads the trusted certificates" } }
+        - { id: c, text: { en: "Access remains until the CSR object that produced the certificate is deleted" } }
+        - { id: d, text: { en: "Access remains: the group bypasses RBAC, and only a CA rotation ends it early" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The organization field places the certificate in the `system:masters` group, whose members bypass all RBAC checks; their access cannot be revoked by removing bindings. Kubernetes does not support certificate revocation, so the certificate stays valid until it expires unless the cluster CA it chains to is replaced.
+      options:
+        a: { en: "Membership in `system:masters` does not come from any binding, so removing bindings leaves superuser access intact." }
+        b: { en: "The API server has no certificate revocation list to reload; a restart does not invalidate issued certificates." }
+        c: { en: "Deleting the CertificateSigningRequest object leaves the issued certificate valid; the CSR is only the request record." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-42-09
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team reviews the API server audit log after an incident. It suspects that the attacker minted a client certificate for a new identity through the cluster's own certificate API. Which audit event is the most direct evidence?
+    body:
+      options:
+        - { id: a, text: { en: "A `create` on `serviceaccounts/token` for the `default` ServiceAccount" } }
+        - { id: b, text: { en: "An `update` on `certificatesigningrequests/approval` by an unexpected user" } }
+        - { id: c, text: { en: "A `get` on a Secret of type `kubernetes.io/tls` in `kube-system`" } }
+        - { id: d, text: { en: "A `patch` on `nodes/status` sent with a kubelet's identity" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          New client certificates are issued when a CertificateSigningRequest for the `kubernetes.io/kube-apiserver-client` signer is approved, which is an `update` on the `certificatesigningrequests/approval` subresource. An approval by someone who does not normally approve CSRs points to a minted certificate, possibly with an arbitrary name.
+      options:
+        a: { en: "This issues a ServiceAccount token through the TokenRequest API, not a client certificate." }
+        c: { en: "Reading a TLS Secret discloses an existing key pair; it does not create a certificate through the CSR API." }
+        d: { en: "Kubelets patch their Node status routinely; this says nothing about certificate issuance." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-42-10
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker used the stolen OIDC login of the user `ops`, who has `cluster-admin`. Responders already disabled `ops` at the identity provider. They then found:
+
+        - the ServiceAccount `kube-sync` in `kube-system`, a ClusterRoleBinding granting it `cluster-admin`, and a token Secret for it;
+        - an approved CSR that issued a client certificate with `CN=backup-agent` and no organization, and a ClusterRoleBinding granting `cluster-admin` to the user `backup-agent`.
+
+        Which additional actions remove every access path that the attacker kept?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the token Secret of `kube-sync`, then delete the approved CSR to revoke the certificate" } }
+        - { id: b, text: { en: "Delete the `kube-sync` ServiceAccount, its binding and Secret, and the `backup-agent` binding" } }
+        - { id: c, text: { en: "Delete the `kube-sync` ServiceAccount, then restart the API server to drop the certificate" } }
+        - { id: d, text: { en: "Delete both ClusterRoleBindings, and keep `kube-sync` and its Secret as evidence" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Deleting the ServiceAccount, its binding and its token Secret closes the token path. The certificate cannot be revoked and its user has no group that grants rights, so deleting the `backup-agent` ClusterRoleBinding removes the access it gives until it expires.
+      options:
+        a: { en: "Deleting a CSR does not revoke the certificate it produced, and the `backup-agent` binding still grants `cluster-admin`; the `kube-sync` binding also remains." }
+        c: { en: "Kubernetes has no revocation list to reload: the certificate stays valid after a restart and its `cluster-admin` binding remains." }
+        d: { en: "The token Secret still authenticates the attacker as `kube-sync`, with the rights of the `system:serviceaccounts` groups; leaving a working credential is not removing the access path." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/

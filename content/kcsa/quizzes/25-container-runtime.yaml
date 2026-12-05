@@ -1,0 +1,296 @@
+chapter: 25-container-runtime
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-25-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a Linux node that runs containerd with its default settings, which socket exposes the CRI endpoint that the kubelet calls?
+    body:
+      options:
+        - { id: a, text: { en: "`/var/run/crio/crio.sock`" } }
+        - { id: b, text: { en: "`/run/cri-dockerd.sock`" } }
+        - { id: c, text: { en: "`/var/run/docker.sock`" } }
+        - { id: d, text: { en: "`/run/containerd/containerd.sock`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On Linux, containerd serves its CRI endpoint on `/run/containerd/containerd.sock` by default. This is the path set in the kubelet's container runtime endpoint, and also the path that must never be mounted into an untrusted container.
+      options:
+        a: { en: "This is the default CRI socket of CRI-O, not of containerd." }
+        b: { en: "This is the default socket of the cri-dockerd adapter, used when Docker Engine is the runtime." }
+        c: { en: "This is Docker Engine's own API socket; the kubelet cannot use it as a CRI endpoint since dockershim was removed." }
+    references:
+      - title: Container Runtimes
+        url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-25-02
+    objective: "2.5.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        How does gVisor (`runsc`) reduce the exposure of the host kernel to a sandboxed container?
+    body:
+      options:
+        - { id: a, text: { en: "A per-sandbox application kernel in user space intercepts the system calls" } }
+        - { id: b, text: { en: "Each Pod boots inside a lightweight virtual machine with its own Linux kernel" } }
+        - { id: c, text: { en: "The kubelet applies the `RuntimeDefault` seccomp profile to every container" } }
+        - { id: d, text: { en: "The container's root user is mapped to an unprivileged user on the host" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          gVisor moves the system interfaces normally implemented by the host kernel into a distinct, per-sandbox application kernel, the Sentry, which runs in user space. The Sentry intercepts the application's system calls and handles them itself, so far fewer calls reach the host kernel. The trade-off is lower compatibility and more overhead per system call.
+      options:
+        b: { en: "A lightweight VM with a guest kernel per Pod is the Kata Containers model, not gVisor." }
+        c: { en: "A seccomp profile filters system calls on the shared host kernel; it is not what makes gVisor a sandbox." }
+        d: { en: "Mapping root to an unprivileged host user describes user namespaces (`hostUsers: false`), not gVisor." }
+    references:
+      - title: What is gVisor?
+        url: https://gvisor.dev/docs/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-25-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operator upgrades the kubelet of a node to v1.37 but keeps an old container runtime build that implements only the `v1alpha2` CRI API. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The kubelet falls back to `v1alpha2` and logs a deprecation warning" } }
+        - { id: b, text: { en: "The kubelet does not register the node with the cluster" } }
+        - { id: c, text: { en: "The node registers, but only Pods without a RuntimeClass can start" } }
+        - { id: d, text: { en: "The kubelet drives the runtime through the OCI runtime directly" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Since v1.26, Kubernetes works only with v1 of the CRI API. If the container runtime doesn't support it, the kubelet doesn't register as a node. Keeping containerd or CRI-O up to date is therefore both a compatibility and a security requirement.
+      options:
+        a: { en: "There is no fallback: support for the older CRI API was dropped, so the node doesn't register." }
+        c: { en: "The problem is the CRI version itself, not RuntimeClass: no Pod can run because the node never registers." }
+        d: { en: "The kubelet talks only to a CRI implementation; it never calls runc or another OCI runtime directly." }
+    references:
+      - title: Container Runtimes
+        url: https://kubernetes.io/docs/setup/production-environment/container-runtimes/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-25-04
+    objective: "2.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the namespace `logging`, a log collector must keep a read-only `hostPath` mount of `/var/log`. You must still prevent any Pod in this namespace from mounting the container runtime socket. What should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Enforce the Baseline Pod Security Standard on the `logging` namespace" } }
+        - { id: b, text: { en: "Set `readOnlyRootFilesystem: true` on the collector's container" } }
+        - { id: c, text: { en: "An admission policy that rejects `hostPath` volumes for runtime socket paths" } }
+        - { id: d, text: { en: "A default-deny NetworkPolicy for the `logging` namespace" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When `hostPath` has to stay allowed for one legitimate path, a finer control is needed: a ValidatingAdmissionPolicy, OPA Gatekeeper or Kyverno policy can reject Pods whose `hostPath` points to a runtime socket while accepting `/var/log`.
+      options:
+        a: { en: "Baseline forbids every `hostPath` volume, so it would also reject the log collector that must keep `/var/log`." }
+        b: { en: "`readOnlyRootFilesystem` applies to the container's root filesystem, not to the volumes mounted into it." }
+        d: { en: "A NetworkPolicy filters network traffic between Pods; a mounted Unix socket is reached through the filesystem, not the network." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-25-05
+    objective: "2.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Pods that use the RuntimeClass `kata` each start a lightweight virtual machine that consumes extra memory. You want the scheduler and resource quotas to account for this cost. Which RuntimeClass field should you set?
+    body:
+      options:
+        - { id: a, text: { en: "`handler`" } }
+        - { id: b, text: { en: "`scheduling.nodeSelector`" } }
+        - { id: c, text: { en: "`scheduling.tolerations`" } }
+        - { id: d, text: { en: "`overhead`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `overhead` field of a RuntimeClass declares the extra resources needed to run Pods with this runtime, so that Kubernetes accounts for them. It is useful for VM-based runtimes such as Kata Containers, whose per-Pod cost is larger than that of runc.
+      options:
+        a: { en: "`handler` names the runtime configuration in containerd or CRI-O; it says nothing about resource cost." }
+        b: { en: "`scheduling.nodeSelector` restricts the nodes that support the runtime; it doesn't add any resource cost." }
+        c: { en: "`scheduling.tolerations` lets the Pods run on tainted runtime nodes; it doesn't change resource accounting." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-25-06
+    objective: "2.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A vendor's node agent in the namespace `monitoring` must keep its mount of `/run/containerd/containerd.sock`. The security team wants an alert in real time if a container is started through that socket, for example a privileged container that spawns a shell. Which tool fits this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Falco, which matches the node's system calls against detection rules" } }
+        - { id: b, text: { en: "The API server audit log, with the `RequestResponse` level for Pods" } }
+        - { id: c, text: { en: "Kyverno, with a policy that validates Pods in the `monitoring` namespace" } }
+        - { id: d, text: { en: "Trivy, which scans the vendor agent's image for known vulnerabilities" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Containers created through the runtime socket never reach the API server, so only a control that watches the node itself can see them. Falco reads the Linux system calls at runtime, enriches them with container and Kubernetes metadata, and alerts when a rule matches, for example on a privileged container or a shell being executed.
+      options:
+        b: { en: "Containers created through the socket bypass the API server, so no audit event is written for them at any level." }
+        c: { en: "Kyverno is an admission controller: it checks requests sent to the API server, which the socket bypasses." }
+        d: { en: "Image scanning finds known vulnerabilities before deployment; it doesn't watch what happens on the node at runtime." }
+    references:
+      - title: The Falco Project
+        url: https://falco.org/docs/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-25-07
+    objective: "2.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cluster administrators created a RuntimeClass `gvisor`. Tenants write their own Pod manifests in the namespace `tenants`, and the policy says that all their containers must run in the gVisor sandbox. An audit finds tenant Pods without `runtimeClassName`, running with runc. Which control enforces the policy?
+    body:
+      options:
+        - { id: a, text: { en: "Add a `scheduling.nodeSelector` to the `gvisor` RuntimeClass" } }
+        - { id: b, text: { en: "Enforce the Restricted Pod Security Standard on `tenants`" } }
+        - { id: c, text: { en: "Reject `tenants` Pods without `runtimeClassName: gvisor` at admission" } }
+        - { id: d, text: { en: "Taint the gVisor nodes so that only sandboxed Pods tolerate them" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Pod without `runtimeClassName` uses the node's default handler, normally runc. Because the field is written by whoever creates the Pod, the requirement must be enforced at admission, with a ValidatingAdmissionPolicy, OPA Gatekeeper or Kyverno rule (or a mutation that sets it) for the `tenants` namespace.
+      options:
+        a: { en: "The RuntimeClass scheduling rules apply only to Pods that already name the RuntimeClass; Pods without it ignore them." }
+        b: { en: "The Restricted standard hardens the security context of Pods, but it doesn't require a RuntimeClass." }
+        d: { en: "A taint keeps other Pods off the gVisor nodes; it doesn't make tenant Pods choose the gVisor handler." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-25-08
+    objective: "2.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        This RuntimeClass and Pod are applied to a cluster:
+
+        ```yaml
+        apiVersion: node.k8s.io/v1
+        kind: RuntimeClass
+        metadata:
+          name: kata
+        handler: kata
+        scheduling:
+          nodeSelector:
+            sandbox.example.com/runtime: kata
+        ```
+
+        The Pod sets `runtimeClassName: kata` and `nodeSelector: {sandbox.example.com/runtime: runc}`. What happens to the Pod?
+    body:
+      options:
+        - { id: a, text: { en: "It is scheduled on a `runc` node, because the Pod's selector takes precedence" } }
+        - { id: b, text: { en: "It is admitted and stays `Pending`, because no node has both labels" } }
+        - { id: c, text: { en: "It is admitted and reaches the `Failed` phase on a node without the handler" } }
+        - { id: d, text: { en: "It is rejected at admission, because the two node selectors conflict" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          At admission, the RuntimeClass node selector is merged with the Pod's node selector, which keeps the intersection of the nodes each one selects. When both set the same label key to different values, the selectors conflict and the Pod is rejected. A tenant therefore cannot use the Pod's own selector to move a sandboxed Pod onto nodes without the sandbox handler.
+      options:
+        a: { en: "The Pod's selector doesn't override the RuntimeClass one: the two are merged, and a conflict is refused." }
+        b: { en: "The conflict is detected when the Pod is admitted, so the Pod is never created and cannot stay `Pending`." }
+        c: { en: "The `Failed` phase happens when a scheduled Pod lands on a node whose runtime can't run the handler; this Pod is refused before that." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-25-09
+    objective: "2.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Untrusted Pods in a cluster set `runtimeClassName: gvisor`, and the RuntimeClass `gvisor` uses `handler: runsc`. An attacker obtains `delete` and `create` permissions on RuntimeClass objects, but no permission on Pods. The attacker deletes `gvisor` and creates it again with `handler: runc`. What is the impact?
+    body:
+      options:
+        - { id: a, text: { en: "New untrusted Pods run on the shared host kernel, with unchanged manifests" } }
+        - { id: b, text: { en: "Running untrusted Pods restart at once with runc on their current nodes" } }
+        - { id: c, text: { en: "None, because Pods record the handler of their RuntimeClass at creation" } }
+        - { id: d, text: { en: "All new untrusted Pods fail, because `runc` is not a valid handler name" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Pods refer to a RuntimeClass by name, and the runtime uses the handler of that class when it starts their containers. New untrusted Pods still say `gvisor`, but they now get the runc handler, losing the gVisor sandbox without any visible change in their own manifests. This is why RuntimeClass write operations should be restricted to cluster administrators.
+      options:
+        b: { en: "A RuntimeClass is resolved when Pod sandboxes are created; containers that already run are not restarted by the change." }
+        c: { en: "The new Pods that are created after the change resolve the RuntimeClass by its name and use the new handler." }
+        d: { en: "`runc` is a valid DNS label and the usual default handler of containerd and CRI-O, so the Pods start normally." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-25-10
+    objective: "2.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the namespace `agents`, `hostPath` volumes are allowed, and an admission policy rejects any `hostPath` volume whose `path` equals `/run/containerd/containerd.sock` or `/var/run/docker.sock`. The nodes run containerd with its default socket. Which volume would still give a container access to the containerd socket?
+    body:
+      options:
+        - { id: a, text: { en: "A `hostPath` volume with path `/var/log/containers`" } }
+        - { id: b, text: { en: "A `hostPath` volume with path `/run`" } }
+        - { id: c, text: { en: "An `emptyDir` volume mounted at `/run/containerd`" } }
+        - { id: d, text: { en: "A projected volume with the Pod's ServiceAccount token" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Mounting a parent directory exposes everything below it: a `hostPath` of `/run` contains `/run/containerd/containerd.sock`, and the policy only compares exact paths. A robust policy must reject any `hostPath` that is a runtime socket or one of its parent directories, or allow only an explicit list of approved paths.
+      options:
+        a: { en: "This directory holds container log files, not the runtime socket, so it doesn't give access to the runtime API." }
+        c: { en: "An `emptyDir` is a new empty directory created for the Pod; mounting it at that path doesn't connect it to the host's socket." }
+        d: { en: "A projected token gives an API credential, not access to the node's container runtime socket." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/

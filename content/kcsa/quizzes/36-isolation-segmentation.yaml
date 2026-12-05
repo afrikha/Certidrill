@@ -1,0 +1,281 @@
+chapter: 36-isolation-segmentation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-36-01
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The namespaces `shop` and `payments` contain no NetworkPolicy. Can a Pod in `shop` open a connection to a Pod in `payments`?
+    body:
+      options:
+        - { id: a, text: { en: "No: namespaces block traffic between them unless a policy allows it" } }
+        - { id: b, text: { en: "Yes: by default every Pod can communicate with every other Pod" } }
+        - { id: c, text: { en: "Only through a Service of type `ExternalName` created in `payments`" } }
+        - { id: d, text: { en: "Only if both namespaces enforce the same Pod Security Standard" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          By default, all Pods of a cluster are allowed to communicate with each other, whatever their namespace. Namespaces don't isolate network traffic; NetworkPolicies, enforced by a CNI plugin that supports them, are needed for that.
+      options:
+        a: { en: "This describes a default-deny NetworkPolicy, which must be created; namespaces provide no network isolation by themselves." }
+        c: { en: "An `ExternalName` Service only returns a DNS alias; Pods can reach each other directly without any Service." }
+        d: { en: "Pod Security Standards restrict Pod specifications, not network connectivity between namespaces." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-36-02
+    objective: "3.6.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which object caps the storage that each individual PersistentVolumeClaim in a namespace may request?
+    body:
+      options:
+        - { id: a, text: { en: "A ResourceQuota with `requests.storage`" } }
+        - { id: b, text: { en: "A ResourceQuota with `persistentvolumeclaims`" } }
+        - { id: c, text: { en: "A LimitRange with a maximum for PersistentVolumeClaims" } }
+        - { id: d, text: { en: "A StorageClass with `allowVolumeExpansion: false`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A LimitRange constrains each object of the namespace individually; one of its constraints is a minimum and maximum storage request per PersistentVolumeClaim. A claim that exceeds the maximum is rejected at admission.
+      options:
+        a: { en: "`requests.storage` in a ResourceQuota caps the total requested by all claims of the namespace, not each claim." }
+        b: { en: "`persistentvolumeclaims` in a ResourceQuota caps the number of claims, not their size." }
+        d: { en: "Disabling expansion stops a claim from growing later; it doesn't limit the size requested at creation." }
+    references:
+      - title: Limit Ranges
+        url: https://kubernetes.io/docs/concepts/policy/limit-range/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-36-03
+    objective: "3.6.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The nodes `gpu-1` to `gpu-3` are being dedicated to the ML team. Pods of other teams already run on them and must leave as soon as the taint is applied, without any other manual step. Which taint effect should you use?
+    body:
+      options:
+        - { id: a, text: { en: "`NoExecute`" } }
+        - { id: b, text: { en: "`NoSchedule`" } }
+        - { id: c, text: { en: "`PreferNoSchedule`" } }
+        - { id: d, text: { en: "`NoSchedule`, followed by `kubectl cordon` on each node" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `NoExecute`, Pods that don't tolerate the taint are evicted immediately, and new ones are not scheduled. Pods that tolerate it stay, for ever or for their `tolerationSeconds`.
+      options:
+        b: { en: "`NoSchedule` keeps new Pods away, but Pods already running on the node are not evicted." }
+        c: { en: "`PreferNoSchedule` is only a soft preference for the scheduler and evicts nothing." }
+        d: { en: "Cordoning only marks the node unschedulable; like `NoSchedule`, it doesn't evict running Pods." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-36-04
+    objective: "3.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS provider will run code supplied by competing banks. The regulator requires that no control plane component, node or network be shared between two banks. Which tenancy model meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A namespace per bank, with NetworkPolicies and dedicated nodes" } }
+        - { id: b, text: { en: "A virtual control plane per bank, running on shared nodes" } }
+        - { id: c, text: { en: "A namespace per bank, with sandboxed runtimes on shared nodes" } }
+        - { id: d, text: { en: "A dedicated cluster per bank" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Only a cluster per tenant removes every form of cluster-level sharing: control plane, nodes and network. It gives the strongest isolation, at the highest cost and operational effort.
+      options:
+        a: { en: "Dedicated nodes isolate the data plane, but the API server, etcd and other cluster-wide services remain shared." }
+        b: { en: "A virtual control plane isolates cluster-scoped resources, but the worker nodes are still shared." }
+        c: { en: "Sandboxes strengthen isolation on a node, but the nodes and the control plane remain shared." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-36-05
+    objective: "3.6.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Payment Pods use a `nodeSelector` on the node label `pci=true`. A reviewer warns that a compromised worker node could set this label on itself and attract the payment Pods. Which change addresses the warning?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the `nodeSelector` with a required node affinity on the same `pci=true` label" } }
+        - { id: b, text: { en: "Add a `NoSchedule` taint to the PCI nodes and a matching toleration to the Pods" } }
+        - { id: c, text: { en: "Use a label key with the `node-restriction.kubernetes.io/` prefix, with NodeRestriction on" } }
+        - { id: d, text: { en: "Run the payment Pods with a RuntimeClass that selects a sandboxed runtime" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Labels used for node isolation should be ones the kubelet can't modify. With the Node authorizer and the NodeRestriction admission plugin, kubelets can't set or change labels with the `node-restriction.kubernetes.io/` prefix, so a compromised node can't label itself into the PCI pool.
+      options:
+        a: { en: "Node affinity matches the same label, which the compromised kubelet can still set on its node." }
+        b: { en: "A toleration only allows the Pods onto tainted nodes; the compromised node with the label and no taint still matches the selector." }
+        d: { en: "A sandbox isolates the Pod from the kernel of the node it lands on, but doesn't stop it from landing on the compromised node." }
+    references:
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-36-06
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The ServiceAccount `ci` lives in the namespace `blue`. To let it deploy, someone created a ClusterRoleBinding that grants it the built-in `edit` ClusterRole. The team says this is harmless, because a ServiceAccount is confined to its own namespace. What does `ci` actually receive?
+    body:
+      options:
+        - { id: a, text: { en: "The `edit` permissions in `blue` only, the namespace where the ServiceAccount lives" } }
+        - { id: b, text: { en: "The `edit` permissions in every namespace of the cluster, including other teams'" } }
+        - { id: c, text: { en: "Nothing, because a ClusterRoleBinding can't have a ServiceAccount as subject" } }
+        - { id: d, text: { en: "The `edit` permissions in `blue`, and read-only access in the other namespaces" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A ClusterRoleBinding grants its ClusterRole across the whole cluster, whatever the namespace of the subject. The namespace of a ServiceAccount only scopes its name, not its permissions, so `ci` can modify workloads, read Secrets and run Pods in every namespace.
+      options:
+        a: { en: "Only a RoleBinding limits a grant to one namespace; the namespace of the subject plays no role." }
+        c: { en: "ServiceAccounts are valid subjects of RoleBindings and ClusterRoleBindings alike." }
+        d: { en: "RBAC grants exactly the rules of the role referenced, in the binding's scope; it never adds a different access level elsewhere." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-36-07
+    objective: "3.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the namespace `batch`, developers set very low CPU requests and very high CPU limits, so the scheduler packs many Pods on each node and the nodes are starved when the Pods burst. The namespace total is already capped by a ResourceQuota. Each container's CPU limit must stay within four times its request. What should you add?
+    body:
+      options:
+        - { id: a, text: { en: "A LimitRange that enforces a maximum ratio between limit and request for CPU" } }
+        - { id: b, text: { en: "A lower `limits.cpu` value in the ResourceQuota of the namespace" } }
+        - { id: c, text: { en: "A higher `requests.cpu` value in the ResourceQuota of the namespace" } }
+        - { id: d, text: { en: "A LimitRange with a `defaultRequest` for CPU of a quarter of the limit" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A LimitRange can enforce a ratio between request and limit for a resource, checked for each container at admission. Containers whose CPU limit exceeds four times their request are rejected with 403 Forbidden.
+      options:
+        b: { en: "A ResourceQuota caps the namespace total; containers can still set a huge limit over a tiny request within that total." }
+        c: { en: "Raising the total requests allowed doesn't force any single container to request more." }
+        d: { en: "`defaultRequest` only applies to containers that set no request; containers that set a tiny request keep it." }
+    references:
+      - title: Limit Ranges
+        url: https://kubernetes.io/docs/concepts/policy/limit-range/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-36-08
+    objective: "3.6.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Customer-supplied build jobs run on nodes dedicated to them. The Pods already meet the Restricted Pod Security Standard, use the `RuntimeDefault` seccomp profile and set `hostUsers: false`. Security now wants a kernel exploit from a job not to give it direct access to the node's kernel. What should be added?
+    body:
+      options:
+        - { id: a, text: { en: "A separate namespace for each build job, with its own ResourceQuota" } }
+        - { id: b, text: { en: "A default-deny NetworkPolicy in the namespace of the build jobs" } }
+        - { id: c, text: { en: "An AppArmor profile applied to the containers of every job" } }
+        - { id: d, text: { en: "A RuntimeClass whose handler runs each Pod in a VM or userspace kernel" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Containers are processes on the node's shared kernel, so seccomp, AppArmor and user namespaces reduce the attack surface but a kernel exploit still reaches that kernel. Sandboxing runs each Pod in a separate execution environment, such as a virtual machine or a userspace kernel, selected through a RuntimeClass.
+      options:
+        a: { en: "Namespaces scope API objects; Pods of every namespace still run directly on the same kernel." }
+        b: { en: "Network isolation limits lateral movement but doesn't stand between the job and the kernel." }
+        c: { en: "AppArmor restricts what the process can do, but it still runs on the host kernel, like with seccomp." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-36-09
+    objective: "3.6.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three nodes are reserved for the `payments` workloads. No other Pod may be scheduled on them, and the `payments` Pods must never be scheduled anywhere else. Which configuration meets both requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Taint the nodes `dedicated=payments:NoSchedule`, and give the `payments` Pods the matching toleration" } }
+        - { id: b, text: { en: "Taint and label the nodes, and give the `payments` Pods the toleration and a required node affinity" } }
+        - { id: c, text: { en: "Label the nodes `dedicated=payments`, and give the `payments` Pods a `nodeSelector` on that label" } }
+        - { id: d, text: { en: "Taint the nodes with `PreferNoSchedule`, and give the `payments` Pods a `nodeSelector` on their label" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The taint repels every Pod without the toleration, and the toleration lets the `payments` Pods in. To make sure they only use those nodes, the nodes also carry a label and the Pods require it with node affinity (or a node selector); an admission controller can add both automatically.
+      options:
+        a: { en: "A toleration allows the Pods onto the tainted nodes but doesn't stop them from being scheduled on any other node." }
+        c: { en: "A label and a selector attract the `payments` Pods but don't keep other Pods off the nodes." }
+        d: { en: "`PreferNoSchedule` is only a preference: other Pods can still be placed on the nodes." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-36-10
+    objective: "3.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS provider runs untrusted code for each customer in one cluster. Customers have no access to the Kubernetes API. The provider needs strong isolation between customers, at a lower cost than one cluster per customer. Which design follows the Kubernetes multi-tenancy guidance?
+    body:
+      options:
+        - { id: a, text: { en: "A virtual control plane per customer, with all customers' Pods kept on one shared node pool" } }
+        - { id: b, text: { en: "A namespace per customer with RBAC, Restricted Pod Security and quotas, on shared nodes" } }
+        - { id: c, text: { en: "A namespace per customer with default-deny NetworkPolicies, quotas and per-customer nodes or sandboxes" } }
+        - { id: d, text: { en: "One namespace for all customers, with a PriorityClass per customer and API Priority and Fairness" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Untrusted code shares the node's kernel, so the guidance adds data plane isolation (dedicated nodes per tenant, or sandboxed containers) to namespace isolation. A default-deny network policy is recommended because Pods can otherwise talk to each other, and quotas prevent one customer from starving the others.
+      options:
+        a: { en: "A virtual control plane isolates API objects, which customers don't even use here, and leaves the shared nodes, where the untrusted code runs, unprotected." }
+        b: { en: "Without network policies, customers' Pods can reach each other, and shared nodes leave a kernel escape able to reach other customers." }
+        d: { en: "One shared namespace gives no isolation; API Priority and Fairness only matters for clients that call the Kubernetes API." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/

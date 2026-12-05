@@ -1,0 +1,312 @@
+chapter: 47-privilege-escalation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-47-01
+    objective: "4.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        RBAC normally refuses to let a user create or update a Role that grants permissions the user does not already hold. Which verb on `roles` or `clusterroles` lifts this check?
+    body:
+      options:
+        - { id: a, text: { en: "`bind`" } }
+        - { id: b, text: { en: "`escalate`" } }
+        - { id: c, text: { en: "`impersonate`" } }
+        - { id: d, text: { en: "`patch`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `escalate` verb is the exception to RBAC's protection against creating or editing roles with more rights than the user holds. A user with it can add any permission to a role they can edit, and so effectively escalate their own privileges.
+      options:
+        a: { en: "`bind` lifts the check on creating bindings to a role with more rights; it does not allow editing the role's rules." }
+        c: { en: "`impersonate` lets a user act as another identity; it does not change what a role contains." }
+        d: { en: "`patch` is an ordinary update verb, still subject to the escalation check." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-47-02
+    objective: "4.7.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        What does `securityContext.privileged: true` give a container?
+    body:
+      options:
+        - { id: a, text: { en: "Host device access, with most security mechanisms disabled" } }
+        - { id: b, text: { en: "API access with the rights of the `cluster-admin` role" } }
+        - { id: c, text: { en: "A dedicated kernel provided by a sandboxed runtime" } }
+        - { id: d, text: { en: "The right to run setuid binaries, and nothing more" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Privileged Pods disable most security mechanisms: the container can reach the host's devices, and it always runs `Unconfined` for seccomp. From there, mounting the host disk or loading kernel modules is enough to take over the node, which is why Baseline forbids it.
+      options:
+        b: { en: "API rights come from RBAC bindings of the Pod's ServiceAccount, not from the container's securityContext." }
+        c: { en: "A sandboxed runtime is chosen with `runtimeClassName`; privileged mode does the opposite and removes isolation." }
+        d: { en: "Running setuid binaries is governed by `allowPrivilegeEscalation`; privileged mode grants far more." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+      - title: Restrict a Container's Syscalls with seccomp
+        url: https://kubernetes.io/docs/tutorials/security/seccomp/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-47-03
+    objective: "4.7.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker steals the credential that the kubelet of `node-1` uses, with the user name `system:node:node-1`. The cluster uses the Node authorizer and the NodeRestriction admission plugin.
+
+        The attacker tries to change the labels of the Node object `node-2`. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "It succeeds: every member of `system:nodes` may modify all Nodes" } }
+        - { id: b, text: { en: "It succeeds, but the kubelet of `node-2` reverts the change at once" } }
+        - { id: c, text: { en: "It is rejected: a kubelet may modify only its own Node object" } }
+        - { id: d, text: { en: "It is rejected: Node labels are immutable after registration" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With NodeRestriction, a kubelet authenticated as `system:node:<nodeName>` may modify only its own Node object and the Pods bound to its node. A stolen kubelet credential is therefore confined to one node instead of being usable against every other node.
+      options:
+        a: { en: "Membership in `system:nodes` is required, but NodeRestriction limits each kubelet to its own Node." }
+        b: { en: "The request never succeeds; it is refused at admission." }
+        d: { en: "Node labels can be changed by authorized users; the refusal here comes from NodeRestriction." }
+    references:
+      - title: Using Node Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/node/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-47-04
+    objective: "4.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CI user holds only `create` on `serviceaccounts/token` in the `kube-system` namespace. Why is this an escalation path?
+    body:
+      options:
+        - { id: a, text: { en: "The user can issue tokens for existing, possibly powerful, ServiceAccounts" } }
+        - { id: b, text: { en: "The user can create new ServiceAccounts and bind them to `cluster-admin`" } }
+        - { id: c, text: { en: "The user can read the token Secrets of every ServiceAccount in the namespace" } }
+        - { id: d, text: { en: "The user can approve the certificate signing requests sent by kubelets" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `create` on `serviceaccounts/token` allows TokenRequests that issue tokens for existing ServiceAccounts. In `kube-system`, several ServiceAccounts used by controllers and add-ons hold broad rights, so the user can obtain a token and act with them.
+      options:
+        b: { en: "Creating ServiceAccounts and bindings needs other permissions, and binding `cluster-admin` needs those rights or `bind`." }
+        c: { en: "Reading Secrets needs `get`, `list` or `watch` on `secrets`; the TokenRequest subresource issues new tokens instead." }
+        d: { en: "Approving CSRs needs `update` on `certificatesigningrequests/approval`, a different permission." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-47-05
+    objective: "4.7.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which Pod setting lets a compromised container read the shared memory segments of processes that run directly on the node?
+    body:
+      options:
+        - { id: a, text: { en: "`hostNetwork: true`" } }
+        - { id: b, text: { en: "`shareProcessNamespace: true`" } }
+        - { id: c, text: { en: "`allowPrivilegeEscalation: true`" } }
+        - { id: d, text: { en: "`hostIPC: true`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `hostIPC: true` puts the Pod in the node's IPC namespace, where System V shared memory and message queues of host processes are visible. Baseline forbids it, like the other host namespaces.
+      options:
+        a: { en: "`hostNetwork` shares the node's network stack, not its IPC namespace." }
+        b: { en: "`shareProcessNamespace` shares one process namespace between the containers of the same Pod, not with the node." }
+        c: { en: "This setting governs setuid escalation inside the container; it does not join any host namespace." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-47-06
+    objective: "4.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `shop` namespace carries these labels:
+
+        ```yaml
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/warn: restricted
+        pod-security.kubernetes.io/audit: restricted
+        ```
+
+        A developer deploys a Pod that meets Baseline, runs as UID 1000, does not set `allowPrivilegeEscalation`, and whose image contains a setuid-root binary. What happens, and what would block this escalation path at admission?
+    body:
+      options:
+        - { id: a, text: { en: "It is rejected by the `warn: restricted` label, which blocks Restricted violations" } }
+        - { id: b, text: { en: "It is admitted with no message; only `enforce` mode reports Restricted violations" } }
+        - { id: c, text: { en: "It is admitted with a warning and an audit annotation; `enforce: restricted` blocks it" } }
+        - { id: d, text: { en: "It is rejected by `enforce: baseline`, which requires `allowPrivilegeEscalation: false`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Only the `enforce` mode rejects Pods. `warn` returns a user-facing warning and `audit` adds an annotation to the audit event, but both admit the Pod. The unset `allowPrivilegeEscalation` defaults to true, so the setuid binary works; Restricted requires `false`, and enforcing it would reject the Pod.
+      options:
+        a: { en: "`warn` mode never rejects; violations only trigger a warning." }
+        b: { en: "The `warn` and `audit` labels already react to Restricted violations without rejecting the Pod." }
+        d: { en: "The privilege escalation rule belongs to Restricted, not to Baseline, which this Pod meets." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-47-07
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident, the team finds that a client certificate issued to a contractor carries the organization `system:masters`. They delete every RoleBinding and ClusterRoleBinding that names the contractor, but the certificate is still valid.
+
+        What can the contractor do with the certificate afterwards?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, because without bindings RBAC denies every request" } }
+        - { id: b, text: { en: "Everything, because the group bypasses all RBAC checks" } }
+        - { id: c, text: { en: "Only what the group `system:authenticated` is granted" } }
+        - { id: d, text: { en: "Only actions in namespaces whose bindings name the group" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Members of `system:masters` bypass all RBAC checks and keep unrestricted superuser access, which cannot be revoked by removing RoleBindings or ClusterRoleBindings. The certificate must stop being trusted, which in practice means rotating the cluster's client CA; no everyday identity should carry this group.
+      options:
+        a: { en: "RBAC is never consulted for this group, so removing bindings changes nothing." }
+        c: { en: "The certificate's group gives superuser access, far beyond the default rights of authenticated users." }
+        d: { en: "No binding is needed: the group's access is unconditional in every namespace and at cluster scope." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-47-08
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `team-a` namespace is labelled `pod-security.kubernetes.io/enforce: restricted`. Its team lead can create Pods in `team-a` and, through a RoleBinding in `team-a`, holds `patch` on the `team-a` Namespace object, "to manage annotations".
+
+        Which escalation does the `patch` permission open?
+    body:
+      options:
+        - { id: a, text: { en: "Renaming the namespace to `kube-system` to take over the system Pods" } }
+        - { id: b, text: { en: "Joining the `system:masters` group by annotating the namespace" } }
+        - { id: c, text: { en: "Moving Pods of other namespaces into `team-a` by patching them" } }
+        - { id: d, text: { en: "Setting the `enforce` label to `privileged`, then running privileged Pods" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `patch` on a Namespace includes its labels. Where Pod Security Admission is used, the user can configure the namespace with a more permissive level than intended, here `privileged`, and then create Pods that are privileged or mount `hostPath`, which leads to the node.
+      options:
+        a: { en: "Object names are immutable: a namespace cannot be renamed by a patch." }
+        b: { en: "Group membership comes from authentication (certificate, token), never from namespace annotations." }
+        c: { en: "A Pod's namespace cannot be changed, and `patch` on the Namespace gives no rights over Pods of other namespaces." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-47-09
+    objective: "4.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network agent runs as root in a Pod with `hostNetwork: true`. To limit the damage of a container escape, the team adds `hostUsers: false` to the Pod spec and keeps everything else.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod is refused: user namespaces cannot be combined with `hostNetwork`" } }
+        - { id: b, text: { en: "The Pod runs with root mapped to an unprivileged host user on the node network" } }
+        - { id: c, text: { en: "The Pod runs, but the kubelet ignores `hostUsers` for host-network Pods" } }
+        - { id: d, text: { en: "The Pod is refused only where the namespace enforces the Restricted level" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `hostUsers: false`, the Pod may not use any other host namespace: `hostNetwork`, `hostIPC` and `hostPID` are disallowed. The team must choose: keep host networking without user namespaces, or redesign the agent so that it does not need the node's network namespace.
+      options:
+        b: { en: "That combination is precisely what is not allowed; the Pod cannot keep both settings." }
+        c: { en: "The incompatibility is not silently resolved; the Pod spec is not accepted." }
+        d: { en: "The rule belongs to the user namespaces feature itself, whatever Pod Security level the namespace uses." }
+    references:
+      - title: User Namespaces
+        url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-47-10
+    objective: "4.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `shop` namespace enforces the Restricted Pod Security Standard. User `dana` is bound to this Role and holds no other permission:
+
+        ```yaml
+        rules:
+        - apiGroups: ["apps"]
+          resources: ["deployments"]
+          verbs: ["create", "update", "patch"]
+        ```
+
+        The namespace also contains the ServiceAccount `ci-admin`, bound to `cluster-admin` by a ClusterRoleBinding. Can `dana` obtain cluster-admin rights?
+    body:
+      options:
+        - { id: a, text: { en: "No: Restricted refuses Pods that use a ServiceAccount other than `default`" } }
+        - { id: b, text: { en: "No: the Deployment is refused, because `dana` cannot `get` ServiceAccounts" } }
+        - { id: c, text: { en: "Yes: her Pods can run as `ci-admin`, and her code can send out its token" } }
+        - { id: d, text: { en: "Yes, but only in `shop`, because a Role limits the token to that namespace" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Pods can run as any ServiceAccount of their namespace, so permission to create workloads implicitly grants the API access of every ServiceAccount there. Dana's Deployment sets `serviceAccountName: ci-admin`, and a container running her image reads the mounted token and sends it out. The Pod spec itself meets Restricted.
+      options:
+        a: { en: "Pod Security Standards do not check `serviceAccountName`; any ServiceAccount of the namespace can be used." }
+        b: { en: "No check requires the creator of a workload to read or hold the ServiceAccount it names." }
+        d: { en: "The token carries the rights of `ci-admin`, which come from a ClusterRoleBinding and apply cluster-wide, whatever Dana's own Role." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/

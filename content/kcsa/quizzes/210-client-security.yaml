@@ -1,0 +1,289 @@
+chapter: 210-client-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-210-01
+    objective: "2.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `KUBECONFIG` environment variable is not set and no `--kubeconfig` flag is used. Which file does `kubectl` read its credentials from?
+    body:
+      options:
+        - { id: a, text: { en: "`/etc/kubernetes/admin.conf`" } }
+        - { id: b, text: { en: "`$HOME/.kube/config`" } }
+        - { id: c, text: { en: "`$HOME/.kube/kubeconfig.yaml`" } }
+        - { id: d, text: { en: "`/var/lib/kubelet/kubeconfig`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          By default `kubectl` looks for a file named `config` in the `$HOME/.kube` directory. That file usually holds the user's credentials, so its permissions should be restricted to the owner.
+      options:
+        a: { en: "`admin.conf` is the administrator kubeconfig that kubeadm writes on control plane nodes; `kubectl` doesn't read it unless told to." }
+        c: { en: "The default file is named `config`, without an extension." }
+        d: { en: "This is a kubelet credential file on the node, not the default file of `kubectl`." }
+    references:
+      - title: Organizing Cluster Access Using kubeconfig Files
+        url: https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-210-02
+    objective: "2.10.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user authenticates with an X.509 client certificate whose subject is `CN=dana, O=ops`. Which username does the API server assign to the request?
+    body:
+      options:
+        - { id: a, text: { en: "`ops`" } }
+        - { id: b, text: { en: "`system:node:dana`" } }
+        - { id: c, text: { en: "`dana`" } }
+        - { id: d, text: { en: "`system:serviceaccount:ops:dana`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Kubernetes takes the username from the common name (`CN`) of the certificate subject. Each organization (`O`) field becomes a group, so `ops` is a group of this user.
+      options:
+        a: { en: "`O=ops` gives a group membership, not the username." }
+        b: { en: "Node identities use certificates whose CN starts with `system:node:`; nothing adds that prefix to a user's name." }
+        d: { en: "This is the username format of ServiceAccount tokens, not of client certificates." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-210-03
+    objective: "2.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        You must share a kubeconfig file with a contractor, but you must remove every value that would let someone else authenticate as you. Which part of the file contains such values?
+    body:
+      options:
+        - { id: a, text: { en: "The `users` entries, such as `client-key-data` or `token`" } }
+        - { id: b, text: { en: "The `clusters` entries, such as `certificate-authority-data`" } }
+        - { id: c, text: { en: "The `contexts` entries, such as the default `namespace`" } }
+        - { id: d, text: { en: "The `current-context` field, which names the context in use" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The `users` list holds the credentials: an embedded client key and certificate, a bearer token, or an `exec` plugin that obtains one. Values such as `client-key-data` are only base64-encoded, so anyone who reads them can use them.
+      options:
+        b: { en: "`certificate-authority-data` is the CA certificate used to verify the API server; it is public and grants no access." }
+        c: { en: "A context only names a cluster, a user and a namespace; it holds no secret." }
+        d: { en: "`current-context` only selects which context `kubectl` uses." }
+    references:
+      - title: Organizing Cluster Access Using kubeconfig Files
+        url: https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-210-04
+    objective: "2.10.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team lead runs `kubectl auth can-i list secrets --namespace shop --as erin` to review Erin's rights, and gets a Forbidden error instead of yes or no. What is missing?
+    body:
+      options:
+        - { id: a, text: { en: "Erin must be logged in when the check runs" } }
+        - { id: b, text: { en: "The `--list` flag, which `--as` requires" } }
+        - { id: c, text: { en: "A ServiceAccount named `erin` in `shop`" } }
+        - { id: d, text: { en: "The `impersonate` verb for the team lead" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `--as` sends impersonation headers, and the API server accepts them only if the caller may perform the `impersonate` verb on users (and on groups for `--as-group`). That right is powerful, because it gives the rights of the impersonated identity, so grant it sparingly.
+      options:
+        a: { en: "Impersonation doesn't involve the impersonated user at all; Kubernetes has no sessions to check." }
+        b: { en: "`--list` is optional; `can-i` can check one verb and resource with `--as`." }
+        c: { en: "Human users are not Kubernetes objects; `--as erin` names a user, not a ServiceAccount." }
+    references:
+      - title: User Impersonation
+        url: https://kubernetes.io/docs/reference/access-authn-authz/user-impersonation/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-210-05
+    objective: "2.10.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API server authenticates users with OpenID Connect ID tokens. Why should these tokens have a lifetime of only a few minutes?
+    body:
+      options:
+        - { id: a, text: { en: "The API server caches each token's groups and refreshes them only at expiry" } }
+        - { id: b, text: { en: "It can't be revoked, and the API server validates it without calling the provider" } }
+        - { id: c, text: { en: "The identity provider rejects any token older than one login session" } }
+        - { id: d, text: { en: "The API server's audit policy rejects tokens that live longer than an hour" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          All the data needed to validate the user is in the `id_token`, so the API server doesn't contact the identity provider per request. Like a certificate, the token can't be revoked: a short lifetime limits how long a stolen token, or a disabled account, keeps working. A client plugin refreshes it.
+      options:
+        a: { en: "The API server reads groups from the token itself; it keeps no group cache to refresh." }
+        c: { en: "The provider isn't consulted when the token is presented to the API server, so it can't reject it then." }
+        d: { en: "Audit policy decides what is logged; it never rejects a token or a request." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-210-06
+    objective: "2.10.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a cleanup, you find that an engineer who changed roles still authenticates with a client certificate whose subject is `CN=sam, O=system:masters`. You delete every RoleBinding and ClusterRoleBinding that names `sam`. What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "Sam loses all access, because RBAC has no remaining binding for the user" } }
+        - { id: b, text: { en: "Sam keeps only read access, granted by the `system:basic-user` role" } }
+        - { id: c, text: { en: "Sam keeps unrestricted access, because that group bypasses RBAC checks" } }
+        - { id: d, text: { en: "Sam loses access as soon as the certificate's group is renamed in the IdP" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Members of `system:masters` bypass all RBAC checks and have superuser access that can't be revoked by removing bindings. Because the group is in the certificate, only the certificate's expiry or rotating the CA ends it. Human users should never be placed in this group.
+      options:
+        a: { en: "Bindings don't matter for `system:masters`: authorization is granted without RBAC." }
+        b: { en: "Access isn't reduced to discovery roles; the group keeps full superuser rights." }
+        d: { en: "The group comes from the certificate's `O` field, not from an identity provider, so nothing outside the certificate can change it." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-210-07
+    objective: "2.10.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deployment pipeline of Example Corp reads a kubeconfig file committed to its repository. The file embeds a bearer token that never expires. Security asks you to reduce the impact of a repository leak while keeping deployments automated. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Base64-encode the token once more and keep the file in the same repository" } }
+        - { id: b, text: { en: "Let the pipeline obtain short-lived credentials from its own identity at run time" } }
+        - { id: c, text: { en: "Move the file to a private branch and restrict it with `chmod 600` there" } }
+        - { id: d, text: { en: "Add `insecure-skip-tls-verify: true` so that no CA data is stored in the file" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A long-lived token in a repository stays usable by anyone who copies it. Removing the file and letting the pipeline obtain short-lived credentials at run time, for example through an identity provider or an `exec` credential plugin, means nothing durable can leak from the repository.
+      options:
+        a: { en: "Base64 is an encoding, not encryption: anyone can decode it." }
+        c: { en: "The token is still in the repository and its history, and file permissions don't travel with a clone." }
+        d: { en: "Removing CA verification protects nothing and lets an impostor API server capture the token." }
+    references:
+      - title: Organizing Cluster Access Using kubeconfig Files
+        url: https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-210-08
+    objective: "2.10.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's identity provider supports only SAML. Engineers must log in to clusters with their corporate accounts through `kubectl`, and no long-lived credential may be stored on laptops. Which approach fits on the client side?
+    body:
+      options:
+        - { id: a, text: { en: "Point the API server's `--oidc-issuer-url` flag at the SAML login endpoint" } }
+        - { id: b, text: { en: "Issue each engineer a client certificate that lists SAML groups in `O`" } }
+        - { id: c, text: { en: "Rebuild the static token file from the SAML directory every night" } }
+        - { id: d, text: { en: "Use a client-go credential plugin that performs the SAML login" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          client-go credential plugins exist for authentication protocols that client-go doesn't support natively, such as SAML, LDAP or Kerberos. `kubectl` runs the plugin from the `exec` section of the kubeconfig file, and the plugin returns a short-lived credential after the SAML login.
+      options:
+        a: { en: "The OIDC authenticator validates OpenID Connect ID tokens; a SAML endpoint doesn't issue them." }
+        b: { en: "Client certificates are long-lived credentials stored on the laptop and can't be revoked individually." }
+        c: { en: "Static tokens last indefinitely, sit in clear text on the control plane, and need an API server restart to change." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-210-09
+    objective: "2.10.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Users log in through OIDC. Years ago, an emergency entry for user `ops-breakglass` was added to the file passed with `--token-auth-file`, and it is still there. An engineer who knew that token has left, and you disabled their account in the identity provider. What is still true?
+    body:
+      options:
+        - { id: a, text: { en: "The token expired when OIDC was enabled, because one authenticator replaces the other" } }
+        - { id: b, text: { en: "The token keeps working until it is removed from the file and the API server restarts" } }
+        - { id: c, text: { en: "The token stops working once the identity provider account is disabled" } }
+        - { id: d, text: { en: "The token works only from the control plane hosts, where the file is stored" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Static tokens last indefinitely and the list can't change without restarting the API server. Several authenticators can be enabled together, and the identity provider knows nothing about this token. This is why enabling as few authentication methods as possible, and no static tokens, is recommended.
+      options:
+        a: { en: "Authenticators coexist: enabling OIDC doesn't disable the static token file." }
+        c: { en: "The static token isn't linked to the identity provider account; disabling it there changes nothing." }
+        d: { en: "The file is read by the API server, but the token is a bearer token usable from anywhere the API is reachable." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-210-10
+    objective: "2.10.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Through OIDC, Alice belongs to the group `payments-admins`, which a RoleBinding in `payments` binds to `admin`. As an administrator allowed to impersonate users and groups, you run the command below, and it prints `no`. Yet Alice reads Secrets in `payments` every day. Why?
+
+        ```bash
+        kubectl auth can-i get secrets --namespace payments --as alice
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "`can-i` ignores RoleBindings and checks only ClusterRoleBindings" } }
+        - { id: b, text: { en: "`can-i` answers for your own identity and ignores the `--as` flag" } }
+        - { id: c, text: { en: "The check omits Alice's groups; add `--as-group payments-admins`" } }
+        - { id: d, text: { en: "The check needs `--list` to include Secrets in its answer" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With impersonation, the request carries only the username and the groups that you pass as headers; the API server doesn't look up Alice's identity provider groups. Her access comes from the group binding, so you must impersonate the group too with `--as-group payments-admins`.
+      options:
+        a: { en: "`can-i` asks the authorizer, which evaluates RoleBindings in the namespace as well as ClusterRoleBindings." }
+        b: { en: "`--as` sets the impersonation header, so the answer is for the impersonated identity." }
+        d: { en: "`--list` shows every allowed action; a single verb and resource is a valid check without it." }
+    references:
+      - title: User Impersonation
+        url: https://kubernetes.io/docs/reference/access-authn-authz/user-impersonation/

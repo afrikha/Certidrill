@@ -1,0 +1,312 @@
+chapter: 53-observability
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-53-01
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations team monitors a fleet of Amazon EC2 instances that run Amazon Linux. The team wants Amazon CloudWatch metrics for the memory utilization and the disk space used of each instance, and finds that they are missing from the AWS/EC2 namespace.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on detailed monitoring for the instances, so that EC2 publishes metrics every minute." } }
+        - { id: b, text: { en: "Install the CloudWatch agent on the instances with a configuration that collects memory and disk metrics." } }
+        - { id: c, text: { en: "Turn on CloudWatch Application Signals, so that it publishes host metrics for each instance." } }
+        - { id: d, text: { en: "Create metric filters on the instances' system logs, so that CloudWatch derives memory and disk metrics." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          EC2 publishes hypervisor-level metrics such as CPU, network and status checks, but it can't see memory or file system usage inside the guest operating system. The CloudWatch agent collects these system-level metrics, and also logs and traces, beyond the basic monitoring provided by default.
+      options:
+        a: { en: "Detailed monitoring only increases the frequency of the same EC2 metrics; it adds no memory or disk metric." }
+        c: { en: "Application Signals publishes service metrics such as latency, faults and errors, not the memory and disk usage of hosts." }
+        d: { en: "System logs don't contain periodic memory and disk measurements, so metric filters would have nothing reliable to count." }
+    references:
+      - title: Collect metrics, logs, and traces using the CloudWatch agent
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-53-02
+    objective: "5.3.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team creates a period-based CloudWatch Application Signals SLO on the availability of its API, with 1-minute periods, a rolling interval of 30 days, and an attainment goal of 99.9 %.
+
+        What is the total error budget of this SLO?
+    body:
+      options:
+        - { id: a, text: { en: "4.32 minutes" } }
+        - { id: b, text: { en: "43.2 minutes" } }
+        - { id: c, text: { en: "432 minutes" } }
+        - { id: d, text: { en: "43,200 minutes" } }
+      shuffle: false
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A 30-day interval with 1-minute periods contains 43,200 periods. With a 99.9 % goal, 0.1 % of them may be unhealthy: 43,200 × 0.001 = 43.2 bad minutes over the interval.
+      options:
+        a: { en: "4.32 minutes would be the budget of a 99.99 % goal." }
+        c: { en: "432 minutes is the budget of a 99 % goal over 30 days." }
+        d: { en: "43,200 is the total number of periods in the interval, not the share that may be unhealthy." }
+    references:
+      - title: Service level objectives (SLOs)
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-ServiceLevelObjectives.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-53-03
+    objective: "5.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs workloads in 40 accounts of AWS Organizations, all in eu-west-1. Its operations team wants to search the log groups, metrics, and traces of every account from a single monitoring account while it troubleshoots incidents. No copy of the data is needed, the company wants no extra charge for logs and metrics, and accounts created later must be onboarded automatically.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a log centralization rule for the organization that copies the log groups to the monitoring account." } }
+        - { id: b, text: { en: "Create account-level subscription filters that stream the log groups to a destination in the monitoring account." } }
+        - { id: c, text: { en: "Set up cross-account observability with a sink in the monitoring account and links from the organization." } }
+        - { id: d, text: { en: "Schedule export tasks that copy the log groups of each account to an S3 bucket of the monitoring account." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CloudWatch cross-account observability lets a monitoring account search and analyze the metrics, log groups and traces that source accounts share through links to its sink, within a Region. It has no extra cost for logs and metrics, and setting it up for the organization onboards new accounts automatically.
+      options:
+        a: { en: "A centralization rule copies the log events, which isn't needed, and it doesn't share metrics or traces." }
+        b: { en: "Subscription filters stream copies of the logs to Kinesis or Firehose behind the destination, with extra cost, and cover no metrics or traces." }
+        d: { en: "Export tasks copy logs in batches, one active task per account, and give the team no live view of metrics or traces." }
+    references:
+      - title: CloudWatch cross-account observability
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-53-04
+    objective: "5.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An API publishes two CloudWatch metrics every minute: RequestCount and ErrorCount. The on-call team is paged by an alarm on ErrorCount above 50, which fires at peak hours when the error rate is normal and stays silent at night when a small share of failures is serious. The team wants to be paged when more than 2 % of the requests fail, whatever the traffic, without publishing a new metric.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an alarm on a metric math expression that divides ErrorCount by RequestCount, with a threshold of 2 percent." } }
+        - { id: b, text: { en: "Create an anomaly detection alarm on ErrorCount, so that the band follows the daily traffic pattern of the API." } }
+        - { id: c, text: { en: "Create a composite alarm that combines the ErrorCount alarm with a new alarm on RequestCount above a threshold." } }
+        - { id: d, text: { en: "Change the ErrorCount alarm to use the p98 statistic, so that it fires on the top 2 percent of the requests." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A metric alarm can evaluate a metric math expression that combines up to 10 metrics into a single time series. 100 × ErrorCount / RequestCount gives the error rate, and a 2 % threshold behaves the same at any traffic level, with no new metric to publish.
+      options:
+        b: { en: "An anomaly band on the raw count learns the usual number of errors, not their share of requests, so a low-traffic failure rate could still stay inside it." }
+        c: { en: "Combining two count thresholds still compares absolute numbers; it never measures the share of failed requests." }
+        d: { en: "Percentile statistics describe the distribution of values of a metric, not the proportion of failed requests." }
+    references:
+      - title: Create a CloudWatch alarm based on a metric math expression
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create-alarm-on-metric-math-expression.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-53-05
+    objective: "5.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team turned on Container Insights for its Amazon ECS clusters last year with the containerInsights setting set to enabled. The team sees cluster, service, and task metrics, but it now needs to drill down to the CPU and memory of each container in a task. The clusters must keep the same configuration otherwise, and the team wants the LEAST operational overhead.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Add an AWS Distro for OpenTelemetry Collector sidecar to each task definition that sends container metrics." } }
+        - { id: b, text: { en: "Turn on the CloudWatch agent on the container instances with a procstat configuration for each container." } }
+        - { id: c, text: { en: "Run Logs Insights queries that compute container metrics from the cluster's ECS service event messages." } }
+        - { id: d, text: { en: "Update the clusters and the account setting so that containerInsights is set to enhanced instead of enabled." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Container Insights in enabled mode collects metrics at the cluster, service and task levels. Container Insights with enhanced observability adds dimensions and metrics down to the container level, and it is turned on with update-cluster-settings for existing clusters and the account setting for new ones.
+      options:
+        a: { en: "A collector sidecar in every task definition is a custom setup to build and maintain, when a cluster setting provides the metrics." }
+        b: { en: "procstat tracks processes on a host, it doesn't map them to ECS containers, and it doesn't work for tasks on Fargate." }
+        c: { en: "ECS service events describe deployments and placement; they contain no CPU or memory measurements." }
+    references:
+      - title: Setting up Container Insights on Amazon ECS
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/deploy-container-insights-ECS-cluster.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-53-06
+    objective: "5.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's chat assistant calls an Amazon Bedrock model with the Converse API and sets max_tokens to 8,192 on every request, although answers average 350 output tokens. During peaks, InvocationThrottles rises and users see errors, while the EstimatedTPMQuotaUsage metric stays well below the tokens-per-minute quota of the model. Traffic and prompt sizes haven't changed. The company wants to stop the throttling in the MOST cost-effective way, without truncating any normal answer.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Buy provisioned throughput for the model, so that the peak requests run on dedicated capacity without quota limits." } }
+        - { id: b, text: { en: "Raise the SDK retry count with exponential backoff, so that throttled requests are sent again until they succeed." } }
+        - { id: c, text: { en: "Lower max_tokens on every request to a value that fits the longest expected answer of the assistant." } }
+        - { id: d, text: { en: "Turn on model invocation logging, so that CloudWatch can count the tokens of each request more accurately." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Bedrock throttling decisions reserve the input tokens plus max_tokens up front, while EstimatedTPMQuotaUsage is only an approximation that doesn't reflect this reservation. Requests that reserve 8,192 output tokens to produce about 350 exhaust the quota early; a realistic max_tokens removes the throttling at no extra cost.
+      options:
+        a: { en: "Provisioned throughput would work but is far more expensive than fixing the oversized reservation, so it isn't the most cost-effective." }
+        b: { en: "More retries only hide some throttles and add latency; the reservations still exceed the quota during peaks." }
+        d: { en: "Invocation logging records prompts and responses for audit; it doesn't change how the quota is consumed." }
+    references:
+      - title: Monitor bedrock-runtime inference using CloudWatch metrics
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-53-07
+    objective: "5.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An online travel agency sells mostly to Europe and Asia. Twice last month, the booking flow broke after a night deployment, and the failure was found only when customers called the next morning. Separately, marketing suspects that pages load slowly for some visitors, and it wants page load times and client-side errors as experienced by actual visitors, broken down by browser, device, and country. The company wants managed CloudWatch features and the LEAST custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a CloudWatch RUM app monitor, and add the code snippet that it generates to the pages of the website." } }
+        - { id: b, text: { en: "Create a CloudWatch Synthetics canary that runs the booking steps every few minutes, and alarm on its SuccessPercent." } }
+        - { id: c, text: { en: "Create a CloudWatch RUM app monitor with a 100 % session sample rate, and alarm when no session completes a booking at night." } }
+        - { id: d, text: { en: "Create CloudWatch Synthetics canaries in a European and an Asian Region that record the page load time of each visitor." } }
+        - { id: e, text: { en: "Enable Application Signals on the booking services, and alarm on the latency of their operations by browser and country." } }
+      choose: 2
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          A Synthetics canary runs the booking journey on a schedule whether or not anyone is shopping, so an alarm on SuccessPercent catches a broken flow during the night. A RUM app monitor collects page load times and client-side errors from actual user sessions, with breakdowns by browser, device and geolocation.
+      options:
+        c: { en: "RUM only sees real users: with few visitors at night, a missing booking can't be told apart from a broken flow." }
+        d: { en: "Canaries measure their own scripted visits, not the experience of real visitors in their browsers." }
+        e: { en: "Application Signals measures back-end services; it has no browser or country dimension of real users." }
+    references:
+      - title: CloudWatch RUM
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-RUM.html
+      - title: Service level objectives (SLOs)
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-ServiceLevelObjectives.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-53-08
+    objective: "5.3.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A B2B company exposes a quote API that partners call in bursts: thousands of requests during business hours, then none for hours. The contract promises that the quote journey (sign-in, quote, confirmation) works 99.5 % of the minutes of each calendar month, whatever the traffic, and the company wants to measure it the same way. A scripted check of the full journey already exists. The SLO must keep measuring when no partner sends requests, and the company wants the LEAST custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a request-based SLO on the Availability of the quote service in Application Signals with a monthly calendar interval." } }
+        - { id: b, text: { en: "Create a CloudWatch Synthetics canary that runs the journey every minute, and a period-based SLO on its SuccessPercent." } }
+        - { id: c, text: { en: "Create a CloudWatch RUM app monitor on the partner portal, and a request-based SLO on its Http5xxCount metric." } }
+        - { id: d, text: { en: "Create a composite SLO on the latency and availability of the three operations with a monthly calendar interval." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An SLO on a Synthetics canary is period-based, with each run treated as a period, so a canary every minute measures the share of good minutes even when partners send nothing. A monthly calendar interval can then match the contract.
+      options:
+        a: { en: "A request-based SLO measures good requests over total requests, so it follows partner traffic rather than minutes and has no data when nobody calls." }
+        c: { en: "RUM SLOs are request-based and depend on real sessions, so they stop measuring when no partner uses the portal." }
+        d: { en: "Composite SLOs support only Availability, not latency, and they still depend on real requests reaching the service." }
+    references:
+      - title: Service level objectives (SLOs)
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-ServiceLevelObjectives.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-53-09
+    objective: "5.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank has 120 accounts in AWS Organizations, all in eu-west-1. The operations team must troubleshoot from one monitoring account across the logs, metrics, and traces of all accounts in near real time. Regulators also require every log event to be kept for 7 years in the Log Archive account, outside the workload accounts. Archived logs are read only during audits, with up to 12 hours of notice. New accounts must be covered automatically, and the archive must have the LOWEST storage cost.
+
+        Which combination of solutions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set up cross-account observability with a sink in the monitoring account and links for the whole organization." } }
+        - { id: b, text: { en: "Set the retention of every log group in the workload accounts to 7 years, and share the log groups with the monitoring account." } }
+        - { id: c, text: { en: "Stream the logs through account-level subscription filters and Firehose to S3 in the Log Archive account, with a Lifecycle rule to Glacier Deep Archive." } }
+        - { id: d, text: { en: "Copy the logs to the Log Archive account with a centralization rule, and set the retention of the copies to 7 years." } }
+        - { id: e, text: { en: "Run a daily export task for each log group in each account to an S3 bucket in the Log Archive account, with S3 Glacier Deep Archive." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Cross-account observability lets the monitoring account work on the data of all source accounts in place, and organization links onboard new accounts. For the archive, subscription filters stream every event to Firehose, which writes to S3 in the Log Archive account, where a Lifecycle rule moves it to S3 Glacier Deep Archive, the lowest-cost class, with retrieval within 12 hours.
+      options:
+        b: { en: "The data would stay in the workload accounts, which breaks the requirement to keep the archive outside them." }
+        d: { en: "Centralized copies stay in CloudWatch Logs, whose storage costs far more than S3 Glacier Deep Archive for 7 years." }
+        e: { en: "Export tasks are limited to one active task per account and aren't a continuous archive; per-log-group tasks for 120 accounts are heavy to run." }
+    references:
+      - title: CloudWatch cross-account observability
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-53-10
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An order-processing service runs on an Auto Scaling group of EC2 instances that consume an Amazon SQS queue. A team created two metric alarms, cpu-high (average CPUUtilization above 70 %) and backlog-high (ApproximateNumberOfMessagesVisible above 5,000), and a composite alarm with the rule ALARM(cpu-high) AND ALARM(backlog-high). The group must scale out only when both conditions are true at the same time, and the on-call team must be paged through Amazon SNS in that case only. The team found that it can't attach the scaling policy to the composite alarm. The team wants no custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Keep the composite alarm with an SNS action that pages the on-call team when both alarms are in ALARM." } }
+        - { id: b, text: { en: "Add an EventBridge rule for the composite alarm's state changes that invokes a Lambda function to set the desired capacity." } }
+        - { id: c, text: { en: "Create two target tracking policies on the group, one for CPU utilization and one for the backlog of the queue." } }
+        - { id: d, text: { en: "Create a metric alarm on a metric math expression that is 1 only when both conditions are true, with a step scaling action." } }
+        - { id: e, text: { en: "Set the backlog-high alarm as the actions suppressor of the composite alarm, and add the scaling action to cpu-high." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Composite alarms can notify SNS, invoke Lambda, create OpsItems or start investigations, but they can't take Auto Scaling actions, so they remain the right tool for the page only. A metric alarm on a single-series metric math expression, such as IF(cpu > 70 AND backlog > 5000, 1, 0), can trigger a step scaling policy when both conditions hold.
+      options:
+        b: { en: "A Lambda function that sets the capacity is custom code, which the team wants to avoid." }
+        c: { en: "Two target tracking policies scale out when either metric is above its target, not only when both are." }
+        e: { en: "An actions suppressor silences the composite alarm while backlog-high is in ALARM, and cpu-high alone would scale on CPU only." }
+    references:
+      - title: PutCompositeAlarm
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutCompositeAlarm.html
+      - title: Create a CloudWatch alarm based on a metric math expression
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create-alarm-on-metric-math-expression.html

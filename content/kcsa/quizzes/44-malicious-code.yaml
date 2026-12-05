@@ -1,0 +1,316 @@
+chapter: 44-malicious-code
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-44-01
+    objective: "4.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Why can an attacker who exploits a Linux kernel vulnerability from inside an ordinary container take control of the whole node?
+    body:
+      options:
+        - { id: a, text: { en: "Every container image ships its own copy of the node's kernel" } }
+        - { id: b, text: { en: "The kubelet runs inside each container as a privileged process" } }
+        - { id: c, text: { en: "Every container on the node runs on the node's own kernel" } }
+        - { id: d, text: { en: "The container runtime gives every container root on the node" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A container is a group of isolated processes that make system calls directly into the host kernel. A kernel bug reachable from the container is therefore a bug in the node itself, which is why seccomp shrinks the reachable kernel surface and why sandboxed runtimes selected through a RuntimeClass add an extra isolation layer.
+      options:
+        a: { en: "Images contain user-space files only; they never bring a kernel, which is exactly why the host kernel is shared." }
+        b: { en: "The kubelet is a node agent running on the host, not a process injected into containers." }
+        d: { en: "An ordinary container gets no root on the node; root inside the container is limited by namespaces, capabilities and security profiles until an escape succeeds." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+      - title: Restrict a Container's Syscalls with seccomp
+        url: https://kubernetes.io/docs/tutorials/security/seccomp/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-44-02
+    objective: "4.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker with code execution in a container tries to save a downloaded tool next to the application binaries. Which `securityContext` field makes this write fail whatever user the process runs as?
+    body:
+      options:
+        - { id: a, text: { en: "`runAsNonRoot: true`" } }
+        - { id: b, text: { en: "`readOnlyRootFilesystem: true`" } }
+        - { id: c, text: { en: "`allowPrivilegeEscalation: false`" } }
+        - { id: d, text: { en: "`seccompProfile: {type: RuntimeDefault}`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `readOnlyRootFilesystem: true` mounts the container's root filesystem read-only, so no process, root included, can drop tools or modify binaries there. Paths that really need writes get an `emptyDir` volume.
+      options:
+        a: { en: "A non-root user may still write to any directory of the image that it owns or that is world-writable; the filesystem itself stays writable." }
+        c: { en: "This setting blocks gaining privileges through setuid binaries; it does not make the filesystem read-only." }
+        d: { en: "The runtime's default seccomp profile filters dangerous system calls but still allows ordinary file writes." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-44-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web application in the `shop` namespace runs on nodes that are cloud virtual machines. After exploiting a remote code execution bug, the attacker sends HTTP requests from the container to `169.254.169.254`.
+
+        What is the attacker most likely trying to obtain?
+    body:
+      options:
+        - { id: a, text: { en: "Cloud credentials of the node, or provisioning data such as kubelet credentials" } }
+        - { id: b, text: { en: "The ServiceAccount token that the kubelet mounted into the container" } }
+        - { id: c, text: { en: "The etcd encryption key stored in the API server's EncryptionConfiguration" } }
+        - { id: d, text: { en: "The list of Services and their addresses held by the cluster DNS service" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `169.254.169.254` is the cloud instance metadata service. By default it is reachable from Pods and can return cloud credentials of the node or provisioning data such as kubelet credentials. Limit instance permissions and block Pod access to it with NetworkPolicy.
+      options:
+        b: { en: "The mounted token is already a file inside the container, at `/var/run/secrets/kubernetes.io/serviceaccount/token`; no network request is needed." }
+        c: { en: "The EncryptionConfiguration is a file on the control plane hosts, not something served by the metadata endpoint." }
+        d: { en: "Service records come from the cluster DNS service, whose address is not `169.254.169.254`." }
+    references:
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-44-04
+    objective: "4.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod mounts the node's `/run/containerd/containerd.sock` through a `hostPath` volume. It is not privileged and uses no host namespace.
+
+        Which is the least restrictive Pod Security Standard whose enforcement rejects this Pod?
+    body:
+      options:
+        - { id: a, text: { en: "Privileged" } }
+        - { id: b, text: { en: "Baseline" } }
+        - { id: c, text: { en: "Restricted" } }
+        - { id: d, text: { en: "None: a socket mount is not checked by any level" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Baseline forbids every `hostPath` volume, and a runtime socket mount is a `hostPath` volume. It matters because whoever can talk to the runtime socket can have the runtime start a new privileged container on the node.
+      options:
+        a: { en: "The Privileged level is unrestricted: it allows `hostPath` volumes and every other setting." }
+        c: { en: "Restricted rejects the Pod too, but it is not the least restrictive level that does: the `hostPath` rule already belongs to Baseline." }
+        d: { en: "The Pod Security Standards check the volume type, not what the path points to; any `hostPath` volume is rejected by Baseline." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-44-05
+    objective: "4.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `payments` namespace enforces the Restricted Pod Security Standard. The `api` container now sets `readOnlyRootFilesystem: true`, and the application fails at startup because it writes temporary files to `/tmp`.
+
+        Which change lets the application start while the root filesystem stays read-only?
+    body:
+      options:
+        - { id: a, text: { en: "Mount the node's `/tmp` directory at `/tmp` with a `hostPath` volume" } }
+        - { id: b, text: { en: "Set `allowPrivilegeEscalation: true` so the process can write to `/tmp`" } }
+        - { id: c, text: { en: "Add the `DAC_OVERRIDE` capability so the process can bypass file permissions" } }
+        - { id: d, text: { en: "Mount an `emptyDir` volume at `/tmp` in the `api` container" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An `emptyDir` volume gives the container a writable scratch directory that lives and dies with the Pod, while the rest of the root filesystem stays read-only. `emptyDir` is one of the volume types that the Restricted standard allows.
+      options:
+        a: { en: "`hostPath` volumes are forbidden from Baseline upward, so the Pod would be rejected, and the mount would expose the node's filesystem." }
+        b: { en: "Privilege escalation is about setuid binaries; it does not make a read-only filesystem writable, and Restricted requires `allowPrivilegeEscalation: false`." }
+        c: { en: "Restricted allows adding back only `NET_BIND_SERVICE`, and no capability turns a read-only mount into a writable one." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-44-06
+    objective: "4.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `payments` namespace enforces the Restricted Pod Security Standard, and every image is signed and scanned before it is admitted. The security team must now be alerted whenever an exploited application process starts a shell inside a running container. The attacker makes no Kubernetes API call.
+
+        Which control meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A Kyverno policy that validates the Pod specs of the namespace" } }
+        - { id: b, text: { en: "Pod Security Admission with the `audit` mode set to `restricted`" } }
+        - { id: c, text: { en: "Falco, which watches the system calls of processes on each node" } }
+        - { id: d, text: { en: "An audit policy that logs `pods/exec` at the `RequestResponse` level" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Falco is a runtime security tool: it parses system calls on each node, enriches them with container and Kubernetes metadata, and its default rules alert on shell binaries being executed. It sees behavior inside containers that are already running, which is what the requirement describes.
+      options:
+        a: { en: "Kyverno acts at admission, on the objects sent to the API server; it cannot see a process started inside a running container." }
+        b: { en: "Pod Security Admission evaluates Pod specs when they are created; its `audit` mode annotates audit events for violating specs, not runtime behavior." }
+        d: { en: "Auditing records API requests. A shell spawned by an exploit makes no `pods/exec` request, so nothing is logged." }
+    references:
+      - title: The Falco Project
+        url: https://falco.org/docs/
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-44-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `tools` namespace has no Pod Security Admission labels. Its `report` container runs as UID 10001 with `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false` and `capabilities.drop: ["ALL"]`. The Pod's ServiceAccount token is automounted, and that ServiceAccount may create Pods in `tools`.
+
+        An attacker exploits a remote code execution bug in `report`. What is the attacker's most direct path to the node?
+    body:
+      options:
+        - { id: a, text: { en: "Use the mounted token to create a privileged Pod that mounts the node's root filesystem" } }
+        - { id: b, text: { en: "Run a setuid-root binary from the image to become root, then mount the node's disk" } }
+        - { id: c, text: { en: "Save a kernel module under `/tmp` and load it into the kernel of the node" } }
+        - { id: d, text: { en: "Write a static Pod manifest into the container's `/etc/kubernetes/manifests`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The container is hardened, but its token is the bridge to the API. Permission to create Pods lets the attacker start a new Pod with `privileged: true` and a `hostPath` of `/`, and nothing in the namespace rejects that spec. The hardening of `report` does not apply to the Pods its identity creates.
+      options:
+        b: { en: "`allowPrivilegeEscalation: false` sets `no_new_privs`, so setuid binaries cannot raise privileges, and no capability allows mounting." }
+        c: { en: "The root filesystem is read-only and every capability is dropped; loading a kernel module needs `SYS_MODULE`." }
+        d: { en: "That path inside the container is part of the container's own filesystem, not the node's static Pod directory, and the filesystem is read-only anyway." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-44-08
+    objective: "4.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `build` namespace enforces the Restricted Pod Security Standard. Every Pod uses the `RuntimeDefault` seccomp profile and the cluster's default container runtime.
+
+        Which escape path remains open to an attacker who controls a container in this namespace?
+    body:
+      options:
+        - { id: a, text: { en: "Mounting the container runtime socket through a `hostPath` volume" } }
+        - { id: b, text: { en: "Sharing the node's process namespace by setting `hostPID: true`" } }
+        - { id: c, text: { en: "Exploiting a node kernel bug through a system call that is allowed" } }
+        - { id: d, text: { en: "Adding `SYS_ADMIN` to the container to mount the node's root disk" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          No Pod Security Standard can remove kernel bugs. The default seccomp profile blocks many system calls, but those it allows still run in the shared host kernel. Patching nodes, a tighter seccomp profile or a sandboxed runtime are the answers to this residual risk.
+      options:
+        a: { en: "`hostPath` volumes are forbidden by Baseline and therefore by Restricted, so this Pod would be rejected." }
+        b: { en: "Host namespaces are forbidden by Baseline, which Restricted includes." }
+        d: { en: "Restricted requires dropping `ALL` and allows adding back only `NET_BIND_SERVICE`." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+      - title: Restrict a Container's Syscalls with seccomp
+        url: https://kubernetes.io/docs/tutorials/security/seccomp/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-44-09
+    objective: "4.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A vendor's node agent must run with `privileged: true`. To compensate, the team adds this to the agent's container and states that its system calls are now filtered:
+
+        ```yaml
+        securityContext:
+          privileged: true
+          seccompProfile:
+            type: RuntimeDefault
+        ```
+
+        Is the team right?
+    body:
+      options:
+        - { id: a, text: { en: "Yes: the runtime's default profile filters this container like any other" } }
+        - { id: b, text: { en: "No: a privileged container always runs `Unconfined` for seccomp" } }
+        - { id: c, text: { en: "Yes, once `appArmorProfile` is also set to `RuntimeDefault` on it" } }
+        - { id: d, text: { en: "No: a seccomp profile only applies when it is set at the Pod level" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A seccomp profile cannot be applied to a container that runs with `privileged: true`: privileged containers always run `Unconfined`. The setting gives a false sense of safety; the real fix is to remove the need for privileged mode or isolate the agent on dedicated nodes.
+      options:
+        a: { en: "Privileged mode overrides seccomp: the profile is not applied, whatever its type." }
+        c: { en: "AppArmor is a separate mechanism: setting it does not make the seccomp profile apply to a privileged container." }
+        d: { en: "`seccompProfile` is valid at the Pod and at the container level; the container value applies to the container. The problem is privileged mode." }
+    references:
+      - title: Restrict a Container's Syscalls with seccomp
+        url: https://kubernetes.io/docs/tutorials/security/seccomp/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-44-10
+    objective: "4.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp runs customer-supplied code in the `sandbox` namespace, which already enforces the Restricted Pod Security Standard with the `RuntimeDefault` seccomp profile. A new risk assessment requires that a bug in the host kernel, reachable through system calls that the customer code is allowed to make, must not lead to a compromise of the node.
+
+        Which additional control addresses this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Set `hostUsers: false` so that root in the containers maps to an unprivileged host user" } }
+        - { id: b, text: { en: "Replace `RuntimeDefault` with a `Localhost` profile that lists only the calls the code needs" } }
+        - { id: c, text: { en: "Apply an AppArmor `Localhost` profile that denies writes outside the application directory" } }
+        - { id: d, text: { en: "Run the Pods with a RuntimeClass whose handler is a sandboxed runtime such as gVisor or Kata" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Only a sandboxed runtime puts another isolation layer, a user-space kernel or a lightweight virtual machine, between the workload and the host kernel. Selecting it with `runtimeClassName` trades some overhead for that extra isolation, which is the intended use of RuntimeClass for untrusted code.
+      options:
+        a: { en: "User namespaces limit what container root is worth on the host, but the code still calls the host kernel directly, so a kernel bug can still be exploited." }
+        b: { en: "A tighter profile shrinks the attack surface, but the calls the code is allowed to make still reach the host kernel, which is the stated risk." }
+        c: { en: "AppArmor confines files and operations; it does not stop a kernel bug from being triggered by an allowed system call." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+      - title: User Namespaces
+        url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/

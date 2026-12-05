@@ -1,0 +1,289 @@
+chapter: 26-kube-proxy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-26-01
+    objective: "2.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-proxy runs in `nftables` mode on a Linux node. What actually forwards a packet sent to a Service's ClusterIP to one of the backend Pods?
+    body:
+      options:
+        - { id: a, text: { en: "The kube-proxy process, which receives and relays each connection" } }
+        - { id: b, text: { en: "CoreDNS, which answers with the IP address of a backend Pod" } }
+        - { id: c, text: { en: "The kernel's netfilter rules that kube-proxy has installed" } }
+        - { id: d, text: { en: "The kubelet, which proxies the traffic to the containers" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In `iptables` and `nftables` modes, kube-proxy watches Services and EndpointSlices and installs packet-forwarding rules through the kernel's netfilter subsystem. The kernel then selects a backend and forwards the packets; kube-proxy only programs the rules. This is why it needs the host network namespace and `NET_ADMIN` rather than a data path of its own.
+      options:
+        a: { en: "kube-proxy doesn't relay connections in these modes; it writes the rules that the kernel applies." }
+        b: { en: "CoreDNS resolves the Service name to its ClusterIP; it doesn't forward packets sent to that address." }
+        d: { en: "The kubelet manages Pods on the node; it plays no part in Service packet forwarding." }
+    references:
+      - title: Virtual IPs and Service Proxies
+        url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-26-02
+    objective: "2.6.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        You are writing node firewall rules that block NodePort Services from untrusted networks. With the default `--service-node-port-range` of kube-apiserver, which port range must you cover?
+    body:
+      options:
+        - { id: a, text: { en: "10250-10259" } }
+        - { id: b, text: { en: "30000-32767" } }
+        - { id: c, text: { en: "1024-49151" } }
+        - { id: d, text: { en: "6443-6444" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          By default, the control plane allocates node ports from 30000-32767, and every node listens on the allocated port for each NodePort Service. Blocking this range at the node firewall or cloud security group keeps those Services away from untrusted networks.
+      options:
+        a: { en: "This range holds the ports of the kubelet and of other node and control plane components, not node ports." }
+        c: { en: "This is the general range of registered ports; node ports come from the smaller 30000-32767 default range." }
+        d: { en: "Port 6443 is the usual port of kube-apiserver; it has nothing to do with NodePort Services." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-26-03
+    objective: "2.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-proxy runs with its default bind addresses. Which of its HTTP endpoints listens on all node interfaces, and why does it exist?
+    body:
+      options:
+        - { id: a, text: { en: "The metrics endpoint on port 10249, for Prometheus scrapes" } }
+        - { id: b, text: { en: "The health endpoint on port 10256, for load balancer health checks" } }
+        - { id: c, text: { en: "The profiling endpoint on port 10257, for debugging sessions" } }
+        - { id: d, text: { en: "The API endpoint on port 10250, for `kubectl exec` sessions" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The health check server defaults to `0.0.0.0:10256`, because external load balancers probe `${NODE_IP}:10256/healthz` to decide which nodes can receive traffic. It must stay reachable on the node network, but never from the internet. The metrics server defaults to `127.0.0.1:10249`, local only.
+      options:
+        a: { en: "The metrics endpoint listens on `127.0.0.1:10249` by default; binding it to all interfaces is the risky change." }
+        c: { en: "Port 10257 is the secure port of kube-controller-manager, not a kube-proxy endpoint." }
+        d: { en: "Port 10250 is the kubelet API, which serves `kubectl exec`; kube-proxy has no such endpoint." }
+    references:
+      - title: kube-proxy
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/
+      - title: Virtual IPs and Service Proxies
+        url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-26-04
+    objective: "2.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `payments` database is exposed by a `ClusterIP` Service, and no NetworkPolicy exists in the cluster. Which clients can open a connection to the Service?
+    body:
+      options:
+        - { id: a, text: { en: "Only the Pods of the `payments` namespace" } }
+        - { id: b, text: { en: "Only clients that present a valid ServiceAccount token" } }
+        - { id: c, text: { en: "Any client that can reach one of the node IP addresses" } }
+        - { id: d, text: { en: "Any Pod of the cluster, in every namespace" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A `ClusterIP` Service is reachable only from inside the cluster, but from every Pod in it: namespaces are not a network boundary. Restricting which Pods may connect needs NetworkPolicy objects enforced by the CNI plugin; kube-proxy doesn't filter Service traffic.
+      options:
+        a: { en: "Namespaces don't isolate network traffic; without NetworkPolicy, Pods of every namespace reach the ClusterIP." }
+        b: { en: "Service forwarding doesn't authenticate clients; tokens are checked by the API server, not by Service rules." }
+        c: { en: "Reachability from node addresses is what `NodePort` adds; a ClusterIP is a virtual address used inside the cluster." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-26-05
+    objective: "2.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team runs kube-proxy in `ipvs` mode on Linux nodes and is planning the upgrade path beyond Kubernetes v1.37. Which proxy mode should it move to?
+    body:
+      options:
+        - { id: a, text: { en: "`nftables`" } }
+        - { id: b, text: { en: "`userspace`" } }
+        - { id: c, text: { en: "`kernelspace`" } }
+        - { id: d, text: { en: "Keep `ipvs`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The `ipvs` mode is deprecated since v1.35: it will be disabled by default from v1.40 and removed in v1.43. The `nftables` mode is presented as the replacement for both `iptables` and `ipvs`, and a future release will make it the default on Linux.
+      options:
+        b: { en: "The old `userspace` mode, in which kube-proxy relayed traffic itself, is no longer a supported mode." }
+        c: { en: "`kernelspace` is the only mode supported on Windows nodes, not an option for Linux nodes." }
+        d: { en: "`ipvs` is deprecated and scheduled to be disabled by default, then removed; staying on it blocks future upgrades." }
+    references:
+      - title: Virtual IPs and Service Proxies
+        url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+      - title: kube-proxy
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-26-06
+    objective: "2.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each node of a cluster has a private address in `10.20.0.0/16` and a public address. kube-proxy runs in `iptables` mode with no `nodePortAddresses` setting. NodePort Services must be reachable from the internal load balancer only, never on the public addresses. What should you change in the KubeProxyConfiguration?
+    body:
+      options:
+        - { id: a, text: { en: "Set `healthzBindAddress` to an address in `10.20.0.0/16`" } }
+        - { id: b, text: { en: "Set `metricsBindAddress` to `127.0.0.1:10249`" } }
+        - { id: c, text: { en: "Set `nodePortAddresses` to `10.20.0.0/16`" } }
+        - { id: d, text: { en: "Set `bindAddress` to the node's private address" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `nodePortAddresses` (flag `--nodeport-addresses`) limits NodePort Services to the node IPs covered by the listed CIDR ranges or keywords. In `iptables` mode the default is every local address, including the public one, so listing only the private range keeps node ports off the public interface.
+      options:
+        a: { en: "The health check address concerns kube-proxy's own `/healthz` endpoint, not the addresses on which node ports are served." }
+        b: { en: "The metrics address concerns kube-proxy's metrics endpoint only; it has no effect on NodePort Services." }
+        d: { en: "Despite its name, `bindAddress` only overrides kube-proxy's idea of the node's primary IP; kube-proxy binds no socket to it." }
+    references:
+      - title: kube-proxy
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/
+      - title: Virtual IPs and Service Proxies
+        url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-26-07
+    objective: "2.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A partner API runs behind a `LoadBalancer` Service with default settings. Its Pods are protected by a NetworkPolicy whose `ipBlock` allows only the partner's address range. The CNI plugin enforces the policy, yet legitimate partner requests are dropped. What explains this, and what should you change?
+    body:
+      options:
+        - { id: a, text: { en: "kube-proxy doesn't apply NetworkPolicy to Services; add the ClusterIP to the `ipBlock`" } }
+        - { id: b, text: { en: "The default traffic policy hides the client IP; set `externalTrafficPolicy: Local`" } }
+        - { id: c, text: { en: "`ipBlock` rules apply to egress only; move the rule into an egress section" } }
+        - { id: d, text: { en: "Node ports bypass the load balancer; set `allocateLoadBalancerNodePorts: false`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With the default `externalTrafficPolicy: Cluster`, external traffic can take a second hop to another node and the client source IP is obscured, so the Pods see a node address that the `ipBlock` doesn't allow. `externalTrafficPolicy: Local` routes only to node-local endpoints and preserves the client source IP, so the policy can match the partner range.
+      options:
+        a: { en: "The policy is enforced on the Pods; adding the ClusterIP doesn't help because the packets carry a node address as source." }
+        c: { en: "`ipBlock` can be used in both ingress and egress rules; the problem is the source address the Pods receive." }
+        d: { en: "Disabling node ports changes how load balancers reach Pods, but it is not what hides the client address here." }
+    references:
+      - title: Create an External Load Balancer
+        url: https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-26-08
+    objective: "2.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Developers must keep creating `ClusterIP` Services in their namespaces, but only the namespace `edge` may contain Services of `type: LoadBalancer` or `type: NodePort`. Which control enforces this rule?
+    body:
+      options:
+        - { id: a, text: { en: "A Role that allows `create` on `services` only for approved `resourceNames`" } }
+        - { id: b, text: { en: "The `DenyServiceExternalIPs` admission plugin on kube-apiserver" } }
+        - { id: c, text: { en: "A ValidatingAdmissionPolicy that checks `spec.type` outside `edge`" } }
+        - { id: d, text: { en: "A default-deny ingress NetworkPolicy in each developer namespace" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RBAC decides on verbs, resources, subresources and object names, not on field values, so it cannot allow `ClusterIP` Services while refusing `LoadBalancer` ones. An admission policy can read `spec.type` and reject the exposed types outside the approved namespace, which is how the security checklist's "restrict LoadBalancer use" item is put into practice.
+      options:
+        a: { en: "RBAC cannot restrict top-level `create` by resource name, and it never sees the Service type." }
+        b: { en: "This plugin rejects new uses of `spec.externalIPs` only; it doesn't look at the Service type." }
+        d: { en: "A NetworkPolicy filters traffic to Pods; it doesn't stop anyone from creating an exposed Service." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-26-09
+    objective: "2.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-proxy runs as a DaemonSet with `hostNetwork: true`. A Prometheus server outside the cluster, on the internal monitoring network, must scrape the kube-proxy metrics of every node. Which configuration gives it access with the least exposure?
+    body:
+      options:
+        - { id: a, text: { en: "Bind metrics to `0.0.0.0:10249` and add a NetworkPolicy that allows only Prometheus" } }
+        - { id: b, text: { en: "Keep metrics on `127.0.0.1:10249` and open port 10249 to Prometheus in the firewall" } }
+        - { id: c, text: { en: "Bind health checks to `127.0.0.1:10256` and keep metrics on `0.0.0.0:10249`" } }
+        - { id: d, text: { en: "Bind metrics to the node's internal IP and allow only Prometheus in the node firewall" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The metrics endpoint is local by default. Binding it to the node's internal address, instead of every interface, and letting only the monitoring system through the node firewall meets the need while keeping the endpoint off other networks.
+      options:
+        a: { en: "All interfaces is the risky setting, and a NetworkPolicy selects Pods on the Pod network: it is not a reliable filter for an outside client reaching a host-network port." }
+        b: { en: "A process bound to `127.0.0.1` cannot be reached from another host, whatever the firewall allows." }
+        c: { en: "Load balancers need the health endpoint on the node address, and metrics on all interfaces is the exposure to avoid." }
+    references:
+      - title: kube-proxy
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-proxy/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-26-10
+    objective: "2.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An existing `LoadBalancer` Service was created with default settings. Its load balancer implementation routes traffic directly to Pods, so the team sets `spec.allocateLoadBalancerNodePorts: false` on the Service. A week later, a scan still finds the Service's node port open on every node. Why?
+    body:
+      options:
+        - { id: a, text: { en: "Changing the field has no effect until kube-proxy is restarted on the nodes" } }
+        - { id: b, text: { en: "Existing node ports are kept until the `nodePort` entries are removed from the ports" } }
+        - { id: c, text: { en: "The field applies only to Services with `externalTrafficPolicy: Local`" } }
+        - { id: d, text: { en: "Node ports of a `LoadBalancer` Service can be closed only by changing its type" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Setting `allocateLoadBalancerNodePorts` to `false` on an existing Service stops new node port allocations, but it doesn't release the node ports already allocated. They must be removed explicitly from every port's `nodePort` entry; until then, every node keeps serving them.
+      options:
+        a: { en: "kube-proxy follows Service changes through the API; no restart is needed, and the ports stay because they are still allocated." }
+        c: { en: "The field is independent of the traffic policy; it controls whether a `LoadBalancer` Service gets node ports." }
+        d: { en: "The type can stay `LoadBalancer`: removing the existing `nodePort` entries is enough once allocation is disabled." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/

@@ -1,0 +1,301 @@
+chapter: 52-image-repository
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod in the `shop` namespace lists `regcred` under `imagePullSecrets`. Where must the Secret `regcred` exist for the kubelet to use it?
+    body:
+      options:
+        - { id: a, text: { en: "In the `kube-system` namespace" } }
+        - { id: b, text: { en: "In the `shop` namespace" } }
+        - { id: c, text: { en: "In the `default` namespace" } }
+        - { id: d, text: { en: "In any namespace of the cluster" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          All `imagePullSecrets` of a Pod must be Secrets that exist in the same namespace as the Pod, of type `kubernetes.io/dockerconfigjson` or `kubernetes.io/dockercfg`. A team that pulls from the same registry in several namespaces needs the Secret in each of them.
+      options:
+        a: { en: "The kubelet doesn't look up pull Secrets in `kube-system`; a Pod can only reference Secrets of its own namespace." }
+        c: { en: "`default` is just another namespace; a Secret there isn't visible to Pods of `shop`." }
+        d: { en: "Secrets are namespaced and Pods can't reference Secrets of other namespaces, for pulls or anything else." }
+    references:
+      - title: Images | Kubernetes
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-52-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's CI pipeline pushes to its Harbor registry with the personal account of a team lead. Which Harbor feature provides a non-human credential limited to one project, with permissions such as push and pull and an expiration time?
+    body:
+      options:
+        - { id: a, text: { en: "A proxy cache project" } }
+        - { id: b, text: { en: "A tag immutability rule" } }
+        - { id: c, text: { en: "A replication endpoint" } }
+        - { id: d, text: { en: "A project robot account" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A project robot account is meant for automation, such as a CI pipeline. It can only act within the project it was created in, gets a chosen combination of permissions (push requires pull) and an expiration time, and can't sign in to the web interface like a person.
+      options:
+        a: { en: "A proxy cache project caches images from an upstream registry; it isn't a credential, and you can't push to it." }
+        b: { en: "Tag immutability protects pushed tags from being overwritten or deleted; it doesn't authenticate anyone." }
+        c: { en: "A replication endpoint describes another registry to copy images to or from; it isn't a credential for the pipeline." }
+    references:
+      - title: Create Project Robot Accounts
+        url: https://goharbor.io/docs/main/working-with-projects/project-configuration/create-robot-accounts/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-52-03
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer sets `imagePullPolicy: Always` on a container that uses `registry.example.com/shop/web:2.3.1`, "so that a tampered image can never run". What does this setting actually guarantee each time the container starts?
+    body:
+      options:
+        - { id: a, text: { en: "The runtime runs the image whose signature matches the CI identity" } }
+        - { id: b, text: { en: "The runtime runs the image that was pushed first under that tag" } }
+        - { id: c, text: { en: "The runtime runs the image that the tag points to in the registry now" } }
+        - { id: d, text: { en: "The runtime runs the image whose SBOM is attached to the tag" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `Always`, each time the kubelet launches the container it asks the runtime to pull: the tag is resolved to a digest in the registry and only missing layers are downloaded. The container therefore runs whatever the tag points to at that moment, including a malicious image pushed under the same tag. Integrity needs a digest, and authenticity a signature check.
+      options:
+        a: { en: "No signature is checked at pull time; verifying signatures takes an admission policy." }
+        b: { en: "Tags are mutable: `Always` follows the tag to its current target, not to the first image pushed under it." }
+        d: { en: "The kubelet and the runtime ignore SBOMs when they pull; an SBOM is only an inventory." }
+    references:
+      - title: Images | Kubernetes
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-52-04
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp wants its clusters to get public base images through its Harbor registry instead of contacting Docker Hub. Images must be fetched from Docker Hub the first time someone requests them, without maintaining a list in advance, and cached copies must still be served when Docker Hub is unreachable.
+
+        What should the team configure in Harbor?
+    body:
+      options:
+        - { id: a, text: { en: "A proxy cache project that targets Docker Hub" } }
+        - { id: b, text: { en: "A scheduled replication rule from Docker Hub" } }
+        - { id: c, text: { en: "A robot account with pull rights on Docker Hub" } }
+        - { id: d, text: { en: "A tag immutability rule on the base images" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A proxy cache project pulls an image from the target registry on the first request, serves it and caches it for later requests. If the target registry can't be reached, the project serves the cached image. Docker Hub is one of the supported upstream registries.
+      options:
+        b: { en: "Replication copies the images selected by its rules on a trigger or schedule; it doesn't fetch an image on demand the first time a node asks for it." }
+        c: { en: "Harbor robot accounts are credentials for Harbor projects, not for Docker Hub, and a credential alone caches nothing." }
+        d: { en: "Immutability protects tags already in Harbor; it doesn't bring images in from Docker Hub." }
+    references:
+      - title: Configure Proxy Cache
+        url: https://goharbor.io/docs/main/administration/configure-proxy-cache/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-52-05
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the `shop` namespace, the Secret `regcred` holds credentials that can pull every repository of the company registry, including `payments/ledger`. A contractor has a Role in `shop` that allows `create` on Pods but grants no access to Secrets.
+
+        Can the contractor run the private `payments/ledger` image?
+    body:
+      options:
+        - { id: a, text: { en: "No: the kubelet checks that the Pod's creator may `get` the Secret" } }
+        - { id: b, text: { en: "No: only ServiceAccounts can attach pull Secrets to their Pods" } }
+        - { id: c, text: { en: "Yes, but only if an image of that repository is cached on the node" } }
+        - { id: d, text: { en: "Yes: a Pod that lists `regcred` under `imagePullSecrets` can pull it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The kubelet uses the Secrets that the Pod lists under `imagePullSecrets`; it doesn't check whether the Pod's creator may read them. Anyone who can create Pods in `shop` can use `regcred` without seeing it. That is why a pull Secret should grant pull-only rights scoped to the repositories the namespace needs.
+      options:
+        a: { en: "No such check exists: RBAC on Secrets governs API reads, not their use by the kubelet for a Pod's pulls." }
+        b: { en: "A ServiceAccount is only a convenient way to add pull Secrets automatically; a Pod can list them directly." }
+        c: { en: "The Secret is valid for that repository, so the image can be pulled from the registry; no cached copy is needed." }
+    references:
+      - title: Images | Kubernetes
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-52-06
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp mirrors every third-party image into `registry.example.com` and scans it there. To force Pods to use the mirror, a ValidatingAdmissionPolicy checks each container image with this CEL expression:
+
+        ```text
+        c.image.startsWith('registry.example.com')
+        ```
+
+        Which image is still admitted although it doesn't come from the mirror?
+    body:
+      options:
+        - { id: a, text: { en: "`registry.example.com.attacker.net/tools/busybox:1.37`" } }
+        - { id: b, text: { en: "`docker.io/registry.example.com/busybox:1.37`" } }
+        - { id: c, text: { en: "`busybox:1.37`, which resolves to the default registry" } }
+        - { id: d, text: { en: "`REGISTRY.EXAMPLE.COM/tools/busybox:1.37`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `startsWith` compares strings, and `registry.example.com.attacker.net` begins with the approved name: the check accepts a host that anyone can register. The prefix must end with a slash (`registry.example.com/`) so that it matches only the approved registry host.
+      options:
+        b: { en: "This string starts with `docker.io/`, so `startsWith('registry.example.com')` is false and the Pod is rejected." }
+        c: { en: "The policy sees the string written in the spec, `busybox:1.37`, which doesn't start with the prefix: it's rejected." }
+        d: { en: "CEL string comparison is case-sensitive, so the uppercase reference doesn't match and is rejected." }
+    references:
+      - title: Validating Admission Policy | Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-52-07
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An admission policy verifies the cosign signature of every image and admits a Pod that uses `registry.example.com/shop/web:2.3.1`. Between admission and the moment the kubelet pulls, an attacker with push rights moves the tag to an unsigned image, and the node runs it.
+
+        Which change to the policy closes this gap?
+    body:
+      options:
+        - { id: a, text: { en: "Set `imagePullPolicy: Always` on the Pods so that the tag is resolved again at start" } }
+        - { id: b, text: { en: "Have the policy rewrite the tag into the digest whose signature it verified" } }
+        - { id: c, text: { en: "Verify the signature a second time when the Deployment is scaled up" } }
+        - { id: d, text: { en: "Require a signature from Rekor in addition to the cosign signature" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The policy verified the digest the tag pointed to at admission time, but the node resolves the tag again when it pulls. If the policy mutates the image reference into the verified digest, the node pulls exactly the content that was verified, whatever happens to the tag afterwards.
+      options:
+        a: { en: "`Always` makes the node resolve the moved tag at every start, so it fetches the unsigned image even more reliably." }
+        c: { en: "Scaling creates new Pods that are admitted again, but the window between each admission and its pull remains." }
+        d: { en: "Rekor is a transparency log, not a signer; a log entry doesn't stop a tag from moving after verification." }
+    references:
+      - title: Images | Kubernetes
+        url: https://kubernetes.io/docs/concepts/containers/images/
+      - title: Overview - Sigstore
+        url: https://docs.sigstore.dev/about/overview/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-52-08
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Five teams share Example Corp's Harbor registry, one project per team. All their pipelines push with a single account that has push rights on every project. The `shop` team's pipeline is compromised, and the attacker pushes a new tag into the `payments` project.
+
+        Which change ensures that a compromised pipeline can push only to its own team's project?
+    body:
+      options:
+        - { id: a, text: { en: "Create one robot account per project with push rights, used only by that team" } }
+        - { id: b, text: { en: "Add a tag immutability rule that matches all tags of every project" } }
+        - { id: c, text: { en: "Enable scan on push and block images with critical vulnerabilities" } }
+        - { id: d, text: { en: "Give the shared account an expiration time and rotate it every month" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Authorization must follow least privilege: a project robot account can only act within the project it was created in. With one robot account per team project, the credentials stolen from the `shop` pipeline can't push anything into `payments`.
+      options:
+        b: { en: "Immutability stops existing tags from being overwritten, but the attacker pushed a new tag, which immutability allows." }
+        c: { en: "Scanning finds known vulnerable packages; a malicious image may have none, and the push itself is still authorized." }
+        d: { en: "A shorter lifetime limits how long a stolen secret works, but while valid it still has push rights on every project." }
+    references:
+      - title: Create Project Robot Accounts
+        url: https://goharbor.io/docs/main/working-with-projects/project-configuration/create-robot-accounts/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-52-09
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `payments/api:2.4.0` image runs in thirty Pods. Its Harbor project has "Prevent vulnerable images from running" set to Critical. A scheduled rescan now finds a Critical vulnerability in the image, and the security team assumes the workloads are protected.
+
+        Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Harbor makes the kubelets stop every container that runs the image" } }
+        - { id: b, text: { en: "Harbor deletes the image so that no node or cluster can use it again" } }
+        - { id: c, text: { en: "The API server rejects every Pod that references the image from now on" } }
+        - { id: d, text: { en: "Running containers keep running; only pulls from the registry are refused" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The setting acts on pulls: images whose severity is at or above the chosen level can't be pulled from the project. Harbor has no control over containers that are already running, so the thirty Pods keep running the vulnerable image until the team deploys a fixed one.
+      options:
+        a: { en: "A registry has no channel to the kubelets; it can only refuse to serve images." }
+        b: { en: "The image stays in the project with its scan results; the setting blocks pulls, it doesn't delete artifacts." }
+        c: { en: "The API server doesn't consult Harbor's scan results; only an admission policy could reject Pods based on them." }
+    references:
+      - title: Project Configuration
+        url: https://goharbor.io/docs/main/working-with-projects/project-configuration/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-52-10
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        For every release, Example Corp's pipeline pushes `shop/web` with a new version tag (`2.3.1`, then `2.3.2`…) and also pushes the same image as `shop/web:latest`. The team adds a Harbor tag immutability rule with `**` as matching repositories and `**` as matching tags.
+
+        What happens at the next release?
+    body:
+      options:
+        - { id: a, text: { en: "Both pushes succeed, because immutability applies only to version tags" } }
+        - { id: b, text: { en: "Both pushes fail, because the `shop/web` repository becomes read-only" } }
+        - { id: c, text: { en: "The version tag is pushed, but the push of `latest` is refused" } }
+        - { id: d, text: { en: "The version tag is refused, because the image is already tagged `latest`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `**` for repositories and tags, every tag of every repository is immutable, including `latest`. The new version tag doesn't exist yet, so it can be pushed; `latest` already exists and can't be re-pushed. The team should exclude `latest` from the rule or, better, stop deploying a moving tag.
+      options:
+        a: { en: "`**` matches every tag, `latest` included; Harbor doesn't treat version-like tags differently." }
+        b: { en: "Immutability protects existing tags; new tags can still be pushed to the repository." }
+        d: { en: "Several tags can point to the same artifact; a new tag on an already tagged image is accepted." }
+    references:
+      - title: Tag Immutability Rules
+        url: https://goharbor.io/docs/main/working-with-projects/working-with-images/create-tag-immutability-rules/

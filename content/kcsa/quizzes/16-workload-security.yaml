@@ -1,0 +1,333 @@
+chapter: 16-workload-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-16-01
+    objective: "1.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which practice examines an application's source code for unsafe patterns, such as SQL injection or buffer overflows, without running the application?
+    body:
+      options:
+        - { id: a, text: { en: "Dynamic application security testing (DAST)" } }
+        - { id: b, text: { en: "Static application security testing (SAST)" } }
+        - { id: c, text: { en: "Runtime threat detection with Falco" } }
+        - { id: d, text: { en: "Container image vulnerability scanning" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          SAST tools analyze source or compiled code to find security flaws such as SQL injection and buffer overflows. They run early, in the editor or the pipeline, and point to the file and line of each finding.
+      options:
+        a: { en: "DAST tests the running application from the outside; it needs a deployment, not the source code." }
+        c: { en: "Falco watches the behavior of running containers and hosts; it doesn't read application source code." }
+        d: { en: "An image scanner looks for known vulnerabilities in the packages and libraries of an image, not for flaws in your own code." }
+    references:
+      - title: Source Code Analysis Tools | OWASP Foundation
+        url: https://community.owasp.org/Source_Code_Analysis_Tools
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-16-02
+    objective: "1.6.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod mounts a Secret as a volume. Where does the kubelet keep the Secret's data on the node?
+    body:
+      options:
+        - { id: a, text: { en: "In a `hostPath` directory on the node's disk, kept after the Pod is deleted" } }
+        - { id: b, text: { en: "In the container image layer that the runtime creates for the Pod" } }
+        - { id: c, text: { en: "In a `tmpfs` in memory, deleted when the Pod is deleted" } }
+        - { id: d, text: { en: "In the node's local etcd cache, encrypted with the node key" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For Secrets mounted in Pods, the kubelet stores a copy of the data in a `tmpfs`, so the confidential data isn't written to durable storage. When the Pod is deleted, the kubelet deletes its local copy.
+      options:
+        a: { en: "The kubelet deliberately avoids durable storage for Secret data and removes its copy when the Pod goes away." }
+        b: { en: "Secrets are never written into image layers; the volume is mounted into the container at run time." }
+        d: { en: "Nodes don't run etcd or keep an etcd cache; only the API server talks to etcd." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-16-03
+    objective: "1.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod has the following security settings:
+
+        ```yaml
+        spec:
+          securityContext:
+            runAsUser: 1000
+          containers:
+          - name: api
+            image: registry.example.com/shop/api:2.1
+            securityContext:
+              runAsUser: 2000
+        ```
+
+        With which user ID do the processes of the `api` container run?
+    body:
+      options:
+        - { id: a, text: { en: "1000, because Pod-level settings take precedence over container settings" } }
+        - { id: b, text: { en: "0, because conflicting values make the kubelet fall back to the image user" } }
+        - { id: c, text: { en: "1000 for the main process and 2000 for the processes it starts" } }
+        - { id: d, text: { en: "2000, because container-level settings override the Pod-level value" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A container's `securityContext` applies only to that container and overrides the Pod-level `securityContext` where both set the same field. The Pod-level value 1000 remains the default for containers that don't set `runAsUser`.
+      options:
+        a: { en: "The precedence is the reverse: the container value wins over the Pod value when both are set." }
+        b: { en: "There is no fallback to the image user; the container-level `runAsUser` is used." }
+        c: { en: "All processes of the container run with the same effective `runAsUser`, here 2000." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-16-04
+    objective: "1.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Secret `tls-cert` in namespace `shop` was created with `immutable: true` to prevent accidental edits. The certificate it holds must now be replaced.
+
+        What must the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the Secret, create it again with the new certificate, and recreate the Pods that use it." } }
+        - { id: b, text: { en: "Patch the Secret to set `immutable: false`, then update its `data` field with the new certificate." } }
+        - { id: c, text: { en: "Edit the `data` field as a cluster administrator, since the immutable flag binds other users only." } }
+        - { id: d, text: { en: "Add the new certificate under a new key, since only existing keys are protected from changes." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Once a Secret is marked immutable, the flag can't be reverted and the `data` field can't be changed. The only way is to delete and recreate the Secret; existing Pods keep a mount point to the deleted Secret, so they should be recreated too.
+      options:
+        b: { en: "The immutable flag is one-way: setting it back to `false` is refused." }
+        c: { en: "Immutability is a property of the object, not an RBAC rule: an update of `data` is refused whoever sends it." }
+        d: { en: "Immutability covers the whole `data` field, so adding a key is refused as well." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-16-05
+    objective: "1.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The namespace `shop` enforces the Restricted Pod Security Standard. A web server runs as UID 10001 and must listen on port 80, which needs the right to bind ports below 1024.
+
+        Which container setting is admitted and lets the server bind the port?
+    body:
+      options:
+        - { id: a, text: { en: "`capabilities: { drop: [\"ALL\"], add: [\"NET_ADMIN\"] }`" } }
+        - { id: b, text: { en: "`capabilities: { drop: [\"ALL\"], add: [\"NET_BIND_SERVICE\"] }`" } }
+        - { id: c, text: { en: "`runAsUser: 0` with `capabilities: { drop: [\"ALL\"] }`" } }
+        - { id: d, text: { en: "`privileged: true` with `capabilities: { drop: [\"ALL\"] }`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Restricted profile requires containers to drop `ALL` capabilities and allows adding back only `NET_BIND_SERVICE`, which is exactly the capability that lets a non-root process bind ports below 1024.
+      options:
+        a: { en: "`NET_ADMIN` is not allowed by the Restricted profile (nor by Baseline), and it isn't the capability needed to bind low ports." }
+        c: { en: "The Restricted profile forbids `runAsUser: 0`; running as root is what it is designed to prevent." }
+        d: { en: "Privileged containers are forbidden by Baseline, and therefore by Restricted." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-16-06
+    objective: "1.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod in namespace `payments` runs two containers: `api`, which needs the database password, and `log-shipper`, a third-party sidecar that forwards logs. Both containers mount the volume built from the Secret `db-cred`. A review flags that the sidecar can read the password.
+
+        What should the team change to reduce the exposure with the least effort?
+    body:
+      options:
+        - { id: a, text: { en: "Mark the Secret `db-cred` as immutable so that the sidecar can't change it." } }
+        - { id: b, text: { en: "Expose the password to both containers as an environment variable instead of a file." } }
+        - { id: c, text: { en: "Remove the `volumeMounts` entry of the Secret volume from the `log-shipper` container." } }
+        - { id: d, text: { en: "Move the Secret `db-cred` into another namespace that the sidecar can't access." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Secret is visible only in the containers that mount it or reference it. When only one container of a Pod needs a Secret, the good practice is to define the volume mount for that container alone, so the sidecar no longer has access to the password.
+      options:
+        a: { en: "Immutability prevents updates of the Secret object; it doesn't stop a container that mounts it from reading the value." }
+        b: { en: "Environment variables are more prone to leakage (inherited by child processes, dumped in logs), and the sidecar would still get the password." }
+        d: { en: "A Pod can only use Secrets of its own namespace, so `api` would lose access too; containers don't read Secrets through the API anyway." }
+    references:
+      - title: Good practices for Kubernetes Secrets
+        url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-16-07
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `shop` team runs a SAST tool on every pull request, with no findings. Before release, a penetration test of the staging deployment finds that the web server is configured to list directory contents and to serve a debug page. These settings come from the server's runtime configuration, not from the application code.
+
+        Which automated practice is best placed to catch this kind of issue on every release?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the SAST tool's sensitivity so that it reports lower-severity findings too." } }
+        - { id: b, text: { en: "Add software composition analysis of the dependencies in the pipeline." } }
+        - { id: c, text: { en: "Sign the release images with cosign before they are deployed to staging." } }
+        - { id: d, text: { en: "Run a DAST scanner against the staging deployment before each release." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          DAST tools probe the running application from the outside and look for insecure server configuration as well as injection flaws. Running one against staging before each release automates what the penetration test found.
+      options:
+        a: { en: "SAST tools often miss configuration issues because they aren't represented in the code; sensitivity doesn't change that." }
+        b: { en: "Composition analysis finds known vulnerabilities in third-party libraries, not settings of the deployed server." }
+        c: { en: "A signature proves where the image comes from; a correctly signed image can still be misconfigured." }
+    references:
+      - title: Vulnerability Scanning Tools | OWASP Foundation
+        url: https://community.owasp.org/Vulnerability_Scanning_Tools
+      - title: Source Code Analysis Tools | OWASP Foundation
+        url: https://community.owasp.org/Source_Code_Analysis_Tools
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-16-08
+    objective: "1.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network tool needs full access to the host's devices. Its author writes this container security context and runs `kubectl apply` in a namespace without any Pod Security Admission label:
+
+        ```yaml
+        securityContext:
+          privileged: true
+          allowPrivilegeEscalation: false
+        ```
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod runs privileged, and `no_new_privs` stops setuid binaries from gaining privileges." } }
+        - { id: b, text: { en: "The Pod is refused, because the two settings can't be combined in one container." } }
+        - { id: c, text: { en: "The Pod runs unprivileged, because `allowPrivilegeEscalation: false` wins over `privileged`." } }
+        - { id: d, text: { en: "The Pod is admitted, but the kubelet logs a warning and ignores both of the settings." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The documentation states that `allowPrivilegeEscalation: false` is inconsistent with a container that runs as privileged (or has `CAP_SYS_ADMIN`) and can't be set in combination with it, so the API server refuses the Pod. A privileged container bypasses the protections that `no_new_privs` would provide.
+      options:
+        a: { en: "The combination is not accepted at all; a privileged container can't be restricted with `no_new_privs`." }
+        c: { en: "Neither setting overrides the other; the inconsistent pair is refused." }
+        d: { en: "Kubernetes doesn't silently ignore security settings; the inconsistent spec is rejected before it reaches a kubelet." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-16-09
+    objective: "1.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A reporting tool counts the Secrets of each namespace. Its ServiceAccount is granted a ClusterRole with only the `list` verb on `secrets`, because the administrator believes that without `get` the tool can't see Secret values.
+
+        Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The tool sees only Secret names, because values require the `get` verb on each Secret." } }
+        - { id: b, text: { en: "The tool sees values only for the Secrets that its own Pods mount as volumes." } }
+        - { id: c, text: { en: "The tool can read the data of every Secret, because `list` returns the full objects." } }
+        - { id: d, text: { en: "The tool sees values only after the administrator also grants it the `watch` verb." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `list` response contains the complete objects, data included: granting `list` (or `watch`) on Secrets lets the subject read every Secret in scope, here in every namespace. A tool that only needs counts or names should get a narrower design, for example metadata from another source, and `list` on Secrets should be reserved to the most privileged system components.
+      options:
+        a: { en: "`list` is not a names-only view; the response carries the full Secret objects with their data." }
+        b: { en: "The permission isn't tied to the Secrets a Pod mounts; it covers every Secret the ClusterRole binding reaches." }
+        d: { en: "`watch` also exposes contents, but it isn't needed: `list` already returns the values." }
+    references:
+      - title: Good practices for Kubernetes Secrets
+        url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-16-10
+    objective: "1.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The namespace `payments` has the label `pod-security.kubernetes.io/enforce: restricted`. This Pod is rejected:
+
+        ```yaml
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+          - name: api
+            image: registry.example.com/payments/api:3.2.0
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+                add: ["NET_BIND_SERVICE"]
+        ```
+
+        Which single change gets the Pod admitted?
+    body:
+      options:
+        - { id: a, text: { en: "Add `readOnlyRootFilesystem: true` to the security context of the `api` container." } }
+        - { id: b, text: { en: "Remove `NET_BIND_SERVICE` from the capabilities added to the `api` container." } }
+        - { id: c, text: { en: "Repeat `runAsNonRoot: true` in the security context of the `api` container." } }
+        - { id: d, text: { en: "Add `seccompProfile: { type: RuntimeDefault }` to the security context of the Pod." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Restricted profile requires a seccomp profile set explicitly to `RuntimeDefault` or `Localhost`; the absence of a profile is prohibited. Everything else in the Pod already meets the profile, so setting `RuntimeDefault` at Pod level is enough.
+      options:
+        a: { en: "`readOnlyRootFilesystem` is good practice, but no Pod Security Standard profile requires it." }
+        b: { en: "Restricted explicitly allows adding back `NET_BIND_SERVICE` after dropping `ALL`." }
+        c: { en: "The container field may stay undefined when the Pod-level `runAsNonRoot` is `true`, which is already the case." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/

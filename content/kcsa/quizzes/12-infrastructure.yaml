@@ -1,0 +1,315 @@
+chapter: 12-infrastructure
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-12-01
+    objective: "1.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Kubernetes Security Checklist names three endpoints that must not be exposed publicly on the internet. Which three?
+    body:
+      options:
+        - { id: a, text: { en: "The Kubernetes API, the kubelet API and etcd" } }
+        - { id: b, text: { en: "The Kubernetes API, CoreDNS and the container registry" } }
+        - { id: c, text: { en: "The kubelet API, kube-proxy and the Ingress controller" } }
+        - { id: d, text: { en: "etcd, the metrics server and the NodePort Services" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The network security section of the checklist asks that the Kubernetes API, the kubelet API and etcd are not exposed publicly. Access to the API server goes through restricted networks or a bastion host, the kubelet API is restricted, and etcd is reachable only from the control plane over mutual TLS.
+      options:
+        b: { en: "CoreDNS serves names inside the cluster and a registry may be public by design; the checklist item is about the API server, the kubelet API and etcd." }
+        c: { en: "An Ingress controller is usually meant to be reached from outside; kube-proxy is not one of the three endpoints of the checklist item." }
+        d: { en: "NodePort Services exist to receive outside traffic; the item names etcd, the Kubernetes API and the kubelet API." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-12-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster runs on cloud virtual machines. A security review asks to filter the traffic that Pods send to the cloud metadata API. Which destination address must the egress filter target?
+    body:
+      options:
+        - { id: a, text: { en: "`127.0.0.1`, the loopback address of the node" } }
+        - { id: b, text: { en: "`169.254.169.254`, a link-local address" } }
+        - { id: c, text: { en: "`10.96.0.1`, the ClusterIP of the `kubernetes` Service" } }
+        - { id: d, text: { en: "`192.168.0.1`, the default gateway of the node subnet" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cloud metadata services answer on the link-local address `169.254.169.254`, and by default Pods on the instance can reach it. The security checklist asks to restrict or block this access when it isn't needed, because the service can leak information such as node credentials.
+      options:
+        a: { en: "Loopback inside a Pod reaches the Pod's own network namespace, not a provider service." }
+        c: { en: "`10.96.0.1` is a common ClusterIP of the `kubernetes` Service, which leads to the API server, protected by authentication and RBAC." }
+        d: { en: "A gateway address depends on the network design; the metadata service uses a fixed link-local address." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp installs Kubernetes with kubeadm on virtual machines that it rents from a cloud provider. A vulnerability is published in the hypervisor that runs those virtual machines on the provider's physical hosts.
+
+        Who must patch the hypervisor?
+    body:
+      options:
+        - { id: a, text: { en: "Example Corp, because it installed and operates the cluster on these virtual machines" } }
+        - { id: b, text: { en: "Example Corp, by upgrading the kernel of each virtual machine to a fixed version" } }
+        - { id: c, text: { en: "The cloud provider, because it operates the hosts and the hypervisor under the machines" } }
+        - { id: d, text: { en: "The Kubernetes project, because kubeadm configures the virtual machines for the cluster" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On rented virtual machines the provider operates the datacenter, the hardware and the hypervisor, so it patches them. Example Corp is responsible for everything it runs on the virtual machines: the operating system, the control plane, etcd, the cluster configuration and the workloads.
+      options:
+        a: { en: "Example Corp operates the cluster, but it has no access to the provider's physical hosts or to the hypervisor that runs its virtual machines." }
+        b: { en: "The guest kernel of a virtual machine is Example Corp's to patch, but it is not the hypervisor; upgrading it doesn't fix the host." }
+        d: { en: "kubeadm bootstraps Kubernetes on machines that already exist; neither it nor the project manages the provider's virtualization layer." }
+    references:
+      - title: Overview of Cloud Native Security
+        url: https://github.com/kubernetes/website/blob/release-1.28/content/en/docs/concepts/security/overview.md
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-12-04
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        No workload of Example Corp uses the DCCP protocol. The security team wants to make sure that an unprivileged process in a container can't make a node's kernel load the `dccp` module.
+
+        What should be done on each node?
+    body:
+      options:
+        - { id: a, text: { en: "Create a NetworkPolicy in each namespace that denies traffic using the DCCP protocol" } }
+        - { id: b, text: { en: "Drop the `NET_ADMIN` capability from every container that runs on the node" } }
+        - { id: c, text: { en: "Enforce the Baseline Pod Security Standard in every namespace of the cluster" } }
+        - { id: d, text: { en: "Add a `blacklist dccp` entry to a file in `/etc/modprobe.d/` on the node" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The kernel can load some network protocol modules on demand when an unprivileged process simply opens a socket of that type. Blocking the module in a file under `/etc/modprobe.d/` (or uninstalling it) stops this automatic loading, which removes rarely used kernel code an attacker could exploit.
+      options:
+        a: { en: "NetworkPolicy is defined for TCP, UDP and SCTP connections and filters traffic; it can't stop the kernel from loading a module when a socket is created." }
+        b: { en: "The automatic loading is triggered by creating a socket, which an unprivileged process can do without `NET_ADMIN`." }
+        c: { en: "Pod Security Standards check Pod fields such as privileged mode and host namespaces; they don't control which kernel modules a socket can load." }
+    references:
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-12-05
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp writes the host firewall rules of its kubeadm control plane nodes, which use the default ports. Two components must accept connections only from the node they run on.
+
+        Which ports do these rules cover?
+    body:
+      options:
+        - { id: a, text: { en: "TCP 6443 and 10250, used by the API server and the kubelet API" } }
+        - { id: b, text: { en: "TCP 2379 and 2380, used by the etcd server client API" } }
+        - { id: c, text: { en: "TCP 10257 and 10259, used by the controller manager and the scheduler" } }
+        - { id: d, text: { en: "TCP 10250 and 10256, used by the kubelet API and kube-proxy" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          kube-controller-manager listens on 10257 and kube-scheduler on 10259, and the Ports and Protocols reference lists them as used by the node itself only. They don't need to be reachable from other nodes or from administrators' networks.
+      options:
+        a: { en: "6443 is used by all clients of the API server, and 10250 must be reachable from the control plane to reach the kubelets: neither is local only." }
+        b: { en: "The etcd ports are used by kube-apiserver and by the other etcd members, so they must accept connections from those hosts." }
+        d: { en: "10250 is reached by the control plane, and 10256 (kube-proxy health checks) by load balancers: neither is local only." }
+    references:
+      - title: Ports and Protocols
+        url: https://kubernetes.io/docs/reference/networking/ports-and-protocols/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-12-06
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The network plugin enforces NetworkPolicy. Namespace `shop` has a policy `block-metadata` that selects all Pods and allows egress to `0.0.0.0/0` except `169.254.169.254/32`. A developer then adds this policy:
+
+        ```yaml
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: api-egress
+          namespace: shop
+        spec:
+          podSelector:
+            matchLabels:
+              app: api
+          policyTypes:
+          - Egress
+          egress:
+          - {}
+        ```
+
+        Can the `app: api` Pods still reach the metadata service?
+    body:
+      options:
+        - { id: a, text: { en: "No, because the `except` clause of `block-metadata` takes priority over any allow rule" } }
+        - { id: b, text: { en: "No, because the more specific `podSelector` of `api-egress` makes the plugin ignore it" } }
+        - { id: c, text: { en: "Yes, but only after the `api` Pods are restarted, because egress rules apply at Pod start" } }
+        - { id: d, text: { en: "Yes, because the egress they are allowed is the union of what both policies allow" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicies don't conflict: they are additive. When several policies select a Pod for egress, the allowed connections are the union of their rules. `api-egress` has an empty egress rule that allows all destinations, so the `api` Pods reach `169.254.169.254` again; the `except` only narrows what `block-metadata` itself allows.
+      options:
+        a: { en: "NetworkPolicy has no deny rules: `except` only removes addresses from one allow rule and can't block what another policy allows." }
+        b: { en: "Every policy that selects a Pod applies to it; a narrower selector doesn't cancel the other policies, and order of evaluation doesn't matter." }
+        c: { en: "Policies apply to running Pods as soon as the plugin programs them; a restart changes nothing to the union of allowed traffic." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp creates a cluster on a managed Kubernetes service with the default settings. A scan shows that the API server endpoint answers from any internet address. The provider operates the control plane.
+
+        What should happen?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, because the provider hardens the control plane and is responsible for its exposure" } }
+        - { id: b, text: { en: "Example Corp creates a NetworkPolicy in `kube-system` that denies ingress from the internet" } }
+        - { id: c, text: { en: "Example Corp uses the service's endpoint options to make it private or allow only its networks" } }
+        - { id: d, text: { en: "Example Corp opens a request so that the provider moves the API server to a non-standard port" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The security checklist warns that many managed Kubernetes distributions expose the API server publicly by default. The provider secures the control plane itself, but configuring endpoint access is a choice the service exposes to the customer: Example Corp must restrict it, for example with a private endpoint or authorized networks, and reach it through a bastion if needed.
+      options:
+        a: { en: "A public default is a configuration choice left to the customer; the provider doesn't decide which networks Example Corp administers from." }
+        b: { en: "A managed API server doesn't run as a Pod of the cluster's network, so NetworkPolicy doesn't filter traffic sent to it from the internet." }
+        d: { en: "Changing the port hides nothing from a scan and still leaves the API server reachable from any address." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-12-08
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workload used the SCTP protocol on node `worker-4` last month, so the `sctp` module was loaded there. Today, the administrators add `blacklist sctp` to `/etc/modprobe.d/kubernetes-blacklist.conf` on every node, without rebooting or replacing them.
+
+        Which statement about `worker-4` is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The module is unloaded as soon as the file is saved, so containers can no longer use SCTP" } }
+        - { id: b, text: { en: "The module stays loaded and usable by containers until it is removed or the node is replaced" } }
+        - { id: c, text: { en: "The module stays loaded, but only privileged containers can open SCTP sockets from now on" } }
+        - { id: d, text: { en: "The kubelet detects the new file and evicts the Pods that opened SCTP sockets on the node" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The blocklist prevents the kernel from loading the module on demand in the future. The Kubernetes documentation notes that Pods can still use modules that are already loaded, whether manually or by the kernel for a more privileged process. The module must be unloaded, or the node rebooted or replaced, for the block to protect `worker-4`.
+      options:
+        a: { en: "A modprobe configuration file is read when a module is loaded; saving it doesn't remove a module already in the kernel." }
+        c: { en: "The blocklist doesn't add any privilege check: an already loaded protocol module stays usable by ordinary processes." }
+        d: { en: "The kubelet doesn't watch modprobe files and doesn't evict Pods because of a kernel module configuration." }
+    references:
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-12-09
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's administrators run `kubectl` from laptops outside the corporate network. The API server endpoint must not be reachable from the internet, and the administrators must keep authenticating with their own identities.
+
+        Which design meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the endpoint private and reach it through a VPN or a bastion host in the cluster's network" } }
+        - { id: b, text: { en: "Keep the endpoint public and require client certificates for every request sent to the API server" } }
+        - { id: c, text: { en: "Run `kubectl proxy` on a node with a public address, and let the laptops connect to that proxy" } }
+        - { id: d, text: { en: "Create a LoadBalancer Service for the API server and restrict it with a NetworkPolicy in `default`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The checklist asks that external internet access to the API server is restricted, and suggests a bastion host to reach it. A private endpoint reached through a VPN or a bastion keeps the API off the internet, while each administrator still authenticates to the API server with personal credentials.
+      options:
+        b: { en: "Strong authentication is needed anyway, but the endpoint stays exposed on the internet, which the requirement forbids." }
+        c: { en: "The proxy exposes the API on a public address and forwards requests with the proxy's credentials, so the administrators' identities are lost." }
+        d: { en: "A LoadBalancer Service publishes the API on the internet, and the behavior of NetworkPolicy for an API server on the host network is undefined." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-12-10
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In Example Corp's self-managed cluster, the cloud identity attached to every node has administrator rights on the cloud account, because the cloud controller manager, which runs on the control plane nodes, creates load balancers. The worker nodes only need to attach disks and pull images. A Pod on a worker node could be compromised.
+
+        Which change best limits what an attacker could do with the node's cloud credentials?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the identity, and create an RBAC Role that forbids the controller manager's ServiceAccount to use it" } }
+        - { id: b, text: { en: "Keep the identity, and rotate its credentials every week so that stolen copies expire quickly" } }
+        - { id: c, text: { en: "Give the control plane nodes only the load balancer rights, and the workers only disk and image rights" } }
+        - { id: d, text: { en: "Remove the identity from all nodes, and store the administrator keys in a Secret of `kube-system`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Kubernetes access to the cloud provider API should follow least privilege: each identity gets only the permissions its components need. Splitting the identities limits a compromised worker to attaching disks and pulling images, while the load balancer rights stay on the control plane nodes that run the cloud controller manager.
+      options:
+        a: { en: "RBAC governs requests to the Kubernetes API; it can't restrict what a cloud identity may do on the provider's API." }
+        b: { en: "Rotation shortens how long a stolen credential works, but during that time the attacker still has administrator rights on the account." }
+        d: { en: "Administrator keys in a Secret are readable by anyone with access to that Secret, and they keep the excessive permissions." }
+    references:
+      - title: Overview of Cloud Native Security
+        url: https://github.com/kubernetes/website/blob/release-1.28/content/en/docs/concepts/security/overview.md
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/

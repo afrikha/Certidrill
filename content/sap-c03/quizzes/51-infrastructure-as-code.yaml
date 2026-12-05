@@ -1,0 +1,314 @@
+chapter: 51-infrastructure-as-code
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team writes infrastructure with AWS CDK in TypeScript. For one Amazon S3 bucket, the team wants a construct whose properties are exactly those of the AWS::S3::Bucket CloudFormation resource, with no defaults added by the CDK and every required setting supplied by the developer.
+
+        Which kind of construct should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "An L2 construct, such as s3.Bucket, which maps to a single CloudFormation resource" } }
+        - { id: b, text: { en: "An L1 construct, such as CfnBucket, which is generated from the CloudFormation resource" } }
+        - { id: c, text: { en: "An L3 construct, which wires several resources together with opinionated defaults" } }
+        - { id: d, text: { en: "A CDK aspect, which visits the bucket during synthesis and sets its properties" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          L1 constructs have names that start with Cfn and represent one CloudFormation resource with no abstraction: the developer must supply the resource's required configuration, and no defaults are added. They are the right choice when a team wants exactly the CloudFormation property set.
+      options:
+        a: { en: "An L2 construct also represents one resource, but it adds an intent-based API, sensible defaults and helper methods, which the team doesn't want." }
+        c: { en: "An L3 construct is a pattern that creates several resources with opinionated defaults, the opposite of the requirement." }
+        d: { en: "An aspect isn't a construct that declares a resource; it visits existing constructs to validate or modify them." }
+    references:
+      - title: AWS CDK Constructs
+        url: https://docs.aws.amazon.com/cdk/v2/guide/constructs.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-51-02
+    objective: "5.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses a service-managed StackSet to deploy a new logging stack. Before it rolls the stack out to all 40 accounts of the Workloads OU, it wants a pilot in only two named accounts of that OU, selected by OU and account ID in the same deployment target.
+
+        Which account filter type should the company use when it creates the stack instances?
+    body:
+      options:
+        - { id: a, text: { en: "DIFFERENCE, with the two pilot accounts listed in Accounts" } }
+        - { id: b, text: { en: "NONE, with only the Workloads OU in the deployment target" } }
+        - { id: c, text: { en: "UNION, with the two pilot accounts listed in Accounts" } }
+        - { id: d, text: { en: "INTERSECTION, with the two pilot accounts listed in Accounts" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          INTERSECTION targets only the accounts that are both listed in Accounts and members of the selected OUs, which is exactly a pilot in two accounts of the Workloads OU. When a create operation specifies both OUs and accounts, an account filter type must be given.
+      options:
+        a: { en: "DIFFERENCE does the opposite: it targets every account of the OU except the listed ones, so 38 accounts would receive the stack." }
+        b: { en: "NONE targets every account of the selected OUs, so all 40 accounts would receive the stack." }
+        c: { en: "UNION adds the listed accounts to all the accounts of the OU, and it isn't supported for CreateStackInstances operations." }
+    references:
+      - title: DeploymentTargets
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DeploymentTargets.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-51-03
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deploys an application with an AWS CloudFormation stack in us-east-1 and runs a standby copy in us-west-2 for disaster recovery. The stack creates a partner API key with an AWS::SecretsManager::Secret resource that uses GenerateSecretString. The standby application in us-west-2 must read the same key value from AWS Secrets Manager in its own Region, even if us-east-1 is unavailable. The company wants no custom synchronization code.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Add ReplicaRegions with us-west-2 to the secret resource so that Secrets Manager keeps a replica secret in us-west-2." } }
+        - { id: b, text: { en: "Deploy the same template in us-west-2 so that GenerateSecretString creates the key secret in that Region too." } }
+        - { id: c, text: { en: "Store the key as a SecureString parameter, and reference it from us-west-2 with an ssm-secure dynamic reference." } }
+        - { id: d, text: { en: "Reference the us-east-1 secret by its full ARN in a secretsmanager dynamic reference in the us-west-2 stack." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The ReplicaRegions property of AWS::SecretsManager::Secret makes Secrets Manager replicate the secret, with the same value, to the listed Regions, optionally with a different KMS key per Region. The standby application reads the replica locally, so it doesn't depend on us-east-1, and no code is needed.
+      options:
+        b: { en: "GenerateSecretString generates a new random value in each stack, so the us-west-2 secret would hold a different key." }
+        c: { en: "Parameter Store has no replication of SecureString parameters to other Regions, and the value would still live only in us-east-1." }
+        d: { en: "A dynamic reference resolves the value only during stack operations, and the secret would still exist only in us-east-1, which might be unavailable." }
+    references:
+      - title: AWS::SecretsManager::Secret
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-secretsmanager-secret.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-51-04
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company manages 60 accounts with an AWS Control Tower landing zone. Application teams deploy YAML templates with AWS CloudFormation. A new standard requires every Amazon CloudWatch Logs log group to have a retention period, and Control Tower provides a control that checks this property. A stack that creates a non-compliant log group must fail before the log group is provisioned. The company doesn't want to write any code.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable the detective control for the property on the OUs so that AWS Config rules evaluate every new log group." } }
+        - { id: b, text: { en: "Call StartResourceEvaluation from each pipeline so that a proactive AWS Config rule evaluates the log groups." } }
+        - { id: c, text: { en: "Enable the proactive control for the property on the OUs so that CloudFormation hooks evaluate the log groups." } }
+        - { id: d, text: { en: "Add a CDK aspect to the platform library so that each log group is checked during synthesis of the stacks." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Control Tower proactive controls are implemented with CloudFormation hooks that run as preCreate and preUpdate handlers. They check resources before CloudFormation provisions them, so a non-compliant log group stops the stack operation, with no code to write.
+      options:
+        a: { en: "Detective controls are AWS Config rules: they report a non-compliant log group after it exists, they don't stop the stack." }
+        b: { en: "A Config rule in proactive evaluation mode returns a compliance result, but it doesn't block a deployment, and calling it from every pipeline needs code." }
+        d: { en: "The teams write YAML templates, not CDK apps, so an aspect never runs; it would also need code from the platform team." }
+    references:
+      - title: Proactive controls
+        url: https://docs.aws.amazon.com/controltower/latest/controlreference/proactive-controls.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-51-05
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deploys an AWS CDK app from a pipeline in its tooling account to a workload account in eu-west-1. The workload account was bootstrapped in eu-west-1 with a trust to the tooling account. The company adds an environment for the same workload account in ap-southeast-2, and the first deployment there fails because the CDK can't find its deployment roles and asset bucket.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Bootstrap the workload account in ap-southeast-2, with the same trust to the tooling account as in eu-west-1." } }
+        - { id: b, text: { en: "Bootstrap the tooling account in ap-southeast-2, so that the pipeline can upload assets to that Region." } }
+        - { id: c, text: { en: "Update the CDKToolkit stack in eu-west-1 so that its roles and bucket can also serve ap-southeast-2." } }
+        - { id: d, text: { en: "Run cdk synth in ap-southeast-2, so that the CDK creates the missing roles and bucket before deployment." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Each CDK environment, an account and a Region, must be bootstrapped before stacks are deployed to it. The CDKToolkit stack creates the asset bucket, the ECR repository and the deployment roles in that environment, and the trust lets the tooling account's pipeline assume those roles.
+      options:
+        b: { en: "Bootstrapping the tooling account doesn't create the resources that the deployment needs in the target workload account." }
+        c: { en: "Environments are independent: the eu-west-1 bootstrap stack can't be extended to serve another Region." }
+        d: { en: "cdk synth only produces the cloud assembly; it never creates bootstrap resources in an account." }
+    references:
+      - title: AWS CDK bootstrapping
+        url: https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-51-06
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's AWS CloudFormation templates include a Lambda-backed custom resource that registers each new environment with an external incident management service. The function needs the service's API key, which the security team stores in AWS Secrets Manager and rotates every 60 days. A developer passed the key to the custom resource with a secretsmanager dynamic reference in a resource property, and the stack operation failed. The key must not appear in the template, in parameter files, in pipeline variables, or in the function configuration. Each stack operation must use the current key.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Pass the key to the custom resource as a NoEcho template parameter that the pipeline reads from Secrets Manager before each stack operation." } }
+        - { id: b, text: { en: "Pass the secret ARN to the custom resource, and have the function call GetSecretValue with an execution role that can read the secret." } }
+        - { id: c, text: { en: "Set an environment variable of the function to a secretsmanager dynamic reference, and have the function read the key from it." } }
+        - { id: d, text: { en: "Copy the key to a SecureString parameter, and pass it to the custom resource with a versionless ssm-secure dynamic reference." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudFormation doesn't support dynamic references for secure values in custom resources. Passing only the secret's ARN keeps the key out of the template and the stack, and the function retrieves the current version at run time, which also follows rotation without template changes.
+      options:
+        a: { en: "NoEcho only masks the value in CloudFormation output; the key would travel through pipeline variables, which the requirements forbid." }
+        c: { en: "The resolved value would be stored in the function configuration, where anyone allowed to read the configuration can see it." }
+        d: { en: "Dynamic references for secure values, from Parameter Store or Secrets Manager, aren't supported in custom resources, so the operation would still fail." }
+    references:
+      - title: Get values stored in other services using dynamic references
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/dynamic-references.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-51-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has 45 accounts in AWS Organizations and doesn't use AWS Control Tower. Teams deploy Amazon S3 buckets with AWS CloudFormation YAML templates, and every bucket must have versioning enabled. A stack that creates a bucket without versioning must fail before the bucket is created, with the reason shown in the stack events. During incidents, operators sometimes suspend versioning in the console; such a change must be recorded as non-compliant and reverted automatically within minutes. The company wants managed features and the LEAST custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Deploy a CloudFormation Guard hook in FAIL mode with a rule on the bucket versioning property, in every account through a StackSet." } }
+        - { id: b, text: { en: "Deploy an AWS Config rule for bucket versioning in proactive evaluation mode, so that it rejects buckets before they are created." } }
+        - { id: c, text: { en: "Schedule drift detection on every stack each hour, and send the drift status changes to the operators through Amazon SNS." } }
+        - { id: d, text: { en: "Deploy an AWS Config rule for bucket versioning with automatic remediation that runs a Systems Manager Automation runbook." } }
+        - { id: e, text: { en: "Add a CDK aspect that enables versioning on every bucket, and require the teams to import it into their stacks." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A Guard hook in FAIL mode evaluates the bucket during the CloudFormation operation and stops it before provisioning, with the reason in the stack events. Changes made outside CloudFormation are caught by a detective AWS Config rule, and its automatic remediation runs a Systems Manager Automation runbook that turns versioning back on.
+      options:
+        b: { en: "Proactive evaluation mode returns a compliance result for resource properties, but it neither blocks a deployment nor remediates a change." }
+        c: { en: "Drift detection only reports the change to the operators; nothing reverts the bucket to the compliant setting within minutes." }
+        e: { en: "The teams write YAML templates, not CDK apps, and an aspect would never see a change made later in the console." }
+    references:
+      - title: Remediating Noncompliant Resources with AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/remediation.html
+      - title: Proactive controls
+        url: https://docs.aws.amazon.com/controltower/latest/controlreference/proactive-controls.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-51-08
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank manages its payments platform with one AWS CloudFormation stack that contains an Amazon RDS for PostgreSQL DB instance. An engineer once deleted a test copy of the stack by mistake, and the audit team now requires three protections for production. Nobody must be able to delete the stack without first explicitly disabling a protection. If the DB instance is ever removed from the template, a final snapshot must be kept. If a template change requires CloudFormation to replace the DB instance, the update must still proceed, but the data of the old instance must be kept as a snapshot.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable termination protection on the stack." } }
+        - { id: b, text: { en: "Set DeletionPolicy to Snapshot on the DB instance." } }
+        - { id: c, text: { en: "Set UpdateReplacePolicy to Snapshot on the DB instance." } }
+        - { id: d, text: { en: "Set a stack policy that denies Update:Replace on the DB instance." } }
+        - { id: e, text: { en: "Set DeletionPolicy to Retain on the stack's nested stacks." } }
+        - { id: f, text: { en: "Set the stack's rollback configuration to disable rollback." } }
+      choose: 3
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          Termination protection makes a stack deletion fail until someone with UpdateTerminationProtection disables it. DeletionPolicy applies when the stack is deleted or the resource is removed from the template, and UpdateReplacePolicy applies only when an update replaces the resource; Snapshot is supported for AWS::RDS::DBInstance in both.
+      options:
+        d: { en: "A stack policy that denies Update:Replace would block the replacement, but the requirement is that the update still proceeds with a snapshot." }
+        e: { en: "The stack has no nested stack to protect, and a policy on a nested stack doesn't snapshot the DB instance." }
+        f: { en: "Disabling rollback only keeps failed resources after a failed creation; it protects neither the stack nor the data." }
+    references:
+      - title: UpdateReplacePolicy attribute
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-attribute-updatereplacepolicy.html
+      - title: Protect CloudFormation stacks from being deleted
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-protect-stacks.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-51-09
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's platform team uses one service-managed StackSet with automatic deployment to roll out a security baseline to all accounts of the Workloads OU in us-east-1, eu-west-1, and ap-southeast-1. The template creates an Amazon GuardDuty detector, Amazon EventBridge rules, and an IAM role named SecurityAuditRole that an external audit tool assumes by that exact name. In each account, the stack instance in the first Region succeeds, but the instances in the other two Regions fail. Every account, including new ones, must get all the resources in all three Regions. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Append the AWS::Region pseudo parameter to the role name, so that each Region creates its own role with a unique name." } }
+        - { id: b, text: { en: "Change the Region concurrency to sequential, so that the role is created in the first Region before the other Regions start." } }
+        - { id: c, text: { en: "Move the role to a second service-managed StackSet with automatic deployment that targets only us-east-1, and keep the rest in the first one." } }
+        - { id: d, text: { en: "Switch the StackSet to self-managed permissions, so that the execution role in each account can reuse the existing IAM role." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          IAM roles are global resources: the role created by the first Region's stack instance makes the same name fail in the other Regions of the same account. Deploying global resources from a StackSet that targets one Region and regional resources from one that targets all three avoids the conflict, and automatic deployment still covers new accounts.
+      options:
+        a: { en: "Unique names would avoid the conflict, but the audit tool assumes the role by its exact name, so the renamed roles wouldn't work." }
+        b: { en: "The order doesn't matter: the second Region still tries to create a role whose name already exists in the account." }
+        d: { en: "Self-managed permissions don't change the name conflict, and they lose automatic deployment to new accounts." }
+    references:
+      - title: Best practices for using CloudFormation StackSets
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-bestpractices.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-51-10
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany has 150 accounts in AWS Organizations, grouped in OUs per environment. Two kinds of infrastructure must be deployed. The first is a network and logging baseline that must reach every account of the Workloads OU in two Regions, including accounts created later, with no manual step. The second is the set of stacks of an order application, built once from a CDK app, which must be deployed to a test account, pass integration tests, and be approved by a release manager before it reaches three production accounts. Deployment credentials must be short-lived, and the company wants the LEAST operational overhead.
+
+        Which combination of solutions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Deploy the baseline with a self-managed StackSet whose execution role is created in each Workloads account before it is added." } }
+        - { id: b, text: { en: "Deploy the order application from a pipeline in a tooling account, with a test stage, a manual approval, and cross-account production stages." } }
+        - { id: c, text: { en: "Deploy the order application with a service-managed StackSet whose sequential Region order runs the test account first." } }
+        - { id: d, text: { en: "Deploy the baseline with a service-managed StackSet that targets the Workloads OU in both Regions with automatic deployment." } }
+        - { id: e, text: { en: "Deploy the baseline and the order application from developers' laptops with cdk deploy and access keys for each account." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A service-managed StackSet with automatic deployment reaches every account that joins the targeted OU, with roles that StackSets creates. Ordered promotion with tests and an approval is a pipeline concern: a pipeline in a tooling account assumes roles in the test and production accounts and stops at the manual approval before production.
+      options:
+        a: { en: "Self-managed StackSets need a role created in each account first, and nothing deploys to new accounts on its own." }
+        c: { en: "A StackSet orders Regions, not accounts, and it has no test gate or manual approval between stack instances." }
+        e: { en: "Manual deployments with long-term access keys fail the short-lived credential requirement and the automatic deployment to new accounts." }
+    references:
+      - title: Best practices for using CloudFormation StackSets
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-bestpractices.html
+      - title: DeploymentTargets
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DeploymentTargets.html

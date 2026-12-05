@@ -1,0 +1,326 @@
+chapter: 45-network-attacker
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-45-01
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `dev` and `payments` namespaces contain no NetworkPolicy. Can a Pod in `dev` open a connection to a Pod in `payments`?
+    body:
+      options:
+        - { id: a, text: { en: "Yes: a Pod selected by no policy accepts connections from any namespace" } }
+        - { id: b, text: { en: "No: each namespace isolates the network traffic of its Pods by default" } }
+        - { id: c, text: { en: "Only if both namespaces carry the same Pod Security Admission labels" } }
+        - { id: d, text: { en: "Only through a Service of type `NodePort` created in `payments`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default a Pod is non-isolated for ingress and egress: all connections are allowed, across namespaces. Namespaces organize names and permissions, not network boundaries; only NetworkPolicies, enforced by the network plugin, restrict who can connect.
+      options:
+        b: { en: "Namespaces are not network boundaries; without policies, all ingress and egress traffic is allowed." }
+        c: { en: "Pod Security Admission labels govern Pod specs at admission; they play no role in network reachability." }
+        d: { en: "No Service is needed: Pods reach each other directly on their Pod IPs across namespaces." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-45-02
+    objective: "4.5.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Why must the etcd client port, 2379, be reachable only from the API servers?
+    body:
+      options:
+        - { id: a, text: { en: "It serves the kubelet API, which runs commands in every container of a node" } }
+        - { id: b, text: { en: "It serves the cluster DNS records, which reveal the name of every Service" } }
+        - { id: c, text: { en: "Access to it bypasses the API server and reaches every stored object" } }
+        - { id: d, text: { en: "It serves the API server's metrics, which reveal its request rates" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          etcd stores every API object, Secrets included. Write access to it is equivalent to root on the entire cluster, and read access exposes everything, without going through API server authentication, RBAC, admission or audit. etcd is therefore isolated behind a firewall that only the API servers may cross.
+      options:
+        a: { en: "The kubelet API listens on port 10250 of each node, not on the etcd port." }
+        b: { en: "Cluster DNS is served by the DNS add-on on port 53; etcd holds the API objects, not DNS answers." }
+        d: { en: "Metrics are not the reason: the risk of etcd is direct read and write access to all cluster data." }
+    references:
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-45-03
+    objective: "4.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `shop` cluster uses Cilium as its network plugin. Auditors require that Pod traffic crossing the physical network between nodes cannot be read by someone capturing packets there. Applications must not change, and per-workload identities are not required.
+
+        What should the team enable?
+    body:
+      options:
+        - { id: a, text: { en: "A default-deny NetworkPolicy in every namespace of the cluster" } }
+        - { id: b, text: { en: "Cilium transparent encryption, with WireGuard or with IPsec" } }
+        - { id: c, text: { en: "Encryption at rest of Secrets, with a KMS v2 provider" } }
+        - { id: d, text: { en: "TLS termination on the cluster's Ingress controller" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cilium's transparent encryption encrypts traffic between Cilium-managed endpoints, including endpoints on remote nodes, with IPsec or WireGuard. It works below the applications, so none of them changes; it encrypts, but it does not give each workload an identity, which the requirement does not ask for.
+      options:
+        a: { en: "NetworkPolicy decides who can connect; it encrypts nothing, so captured packets remain readable." }
+        c: { en: "Encryption at rest protects Secrets stored in etcd, not traffic between Pods on the wire." }
+        d: { en: "Ingress TLS protects client connections up to the Ingress controller; traffic between Pods inside the cluster stays in clear text." }
+    references:
+      - title: Transparent Encryption
+        url: https://docs.cilium.io/en/stable/security/network/encryption/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-45-04
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API server of a cluster is started without the `--kubelet-certificate-authority` flag. When a user runs `kubectl exec`, the API server connects to the kubelet of the target node.
+
+        Which threat does this leave open on that connection?
+    body:
+      options:
+        - { id: a, text: { en: "The connection uses plain HTTP, so it is not encrypted at all" } }
+        - { id: b, text: { en: "The user's RBAC permissions on `pods/exec` are no longer checked" } }
+        - { id: c, text: { en: "The kubelet runs the command without authenticating any caller" } }
+        - { id: d, text: { en: "An attacker on the path can pose as the kubelet in the middle" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default the API server does not verify the kubelet's serving certificate, which makes the connection subject to man-in-the-middle attacks over untrusted networks. Giving the API server a root certificate bundle with `--kubelet-certificate-authority` makes it verify the kubelet.
+      options:
+        a: { en: "The API server reaches the kubelet over HTTPS; the problem is that it does not check who answers. Plain HTTP is the default of the API server proxy connections to nodes, Pods and Services." }
+        b: { en: "The API server still authorizes `pods/exec` with RBAC before contacting the kubelet; the flag only concerns certificate verification." }
+        c: { en: "The flag configures the API server's trust in the kubelet, not kubelet authentication of callers, which is set on the kubelet." }
+    references:
+      - title: Communication between Nodes and the Control Plane
+        url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-45-05
+    objective: "4.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A node was built by hand. Its kubelet is started with command-line flags only, and none of them configures authentication or authorization. Port 10250 of the node is reachable from the Pod network.
+
+        What can a caller without any credential do through this kubelet's API?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing: the kubelet answers anonymous requests with `401 Unauthorized`" } }
+        - { id: b, text: { en: "Only read metrics, the subset that anonymous callers are given" } }
+        - { id: c, text: { en: "Call every kubelet API, including command execution in containers" } }
+        - { id: d, text: { en: "Only what RBAC grants to the group `system:unauthenticated`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the flag defaults, requests not rejected by another authenticator are treated as anonymous (`system:anonymous`), and the default authorization mode is `AlwaysAllow`. Every kubelet API, including those that run commands in containers, is open to anyone who reaches the port. The fix is `--anonymous-auth=false` and `--authorization-mode=Webhook`, or the equivalent KubeletConfiguration.
+      options:
+        a: { en: "`401 Unauthorized` is returned only once anonymous access is disabled with `--anonymous-auth=false`." }
+        b: { en: "`AlwaysAllow` allows all requests; there is no built-in read-only subset for anonymous callers." }
+        d: { en: "RBAC applies only with `Webhook` authorization, where the kubelet sends a SubjectAccessReview; the default `AlwaysAllow` asks nobody." }
+    references:
+      - title: Kubelet authentication/authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-45-06
+    objective: "4.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The CNI plugin enforces NetworkPolicy. In the `shop` namespace, the policy `db-from-api` (first) was written by the database team, and the policy `allow-monitoring` (second) was added later by the monitoring team:
+
+        ```yaml
+        spec:
+          podSelector: {matchLabels: {app: db}}
+          policyTypes: [Ingress]
+          ingress:
+          - from: [{podSelector: {matchLabels: {app: api}}}]
+            ports: [{protocol: TCP, port: 5432}]
+        ---
+        spec:
+          podSelector: {}
+          policyTypes: [Ingress]
+          ingress:
+          - from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+        ```
+
+        An attacker compromises a Pod in the `monitoring` namespace. Can it connect to the `db` Pods on TCP port 5432?
+    body:
+      options:
+        - { id: a, text: { en: "No: for the `db` Pods, the more specific policy `db-from-api` takes precedence" } }
+        - { id: b, text: { en: "Yes: the policies are additive, and `allow-monitoring` sets no port limit" } }
+        - { id: c, text: { en: "No: a Pod selected by two policies accepts only what both of them allow" } }
+        - { id: d, text: { en: "Yes, but only if the attacker's Pod also carries the label `app: api`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Network policies do not conflict: the connections allowed to a Pod are the union of what every policy that selects it allows. The empty `podSelector` of `allow-monitoring` selects the `db` Pods too, and its rule allows every Pod of `monitoring` on every port. A broad policy added later silently widens a narrow one.
+      options:
+        a: { en: "There is no precedence between policies; evaluation order does not change the result." }
+        c: { en: "Policies combine as a union, not an intersection." }
+        d: { en: "The second policy needs no Pod label: it allows any Pod of a namespace whose name label is `monitoring`." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-45-07
+    objective: "4.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `ops` namespace has a NetworkPolicy with `podSelector: {}` whose egress rule allows `0.0.0.0/0` except `169.254.169.254/32`, to protect the cloud metadata endpoint. A `node-exporter` Pod in `ops` runs with `hostNetwork: true`, and the cluster uses a common CNI plugin.
+
+        What should the security team conclude about the `node-exporter` Pod?
+    body:
+      options:
+        - { id: a, text: { en: "The policy cannot be relied on: its traffic is usually treated as node traffic" } }
+        - { id: b, text: { en: "It is blocked like the other Pods, since the empty `podSelector` selects it" } }
+        - { id: c, text: { en: "It is blocked, because host-network Pods follow the policies of `kube-system`" } }
+        - { id: d, text: { en: "It reaches the endpoint only on ports that an ingress rule of the policy lists" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicy behavior for `hostNetwork` Pods is undefined. In the most common implementation the plugin cannot tell their traffic apart and treats it like any other traffic of the node IP, so the Pod can probably still reach the metadata endpoint and the node's cloud credentials. Avoid `hostNetwork`, and limit the node's cloud permissions.
+      options:
+        b: { en: "Selection by labels does not guarantee enforcement: a `hostNetwork` Pod shares the node's IP, and most plugins ignore it when matching selectors." }
+        c: { en: "No rule makes host-network Pods inherit the policies of another namespace." }
+        d: { en: "Ingress rules govern incoming connections; they say nothing about the Pod's egress to the metadata endpoint." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-45-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The internal `billing` service accepts requests only from the current Pod IP addresses of the `invoicing` workload. The security team requires that only `invoicing` can call `billing`, even when an attacker obtains a reused Pod IP address or forges source addresses, and that the decision rests on a cryptographic workload identity.
+
+        What should be implemented?
+    body:
+      options:
+        - { id: a, text: { en: "A NetworkPolicy on `billing` that allows an `ipBlock` with the `invoicing` Pod IPs" } }
+        - { id: b, text: { en: "Removal of the `NET_RAW` capability from every container that runs in the cluster" } }
+        - { id: c, text: { en: "Cilium transparent encryption with WireGuard for all traffic between the nodes" } }
+        - { id: d, text: { en: "Strict mesh mTLS, and an authorization policy allowing the `invoicing` identity" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A service mesh gives each workload an X.509 identity tied to its ServiceAccount. In `STRICT` mode workloads accept only mutual TLS, and authorization policies can allow callers by their authenticated principal. A recycled or forged IP address carries no certificate, so it no longer grants access.
+      options:
+        a: { en: "An `ipBlock` still trusts IP addresses, which is exactly what a reused or forged address defeats." }
+        b: { en: "Dropping `NET_RAW` makes packet forging harder but does nothing against a reused Pod IP, and it provides no identity." }
+        c: { en: "Transparent encryption protects traffic between nodes but gives no per-workload identity on which `billing` could decide." }
+    references:
+      - title: Security
+        url: https://istio.io/latest/docs/concepts/security/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-45-09
+    objective: "4.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Tenants of the `team-a` namespace must keep creating `ClusterIP` Services freely, but must not be able to expose any Service outside the cluster through a node port or a cloud load balancer. The administrator wants the least administrative effort.
+
+        What should the administrator configure in `team-a`?
+    body:
+      options:
+        - { id: a, text: { en: "A ResourceQuota with `services.nodeports: 0` and `services.loadbalancers: 0`" } }
+        - { id: b, text: { en: "A default-deny ingress NetworkPolicy that selects every Pod of `team-a`" } }
+        - { id: c, text: { en: "A Role that grants tenants every verb on `services` except `create`" } }
+        - { id: d, text: { en: "A namespace label that enforces the `restricted` Pod Security level" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Object count quotas cover `services.loadbalancers` (Services of type `LoadBalancer`) and `services.nodeports` (node ports allocated to `NodePort` or `LoadBalancer` Services). Setting both to zero makes the API server reject such Services with `403 Forbidden`, while `ClusterIP` Services remain allowed.
+      options:
+        b: { en: "A default-deny policy blocks all ingress, internal callers included, and still lets tenants create exposed Services." }
+        c: { en: "Without `create`, tenants cannot create `ClusterIP` Services either, which breaks the first requirement." }
+        d: { en: "Pod Security Standards check Pod specs; they do not govern the type of Services." }
+    references:
+      - title: Resource Quotas
+        url: https://kubernetes.io/docs/concepts/policy/resource-quotas/
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-45-10
+    objective: "4.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The CNI plugin enforces NetworkPolicy. To let only the `app: web` Pods of namespaces labelled `team: frontend` reach the database, an engineer writes this policy in `shop`:
+
+        ```yaml
+        spec:
+          podSelector: {matchLabels: {app: db}}
+          policyTypes: [Ingress]
+          ingress:
+          - from:
+            - namespaceSelector: {matchLabels: {team: frontend}}
+            - podSelector: {matchLabels: {app: web}}
+        ```
+
+        An attacker controls an unlabelled Pod in `frontend-tools`, a namespace labelled `team: frontend`. Can it reach the `db` Pods?
+    body:
+      options:
+        - { id: a, text: { en: "No: both selectors must match, and the attacker's Pod lacks `app: web`" } }
+        - { id: b, text: { en: "Yes: the two items are ORed, so any Pod of that namespace is allowed" } }
+        - { id: c, text: { en: "No: a `namespaceSelector` without a `podSelector` matches no Pod" } }
+        - { id: d, text: { en: "Yes, but only because NetworkPolicy ignores Pods that have no labels" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `from` list has two elements, so it allows `app: web` Pods of the local namespace `shop`, or any Pod of any namespace labelled `team: frontend`. To require both conditions, the `namespaceSelector` and the `podSelector` must sit in the same element (no dash before `podSelector`).
+      options:
+        a: { en: "That AND behavior requires a single `from` element holding both selectors; here they are two separate elements." }
+        c: { en: "A `namespaceSelector` alone selects every Pod of the matching namespaces." }
+        d: { en: "Pods without labels are matched normally; the attacker is allowed by the `namespaceSelector` element." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/

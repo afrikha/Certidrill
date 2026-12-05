@@ -1,0 +1,318 @@
+chapter: 31-pod-security-standards
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new team member says that applying the Pod Security Standards to a cluster is enough to block privileged Pods. Which statement corrects this?
+    body:
+      options:
+        - { id: a, text: { en: "They only define levels; Pod Security Admission or a policy engine enforces them" } }
+        - { id: b, text: { en: "They are applied by the kubelet, which refuses to start containers that break them" } }
+        - { id: c, text: { en: "They are a PodSecurityPolicy object that each ServiceAccount must be bound to" } }
+        - { id: d, text: { en: "They are enforced only once a NetworkPolicy selects the Pods of the namespace" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Pod Security Standards define three policy levels (Privileged, Baseline, Restricted) independently of how they are enforced. The built-in Pod Security Admission controller, or a policy engine such as Kyverno, OPA Gatekeeper or Kubewarden, is what actually checks Pods against them.
+      options:
+        b: { en: "The checks happen at admission in the API server (or in a policy engine), not in the kubelet when the container starts." }
+        c: { en: "PodSecurityPolicy was removed in v1.25; the standards are definitions, not an API object bound with RBAC." }
+        d: { en: "NetworkPolicy controls network traffic; it has no relation to Pod security levels." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-31-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `shop` enforces the Baseline profile. Which container `securityContext` setting causes a Pod to be rejected?
+    body:
+      options:
+        - { id: a, text: { en: "`readOnlyRootFilesystem: false`" } }
+        - { id: b, text: { en: "`privileged: true`" } }
+        - { id: c, text: { en: "`runAsNonRoot: false`" } }
+        - { id: d, text: { en: "`capabilities: {drop: [\"ALL\"]}`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Baseline forbids privileged containers: `securityContext.privileged` must be unset or `false`. A privileged container disables most isolation mechanisms and gets access to the node's devices, which is a known privilege escalation.
+      options:
+        a: { en: "A writable root filesystem is allowed by every profile; `readOnlyRootFilesystem` is a good practice, not a Baseline control." }
+        c: { en: "Baseline does not require a non-root user; only Restricted requires `runAsNonRoot: true`." }
+        d: { en: "Dropping capabilities reduces privileges; it is allowed by Baseline and required by Restricted." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-31-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `web` enforces the Restricted profile. A web server image runs as UID 101 and must bind to port 80 inside its container. The Pod already sets `runAsNonRoot: true`, a `RuntimeDefault` seccomp profile and `allowPrivilegeEscalation: false`. Which capabilities setting lets the Pod be admitted and bind to port 80?
+    body:
+      options:
+        - { id: a, text: { en: "`capabilities: {add: [\"NET_ADMIN\"]}` with no `drop` list" } }
+        - { id: b, text: { en: "`capabilities: {drop: [\"ALL\"], add: [\"NET_RAW\"]}`" } }
+        - { id: c, text: { en: "`capabilities: {add: [\"NET_BIND_SERVICE\"]}` with no `drop` list" } }
+        - { id: d, text: { en: "`capabilities: {drop: [\"ALL\"], add: [\"NET_BIND_SERVICE\"]}`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Restricted requires every container to drop `ALL` capabilities and allows only `NET_BIND_SERVICE` to be added back. That capability lets a non-root process bind to ports below 1024, such as 80.
+      options:
+        a: { en: "`NET_ADMIN` is outside even the Baseline list, and Restricted also requires `drop` to include `ALL`." }
+        b: { en: "`NET_RAW` is not the capability that allows binding low ports, and Restricted allows only `NET_BIND_SERVICE` to be added." }
+        c: { en: "The right capability, but without `drop: [\"ALL\"]` the container fails the Restricted capabilities control." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `payments` enforces the Restricted profile. A Pod sets `runAsNonRoot: true` and `runAsUser: 10001` at Pod level. Its container sets `runAsUser: 10001`, all the required Restricted fields, and nothing else about the user. Which change to the container `securityContext` alone makes the Pod fail Restricted?
+    body:
+      options:
+        - { id: a, text: { en: "Adding `runAsNonRoot: false`" } }
+        - { id: b, text: { en: "Adding `runAsGroup: 0`" } }
+        - { id: c, text: { en: "Adding `readOnlyRootFilesystem: false`" } }
+        - { id: d, text: { en: "Removing `runAsUser: 10001`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Restricted requires `runAsNonRoot: true` at Pod level and allows the container fields to be left unset only because the Pod-level value covers them. A container that explicitly sets `runAsNonRoot: false` overrides the Pod value and fails the control.
+      options:
+        b: { en: "Restricted checks `runAsNonRoot` and that `runAsUser` is not 0; it does not check the group ID." }
+        c: { en: "A writable root filesystem is allowed by Restricted; `readOnlyRootFilesystem` is not one of its controls." }
+        d: { en: "`runAsUser` may be unset; the container would inherit the Pod-level value, and unset is an allowed value anyway." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-31-05
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp gives each partner developer a namespace on a shared cluster, where they deploy their own Pods. The partners are not fully trusted, their images can be rebuilt to run as non-root, and none of their workloads needs host access. Which profile should these namespaces enforce?
+    body:
+      options:
+        - { id: a, text: { en: "Privileged, because partners manage their own namespaces" } }
+        - { id: b, text: { en: "Baseline, because their Pods need no host access" } }
+        - { id: c, text: { en: "Restricted, because the workloads come from users of limited trust" } }
+        - { id: d, text: { en: "No profile, because RBAC already limits partners to their namespaces" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Restricted targets security-critical applications and workloads of lower-trust users. The partners' images can run as non-root, so nothing prevents applying the full hardening profile.
+      options:
+        a: { en: "Privileged is for trusted system and infrastructure workloads; granting it to low-trust users allows known privilege escalations." }
+        b: { en: "Baseline only blocks known escalations; when workloads can comply with Restricted and their authors are not fully trusted, Restricted is the right level." }
+        d: { en: "RBAC controls which API objects a user may create, not how much a Pod may weaken its isolation from the node." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-31-06
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `legacy` hosts ordinary internal applications. One image runs as root and cannot be rebuilt this year, and one Deployment mounts an `nfs` volume declared directly in its Pod spec. No workload needs host namespaces, hostPath volumes or added capabilities. You must enforce the most restrictive profile that still admits every workload. Which profile is it?
+    body:
+      options:
+        - { id: a, text: { en: "Restricted, because `nfs` is a network volume rather than a host volume" } }
+        - { id: b, text: { en: "Privileged, because Baseline rejects every volume type except `persistentVolumeClaim`" } }
+        - { id: c, text: { en: "Restricted, with `runAsUser: 0` permitted because the image cannot change" } }
+        - { id: d, text: { en: "Baseline, because both the root image and the `nfs` volume fail Restricted" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Restricted requires non-root users and allows only `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `persistentVolumeClaim`, `projected` and `secret` volumes, so both workloads fail it. Baseline forbids only hostPath among volumes and does not require non-root, so it admits them while still blocking known escalations.
+      options:
+        a: { en: "An inline `nfs` volume is not in the Restricted list of volume types, and the root image fails Restricted anyway." }
+        b: { en: "Baseline forbids only hostPath volumes; `nfs` is allowed, so there is no need to fall back to Privileged." }
+        c: { en: "Restricted has no per-workload exception: `runAsUser` must not be 0 and `runAsNonRoot` must be true." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-31-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `payments` enforces the Restricted profile. This Pod is rejected:
+
+        ```yaml
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+          initContainers:
+          - name: migrate
+            image: registry.example.com/payments/migrate:1.2.0
+            securityContext: {capabilities: {drop: ["ALL"]}}
+          containers:
+          - name: api
+            image: registry.example.com/payments/api:2.3.0
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: {drop: ["ALL"]}
+        ```
+
+        Why?
+    body:
+      options:
+        - { id: a, text: { en: "Init containers need their own `seccompProfile`, as Pod-level values skip them" } }
+        - { id: b, text: { en: "The `migrate` init container does not set `allowPrivilegeEscalation: false`" } }
+        - { id: c, text: { en: "Init containers must set `runAsUser`, because `runAsNonRoot` is not enough" } }
+        - { id: d, text: { en: "Restricted forbids init containers, because they run before the profile applies" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Restricted controls apply to containers, init containers and ephemeral containers. `allowPrivilegeEscalation` has no Pod-level field, so every container, including `migrate`, must set it to `false`; the init container omits it, so the Pod is rejected.
+      options:
+        a: { en: "The Pod-level `RuntimeDefault` profile covers every container whose own field is unset, init containers included." }
+        c: { en: "`runAsUser` may be unset; the Pod-level `runAsNonRoot: true` satisfies the non-root control for all containers." }
+        d: { en: "Init containers are allowed; they are simply checked like the other containers." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-31-08
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `shop` enforces the Baseline profile. Four Pods are otherwise identical and contain nothing else that Baseline checks. Each adds one of the settings below. Which Pod is admitted?
+    body:
+      options:
+        - { id: a, text: { en: "Container `securityContext.seLinuxOptions` with `user: system_u`" } }
+        - { id: b, text: { en: "Container `securityContext.seLinuxOptions` with `type: container_init_t`" } }
+        - { id: c, text: { en: "Pod `securityContext.sysctls` with `kernel.msgmax` set to `65536`" } }
+        - { id: d, text: { en: "Container `livenessProbe.httpGet` with `host: 10.0.0.5`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Baseline restricts the SELinux type to unset, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`, so `container_init_t` is accepted.
+      options:
+        a: { en: "Baseline forbids setting a custom SELinux user or role; `seLinuxOptions.user` must be unset or empty." }
+        c: { en: "Only a safe, namespaced subset of sysctls is allowed (such as `kernel.shm_rmid_forced` or `net.ipv4.ip_unprivileged_port_start`); `kernel.msgmax` is not in it." }
+        d: { en: "Since v1.34, Baseline forbids the `host` field of probes and lifecycle hooks, which could make the kubelet send requests to other hosts." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-31-09
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `payments` enforces the Restricted profile. A Pod has two containers, `api` and `metrics`. The Pod-level `securityContext` is empty. Both containers set `runAsNonRoot: true`, `allowPrivilegeEscalation: false` and drop `ALL` capabilities. `api` sets `seccompProfile: {type: RuntimeDefault}`; `metrics` sets no seccomp profile. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "Admitted, because one container with a profile is enough when the Pod level is empty" } }
+        - { id: b, text: { en: "Admitted, because `metrics` inherits the profile that the `api` container sets" } }
+        - { id: c, text: { en: "Rejected, because with no Pod-level profile every container must set one" } }
+        - { id: d, text: { en: "Rejected, because Restricted accepts seccomp profiles only at Pod level" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Restricted requires a seccomp profile of `RuntimeDefault` or `Localhost`; the absence of a profile is prohibited. Container fields may be unset only when the Pod-level field is set, and the Pod-level field may be unset only if all container fields are set. Here neither condition holds for `metrics`.
+      options:
+        a: { en: "Each container is checked; a profile on `api` does not cover `metrics`." }
+        b: { en: "Containers never inherit security settings from each other; only the Pod-level field can cover a container that leaves it unset." }
+        d: { en: "Container-level profiles are valid; the Pod level may stay empty if every container sets one." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-31-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Linux Pod has this spec, and nothing else that the Pod Security Standards check:
+
+        ```yaml
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile: {type: Localhost, localhostProfile: profiles/api.json}
+          containers:
+          - name: api
+            image: registry.example.com/shop/api:4.0.1
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: {drop: ["ALL"], add: ["NET_BIND_SERVICE", "CHOWN"]}
+          volumes:
+          - name: scratch
+            ephemeral: {volumeClaimTemplate: {spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}}}
+        ```
+
+        What is the most restrictive profile that admits it?
+    body:
+      options:
+        - { id: a, text: { en: "Restricted, since `CHOWN` is on the list of capabilities that may be added" } }
+        - { id: b, text: { en: "Baseline, since `CHOWN` is outside what Restricted allows to be added" } }
+        - { id: c, text: { en: "Baseline, since a `Localhost` seccomp profile is outside what Restricted allows" } }
+        - { id: d, text: { en: "Privileged, since an `ephemeral` volume is outside what Baseline allows" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `CHOWN` is in Baseline's list of capabilities that may be added, but Restricted allows only `NET_BIND_SERVICE` to be added back after dropping `ALL`. Everything else passes Restricted: non-root, no privilege escalation, a `Localhost` seccomp profile and an `ephemeral` volume. Baseline is therefore the most restrictive profile that admits the Pod.
+      options:
+        a: { en: "`CHOWN` is on the Baseline list, not the Restricted one, which contains only `NET_BIND_SERVICE`." }
+        c: { en: "Restricted accepts both `RuntimeDefault` and `Localhost`; it rejects only `Unconfined` or a missing profile." }
+        d: { en: "Baseline forbids only hostPath volumes, and `ephemeral` is even on the Restricted list of volume types." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/

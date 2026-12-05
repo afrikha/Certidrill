@@ -1,0 +1,307 @@
+chapter: 27-pod
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-27-01
+    objective: "2.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which of these settings can be set only in a container's `securityContext`, not in the Pod-level `securityContext`?
+    body:
+      options:
+        - { id: a, text: { en: "`runAsUser`" } }
+        - { id: b, text: { en: "`seccompProfile`" } }
+        - { id: c, text: { en: "`readOnlyRootFilesystem`" } }
+        - { id: d, text: { en: "`runAsNonRoot`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `readOnlyRootFilesystem` mounts one container's root filesystem read-only, so it exists only at container level, like `privileged`, `capabilities` and `allowPrivilegeEscalation`. The other three fields can be set for the whole Pod and overridden per container.
+      options:
+        a: { en: "`runAsUser` exists at both levels; a container value overrides the Pod value." }
+        b: { en: "`seccompProfile` can be set for the whole Pod or for one container." }
+        d: { en: "`runAsNonRoot` can be set at Pod level to apply to every container, or per container." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-27-02
+    objective: "2.7.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An admin service on a node listens only on `127.0.0.1`. Which Pod spec setting would let a container of the Pod connect to it?
+    body:
+      options:
+        - { id: a, text: { en: "`hostIPC: true`" } }
+        - { id: b, text: { en: "`hostNetwork: true`" } }
+        - { id: c, text: { en: "`hostPID: true`" } }
+        - { id: d, text: { en: "`shareProcessNamespace: true`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With `hostNetwork: true` the Pod uses the node's network namespace, so the node's loopback interface is its own: it can reach services bound to the node's `127.0.0.1` and bind ports on the node. The Baseline Pod Security Standard forbids sharing host namespaces for this reason.
+      options:
+        a: { en: "`hostIPC` shares System V IPC and shared memory with the node, not its network stack." }
+        c: { en: "`hostPID` shares the node's process namespace: the Pod sees node processes, not the node's loopback interface." }
+        d: { en: "`shareProcessNamespace` lets the containers of one Pod see each other's processes; it shares nothing with the node." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-27-03
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web container runs as UID 8080 with `capabilities.drop: ["ALL"]`. It must now listen on port 80, which needs a privileged port binding. Which change keeps its privileges as low as possible?
+    body:
+      options:
+        - { id: a, text: { en: "Add `NET_ADMIN` to `capabilities.add`" } }
+        - { id: b, text: { en: "Add `SYS_ADMIN` to `capabilities.add`" } }
+        - { id: c, text: { en: "Set `privileged: true` on the container" } }
+        - { id: d, text: { en: "Add `NET_BIND_SERVICE` to `capabilities.add`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `NET_BIND_SERVICE` is the single capability that allows binding ports below 1024. Dropping `ALL` and adding back only that one follows least privilege, and it is one of the capabilities the Baseline Pod Security Standard allows. Capabilities are written without the `CAP_` prefix in the manifest.
+      options:
+        a: { en: "`NET_ADMIN` lets a process reconfigure interfaces, routes and firewall rules: far more than binding a port, and forbidden by Baseline." }
+        b: { en: "`SYS_ADMIN` is a very broad capability that enables container escapes; it also makes privilege escalation always possible." }
+        c: { en: "A privileged container gets every capability and access to host devices: the opposite of least privilege." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-27-04
+    objective: "2.7.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A node monitoring agent runs as a DaemonSet and needs `hostPID: true` and a `hostPath` volume. The application namespaces enforce the Baseline Pod Security Standard. How should you run the agent?
+    body:
+      options:
+        - { id: a, text: { en: "In its own namespace labeled for the Privileged profile, where RBAC limits who can create Pods" } }
+        - { id: b, text: { en: "In every application namespace, after relabeling each of them for the Privileged profile" } }
+        - { id: c, text: { en: "In every application namespace, with `runAsNonRoot: true` so that the Baseline profile accepts it" } }
+        - { id: d, text: { en: "In the `default` namespace, with its ServiceAccount bound to the `cluster-admin` ClusterRole" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Privileged profile is meant for system and infrastructure workloads managed by trusted users. Isolating the agent in its own namespace keeps Baseline enforced everywhere else, and RBAC on that namespace keeps ordinary users from creating host-level Pods in it.
+      options:
+        b: { en: "Relabeling every application namespace as Privileged would let any team create privileged or host-sharing Pods." }
+        c: { en: "Baseline forbids `hostPID` and `hostPath` whatever the user; `runAsNonRoot` doesn't make these fields acceptable." }
+        d: { en: "The `default` namespace has no special exemption, and `cluster-admin` adds API power the agent doesn't need." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-27-05
+    objective: "2.7.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod sets `serviceAccountName: web` and `automountServiceAccountToken: false`. The ServiceAccount `web` keeps the default automount behavior. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod runs with no identity, and RoleBindings to `web` no longer matter" } }
+        - { id: b, text: { en: "The Pod runs as `web`, but no API token is mounted into its containers" } }
+        - { id: c, text: { en: "The Pod runs as the `default` ServiceAccount, because automount is off" } }
+        - { id: d, text: { en: "The API server rejects the Pod, because the two settings conflict" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Pod value overrides the ServiceAccount setting, so no token volume is mounted. The Pod still runs as the ServiceAccount `web`: disabling automount only removes the credential from the containers, it doesn't change the identity or the RBAC bindings attached to it.
+      options:
+        a: { en: "Every Pod runs as a ServiceAccount; RBAC on `web` still matters if a token for it is obtained another way." }
+        c: { en: "`serviceAccountName` still selects `web`; automount has no effect on which ServiceAccount the Pod uses." }
+        d: { en: "Setting automount on the Pod is the documented way to override the ServiceAccount; nothing is rejected." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-27-06
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A container in the `shop` namespace sets `runAsNonRoot: true`, `allowPrivilegeEscalation: false` and drops all capabilities. Neither the Pod nor the container sets `seccompProfile`, and the kubelets run with their default configuration. Which system-call filtering applies to the container?
+    body:
+      options:
+        - { id: a, text: { en: "The container runtime's default profile, because a profile is always applied" } }
+        - { id: b, text: { en: "A profile derived from the dropped capabilities, applied by the kubelet" } }
+        - { id: c, text: { en: "None: the container runs `Unconfined`, because seccomp defaulting is off" } }
+        - { id: d, text: { en: "The `Localhost` profile stored in the kubelet's seccomp directory" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When no seccomp profile is specified, the container runs `Unconfined` unless the kubelet's `seccompDefault` option (`--seccomp-default`) is enabled on the node, which is not the case by default. To filter system calls, set `seccompProfile.type: RuntimeDefault` (or `Localhost`) explicitly.
+      options:
+        a: { en: "`RuntimeDefault` becomes the default only on nodes where the kubelet's seccomp defaulting is enabled." }
+        b: { en: "Capabilities and seccomp are separate mechanisms; dropping capabilities doesn't generate a seccomp profile." }
+        d: { en: "A `Localhost` profile applies only when the manifest selects it with `type: Localhost` and a profile path." }
+    references:
+      - title: Restrict a Container's Syscalls with seccomp
+        url: https://kubernetes.io/docs/tutorials/security/seccomp/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-27-07
+    objective: "2.7.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `payments` namespace has a default deny ingress and egress NetworkPolicy, enforced by the network plugin. A team adds this Pod to the namespace:
+
+        ```yaml
+        spec:
+          hostNetwork: true
+          containers:
+          - name: exporter
+            image: registry.example.com/payments/exporter:1.4
+        ```
+
+        What is the main security concern?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod gets all Linux capabilities, as a privileged container does" } }
+        - { id: b, text: { en: "Its traffic is usually treated as node traffic, so the namespace policies don't confine it" } }
+        - { id: c, text: { en: "The Pod sees every process on the node and can read their environment" } }
+        - { id: d, text: { en: "The Pod gets a second IP address from the Pod CIDR, outside the policies" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A `hostNetwork` Pod has the node's IP address. NetworkPolicy behavior for such Pods is undefined, and most plugins ignore them when matching selectors and treat their traffic like any other traffic of the node, so the default deny policies don't contain it. It can also see the node's interfaces and reach services on the node's loopback.
+      options:
+        a: { en: "`hostNetwork` shares the network namespace only; capabilities come from `privileged` or `capabilities.add`." }
+        c: { en: "Visibility of node processes comes from `hostPID`, not `hostNetwork`." }
+        d: { en: "A `hostNetwork` Pod uses the node's address instead of a Pod CIDR address; it doesn't get an extra one." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-27-08
+    objective: "2.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the `build` namespace, developers have a Role that allows `create` on `pods` but grants nothing on `secrets`. The namespace also contains the ServiceAccount `deployer`, which is bound to a Role that allows `get` on `secrets`. No admission policy restricts which ServiceAccount a Pod uses. What is the risk?
+    body:
+      options:
+        - { id: a, text: { en: "None: a Pod inherits the RBAC rights of the user who creates it" } }
+        - { id: b, text: { en: "Developers can read Secrets only if `deployer` has automount turned on" } }
+        - { id: c, text: { en: "Developers can impersonate `deployer` with `kubectl --as` and read Secrets" } }
+        - { id: d, text: { en: "Developers can run a Pod as `deployer`, use its token, and read Secrets" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Pods can run as any ServiceAccount of their namespace, so the right to create workloads implicitly grants the API access of every ServiceAccount there. A developer can create a Pod with `serviceAccountName: deployer` and use the token mounted in it (the Pod spec can turn automount on even if the ServiceAccount turns it off) to read Secrets.
+      options:
+        a: { en: "Pods don't run with their creator's rights; they run as their ServiceAccount, whatever the creator may do." }
+        b: { en: "The Pod spec value of `automountServiceAccountToken` wins over the ServiceAccount, so turning automount off on `deployer` doesn't close the path." }
+        c: { en: "`kubectl --as` needs the `impersonate` verb, which the developers don't have; the escalation goes through Pod creation." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-27-09
+    objective: "2.7.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A vendor's troubleshooting Pod mounts a node directory as shown. The vendor says the mount is safe because it is read-only. What is the risk?
+
+        ```yaml
+          containers:
+          - name: diag
+            image: registry.example.com/vendor/diag:2.0
+            volumeMounts:
+            - name: kubelet
+              mountPath: /host/kubelet
+              readOnly: true
+          volumes:
+          - name: kubelet
+            hostPath:
+              path: /var/lib/kubelet
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "None: a read-only `hostPath` mount can't be used against the node" } }
+        - { id: b, text: { en: "The kubelet stops on that node, because its directory is locked" } }
+        - { id: c, text: { en: "The container can read node credentials, such as the kubelet's, and attack the cluster" } }
+        - { id: d, text: { en: "The container's root filesystem becomes writable through the mount" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Read-only or not, a `hostPath` volume can expose privileged system credentials such as the kubelet's, or privileged APIs, that can be used for container escape or to attack the rest of the cluster. Reading a credential is enough to use it. Baseline forbids `hostPath` volumes for this reason.
+      options:
+        a: { en: "The documentation warns about `hostPath` mounts whether they are read-only or read-write: reading secrets is the attack." }
+        b: { en: "A read-only bind mount doesn't lock anything for the kubelet, which keeps running normally." }
+        d: { en: "The mount affects only `/host/kubelet`; it doesn't change whether the container's root filesystem is writable." }
+    references:
+      - title: Volume Types
+        url: https://kubernetes.io/docs/reference/storage/volume-types/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-27-10
+    objective: "2.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker copied the ServiceAccount token of a running Pod 20 minutes ago. The kubelet has since refreshed the token in the Pod's projected volume, and the Pod is still running. You must decide whether the copied token is still a threat. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "It stopped working when the kubelet wrote the refreshed token" } }
+        - { id: b, text: { en: "It works until its own expiry time or until the Pod is deleted" } }
+        - { id: c, text: { en: "It works until the ServiceAccount's automount setting is changed" } }
+        - { id: d, text: { en: "It never expires, because the kubelet obtained it for a Pod" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          There is no central record of issued tokens and no way to revoke an individual token. A bound token expires at the end of its lifetime or when the Pod it is bound to is deleted. Writing a fresh token into the volume doesn't invalidate the old one, so deleting the Pod is the immediate response.
+      options:
+        a: { en: "Refreshing gives the Pod a new token; nothing revokes the previous one, which keeps its own expiry time." }
+        c: { en: "Automount controls whether future Pods get a token mounted; it doesn't invalidate tokens already issued." }
+        d: { en: "Tokens obtained through the TokenRequest API are time-limited and bound to the Pod; non-expiring tokens are the legacy Secret-based ones." }
+    references:
+      - title: Managing Service Accounts
+        url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/

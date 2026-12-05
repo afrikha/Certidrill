@@ -1,0 +1,312 @@
+chapter: 16-data-storage-databases
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-16-01
+    objective: "1.5.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticketing company needs a database for its checkout service. The service reads and writes individual orders by order ID, handles thousands of small writes per second during sales, and needs single-digit-millisecond latency. The company wants a serverless, fully managed service.
+
+        Which database service should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon Redshift Serverless" } }
+        - { id: b, text: { en: "Amazon DynamoDB" } }
+        - { id: c, text: { en: "Amazon Neptune" } }
+        - { id: d, text: { en: "Amazon Keyspaces (for Apache Cassandra)" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          DynamoDB is a serverless, fully managed NoSQL database with single-digit-millisecond performance at any scale, suited to key-value access such as orders read and written by ID. It scales horizontally for bursts of small writes.
+      options:
+        a: { en: "Redshift is a data warehouse for analytical SQL, not an OLTP database for thousands of small transactional writes." }
+        c: { en: "Neptune is a graph database for highly connected data; simple lookups by order ID don't need graph traversals." }
+        d: { en: "Keyspaces fits Cassandra workloads that use CQL; nothing in the stem calls for Cassandra compatibility." }
+    references:
+      - title: Choosing an AWS database service - AWS Decision Guides
+        url: https://docs.aws.amazon.com/decision-guides/latest/databases-on-aws-how-to-choose/databases-on-aws-how-to-choose.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-16-02
+    objective: "1.5.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A database runs on a 200 GiB Amazon EBS gp3 volume that now needs 10,000 IOPS. The data will not grow.
+
+        What is the MOST cost-effective change?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the volume size until the IOPS that come with the size reach 10,000." } }
+        - { id: b, text: { en: "Change the volume to io2, and provision 10,000 IOPS on it." } }
+        - { id: c, text: { en: "Change the volume to st1, which is designed for higher I/O rates." } }
+        - { id: d, text: { en: "Keep the gp3 volume and its size, and provision 10,000 IOPS on it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On gp3, IOPS and throughput are provisioned independently of the volume size, up to 80,000 IOPS. The company pays only for the extra IOPS on the same 200 GiB volume.
+      options:
+        a: { en: "Growing the volume to get IOPS is how gp2 works; on gp3 it pays for storage that the data doesn't need." }
+        b: { en: "io2 also delivers 10,000 IOPS, but it costs more than gp3 for a level that gp3 supports." }
+        c: { en: "st1 is a throughput-optimized HDD volume for large sequential I/O, with at most 500 IOPS; it doesn't fit a database." }
+    references:
+      - title: Amazon EBS volume types - Amazon EBS
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-16-03
+    objective: "1.5.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A game stores player scores in Amazon RDS for PostgreSQL and serves leaderboards from an Amazon ElastiCache cluster. Players complain that their new score sometimes doesn't appear on the leaderboard for several minutes. Reads must stay on the cache, and the team accepts slightly slower score updates.
+
+        Which caching strategy should the team apply to the score data?
+    body:
+      options:
+        - { id: a, text: { en: "Lazy loading, which writes a score to the cache only after a read misses it" } }
+        - { id: b, text: { en: "Write-through, which updates the cache every time a score is written to the database" } }
+        - { id: c, text: { en: "A longer TTL on every key, so that the cache keeps the scores in memory longer" } }
+        - { id: d, text: { en: "DynamoDB Accelerator (DAX) in front of the database, which updates its item cache on writes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With write-through, the application updates the cache each time it writes to the database, so cached data is never stale. Each write takes an extra trip, a cost that users tolerate better than slow reads, which matches the team's trade-off.
+      options:
+        a: { en: "Lazy loading doesn't update the cache when the database changes, which is the cause of the stale leaderboard." }
+        c: { en: "A longer TTL keeps stale scores in the cache even longer." }
+        d: { en: "DAX is a cache for DynamoDB only; it can't sit in front of RDS for PostgreSQL." }
+    references:
+      - title: Caching strategies for Memcached - Amazon ElastiCache
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-16-04
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company keeps curated Parquet data in an Amazon S3 data lake, cataloged in the AWS Glue Data Catalog. A few analysts run ad hoc SQL queries on it a couple of times a week. The company wants no infrastructure to set up or manage and to pay only for the queries that run.
+
+        Which service should the analysts use?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon Redshift provisioned cluster with RA3 nodes and Redshift Spectrum external tables" } }
+        - { id: b, text: { en: "An Amazon EMR cluster on Amazon EC2 with Spark SQL, kept running for the analysts" } }
+        - { id: c, text: { en: "Amazon Athena, querying the Data Catalog tables with standard SQL" } }
+        - { id: d, text: { en: "AWS Glue ETL jobs that load the data into Amazon RDS for the analysts to query" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Athena runs standard SQL directly on data in S3, is serverless, and charges only for the queries that run. Occasional ad hoc queries on a cataloged lake are its typical use.
+      options:
+        a: { en: "A provisioned cluster is infrastructure to size and pay for even when nobody queries; Spectrum fits joining warehouse and lake data." }
+        b: { en: "A running EMR cluster is infrastructure to manage and pay for between the weekly queries." }
+        d: { en: "Copying the lake into RDS adds ETL jobs and a database to operate, and RDS isn't meant for scans of lake data." }
+    references:
+      - title: What is Amazon Athena? - Amazon Athena
+        url: https://docs.aws.amazon.com/athena/latest/ug/what-is.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-16-05
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank captures card transactions as events. A fraud scoring application and a separate loyalty application must both read every event within a second of capture, independently of each other. Each application keeps state per card, so it must read the events of a card in the order they were written.
+
+        Which service should receive the events?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon Data Firehose, with a delivery stream for each application" } }
+        - { id: b, text: { en: "An Amazon SQS standard queue that both applications poll" } }
+        - { id: c, text: { en: "An Amazon SNS standard topic with an AWS Lambda subscriber per application" } }
+        - { id: d, text: { en: "Amazon Kinesis Data Streams, with the card number as the partition key" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Records in a Kinesis data stream are available to consumers typically within a second, several consumers can read the same records independently, and each shard is read in order. Using the card number as partition key keeps all events of a card in the same shard.
+      options:
+        a: { en: "Firehose buffers records and delivers them to destinations such as S3 or Redshift; it isn't a stream that applications read in order." }
+        b: { en: "Each SQS message is processed by one consumer, so the two applications wouldn't both get every event, and a standard queue doesn't preserve order." }
+        c: { en: "A standard SNS topic doesn't guarantee ordering, so per-card state could be built from events out of order." }
+    references:
+      - title: What is Amazon Kinesis Data Streams? - Amazon Kinesis Data Streams
+        url: https://docs.aws.amazon.com/streams/latest/dev/introduction.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-16-06
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurance group is moving three self-managed databases to managed AWS services. A policy catalog application uses MongoDB drivers and queries rich JSON documents on many fields. A fraud detection application runs Apache TinkerPop Gremlin traversals across policyholders, devices and claims. A messaging platform uses Apache Cassandra with CQL. The applications must keep their drivers and query languages, and the company wants the least operational overhead.
+
+        Which combination of services will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Amazon DocumentDB for the policy catalog" } }
+        - { id: b, text: { en: "Amazon MemoryDB for the policy catalog" } }
+        - { id: c, text: { en: "Amazon Neptune for the fraud detection application" } }
+        - { id: d, text: { en: "Amazon Aurora PostgreSQL with recursive queries for fraud detection" } }
+        - { id: e, text: { en: "Amazon Keyspaces (for Apache Cassandra) for the messaging platform" } }
+        - { id: f, text: { en: "Amazon DynamoDB with on-demand capacity for the messaging platform" } }
+    answer: { optionIds: [ a, c, e ] }
+    explanation:
+      correct:
+        en: |
+          DocumentDB is MongoDB-compatible and stores JSON-like documents with rich queries across fields. Neptune models complex networks such as fraud rings and supports Gremlin. Keyspaces is the managed service for Cassandra workloads that use CQL. Each keeps the application's drivers and query language.
+      options:
+        b: { en: "MemoryDB is Valkey and Redis OSS compatible; MongoDB drivers and document queries wouldn't work." }
+        d: { en: "Rewriting Gremlin traversals as SQL recursive queries changes the query language, which the requirements forbid." }
+        f: { en: "DynamoDB uses its own API, so the CQL application would have to be rewritten." }
+    references:
+      - title: Choosing an AWS database service - AWS Decision Guides
+        url: https://docs.aws.amazon.com/decision-guides/latest/databases-on-aws-how-to-choose/databases-on-aws-how-to-choose.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-16-07
+    objective: "1.5.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A research company trains models on a 200 TB dataset of small files in an Amazon S3 bucket. During each run, 500 GPU instances read the dataset in parallel and need sub-millisecond latency; the results must be written back to the bucket. The same project runs a self-managed database on one Nitro-based Amazon EC2 instance that needs 150,000 IOPS of block storage with consistent latency. The company wants managed AWS storage and no data copy scripts to maintain.
+
+        Which combination of solutions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an Amazon FSx for Lustre file system linked to the S3 bucket, and mount it on the GPU instances." } }
+        - { id: b, text: { en: "Copy the dataset to a gp3 volume, and attach the volume to all GPU instances with Multi-Attach." } }
+        - { id: c, text: { en: "Attach an Amazon EBS gp3 volume with 150,000 provisioned IOPS to the database instance." } }
+        - { id: d, text: { en: "Attach an Amazon EBS io2 volume with 150,000 provisioned IOPS to the database instance." } }
+        - { id: e, text: { en: "Attach an Amazon EBS st1 volume, striped in RAID 0, to the database instance." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          FSx for Lustre gives sub-millisecond latency and very high parallel throughput, presents the linked S3 objects as files and writes results back to S3, so no copy scripts are needed. An io2 volume supports up to 256,000 IOPS on Nitro-based instances, above the 150,000 IOPS that the database needs.
+      options:
+        b: { en: "gp3 volumes don't support Multi-Attach, and copying 200 TB adds the copy scripts that the company wants to avoid." }
+        c: { en: "A gp3 volume tops out at 80,000 IOPS, so it can't be provisioned with 150,000 IOPS." }
+        e: { en: "st1 is an HDD volume for sequential throughput with at most 500 IOPS per volume; striping doesn't reach 150,000 IOPS." }
+    references:
+      - title: What is Amazon FSx for Lustre? - FSx for Lustre
+        url: https://docs.aws.amazon.com/fsx/latest/LustreGuide/what-is.html
+      - title: Amazon EBS volume types - Amazon EBS
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-16-08
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An online retailer runs its product catalog on Amazon Aurora PostgreSQL. It is adding an Amazon ElastiCache cluster to absorb read traffic on product pages. The catalog has 40 million products, but only a few thousand are viewed each day, and the cache memory budget is small. A price change may take up to 5 minutes to appear on product pages. If a cache node is replaced, product pages must keep working while the cache refills.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Load products into the cache on a cache miss only, by reading the database and then setting the key (lazy loading)." } }
+        - { id: b, text: { en: "Write every product to the cache whenever the catalog database is updated, without reading through on misses (write-through only)." } }
+        - { id: c, text: { en: "Set a TTL of 300 seconds on each product key when it is written to the cache." } }
+        - { id: d, text: { en: "Set no TTL on the product keys, and flush the whole cache every night after the batch price updates." } }
+        - { id: e, text: { en: "Place DynamoDB Accelerator (DAX) in front of the Aurora cluster instead of ElastiCache, so that the item cache is updated on writes." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          Lazy loading caches only the products that are requested, which fits a small memory budget, and an empty replacement node only causes misses that read the database. A 300-second TTL makes each key expire, so a price change appears within 5 minutes.
+      options:
+        b: { en: "Write-through alone fills memory with products nobody views (cache churn), and a replaced node stays without data until each product is written again." }
+        d: { en: "Without a TTL, a changed price stays in the cache until the nightly flush, far beyond 5 minutes." }
+        e: { en: "DAX works only with DynamoDB; it can't cache an Aurora PostgreSQL database." }
+    references:
+      - title: Caching strategies for Memcached - Amazon ElastiCache
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-16-09
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company runs an Aurora MySQL cluster with one writer and two replicas in three Availability Zones. Thousands of short-lived AWS Lambda invocations open new database connections on every request. During failover tests, the application returns errors for several minutes after the new writer is available, and the logs show connection surges and "too many connections" errors on the new writer. The company wants to reduce this impact without changing the application code and with the least added cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add two more Aurora Replicas, and point the Lambda functions to the cluster reader endpoint so that connections spread across instances." } }
+        - { id: b, text: { en: "Scale the writer and the replicas to a larger instance class so that a higher max_connections value absorbs the connection surges." } }
+        - { id: c, text: { en: "Create an Amazon RDS Proxy for the cluster, store the credentials in AWS Secrets Manager, and point the Lambda functions to the proxy endpoint." } }
+        - { id: d, text: { en: "Convert the cluster to an Aurora Global Database with a secondary Region, and fail over to the secondary Region during writer failures." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RDS Proxy keeps a pool of database connections and reuses them, which protects the database from surges of new connections, and it connects to the new writer while preserving application connections. Applications only change their endpoint configuration, and the proxy reads credentials from Secrets Manager.
+      options:
+        a: { en: "The functions write data, so they must use the writer; more replicas and the reader endpoint don't stop the connection surge on the new writer." }
+        b: { en: "Larger instances cost more on every node and still face a storm of new connections after each failover." }
+        d: { en: "A cross-Region failover is slower, costs a second cluster, and doesn't address connection handling within the Region." }
+    references:
+      - title: Amazon RDS Proxy - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-proxy.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-16-10
+    objective: "1.5.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's central data lake account governs its S3 data with AWS Lake Formation. Analysts in every account of the Analytics organizational unit (OU) must query, with Amazon Athena in their own accounts, all tables tagged domain=sales, including sales tables created later, without further grants. The data must not be copied, and the producer account must keep column-level control. The Lake Formation cross-account version settings are still at Version 1.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Update the cross-account version settings to Version 3 or later, and grant SELECT and DESCRIBE on the LF-Tag expression domain=sales to the Analytics OU." } }
+        - { id: b, text: { en: "Grant SELECT and DESCRIBE on each existing sales table to the Analytics OU with the named resource method, and keep Version 1." } }
+        - { id: c, text: { en: "In each consumer account, create resource links in the Data Catalog to the shared sales database and tables, and query the links from Athena." } }
+        - { id: d, text: { en: "Add an S3 bucket policy that grants read access to the Analytics OU, and add a Glue Data Catalog resource policy for the same OU." } }
+        - { id: e, text: { en: "Configure S3 replication of the sales prefixes to a bucket in each consumer account, and crawl the replicas with AWS Glue." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          LF-Tag-based access control, the recommended method, grants on a tag expression, so new tables tagged domain=sales are shared automatically; granting to an OU with LF-Tags requires cross-account version settings Version 3 or later. Athena needs resource links in the consumer account to query shared Data Catalog resources.
+      options:
+        b: { en: "Named resource grants cover the listed tables only; each new sales table would need another grant." }
+        d: { en: "Bucket and catalog policies bypass Lake Formation, so the producer loses column-level control." }
+        e: { en: "Replication copies the data into every consumer account, which the requirements forbid, and loses central governance." }
+    references:
+      - title: Cross-account data sharing in Lake Formation - AWS Lake Formation
+        url: https://docs.aws.amazon.com/lake-formation/latest/dg/cross-account-permissions.html

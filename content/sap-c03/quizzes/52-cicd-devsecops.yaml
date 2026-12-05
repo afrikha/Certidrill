@@ -1,0 +1,316 @@
+chapter: 52-cicd-devsecops
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team created an AWS CodePipeline pipeline without choosing an execution mode. While one execution is in the Deploy stage, two newer executions are waiting before that stage. When the stage unlocks, only the most recent of the two executions runs it.
+
+        Which execution mode explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "QUEUED" } }
+        - { id: b, text: { en: "PARALLEL" } }
+        - { id: c, text: { en: "SUPERSEDED" } }
+        - { id: d, text: { en: "SEQUENTIAL" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SUPERSEDED is the default execution mode: stages are locked while an execution runs, and a newer execution overtakes the ones that wait between stages. The older waiting execution is therefore skipped.
+      options:
+        a: { en: "In QUEUED mode, waiting executions form a queue at the locked stage and all run in order; none is overtaken." }
+        b: { en: "In PARALLEL mode, executions run independently and don't wait for each other at all." }
+        d: { en: "SEQUENTIAL isn't a CodePipeline execution mode; it is a Region concurrency type of CloudFormation StackSets." }
+    references:
+      - title: How pipeline executions work
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/concepts-how-it-works.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-52-02
+    objective: "5.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon ECS service uses the rolling update deployment controller and has a desired count of 4. The deployment circuit breaker is turned on with rollback and its default threshold configuration (BOUNDED_PERCENT, value 50).
+
+        How many task launch failures does it take for the circuit breaker to mark a deployment as failed?
+    body:
+      options:
+        - { id: a, text: { en: "2" } }
+        - { id: b, text: { en: "3" } }
+        - { id: c, text: { en: "4" } }
+        - { id: d, text: { en: "10" } }
+      shuffle: false
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With BOUNDED_PERCENT, ECS multiplies the value (50 %) by the desired count, which gives 2, and clamps the result between a minimum of 3 and a maximum of 200. The threshold is therefore 3 failures, after which the deployment rolls back to the most recent COMPLETED deployment.
+      options:
+        a: { en: "2 is 50 % of the desired count, but BOUNDED_PERCENT never sets a threshold below 3." }
+        c: { en: "4 is the desired count itself; the threshold is half of it, clamped to at least 3." }
+        d: { en: "10 isn't derived from the desired count; BOUNDED_PERCENT clamps half of 4 up to the minimum of 3, not to 10." }
+    references:
+      - title: How the Amazon ECS deployment circuit breaker detects failures
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-52-03
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Amazon ECR private registry uses basic scanning on push. The images contain Python and Node.js dependencies, and recent incidents came from vulnerable language packages that basic scanning didn't report. The security team also wants images to be scanned again when a relevant new vulnerability is published, and wants findings delivered as Amazon EventBridge events.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep basic scanning, and add a scheduled rule that starts a manual scan of every image each day." } }
+        - { id: b, text: { en: "Turn on enhanced scanning with continuous scanning, so that Amazon Inspector scans the images." } }
+        - { id: c, text: { en: "Turn on Lambda code scanning in Amazon Inspector for the functions that pull the images." } }
+        - { id: d, text: { en: "Turn on tag immutability on the repositories, so that every image is scanned again on push." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Enhanced scanning is provided by Amazon Inspector and covers both operating system and programming language packages. With continuous scanning, results are updated as new vulnerabilities appear, and Inspector emits EventBridge events for the findings.
+      options:
+        a: { en: "Basic scanning covers only operating system packages, so daily manual scans would still miss the language package vulnerabilities." }
+        c: { en: "Lambda code scanning looks at function code, not at container images stored in Amazon ECR." }
+        d: { en: "Tag immutability only prevents overwriting tags; it doesn't change the scanning type or add language package coverage." }
+    references:
+      - title: Scan images for software vulnerabilities in Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-52-04
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company builds container images once in its tooling account and wants them copied automatically to the Amazon ECR registry of its production account in another Region. The platform team created a replication rule with the production account as destination in the tooling account's registry, but no image appears in the production account after new pushes. The production account has no registry permissions policy.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a repository policy in the tooling account that allows the production account to pull every image." } }
+        - { id: b, text: { en: "Add a lifecycle policy in the production account that keeps the images replicated from the tooling account." } }
+        - { id: c, text: { en: "Add a registry permissions policy in the tooling account that allows the production account to replicate." } }
+        - { id: d, text: { en: "Add a registry permissions policy in the production account that allows the tooling account to replicate." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          For cross-account replication, only the destination account needs a registry permissions policy. It must allow the source account ecr:ReplicateImage and, so that ECR creates the destination repositories automatically, ecr:CreateRepository.
+      options:
+        a: { en: "A pull permission lets the production account pull from the tooling account; it doesn't let ECR replicate images into the production registry." }
+        b: { en: "A lifecycle policy expires images; it doesn't authorize anything, and no image has arrived yet." }
+        c: { en: "The source account needs no policy for replication; the permission must be granted by the destination registry." }
+    references:
+      - title: Private image replication in Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/replication.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-52-05
+    objective: "5.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A news company wants to choose between two Amazon Bedrock foundation models for article summaries. Before it builds its own test set, it wants a quick first comparison of the two models on summarization accuracy, robustness, and toxicity with standard computed scores, such as BERTScore, on a public dataset. The comparison must not depend on another model's judgment or on human reviewers, and it must cost as little as possible.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run a judge-based evaluation job for each model with the built-in correctness and harmfulness metrics." } }
+        - { id: b, text: { en: "Run a human-based evaluation job that compares the two models with a work team of editors." } }
+        - { id: c, text: { en: "Run a retrieve-and-generate RAG evaluation job for each model on a new knowledge base of articles." } }
+        - { id: d, text: { en: "Run an automatic evaluation job for each model with the text summarization task type and a built-in dataset." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Automatic model evaluation jobs compute metrics programmatically for a task type. For text summarization, they measure accuracy and robustness with BERTScore and toxicity, on built-in datasets such as Gigaword, with no judge model and no human work team.
+      options:
+        a: { en: "A judge-based job relies on another model to score the answers, which the company excludes, and it adds the judge model's inference cost." }
+        b: { en: "A human-based job requires reviewers, which the company excludes, and it is the slowest and most expensive option." }
+        c: { en: "A RAG evaluation measures retrieval from a knowledge source; building a knowledge base adds cost and doesn't test plain summarization." }
+    references:
+      - title: Model evaluation task types in Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-tasks.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-52-06
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company uses one AWS CodePipeline V2 pipeline in PARALLEL execution mode. Every push to a feature-* branch deploys an ephemeral stack for that branch, and pushes to main deploy to production with the same pipeline. Feature branch deployments must keep running at the same time without waiting for each other, from a single pipeline definition for all feature branches. Production deployments must run one at a time, every commit to main must reach production in order, and a failed production stage must roll back automatically to the last successful revision. The company wants no custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Keep the pipeline in PARALLEL mode, and add an on-failure condition with the Rollback result to the production stage." } }
+        - { id: b, text: { en: "Change the pipeline to SUPERSEDED mode, and add automatic retry on failure to the production stage." } }
+        - { id: c, text: { en: "Create a second V2 pipeline in QUEUED mode for main, with an on-failure condition with the Rollback result on production." } }
+        - { id: d, text: { en: "Keep the PARALLEL pipeline for the feature-* branches only, with a push trigger that filters those branches." } }
+        - { id: e, text: { en: "Create one V1 pipeline per feature branch with a Lambda function that starts when a branch is created." } }
+      choose: 2
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Stage rollback isn't available in PARALLEL mode, and failure conditions with a Rollback result can't be added to a PARALLEL pipeline, so production needs its own pipeline. In QUEUED mode, production executions wait in order at the locked stage, and the on-failure condition rolls the stage back; the feature branches keep the PARALLEL pipeline with a branch filter.
+      options:
+        a: { en: "A PARALLEL pipeline doesn't accept a failure condition with the Rollback result, and production executions would run at the same time." }
+        b: { en: "SUPERSEDED mode skips waiting commits and makes feature branches wait for each other; retrying doesn't roll back." }
+        e: { en: "One pipeline per branch, created by a function, is custom code and is no longer a single pipeline definition." }
+    references:
+      - title: How pipeline executions work
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/concepts-how-it-works.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-52-07
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company builds container images and AWS Lambda .zip packages with Jenkins, and it must keep Jenkins as its CI tool. Security requires that an image whose vulnerability report contains a critical finding is never pushed to Amazon ECR. Security also requires that when a new CVE is published that affects the dependencies of a Lambda function that is already deployed, a finding is created without anyone redeploying the function. The company wants managed AWS capabilities and no scanner to maintain.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Turn on basic scanning on push for the ECR repositories, and delete an image when its scan reports a critical finding." } }
+        - { id: b, text: { en: "Add an InspectorScan action in ECRImageScan mode to a CodePipeline pipeline that Jenkins starts after it pushes each image." } }
+        - { id: c, text: { en: "Turn on Lambda standard scanning in Amazon Inspector for the accounts that run the functions." } }
+        - { id: d, text: { en: "Attach a code signing configuration with the Enforce policy to the functions, and sign each package in Jenkins." } }
+        - { id: e, text: { en: "Run the Amazon Inspector plugin for Jenkins on each image before the push, and fail the job on a critical finding." } }
+      choose: 2
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          The Inspector plugin for Jenkins generates a CycloneDX SBOM of the image and sends it to the Inspector Scan API, so the job can stop before the image ever reaches ECR. Lambda standard scanning checks function and layer dependencies and rescans whenever Inspector adds a relevant CVE to its database, with no redeployment.
+      options:
+        a: { en: "On-push scanning runs only after the image is in ECR, so the image has already been pushed; basic scanning also ignores language packages." }
+        b: { en: "ECRImageScan scans an image that is already in the registry, which breaks the never-pushed requirement." }
+        d: { en: "Code signing proves the origin and integrity of a package; it doesn't detect vulnerable dependencies." }
+    references:
+      - title: Integrating Amazon Inspector scans into your CI/CD pipeline
+        url: https://docs.aws.amazon.com/inspector/latest/user/scanning-cicd.html
+      - title: Scanning AWS Lambda functions with Amazon Inspector
+        url: https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-52-08
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's CodePipeline pipeline runs in a tooling account in eu-west-1 and deploys AWS CloudFormation stacks to a production account through a cross-account role. The artifact bucket is encrypted with a customer managed KMS key in the tooling account, and the key policy and the bucket policy allow the production role. The pipeline JSON sets the artifact store encryption key to alias/pipeline-artifacts. The production deploy action still fails because it can't decrypt its input artifact. The production role's identity policy allows kms:Decrypt on the key's ARN. The company wants the smallest change.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an alias named alias/pipeline-artifacts in the production account that points to the tooling account's key." } }
+        - { id: b, text: { en: "Replace the alias in the pipeline's artifact store with the key ARN, and update the pipeline with the AWS CLI." } }
+        - { id: c, text: { en: "Switch the artifact store to the AWS managed key for Amazon S3, which every account can use to decrypt." } }
+        - { id: d, text: { en: "Add a grant on the key for the pipeline service role so that it can re-encrypt the artifacts for production." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          KMS aliases are recognized only in the account that created the key, so the production account can't resolve alias/pipeline-artifacts. For cross-account actions, the artifact store must identify the key by key ID or key ARN, and pipelines with cross-account resources are edited with the AWS CLI rather than the console.
+      options:
+        a: { en: "An alias can point only to a key in its own account and Region, so a production alias can't target the tooling account's key." }
+        c: { en: "The AWS managed key's policy can't be changed to allow another account, which is why cross-account pipelines use a customer managed key." }
+        d: { en: "CodePipeline doesn't re-encrypt artifacts per target account; the action fails because the key reference can't be resolved." }
+    references:
+      - title: Create a pipeline in CodePipeline that uses resources from another AWS account
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/pipelines-create-cross-account.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-52-09
+    objective: "5.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs an Amazon ECS service on AWS Fargate with the rolling update deployment controller behind an Application Load Balancer. A CodePipeline ECS deploy action updates the service; the service isn't managed by AWS CloudFormation. Two recent releases failed in different ways. In the first, new tasks crashed at startup and the deployment kept retrying for hours. In the second, all tasks passed the load balancer health checks, but the application returned HTTP 5xx errors to customers for 20 minutes. Both kinds of failure must roll back automatically to the last completed deployment. The company wants to keep the deployment controller and use managed features only.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Turn on the deployment circuit breaker with rollback in the service's deployment configuration." } }
+        - { id: b, text: { en: "Add a CloudFormation rollback trigger that watches a CloudWatch alarm on the target group's 5xx count." } }
+        - { id: c, text: { en: "Raise the health check grace period of the service, so that failing tasks are replaced more slowly." } }
+        - { id: d, text: { en: "Switch the service to the CODE_DEPLOY controller with a blue/green deployment group and alarms." } }
+        - { id: e, text: { en: "Add a CloudWatch alarm on the target group's 5xx count to the service's deployment alarms with rollback." } }
+      choose: 2
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          The circuit breaker counts tasks that fail to launch or fail health checks and rolls back to the last COMPLETED deployment, but tasks that pass health checks count as healthy. Deployment alarms with rollback catch the 5xx errors; when both are configured, either one can fail the deployment and its rollback option applies.
+      options:
+        b: { en: "Rollback triggers act on CloudFormation stack updates; this service is updated by an ECS deploy action, not by a stack." }
+        c: { en: "A longer grace period only delays health checks; it neither stops the retries nor detects application errors." }
+        d: { en: "Changing the deployment controller breaks the requirement to keep it, and adds a CodeDeploy setup." }
+    references:
+      - title: How the Amazon ECS deployment circuit breaker detects failures
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+      - title: How CloudWatch alarms detect Amazon ECS deployment failures
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-52-10
+    objective: "5.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurance company runs a support assistant on Amazon EKS. It retrieves passages from a self-managed vector database on Amazon EKS and generates answers with a model hosted on the same cluster. Regulations require that neither the documents nor the vector database leave the cluster. Before each release, the company must score retrieval and answer quality on a fixed set of 400 questions with a managed AWS service, without building a scoring framework. In production, any personal data in the generated answers must be masked before they reach the user, with no change to the hosted model.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Copy the documents into an Amazon Bedrock knowledge base, and run a retrieve-and-generate RAG evaluation job on it with the 400 questions." } }
+        - { id: b, text: { en: "Run the 400 questions through the assistant, store the retrieved passages and answers in the dataset, and run a RAG evaluation job on them." } }
+        - { id: c, text: { en: "Create a guardrail with a sensitive information filter that masks PII, and call ApplyGuardrail on each answer with the OUTPUT source." } }
+        - { id: d, text: { en: "Run an automatic evaluation job with the question and answer task type on the hosted model's endpoint with the 400 questions." } }
+        - { id: e, text: { en: "Create a guardrail with a sensitive information filter, and attach it to an Amazon Bedrock knowledge base that indexes the documents." } }
+      choose: 2
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          Bedrock RAG evaluation jobs accept your own inference response data from an external RAG source, so the retrieved passages and generated answers can be scored without moving the documents. ApplyGuardrail assesses any text without invoking a Bedrock model, and a sensitive information filter returns the answer with PII masked.
+      options:
+        a: { en: "Copying the documents into a Bedrock knowledge base moves them out of the cluster, which the regulations forbid." }
+        d: { en: "Automatic evaluation jobs evaluate Bedrock models on task datasets; they don't call a model hosted on EKS, and they don't score retrieval." }
+        e: { en: "A knowledge base would require moving the documents, and the assistant doesn't call Bedrock, so the guardrail would never see its answers." }
+    references:
+      - title: Evaluate the performance of RAG sources using Amazon Bedrock evaluations
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/evaluation-kb.html
+      - title: Use the ApplyGuardrail API in your application
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html

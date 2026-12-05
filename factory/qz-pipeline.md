@@ -49,3 +49,16 @@
 - review: dop Systems Manager Explorer deprecated 2026-12-31; custom event buses now 'Classic' + new Custom Event Bus; Quick Setup patch policies only from management account; CodePipeline onSuccess ROLLBACK wording
 - review: dop Pod Identity unsupported on Fargate; DRS RPO/RTO figures not found
 - review: dop ch23 Lambda max timeout now 30 min (Managed Instances 90 min async/ESM); 4 bank questions wording (see QZ-dop-c02-23 report)
+- 16:26 user: finish all (small overrun past 85% ok)
+- review: sap ch12 tenant isolation list missing Lambda Managed Instances; ch13 global inference SCP exception
+- review: kcsa ch11-14 module-blocklist caveat; managed API servers public by default; PSA enforce not on Deployments; user-namespace relaxation of PSS
+- review: kcsa ch22 token-cleaner off by default not stated
+- review: sap ch42 EKS rollback within 7 days; ch43 FIS AZ power scenario (no stop conditions, single-account, autoshift text/JSON mismatch); ch41 DMS CDC start-point limits + bidirectional rules
+- review: sap ch14 'no public-DNS fallback' outdated (bank sapc03-1c-dns-split-view-nxdomain affected); ch16 Timestream maybe closed to new customers; io2 Multi-Attach claim vs AWS page
+- review: sap Access Analyzer external analyzers Regional; post-quantum TLS for ACM/Secrets Manager unconfirmed
+- review: sap ch24 KMS/Aurora replication claim maybe wrong (bank sapc03-2c-kms-single-region-keys); Audit Manager closed to new customers; ch31 Savings Plans sharing groups + cache-write tokens in Reserved tier sizing
+- review: sap ch33 anomaly monitor limit 10 values but 1 for cost categories
+- review: sap UNION can't create StackSet instances; ECR replication backfill; quiz 53 Q6 tests EstimatedTPMQuotaUsage not taught in ch53; org-wide patch policies only from management account
+- review: kcsa ch27 auto-mounted token 1h vs API server extends up to 1 year; quiz 23 Q7 scheduler RBAC + Q10 bootstrap-token expiry unverified
+- review: kcsa ch44 add 'seccomp does not apply to privileged containers'; unverified: privileged = all capabilities, KMS v2 GA version
+- review: kcsa ch51 SPDX name now 'System Package Data Exchange'; ch52 Harbor signature enforcement row vs docs (docs inconsistent)

@@ -1,0 +1,310 @@
+chapter: 22-encryption-keys
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company enables automatic key rotation on a symmetric customer managed AWS KMS key that encrypts objects in an Amazon S3 bucket. An auditor asks what happens to the key and to the existing objects at each rotation.
+
+        What should the company answer?
+    body:
+      options:
+        - { id: a, text: { en: "KMS creates a new key with a new key ID and moves the alias, so applications that use the alias keep working." } }
+        - { id: b, text: { en: "KMS generates new key material and re-encrypts the existing objects with it in the background, at no extra cost." } }
+        - { id: c, text: { en: "KMS generates new key material for the same key and keeps the old material, so existing objects stay decryptable as they are." } }
+        - { id: d, text: { en: "KMS generates new key material and deletes the old material after 30 days, so existing objects must be copied before then." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Rotation changes only the key material of the same logical KMS key; its properties do not change and older material is kept so that ciphertexts decrypt with the version that encrypted them. Rotation does not re-encrypt any data and does not rotate data keys already generated.
+      options:
+        a: { en: "Creating a new key and moving an alias is the manual method for keys that don't support rotation; automatic rotation keeps the same key." }
+        b: { en: "Key rotation has no effect on the data that the key protects; re-encrypting objects requires a separate copy job." }
+        d: { en: "KMS keeps all previous key material for as long as the key exists, so old ciphertexts never need to be copied because of a rotation." }
+    references:
+      - title: Rotate AWS KMS keys
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-22-02
+    objective: "2.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company signs software release manifests and wants signatures that stay secure against a future cryptographically relevant quantum computer. The signing key must be generated in AWS KMS and must never leave it.
+
+        Which KMS key spec should the company use?
+    body:
+      options:
+        - { id: a, text: "ML_KEM_768" }
+        - { id: b, text: "ECC_NIST_P521" }
+        - { id: c, text: "RSA_4096" }
+        - { id: d, text: "ML_DSA_65" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ML-DSA (FIPS 204) is the post-quantum digital signature algorithm: an ML_DSA_65 KMS key holds a key pair for signing and verification with the ML_DSA_SHAKE_256 signing algorithm, and the private key never leaves KMS.
+      options:
+        a: { en: "ML-KEM keys are for key encapsulation and decapsulation (key establishment), not for signing." }
+        b: { en: "ECDSA on NIST curves is classical public-key cryptography, which a quantum computer is expected to break." }
+        c: { en: "RSA signatures, whatever the key size, are threatened by a cryptographically relevant quantum computer." }
+    references:
+      - title: Key spec reference
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/symm-asymm-choose-key-spec.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-22-03
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a website behind an Application Load Balancer in eu-west-1 and is adding an Amazon CloudFront distribution in front of it with the custom domain www.example.com. An engineer requested an ACM public certificate for www.example.com in eu-west-1, but the certificate does not appear in the list when the engineer edits the distribution settings.
+
+        What should the engineer do so that viewers connect over HTTPS with this domain name?
+    body:
+      options:
+        - { id: a, text: { en: "Request an ACM certificate for www.example.com in the US East (N. Virginia) Region and associate it with the distribution." } }
+        - { id: b, text: { en: "Add www.example.com as an alternate domain name of the distribution first, so that the eu-west-1 certificate appears." } }
+        - { id: c, text: { en: "Share the eu-west-1 certificate with the CloudFront service principal through AWS RAM, then select it in the distribution." } }
+        - { id: d, text: { en: "Associate the eu-west-1 certificate with the load balancer, because CloudFront presents the origin's certificate to viewers." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          ACM certificates are Regional, and a certificate used between viewers and CloudFront must be requested or imported in US East (N. Virginia), us-east-1. The certificate in eu-west-1 can still serve the load balancer for the CloudFront-to-origin connection.
+      options:
+        b: { en: "An alternate domain name is needed, but it doesn't make a certificate from another Region usable: CloudFront only lists ACM certificates from us-east-1." }
+        c: { en: "AWS RAM does not make a Regional ACM certificate usable by CloudFront; CloudFront reads viewer certificates only from us-east-1." }
+        d: { en: "CloudFront terminates the viewer connection with its own certificate configuration; the origin certificate secures only the origin connection." }
+    references:
+      - title: Requirements for using SSL/TLS certificates with CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-22-04
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company must encrypt Amazon S3, Amazon EBS and Amazon RDS data with keys that it controls through key policies. Its regulator requires that the key material be generated and stored in HSMs validated at FIPS 140-3 Level 3. The regulator does not require single-tenant HSMs or direct access to HSM interfaces. The company wants the LEAST operational overhead and the highest availability.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an AWS CloudHSM cluster in two Availability Zones and encrypt the data in the applications with the CloudHSM Client SDK." } }
+        - { id: b, text: { en: "Create customer managed KMS keys in the standard KMS key store and use them for the S3, EBS and RDS encryption settings." } }
+        - { id: c, text: { en: "Create an AWS CloudHSM key store in AWS KMS and use its KMS keys for the S3, EBS and RDS encryption settings." } }
+        - { id: d, text: { en: "Create an external key store backed by on-premises HSMs and use its KMS keys for the S3, EBS and RDS encryption settings." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The standard KMS key store already generates and protects key material in FIPS 140-3 Level 3 validated HSMs, integrates with S3, EBS and RDS, and has the highest throughput and a 99.999% SLA. Customer managed keys give the company control through key policies without operating any HSM.
+      options:
+        a: { en: "A CloudHSM cluster adds HSM operations and application changes, and S3, EBS and RDS server-side encryption can't call it directly." }
+        c: { en: "A CloudHSM key store works, but adds a cluster to operate, lower throughput and no SLA, for a single-tenant requirement the regulator doesn't have." }
+        d: { en: "An external key store has the lowest throughput and highest latency, no SLA, and is meant only for an explicit requirement to keep keys outside AWS." }
+    references:
+      - title: Key stores
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company keeps its customer managed KMS keys in a central security account. The key policy of one key allows the role arn:aws:iam::444455556666:role/etl-writer of a workload account to call kms:GenerateDataKey and kms:Decrypt. Jobs that run under the etl-writer role still receive AccessDenied errors from AWS KMS for this key. The role's identity policy grants only Amazon S3 permissions.
+
+        Which change will allow the jobs to use the key?
+    body:
+      options:
+        - { id: a, text: { en: "In the security account, replace the role ARN in the key policy with the root principal of account 444455556666." } }
+        - { id: b, text: { en: "In the security account, create an alias for the key that the workload account can reference by name." } }
+        - { id: c, text: { en: "In the workload account, add an IAM policy to etl-writer that allows the two KMS actions on the key ARN." } }
+        - { id: d, text: { en: "In the workload account, create a KMS key with the same alias and import the material of the central key." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cross-account use of a KMS key needs both halves of the trust: the key policy in the owning account must allow the external principal, and an IAM policy in the external account must allow that principal the KMS actions on the key ARN. Neither alone is sufficient.
+      options:
+        a: { en: "Trusting the whole account still requires an IAM policy in that account to delegate the permissions to the role, so the error would remain." }
+        b: { en: "Aliases are names in the key's own account; another account must use the key ARN, and an alias grants no permission." }
+        d: { en: "Material of a KMS key generated by AWS KMS can't be exported, and a separate key in another account wouldn't decrypt existing data." }
+    references:
+      - title: Allowing users in other accounts to use a KMS key
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-22-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs public web applications behind Application Load Balancers in 30 AWS accounts. The HTTPS listeners use certificates that a third-party CA issued and that the teams imported into ACM. Last month, one certificate expired and caused an outage, although the team believed that ACM handled renewals. The DNS zones of all domains are hosted in Amazon Route 53. The company wants publicly trusted certificates that renew without any action from the teams, with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an EventBridge rule on ACM expiration events that invokes an AWS Lambda function to request new certificates from the third-party CA and reimport them." } }
+        - { id: b, text: { en: "Issue the listener certificates from a shared AWS Private CA hierarchy through ACM, so that ACM renews and redeploys them on the load balancers." } }
+        - { id: c, text: { en: "Request ACM public certificates with email validation for each domain, and replace the imported certificates on the HTTPS listeners." } }
+        - { id: d, text: { en: "Request ACM public certificates with DNS validation records in Route 53, and replace the imported certificates on the HTTPS listeners." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ACM never renews imported certificates. Certificates issued by ACM and associated with a load balancer are eligible for managed renewal, which is automatic when DNS validation is used and its CNAME record stays in place, here in Route 53. The certificate ARN does not change, so the listeners need no update after each renewal.
+      options:
+        a: { en: "Scripted reimport keeps a third-party renewal process alive with custom code to operate, which is not the least operational overhead." }
+        b: { en: "Private CA certificates are not publicly trusted, so browsers on the internet would reject them." }
+        c: { en: "With email validation, ACM sends notices before expiration and a domain owner must act, so renewal is not free of team actions." }
+    references:
+      - title: Managed certificate renewal in AWS Certificate Manager
+        url: https://docs.aws.amazon.com/acm/latest/userguide/managed-renewal.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany encrypts replicated Amazon S3 buckets in us-east-1 and eu-west-1 with a symmetric multi-Region customer managed key: the primary key is in us-east-1 and a replica key is in eu-west-1. Both keys were created with key material generated by AWS KMS, and automatic rotation is off. After a security incident, the security team wants new key material in use in both Regions today, and from now on a rotation every 180 days. Applications must not change the key IDs they use, and existing data must stay readable without a migration.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable automatic rotation with a rotation period of 180 days on the primary key in us-east-1." } }
+        - { id: b, text: { en: "Enable automatic rotation with a rotation period of 180 days on the replica key in eu-west-1 as well." } }
+        - { id: c, text: { en: "Start an on-demand rotation of the primary key in us-east-1." } }
+        - { id: d, text: { en: "Create new multi-Region keys in both Regions, and re-encrypt the existing data under them." } }
+        - { id: e, text: { en: "Import new key material into the primary key and into the replica key in each Region." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          For multi-Region keys, rotation is managed only on the primary key: automatic rotation (with a custom period such as 180 days) and on-demand rotation are both set or started there, and KMS synchronizes the rotation property and new material to the replicas. On-demand rotation gives new material today without changing the automatic schedule, and older material keeps decrypting existing data.
+      options:
+        b: { en: "You can't enable or disable automatic rotation on a replica key; KMS copies the setting from the primary key." }
+        d: { en: "New keys change the key IDs and require a re-encryption migration, which the requirements rule out." }
+        e: { en: "These keys have material generated by AWS KMS (AWS_KMS origin); importing material applies only to keys created with the EXTERNAL origin." }
+    references:
+      - title: Rotate AWS KMS keys
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-22-08
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany, a bank, encrypts Amazon S3 buckets, Amazon EBS volumes and Amazon RDS databases with server-side encryption that uses AWS KMS keys. A new regulation requires that the key material reside in single-tenant HSMs whose users are managed only by the bank. The key material may stay in AWS, and the security team wants the connection between KMS and the HSMs to remain inside the AWS network. The applications must not change, and the bank accepts lower KMS throughput.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Import key material generated in the bank's own HSM into new customer managed keys, and switch the services to these keys." } }
+        - { id: b, text: { en: "Create an external key store with an XKS proxy in a VPC that fronts the bank's HSMs, and switch the services to its KMS keys." } }
+        - { id: c, text: { en: "Create an AWS CloudHSM cluster and change the applications to encrypt data with the PKCS #11 library before they store it." } }
+        - { id: d, text: { en: "Create an AWS CloudHSM cluster and a CloudHSM key store in AWS KMS, and switch the services to symmetric KMS keys in that key store." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A CloudHSM key store creates KMS keys whose material lives in single-tenant HSMs that the bank owns and manages, while S3, EBS and RDS keep calling AWS KMS, so the applications don't change. The connection between KMS and CloudHSM stays inside the AWS network; the trade-offs are symmetric keys only, no automatic rotation, lower throughput and no SLA.
+      options:
+        a: { en: "Imported material is stored in the multi-tenant KMS HSM fleet, not in single-tenant HSMs managed by the bank." }
+        b: { en: "An external key store sends requests through a proxy to HSMs outside AWS; AWS recommends it only when keys must stay outside AWS, which is not required." }
+        c: { en: "Client-side encryption with PKCS #11 requires application changes, which the requirements forbid." }
+    references:
+      - title: Key stores
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-22-09
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs a service mesh on Amazon EKS in one Region. The platform team wants each pod to receive an mTLS certificate and its private key from cert-manager, valid for 24 hours and renewed every 12 hours. Because certificates expire so quickly, the security team accepts having no CRL or OCSP. The company already has an AWS Private CA root CA and wants the MOST cost-effective design that keeps the mesh certificates under this root.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a subordinate CA under the existing root in general-purpose mode with OCSP enabled, and issue the mesh certificates from it." } }
+        - { id: b, text: { en: "Have cert-manager request ACM private certificates from the subordinate CA, and export them with their private keys to the pods." } }
+        - { id: c, text: { en: "Create a subordinate CA under the existing root in short-lived certificate mode, as the last CA of the hierarchy." } }
+        - { id: d, text: { en: "Have cert-manager call the AWS Private CA IssueCertificate API on the subordinate CA to sign the certificate requests of the pods." } }
+        - { id: e, text: { en: "Have cert-manager request ACM public certificates for the service names, and renew them through DNS validation." } }
+      choose: 2
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          A CA in short-lived certificate mode issues certificates valid for at most seven days, costs less than a general-purpose CA, and is designed for certificates that need no revocation mechanism; it must be the last CA of the hierarchy. ACM can't issue from a short-lived CA, so cert-manager must call IssueCertificate on the CA directly.
+      options:
+        a: { en: "A general-purpose CA with OCSP costs more and adds a revocation mechanism that the security team doesn't need." }
+        b: { en: "ACM cannot issue certificates signed by a private CA in short-lived mode, and the cost-effective design requires that mode." }
+        e: { en: "Public certificates are not issued under the company's private root, and ACM public certificates last far longer than 24 hours." }
+    references:
+      - title: Understand AWS Private CA CA modes
+        url: https://docs.aws.amazon.com/privateca/latest/userguide/short-lived-certificates.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-22-10
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany is preparing for cryptographically relevant quantum computers. Its public API runs behind Application Load Balancers; most clients support hybrid ML-KEM key exchange, but thousands of field devices support only TLS 1.2 and can't be updated. Batch jobs that use the AWS SDK for Java 2.x call AWS KMS to protect records that must stay confidential for 25 years. A new device generation will verify ML-DSA signatures on firmware manifests of less than 4 KB. Archives in Amazon S3 are encrypted with SSE-KMS and symmetric KMS keys. The company wants to address the quantum risks without unnecessary work.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the HTTPS listeners to ELBSecurityPolicy-TLS13-1-3-PQ-2025-09 so that every connection to the API uses hybrid ML-KEM." } }
+        - { id: b, text: { en: "Configure the batch jobs' SDK clients with the AWS CRT-based HTTP client and hybrid post-quantum TLS for their calls to KMS." } }
+        - { id: c, text: { en: "Re-encrypt the S3 archives under new symmetric KMS keys so that they are protected against quantum attacks." } }
+        - { id: d, text: { en: "Create an ML_KEM_768 KMS key and sign the firmware manifests with it for the new device generation." } }
+        - { id: e, text: { en: "Set the HTTPS listeners to ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09 so that capable clients use hybrid ML-KEM." } }
+        - { id: f, text: { en: "Create an ML_DSA_65 KMS key and sign the firmware manifests with the ML_DSA_SHAKE_256 algorithm." } }
+      choose: 3
+    answer: { optionIds: [b, e, f] }
+    explanation:
+      correct:
+        en: |
+          The Res-PQ policy offers hybrid ML-KEM to capable clients while still accepting TLS 1.2-only devices, which counters harvest-now, decrypt-later on the API. Hybrid post-quantum TLS in the SDK protects the long-lived records in transit to KMS. ML-DSA keys sign the manifests that the new devices verify; manifests under 4 KB can be signed directly.
+      options:
+        a: { en: "A TLS 1.3-only policy would refuse the field devices that support only TLS 1.2." }
+        c: { en: "Data encrypted with AES-256-GCM under symmetric KMS keys is already considered quantum resistant; re-encryption is unnecessary work." }
+        d: { en: "ML-KEM keys perform encapsulation and decapsulation for key establishment; they cannot produce signatures." }
+    references:
+      - title: Security policies for your Application Load Balancer
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html
+      - title: Using hybrid post-quantum TLS with AWS KMS
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/pqtls.html

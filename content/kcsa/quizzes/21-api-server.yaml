@@ -1,0 +1,330 @@
+chapter: 21-api-server
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a request has passed every stage of processing, which control plane component writes the resulting object to etcd?
+    body:
+      options:
+        - { id: a, text: { en: "kube-controller-manager" } }
+        - { id: b, text: { en: "kube-scheduler" } }
+        - { id: c, text: { en: "The kubelet of a control plane node" } }
+        - { id: d, text: { en: "kube-apiserver" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The kube-apiserver is the only component that talks to etcd. After authentication, authorization, admission and validation, it persists the object; every other component reads and changes cluster state through the API server.
+      options:
+        a: { en: "The controller manager is an API client: it watches and updates objects through the API server, never in etcd directly." }
+        b: { en: "The scheduler only writes Pod bindings through the API server; it has no access to etcd." }
+        c: { en: "Kubelets report status and read their Pods through the API server; they don't write to etcd." }
+    references:
+      - title: Controlling Access to the Kubernetes API
+        url: https://kubernetes.io/docs/concepts/security/controlling-access/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-21-02
+    objective: "2.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an `EncryptionConfiguration` file for kube-apiserver, which provider writes resources to etcd as they are, without any encryption?
+    body:
+      options:
+        - { id: a, text: { en: "`secretbox`" } }
+        - { id: b, text: { en: "`identity`" } }
+        - { id: c, text: { en: "`aesgcm`" } }
+        - { id: d, text: { en: "`kms` (version 2)" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `identity` provider stores resources as-is and provides no confidentiality. It is also the default when no encryption is configured, which is why Secrets are stored unencrypted in etcd out of the box.
+      options:
+        a: { en: "`secretbox` encrypts data with a 32-byte key; the documentation rates it strong." }
+        c: { en: "`aesgcm` encrypts data; its keys must be rotated frequently, but it isn't a plaintext provider." }
+        d: { en: "KMS v2 encrypts data with keys protected by an external key management service; it is the strongest option." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-apiserver runs with `--authorization-mode=Node,RBAC,Webhook`. A user sends a request that the Node authorizer has no opinion on, that an RBAC RoleBinding allows, and that the webhook would deny.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The request is allowed: RBAC approves it, so the webhook is never consulted." } }
+        - { id: b, text: { en: "The request is denied: any authorizer that denies overrides the ones that allow." } }
+        - { id: c, text: { en: "The request is denied, because the Node authorizer had no opinion on it." } }
+        - { id: d, text: { en: "The request goes to admission control, which decides between RBAC and the webhook." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Authorizers are checked in the configured order. The first one that approves or denies decides, and the following ones are not consulted. Node has no opinion, so RBAC is asked; it allows, and the webhook is never called.
+      options:
+        b: { en: "There is no \"deny wins\" merge: the first decision in the chain is final, and here it is RBAC's approval." }
+        c: { en: "\"No opinion\" just passes the request to the next authorizer; a request is denied only if every authorizer has no opinion or one denies first." }
+        d: { en: "Admission controllers don't arbitrate authorization; the authorization decision is final before admission starts." }
+    references:
+      - title: Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-21-04
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-apiserver uses this encryption configuration:
+
+        ```yaml
+        apiVersion: apiserver.config.k8s.io/v1
+        kind: EncryptionConfiguration
+        resources:
+        - resources:
+          - secrets
+          providers:
+          - identity: {}
+          - aescbc:
+              keys:
+              - name: key1
+                secret: <BASE64-ENCODED-32-BYTE-KEY>
+        ```
+
+        How is a Secret created today stored in etcd?
+    body:
+      options:
+        - { id: a, text: { en: "Encrypted with `aescbc`, because `identity` is skipped whenever a real provider is listed." } }
+        - { id: b, text: { en: "Encrypted with `aescbc` first, then base64-encoded by the `identity` provider." } }
+        - { id: c, text: { en: "Unencrypted, because the first provider in the list is used for every new write." } }
+        - { id: d, text: { en: "Encrypted with a key that the `identity` provider derives from the `aescbc` key." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The first provider of the list encrypts new writes, and the other providers are only tried to decrypt what is read. With `identity` first, new Secrets are written without encryption; `aescbc` here only lets the server read data encrypted earlier with `key1`.
+      options:
+        a: { en: "Providers are never skipped for writing: whatever comes first is used, and `identity` means no encryption." }
+        b: { en: "Providers aren't chained: one provider, the first, handles each write." }
+        d: { en: "`identity` has no keys and derives nothing; it stores the data as-is." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-21-05
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To avoid a certificate error, a deployment script connects to the API server with a kubeconfig that sets `insecure-skip-tls-verify: true` and sends a ServiceAccount token.
+
+        What is the main risk of this setting?
+    body:
+      options:
+        - { id: a, text: { en: "The traffic is sent in plain HTTP, so anyone on the network can read the requests." } }
+        - { id: b, text: { en: "The API server stops authenticating the script and treats it as `system:anonymous`." } }
+        - { id: c, text: { en: "The API server skips authorization for the script's requests until it restarts." } }
+        - { id: d, text: { en: "The script can't verify the server, so an impostor endpoint could collect the token." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The API server always serves TLS, and clients verify its serving certificate with the cluster CA. Skipping that check keeps the connection encrypted but no longer proves it reaches the real API server: an attacker who redirects the traffic can present any certificate and capture the bearer token. The fix is to configure the right CA in the kubeconfig.
+      options:
+        a: { en: "The connection is still TLS-encrypted; only the verification of the server's certificate is skipped." }
+        b: { en: "The setting only affects how the client checks the server; the server still authenticates the token." }
+        c: { en: "A client-side option can't change the server's authorization; every request is still authorized." }
+    references:
+      - title: Controlling Access to the Kubernetes API
+        url: https://kubernetes.io/docs/concepts/security/controlling-access/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-21-06
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator adds an `EncryptionConfiguration` with `secretbox` as the first provider for `secrets`, sets `--encryption-provider-config`, and restarts kube-apiserver. A week later, `etcdctl get` shows that the Secret `db-cred`, created a year ago and not modified since, is still stored in plain text, while new Secrets carry the `k8s:enc:secretbox:v1:` prefix.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `--encryption-provider-config-automatic-reload=true` so the server re-encrypts stored data." } }
+        - { id: b, text: { en: "Rewrite all existing Secrets through the API, for example by replacing them with the same data." } }
+        - { id: c, text: { en: "Move `identity` to the first position of the list so that old Secrets are converted on read." } }
+        - { id: d, text: { en: "Restart etcd with the `secretbox` key so that it encrypts the objects it already stores." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Encryption applies when an object is written. Existing Secrets stay as they were until they are rewritten; the documentation reads all Secrets and replaces them with the same data (`kubectl get secrets --all-namespaces -o json | kubectl replace -f -`) so that the API server stores them encrypted.
+      options:
+        a: { en: "Automatic reload only picks up changes of the configuration file without a restart; it doesn't rewrite stored objects." }
+        c: { en: "`identity` first would make every new write unencrypted, the opposite of the goal." }
+        d: { en: "etcd doesn't know the encryption keys: encryption at rest is done by kube-apiserver before it writes to etcd." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator bound to the `cluster-admin` ClusterRole applies a debugging Pod in a namespace labeled `pod-security.kubernetes.io/enforce: baseline` and gets:
+
+        ```text
+        Error from server (Forbidden): error when creating "debug.yaml": pods "debug" is forbidden: violates PodSecurity "baseline:latest": host namespaces (hostPID=true)
+        ```
+
+        Which stage of request processing rejected the Pod?
+    body:
+      options:
+        - { id: a, text: { en: "Authorization, because RBAC rules returned Forbidden for the `create pods` request." } }
+        - { id: b, text: { en: "Authentication, because the administrator's credential lacks the PodSecurity group." } }
+        - { id: c, text: { en: "Admission control, after the request was authenticated and authorized." } }
+        - { id: d, text: { en: "Persistence, because etcd refuses objects that share the host's PID namespace." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The PodSecurity admission controller checks new Pods against the Pod Security Standard enforced on the namespace. The request was already authenticated and authorized (the user is `cluster-admin`); admission saw the object, found `hostPID: true`, which Baseline forbids, and rejected it. Admission rejections also return HTTP 403, which is why the message says Forbidden.
+      options:
+        a: { en: "`cluster-admin` allows `create pods`; the message names a PodSecurity violation, not a missing RBAC permission." }
+        b: { en: "An authentication failure returns 401; Pod Security Standards are not tied to any group of the caller." }
+        d: { en: "etcd stores whatever the API server writes; policy checks happen in the API server before persistence." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-21-08
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp is choosing an encryption-at-rest provider for Secrets in its self-managed clusters. The key that protects the data must not be stored in a file on the control plane nodes, and the provider must be one the documentation rates as strong without depending on a frequent key-rotation scheme.
+
+        Which provider should be listed first?
+    body:
+      options:
+        - { id: a, text: { en: "`aescbc` with a 32-byte key generated for each cluster" } }
+        - { id: b, text: { en: "`aesgcm` with a 32-byte key generated for each cluster" } }
+        - { id: c, text: { en: "`secretbox` with a 32-byte key generated for each cluster" } }
+        - { id: d, text: { en: "`kms` version 2 with an external key management service" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With KMS v2, the API server encrypts data with keys that are themselves protected by an external key management service, so the key encryption key never sits in a file on the control plane. The documentation rates KMS v2 strongest and recommends it when a third-party key management tool is available.
+      options:
+        a: { en: "`aescbc` is rated weak and not recommended because of CBC's vulnerability to padding oracle attacks, and its key sits in the configuration file." }
+        b: { en: "`aesgcm` must be rotated every 200,000 writes and is only recommended with automated rotation; its key is also in a local file." }
+        c: { en: "`secretbox` is strong, but its key is stored in the configuration file on each control plane node, which the requirement excludes." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-21-09
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Secrets were encrypted for a year with an `aescbc` key. To move to `secretbox`, an administrator replaces the provider list with a single `secretbox` provider, removes the `aescbc` entry, and restarts kube-apiserver without doing anything else.
+
+        What happens to the Secrets that were created before the change?
+    body:
+      options:
+        - { id: a, text: { en: "They are re-encrypted with `secretbox` in the background at the first restart of the API server." } }
+        - { id: b, text: { en: "They stay readable, because each stored object carries the key needed to decrypt it." } }
+        - { id: c, text: { en: "Reads of them fail with an error until they are deleted or a valid decryption key is configured." } }
+        - { id: d, text: { en: "They are returned in their encrypted form, and clients must decrypt them with the old key." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          To read data, the API server tries the listed providers that match the stored format. With the `aescbc` provider removed, no provider can decrypt the old Secrets, so any API call that reads them fails until they are deleted or a valid key is provided. A safe rotation keeps the old provider for decryption, rewrites all Secrets with the new first provider, and only then removes the old one.
+      options:
+        a: { en: "The API server never re-encrypts stored data on its own; objects change format only when they are rewritten." }
+        b: { en: "The stored data only records which provider and key name were used (the `k8s:enc:` prefix), never the key itself." }
+        d: { en: "The API server doesn't hand encrypted payloads to clients; it returns an error when it can't decrypt." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-21-10
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator wants full request and response bodies for core resources in the audit log, but only metadata for Secrets so that their values never reach the log. The kube-apiserver audit policy is:
+
+        ```yaml
+        apiVersion: audit.k8s.io/v1
+        kind: Policy
+        rules:
+        - level: RequestResponse
+          resources:
+          - group: ""
+        - level: Metadata
+          resources:
+          - group: ""
+            resources: ["secrets"]
+        ```
+
+        What is recorded when a user runs `kubectl get secret db-cred -n payments`?
+    body:
+      options:
+        - { id: a, text: { en: "Only metadata, because the rule that names `secrets` explicitly is more specific." } }
+        - { id: b, text: { en: "The full response with the Secret data, because the first matching rule sets the level." } }
+        - { id: c, text: { en: "Nothing, because a `get` is a read request and reads skip the audit stages." } }
+        - { id: d, text: { en: "The request body only, because the two matching levels are merged into `Request`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Audit rules are evaluated in order and the first matching rule sets the level. The first rule matches every resource of the core group, Secrets included, so the read is logged at `RequestResponse` with the Secret's data in the response body. The Secrets rule must come before the broader rule.
+      options:
+        a: { en: "There is no \"most specific rule\" logic in audit policies: order alone decides." }
+        c: { en: "Reads skip admission control, not auditing; the audit log records reads as well as writes." }
+        d: { en: "Levels are never merged: one rule, the first that matches, determines what is logged." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/

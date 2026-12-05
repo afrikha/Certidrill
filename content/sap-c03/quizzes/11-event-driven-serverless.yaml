@@ -1,0 +1,309 @@
+chapter: 11-event-driven-serverless
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company publishes telemetry from its trucks to a messaging service. A new analytics application that the company will deploy next month must read the last 7 days of telemetry when it starts, in the order in which each truck produced its records. Existing consumers must keep reading the same data independently.
+
+        Which service should the company use for the telemetry?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon SQS standard queue with the message retention period set to 14 days" } }
+        - { id: b, text: { en: "An Amazon SNS standard topic with an Amazon SQS queue subscribed for each consumer" } }
+        - { id: c, text: { en: "An Amazon Kinesis data stream keyed by truck ID with the retention period set to 7 days" } }
+        - { id: d, text: { en: "An Amazon EventBridge custom event bus with one rule and one target for each consumer" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Kinesis Data Streams keeps records for 24 hours by default and up to 365 days, and any number of consumers can read the same records independently. Records with the same partition key go to the same shard, where order is kept, so a new consumer can read the retained history in per-truck order.
+      options:
+        a: { en: "An SQS message is deleted once a consumer processes it, and a standard queue keeps no order, so a consumer added later cannot replay the history." }
+        b: { en: "SNS pushes each message once to the existing subscriptions; a queue subscribed next month receives only new messages, and standard topics keep no order." }
+        d: { en: "An event bus delivers each event to the targets that exist when it arrives, without ordering; replaying history would need an archive, and order still would not be guaranteed." }
+    references:
+      - title: Change the data retention period - Amazon Kinesis Data Streams
+        url: https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-11-02
+    objective: "1.1.12"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon API Gateway WebSocket API whose route selection expression is `$request.body.action`. It has custom routes for the `join` and `leave` actions. Some older clients still send plain-text messages that are not JSON, and the company wants these messages to reach a Lambda function that answers with an upgrade notice instead of returning an error.
+
+        Which route should the company integrate with that Lambda function?
+    body:
+      options:
+        - { id: a, text: "`$connect`" }
+        - { id: b, text: "`$default`" }
+        - { id: c, text: "`$disconnect`" }
+        - { id: d, text: { en: "A custom route with the route key `text`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          API Gateway sends a message to the `$default` route when the route selection expression cannot be evaluated against it, which is the case for non-JSON messages, or when no route key matches. Without a `$default` route, API Gateway returns an error.
+      options:
+        a: { en: "`$connect` runs once, when the client opens the connection; it does not receive the messages sent later on that connection." }
+        c: { en: "`$disconnect` runs when the client or the server closes the connection, not when a message arrives." }
+        d: { en: "A custom route is selected only when the evaluated expression equals its route key; a plain-text message cannot be evaluated, so it never matches a custom route." }
+    references:
+      - title: Create routes for WebSocket APIs in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/websocket-api-develop-routes.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-11-03
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurance company runs an AWS Step Functions Standard workflow that processes claims. A Lambda function in the first state extracts the text of the claim documents and returns it as the state output. Since the company started to accept larger documents, some executions fail because the output of that state exceeds the Step Functions payload quota. Later states need the full extracted text.
+
+        Which change will resolve the failures with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Request an increase of the Step Functions maximum input or output size quota through Service Quotas." } }
+        - { id: b, text: { en: "Switch the workflow to an Express workflow, which accepts larger state inputs and outputs than Standard workflows." } }
+        - { id: c, text: { en: "Have the function write the text to an Amazon S3 object and return only its key, which later states use to read it." } }
+        - { id: d, text: { en: "Have the function compress the text and return it as a Base64 string in the state output for the next states." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The maximum input or output size of a task, state or execution is 256 KiB, a hard quota. Storing the payload in Amazon S3 and passing only its key (the claim check pattern) keeps every state small, whatever the document size, and later states read the text from S3.
+      options:
+        a: { en: "The 256 KiB input or output size is a hard quota that cannot be increased." }
+        b: { en: "Express and Standard workflows share the same payload size quota; Express workflows only change duration, semantics and pricing." }
+        d: { en: "Compression only delays the problem: Base64 adds about a third to the size, and a large enough document still exceeds 256 KiB." }
+    references:
+      - title: Step Functions service quotas - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/service-quotas.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-11-04
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company gives three analyst teams access to its Amazon S3 data lake through Amazon Athena. Last month, one ad hoc query scanned 40 TB and accounted for most of the bill. The company wants any query that scans more than 2 TB to be stopped automatically. It also wants the marketing team's lead to receive an email when the marketing team's queries scan more than 10 TB in a day, without stopping their queries, and it wants to see Athena costs per team.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create one AWS Budgets cost budget per team with an email alert at 10 TB of scanned data, and a budget action that stops queries above 2 TB." } }
+        - { id: b, text: { en: "Create a workgroup per team with a per-query limit of 2 TB, and add a daily 10 TB workgroup-wide limit with an SNS alarm to marketing's workgroup." } }
+        - { id: c, text: { en: "Create a workgroup per team with a daily workgroup-wide limit of 2 TB that cancels the queries, and an SNS alarm at 10 TB for marketing's workgroup." } }
+        - { id: d, text: { en: "Register the data lake in AWS Lake Formation, grant each team access to its own tables only, and enable column-level security on the large tables." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Workgroups separate the teams' queries and costs. A per-query data usage limit cancels any query of the workgroup that scans more than the limit. A workgroup-wide limit over an hourly or daily period is a CloudWatch alarm that can notify an SNS topic; it does not cancel queries.
+      options:
+        a: { en: "AWS Budgets tracks costs and sends alerts, but it has no action that cancels a running Athena query." }
+        c: { en: "Workgroup-wide limits do not cancel queries; only the per-query limit does, and a 2 TB daily total would not target single large queries." }
+        d: { en: "Lake Formation permissions control which data each team can read, not how much data a query scans or what it costs." }
+    references:
+      - title: Configure per-query and per-workgroup data usage controls - Amazon Athena
+        url: https://docs.aws.amazon.com/athena/latest/ug/workgroups-setting-control-limits-cloudwatch.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-11-05
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company books trips through an AWS Step Functions Standard workflow that reserves a flight, then a hotel, then a rental car, each through a separate partner API. If a later reservation fails after its retries, the reservations already made must be canceled in reverse order, and the workflow must end in a failed state that operators can see. The partner APIs offer cancel operations. The company wants the rollback logic to be visible in the workflow definition.
+
+        Which design will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a Retry field with a high MaxAttempts value to each reservation state so that a failed reservation is retried until it succeeds." } }
+        - { id: b, text: { en: "Add a Catch field to each reservation state that routes to the cancel states of the earlier reservations in reverse order, followed by a Fail state." } }
+        - { id: c, text: { en: "Run the three reservation states inside a Parallel state so that a failure in one branch automatically cancels the reservations of the others." } }
+        - { id: d, text: { en: "Start the workflow again from the first state with the redrive feature, so that each reservation is replaced by a new one." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          This is the saga pattern. When retries do not resolve an error, a catcher whose ErrorEquals matches sends the execution to the state named in Next. Chaining the compensating cancel states in reverse order and ending in a Fail state keeps the rollback in the state machine and leaves the execution visibly failed.
+      options:
+        a: { en: "Retries do not help when a reservation keeps failing, and they never undo the reservations that were already made." }
+        c: { en: "A failing branch stops the other branches of a Parallel state, but nothing cancels the reservations they already made; the order of reservations is also lost." }
+        d: { en: "Redrive restarts a failed execution from the failed step, keeping completed steps; it does not run any compensation or restart from the first state." }
+    references:
+      - title: Handling errors in Step Functions workflows - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-11-06
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's order platform team publishes order events to a custom Amazon EventBridge event bus in its producer account. A fulfillment team in a separate consumer account, in the same Region, needs these events for an SQS queue, a Lambda function and a Step Functions state machine today, and it expects to add, remove and filter targets every week. The fulfillment team must be able to make these changes without any change in the producer account. The producer team accepts a single, one-time change on its side.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In the producer account, create a rule with the queue, the function and the state machine as cross-account targets, and add each target's resource-based policy in the consumer account." } }
+        - { id: b, text: { en: "Create a bus in the consumer account whose policy allows the producer account, and a producer rule with an IAM role that targets it; the consumer team manages that bus's rules." } }
+        - { id: c, text: { en: "In the producer account, create an SNS topic as the rule target with a policy that lets the consumer account subscribe. Subscribe the queue, the function and the state machine to it." } }
+        - { id: d, text: { en: "In the consumer account, create an EventBridge pipe whose source is the producer's event bus, with a filter and the state machine as its target, and add new pipes as needed." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Bus-to-bus delivery needs a resource-based policy on the receiving bus and a rule with an IAM role in the sender account; after that one change, the consumer team adds, removes and filters targets with rules on its own bus, with no further change in the producer account.
+      options:
+        a: { en: "Direct cross-account targets are defined in the producer's rule, so every new or changed target needs a change in the producer account." }
+        c: { en: "Amazon SNS cannot deliver to a Step Functions state machine, and filtering would move to subscription filter policies instead of the EventBridge rules the team wants to manage." }
+        d: { en: "An event bus is not a supported source for EventBridge Pipes; pipes read from queues, streams and similar sources." }
+    references:
+      - title: Sending and receiving events between AWS accounts in Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-11-07
+    objective: "1.1.12"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A brokerage firm streams price alerts to the browsers of traders through an Amazon API Gateway WebSocket API. Alerts for some instruments are rare, and traders keep the trading screen open all day. The support team reports that many traders silently stop receiving alerts after a few quiet minutes, and that every trader is disconnected at least once every two hours, even during busy periods. The firm wants traders to receive every alert during the trading day without operating servers.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Request increases of the idle connection timeout and of the connection duration quotas of the WebSocket API through Service Quotas." } }
+        - { id: b, text: { en: "Have the client send a heartbeat message every few minutes, and reconnect and resubscribe automatically when the connection closes." } }
+        - { id: c, text: { en: "Put an Application Load Balancer in front of the API with a one-day idle timeout, and enable stickiness on its target group." } }
+        - { id: d, text: { en: "Have the backend call the @connections API with GET every minute for each connection, and resend the alerts when it gets a GoneException." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A WebSocket API closes a connection after 10 minutes without traffic and after 2 hours in any case, and neither quota can be adjusted. Client heartbeats keep quiet connections open, and automatic reconnection with a new subscription (stored again by the $connect and subscribe routes) covers the 2-hour limit.
+      options:
+        a: { en: "The idle connection timeout (10 minutes) and the connection duration (2 hours) are fixed quotas; only new connections per second can be raised." }
+        c: { en: "An ALB in front of API Gateway does not change API Gateway's own timeouts, and stickiness has no effect on WebSocket connection limits." }
+        d: { en: "Querying connection status from the backend does not count as client traffic, and a GoneException means the client has already left: the alerts cannot be delivered to it." }
+    references:
+      - title: Quotas for configuring and running a WebSocket in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-execution-service-websocket-limits-table.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-11-08
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A subscription company sends billing requests to an Amazon SQS FIFO queue. Each request charges a customer's card through a payment API that is not idempotent. The producer sets the message group ID to the constant value `billing` and uses content-based deduplication. Twenty consumer instances poll the queue, but CloudWatch shows that only one request is processed at a time and the backlog grows during the monthly run. Last week, a consumer timed out after the charge succeeded and before it deleted the message, and the customer was charged twice. Requests for the same customer must still be processed in order.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the message group ID to the customer ID so that requests of different customers can be processed in parallel while each customer's order is kept." } }
+        - { id: b, text: { en: "Before calling the payment API, record the request ID in an Amazon DynamoDB table with a conditional write, and skip the charge when the request ID already exists." } }
+        - { id: c, text: { en: "Replace content-based deduplication with an explicit deduplication ID set to the request ID, so that the queue never delivers the same message twice." } }
+        - { id: d, text: { en: "Replace the FIFO queue with an SQS standard queue so that all 20 consumer instances receive messages at the same time and the backlog drains faster." } }
+        - { id: e, text: { en: "Increase the visibility timeout to 12 hours so that a message that was received can never become visible again before the consumer deletes it." } }
+    answer: { optionIds: [ a, b ] }
+    explanation:
+      correct:
+        en: |
+          Messages of one message group are processed one at a time, and no further message of a group is returned while earlier ones are in flight; a constant group ID therefore serializes the whole queue, whereas one group per customer allows parallelism with per-customer order. FIFO deduplication only removes duplicate sends within 5 minutes; a message that is received but not deleted becomes visible again, so the charge must be protected by an idempotency key checked with a conditional write.
+      options:
+        c: { en: "An explicit deduplication ID only filters duplicate sends during the 5-minute interval; it does not stop a message from becoming visible again after a consumer fails to delete it." }
+        d: { en: "A standard queue adds parallelism but loses per-customer ordering and can deliver duplicates, which makes double charges more likely." }
+        e: { en: "A message still becomes visible again when the timeout expires, and a very long timeout delays the recovery of messages whose consumer crashed." }
+    references:
+      - title: FIFO queue delivery logic in Amazon SQS
+        url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html
+      - title: Exactly-once processing in Amazon SQS
+        url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-11-09
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company runs a subscription renewal process as a Lambda durable function that is invoked asynchronously through its unqualified function name. The handler generates an invoice number with a random UUID and sends a confirmation email at the top of the handler, then runs steps that charge the card, wait 3 days for a possible cancellation, and activate the subscription. Customers receive several identical emails, and some executions fail with payment-service idempotency errors after a wait. Executions that were waiting when a new version of the code was deployed also failed to resume.
+
+        Which combination of changes will fix these problems? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Move the UUID generation and the email sending into durable steps, so that their results are checkpointed and reused when the function replays." } }
+        - { id: b, text: { en: "Publish a version for each deployment and invoke the function through an alias or version, so that each execution replays with the code it started with." } }
+        - { id: c, text: { en: "Turn on Lambda asynchronous retries with a maximum of two retry attempts, so that failed executions are retried automatically by Lambda." } }
+        - { id: d, text: { en: "Increase the function timeout to 15 minutes, so that the function does not have to replay its handler from the start after the waits." } }
+        - { id: e, text: { en: "Replace the 3-day wait with a loop that sleeps inside the handler and checks for cancellations, so that the function does not replay at all." } }
+    answer: { optionIds: [ a, b ] }
+    explanation:
+      correct:
+        en: |
+          A durable function replays the handler from the top after a wait, skipping completed steps; anything outside a step, such as a random UUID or an email, runs again on every replay, so non-deterministic code and side effects belong in steps. AWS recommends invoking durable functions with a version number or an alias so that executions stay pinned to the code version that saved their state.
+      options:
+        c: { en: "Lambda does not automatically retry failed durable executions; the guidance is a dead-letter queue and alarms, and retries would not fix the replay bugs." }
+        d: { en: "Replay after a wait is how durable execution works; a longer function timeout does not prevent it and the 3-day wait exceeds any function timeout." }
+        e: { en: "Sleeping inside the handler bills compute for days and cannot exceed the function timeout, which defeats the purpose of durable waits." }
+    references:
+      - title: Determinism during replay - AWS Durable Execution SDK Developer Guide
+        url: https://docs.aws.amazon.com/durable-execution/patterns/best-practices/determinism/
+      - title: Best practices for Lambda durable functions - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/durable-best-practices.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-11-10
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company exposes a public API that runs on 200 stateless Amazon ECS tasks on AWS Fargate behind an Application Load Balancer. Each API key may make at most 1,000 requests per calendar minute, and the counter must reset exactly at each minute boundary. Every request must check and increment the counter of its API key in less than a millisecond, and every task must see the same counter value. Tasks are replaced several times a day by deployments and scale-in, and counters only need to survive for the current minute.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep a counter per API key in an Amazon DynamoDB table, increment it with an update expression, and enable TTL to delete each counter one minute after it is created." } }
+        - { id: b, text: { en: "Keep a counter per API key and minute in an Amazon ElastiCache (Valkey) cluster, increment it atomically, and set the key to expire after the minute." } }
+        - { id: c, text: { en: "Keep a counter per API key in the memory of each task, and enable stickiness on the target group so that every key is always served by the same task." } }
+        - { id: d, text: { en: "Keep a counter file per API key in the ephemeral storage of each task, and reset the files with a scheduled task that runs at each minute boundary." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Rate-limit counters are short-lived shared state: ElastiCache gives sub-millisecond atomic increments that all tasks share, and a key named after the API key and the minute, with an expiry, resets exactly at each boundary without any cleanup job. The tasks stay stateless and can be replaced at any time.
+      options:
+        a: { en: "DynamoDB reads and writes take single-digit milliseconds, and TTL deletes expired items within a few days, not one minute later, so the counter would not reset at the boundary." }
+        c: { en: "In-memory counters make the tier stateful: a replaced task loses its counters, and stickiness does not guarantee that every request of a key reaches the same task." }
+        d: { en: "Ephemeral storage belongs to one task, so the 200 tasks would keep 200 different counters, and the files disappear when tasks are replaced." }
+    references:
+      - title: Using time to live (TTL) in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html

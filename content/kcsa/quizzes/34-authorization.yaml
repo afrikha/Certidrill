@@ -1,0 +1,294 @@
+chapter: 34-authorization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-34-01
+    objective: "3.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user is a subject of several RoleBindings and ClusterRoleBindings, directly and through the groups they belong to. How does RBAC combine the permissions of all these bindings?
+    body:
+      options:
+        - { id: a, text: { en: "The most restrictive binding wins, as with deny rules in a firewall" } }
+        - { id: b, text: { en: "The permissions are added together, because RBAC has no deny rules" } }
+        - { id: c, text: { en: "A RoleBinding overrides any ClusterRoleBinding inside its namespace" } }
+        - { id: d, text: { en: "Only the binding that was created most recently is evaluated" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          RBAC is purely additive: a rule can only grant a permission, never deny one. The effective permissions of a user are the union of every binding that names the user or one of their groups.
+      options:
+        a: { en: "RBAC rules contain no deny effect, so there is nothing more restrictive that could win over a grant." }
+        c: { en: "Bindings don't override each other; a namespace binding simply adds its rules to those granted by cluster-wide bindings." }
+        d: { en: "Creation time plays no role: every binding that applies to the user is taken into account." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-34-02
+    objective: "3.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team lead must be able to create Roles and RoleBindings in the namespace `shop`, but must not get write access to the ResourceQuota of `shop` or to the namespace object itself. Which built-in ClusterRole should you grant with a RoleBinding in `shop`?
+    body:
+      options:
+        - { id: a, text: { en: "`view`" } }
+        - { id: b, text: { en: "`edit`" } }
+        - { id: c, text: { en: "`cluster-admin`" } }
+        - { id: d, text: { en: "`admin`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Used in a RoleBinding, `admin` gives read/write access to most resources of the namespace, including Roles and RoleBindings. It doesn't allow write access to resource quotas or to the namespace itself, which matches the requirement.
+      options:
+        a: { en: "`view` is read-only and excludes Roles and RoleBindings entirely." }
+        b: { en: "`edit` allows read/write on most workload objects but not on Roles or RoleBindings, so the team lead couldn't delegate access." }
+        c: { en: "`cluster-admin` in a RoleBinding gives full control over every resource of the namespace, including quotas and the namespace itself." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-34-03
+    objective: "3.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The group `analytics` needs the same permissions (manage Deployments, read Pods) in ten namespaces and no access anywhere else. The rules must be written only once. What should you create?
+    body:
+      options:
+        - { id: a, text: { en: "One ClusterRole with the rules, and one RoleBinding to it in each of the ten namespaces" } }
+        - { id: b, text: { en: "One ClusterRole with the rules, and one ClusterRoleBinding that grants it to the group" } }
+        - { id: c, text: { en: "One Role in the `default` namespace, and one RoleBinding to it in each of the ten namespaces" } }
+        - { id: d, text: { en: "One Role in each of the ten namespaces, and one ClusterRoleBinding that references them all" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A ClusterRole defines the rules once and can be reused. Referenced from a RoleBinding, it grants those rules only in the namespace of that binding, so ten RoleBindings give access in exactly ten namespaces.
+      options:
+        b: { en: "A ClusterRoleBinding grants the ClusterRole in every namespace, which breaks the \"no access anywhere else\" requirement." }
+        c: { en: "A RoleBinding can reference a Role only in its own namespace, so bindings in other namespaces can't point at a Role in `default`." }
+        d: { en: "A ClusterRoleBinding can reference only a ClusterRole, and the rules would be written ten times." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-34-04
+    objective: "3.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web console shows each signed-in user only the buttons for actions they are allowed to perform in the selected namespace. It wants the whole set of permitted actions in one request, instead of one check per button. Which API should it call?
+    body:
+      options:
+        - { id: a, text: { en: "SelfSubjectAccessReview" } }
+        - { id: b, text: { en: "SubjectAccessReview" } }
+        - { id: c, text: { en: "SelfSubjectRulesReview" } }
+        - { id: d, text: { en: "TokenReview" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SelfSubjectRulesReview returns the set of actions the current user can perform within a namespace; the documentation cites UIs that hide or show actions as a use case. `kubectl auth can-i --list` relies on it.
+      options:
+        a: { en: "A SelfSubjectAccessReview answers yes or no for one action, so the console would need one request per button." }
+        b: { en: "A SubjectAccessReview also checks one action at a time, for any user; it doesn't return a list of rules." }
+        d: { en: "TokenReview validates a bearer token (authentication); it says nothing about what the user may do." }
+    references:
+      - title: Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-34-05
+    objective: "3.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before a test cluster goes to production, the team deletes every broad RoleBinding. A user with no binding at all can still delete Deployments. kube-apiserver runs with `--authorization-mode=AlwaysAllow,RBAC`. What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "The group `system:authenticated` is bound to the `edit` ClusterRole by default" } }
+        - { id: b, text: { en: "AlwaysAllow approves the request first, so RBAC is never consulted" } }
+        - { id: c, text: { en: "RBAC has no opinion on deletes, so the request falls back to a default allow" } }
+        - { id: d, text: { en: "Deletes are authorized by admission control, which runs before RBAC" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Authorizers are checked in order and the first one that allows or denies ends the evaluation. `AlwaysAllow` approves everything, and RBAC has no deny rules that could matter anyway, so `AlwaysAllow,RBAC` behaves exactly like `AlwaysAllow`.
+      options:
+        a: { en: "The default bindings of `system:authenticated` only cover discovery and basic self-information, not `edit`." }
+        c: { en: "When every authorizer has no opinion, the request is denied with HTTP 403; there is no default allow." }
+        d: { en: "Admission control runs after authorization and can only reject or modify requests that were already authorized." }
+    references:
+      - title: Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-34-06
+    objective: "3.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp runs an extension API server behind the aggregation layer. For each request it serves, it must ask kube-apiserver whether the original caller, not the extension server's own identity, may perform the action. The requests concern both namespaced and cluster-scoped resources. Which API should the extension server call?
+    body:
+      options:
+        - { id: a, text: { en: "SelfSubjectAccessReview" } }
+        - { id: b, text: { en: "LocalSubjectAccessReview" } }
+        - { id: c, text: { en: "SubjectAccessReview" } }
+        - { id: d, text: { en: "SelfSubjectRulesReview" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SubjectAccessReview checks access for any user, not only the caller, which is how the kubelet and extension API servers delegate authorization decisions to kube-apiserver. It isn't limited to one namespace, so it covers cluster-scoped resources too.
+      options:
+        a: { en: "A SelfSubjectAccessReview evaluates the identity that sends it, here the extension server, not the original caller." }
+        b: { en: "A LocalSubjectAccessReview is restricted to one namespace, so it can't check access to cluster-scoped resources." }
+        d: { en: "A SelfSubjectRulesReview lists the rules of the identity that sends it within a namespace; it can't evaluate another user." }
+    references:
+      - title: Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-34-07
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CI identity is bound to the Role below. The namespace `payments` also contains the ServiceAccount `payments-operator`, whose Role allows reading and updating Secrets. A reviewer reports that the CI identity can reach those Secrets anyway. What is the reason?
+
+        ```yaml
+        kind: Role
+        metadata:
+          name: ci-runner
+          namespace: payments
+        rules:
+        - apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["create", "get", "list"]
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "It can create a Pod that runs as `payments-operator` and use that ServiceAccount's token" } }
+        - { id: b, text: { en: "Listing Pods returns the decoded values of every Secret that the Pods reference" } }
+        - { id: c, text: { en: "Creating Pods implies the `pods/exec` subresource on the operator's existing Pods" } }
+        - { id: d, text: { en: "`get` on Pods includes `get` on every object that the Pods mount as a volume" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Anyone who can create Pods in a namespace can run them as any ServiceAccount of that namespace and mount any of its Secrets. The Pod receives the `payments-operator` token, so the CI identity indirectly gains that ServiceAccount's API access: `create pods` is an escalation path.
+      options:
+        b: { en: "A Pod spec only contains references to Secrets (names and keys), not their values, so listing Pods doesn't reveal them." }
+        c: { en: "`pods/exec` is a separate subresource that must be granted explicitly; `create` on `pods` doesn't include it." }
+        d: { en: "RBAC permissions apply to the named resource only; reading a Pod doesn't grant access to the objects it references." }
+    references:
+      - title: Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-34-08
+    objective: "3.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        After installing the custom resource `backups.storage.example.com`, developers who hold the built-in `edit` ClusterRole through RoleBindings must also manage Backup objects in their namespaces. A colleague added the rule directly to the `edit` ClusterRole, but the rule soon disappeared. What should you do, with the least ongoing maintenance?
+    body:
+      options:
+        - { id: a, text: { en: "Create a ClusterRole with the Backup rule and the label `rbac.authorization.k8s.io/aggregate-to-edit: \"true\"`" } }
+        - { id: b, text: { en: "Add the rule to `edit` again and set its annotation `rbac.authorization.kubernetes.io/autoupdate: \"false\"`" } }
+        - { id: c, text: { en: "Create a Role with the Backup rule in every namespace, and bind it to the developers in each one" } }
+        - { id: d, text: { en: "Create a ClusterRole with the Backup rule, and grant it to the developers with a ClusterRoleBinding" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `edit` is an aggregated ClusterRole: the control plane overwrites its `rules` with the rules of every ClusterRole selected by its `aggregationRule`, which is why the manual edit vanished. A labelled ClusterRole is merged into `edit` automatically, so every existing RoleBinding to `edit` gains the Backup rule in its own namespace.
+      options:
+        b: { en: "The annotation only opts out of start-up reconciliation of default roles; the aggregation still replaces manually written rules of `edit`." }
+        c: { en: "This works but needs a Role and a binding in every namespace, maintained by hand as namespaces are added." }
+        d: { en: "A ClusterRoleBinding grants the rule in every namespace, beyond the namespaces where developers hold `edit`." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-34-09
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The ServiceAccount `onboarder` creates RoleBindings in team namespaces that grant the built-in `view` or `edit` ClusterRole to team groups. It already holds `create` on `rolebindings`, but the API server rejects its bindings to `edit`. Security requires that `onboarder` never gets `edit`'s permissions itself and can never grant `admin` or `cluster-admin`. Which extra rule should it receive?
+    body:
+      options:
+        - { id: a, text: { en: "The `escalate` verb on `clusterroles`, with `resourceNames: [\"view\", \"edit\"]`" } }
+        - { id: b, text: { en: "The `bind` verb on `clusterroles`, with `resourceNames: [\"view\", \"edit\"]`" } }
+        - { id: c, text: { en: "The `bind` verb on `clusterroles`, without any `resourceNames` list" } }
+        - { id: d, text: { en: "The `impersonate` verb on `groups`, limited to the team groups" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          RBAC lets an identity create a binding only if it already holds every permission of the referenced role, or if it has the `bind` verb on that role. Restricting `bind` with `resourceNames` to `view` and `edit` allows exactly those grants without giving `onboarder` the permissions themselves.
+      options:
+        a: { en: "`escalate` lets an identity create or update roles with more permissions than it holds; it doesn't lift the check on bindings." }
+        c: { en: "Without `resourceNames`, `bind` covers every ClusterRole, so `onboarder` could grant `admin` or `cluster-admin`." }
+        d: { en: "Impersonating the team groups would let `onboarder` act with their permissions, which is what security forbids." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-34-10
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-apiserver runs with `--authorization-mode=Node,RBAC,Webhook`. During a change freeze, the policy service behind the Webhook authorizer denies every `delete` in the namespace `prod`. The user `dana` holds the `edit` ClusterRole through a RoleBinding in `prod` and deletes a Deployment there. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The request is denied, because a deny from any authorizer overrides an allow" } }
+        - { id: b, text: { en: "The request is denied, because Webhook decisions take precedence over RBAC" } }
+        - { id: c, text: { en: "The request is allowed only if the policy service fails to answer in time" } }
+        - { id: d, text: { en: "The request is allowed, because RBAC approves it and the Webhook isn't consulted" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Authorizers are checked in the order of the flag, and the first one that allows or denies returns its decision immediately. RBAC allows the delete through `edit`, so the Webhook authorizer placed after it never sees the request; to enforce the freeze, the webhook must come before RBAC.
+      options:
+        a: { en: "There is no \"deny wins\" merge: the first decision returned ends the evaluation." }
+        b: { en: "Precedence follows the order of `--authorization-mode`; here RBAC comes before Webhook." }
+        c: { en: "The policy service is never called for this request, so its availability doesn't matter." }
+    references:
+      - title: Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authorization/

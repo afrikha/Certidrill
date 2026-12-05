@@ -1,0 +1,310 @@
+chapter: 42-disaster-recovery
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A publishing company runs an internal archive search application on AWS. If its Region fails, the business accepts losing up to 24 hours of data and restoring service within 48 hours. The company wants the lowest possible cost for disaster recovery.
+
+        Which disaster recovery strategy should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "Pilot light" } }
+        - { id: b, text: { en: "Warm standby" } }
+        - { id: c, text: { en: "Backup and restore" } }
+        - { id: d, text: { en: "Multi-site active/active" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Backup and restore is the lowest-cost and least complex strategy: data is backed up to the recovery Region and the infrastructure is redeployed there, ideally with infrastructure as code, only when needed. An RPO of 24 hours and an RTO of 48 hours leave plenty of time for that.
+      options:
+        a: { en: "Pilot light keeps data replicated and core infrastructure running all the time, which costs more than these loose targets require." }
+        b: { en: "Warm standby runs a scaled-down but functional copy of production continuously, which is more expensive than needed here." }
+        d: { en: "Multi-site active/active is the most complex and costly approach, meant for recovery times near zero." }
+    references:
+      - title: "Disaster recovery options in the cloud - Disaster Recovery of Workloads on AWS: Recovery in the Cloud"
+        url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-42-02
+    objective: "4.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team creates an AWS Resilience Hub resiliency policy and, to aim as high as possible, sets both the RTO and the RPO to 0 for every disruption type. It then assesses a multi-Region application against this policy.
+
+        What compliance status will the assessment report?
+    body:
+      options:
+        - { id: a, text: { en: "Policy breached, because the estimated RTO and RPO can only be near zero" } }
+        - { id: b, text: { en: "Policy met, if the application has replicas in more than one Region" } }
+        - { id: c, text: { en: "No status, because a policy cannot be saved with targets set to zero" } }
+        - { id: d, text: { en: "Policy met for the Region disruption type and breached for the others" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Resilience Hub accepts zero in the RTO and RPO fields, but the lowest possible estimate is near zero, never zero. With both targets at zero, the compliance status is always Policy breached, so the policy should hold realistic targets agreed with the business.
+      options:
+        b: { en: "Even a multi-Region application gets estimates above zero, so it cannot meet zero targets." }
+        c: { en: "Zero is an accepted value in the policy fields; the problem appears only in the assessment result." }
+        d: { en: "No disruption type can reach an estimate of exactly zero, so none of them meets a zero target." }
+    references:
+      - title: Managing resiliency policies - AWS Resilience Hub
+        url: https://docs.aws.amazon.com/resilience-hub/latest/userguide/resiliency-policies.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurance company protects 12 application servers that run on Amazon EC2 in us-east-1 with AWS Elastic Disaster Recovery, which replicates them to a staging area in us-west-2. The application's database is an Amazon RDS for PostgreSQL DB instance in us-east-1. The database must also be recoverable in us-west-2 with an RPO of a few minutes.
+
+        What should a solutions architect do for the database?
+    body:
+      options:
+        - { id: a, text: { en: "Add the DB instance to Elastic Disaster Recovery as another source server" } }
+        - { id: b, text: { en: "Create a cross-Region read replica in us-west-2 and promote it during failover" } }
+        - { id: c, text: { en: "Copy the daily automated snapshots to us-west-2 with an AWS Backup copy rule" } }
+        - { id: d, text: { en: "Replicate the DB instance to us-west-2 with AWS Transform MGN continuous replication" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Elastic Disaster Recovery protects servers, including applications and databases that run on EC2, but not managed databases such as Amazon RDS. The database relies on its engine's own replication: a cross-Region read replica receives changes asynchronously and is promoted to a standalone writer in the recovery Region.
+      options:
+        a: { en: "Elastic Disaster Recovery needs an agent on a server's operating system; an RDS DB instance is a managed service, not a source server." }
+        c: { en: "Daily snapshot copies give an RPO of up to a day, far more than a few minutes." }
+        d: { en: "MGN is a migration service for servers, not an ongoing DR tool, and it cannot replicate a managed RDS instance either." }
+    references:
+      - title: "Disaster recovery options in the cloud - Disaster Recovery of Workloads on AWS: Recovery in the Cloud"
+        url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-42-04
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company uses Route 53 failover records for its web application in two Regions. The application's `/status` page always returns HTTP 200, even when its database is unreachable, but the first line of the response body contains either `DB_UP` or `DB_DOWN`. Route 53 must fail over when the page reports `DB_DOWN`.
+
+        How should the solutions architect configure the primary health check?
+    body:
+      options:
+        - { id: a, text: { en: "An HTTPS health check on `/status` with a failure threshold of 1" } }
+        - { id: b, text: { en: "A TCP health check on port 443 with the fast 10-second request interval" } }
+        - { id: c, text: { en: "A calculated health check that uses OR across the health checks of both Regions" } }
+        - { id: d, text: { en: "An HTTPS health check on `/status` with string matching for `DB_UP`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With string matching, Route 53 searches the first 5,120 bytes of the response body for the search string and marks the endpoint unhealthy when it is missing. Searching for `DB_UP` makes the check fail when the page reports `DB_DOWN`, even though the status code is 200.
+      options:
+        a: { en: "A plain HTTPS health check looks only at the status code, and the page always returns 200, so the check never fails." }
+        b: { en: "A TCP check only confirms that a connection opens; it never reads the page that reports the database state." }
+        c: { en: "An OR calculated check is healthy while any child is healthy and does not read the response body." }
+    references:
+      - title: Values that you specify when you create or update health checks - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-creating-values.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-42-05
+    objective: "4.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company runs a stateless API on an Amazon EKS cluster in eu-west-1. Its data is in an Amazon DynamoDB global table with a replica in eu-central-1. The API must keep running if eu-west-1 fails, with an RTO of minutes, and the platform team wants the same workloads deployed everywhere from Git.
+
+        Which design will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run a second EKS cluster in eu-central-1 synced from Git, and shift traffic with Route 53 or Global Accelerator." } }
+        - { id: b, text: { en: "Extend the existing cluster with a managed node group in eu-central-1 subnets peered to the cluster VPC." } }
+        - { id: c, text: { en: "Spread the cluster's nodes across three Availability Zones of eu-west-1 with ARC zonal autoshift enabled." } }
+        - { id: d, text: { en: "Back up the cluster with AWS Backup each night and restore it into a new cluster in eu-central-1 on failure." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An EKS cluster belongs to one Region, so Regional resilience requires a second cluster, built identically and kept in sync by GitOps. Route 53 or Global Accelerator in front of each cluster's load balancer moves traffic, and the global table already serves the data in eu-central-1.
+      options:
+        b: { en: "An EKS cluster cannot be stretched across Regions; its node groups use subnets of the cluster's Region." }
+        c: { en: "Multiple Availability Zones and zonal autoshift protect against an Availability Zone failure, not the loss of eu-west-1." }
+        d: { en: "Restoring a cluster after the failure takes far longer than minutes and leaves nothing ready to receive traffic." }
+    references:
+      - title: "Disaster recovery options in the cloud - Disaster Recovery of Workloads on AWS: Recovery in the Cloud"
+        url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company runs two applications in us-east-1. The order API runs on Amazon ECS with AWS Fargate and stores its data in Amazon Aurora PostgreSQL; after a Regional failure it needs an RPO of a few seconds and an RTO of 30 minutes. The analytics portal runs on Amazon EC2 with an Amazon RDS for MySQL database; the business accepts an RPO of 24 hours and an RTO of 72 hours for it. Both applications are defined in AWS CloudFormation. Leadership wants the MOST cost-effective disaster recovery design in us-west-2 that meets each application's targets.
+
+        Which combination of designs will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Order API: run it active/active in both Regions at full capacity, with Aurora Global Database write forwarding from us-west-2." } }
+        - { id: b, text: { en: "Order API: add an Aurora Global Database secondary in us-west-2, deploy the ECS service there with zero tasks, and scale it out at failover." } }
+        - { id: c, text: { en: "Analytics portal: keep a small EC2 fleet and a cross-Region read replica running in us-west-2, and scale them up at failover." } }
+        - { id: d, text: { en: "Analytics portal: copy daily AWS Backup recovery points to us-west-2, and rebuild it there from the CloudFormation templates at failover." } }
+        - { id: e, text: { en: "Order API: copy hourly AWS Backup recovery points of the Aurora cluster to us-west-2, and redeploy the stack there at failover." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Each tier gets the cheapest strategy that meets its targets. The order API needs continuous replication but not running compute: an Aurora Global Database secondary typically lags under a second and is promoted in about a minute, and an ECS service at zero tasks scales out well within 30 minutes (pilot light). The portal's loose targets fit backup and restore with infrastructure as code.
+      options:
+        a: { en: "Active/active meets the targets but is the most costly approach; full capacity in both Regions is not needed for a 30-minute RTO." }
+        c: { en: "A running standby fleet and replica (warm standby) cost far more than a 24-hour RPO and 72-hour RTO require." }
+        e: { en: "Hourly backups give an RPO of up to an hour, which fails the order API's RPO of a few seconds." }
+    references:
+      - title: "Disaster recovery options in the cloud - Disaster Recovery of Workloads on AWS: Recovery in the Cloud"
+        url: https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-42-07
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An energy company collects telemetry from 50,000 field devices through a TCP service that runs behind Network Load Balancers in eu-west-1 and in eu-north-1 as a warm standby. The devices' firmware caches DNS answers for up to 24 hours and ignores TTLs. Customers' firewalls allow outbound traffic only to IP addresses listed in advance, and the list must never change. If eu-west-1 fails, new device connections must move to eu-north-1 automatically within a minute.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create Route 53 failover records with a 60-second TTL and health checks on each Network Load Balancer, and give customers the IP addresses of both load balancers." } }
+        - { id: b, text: { en: "Assign Elastic IP addresses to both Network Load Balancers, give customers all four addresses, and switch the active Region with ARC routing controls." } }
+        - { id: c, text: { en: "Create a Global Accelerator with an endpoint group in each Region for the Network Load Balancers, and give customers its two static anycast IP addresses." } }
+        - { id: d, text: { en: "Create Route 53 latency records with health checks and a 30-second TTL for both Regions, and give customers the IP addresses of both load balancers." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Global Accelerator gives two static anycast IP addresses that stay assigned for the life of the accelerator, so the firewall lists never change. It health-checks the endpoints and directs new connections to a healthy endpoint group in the other Region without any DNS change, so device DNS caching does not matter.
+      options:
+        a: { en: "Failover records change DNS answers, but the devices keep their cached answer for up to 24 hours, so they would keep connecting to eu-west-1." }
+        b: { en: "Routing controls act through Route 53 DNS answers, which the devices cache; listing four addresses also leaves failover to each device." }
+        d: { en: "Any DNS-based routing depends on clients honoring the TTL, and these devices keep cached answers for up to 24 hours, so failover would not happen within a minute." }
+    references:
+      - title: How AWS Global Accelerator works - AWS Global Accelerator
+        url: https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company wants to assess a streaming application with AWS Resilience Hub. The infrastructure is deployed with Terraform, whose 3 MB state file (format version 1.x) is stored in Amazon S3. The application's containers run in two namespaces of an Amazon EKS cluster in another account; the cluster also hosts 40 namespaces of other teams. The team created a resiliency policy with RTO and RPO set to 0 for every disruption type, and every assessment reports Policy breached. The business has agreed on an RTO of 15 minutes and an RPO of 1 minute. The team wants a meaningful assessment with the LEAST effort.
+
+        Which actions should the team take? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add the Terraform state file from its S3 location and the EKS cluster by its ARN, and enter the names of the application's two namespaces." } }
+        - { id: b, text: { en: "Add the EKS cluster by its ARN, and let Resilience Hub discover the namespaces and keep the ones that belong to this application." } }
+        - { id: c, text: { en: "Rewrite the Terraform configuration as CloudFormation stacks, because Resilience Hub cannot read Terraform state files." } }
+        - { id: d, text: { en: "Replace the zero values in the resiliency policy with the agreed RTO of 15 minutes and RPO of 1 minute, then run a new assessment." } }
+        - { id: e, text: { en: "Keep the zero targets and attach a separate policy to each AppComponent so that only the database is held to zero." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Resilience Hub reads Terraform state files of version 0.12 or later up to 4 MB from S3, and EKS clusters from other accounts by ARN; the namespaces must be added by hand with their exact names. A policy with zero RTO and RPO is always breached because estimates are only near zero, so the policy must hold the agreed targets.
+      options:
+        b: { en: "Resilience Hub does not discover namespaces: they must be entered manually, which also keeps the other teams' namespaces out." }
+        c: { en: "Terraform state files are a supported input source, so rewriting the infrastructure is unnecessary effort." }
+        e: { en: "A resiliency policy applies to an application, not to individual AppComponents, and zero targets still cannot be met." }
+    references:
+      - title: Add resource collections - AWS Resilience Hub
+        url: https://docs.aws.amazon.com/resilience-hub/latest/userguide/discover-structure.html
+      - title: Managing resiliency policies - AWS Resilience Hub
+        url: https://docs.aws.amazon.com/resilience-hub/latest/userguide/resiliency-policies.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-42-09
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company runs a warm standby in us-west-2 for an application in us-east-1: an Aurora Global Database secondary cluster, ECS services at minimum size, and Route 53 failover records. Its resiliency policy requires an RTO of 20 minutes and an RPO of 1 minute. Last year's DR test only changed the DNS record and confirmed that the name resolved to us-west-2. The auditors now require evidence that the company can recover and return to normal operation within the targets.
+
+        Which actions should the company include in its next DR test? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Run the failover runbook that promotes the Aurora secondary and scales out the ECS services, and send production-like load to us-west-2." } }
+        - { id: b, text: { en: "Repeat the DNS change with a lower TTL, and confirm from several client networks that the name now resolves to us-west-2." } }
+        - { id: c, text: { en: "Fail back to us-east-1 after the test, including the reverse replication of the data written in us-west-2, and time this step too." } }
+        - { id: d, text: { en: "Restart the application tier in us-east-1 only, so that the test never touches the data held in the Aurora global cluster." } }
+        - { id: e, text: { en: "Record the measured recovery time and data loss, compare them with the policy, and fix the runbook or the design where they differ." } }
+        - { id: f, text: { en: "Skip the failover when Resilience Hub reports Policy met, because its estimated workload RTO already proves that the plan works." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A valid DR test exercises the real recovery path: data promotion, scaling of the standby and the runbook, under load, then measures the time and state reached against the RTO and RPO. Failback must be tested too, since returning to the primary Region needs reverse replication. Problems found are documented and fixed before the next test.
+      options:
+        b: { en: "A DNS-only test proves name resolution, not that the database is promoted or that the standby handles the load within the RTO." }
+        d: { en: "Restarting in the primary Region never exercises the recovery Region, so it gives no evidence about a Regional recovery." }
+        f: { en: "Resilience Hub gives estimates; regular failover tests are still needed to confirm that the targets are actually met." }
+    references:
+      - title: REL13-BP03 Test disaster recovery implementation to validate the implementation - Reliability Pillar
+        url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_planning_for_recovery_dr_tested.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-42-10
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company runs a stateless platform on an Amazon EKS cluster that is two Kubernetes minor versions behind the version it must reach. All state is in Amazon Aurora and Amazon DynamoDB, the cluster is built with AWS CloudFormation, and workloads are deployed from Git by the EKS capability for Argo CD. The company wants to send 10 percent of traffic to the new version first and increase it gradually. During a 30-day validation period, it must be able to return all traffic to the current version within minutes at any time.
+
+        Which approach will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Upgrade the cluster in place one minor version at a time, and roll the control plane back to the original version if problems appear during the 30 days." } }
+        - { id: b, text: { en: "Build a new cluster at the target version from the same templates, add it to Argo CD, shift traffic with weighted routing, and keep the old cluster for 30 days." } }
+        - { id: c, text: { en: "Add a managed node group at the target version to the existing cluster, move 10 percent of the pods to it, and remove the old node group after 30 days." } }
+        - { id: d, text: { en: "Upgrade the cluster in place one minor version per week, and use Argo CD to roll the application manifests back to their previous commit if errors appear." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A blue/green cluster upgrade meets every constraint: the new cluster is built from the same templates, Argo CD deploys the same workloads to it, weighted Route 53 records or Global Accelerator endpoint weights shift traffic gradually, and the old cluster stays ready to take all traffic back at any time during the 30 days.
+      options:
+        a: { en: "An EKS rollback is possible only to the previous minor version and only within 7 days of the upgrade, so neither a two-version return nor a 30-day window is possible." }
+        c: { en: "Nodes cannot run a newer Kubernetes version than the control plane, so the control plane would have to be upgraded in place first, with no gradual traffic split." }
+        d: { en: "Reverting manifests does not revert the cluster version, and an in-place upgrade moves all traffic at once instead of 10 percent first." }
+    references:
+      - title: Update existing cluster to new Kubernetes version - Amazon EKS
+        url: https://docs.aws.amazon.com/eks/latest/userguide/update-cluster.html

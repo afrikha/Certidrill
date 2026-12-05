@@ -1,0 +1,342 @@
+chapter: 15-image-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-15-01
+    objective: "1.5.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Anyone with push rights to the `shop/api` repository can publish new images to it. Which image reference keeps pulling exactly the same image content after such a push?
+    body:
+      options:
+        - { id: a, text: { en: "`registry.example.com/shop/api:1.4.2`" } }
+        - { id: b, text: { en: "`registry.example.com/shop/api:latest`" } }
+        - { id: c, text: { en: "`registry.example.com/shop/api@sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb`" } }
+        - { id: d, text: { en: "`registry.example.com/shop/api:1.4.2` with `imagePullPolicy: Always`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A digest is the hash of the image content, so a reference by digest always designates the same bytes. A tag is only a pointer that anyone with push rights can move to another image.
+      options:
+        a: { en: "A version-looking tag is still a mutable pointer: pushing another image under `1.4.2` changes what the reference resolves to." }
+        b: { en: "`latest` is a tag like any other and is the one most likely to move; it gives no guarantee about the content." }
+        d: { en: "`Always` only makes the kubelet resolve the tag again at each container start, so it picks up the moved tag instead of preventing the change." }
+    references:
+      - title: Images
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-15-02
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team builds an image with this Dockerfile and pushes it to its registry:
+
+        ```text
+        FROM debian:12-slim
+        COPY id_deploy /root/.ssh/id_deploy
+        RUN git clone git@git.example.com:shop/libs.git /opt/libs
+        RUN rm /root/.ssh/id_deploy
+        ```
+
+        Can someone who pulls the image recover the SSH key?
+    body:
+      options:
+        - { id: a, text: { en: "Yes: the layer created by the `COPY` instruction still contains the key file." } }
+        - { id: b, text: { en: "No: the `rm` instruction removes the file from every earlier layer of the image." } }
+        - { id: c, text: { en: "Only if the container runs as root, because the key file is owned by root." } }
+        - { id: d, text: { en: "No: registries store only the final filesystem, which no longer has the file." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Each Dockerfile instruction adds a layer, and every layer is kept in the image. The `rm` step only adds a layer that hides the file; the `COPY` layer still holds the key and anyone who can pull the image can extract it. The fix is to never copy the secret into the image, for example by using the builder's secret mounts.
+      options:
+        b: { en: "Layers are immutable and stacked: a later instruction can hide a file, never erase it from an earlier layer." }
+        c: { en: "Recovering the key doesn't require running the container at all: the layer can be extracted from the pulled image." }
+        d: { en: "Registries store and serve the image layer by layer, not a flattened copy of the final filesystem." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-15-03
+    objective: "1.5.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In namespace `shop`, fifteen Deployments run Pods under the ServiceAccount `web`. Their images move to a private registry, and a Secret `regcred` of type `kubernetes.io/dockerconfigjson` already exists in `shop`. New Pods must authenticate their pulls without any change to the fifteen Pod templates.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a Role that allows `get` on the Secret `regcred` and bind it to the ServiceAccount `web`." } }
+        - { id: b, text: { en: "Copy the Secret `regcred` into the `kube-system` namespace, where the kubelet looks it up." } }
+        - { id: c, text: { en: "Enable the AlwaysPullImages admission plugin so that every new Pod sends registry credentials." } }
+        - { id: d, text: { en: "Add the Secret `regcred` to the `imagePullSecrets` list of the ServiceAccount `web`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `imagePullSecrets` of a ServiceAccount are added automatically to the Pods that use it when they are created. Every new Pod of the fifteen Deployments then carries `regcred`, and the kubelet uses it to authenticate to the registry.
+      options:
+        a: { en: "The pull is done by the kubelet with the Pod's `imagePullSecrets`; RBAC permissions of the ServiceAccount on the Secret play no part in it." }
+        b: { en: "Pull Secrets must be in the same namespace as the Pod; a copy in `kube-system` isn't used by Pods of `shop`." }
+        c: { en: "AlwaysPullImages forces a pull at each start but supplies no credentials: without a pull Secret, the pulls still fail." }
+    references:
+      - title: Images
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-15-04
+    objective: "1.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod is created with this container, and no `imagePullPolicy` is set:
+
+        ```yaml
+        containers:
+        - name: api
+          image: registry.example.com/shop/api:1.4@sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d
+        ```
+
+        How is the image obtained?
+    body:
+      options:
+        - { id: a, text: { en: "The tag `1.4` is pulled and compared with the digest, with the pull policy set to `Always`." } }
+        - { id: b, text: { en: "Only the digest is used for pulling, with the pull policy set to `IfNotPresent`." } }
+        - { id: c, text: { en: "The tag `1.4` is pulled and the digest is ignored, with the pull policy set to `IfNotPresent`." } }
+        - { id: d, text: { en: "The API server rejects the Pod, because a reference can't carry both a tag and a digest." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When a reference has both a tag and a digest, only the digest is used for pulling; the tag is informative. When `imagePullPolicy` is omitted and the image is specified by digest, the policy is set to `IfNotPresent`, which is safe because the content behind a digest can't change.
+      options:
+        a: { en: "The tag isn't resolved at all, and `Always` is the default only for `:latest` or a missing tag." }
+        c: { en: "It is the other way round: the digest decides what is pulled and the tag is ignored for pulling." }
+        d: { en: "A reference with a tag and a digest is valid; the documentation lists it as a supported form." }
+    references:
+      - title: Images
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-15-05
+    objective: "1.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A critical vulnerability is published in version 2.3 of a logging library. Example Corp runs hundreds of images, and its pipeline generates an SPDX software bill of materials (SBOM) for every image it builds and stores it next to the image.
+
+        What is the fastest way to find which images contain the vulnerable library?
+    body:
+      options:
+        - { id: a, text: { en: "Verify the cosign signature of each image to confirm which pipeline built it." } }
+        - { id: b, text: { en: "Compare the digests of the running images with those recorded at deployment." } }
+        - { id: c, text: { en: "Query the stored SBOMs for the library name and version 2.3 across all images." } }
+        - { id: d, text: { en: "Search every Dockerfile for an instruction that installs the logging library." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An SBOM lists the components and versions inside an image, including indirect dependencies. Searching (or rescanning) the stored SBOMs answers "which images contain library 2.3" without pulling or unpacking every image; tools such as Trivy can scan an existing SBOM document.
+      options:
+        a: { en: "A signature proves who built the image, not which libraries it contains." }
+        b: { en: "Matching digests only shows that images didn't change; it says nothing about their components." }
+        d: { en: "Libraries usually arrive as transitive dependencies through package managers, so they rarely appear in a Dockerfile instruction." }
+    references:
+      - title: SBOM - Trivy
+        url: https://trivy.dev/latest/docs/supply-chain/sbom/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-15-06
+    objective: "1.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The image `registry.example.com/shop/api@sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb` passed the pipeline's vulnerability scan in March and has run unchanged since. In June, the registry's scheduled rescan reports a critical vulnerability in an operating system package of this image. A developer argues that the report must be wrong, since the digest proves that the image never changed.
+
+        What explains the report?
+    body:
+      options:
+        - { id: a, text: { en: "Someone pushed new content to the repository, so the digest now designates a modified image." } }
+        - { id: b, text: { en: "Registry rescans use a stricter severity scale than pipeline scans, so the report is a false positive." } }
+        - { id: c, text: { en: "The registry scanned the image currently tagged `latest` instead of the digest that is deployed." } }
+        - { id: d, text: { en: "The flaw was disclosed after March: the image is the same, but the vulnerability data has changed." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A scanner compares the packages of an image with a database of known vulnerabilities. The image content is indeed unchanged, but the vulnerability was published after the first scan, so the same package is now reported. This is why images are rescanned regularly after creation and in deployment; the remediation is to rebuild with the fixed package, which produces a new digest, and redeploy.
+      options:
+        a: { en: "A digest is the hash of the content: different content would have a different digest, so the deployed digest can't point to a modified image." }
+        b: { en: "Severity comes from the vulnerability data, not from where the scan runs; nothing suggests a false positive." }
+        c: { en: "The report concerns the image the team runs; the stem gives no reason to think the registry scanned another tag." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-15-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The final stage of a service's Dockerfile is:
+
+        ```text
+        FROM gcr.io/distroless/static-debian12:nonroot
+        COPY --from=build /out/payments /payments
+        ENV PAYMENT_API_KEY=9f3c2b7e41d8a6c5
+        ENTRYPOINT ["/payments"]
+        ```
+
+        The image is stored in a private registry that every development team can pull from. Which change removes the key from what those teams can read?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the `ENV` instruction and provide the key at run time from a Kubernetes Secret mounted in the Pod." } }
+        - { id: b, text: { en: "Sign the image with cosign so that only the pipeline identity can publish images to the repository." } }
+        - { id: c, text: { en: "Keep the `ENV` instruction but limit push rights on the repository to the build pipeline only." } }
+        - { id: d, text: { en: "Override `PAYMENT_API_KEY` with an empty value in the Pod spec so the baked-in key is never used." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An `ENV` value is stored in the image configuration, which anyone who can pull the image can inspect. Removing it from the Dockerfile and injecting the key at run time from a Secret keeps it out of the image; a mounted volume is also less exposed than an environment variable.
+      options:
+        b: { en: "A signature proves where the image comes from; it doesn't hide its configuration from those who can pull it." }
+        c: { en: "Push rights don't matter here: every team with pull access can still read the key in the image configuration." }
+        d: { en: "Overriding the variable changes what the container sees, but the key stays readable in the image that the teams pull." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+      - title: Good practices for Kubernetes Secrets
+        url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-15-08
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp signs every release image with cosign keyless signing in its CI system, and the release pipeline runs `cosign verify` before it applies manifests. Developers of the `shop` namespace also hold RBAC permission to create Deployments directly with `kubectl`.
+
+        The security team requires that no container in `shop` ever runs an image that lacks a valid signature from the CI identity. What meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Reference every image by its sha256 digest in the manifests that the release pipeline applies." } }
+        - { id: b, text: { en: "Add an admission controller that checks image signatures on every Pod and rejects Pods that fail." } }
+        - { id: c, text: { en: "Set `imagePullPolicy: Always` on every container so that each start checks the image with the registry." } }
+        - { id: d, text: { en: "Remove the developers' `get` permission on Secrets so that they can't use the registry credentials." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Verification in the pipeline only protects deployments that go through the pipeline. Signature verification has to happen at deploy time in admission control (for example the Sigstore policy-controller or Kyverno image verification), where every Pod is checked whatever the path used to create it.
+      options:
+        a: { en: "Digests pin content but don't prove who produced it, and developers who deploy directly can reference any digest they like." }
+        c: { en: "`Always` only re-resolves the reference against the registry; no signature is checked at pull time." }
+        d: { en: "Developers could still run unsigned public images, and nothing checks signatures; pull credentials are not the issue." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+      - title: Overview - Sigstore
+        url: https://docs.sigstore.dev/cosign/signing/overview/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-15-09
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two tenants share the worker nodes of a cluster. The kubelets run with `imagePullCredentialsVerificationPolicy: NeverVerify`. Tenant A pulls a private image with its own pull Secret. Tenant B has no credentials for that registry but knows the image name.
+
+        You must prevent tenant B from starting containers from tenant A's image when it is already cached on a node, without changing the kubelet configuration. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Bind tenant B's users to a Role that denies `get` on the pull Secret of tenant A." } }
+        - { id: b, text: { en: "Require `imagePullPolicy: IfNotPresent` on every tenant Pod with a validating policy." } }
+        - { id: c, text: { en: "Enable the AlwaysPullImages admission plugin on the kube-apiserver of the cluster." } }
+        - { id: d, text: { en: "Apply a NetworkPolicy that blocks egress from tenant B's Pods to the registry." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `NeverVerify`, a cached image is used without checking credentials. The AlwaysPullImages admission plugin sets every new Pod's pull policy to `Always`, so the image is pulled before each container starts and valid credentials are required: tenant B's pulls fail.
+      options:
+        a: { en: "RBAC has no deny rules, and tenant B doesn't need the Secret: the cached image would be used without any credentials." }
+        b: { en: "`IfNotPresent` is exactly what lets a cached image start without a pull, so it widens the gap instead of closing it." }
+        d: { en: "Images are pulled by the node's container runtime, not by the Pod, and a cached image needs no pull at all." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+      - title: Images
+        url: https://kubernetes.io/docs/concepts/containers/images/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-15-10
+    objective: "1.5.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To allow only images from the company registry, an administrator creates this policy and binds it to all namespaces:
+
+        ```yaml
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: ValidatingAdmissionPolicy
+        metadata:
+          name: approved-registry
+        spec:
+          failurePolicy: Fail
+          matchConstraints:
+            resourceRules:
+            - apiGroups: [""]
+              apiVersions: ["v1"]
+              operations: ["CREATE", "UPDATE"]
+              resources: ["pods"]
+          validations:
+          - expression: "object.spec.containers.all(c, c.image.startsWith('registry.example.com/'))"
+        ```
+
+        Which workload is still admitted although it runs an image from another registry?
+    body:
+      options:
+        - { id: a, text: { en: "A Pod whose init container uses `docker.io/library/busybox:1.37` and whose app container uses the company registry." } }
+        - { id: b, text: { en: "A Deployment whose Pod template uses `docker.io/library/nginx:1.29`, created through a ReplicaSet controller." } }
+        - { id: c, text: { en: "A Pod with the image `quay.io/example/tool:2.0`, created by a user bound to the `cluster-admin` ClusterRole." } }
+        - { id: d, text: { en: "A Pod with `imagePullPolicy: Never` whose image `docker.io/library/redis:8.2` is already cached on the node." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The expression only checks `spec.containers`. Init containers are listed in `spec.initContainers`, which the policy never looks at, so an image from any registry can run there. A registry restriction must check every container list of the Pod.
+      options:
+        b: { en: "The ReplicaSet creates the Pods through the API server, so each Pod goes through admission and is rejected." }
+        c: { en: "Admission applies to every request, whatever the caller's RBAC permissions; `cluster-admin` doesn't skip a ValidatingAdmissionPolicy." }
+        d: { en: "The policy checks the image string in the Pod, not whether a pull happens, so the `docker.io` reference is rejected." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
