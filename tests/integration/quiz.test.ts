@@ -16,7 +16,7 @@ import { seedBank, seedCourse, seedQuizzes, seedReferential } from "@/lib/conten
 import { certificationRows, checkExamBank, setQuestionStatuses } from "@/lib/content/publish";
 import { loadAssemblyBank } from "@/lib/exam/bank-query";
 import { createAttempt } from "@/lib/exam/session";
-import { quizXp, reportQuestion, startingProgression } from "@/lib/exam/results";
+import { certificationLevels, quizXp, reportQuestion, startingProgression } from "@/lib/exam/results";
 import { answerQuizQuestion, getQuizPage, QuizError, quizSummaries, startQuiz } from "@/lib/course/quiz";
 import { createUser } from "@/lib/users";
 import { publishSampleBank } from "./sample-bank";
@@ -254,5 +254,9 @@ describe("the student flow (§3, §5)", () => {
     expect(start).toMatchObject({ certification: "az-104", xp: 25, level: { n: 1, from: 0 }, badges: [], mastery: [] });
     expect(start!.title).toBeTruthy();
     expect(await startingProgression(db, free.userId, "az-104", { readiness: null }, "en")).toBeNull();
+    // The account lists it too, before any exam; a user who has done nothing has no level yet.
+    expect((await certificationLevels(db, free.userId, "en")).map((l) => [l.certification, l.xp, l.level.n])).toEqual([["az-104", 25, 1]]);
+    const idle = await createUser(db, { email: "quiz-idle@example.com" });
+    expect(await certificationLevels(db, idle.id, "en")).toEqual([]);
   });
 });

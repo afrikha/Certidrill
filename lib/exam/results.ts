@@ -423,6 +423,29 @@ export async function startingProgression(db: PrismaClient, userId: string, code
 }
 
 /**
+ * Level of each active certification the user has worked on, in code order:
+ * from its exams, else, with a chapter quiz passed, its starting level
+ * (the account page; the dashboard shows the level of one certification).
+ */
+export async function certificationLevels(db: PrismaClient, userId: string, locale: Locale): Promise<CertificationProgression[]> {
+  const progress = await getProgress(db, userId, locale);
+  const active = await db.certification.findMany({ where: { active: true }, orderBy: { code: "asc" }, include: { blueprints: { where: { current: true } } } });
+  const quizzes = await db.quizAttempt.findMany({
+    where: { userId, passed: true },
+    distinct: ["chapterId"],
+    select: { chapter: { select: { certification: { select: { code: true } } } } },
+  });
+  const quizzed = new Set(quizzes.map((q) => q.chapter.certification.code));
+  const levels: CertificationProgression[] = [];
+  for (const c of active) {
+    const found = progress.progression.find((p) => p.certification === c.code);
+    const level = found ?? (quizzed.has(c.code) && c.blueprints[0] ? await startingProgression(db, userId, c.code, c.blueprints[0].structure, locale) : null);
+    if (level) levels.push(level);
+  }
+  return levels;
+}
+
+/**
  * Progression XP of the chapter quizzes of a certification (its code)
  * mastered up to `before` when given: once per chapter, however many times
  * it is passed (docs/SPECS-QUIZ-CHAPITRE.md §8).
