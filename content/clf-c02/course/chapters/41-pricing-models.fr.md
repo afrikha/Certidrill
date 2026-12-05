@@ -84,7 +84,7 @@ Avec la facturation consolidée, les comptes de l'organisation sont traités com
 | Service | Ce que vous payez |
 | --- | --- |
 | **Amazon S3** | Go stockés par mois (selon la classe de stockage), requêtes, récupération des données pour certaines classes, transfert de données sortant, fonctionnalités optionnelles (réplication, analytique) |
-| **Amazon EBS** | Go **provisionnés** par mois, utilisés ou non ; IOPS et débit supplémentaires pour certains types de volumes ; instantanés au Go stocké (incrémentiels, conservés dans S3) |
+| **Amazon EBS** | Go **provisionnés** par mois, utilisés ou non, pour la plupart des types de volumes (les types gp3a et io2a facturent plutôt les données stockées) ; IOPS et débit supplémentaires pour certains types de volumes ; instantanés au Go stocké (incrémentiels, conservés dans S3) |
 | **Stockage d'instance EC2** (instance store) | Inclus dans le prix de l'instance ; les données sont perdues à l'arrêt ou à la résiliation de l'instance |
 | **Amazon EFS** | Go réellement stockés par mois (sans provisionnement), prix plus bas dans les classes Infrequent Access et Archive |
 
@@ -100,7 +100,7 @@ Avec la facturation consolidée, les comptes de l'organisation sont traités com
 
 Plus la classe est froide, plus le prix de stockage baisse et plus chaque lecture coûte cher et prend du temps. Les règles **S3 Lifecycle** déplacent les objets vers des classes moins chères ou les suppriment selon un calendrier.
 
-> **Piège d'examen.** EBS facture la taille **provisionnée** : un volume vide de 500 Go coûte autant qu'un volume plein. EFS et S3 ne facturent que ce que vous stockez.
+> **Piège d'examen.** EBS facture la taille **provisionnée** pour la plupart des types de volumes : un volume gp3 vide de 500 Go coûte autant qu'un volume plein (seuls gp3a et io2a facturent les données stockées). EFS et S3 ne facturent que ce que vous stockez.
 
 <!-- section: key-points -->
 ## Points clés
@@ -110,4 +110,4 @@ Plus la classe est froide, plus le prix de stockage baisse et plus chaque lectur
 - Les RI Convertible s'échangent ; les RI Standard se revendent sur le RI Marketplace. Les RI régionales offrent la flexibilité de taille et de zone ; les RI zonales réservent de la capacité.
 - Dans une organisation, les remises sont partagées entre comptes par défaut ; le partage peut être désactivé.
 - Données entrantes : gratuites. Données sortantes vers Internet, entre zones et entre Régions : facturées.
-- S3 : plus la classe est froide, moins le stockage coûte et plus la lecture coûte. EBS : Go provisionnés. EFS et S3 : Go stockés.
+- S3 : plus la classe est froide, moins le stockage coûte et plus la lecture coûte. EBS : Go provisionnés (sauf gp3a et io2a). EFS et S3 : Go stockés.

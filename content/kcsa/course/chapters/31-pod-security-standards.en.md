@@ -48,7 +48,7 @@ Restricted adds hardening requirements on top of Baseline. Unlike Baseline, seve
 | --- | --- |
 | Volume types | Only `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `persistentVolumeClaim`, `projected`, `secret` |
 | Privilege escalation | `allowPrivilegeEscalation: false` on every container |
-| Running as non-root | `runAsNonRoot: true` (at Pod level or on every container) |
+| Running as non-root | `runAsNonRoot: true` (at Pod level or on every container); a container that sets `runAsNonRoot: false` fails even when the Pod level is `true`, because the container value overrides it |
 | Non-root user | `runAsUser` must not be `0` (unset is allowed) |
 | Seccomp | Must be `RuntimeDefault` or `Localhost`; unset is **not** allowed (Pod level, or every container) |
 | Capabilities | `drop` must include `ALL`; `add` may only contain `NET_BIND_SERVICE` |

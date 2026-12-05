@@ -1,0 +1,283 @@
+chapter: 41-trust-boundaries
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Why is a Kubernetes namespace described as a soft trust boundary between tenants?
+    body:
+      options:
+        - { id: a, text: { en: "Namespaces scope only Pods, while Secrets and ServiceAccounts are cluster-wide" } }
+        - { id: b, text: { en: "Each namespace runs its own API server, but all namespaces share one etcd" } }
+        - { id: c, text: { en: "Pods of different namespaces share nodes, the kernel and, by default, the network" } }
+        - { id: d, text: { en: "Namespaces are enforced by the network plugin, which may not support them" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A namespace scopes names, RBAC and policies, but it does not separate the infrastructure: Pods of different namespaces can run on the same nodes, share the host kernel and reach each other over the network unless NetworkPolicy restricts it. Strong isolation needs further controls such as NetworkPolicy, Pod Security Admission, dedicated nodes or separate clusters.
+      options:
+        a: { en: "Secrets and ServiceAccounts are namespaced objects; some resources (CRDs, StorageClasses, webhooks) are not, but that is not why the boundary is soft." }
+        b: { en: "All namespaces are served by the same API server; there is no API server per namespace." }
+        d: { en: "Namespaces are an API concept handled by the API server; network plugins only enforce NetworkPolicy." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-41-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which of these connections uses plain HTTP by default, so that it is neither authenticated nor encrypted?
+    body:
+      options:
+        - { id: a, text: { en: "The API server's proxy connections to nodes, Pods and Services" } }
+        - { id: b, text: { en: "The kubelet's connection to the API server to report node status" } }
+        - { id: c, text: { en: "The API server's connection to etcd to read and write objects" } }
+        - { id: d, text: { en: "The scheduler's connection to the API server to bind Pods" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Connections from the API server to a node, Pod or Service through its proxy default to plain HTTP: they are neither authenticated nor encrypted and are not safe on untrusted or public networks.
+      options:
+        b: { en: "Node-to-control-plane traffic terminates at the API server's HTTPS endpoint, and the kubelet authenticates with its client certificate." }
+        c: { en: "The API server reaches etcd over TLS and authenticates with its etcd client certificate (mutual TLS)." }
+        d: { en: "The scheduler is an API client like the others: it uses TLS and a client certificate from its kubeconfig." }
+    references:
+      - title: Communication between Nodes and the Control Plane
+        url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-41-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A three-member etcd cluster replicates data between its members over the control plane network. The threat model requires this member-to-member flow to be authenticated and encrypted. What should be configured?
+    body:
+      options:
+        - { id: a, text: { en: "The API server's etcd client certificate, shared by all the members" } }
+        - { id: b, text: { en: "Peer certificates on each member, with HTTPS peer URLs" } }
+        - { id: c, text: { en: "A bound ServiceAccount token that each member presents" } }
+        - { id: d, text: { en: "Nothing, because members talk over the loopback interface" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          etcd secures peer communication with its own certificates, set with `--peer-cert-file` and `--peer-key-file`, and HTTPS peer URLs. This peer flow is separate from the client flow between the API server and etcd.
+      options:
+        a: { en: "The API server's client certificate authenticates the API server to etcd on the client port; members use peer certificates between themselves." }
+        c: { en: "ServiceAccount tokens authenticate to the Kubernetes API server; etcd members do not use them." }
+        d: { en: "Members of a multi-member cluster run on different machines and replicate over the network, so the flow needs TLS." }
+    references:
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-41-04
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp built the threat model of its cluster a year ago. Since then, it has added a public ingress controller and onboarded a second tenant. What should the security team do with the threat model?
+    body:
+      options:
+        - { id: a, text: { en: "Keep it as is, because STRIDE already covers components added later" } }
+        - { id: b, text: { en: "Replace it with a kube-bench report, which reflects the current state" } }
+        - { id: c, text: { en: "Replace it with the MITRE ATT&CK containers matrix, which is updated" } }
+        - { id: d, text: { en: "Add the new elements, flows and boundaries, then enumerate their threats" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Threat modeling is iterative: the model must follow the changes of the architecture. The new ingress adds an exposed entry point and the new tenant adds a tenant boundary, so both belong on the data flow diagram, and the flows that cross the new boundaries need their own threat enumeration and controls.
+      options:
+        a: { en: "STRIDE is a way to find threats for the elements on the diagram; it cannot find threats for elements that were never drawn." }
+        b: { en: "kube-bench checks configuration against the CIS benchmark; it does not model the architecture, its flows or its boundaries." }
+        c: { en: "ATT&CK describes attacker behaviour and helps validate threats, but it does not describe this system's components and boundaries." }
+    references:
+      - title: Cloud Native Security Whitepaper | CNCF TAG Security
+        url: https://tag-security.cncf.io/community/resources/security-whitepaper/v2/cloud-native-security-whitepaper/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-41-05
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer receives `create` on Pods in the `payments` namespace, but no permission on Secrets. While reviewing trust boundaries, what should the threat model record about this permission?
+    body:
+      options:
+        - { id: a, text: { en: "It gives nothing beyond Pods, because RBAC also checks Secret mounts" } }
+        - { id: b, text: { en: "It reaches the namespace's Secrets and ServiceAccounts through Pods" } }
+        - { id: c, text: { en: "It reaches the Secrets of every namespace, as Pods run cluster-wide" } }
+        - { id: d, text: { en: "It gives only the `default` ServiceAccount's rights to the Pods" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Permission to create Pods implicitly grants access to the Secrets, ConfigMaps and volumes that a Pod can mount, and to the API rights of any ServiceAccount of the namespace, since a Pod can run as any of them. Boundaries within a namespace should therefore be considered weak.
+      options:
+        a: { en: "The developer's RBAC rights on Secrets are not checked when the kubelet mounts a Secret into a Pod; the developer then reads it from inside the Pod." }
+        c: { en: "A Pod can only mount Secrets and use ServiceAccounts of its own namespace, so the reach stops at `payments`." }
+        d: { en: "A Pod can set `serviceAccountName` to any ServiceAccount of its namespace, not only `default`." }
+    references:
+      - title: Role Based Access Control Good Practices
+        url: https://kubernetes.io/docs/concepts/security/rbac-good-practices/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-41-06
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's worker nodes are split between two data centers linked by a network it does not trust. The API server uses `--kubelet-certificate-authority`, nobody uses the API server proxy, and etcd uses mutual TLS. No service mesh is installed and the network plugin's encryption is off. Which flow still crosses the link in plain text?
+    body:
+      options:
+        - { id: a, text: { en: "The status updates that kubelets send to the API server" } }
+        - { id: b, text: { en: "The `kubectl logs` streams the API server gets from kubelets" } }
+        - { id: c, text: { en: "The application traffic between Pods in the two data centers" } }
+        - { id: d, text: { en: "The API calls that Pods send through the `kubernetes` Service" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Kubernetes protects the control plane flows with TLS, but it does not encrypt application traffic between Pods. Without a service mesh using mutual TLS or an encrypting network plugin (WireGuard, IPsec), Pod-to-Pod traffic crosses the untrusted link in plain text.
+      options:
+        a: { en: "Kubelets connect to the API server's HTTPS endpoint with client certificates: this flow is secure by default." }
+        b: { en: "API server to kubelet traffic goes over TLS to port 10250, and the stated flag makes the API server verify the kubelet's certificate." }
+        d: { en: "Pods reach the API server over TLS with their bound ServiceAccount token, and verify it with the mounted cluster CA certificate." }
+    references:
+      - title: Communication between Nodes and the Control Plane
+        url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-41-07
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform runs code supplied by two untrusted customers in one cluster, one namespace each. The threat model assumes that a container escape will eventually succeed, and requires that an attacker who escapes cannot reach the other customer's containers or volumes on that host. Which measure meets this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A default deny NetworkPolicy in each customer namespace" } }
+        - { id: b, text: { en: "Dedicated nodes per customer with taints, tolerations and affinity" } }
+        - { id: c, text: { en: "The Restricted Pod Security Standard enforced in each namespace" } }
+        - { id: d, text: { en: "A ResourceQuota that caps the resources of each namespace" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With node isolation, each node runs the Pods of one tenant only, so an attacker who escapes a container reaches only the containers and volumes of that node, which all belong to the same customer. Taints with matching tolerations and node affinity keep each customer's Pods on its own nodes.
+      options:
+        a: { en: "NetworkPolicy filters Pod traffic; after an escape the attacker acts as a process on the host, next to the other customer's containers." }
+        c: { en: "The Restricted standard makes an escape harder, but the requirement is about what happens after an escape, when the node is still shared." }
+        d: { en: "A quota limits resource consumption (noisy neighbours); it does not separate the tenants' workloads on the hosts." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-41-08
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker copied the API server's etcd client certificate and key from an unprotected backup of a control plane node. The attacker also controls a Pod in the cluster. Which control prevents the attacker from using these credentials against etcd from that Pod?
+    body:
+      options:
+        - { id: a, text: { en: "An RBAC Role that denies `get` on Secrets to all ServiceAccounts" } }
+        - { id: b, text: { en: "An audit policy that logs every request at the `RequestResponse` level" } }
+        - { id: c, text: { en: "Network rules that let only the API server hosts reach etcd's client port" } }
+        - { id: d, text: { en: "The NodeRestriction admission plugin enabled on the API server" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A request sent directly to etcd never passes through the API server, so authentication, RBAC, admission and audit do not apply to it. Access to etcd is equivalent to root on the cluster, so only the API servers should be able to reach it: network rules that block every other source keep the stolen certificate useless from the Pod.
+      options:
+        a: { en: "RBAC has no deny rules, and in any case RBAC is evaluated by the API server, which a direct etcd connection bypasses." }
+        b: { en: "Audit logging is done by the API server; it does not see requests sent directly to etcd, and it detects rather than prevents." }
+        d: { en: "NodeRestriction limits what kubelets can modify through the API server; it has no effect on direct etcd access." }
+    references:
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-41-09
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        While enumerating threats on the data flow diagram of its cluster, a team labels each threat with a STRIDE category. Which pairing is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Reusing a stolen kubelet certificate to pose as another node: Repudiation" } }
+        - { id: b, text: { en: "Reading Pod-to-Pod traffic captured on the node network: Denial of service" } }
+        - { id: c, text: { en: "Writing objects straight into etcd to skip admission: Tampering" } }
+        - { id: d, text: { en: "Flooding the API server with list requests: Information disclosure" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Tampering is the unauthorized modification of data. Writing objects directly into etcd changes the stored state of the cluster while skipping the API server's checks, which is a tampering threat on the etcd data store.
+      options:
+        a: { en: "Posing as another identity with stolen credentials is Spoofing; Repudiation is denying an action that cannot be proven." }
+        b: { en: "Eavesdropping on traffic exposes data to an unauthorized party: that is Information disclosure." }
+        d: { en: "Exhausting the API server so that legitimate clients are not served is Denial of service." }
+    references:
+      - title: Cloud Native Security Whitepaper | CNCF TAG Security
+        url: https://tag-security.cncf.io/community/resources/security-whitepaper/v2/cloud-native-security-whitepaper/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-41-10
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The kubelets of a cluster use Webhook authentication and authorization. The API server is started without the `--kubelet-certificate-authority` flag. A user runs `kubectl exec` into a Pod on `worker-2`. Which risk remains on the hop between the API server and the kubelet?
+    body:
+      options:
+        - { id: a, text: { en: "The exec stream travels in plain HTTP, so any host on the path can read it" } }
+        - { id: b, text: { en: "A host on the path can impersonate the kubelet, whose certificate is unchecked" } }
+        - { id: c, text: { en: "Any Pod can call the kubelet's exec endpoint anonymously on port 10250" } }
+        - { id: d, text: { en: "The user's token is forwarded to the kubelet, which can replay it to the API" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The API server connects to the kubelet's HTTPS endpoint, but by default it does not verify the kubelet's serving certificate, which leaves the connection open to man-in-the-middle attacks on untrusted networks. Setting `--kubelet-certificate-authority` gives the API server the bundle to verify that certificate.
+      options:
+        a: { en: "This hop uses TLS to the kubelet's HTTPS port; plain HTTP is the default of the API server proxy connections, not of exec." }
+        c: { en: "With Webhook authentication and authorization, the kubelet rejects anonymous calls and checks each caller with the API server." }
+        d: { en: "The API server authenticates to the kubelet with its own client certificate; the user's credentials stop at the API server." }
+    references:
+      - title: Communication between Nodes and the Control Plane
+        url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/

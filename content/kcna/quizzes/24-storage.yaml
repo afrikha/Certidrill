@@ -1,0 +1,321 @@
+chapter: 24-storage
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application reads the labels of its own Pod from files in `/etc/podinfo`, so that it can tag its metrics with them.
+
+        Which volume type exposes the Pod's labels as files?
+    body:
+      options:
+        - { id: a, text: { en: "`configMap`" } }
+        - { id: b, text: { en: "`emptyDir`" } }
+        - { id: c, text: { en: "`hostPath`" } }
+        - { id: d, text: { en: "`downwardAPI`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A `downwardAPI` volume exposes information about the Pod itself, such as its labels and annotations, as files in a read-only directory. Like the other volumes that share the Pod's lifecycle, it is created when the Pod starts on a node and removed with the Pod.
+      options:
+        a: { en: "A `configMap` volume exposes the keys of a ConfigMap that someone created, not the metadata of the Pod." }
+        b: { en: "An `emptyDir` volume starts empty; the application would have to find its labels some other way and write them there." }
+        c: { en: "A `hostPath` volume mounts a path of the node's filesystem, which holds no information about this Pod's labels." }
+    references:
+      - title: Volumes
+        url: https://kubernetes.io/docs/concepts/storage/volumes/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-24-02
+    objective: "2.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster has no dynamic provisioning. The only `Available` PersistentVolume is 15Gi, and its access mode and class match a new claim that requests 10Gi.
+
+        What happens to the claim?
+    body:
+      options:
+        - { id: a, text: { en: "It is bound to the 15Gi volume, and it gets 15Gi of storage." } }
+        - { id: b, text: { en: "It stays `Pending`, because no volume has exactly 10Gi." } }
+        - { id: c, text: { en: "It is bound to the 15Gi volume, which is resized to 10Gi." } }
+        - { id: d, text: { en: "It is bound, and 5Gi of the volume stay free for another claim." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The control plane binds a claim to a matching volume that is at least as large as the request: the user always gets at least what was asked for, possibly more. Binding is one-to-one, so the whole 15Gi volume belongs to this claim.
+      options:
+        b: { en: "An exact size is not needed; a claim stays unbound only when no matching volume is large enough." }
+        c: { en: "Binding never resizes a volume, and Kubernetes never shrinks one." }
+        d: { en: "Binding is exclusive and one-to-one: no other claim can use the remaining capacity of a bound volume." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-24-03
+    objective: "2.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new cluster has a StorageClass named `standard`, but no class is marked as default yet. A user creates a PersistentVolumeClaim without `storageClassName`, and the claim stays `Pending`. An administrator then adds the annotation `storageclass.kubernetes.io/is-default-class: "true"` to `standard`.
+
+        What happens to the existing claim?
+    body:
+      options:
+        - { id: a, text: { en: "It stays `Pending`; the user must delete it and create it again." } }
+        - { id: b, text: { en: "It can now bind only to pre-created volumes that have no class." } }
+        - { id: c, text: { en: "Its `storageClassName` is set to `standard`, and a volume is provisioned." } }
+        - { id: d, text: { en: "It is rejected, because a claim without a class is invalid." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A claim created without `storageClassName` while no default class exists keeps the field unset. When a default class appears, the control plane updates such claims to name it (retroactive default StorageClass assignment), so the claim is provisioned by `standard` without being recreated.
+      options:
+        a: { en: "Recreating the claim is not needed: existing claims with no class name are updated when a default class becomes available." }
+        b: { en: "Binding only to volumes without a class is the behavior of `storageClassName: \"\"`, which this claim does not set." }
+        d: { en: "A claim without a class is valid; it was accepted and waits for a default class." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-24-04
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage vendor publishes a new release of its CSI driver that adds support for a new disk type. Your cluster already uses an earlier release of this driver, and the new release supports your Kubernetes version.
+
+        What must you do to offer the new disk type to users?
+    body:
+      options:
+        - { id: a, text: { en: "Wait for a Kubernetes release whose core includes the new driver code" } }
+        - { id: b, text: { en: "Deploy the new driver release in the cluster, then create a StorageClass for it" } }
+        - { id: c, text: { en: "Rebuild the kubelet on every node with the new driver code" } }
+        - { id: d, text: { en: "Replace the cluster's CNI plugin with the vendor's plugin" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CSI drivers are out-of-tree plugins: they are developed independently of the Kubernetes code base and installed in the cluster as extensions, on the vendor's own release cycle. Deploying the new release of the driver and a StorageClass with the right parameters is enough; Kubernetes itself does not change.
+      options:
+        a: { en: "Waiting for Kubernetes is the in-tree model that CSI replaced: storage vendors no longer add code to the Kubernetes repository." }
+        c: { en: "The kubelet talks to CSI drivers through a standard interface; it is not rebuilt for a storage vendor." }
+        d: { en: "CNI plugins provide Pod networking, not storage; storage integration goes through CSI." }
+    references:
+      - title: Volumes
+        url: https://kubernetes.io/docs/concepts/storage/volumes/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-24-05
+    objective: "2.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Deployment with 3 replicas has the following volume in its Pod template. The claim `media` uses a `ReadWriteMany` volume.
+
+        ```yaml
+        volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: media
+        ```
+
+        Which storage do the three replicas use?
+    body:
+      options:
+        - { id: a, text: { en: "Each replica gets its own claim, named after the Pod" } }
+        - { id: b, text: { en: "Only the first replica mounts the claim; the others get an `emptyDir`" } }
+        - { id: c, text: { en: "Each replica gets its own volume, provisioned from the claim's class" } }
+        - { id: d, text: { en: "All three replicas mount the same claim and the same volume" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A claim named in a Pod template is the same object for every Pod created from that template, so all replicas share one claim and its volume (possible here because the volume is `ReadWriteMany`). Per-replica storage needs a StatefulSet with `volumeClaimTemplates`.
+      options:
+        a: { en: "One claim per replica is what a StatefulSet's `volumeClaimTemplates` creates; a Deployment has no such field." }
+        b: { en: "Kubernetes never replaces a requested volume with an `emptyDir`; every replica mounts the claim named in the template." }
+        c: { en: "A claim is bound to exactly one volume; nothing provisions extra volumes for the other replicas." }
+    references:
+      - title: StatefulSets
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-24-06
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A multi-zone cluster uses this StorageClass. A user creates the claim `reports` with `storageClassName: zonal-ssd` and no Pod yet. An hour later, the claim is still `Pending` and no PersistentVolume exists for it.
+
+        ```yaml
+        apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: zonal-ssd
+        provisioner: disk.csi.example.com
+        volumeBindingMode: WaitForFirstConsumer
+        ```
+
+        What should the user do so that the volume is created in the zone where its workload runs?
+    body:
+      options:
+        - { id: a, text: { en: "Create the Pod that mounts the claim, and let the scheduler place it" } }
+        - { id: b, text: { en: "Set `storageClassName: \"\"` on the claim so that it binds at once" } }
+        - { id: c, text: { en: "Mark `zonal-ssd` as the default StorageClass of the cluster" } }
+        - { id: d, text: { en: "Create the Pod that mounts the claim with `nodeName` set to a node" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `WaitForFirstConsumer`, binding and provisioning are delayed until a Pod that uses the claim is created: a `Pending` claim with no Pod is the expected state, not a failure. Once the scheduler chooses a node for the Pod, the driver provisions the volume in that node's zone.
+      options:
+        b: { en: "An empty class name asks for no class at all: the claim could then bind only to a pre-created volume without a class, and nothing would be provisioned." }
+        c: { en: "The claim already names `zonal-ssd`; making it the default changes only claims that name no class, not the binding mode." }
+        d: { en: "Setting `nodeName` bypasses the scheduler, so the delayed binding is never triggered and the claim stays `Pending`; use a node selector or affinity instead." }
+    references:
+      - title: Storage Classes
+        url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-24-07
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each Pod of a batch Deployment needs 200Gi of scratch space for intermediate files. The nodes' local disks are too small, but a CSI driver provisions network disks through the StorageClass `scratch-hdd`. The space must be created for each Pod automatically and removed when the Pod is deleted, without any manual cleanup.
+
+        What should you add to the Pod template?
+    body:
+      options:
+        - { id: a, text: { en: "An `emptyDir` volume with `sizeLimit: 200Gi`" } }
+        - { id: b, text: { en: "A `persistentVolumeClaim` volume that names a claim using `scratch-hdd`" } }
+        - { id: c, text: { en: "An `ephemeral` volume with a `volumeClaimTemplate` using `scratch-hdd`" } }
+        - { id: d, text: { en: "A `hostPath` volume that points to a mounted network share" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A generic ephemeral volume (`ephemeral.volumeClaimTemplate`) makes Kubernetes create a PersistentVolumeClaim for each Pod from the template; the Pod owns the claim, so it is deleted with the Pod, and the class's default `Delete` policy then removes the volume. Any driver that supports persistent volumes can provide it, so the space can come from network disks instead of the node's disk.
+      options:
+        a: { en: "`sizeLimit` only caps an `emptyDir`; the space still comes from the node's local disk, which is too small." }
+        b: { en: "A claim named in the template is one object shared by every replica, and it is not deleted when the Pods are." }
+        d: { en: "A `hostPath` depends on what each node has mounted, is not created per Pod, and is never cleaned up when the Pod is deleted." }
+    references:
+      - title: Ephemeral Volumes
+        url: https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-24-08
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator created the PersistentVolume `audit-pv` by hand, with `persistentVolumeReclaimPolicy: Retain` and no class. Its claim in namespace `audit` has just been deleted, and `kubectl get pv` now shows `audit-pv` as `Released`. A user then creates a new claim with `storageClassName: ""`, the same size and the same access mode. The claim stays `Pending`.
+
+        Why?
+    body:
+      options:
+        - { id: a, text: { en: "The new claim must use a different access mode from the deleted claim." } }
+        - { id: b, text: { en: "A `Retain` volume can be bound again only after its policy is set to `Recycle`." } }
+        - { id: c, text: { en: "A claim with an empty class name never binds to a pre-created volume." } }
+        - { id: d, text: { en: "A `Released` volume is not available to other claims until an administrator reclaims it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With `Retain`, deleting the claim leaves the volume `Released`: it still holds the previous claimant's data, so Kubernetes does not offer it to another claim. The administrator reclaims it manually, for example by deleting the PV, cleaning the storage, and creating a new PV on the same storage asset, which can then bind.
+      options:
+        a: { en: "The access mode of the new claim must match the volume, as it does; it does not have to differ from the old claim's." }
+        b: { en: "`Recycle` is deprecated and supported only by a few volume types; reclaiming a `Retain` volume is a manual task, not a policy change." }
+        c: { en: "`storageClassName: \"\"` asks for a volume without a class, which is exactly what `audit-pv` is; the class is not the problem." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-24-09
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The claim `ledger` was provisioned months ago by the StorageClass `fast`, which has no `reclaimPolicy` field. The team must now delete the claim, but the backend disk and its data must be kept for an audit.
+
+        What should you do before deleting the claim?
+    body:
+      options:
+        - { id: a, text: { en: "Add `reclaimPolicy: Retain` to the StorageClass `fast`" } }
+        - { id: b, text: { en: "Set `persistentVolumeReclaimPolicy: Retain` on the bound PersistentVolume" } }
+        - { id: c, text: { en: "Set `persistentVolumeReclaimPolicy: Retain` on the claim `ledger`" } }
+        - { id: d, text: { en: "Scale the workload that uses the claim down to zero replicas" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A class without `reclaimPolicy` gives its volumes `Delete`, so deleting the claim would also delete the disk. The reclaim policy belongs to each PersistentVolume and is copied from the class only when the volume is created: patching the existing PV to `Retain` keeps the disk and its data when the claim is deleted.
+      options:
+        a: { en: "The class policy is applied to volumes when they are provisioned; changing it would not affect the volume that already exists." }
+        c: { en: "`persistentVolumeReclaimPolicy` is a field of the PersistentVolume, not of the claim." }
+        d: { en: "Stopping the Pods only lets the claim be deleted at once; with `Delete`, the PV and the disk would still be removed." }
+    references:
+      - title: Change the Reclaim Policy of a PersistentVolume
+        url: https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/
+      - title: Storage Classes
+        url: https://kubernetes.io/docs/concepts/storage/storage-classes/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-24-10
+    objective: "2.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The StatefulSet `db` (3 replicas) has `volumeClaimTemplates` and `persistentVolumeClaimRetentionPolicy` set to `whenScaled: Delete` and `whenDeleted: Retain`. Its claims use a StorageClass with `reclaimPolicy: Retain`. You scale `db` down to 1 replica, then back up to 3 the next day.
+
+        What storage do Pods `db-1` and `db-2` get?
+    body:
+      options:
+        - { id: a, text: { en: "Their previous claims, with the data written before the scale-down" } }
+        - { id: b, text: { en: "New claims bound to new, empty volumes; their old volumes stay `Released`" } }
+        - { id: c, text: { en: "New claims bound again to their old volumes, with the previous data" } }
+        - { id: d, text: { en: "No storage: the Pods stay `Pending` until the old volumes are deleted" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `whenScaled: Delete` deletes the claims of the removed replicas after their Pods terminate. Because the class says `Retain`, their volumes are not deleted but become `Released`, unavailable to new claims. On scale-up, the StatefulSet controller creates new claims from the template, and the class provisions new, empty volumes.
+      options:
+        a: { en: "The previous claims no longer exist: `whenScaled: Delete` removed them during the scale-down. They would be reused only with the default `Retain` policy." }
+        c: { en: "A `Released` volume is not bound to a new claim automatically, even one with the same name; an administrator must reclaim it." }
+        d: { en: "The new claims do not wait for the old volumes: dynamic provisioning creates fresh ones, so the Pods start." }
+    references:
+      - title: StatefulSets
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/

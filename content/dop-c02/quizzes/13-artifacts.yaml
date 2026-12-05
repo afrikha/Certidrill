@@ -1,0 +1,308 @@
+chapter: 13-artifacts
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-13-01
+    objective: "1.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team stores npm packages in AWS CodeArtifact. It wants to stop paying for the storage of very old package versions that no build will ever need again, and it accepts that this action cannot be undone.
+
+        To which status should the team move these package versions?
+    body:
+      options:
+        - { id: a, text: "Unlisted" }
+        - { id: b, text: "Archived" }
+        - { id: c, text: "Disposed" }
+        - { id: d, text: "Unfinished" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Disposed makes CodeArtifact permanently delete the assets of the version, and storage is no longer billed for them. A Disposed version can't be moved back to Archived, Unlisted or Published.
+      options:
+        a: { en: "Unlisted versions are hidden from version lists, but their assets stay in the repository and can still be downloaded." }
+        b: { en: "Archived versions can't be downloaded, but their assets are kept and the status can be reversed, so storage is still used." }
+        d: { en: "Unfinished applies to generic and Maven versions still being published; it doesn't delete any asset." }
+    references:
+      - title: "Packages overview - CodeArtifact"
+        url: https://docs.aws.amazon.com/codeartifact/latest/ug/packages-overview.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-13-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pipeline pushes a container image to an Amazon ECR repository whose tags are mutable, tests it in staging, and then deploys it to production. The company wants to be sure that production runs exactly the image that passed the staging tests, even if someone pushes a new image with the same tag in between.
+
+        How should the production stage reference the image?
+    body:
+      options:
+        - { id: a, text: { en: "By the latest tag, which always points to the most recent image pushed" } }
+        - { id: b, text: { en: "By the sha256 digest of the image manifest that was tested in staging" } }
+        - { id: c, text: { en: "By the version tag, such as 3.1.0, that the build assigned to the image" } }
+        - { id: d, text: { en: "By a prod tag that the build adds to the image before it is tested" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A digest is computed from the image manifest, so registry/repository@digest always resolves to the same image. In a repository with mutable tags, any tag can be moved to another image, but the digest of the tested image can't.
+      options:
+        a: { en: "latest moves with every push, so production could receive an image that was never tested." }
+        c: { en: "In a mutable repository, the version tag can be overwritten by a later push with the same tag." }
+        d: { en: "A tag added before testing is still mutable, and adding it before the tests also defeats its purpose." }
+    references:
+      - title: "Pulling an image to your local environment from an Amazon ECR private repository - Amazon ECR"
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/docker-pull-ecr-image.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-13-03
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodeBuild project writes the deployment files of an application to build/dist/, which contains appspec.yml, a scripts/ folder and an app/ folder. The artifacts section lists build/dist/**/*, so the output .zip keeps the build/dist/ path. AWS CodeDeploy rejects the bundle because appspec.yml must be at its root. The scripts/ and app/ folders must keep their structure.
+
+        What should the company change in the artifacts section of the buildspec?
+    body:
+      options:
+        - { id: a, text: { en: "Set discard-paths to yes so that every file is placed at the root of the output." } }
+        - { id: b, text: { en: "Set base-directory to build/dist and list **/* in files so that it becomes the root." } }
+        - { id: c, text: { en: "Set the packaging of the artifact to NONE so that the files are uploaded unzipped." } }
+        - { id: d, text: { en: "Add a name entry set to appspec so that the bundle is named after the AppSpec file." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          base-directory sets the top-level directory of the build output, and files is evaluated relative to it. With build/dist as base-directory, appspec.yml sits at the root of the .zip and the scripts/ and app/ folders keep their structure.
+      options:
+        a: { en: "discard-paths flattens every file into one directory, which breaks the scripts/ and app/ folder structure." }
+        c: { en: "Packaging changes whether the output is zipped, not the build/dist/ path that the files keep inside it." }
+        d: { en: "The name of the artifact changes its file name, not the paths of the files inside it." }
+    references:
+      - title: "Build specification reference for CodeBuild - AWS CodeBuild"
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/build-spec-ref.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-13-04
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has an AWS CodePipeline pipeline of type V2 with a GitHub source action. The repository contains a Dockerfile at its root, and the private Amazon ECR repository orders-api already exists. The company wants the pipeline to build the image and push it to the repository, and a later action must use the digest of the pushed image. The company does not want to create a CodeBuild project or write a buildspec.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add an Amazon ECR source action on orders-api, and read the image digest from its output variables." } }
+        - { id: b, text: { en: "Add a Commands action that runs docker build, and add an ECS deploy action that pushes the image." } }
+        - { id: c, text: { en: "Add an ECRBuildAndPublish action with orders-api as the repository, and use its ECRImageDigestId variable." } }
+        - { id: d, text: { en: "Add an InspectorScan action in ECRImageScan mode, which builds the image from the source before scanning it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The ECRBuildAndPublish build action, available in V2 pipelines, builds an image from the Dockerfile of the source artifact on CodePipeline managed compute and pushes it to an existing ECR repository. Its output variable ECRImageDigestId gives the sha256 digest of the pushed image to later actions through the action's namespace.
+      options:
+        a: { en: "An ECR source action starts a pipeline when an image is pushed; it doesn't build an image from a Dockerfile." }
+        b: { en: "The ECS deploy action updates a service with an image that already exists; it doesn't push images to ECR." }
+        d: { en: "ECRImageScan scans an image that is already in the repository; InspectorScan doesn't build images." }
+    references:
+      - title: "ECRBuildAndPublish build action reference - AWS CodePipeline"
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-ECRBuildAndPublish.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-13-05
+    objective: "1.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon ECR repository named billing-api was created with the default encryption settings and holds 40 images. A new policy requires every repository to be encrypted with a customer managed AWS KMS key that the security team controls in the same Region.
+
+        What should the DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Update the encryption configuration of billing-api to KMS with the customer managed key." } }
+        - { id: b, text: { en: "Turn on default SSE-KMS encryption with the key on the S3 bucket that stores the images." } }
+        - { id: c, text: { en: "Create a repository encrypted with the key, push the images to it, and point the deployments to it." } }
+        - { id: d, text: { en: "Add a registry replication rule to the same Region so that the replicas use the customer managed key." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The encryption configuration of an ECR repository is set when the repository is created and can't be changed afterward. The images must be pushed to a new repository created with KMS encryption and the customer managed key, which must be in the same Region.
+      options:
+        a: { en: "ECR doesn't allow changing the encryption configuration of an existing repository." }
+        b: { en: "ECR manages the storage of image layers itself; customers can't configure the underlying S3 storage." }
+        d: { en: "Replication targets other Regions or accounts and copies the images, not a way to re-encrypt a repository in place." }
+    references:
+      - title: "Encryption at rest - Amazon ECR"
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/encryption-at-rest.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-13-06
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company builds container images in a tooling account (111122223333) and stores them in the Amazon ECR repository orders-api, encrypted with the default settings. An Amazon ECS service on AWS Fargate in a production account (444455556666) must run these images. The security team requires a single copy of each image, in the tooling account, and least-privilege permissions. Today, the production tasks fail to start with an access denied error when the image is pulled.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a repository policy to orders-api that allows the production account to call ecr:BatchGetImage, ecr:GetDownloadUrlForLayer and ecr:BatchCheckLayerAvailability." } }
+        - { id: b, text: { en: "Allow ecr:GetAuthorizationToken and the image pull actions on the orders-api repository in the task execution role of the production task definition." } }
+        - { id: c, text: { en: "Allow ecr:GetAuthorizationToken and the image pull actions on the orders-api repository in the task role of the production task definition." } }
+        - { id: d, text: { en: "Create a role in the tooling account that the production task definition assumes to pull images, and allow ECS tasks to assume it." } }
+        - { id: e, text: { en: "Add a replication rule that copies the orders-api images to a repository in the production account and pull them locally." } }
+    answer: { optionIds: [ a, b ] }
+    explanation:
+      correct:
+        en: |
+          A cross-account pull needs both sides: the repository policy in the tooling account must allow the pull actions for the production account, and the identity that pulls must be allowed by its own policy. On Fargate, the image is pulled with the task execution role, which also needs ecr:GetAuthorizationToken, an action that is granted through an IAM policy.
+      options:
+        c: { en: "The task role gives credentials to the application code in the container; the image is pulled before that, with the execution role." }
+        d: { en: "ECS pulls images with the execution role of the task definition; it doesn't assume a separate role in another account to pull." }
+        e: { en: "Replication creates a second copy of every image, which the requirement of a single copy forbids." }
+    references:
+      - title: "Private repository policy examples in Amazon ECR - Amazon ECR"
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/repository-policy-examples.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-13-07
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A financial services company stores each release bundle that its pipeline deploys in an Amazon S3 bucket. A new regulation requires every bundle to be retained for 7 years from its upload. During that time, no one, including account administrators and the root user, can delete or overwrite a stored bundle, while the pipeline must keep uploading new bundles. The company will create a new bucket for this purpose.
+
+        Which configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Enable versioning and Object Lock with a default retention of 7 years in governance mode, and grant no one s3:BypassGovernanceRetention." } }
+        - { id: b, text: { en: "Enable versioning and MFA delete, and add a bucket policy that denies s3:DeleteObject and s3:PutObject on existing keys to all principals." } }
+        - { id: c, text: { en: "Enable versioning and Object Lock, and have the pipeline place a legal hold on each bundle when it uploads the bundle to the bucket." } }
+        - { id: d, text: { en: "Enable versioning and Object Lock with a default retention of 7 years in compliance mode, so that every new object version is protected." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Object Lock requires versioning, and a default retention on the bucket protects every new object version for the set duration. In compliance mode, no user, including the root user, can overwrite or delete a protected version before its retention date, while new uploads are still accepted.
+      options:
+        a: { en: "In governance mode, administrators can grant themselves s3:BypassGovernanceRetention and delete versions, so the rule depends on a permission they control." }
+        b: { en: "Administrators and the root user can change or remove a bucket policy and use MFA delete, so they can still delete bundles." }
+        c: { en: "A legal hold has no retention period, and any user with s3:PutObjectLegalHold can remove it at any time." }
+    references:
+      - title: "Locking objects with Object Lock - Amazon Simple Storage Service"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-13-08
+    objective: "1.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company uses an EC2 Image Builder pipeline with the default schedule settings and the expression cron(0 3 ? * MON *). The image recipe pins the base AMI and the component versions, and a build component installs the latest operating system patches at build time. The security team notices that some Mondays produce no new image, and it requires a new image every Monday at 03:00 Paris time. When a build or test fails, engineers must be able to connect to the instance that was used. The company wants the LEAST operational overhead.
+
+        Which combination of changes will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Set the pipeline execution start condition of the schedule to EXPRESSION_MATCH_ONLY." } }
+        - { id: b, text: { en: "Keep the start condition at EXPRESSION_MATCH_AND_DEPENDENCY_UPDATES_AVAILABLE and add a rate expression." } }
+        - { id: c, text: { en: "Set the time zone of the schedule to Europe/Paris and keep the cron expression at 03:00." } }
+        - { id: d, text: { en: "Set terminateInstanceOnFailure to false in the infrastructure configuration of the pipeline." } }
+        - { id: e, text: { en: "Turn on S3 logging in the infrastructure configuration so that the failed instance is kept for troubleshooting." } }
+        - { id: f, text: { en: "Create an EventBridge Scheduler schedule that calls StartImagePipelineExecution every Monday at 03:00 UTC." } }
+    answer: { optionIds: [ a, c, d ] }
+    explanation:
+      correct:
+        en: |
+          The default start condition builds only when a newer base image or component version matches the recipe, which never happens with pinned versions; EXPRESSION_MATCH_ONLY builds every time the cron expression matches. The schedule accepts an IANA time zone, so Europe/Paris keeps 03:00 local time all year. terminateInstanceOnFailure set to false retains the instance when the build or test phase fails.
+      options:
+        b: { en: "With the default start condition, a pinned recipe still has no dependency update to trigger a build, whatever the expression." }
+        e: { en: "S3 logging stores the build and test logs; the instance is still terminated on failure unless terminateInstanceOnFailure is false." }
+        f: { en: "An external scheduler adds a resource to maintain, and 03:00 UTC is not 03:00 in Paris." }
+    references:
+      - title: "Schedule - EC2 Image Builder"
+        url: https://docs.aws.amazon.com/imagebuilder/latest/APIReference/API_Schedule.html
+      - title: "CreateInfrastructureConfiguration - EC2 Image Builder"
+        url: https://docs.aws.amazon.com/imagebuilder/latest/APIReference/API_CreateInfrastructureConfiguration.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-13-09
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's AWS CodeArtifact domain contains a staging repository, to which CI builds publish every version of the internal npm package billing-sdk, and a release repository, from which production builds install packages. After QA approves version 4.2.0 in staging, that exact version must become available in release with the same assets, without rebuilding it. Production builds must never see the other versions that exist only in staging. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add the staging repository as an upstream repository of the release repository so that production builds can resolve 4.2.0." } }
+        - { id: b, text: { en: "Run copy-package-versions for billing-sdk 4.2.0 from staging to release with a role that can read staging and copy to release." } }
+        - { id: c, text: { en: "Check out the commit of version 4.2.0, run npm publish against the release repository, and verify the version number." } }
+        - { id: d, text: { en: "Change the status of billing-sdk 4.2.0 to Published in the release repository after QA approves the version in staging." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          copy-package-versions copies the assets and metadata of chosen versions from a source repository to a destination repository of the same domain, without republishing them. The caller needs ReadFromRepository on staging and CopyPackageVersions on release, and only the approved version reaches release.
+      options:
+        a: { en: "An upstream makes every staging version resolvable from release, including the versions that QA never approved." }
+        c: { en: "Publishing again rebuilds and repackages the version, so the assets are not guaranteed to be the ones QA tested." }
+        d: { en: "The version doesn't exist in the release repository yet, so there is no status to change there." }
+    references:
+      - title: "Copy packages between repositories - CodeArtifact"
+        url: https://docs.aws.amazon.com/codeartifact/latest/ug/copy-package.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-13-10
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodePipeline pipeline has a Lambda invoke action that reads the build output artifact, rewrites a configuration file, and writes the result as its output artifact for the next action. The artifact bucket is encrypted with a customer managed AWS KMS key. The function creates its Amazon S3 client with the default credentials of its execution role, which allows only CloudWatch Logs and the CodePipeline job result actions, and the action fails with an access denied error on the input artifact. The security team forbids giving the function's execution role any access to the artifact bucket or to the key.
+
+        What should the developer change?
+    body:
+      options:
+        - { id: a, text: { en: "Add s3:GetObject, s3:PutObject, kms:Decrypt and kms:GenerateDataKey on the artifact bucket and key to the execution role." } }
+        - { id: b, text: { en: "Change the encryption key of the artifact store to the AWS managed key for Amazon S3 so that the function can read it." } }
+        - { id: c, text: { en: "Return the rewritten file as an output variable of the action, and have the next action read the variable instead of the artifact." } }
+        - { id: d, text: { en: "Create the S3 client with the temporary artifactCredentials and use the artifact locations that the job data of the event contains." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CodePipeline passes the function the S3 locations of its input and output artifacts, the encryption key and temporary artifactCredentials that can access the artifact bucket. Using those credentials to read and write the artifacts avoids giving the execution role any access to the bucket or the key; the function then reports PutJobSuccessResult.
+      options:
+        a: { en: "This grants the execution role access to the bucket and the key, which the security team forbids." }
+        b: { en: "Changing the key doesn't give the execution role any S3 permission on the artifact bucket, so the read still fails." }
+        c: { en: "Output variables carry short values to later actions; they don't replace an artifact that the next action consumes as a file." }
+    references:
+      - title: "Invoke an AWS Lambda function in a pipeline in CodePipeline - AWS CodePipeline"
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/actions-invoke-lambda-function.html

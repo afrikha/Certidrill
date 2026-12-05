@@ -1,0 +1,367 @@
+chapter: 32-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Administrators need an interactive shell on Amazon EC2 instances that are AWS Systems Manager managed nodes in private subnets. The security team forbids SSH keys, bastion hosts and inbound security group rules on the instances.
+
+        Which AWS Systems Manager tool should the administrators use?
+    body:
+      options:
+        - id: a
+          text: { en: "Run Command" }
+        - id: b
+          text: { en: "Session Manager" }
+        - id: c
+          text: { en: "State Manager" }
+        - id: d
+          text: { en: "Inventory" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Session Manager opens interactive shell sessions through SSM Agent on the managed node. The agent connects out to the Systems Manager endpoints, so no inbound port, SSH key or bastion host is needed, and access is controlled with IAM.
+      options:
+        a: { en: "Run Command sends a document to run once on targets and returns its output; it doesn't open an interactive shell." }
+        c: { en: "State Manager keeps a configuration applied on a schedule through associations; it isn't an interactive tool." }
+        d: { en: "Inventory collects metadata about installed software and configuration; it gives no shell access." }
+    references:
+      - title: Start a session - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company must send a message to an Amazon SQS FIFO queue each time an object is created in an Amazon S3 bucket. An administrator tries to add the queue as the destination of an S3 event notification, but Amazon S3 does not accept it.
+
+        Which solution will meet the requirement?
+    body:
+      options:
+        - id: a
+          text: { en: "Turn on Amazon EventBridge for the bucket, and create a rule that sends Object Created events to the FIFO queue." }
+        - id: b
+          text: { en: "Add a content-based deduplication setting to the FIFO queue, and add it again as the notification destination." }
+        - id: c
+          text: { en: "Send the event notification to an SNS standard topic, and subscribe the FIFO queue to that topic." }
+        - id: d
+          text: { en: "Add a queue policy that allows `s3.amazonaws.com` to send messages, and add the queue again." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          SQS FIFO queues aren't supported as a direct S3 event notification destination. Amazon S3 documents EventBridge as the way to reach them: with EventBridge turned on for the bucket, events go to the default event bus, and a rule can target the FIFO queue.
+      options:
+        b: { en: "Deduplication settings don't change which destination types S3 supports; a FIFO queue is still refused." }
+        c: { en: "A standard SNS topic can't deliver to a FIFO queue; FIFO queues subscribe only to FIFO topics." }
+        d: { en: "The queue policy is needed for standard queues, but it doesn't make a FIFO queue a supported destination." }
+    references:
+      - title: Amazon S3 Event Notifications - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-32-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before a change freeze, auditors want a patch compliance report for 300 managed nodes. They require that no patch is installed and no node is rebooted while the report is produced.
+
+        How should the operations team run the `AWS-RunPatchBaseline` document?
+    body:
+      options:
+        - id: a
+          text: { en: "With `Operation` set to `Install` and `RebootOption` set to `NoReboot`" }
+        - id: b
+          text: { en: "With `Operation` set to `Scan`" }
+        - id: c
+          text: { en: "With `Operation` set to `Install` and `RebootOption` set to `RebootIfNeeded`" }
+        - id: d
+          text: { en: "With `Operation` set to `Scan` and `RebootOption` set to `RebootIfNeeded`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `Scan` operation finds the approved and applicable patches that are missing and reports the compliance state to Patch Manager. It installs nothing and doesn't reboot the node, which is exactly the audit requirement.
+      options:
+        a: { en: "`Install` installs the missing patches; `NoReboot` only postpones the reboot, so patches would still change the nodes." }
+        c: { en: "`Install` with `RebootIfNeeded` installs patches and reboots every node on which a patch was installed." }
+        d: { en: "The reboot setting matters only for `Install`; adding `RebootIfNeeded` brings nothing and suggests a reboot the auditors forbid." }
+    references:
+      - title: "SSM Command document for patching: AWS-RunPatchBaseline - AWS Systems Manager"
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-aws-runpatchbaseline.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-32-04
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An S3 event notification on `s3:ObjectCreated:*`, with no filter, invokes an AWS Lambda function that writes a resized copy of each uploaded image back to the same bucket. Since the deployment, the number of invocations and objects keeps growing although users have stopped uploading.
+
+        Which solution will stop the problem?
+    body:
+      options:
+        - id: a
+          text: { en: "Set the reserved concurrency of the function to 10 so that fewer copies are written at the same time." }
+        - id: b
+          text: { en: "Configure an on-failure destination so that repeated events are sent to an SQS queue instead." }
+        - id: c
+          text: { en: "Write the copies to a second bucket, or limit the trigger to a prefix that the function never writes to." }
+        - id: d
+          text: { en: "Change the notification to `s3:ObjectCreated:Put` so that the copies don't trigger the function." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each copy written to the triggering bucket is a new object creation, which invokes the function again: an execution loop. Amazon S3 recommends using two buckets, or configuring the trigger on a prefix used only for incoming objects, so that the function's output never matches the notification.
+      options:
+        a: { en: "Reserved concurrency only slows the loop down; every copy still triggers a new invocation." }
+        b: { en: "The invocations succeed, so nothing reaches an on-failure destination, and the loop continues." }
+        d: { en: "A function that writes with PutObject creates `Put` events too, so the copies still trigger it." }
+    references:
+      - title: Amazon S3 Event Notifications - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-32-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Administrators open interactive shell sessions to Linux managed nodes with Session Manager. Auditors require a record of every command typed during these sessions, kept for one year. An AWS CloudTrail trail already logs all management events of the account.
+
+        Which solution will meet this requirement?
+    body:
+      options:
+        - id: a
+          text: { en: "Query the `StartSession` events of the trail with Amazon Athena to list the commands of each session." }
+        - id: b
+          text: { en: "Turn on CloudTrail data events for Systems Manager so that the trail records each command." }
+        - id: c
+          text: { en: "Set the session preferences to log session data to an S3 bucket with a one-year lifecycle rule." }
+        - id: d
+          text: { en: "Turn on KMS encryption in the session preferences so that session data is kept in the key's audit log." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Session Manager session logging writes the details of the commands run during sessions to Amazon S3 or CloudWatch Logs. A lifecycle rule on the bucket, or the log group retention, keeps them for the required year.
+      options:
+        a: { en: "CloudTrail records who started and ended a session, not the commands typed inside it." }
+        b: { en: "The trail records Systems Manager API calls; what is typed in a shell isn't an API call and doesn't appear in CloudTrail." }
+        d: { en: "KMS encryption protects the session data in transit; key usage logs show key operations, not the commands." }
+    references:
+      - title: Enabling and disabling session logging - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-32-06
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company runs about 40 microservices on Amazon ECS. Several times a week, a CloudWatch alarm on checkout latency fires, and on-call engineers spend hours correlating metrics, logs, traces and recent deployments before they find the cause, which is different each time. The company wants an investigation to start automatically when the alarm fires and to produce a likely root cause with mitigation steps. The company has never used AWS AI operations services.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Turn on Amazon DevOps Guru for the ECS services, and send its insights to the on-call team through Amazon SNS." }
+        - id: b
+          text: { en: "Create an Agent Space in AWS DevOps Agent with access to the account, and connect CloudWatch as an alerting source." }
+        - id: c
+          text: { en: "Turn on CloudWatch anomaly detection on the latency metric, and change the alarm to use the anomaly detection band." }
+        - id: d
+          text: { en: "Create an EventBridge rule on the alarm state change that starts an Automation runbook to restart the ECS services." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AWS DevOps Agent investigates incidents automatically when alerts trigger. It has a built-in CloudWatch integration and correlates telemetry and deployment history to propose a root cause and mitigation steps. An Agent Space defines which accounts and tools the agent may access.
+      options:
+        a: { en: "Amazon DevOps Guru stops accepting new customers on October 29, 2026, so a company that has never used it can't adopt it." }
+        c: { en: "Anomaly detection improves when the alarm fires, but it doesn't investigate the cause across logs, traces and deployments." }
+        d: { en: "A fixed restart runbook is deterministic remediation; the cause differs each time, and restarting doesn't explain it." }
+    references:
+      - title: Frontier agent – AWS DevOps Agent – AWS
+        url: https://aws.amazon.com/devops-agent/faqs/
+      - title: What is Amazon DevOps Guru? - Amazon DevOps Guru
+        url: https://docs.aws.amazon.com/devops-guru/latest/userguide/welcome.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-32-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A database administrator must connect a SQL client on a laptop to an Amazon RDS for PostgreSQL instance in a private subnet. The DB instance must stay private. The company forbids SSH keys and any inbound rule on EC2 security groups. The company wants to know who opened each connection, and it already has an AWS CloudTrail trail.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Run a managed node in the VPC with no inbound rules, and allow port 5432 on the DB security group from the node's security group." }
+        - id: b
+          text: { en: "Make the DB instance publicly accessible, and allow port 5432 on its security group from the office IP range only." }
+        - id: c
+          text: { en: "From the laptop, start a session with `AWS-StartPortForwardingSessionToRemoteHost`, the DB endpoint as host and 5432 as port." }
+        - id: d
+          text: { en: "From the laptop, start a session with `AWS-StartPortForwardingSession` on port 5432 of the managed node." }
+        - id: e
+          text: { en: "Turn on session logging to CloudWatch Logs so that each SQL statement sent through the tunnel is recorded." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Session Manager port forwarding to a remote host sends traffic from a local port through a managed node to a host the node can reach; the remote host doesn't need to be managed. The node needs no inbound rule, only the DB security group must allow it, and CloudTrail records who started each session.
+      options:
+        b: { en: "A publicly accessible DB instance breaks the requirement that the database stays private." }
+        d: { en: "`AWS-StartPortForwardingSession` forwards to a port on the managed node itself, where no PostgreSQL server listens." }
+        e: { en: "Session logging isn't available for port forwarding sessions, and identifying who opened them is already covered by CloudTrail." }
+    references:
+      - title: Start a session - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html
+      - title: Enabling and disabling session logging - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-32-08
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Amazon EventBridge is turned on for the S3 bucket `media-ingest`. A rule on the default event bus must start an AWS Step Functions workflow only for objects created under the `incoming/` prefix, at any depth, whose key ends with `.csv`. The rule uses this pattern, where `<KEY>` must be completed:
+
+        ```json
+        {
+          "source": ["aws.s3"],
+          "detail-type": ["Object Created"],
+          "detail": {
+            "bucket": { "name": ["media-ingest"] },
+            "object": { <KEY> }
+          }
+        }
+        ```
+
+        Which value of `<KEY>` will meet the requirement?
+    body:
+      options:
+        - id: a
+          text: { en: "`\"key\": [{ \"prefix\": \"incoming/\" }, { \"suffix\": \".csv\" }]`" }
+        - id: b
+          text: { en: "`\"key\": [{ \"wildcard\": \"incoming/*.csv\" }]`" }
+        - id: c
+          text: { en: "`\"key\": [{ \"prefix\": \"incoming/\" }], \"key\": [{ \"suffix\": \".csv\" }]`" }
+        - id: d
+          text: { en: "`\"key\": [{ \"anything-but\": { \"suffix\": \".csv\" } }, { \"prefix\": \"incoming/\" }]`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A wildcard filter matches strings with `*` standing for any characters, so `incoming/*.csv` matches every key that starts with `incoming/` and ends with `.csv`, in any subfolder. Wildcards are supported in event bus rules.
+      options:
+        a: { en: "Values in the same array are alternatives (OR): the rule would match every object under `incoming/` and every `.csv` object anywhere in the bucket." }
+        c: { en: "When a key appears twice, EventBridge uses only the last one, so the rule would match `.csv` objects outside `incoming/` too." }
+        d: { en: "The two filters are alternatives, and the first one matches every object that is not a `.csv` file, the opposite of the requirement." }
+    references:
+      - title: Comparison operators for use in event patterns in Amazon EventBridge - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-pattern-operators.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company in Paris must create an AMI of each Amazon EC2 instance tagged `Backup=weekly` by using the AWS-owned Automation runbook `AWS-CreateImage`. The work may run only on Sundays between 02:00 and 05:00 Paris time, all year, including after daylight saving time changes. The instances are managed nodes in one account and Region. The company wants to use AWS Systems Manager Maintenance Windows and no custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Create a window with the schedule `cron(0 1 ? * SUN *)` in UTC and a duration of 3 hours." }
+        - id: b
+          text: { en: "Create a window with the schedule `cron(0 2 ? * SUN *)`, the time zone `Europe/Paris` and a duration of 3 hours." }
+        - id: c
+          text: { en: "Register a Run Command task that runs the `AWS-CreateImage` document on the targets tagged `Backup=weekly`." }
+        - id: d
+          text: { en: "Register an Automation task that runs `AWS-CreateImage` and passes the ID of each target instance to the runbook." }
+        - id: e
+          text: { en: "Register an AWS Lambda task that calls `SendCommand` with the `AWS-CreateImage` document for each instance." }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A maintenance window can base its schedule on an international time zone, so 02:00 `Europe/Paris` stays 02:00 local time after each daylight saving change, and the 3-hour duration ends the window at 05:00. `AWS-CreateImage` is an Automation runbook, so it is registered as an Automation task, one of the four task types with Run Command, Lambda and Step Functions.
+      options:
+        a: { en: "01:00 UTC is 02:00 in Paris only in winter; in summer the window would start at 03:00 local time and end after 05:00." }
+        c: { en: "Run Command tasks run Command documents; `AWS-CreateImage` is an Automation runbook and can't run as a Run Command task." }
+        e: { en: "`SendCommand` runs Command documents, not Automation runbooks, and a Lambda function is custom code the company wants to avoid." }
+    references:
+      - title: AWS Systems Manager Maintenance Windows - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/maintenance-windows.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-32-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has 30 member accounts in AWS Organizations, each with a CloudTrail trail that logs management events. When anyone calls `AuthorizeSecurityGroupIngress` in any member account, an AWS Lambda function in the central security account must check the new rule. The security team requires that all these events reach one custom event bus in the security account, so that it can add more rules there later. New member accounts are added by the same automation that creates the trail.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - id: a
+          text: { en: "In the security account, add a resource-based policy to the custom event bus that allows the organization to send events to it." }
+        - id: b
+          text: { en: "In each member account, create a rule on the default event bus that matches the API call and targets the bus ARN, with an IAM role." }
+        - id: c
+          text: { en: "In the security account, create a rule on the custom event bus that matches the forwarded events and targets the Lambda function." }
+        - id: d
+          text: { en: "In the security account, create a rule on its default event bus whose pattern lists the 30 member account IDs in the `account` field." }
+        - id: e
+          text: { en: "Share the custom event bus with the organization through AWS RAM so that member accounts publish their events to it." }
+        - id: f
+          text: { en: "Create an organization trail in the management account so that all API events reach the security account's default bus." }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          The receiving bus needs a resource-based policy that grants the sender accounts, or the whole organization by its ID, permission to send events. Each member account needs a rule that targets the receiver's bus ARN with an IAM role, which EventBridge requires for cross-account bus targets. The security account then needs its own rule on that bus to send the events to the function.
+      options:
+        d: { en: "Events of member accounts stay on their own default buses; a pattern in the security account can't match events that never reach it." }
+        e: { en: "Event buses aren't shared through AWS RAM; access to a bus is granted with its resource-based policy." }
+        f: { en: "An organization trail delivers log files to S3; CloudTrail events still go to the event bus of the account where each call happens." }
+    references:
+      - title: Sending and receiving events between AWS accounts in Amazon EventBridge - Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html

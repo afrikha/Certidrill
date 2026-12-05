@@ -1,0 +1,313 @@
+chapter: 44-audit-logs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-44-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CloudTrail trail delivers log files to an Amazon S3 bucket. During an audit, the company must be able to prove whether any of these log files was modified or deleted after CloudTrail delivered it.
+
+        Which feature should the data engineer enable on the trail?
+    body:
+      options:
+        - { id: a, text: { en: "CloudTrail Insights events on the trail" } }
+        - { id: b, text: { en: "Log file integrity validation on the trail" } }
+        - { id: c, text: { en: "SSE-KMS encryption of the trail's log files" } }
+        - { id: d, text: { en: "Delivery of the trail's events to CloudWatch Logs" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With log file integrity validation, CloudTrail hashes each delivered log file with SHA-256 and delivers an hourly digest file, signed with RSA, that lists the hashes and chains to the previous digest. Validating the files (for example with `aws cloudtrail validate-logs`) then shows whether each one was modified, deleted or unchanged.
+      options:
+        a: { en: "Insights events flag unusual API call or error rates; they say nothing about whether log files were tampered with." }
+        c: { en: "SSE-KMS controls who can decrypt the log files, but it provides no hash or signature to prove that a file is unchanged." }
+        d: { en: "A copy in CloudWatch Logs adds search and alarms; it does not prove the integrity of the files in S3." }
+    references:
+      - title: Validating CloudTrail log file integrity
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-44-02
+    objective: "4.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer creates an Amazon CloudWatch Logs log group for a new ingestion application and does not change any of its settings. A year later, the finance team asks why the CloudWatch Logs storage cost of this log group keeps growing every month.
+
+        What explains the growth?
+    body:
+      options:
+        - { id: a, text: { en: "Log groups keep their log events forever unless a retention period is set." } }
+        - { id: b, text: { en: "Log groups move events older than 30 days to a more expensive archive tier." } }
+        - { id: c, text: { en: "Log groups keep 10 years of events by default to meet audit requirements." } }
+        - { id: d, text: { en: "Log groups store a second copy of each event in another Region by default." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, log data in a log group never expires, so storage grows with every event ingested. Setting a retention period on the log group (or an account-level retention policy) makes CloudWatch Logs delete older events, typically within 72 hours after they reach the retention setting.
+      options:
+        b: { en: "CloudWatch Logs has no automatic tiering of old events; the default is simply to keep them indefinitely." }
+        c: { en: "Ten years (3,653 days) is the longest retention you can choose, not the default; the default is Never Expire." }
+        d: { en: "A log group stores its events in its own Region; there is no default cross-Region copy." }
+    references:
+      - title: Working with log groups and log streams
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-44-03
+    objective: "4.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An API that feeds a data pipeline writes JSON logs to a log group in the Standard log class of Amazon CloudWatch Logs. Support engineers run CloudWatch Logs Insights queries several times a day with `filter requestId = "..."` over the last 7 days, and each query scans hundreds of GB. The team wants to reduce the data scanned by these queries without moving the logs or deploying new resources.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Change the log group to the Essentials log class so that queries are charged at a lower rate." } }
+        - { id: b, text: { en: "Create a metric filter on the requestId field and query the resulting CloudWatch metric." } }
+        - { id: c, text: { en: "Create a field index policy that indexes requestId and keep filtering on that field." } }
+        - { id: d, text: { en: "Export the log group to Amazon S3 every day and run the queries with Amazon Athena." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A field index policy makes CloudWatch Logs index the chosen field of JSON logs. Queries that filter on the indexed field with an equality or IN condition skip the events that cannot match, which reduces the scan volume and speeds up the query. Indexes apply to events ingested after the policy is created, so the savings grow as new data arrives.
+      options:
+        a: { en: "A log group's class cannot be changed after creation, and Essentials only lowers ingestion prices; Logs Insights charges are the same in both classes, and Essentials does not support field indexing." }
+        b: { en: "A metric filter produces counts and values over time; it cannot return the individual log events of one request." }
+        d: { en: "The team must not move the logs, and a daily export adds an S3 copy and an Athena setup to maintain." }
+    references:
+      - title: Create field indexes to improve query performance and reduce scan volume
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatchLogs-Field-Indexing.html
+      - title: Log classes
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-44-04
+    objective: "4.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Last year, a data engineer created a log group in the Essentials log class (formerly Infrequent Access) for the audit logs of a batch application. A new requirement states that every new event must also be streamed continuously to an Amazon Data Firehose stream that archives it in Amazon S3. The `put-subscription-filter` command fails for this log group.
+
+        Which solution will meet the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Change the log class of the existing log group to Standard, then create the subscription filter on it." } }
+        - { id: b, text: { en: "Create a log group in the Standard class, send the application's logs to it, and add the subscription filter." } }
+        - { id: c, text: { en: "Create a metric filter on the existing log group and set the Firehose stream as the metric filter's target." } }
+        - { id: d, text: { en: "Schedule a CreateExportTask every five minutes from the existing log group to the Firehose stream." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Subscription filters are not supported in the Essentials log class, and a log group's class cannot be changed after it is created. The application must therefore write to a new log group created in the Standard class, which supports subscription filters to Firehose.
+      options:
+        a: { en: "The log class is fixed at creation; there is no operation that converts an existing log group to another class." }
+        c: { en: "Metric filters are not supported in Essentials either, and a metric filter publishes CloudWatch metrics; it has no Firehose target." }
+        d: { en: "Export tasks copy log data to an S3 bucket in batches, not to a Firehose stream, and repeated exports are not continuous streaming." }
+    references:
+      - title: Log classes
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-44-05
+    objective: "4.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has been an AWS CloudTrail Lake customer since 2024 and keeps its organization's management events in an event data store. Analysts now want to join these events with AWS Glue Data Catalog tables of employee and cost center data in Amazon Athena. The events must not be copied to another store.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Export the event data store to Amazon CloudWatch and query it from Athena with the Glue tables." } }
+        - { id: b, text: { en: "Save the results of a daily CloudTrail Lake query to Amazon S3 and crawl them for Athena." } }
+        - { id: c, text: { en: "Create a new trail that delivers events to Amazon S3 and build an Athena table on that bucket." } }
+        - { id: d, text: { en: "Enable Lake query federation on the event data store and query its table from Athena." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Federating an event data store creates a managed table in the Glue Data Catalog (database `aws:cloudtrail`), registered with Lake Formation, so Athena can query the events in place and join them with other catalog tables. Federation has no CloudTrail charge; the company pays for the Athena queries. Existing customers such as AnyCompany can keep using CloudTrail Lake features after the May 31, 2026, closure to new customers.
+      options:
+        a: { en: "Export to CloudWatch copies the events into CloudWatch Logs, and Athena does not query CloudWatch Logs without a connector." }
+        b: { en: "Saved query results are copies in S3, refreshed only daily, which the requirement forbids." }
+        c: { en: "A new trail writes a second copy of future events only; the history in the event data store stays out of Athena." }
+    references:
+      - title: Federate an event data store
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/query-federation.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-44-06
+    objective: "4.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs its data warehouse on Amazon Redshift Serverless. Auditors require a record of all connection attempts and all changes to database users, kept for 7 years in an Amazon S3 bucket in a log archive account that is encrypted with a customer managed AWS KMS key. Records must reach the bucket continuously, and the company does not want to write or run custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on audit logging to CloudWatch Logs, then stream the log groups through a subscription filter to a Firehose stream that writes to the bucket." } }
+        - { id: b, text: { en: "Turn on audit logging with the S3 bucket as the log destination, and set the bucket policy to allow the Redshift service principal." } }
+        - { id: c, text: { en: "Schedule an AWS Lambda function that unloads the SYS_CONNECTION_LOG view and the user changes to the bucket every hour." } }
+        - { id: d, text: { en: "Turn on audit logging to CloudWatch Logs, then run a CreateExportTask from the log groups to the bucket once a day." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Redshift Serverless sends audit logs (connection log, user log, user activity log) only to Amazon CloudWatch Logs. A subscription filter streams new events continuously to Amazon Data Firehose, which can write to an S3 bucket encrypted with SSE-KMS, with no code to maintain.
+      options:
+        b: { en: "Redshift Serverless cannot deliver audit logs to S3 files; even for provisioned clusters, S3 delivery supports only SSE-S3 encryption, not a KMS key." }
+        c: { en: "A scheduled Lambda function is custom code that the company must write and run, and hourly batches are not continuous delivery." }
+        d: { en: "A daily export task is a batch copy, not continuous delivery, and it must be scheduled and monitored." }
+    references:
+      - title: Database audit logging
+        url: https://docs.aws.amazon.com/redshift/latest/mgmt/db-auditing.html
+      - title: Configure backup settings
+        url: https://docs.aws.amazon.com/firehose/latest/dev/create-configure-backup.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-44-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany is creating an AWS CloudTrail organization trail that delivers to a new Amazon S3 bucket in a dedicated log archive account. A regulator requires that no one, including the root user of the log archive account, can delete or overwrite a delivered log file for 7 years. Auditors must also be able to prove that no log file was altered or removed since delivery.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable S3 Object Lock on the bucket with a default retention of 7 years in governance mode." } }
+        - { id: b, text: { en: "Enable log file integrity validation on the trail and validate the files during audits." } }
+        - { id: c, text: { en: "Enable MFA Delete on the bucket and keep the root user's MFA device in a safe." } }
+        - { id: d, text: { en: "Enable S3 Object Lock on the bucket with a default retention of 7 years in compliance mode." } }
+        - { id: e, text: { en: "Encrypt the trail's log files with a customer managed AWS KMS key in the log archive account." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          In compliance mode, no user, including the root user, can overwrite or delete a protected object version or shorten its retention, and a bucket default retention applies it to every log file delivered. Log file integrity validation adds signed, chained digest files, so auditors can prove whether a file was modified or deleted; validation detects tampering, while Object Lock prevents it.
+      options:
+        a: { en: "Governance mode can be bypassed by users who have s3:BypassGovernanceRetention, so the root user could still delete files." }
+        c: { en: "MFA Delete adds a second factor to deletions, but the root user who holds the device can still delete versions." }
+        e: { en: "A KMS key protects the confidentiality of the files; it neither prevents deletion nor proves that files are unchanged." }
+    references:
+      - title: Locking objects with Object Lock
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+      - title: Validating CloudTrail log file integrity
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-44-08
+    objective: "4.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A partner uploads files to AnyCompany's landing bucket in Amazon S3 with access keys. After failed uploads, the security team must review every request to the bucket, including requests rejected because of invalid credentials, and must see when S3 Lifecycle rules expire objects. Logs that arrive within a few hours are acceptable. The company wants the MOST cost-effective solution.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Enable CloudTrail data events for the bucket on the existing trail, with an advanced event selector for writes." } }
+        - { id: b, text: { en: "Enable CloudTrail data events for all operations on the bucket and send them to CloudWatch Logs." } }
+        - { id: c, text: { en: "Enable S3 server access logging on the bucket with a separate bucket as the log destination." } }
+        - { id: d, text: { en: "Enable CloudTrail Insights on the existing trail to detect unusual error rates on the bucket." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          S3 server access logs record requests that fail authentication and lifecycle transitions, expirations and restores, which CloudTrail does not. Delivery to an S3 bucket has no charge beyond log storage, and records arrive within a few hours, which the team accepts.
+      options:
+        a: { en: "CloudTrail does not log requests that fail authentication or lifecycle expirations, and data events are charged." }
+        b: { en: "Logging all data events costs more and still misses authentication failures and lifecycle expirations." }
+        d: { en: "Insights analyzes management API call and error rates; it does not record each request to the bucket." }
+    references:
+      - title: Logging options for Amazon S3
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/logging-with-S3.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-44-09
+    objective: "4.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payments company sends application logs to an Amazon Data Firehose stream with Direct PUT. Support engineers need full-text search and live dashboards on the last 30 days of logs. Auditors query the complete history of 2 years a few times a month with SQL. The company wants the MOST cost-effective design that keeps every log record.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the stream's destination to an OpenSearch Service domain, with S3 backup of all source records." } }
+        - { id: b, text: { en: "Set the stream's destination to an OpenSearch Service domain, with S3 backup of failed records only." } }
+        - { id: c, text: { en: "Keep 2 years of indexes in the OpenSearch Service domain and run the auditors' SQL there." } }
+        - { id: d, text: { en: "Run the auditors' queries with CloudWatch Logs Insights on the S3 backup bucket." } }
+        - { id: e, text: { en: "Run the auditors' queries with Amazon Athena on a table over the S3 backup bucket." } }
+      choose: 2
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          OpenSearch Service gives full-text search and dashboards on recent logs, and Firehose can back up all source records to S3 while delivering to the domain, so the bucket holds the complete history at S3 prices. Athena then runs pay-per-query SQL on that history, so the domain only needs to keep the last 30 days of indexes.
+      options:
+        b: { en: "With failed-data-only backup, S3 receives only the records that OpenSearch rejected, so the 2-year history would be incomplete." }
+        c: { en: "Index storage on a domain costs far more than S3 for data queried only a few times a month." }
+        d: { en: "Logs Insights queries log groups in CloudWatch Logs; it cannot query files in an S3 bucket." }
+    references:
+      - title: Configure backup settings
+        url: https://docs.aws.amazon.com/firehose/latest/dev/create-configure-backup.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-44-10
+    objective: "4.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An account holds about 400 Amazon CloudWatch Logs log groups in the Standard class, and teams create new ones every week. Every log event of every log group, including future ones, must be streamed continuously to an Amazon Data Firehose stream in the same account that writes to Amazon S3. The Firehose stream writes its own delivery errors to a log group that must be kept. Ingestion costs must not grow out of control.
+
+        Which combination of actions will meet these requirements with the LEAST operational overhead? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a CloudWatch Logs destination for the Firehose stream, then point a subscription filter on each log group at it." } }
+        - { id: b, text: { en: "Exclude the Firehose stream's error log group from the policy with the selection criteria." } }
+        - { id: c, text: { en: "Run a script each week that adds a subscription filter to the Firehose stream on every new log group." } }
+        - { id: d, text: { en: "Create an account-level subscription filter policy whose destination is the Firehose stream." } }
+        - { id: e, text: { en: "Turn off error logging on the Firehose stream so that no delivery error reaches CloudWatch Logs." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          An account-level subscription filter policy (`put-account-policy` with the SUBSCRIPTION_FILTER_POLICY type) forwards events from the log groups of the account, including new ones, to Firehose with no per-group setup. Because the stream logs its own errors to CloudWatch Logs, those events would be sent back to the stream in a recursive loop that inflates ingestion costs; AWS recommends excluding such log groups with the selection criteria (NOT IN).
+      options:
+        a: { en: "A CloudWatch Logs destination is for cross-account delivery, and per-group filters do not cover new log groups without extra work." }
+        c: { en: "A weekly script is custom work to maintain and leaves new log groups unstreamed until it runs." }
+        e: { en: "The error log group must be kept, so turning off error logging fails a requirement; excluding the group avoids the loop instead." }
+    references:
+      - title: Account-level subscription filters
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters-AccountLevel.html

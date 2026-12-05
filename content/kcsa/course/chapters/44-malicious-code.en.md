@@ -67,7 +67,7 @@ Defense in depth combines settings that make code execution less useful, and set
 | **Non-root user** | `runAsNonRoot: true`, `runAsUser` non-zero | Exploits run without root inside the container |
 | **No privilege escalation** | `allowPrivilegeEscalation: false` | Blocks `setuid` binaries and similar from raising privileges |
 | **Dropped capabilities** | `capabilities.drop: ["ALL"]`, add back only what is needed (often only `NET_BIND_SERVICE`) | Removes kernel powers the application never uses |
-| **seccomp** | `seccompProfile.type: RuntimeDefault` (or `Localhost`) | Filters system calls, shrinking the kernel attack surface |
+| **seccomp** | `seccompProfile.type: RuntimeDefault` (or `Localhost`) | Filters system calls, shrinking the kernel attack surface; it does not apply to a `privileged: true` container, which always runs `Unconfined` |
 | **AppArmor or SELinux** | `appArmorProfile`, `seLinuxOptions` | Mandatory access control: limits files, mounts and operations even for root |
 | **User namespaces** | `hostUsers: false` | Container root is not root on the node |
 | **Sandboxed runtime** | gVisor or Kata Containers selected with a `RuntimeClass` (`runtimeClassName`) | An extra kernel boundary between the workload and the host kernel, for untrusted code |

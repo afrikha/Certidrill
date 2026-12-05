@@ -1,0 +1,309 @@
+chapter: 32-analysis
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-32-01
+    objective: "3.2.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer queries an Amazon Redshift table of daily sales. The result must keep every row of the table and add, on each row, the total amount of all the rows of the same store.
+
+        Which expression should the engineer use?
+    body:
+      options:
+        - { id: a, text: "`SUM(amount)` with `GROUP BY store_id`" }
+        - { id: b, text: "`SUM(amount) OVER (PARTITION BY store_id)`" }
+        - { id: c, text: "`SUM(amount)` with `GROUP BY ROLLUP(store_id)`" }
+        - { id: d, text: "`SUM(amount)` with `HAVING COUNT(*) > 1`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A window function computes its value over a partition of rows and returns a value for every row: unlike group functions, it retains all the rows. `PARTITION BY store_id` makes the sum cover all the rows of the same store.
+      options:
+        a: { en: "GROUP BY collapses each store's rows into one result row, so the individual daily rows are lost." }
+        c: { en: "ROLLUP also collapses rows: it returns one row per store plus a grand total row, not the original rows." }
+        d: { en: "HAVING filters groups after aggregation; it neither keeps the original rows nor computes a total per store on them." }
+    references:
+      - title: Window functions
+        url: https://docs.aws.amazon.com/redshift/latest/dg/c_Window_functions.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-32-02
+    objective: "3.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team is moving reports from an Amazon Redshift provisioned cluster to Amazon Redshift Serverless. The team lead asks how the compute capacity of a Redshift Serverless workgroup is expressed.
+
+        What should the data engineer answer?
+    body:
+      options:
+        - { id: a, text: { en: "In Redshift Processing Units (RPUs), each of which provides 16 GB of memory" } }
+        - { id: b, text: { en: "In data processing units (DPUs), each of which provides 4 vCPUs and 16 GB" } }
+        - { id: c, text: { en: "In RA3 nodes, which the service adds and removes as the query load changes" } }
+        - { id: d, text: { en: "In read and write capacity units that are reserved for each database" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Redshift Serverless measures data warehouse capacity in Redshift Processing Units (RPUs); one RPU provides 16 GB of memory. The base capacity defaults to 128 RPUs and can be adjusted, and maximum capacity and RPU-hour limits cap how far it scales.
+      options:
+        b: { en: "DPUs are the capacity units of AWS Glue and of Athena capacity reservations and Spark sessions, not of Redshift Serverless." }
+        c: { en: "RA3 nodes are the building blocks of provisioned clusters, which you size; Serverless does not expose nodes." }
+        d: { en: "Read and write capacity units belong to Amazon DynamoDB provisioned mode." }
+    references:
+      - title: Compute capacity for Amazon Redshift Serverless
+        url: https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-capacity.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-32-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Quick Sight dashboard in AWS Quick reads an Amazon Athena dataset in direct query mode. About 400 sales representatives open it many times a day, and every visual they load runs Athena queries, so the Athena bill keeps growing and the visuals are slow. The underlying data changes once per night, and daily freshness is enough.
+
+        Which solution will reduce the Athena cost and the dashboard latency?
+    body:
+      options:
+        - { id: a, text: { en: "Import the dataset into SPICE, and refresh it on a schedule after the nightly data load." } }
+        - { id: b, text: { en: "Create an Athena view that contains the aggregation, and point the dashboard dataset to it." } }
+        - { id: c, text: { en: "Set a per-query data usage limit on the Athena workgroup that the dashboard queries use." } }
+        - { id: d, text: { en: "Move the data to an Amazon Redshift Serverless workgroup, and keep the direct query mode." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          SPICE is the in-memory engine of Quick Sight: imported data is reused by every visual without new queries, so a per-query source like Athena is charged only when the dataset is created and refreshed. Analytical queries also run faster, and a refresh after the nightly load keeps the data one day fresh.
+      options:
+        b: { en: "An Athena view is recomputed each time it is queried, so every visual load still runs and pays for a query." }
+        c: { en: "A data usage limit cancels large queries; it does not reduce the number of queries, and canceled queries break visuals." }
+        d: { en: "Direct query on Redshift still runs a query for every visual, and adds a warehouse to manage instead of caching the data." }
+    references:
+      - title: Importing data into SPICE
+        url: https://docs.aws.amazon.com/quicksight/latest/user/spice.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-32-04
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Analysts query a cleaned subset of the columns of the `raw.orders` table in Amazon Athena, with renamed columns and a filter that removes test orders. New partitions are added to `raw.orders` every hour. The analysts' object must always return the latest data, with no job to rerun and no additional copy of the data in Amazon S3.
+
+        What should the data engineer create?
+    body:
+      options:
+        - { id: a, text: { en: "A table created with CREATE TABLE AS SELECT over raw.orders" } }
+        - { id: b, text: { en: "A view created with CREATE VIEW over raw.orders" } }
+        - { id: c, text: { en: "A table loaded every hour with INSERT INTO ... SELECT" } }
+        - { id: d, text: { en: "An UNLOAD statement that writes the subset every hour" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An Athena view is a logical table, not a physical one: the query that defines it runs each time the view is referenced. It therefore always reflects the latest partitions of `raw.orders`, stores no data and needs no job, and it hides the renames and the filter from the analysts.
+      options:
+        a: { en: "CTAS writes the query result as new files in S3 at creation time: it is a copy that does not see later partitions." }
+        c: { en: "An hourly INSERT INTO is a job to schedule and maintain, and it writes a second copy of the data." }
+        d: { en: "UNLOAD writes query results to S3 files, which is a copy that must be rerun to stay current." }
+    references:
+      - title: Work with views
+        url: https://docs.aws.amazon.com/athena/latest/ug/views.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-32-05
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before a load, a data engineer verifies that the `email` column of the Amazon Redshift table `staging.customers` has no missing values. Missing emails arrive as SQL nulls. The check query `SELECT COUNT(*) FROM staging.customers WHERE email = NULL;` returns 0, but analysts have found customers without an email in the table.
+
+        Which WHERE clause will return the rows that have a missing email?
+    body:
+      options:
+        - { id: a, text: "`WHERE email = 'NULL'`" }
+        - { id: b, text: "`WHERE email <> NULL`" }
+        - { id: c, text: "`WHERE NOT (email = NULL)`" }
+        - { id: d, text: "`WHERE email IS NULL`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The null condition `IS NULL` is true when the expression's value is null. A comparison such as `email = NULL` does not test for nulls: comparing any value with null yields unknown, never true, so the original query counts no rows.
+      options:
+        a: { en: "'NULL' is the four-character string NULL, not a missing value; it matches only rows that contain that text." }
+        b: { en: "Any comparison with NULL, including <>, evaluates to unknown, so no row is returned." }
+        c: { en: "NOT of an unknown comparison is still unknown, so the filter returns no rows either." }
+    references:
+      - title: Null condition
+        url: https://docs.aws.amazon.com/redshift/latest/dg/r_null_condition.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-32-06
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Analysts explore 3 TB of Parquet data in an Amazon Athena notebook of a workgroup that uses the Apache Spark engine. To control spending, the notebook sessions were started with a low maximum number of concurrent DPUs. A calculation that joins two large DataFrames now runs for a long time, and the session details show that it uses all of its allowed DPUs during the whole calculation while many tasks wait. The analysts want the calculation to finish faster without leaving Athena notebooks.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the session idle timeout so that the long calculation has more time to complete." } }
+        - { id: b, text: { en: "Assign an Athena capacity reservation to the workgroup so that it gets dedicated DPUs." } }
+        - { id: c, text: { en: "Start a new notebook session with a higher maximum number of concurrent DPUs." } }
+        - { id: d, text: { en: "Change the analytics engine of the workgroup to Athena SQL, and run the join as CTAS." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Athena for Apache Spark scales the compute and memory resources of a session automatically, but only up to the maximums that you specify. A calculation that stays at its DPU ceiling with waiting tasks is limited by that setting, so a session with a higher maximum of concurrent DPUs lets Spark run more executors in parallel.
+      options:
+        a: { en: "The idle timeout ends sessions that have no activity; it does not limit a running calculation or add capacity to it." }
+        b: { en: "Capacity reservations provide dedicated capacity to SQL queries; they do not apply to Spark-enabled workgroups." }
+        d: { en: "The analytics engine of a workgroup cannot be changed after it is created, and the analysts want to stay in notebooks." }
+    references:
+      - title: Use Apache Spark in Amazon Athena
+        url: https://docs.aws.amazon.com/athena/latest/ug/notebooks-spark.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-32-07
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs two workloads. An Amazon DynamoDB table in on-demand mode serves a steady request rate around the clock, which the team forecasts reliably and which grows predictably. An Amazon Redshift Serverless workgroup serves analysts who run unpredictable ad hoc queries a few hours each week. The company wants to lower the cost of the table's steady traffic, and finance requires a hard limit on the compute that the workgroup can consume each month.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Switch the DynamoDB table to provisioned capacity sized from the forecast, with auto scaling." } }
+        - { id: b, text: { en: "Change the DynamoDB table to the Standard-IA table class to lower its request charges." } }
+        - { id: c, text: { en: "Set the base capacity of the workgroup to 0 RPUs outside the analysts' working hours." } }
+        - { id: d, text: { en: "Replace the workgroup with an RA3 provisioned cluster that runs all month with reserved nodes." } }
+        - { id: e, text: { en: "Set a maximum RPU-hours limit on the Redshift Serverless workgroup for each month." } }
+    answer: { optionIds: [ a, e ] }
+    explanation:
+      correct:
+        en: |
+          Provisioned capacity suits steady workloads with predictable growth whose capacity can be forecast, and it is billed per provisioned hour instead of per request. Max RPU-hours caps how many RPU-hours the Redshift Serverless data warehouse can consume, a limit that the service always enforces.
+      options:
+        b: { en: "Standard-IA lowers storage cost for tables that keep a lot of rarely accessed data; it does not make a steady request rate cheaper." }
+        c: { en: "Base capacity can be set from 4 RPUs upward, not to 0; it sets the starting capacity, not a monthly limit." }
+        d: { en: "A cluster that runs all month for a few hours of weekly queries is paid while idle, and a cluster is not a compute consumption limit." }
+    references:
+      - title: DynamoDB throughput capacity
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/capacity-mode.html
+      - title: Compute capacity for Amazon Redshift Serverless
+        url: https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-capacity.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-32-08
+    objective: "3.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Redshift table `monthly_sales` has the columns `region`, `sale_month` and `amount`. A finance report must return, from one query, the total amount for each region and month, a subtotal for each region across all months, and a subtotal for each month across all regions. The report must not contain a grand total row.
+
+        Which GROUP BY clause will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "`GROUP BY ROLLUP (region, sale_month)`" }
+        - { id: b, text: "`GROUP BY CUBE (region, sale_month)`" }
+        - { id: c, text: "`GROUP BY GROUPING SETS ((region), (sale_month))`" }
+        - { id: d, text: "`GROUP BY GROUPING SETS ((region, sale_month), (region), (sale_month))`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          GROUPING SETS lists exactly the groupings to compute in one statement, as if the results of several GROUP BY clauses were combined with UNION ALL. The three sets give the detail rows, the region subtotals and the month subtotals, and the empty set `()` that would produce the grand total is left out.
+      options:
+        a: { en: "ROLLUP (region, sale_month) is GROUPING SETS ((region, sale_month), (region), ()): it has no month subtotals and adds a grand total." }
+        b: { en: "CUBE produces every combination, including the empty grouping set, so the result contains a grand total row." }
+        c: { en: "These sets return only the region and month subtotals; the detail rows for each region and month are missing." }
+    references:
+      - title: Aggregation extensions
+        url: https://docs.aws.amazon.com/redshift/latest/dg/r_GROUP_BY_aggregation-extensions.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany publishes one Quick Sight sales dashboard in AWS Quick. Its SPICE dataset contains a text column, `region`. Each of 40 regional managers must see only the rows of their own region, the sales director must see all rows, and anyone who is not listed must see no data. HR adds new managers every month by updating a table, and the company wants the LEAST effort to maintain the solution.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Build a rules dataset from the HR table with UserName and region columns, with no region for the director." } }
+        - { id: b, text: { en: "Create one copy of the dashboard for each region, with a fixed region filter, and share each copy with its manager." } }
+        - { id: c, text: { en: "Add a region parameter and a filter control to the dashboard so that each manager selects their own region." } }
+        - { id: d, text: { en: "Apply the rules dataset to the sales dataset as user-based row-level security, and activate it." } }
+        - { id: e, text: { en: "Configure column-level security on the region column so that each manager sees only their region's values." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          User-based row-level security uses a rules dataset with a UserName (or GroupName) column and one column per restricted field: each user sees only the rows that match their values, a user whose field is empty sees all data, and a user without a rule sees nothing. Applied to the dataset, it secures every dashboard built on it, and new managers only need a row in the HR table.
+      options:
+        b: { en: "Forty dashboard copies must be created, shared and changed one by one, which is far more effort than one rules dataset." }
+        c: { en: "A parameter control is a convenience filter: every viewer can choose any region, so the data is not restricted." }
+        e: { en: "Column-level security hides whole columns from users; it cannot restrict which rows a user sees." }
+    references:
+      - title: Using row-level security with user-based rules to restrict access to a dataset
+        url: https://docs.aws.amazon.com/quicksight/latest/user/restrict-access-to-a-data-set-using-row-level-security.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-32-10
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A vendor BI tool sends the query `SELECT store_id, sale_date, SUM(amount), COUNT(*) FROM sales GROUP BY store_id, sale_date` to an Amazon Redshift provisioned cluster hundreds of times per hour. The tool generates this SQL, and the company cannot change it. Micro-batches are loaded into `sales` every 5 minutes, and the results must always include the latest loaded rows. The company wants to reduce the compute that these queries use.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a materialized view on sales that computes the same aggregation by store_id and sale_date." } }
+        - { id: b, text: { en: "Create a standard view with the aggregation, and grant the BI tool's user SELECT on the view." } }
+        - { id: c, text: { en: "Define the materialized view with AUTO REFRESH YES so that it is refreshed after the loads." } }
+        - { id: d, text: { en: "Add a LEFT OUTER JOIN to the stores table in the view so that it also returns store names." } }
+        - { id: e, text: { en: "Turn off mv_enable_aqmv_for_session so that Redshift reads the view's stored data directly." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          Automatic query rewriting lets Redshift answer queries on base tables from a materialized view, even when the queries don't reference it, so the tool's SQL does not change. Only up-to-date materialized views are used for rewriting, which also guarantees current results; auto refresh keeps the view fresh after each micro-batch, otherwise the queries keep running on the base table.
+      options:
+        b: { en: "The tool's SQL reads the sales table, not the view, and a standard view recomputes the aggregation on each query anyway." }
+        d: { en: "Materialized views that contain outer joins are not eligible for automatic query rewriting." }
+        e: { en: "This session setting turns automatic query rewriting off, so the tool's queries would never use the materialized view." }
+    references:
+      - title: Automatic query rewriting to use materialized views
+        url: https://docs.aws.amazon.com/redshift/latest/dg/materialized-view-auto-rewrite.html

@@ -1,0 +1,305 @@
+chapter: 24-compliance-architectures
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is building a data perimeter around the Amazon S3 buckets that store customer records. The first control must make sure that only IAM principals that belong to the company's organization in AWS Organizations can access the buckets, whatever network the requests come from.
+
+        Which condition key should the company use in the bucket policies?
+    body:
+      options:
+        - { id: a, text: "`aws:ResourceOrgID`" }
+        - { id: b, text: "`aws:SourceVpce`" }
+        - { id: c, text: "`aws:PrincipalOrgID`" }
+        - { id: d, text: "`aws:RequestedRegion`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `aws:PrincipalOrgID` compares the organization of the calling principal with the organization ID in the policy. In a resource policy (or in an RCP) it builds the identity side of the data perimeter: only principals of the organization pass.
+      options:
+        a: { en: "`aws:ResourceOrgID` checks the organization of the target resource. It builds the resource side of the perimeter, typically in SCPs and VPC endpoint policies, not the check on the caller." }
+        b: { en: "`aws:SourceVpce` checks the VPC endpoint the request came through. It builds the network side of the perimeter, which the requirement explicitly does not restrict." }
+        d: { en: "`aws:RequestedRegion` restricts the Region of the request. It is a residency control and says nothing about who the caller is." }
+    references:
+      - title: Resource control policies (RCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-24-02
+    objective: "2.4.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An external auditor asks a company for evidence that none of the Amazon EBS volumes currently deployed in its 30 accounts and 3 AWS Regions is unencrypted. AWS Config records EBS volumes in every account and Region, and an organization aggregator exists in the audit account.
+
+        Which source should the company use to produce this evidence?
+    body:
+      options:
+        - { id: a, text: "The AWS SOC 2 report, downloaded from AWS Artifact reports and attached to the audit file" }
+        - { id: b, text: "An AWS Config advanced query against the aggregator, filtering on the volumes' encrypted property" }
+        - { id: c, text: "The organization agreements in AWS Artifact, exported from the management account of the organization" }
+        - { id: d, text: "The AWS Health Dashboard events for Amazon EBS, filtered on the three Regions and exported as a report" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The requirement is about the company's own resources, so the evidence must come from the company's configuration data. AWS Config advanced queries run against the current configuration state of recorded resources, and an aggregator runs the same query across all accounts and Regions from one account.
+      options:
+        a: { en: "AWS Artifact reports prove AWS's own controls under the shared responsibility model; they never show whether the customer's volumes are encrypted." }
+        c: { en: "Artifact agreements are contracts accepted with AWS (for example a business associate addendum), not evidence about resource configuration." }
+        d: { en: "The AWS Health Dashboard reports service events and scheduled changes, not the encryption setting of each volume." }
+    references:
+      - title: Querying the Current Configuration State of AWS Resources with AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/querying-AWS-resources.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-24-03
+    objective: "2.4.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a threat modeling session for a claims application, the team writes this threat: "A support agent with write access deletes a claim and later denies having done it, because the application keeps no record of who performed each change." The team must classify the threat with STRIDE and choose a mitigation.
+
+        Which classification and mitigation should the team record?
+    body:
+      options:
+        - { id: a, text: "Tampering, mitigated by encrypting the claims table with a customer managed AWS KMS key" }
+        - { id: b, text: "Spoofing, mitigated by requiring MFA for the agents through IAM Identity Center sign-in" }
+        - { id: c, text: "Elevation of privilege, mitigated by attaching a permissions boundary to the agents' role" }
+        - { id: d, text: "Repudiation, mitigated by logging each change with the caller's identity in a protected trail" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Denying an action because nothing proves who performed it is repudiation. The mitigation is an audit record that ties each change to the authenticated caller and that the agents can't alter, such as data events in an organization trail or application audit logs stored in a log archive account.
+      options:
+        a: { en: "Encryption protects confidentiality; it doesn't record who deleted a claim, and the agent is authorized to write, so tampering by an outsider is not the threat described." }
+        b: { en: "The agent uses their own legitimate identity; nobody impersonates anyone, so MFA does not address the threat." }
+        c: { en: "The agent already holds write access legitimately; no privilege is gained, and a permissions boundary would not create an audit record." }
+    references:
+      - title: SEC01-BP07 Identify threats and prioritize mitigations using a threat model
+        url: https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/sec_securely_operate_threat_model.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-24-04
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A German insurer will move its policy administration system to AWS. Its regulator's only new requirement is that customer data be stored and processed in Germany. The insurer already runs an organization in AWS Organizations in commercial Regions, with IAM Identity Center and consolidated billing, and wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Sign up for new accounts in the AWS European Sovereign Cloud and deploy the system in its Region in Brandenburg" }
+        - { id: b, text: "Deploy the system in eu-central-1 in a new member account, and deny all other Regions to its OU with an SCP" }
+        - { id: c, text: "Install AWS Outposts racks in a German colocation facility and deploy the system on them from eu-central-1" }
+        - { id: d, text: "Deploy the system in eu-central-1, and encrypt its data with keys from an external key store kept in Germany" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Frankfurt commercial Region (eu-central-1) is in Germany, and a Region-deny SCP on the OU prevents resources and processing elsewhere. The new account fits into the existing organization, identity and billing, so nothing new has to be operated.
+      options:
+        a: { en: "The European Sovereign Cloud is a separate partition with its own accounts, identity and billing. It answers requirements on EU-only operation and metadata, which this regulator does not impose, and adds a second environment to run." }
+        c: { en: "Outposts keep data in a specific facility, which is not required here; buying and operating racks adds cost and overhead compared with a commercial Region in Germany." }
+        d: { en: "An external key store keeps key material outside AWS and makes the insurer operate a proxy and HSMs; it does not restrict where data is processed, and the Region-deny control is still missing." }
+    references:
+      - title: Design approach - Overview of the AWS European Sovereign Cloud
+        url: https://docs.aws.amazon.com/whitepapers/latest/overview-aws-european-sovereign-cloud/design-approach.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-24-05
+    objective: "2.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An organization trail delivers log files and digest files, with log file integrity validation turned on, to a bucket in a log archive account. To simplify storage, an engineer proposes a nightly job that copies the files to a new bucket organized by business unit and then deletes the originals. Auditors will check the integrity of the logs with the `aws cloudtrail validate-logs` command.
+
+        What should the solutions architect do?
+    body:
+      options:
+        - { id: a, text: "Accept the job, because digest files are signed and can be validated wherever they are stored" }
+        - { id: b, text: "Accept the job, and give the auditors a copy of the public key so that they can validate the copies" }
+        - { id: c, text: "Reject the job, and keep the files where CloudTrail delivered them, protected from deletion" }
+        - { id: d, text: "Reject the job, and turn on validation again for the new bucket so that CloudTrail writes new digest files" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The AWS CLI validates digest and log files only in the Amazon S3 location where CloudTrail delivered them; a moved digest file is reported as invalid and a missing log file as not found. The originals must stay in the delivery bucket, where Object Lock or restrictive policies protect them.
+      options:
+        a: { en: "The digest file records the bucket and object location; the CLI reports a digest retrieved from another location as moved from its original location." }
+        b: { en: "Access to the public key does not change the check: the CLI requires the files in their original delivery location." }
+        d: { en: "Integrity validation is a trail setting for future deliveries; it does not create digests for files that a job copied into another bucket." }
+    references:
+      - title: Validating CloudTrail log file integrity with the AWS CLI
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-cli.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-24-06
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A financial services company has 80 member accounts in AWS Organizations. Its data protection policy says that employees must not be able to copy regulated data out of the company, for example by using their corporate IAM roles to upload objects to Amazon S3 buckets owned by personal or third-party AWS accounts. Bucket policies of the company's own buckets already deny principals outside the organization, and an RCP enforces the same rule organization-wide. Some workloads call AWS services that read from AWS-owned buckets, such as package repositories, and those calls must keep working.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Add an RCP that denies S3 actions when `aws:PrincipalOrgID` doesn't match the organization, with exceptions for AWS service principals." }
+        - { id: b, text: "Add an SCP that denies S3 actions when `aws:ResourceOrgID` doesn't match the organization, with exceptions for AWS-owned resources." }
+        - { id: c, text: "Add a statement to every bucket policy that denies `s3:PutObject` when `aws:SourceVpce` isn't one of the company's VPC endpoints." }
+        - { id: d, text: "Add an SCP that denies S3 actions when `aws:PrincipalOrgID` doesn't match the organization, with exceptions for AWS service principals." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The risk is the company's principals writing to resources outside the organization, which is the resource side of the data perimeter. An SCP applies to the company's principals wherever the target is, and `aws:ResourceOrgID` identifies resources that belong to other organizations; exceptions keep access to the AWS-owned resources that services need.
+      options:
+        a: { en: "RCPs affect only resources in the organization's member accounts; they don't apply to buckets owned by accounts outside the organization, which are the exfiltration targets." }
+        c: { en: "The company's own bucket policies don't govern uploads to someone else's bucket; the external bucket owner writes that bucket's policy." }
+        d: { en: "In an SCP, the caller is always a principal of the organization, so a condition on `aws:PrincipalOrgID` never matches the external buckets and blocks nothing." }
+    references:
+      - title: Resource control policies (RCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-24-07
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company attaches an SCP to its Regulated OU that denies all actions when `aws:RequestedRegion` is not eu-central-1, with a `NotAction` element for IAM, AWS Organizations, Route 53, CloudFront, and AWS Support. A new public portal in the OU will use Amazon CloudFront with a custom domain name, so the platform team's pipeline role, which exists in every account of the OU, must deploy resources in us-east-1, including AWS Certificate Manager (ACM) certificates. Every other principal in the OU must stay limited to eu-central-1.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Add `acm:*` to the `NotAction` element of the SCP so that ACM certificates can be requested in us-east-1." }
+        - { id: b, text: "Request the ACM certificates in eu-central-1, and associate them with the CloudFront distributions from there." }
+        - { id: c, text: "Attach to the pipeline role a permissions boundary that allows all actions in us-east-1 for the certificates." }
+        - { id: d, text: "Add to the SCP's deny condition an `ArnNotLike` test on `aws:PrincipalARN` that matches the pipeline role." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A condition on `aws:PrincipalARN` in the deny statement exempts only the pipeline role, so it can deploy in us-east-1, where CloudFront requires its ACM certificates, while all other principals stay subject to the Region deny.
+      options:
+        a: { en: "Adding ACM to `NotAction` exempts every principal of the OU from the Region restriction for ACM, which breaks the requirement that only the pipeline role leaves eu-central-1." }
+        b: { en: "CloudFront only uses ACM certificates requested or imported in the US East (N. Virginia) Region, so a certificate in eu-central-1 can't be associated with a distribution." }
+        c: { en: "A permissions boundary only limits a principal's permissions; it can never override an explicit deny in an SCP." }
+    references:
+      - title: "AWS: Denies access to AWS based on the requested Region"
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_examples_aws_deny-requested-region.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-24-08
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurance company runs a claims assistant that calls the Amazon Bedrock Converse API through the bedrock-runtime endpoint in eu-west-1, from a workload account. Regulators require a record of the full text of every prompt and response, kept in eu-west-1 and encrypted with a customer managed AWS KMS key whose use the company controls. CloudTrail already logs the Converse events in an organization trail. The application code must not change, and the security team would prefer a single destination in the log archive account if that is possible.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Turn on Bedrock model invocation logging in eu-west-1 for text data, with an S3 bucket in the workload account and Region as the destination." }
+        - { id: b, text: "Turn on Bedrock model invocation logging in eu-west-1 for text data, with an S3 bucket in the log archive account as the destination." }
+        - { id: c, text: "Add CloudTrail data event selectors for Bedrock to the organization trail so that it records the request and response bodies." }
+        - { id: d, text: "Encrypt the bucket with SSE-KMS, and allow the bedrock.amazonaws.com service principal to use the key for data keys with source conditions." }
+        - { id: e, text: "Encrypt the bucket with SSE-KMS, and allow only the application's IAM role to use the key for data keys with source conditions." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Model invocation logging, off by default, records input and output bodies of Converse and InvokeModel calls on bedrock-runtime, and it only supports destinations in the same account and Region, so the bucket must be in the workload account in eu-west-1. With SSE-KMS, the key policy must let the Bedrock service principal generate data keys, scoped with `aws:SourceAccount` and `aws:SourceArn`.
+      options:
+        b: { en: "Invocation logging rejects destinations in another account; the security team's preference can't be met, and the logs can be copied or shared from the workload bucket afterwards." }
+        c: { en: "CloudTrail records who invoked which model and when, but not the prompt and response content; data event selectors don't change that." }
+        e: { en: "Bedrock, not the application role, writes the log objects, so the key policy must allow the bedrock.amazonaws.com service principal." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-24-09
+    objective: "2.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fintech company created its AWS organization in 2026 and has never used AWS Audit Manager. Its 25 accounts span three Regions. Before an audit, it must collect continuous, automated evidence of how its own resources comply with the CIS AWS Foundations Benchmark, with one consolidated view in a security tooling account that is already the delegated administrator for security services. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Create an Audit Manager assessment from the CIS framework in the security account, scoped to all accounts and services." }
+        - { id: b, text: "Download the CIS-related compliance reports of AWS from AWS Artifact, and share them with the auditors each quarter." }
+        - { id: c, text: "Enable the CIS standard in Security Hub CSPM for all accounts from the delegated administrator, with cross-Region aggregation." }
+        - { id: d, text: "Write AWS Config custom Lambda rules for each CIS control, and deploy them to every account and Region with StackSets." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Security Hub CSPM runs the CIS AWS Foundations Benchmark controls continuously against the company's resources, by using AWS Config recording. Enabled from the delegated administrator with cross-Region aggregation, it gives one consolidated view of control status and findings with no custom code.
+      options:
+        a: { en: "AWS Audit Manager is no longer open to new customers; an organization that has never used it can't create assessments." }
+        b: { en: "Artifact reports cover AWS's own controls, not the compliance of the company's accounts with the CIS benchmark." }
+        d: { en: "Custom rules for every control would work but require writing and maintaining code, which is far more overhead than a managed standard." }
+    references:
+      - title: What is AWS Audit Manager?
+        url: https://docs.aws.amazon.com/audit-manager/latest/userguide/what-is.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-24-10
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A European public broadcaster runs an organization in AWS Organizations in commercial AWS Regions, governed with SCPs, with workforce access through IAM Identity Center federated with its corporate identity provider. A new archive of sensitive journalistic sources must run in the AWS European Sovereign Cloud because the broadcaster's regulator requires EU-based operation and EU-resident handling of all customer-created metadata. Journalists must sign in with their existing corporate identities, and the archive accounts must be governed by preventive policies like the rest of the estate.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Enable the European Sovereign Cloud Region as an opt-in Region in the broadcaster's existing workload accounts, and deploy the archive there." }
+        - { id: b, text: "Sign up for new accounts in the European Sovereign Cloud, and govern them with an organization and SCPs created in that partition." }
+        - { id: c, text: "Invite the new archive accounts into the existing organization so that its current SCPs apply to them automatically." }
+        - { id: d, text: "Federate the corporate identity provider separately with IAM Identity Center in the European Sovereign Cloud for the archive accounts." }
+        - { id: e, text: "Add the European Sovereign Cloud Region as a replica Region of the existing IAM Identity Center instance in the commercial organization." }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The European Sovereign Cloud is a separate partition with its own billing, account and identity systems, and global AWS accounts can't configure or access its services. The broadcaster needs new accounts there, governed by an organization and SCPs of that partition, and a separate federation of its identity provider for sign-in to those accounts.
+      options:
+        a: { en: "Accounts of the global AWS Cloud can't enable or access services in the European Sovereign Cloud; it is not an opt-in Region of the commercial partition." }
+        c: { en: "Organizations, accounts and identities don't span partitions, so sovereign accounts can't join the commercial organization or inherit its SCPs." }
+        e: { en: "The identity system of the sovereign partition is independent of the commercial one; a commercial Identity Center instance can't be extended into it." }
+    references:
+      - title: Design approach - Overview of the AWS European Sovereign Cloud
+        url: https://docs.aws.amazon.com/whitepapers/latest/overview-aws-european-sovereign-cloud/design-approach.html

@@ -153,7 +153,7 @@ The **health check grace period** delays ELB and other optional checks on new in
 }
 ```
 
-For **failover routing**, associate a health check with the primary record. An **alias** record pointing to an ALB can instead set **Evaluate target health**, which uses the load balancer's own target health without a separate Route 53 health check. Health checks also emit the `HealthCheckStatus` metric in CloudWatch (us-east-1) for alarms and SNS notifications.
+For **failover routing**, associate a health check with the primary record. An **alias** record pointing to an ALB can instead set **Evaluate target health**, which uses the load balancer's own target health without a separate Route 53 health check. For alias records to API Gateway, S3, VPC interface endpoints, Global Accelerator, OpenSearch Service or VPC Lattice, Evaluate target health brings no benefit: associate Route 53 health checks for failover. Health checks also emit the `HealthCheckStatus` metric in CloudWatch (us-east-1) for alarms and SNS notifications.
 
 > **Exam trap.** Route 53 health checkers come from the internet: a health check on a private IP address or an internal ALB always fails. Use a CloudWatch alarm-based health check (or a private endpoint check from your VPC) for private resources.
 

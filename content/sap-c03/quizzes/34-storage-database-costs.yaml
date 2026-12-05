@@ -1,0 +1,348 @@
+chapter: 34-storage-database-costs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-34-01
+    objective: "3.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany moved a bucket of 900 million JSON event files, each about 20 KB, to the S3 Intelligent-Tiering storage class. Most files are never read after the first week. Six months later, the storage bill for the bucket has not decreased.
+
+        What is the most likely reason?
+    body:
+      options:
+        - { id: a, text: { en: "Objects smaller than 128 KB are not monitored and always stay in the Frequent Access tier." } }
+        - { id: b, text: { en: "The Infrequent Access tier is optional and must be activated in an archive configuration." } }
+        - { id: c, text: { en: "Objects move to a cheaper tier only after 180 days unless the archive tiers are activated." } }
+        - { id: d, text: { en: "The daily S3 Inventory and list requests count as access and keep the files in Frequent Access." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          S3 Intelligent-Tiering does not monitor objects smaller than 128 KB, so they are not eligible for automatic tiering and always stay in the Frequent Access tier. For a bucket of 20 KB files, Intelligent-Tiering brings no storage savings.
+      options:
+        b: { en: "The Infrequent Access and Archive Instant Access tiers are automatic; only Archive Access and Deep Archive Access are optional." }
+        c: { en: "Objects that are large enough move to Infrequent Access after 30 consecutive days without access and to Archive Instant Access after 90." }
+        d: { en: "List operations, HeadObject and tagging operations do not count as access in Intelligent-Tiering." }
+    references:
+      - title: How S3 Intelligent-Tiering works
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-34-02
+    objective: "3.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer creates a 200 GiB General Purpose SSD (gp3) volume and does not provision any additional IOPS or throughput.
+
+        What performance does the volume deliver?
+    body:
+      options:
+        - { id: a, text: { en: "600 IOPS and 125 MiB/s, with bursts to 3,000 IOPS" } }
+        - { id: b, text: { en: "3,000 IOPS and 125 MiB/s, sustained without bursting" } }
+        - { id: c, text: { en: "3,000 IOPS and 250 MiB/s, while burst credits last" } }
+        - { id: d, text: { en: "16,000 IOPS and 1,000 MiB/s, shared with other volumes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Every gp3 volume includes a baseline of 3,000 IOPS and 125 MiB/s in the price of storage, whatever its size. gp3 does not use burst credits: it sustains its provisioned performance indefinitely, and more IOPS or throughput can be provisioned separately.
+      options:
+        a: { en: "3 IOPS per GiB with bursting to 3,000 IOPS describes gp2, not gp3." }
+        c: { en: "gp3 has no burst model, and its included throughput is 125 MiB/s." }
+        d: { en: "These values are neither included nor shared; gp3 performance above the baseline must be provisioned per volume." }
+    references:
+      - title: Amazon EBS General Purpose SSD volumes
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-34-03
+    objective: "3.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's developers use 15 Amazon Aurora PostgreSQL-Compatible Edition development clusters (version 16.4), each with one provisioned db.r7g.large instance that runs 24 hours a day. Each cluster is used for a few hours a day at unpredictable times, and a delay of about 15 seconds on the first connection after idle periods is acceptable.
+
+        Which change will reduce the cost of these clusters the MOST?
+    body:
+      options:
+        - { id: a, text: { en: "Purchase 1-year No Upfront reserved DB instances for the db.r7g.large instances of all 15 clusters." } }
+        - { id: b, text: { en: "Convert the instances to Aurora Serverless v2 with a minimum capacity of 0.5 ACUs, behind RDS Proxy." } }
+        - { id: c, text: { en: "Convert the instances to Aurora Serverless v2 with a minimum of 0 ACUs so that they pause when idle." } }
+        - { id: d, text: { en: "Stop each cluster every evening and start it every morning with an Amazon EventBridge Scheduler schedule." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With a minimum capacity of 0 ACUs, an Aurora Serverless v2 instance pauses after an idle period without connections, and its instance charge is zero while paused; only storage and other cluster charges remain. It resumes automatically on the next connection, typically in about 15 seconds.
+      options:
+        a: { en: "Reserved instances discount every hour of the term, so the company would still pay for the idle hours of each cluster." }
+        b: { en: "A minimum of 0.5 ACUs is billed all the time, and RDS Proxy keeps connections open, which would prevent pausing anyway." }
+        d: { en: "The usage times are unpredictable, so a fixed schedule either stops clusters while developers need them or leaves them running while idle." }
+    references:
+      - title: Scaling to Zero ACUs with automatic pause and resume for Aurora serverless
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-34-04
+    objective: "3.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany protects an Amazon EFS file system with AWS Backup. Daily backups must be deleted after exactly 35 days, and monthly backups must be kept for 365 days. Monthly backups are rarely restored, and a slower restore is acceptable for them.
+
+        Which backup plan lifecycle meets these requirements at the lowest cost?
+    body:
+      options:
+        - { id: a, text: { en: "Daily: cold storage after 7 days, delete after 35 days. Monthly: cold storage after 30 days, delete after 365 days." } }
+        - { id: b, text: { en: "Daily: warm storage only, delete after 35 days. Monthly: warm storage only, delete after 365 days." } }
+        - { id: c, text: { en: "Daily: cold storage after 1 day, delete after 91 days. Monthly: cold storage after 1 day, delete after 365 days." } }
+        - { id: d, text: { en: "Daily: warm storage only, delete after 35 days. Monthly: cold storage after 30 days, delete after 365 days." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A backup moved to cold storage must stay there at least 90 days, so the deletion must come at least 90 days after the transition. Daily backups deleted at day 35 must stay warm, while monthly backups can move to cold storage after 30 days and be deleted at day 365.
+      options:
+        a: { en: "Deleting at day 35 after a transition at day 7 breaks the 90-day minimum in cold storage, so AWS Backup rejects this lifecycle." }
+        b: { en: "This lifecycle is valid, but the monthly backups stay in warm storage for a year, which costs more than cold storage." }
+        c: { en: "Daily backups would be kept 91 days instead of 35, and AWS recommends at least 8 days in warm storage before the transition." }
+    references:
+      - title: Backup plan options and configuration
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/plan-options-and-configuration.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-34-05
+    objective: "3.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's public API serves about 50,000 business customers. To show the 10 customers that send the most requests and cause the most errors, the API publishes a CloudWatch custom metric with a CustomerId dimension, which creates tens of thousands of metrics. The API already writes one structured JSON log line per request, with the customer ID, to CloudWatch Logs.
+
+        Which solution provides the same top-10 views at a lower cost?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the CustomerId dimension, and publish the custom metrics every 5 minutes instead of every minute." } }
+        - { id: b, text: { en: "Create Contributor Insights rules on the log group, with the customer ID as the contributor key." } }
+        - { id: c, text: { en: "Replace the custom metrics with embedded metric format log lines that keep CustomerId as a dimension." } }
+        - { id: d, text: { en: "Keep the CustomerId dimension, and build the dashboard with a metric math SEARCH expression over the metrics." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Contributor Insights analyzes high-cardinality log data in real time and shows the top-N contributors, here customers, from fields of the existing log events. It is charged per matched log event, so the tens of thousands of per-customer custom metrics can be removed.
+      options:
+        a: { en: "Custom metrics are billed per metric per month; publishing less often does not reduce the number of metrics." }
+        c: { en: "Embedded metric format still creates one metric per dimension value and adds log ingestion on top." }
+        d: { en: "A SEARCH expression reads the existing metrics; it does not reduce the tens of thousands of custom metrics that are billed." }
+    references:
+      - title: Use Contributor Insights to analyze high-cardinality data
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/ContributorInsights.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-34-06
+    objective: "3.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany, an insurer, stores claim photos of 2 MB to 8 MB in an S3 bucket in the S3 Standard storage class. Photos are read many times during the first 30 days of a claim. For the rest of the first year, adjusters rarely open a photo, but when they do, it must display in milliseconds.
+
+        After the first year, photos must be kept until the end of year 7 for legal reasons, are almost never read, and a retrieval time of up to 48 hours is acceptable. Photos must then be deleted. The access pattern is the same for every claim.
+
+        Which solution will meet these requirements MOST cost-effectively?
+    body:
+      options:
+        - id: a
+          text: { en: "Store new photos in S3 Intelligent-Tiering with the Deep Archive Access tier activated after 365 days, and add a Lifecycle expiration at 2,555 days." }
+        - id: b
+          text: { en: "Add a Lifecycle rule that transitions photos to S3 Glacier Flexible Retrieval at 30 days and to S3 Glacier Deep Archive at 365 days, and expires them at 2,555 days." }
+        - id: c
+          text: { en: "Add a Lifecycle rule that transitions photos to S3 Standard-IA at 30 days and to S3 Glacier Instant Retrieval at 365 days, and expires them at 2,555 days." }
+        - id: d
+          text: { en: "Add a Lifecycle rule that transitions photos to S3 Glacier Instant Retrieval at 30 days and to S3 Glacier Deep Archive at 365 days, and expires them at 2,555 days." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The aging is fully predictable, so Lifecycle transitions avoid the per-object monitoring charge of Intelligent-Tiering. S3 Glacier Instant Retrieval keeps millisecond access for rarely read data at a lower storage price than Standard-IA, and S3 Glacier Deep Archive is the cheapest class for data that can wait up to 48 hours; the photos stay well beyond the 90-day and 180-day minimum durations.
+      options:
+        a: { en: "Intelligent-Tiering adds a monitoring charge per object and keeps photos at Infrequent Access prices from day 30 to day 90, which a Lifecycle rule to Glacier Instant Retrieval avoids." }
+        b: { en: "Glacier Flexible Retrieval requires a restore before reading, so adjusters could not open photos in milliseconds during the first year." }
+        c: { en: "This meets the access requirements, but Standard-IA costs more than Glacier Instant Retrieval for rarely read data, and Glacier Instant Retrieval costs more than Deep Archive for years 2 to 7." }
+    references:
+      - title: Transitioning objects using Amazon S3 Lifecycle
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html
+      - title: How S3 Intelligent-Tiering works
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-34-07
+    objective: "3.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs a self-managed Oracle database on a Nitro-based Amazon EC2 instance. Its data volume is a 4 TiB Provisioned IOPS SSD (io1) volume with 64,000 IOPS. After a planned growth, the database will need 120,000 IOPS with consistent sub-millisecond latency, and the vendor supports only a single data volume, without striping.
+
+        The company also runs 30 test copies of the database. Each copy uses a 1 TiB io1 volume with 10,000 provisioned IOPS, which CloudWatch shows are needed during test runs. Single-digit millisecond latency is sufficient for the tests.
+
+        Which combination of actions will meet these requirements MOST cost-effectively? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Modify the production data volume to General Purpose SSD (gp3) with 120,000 provisioned IOPS by using Elastic Volumes." }
+        - id: b
+          text: { en: "Modify the production data volume to Provisioned IOPS SSD (io2) Block Express with 120,000 IOPS by using Elastic Volumes." }
+        - id: c
+          text: { en: "Modify the test volumes to General Purpose SSD (gp3) with 10,000 provisioned IOPS by using Elastic Volumes." }
+        - id: d
+          text: { en: "Modify the test volumes to Provisioned IOPS SSD (io2) Block Express with 10,000 IOPS by using Elastic Volumes." }
+        - id: e
+          text: { en: "Replace the production data volume with two gp3 volumes of 60,000 IOPS each in a RAID 0 array." }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          io2 Block Express supports up to 256,000 IOPS at 1,000 IOPS per GiB, so a 4 TiB volume can reach 120,000 IOPS, with average latency under 500 microseconds; io1 stops at 64,000 IOPS. The test volumes need only 10,000 IOPS and millisecond latency, which gp3 provides at a lower price by provisioning IOPS above its 3,000 baseline.
+      options:
+        a: { en: "gp3 supports at most 80,000 IOPS per volume, so it cannot deliver 120,000 IOPS." }
+        d: { en: "io2 Block Express is priced for sub-millisecond latency and 99.999% durability that the tests do not need; gp3 is cheaper." }
+        e: { en: "The vendor supports only a single data volume without striping." }
+    references:
+      - title: Amazon EBS Provisioned IOPS SSD volumes
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/provisioned-iops.html
+      - title: Amazon EBS General Purpose SSD volumes
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/general-purpose.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-34-08
+    objective: "3.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs an Amazon RDS for PostgreSQL DB instance of class db.r7g.2xlarge as a Single-AZ deployment in eu-west-1. Last year, the company bought one 3-year reserved DB instance for a Single-AZ db.r7g.2xlarge in eu-west-1, which covers the instance today.
+
+        A new availability requirement forces the company to convert the instance to a Multi-AZ DB instance deployment of the same class. The load is steady and will stay on this engine, class and Region for at least three more years. The company wants every hour of the converted deployment to be billed at reserved rates, without paying for unused reservations.
+
+        What should the company do?
+    body:
+      options:
+        - id: a
+          text: { en: "Nothing: reserved DB instance benefits apply to both Single-AZ and Multi-AZ deployments, so the existing reservation covers the converted deployment." }
+        - id: b
+          text: { en: "Exchange the existing Single-AZ reservation for a Multi-AZ db.r7g.2xlarge reservation, which then covers both the primary and the standby." }
+        - id: c
+          text: { en: "Purchase one Multi-AZ db.r7g.2xlarge reserved DB instance, and keep the existing Single-AZ reservation for the remaining term." }
+        - id: d
+          text: { en: "Purchase one more Single-AZ db.r7g.2xlarge reserved DB instance, so that the two reservations together cover the Multi-AZ deployment." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Size-flexible reservations for RDS for PostgreSQL are counted in normalized units, and a Multi-AZ DB instance uses twice the units of the same class in Single-AZ. The existing reservation therefore covers only half of the converted deployment; a second Single-AZ db.r7g.2xlarge reservation covers the other half.
+      options:
+        a: { en: "The benefit applies to Multi-AZ, but only up to the reservation's normalized units: half of the deployment would be billed on demand." }
+        b: { en: "A reserved DB instance cannot be cancelled or exchanged; the existing reservation stays billed until the end of its term." }
+        c: { en: "A Multi-AZ reservation alone covers the whole deployment, so the existing Single-AZ reservation would be paid without being used." }
+    references:
+      - title: Reserved DB instances for Amazon RDS
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithReservedDBInstances.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-34-09
+    objective: "3.4.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany protects 300 Amazon EBS volumes tagged tier=app in us-east-1 with an Amazon Data Lifecycle Manager snapshot policy. Its single schedule takes a snapshot every hour, retains 24 snapshots, and enables fast snapshot restore for all 24 snapshots in us-east-1a, us-east-1b and us-east-1c. Fast snapshot restore is now the largest item of the EBS bill.
+
+        The recovery runbook restores only from the most recent snapshot, onto standby instances that run only in us-east-1a, and the restored volumes must deliver full performance immediately. Auditors now also require one snapshot of each volume per month, kept for 7 years. Most blocks of each volume change every month, and a restore of a monthly snapshot that takes up to 3 days is acceptable.
+
+        Which combination of actions will meet these requirements MOST cost-effectively? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Change the fast snapshot restore rule of the hourly schedule to a count of 1 snapshot, enabled only in us-east-1a." }
+        - id: b
+          text: { en: "Turn off fast snapshot restore, and have the runbook read every block of the restored volumes before the application starts." }
+        - id: c
+          text: { en: "Enable archiving on the hourly schedule, and keep fast snapshot restore enabled on the archived snapshots in us-east-1a." }
+        - id: d
+          text: { en: "Add a monthly schedule to the policy that archives its snapshots to EBS Snapshots Archive and retains them for 7 years." }
+        - id: e
+          text: { en: "Add a monthly schedule to the policy that keeps its snapshots in the standard tier for 7 years with fast snapshot restore in us-east-1a." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Fast snapshot restore is billed for each minute it is enabled for each snapshot in each Availability Zone, so limiting it to the latest snapshot in the one zone that restores removes most of the charge. A volume-targeted policy can archive the snapshots of one schedule with a monthly frequency; archived snapshots are full copies, which suits volumes whose blocks mostly change each month, and they must be retained at least 90 days.
+      options:
+        b: { en: "Without fast snapshot restore, restored volumes do not deliver full performance until their blocks are initialized, which breaks the immediate-performance requirement." }
+        c: { en: "Archiving requires a creation frequency of at least 28 days, and fast snapshot restore is disabled for archived snapshots." }
+        e: { en: "Seven years in the standard tier and fast snapshot restore on monthly snapshots cost more than the archive tier, and the auditors accept a slow restore." }
+    references:
+      - title: Create Amazon Data Lifecycle Manager custom policy for EBS snapshots
+        url: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-ami-policy.html
+      - title: FastRestoreRule
+        url: https://docs.aws.amazon.com/dlm/latest/APIReference/API_FastRestoreRule.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-34-10
+    objective: "3.4.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany has 80 AWS accounts that all run in eu-west-1. In every account, a subscription filter streams all CloudWatch Logs log groups through Amazon Data Firehose into log groups of a central monitoring account, where the logs are ingested a second time and never expire. Source log groups also never expire, and some of them feed metric filters and alarms in their own accounts.
+
+        The central operations team uses the copies to search the logs of the last 30 days and to build dashboards with the metrics of all accounts. Auditors require 7 years of logs, which they query about twice a year with several days of notice.
+
+        Which combination of actions will meet these requirements at the LOWEST cost? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - id: a
+          text: { en: "Link all accounts to the monitoring account with CloudWatch cross-account observability for logs and metrics, and stop ingesting the copies." }
+        - id: b
+          text: { en: "Change the Firehose streams to deliver to an S3 bucket with a Lifecycle rule to S3 Glacier Deep Archive, and query it with Amazon Athena." }
+        - id: c
+          text: { en: "Set a 30-day retention period on the source log groups in every account." }
+        - id: d
+          text: { en: "Change the source log groups to the Essentials log class to halve their ingestion cost, and keep their metric filters." }
+        - id: e
+          text: { en: "Keep the copies in the monitoring account, but in log groups of the Essentials log class with a 7-year retention." }
+        - id: f
+          text: { en: "Create CloudWatch metric streams in every account to Firehose, and deliver the metrics to the monitoring account for the dashboards." }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          Cross-account observability lets the monitoring account search logs and view metrics of linked source accounts in the same Region at no extra cost for logs and metrics, so the second ingestion can stop. A Firehose delivery to S3 with Lifecycle to Glacier Deep Archive keeps 7 years of logs far more cheaply than CloudWatch Logs storage, with Athena for the rare audits. A 30-day retention on the sources keeps what the operations team searches and stops paying for logs that never expire.
+      options:
+        d: { en: "The log class is chosen when a log group is created, and the Essentials class does not support metric filters, which some source groups need." }
+        e: { en: "The copies would still be ingested twice and stored for 7 years in CloudWatch Logs, which costs more than S3 Glacier Deep Archive." }
+        f: { en: "Metric streams are billed per metric update, while cross-account observability shares the metrics with the monitoring account at no extra cost." }
+    references:
+      - title: CloudWatch cross-account observability
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html

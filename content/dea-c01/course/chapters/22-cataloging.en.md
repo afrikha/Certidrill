@@ -92,7 +92,7 @@ New folders in S3 are invisible to Athena and Spectrum until their partitions ex
 
 | Method | Use |
 | --- | --- |
-| Glue job with `enableUpdateCatalog` and `partitionKeys` | The writing job adds partitions as it writes (S3 targets; JSON, CSV, Avro, Parquet) |
+| Glue job with `enableUpdateCatalog` and `partitionKeys` | The writing job adds partitions as it writes (S3 targets; JSON, CSV, Avro, Parquet); `partitionKeys` must match the table's partition keys in the same order, and Parquet needs the Glue Parquet writer (`useGlueParquetWriter`) |
 | Crawler, incremental or event mode | Mixed producers, schema changes to detect |
 | `MSCK REPAIR TABLE` in Athena | Hive-style folders (`dt=2026-11-20/`) at first load or to resync; adds only, can time out on large tables |
 | `ALTER TABLE ADD PARTITION ... LOCATION` | Daily adds, or folders not in `key=value` form; `DROP PARTITION` removes stale ones |
@@ -112,7 +112,7 @@ ALTER TABLE raw.device_logs SET TBLPROPERTIES (
 );
 ```
 
-When a table has millions of partitions, **partition indexes** (up to 3 per table) let `GetPartitions` return only matching partitions. Redshift Spectrum, EMR and Glue Spark DataFrames use them automatically; Athena needs the table property `partition_filtering.enabled` set to `true`. The first index key must appear in the filter, combined with `AND` only.
+When a table has millions of partitions, **partition indexes** (up to 3 per table) let `GetPartitions` return only matching partitions. Redshift Spectrum, EMR and Glue Spark DataFrames use them automatically; Athena needs the table property `partition_filtering.enabled` set to `true`. The first index key must appear in the filter, combined with `AND` only. In a Glue job, `push_down_predicate` filters partitions after listing them all, while `catalogPartitionPredicate` filters on the server side with the partition indexes, which is faster on tables with very many partitions.
 
 > **Exam trap.** Partition projection works only in Athena: Redshift Spectrum, EMR and Athena for Spark still read partitions from the catalog. When several engines share the table, register partitions instead.
 

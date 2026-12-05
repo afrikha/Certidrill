@@ -10,7 +10,7 @@ kube-scheduler watches for Pods whose `spec.nodeName` is empty. For each one it 
 | **Filtering** | Keeps the **feasible** nodes, those that can run the Pod | Enough allocatable CPU and memory for the requests, `nodeSelector` and required node affinity match, taints tolerated, free host ports, volume constraints |
 | **Scoring** | Ranks the feasible nodes | Spreading Pods, preferred affinities, balanced resource use, image already present |
 
-The scheduler picks the node with the highest score (at random among equal scores) and tells the API server: this is **binding**. The kubelet of that node then starts the Pod.
+The scheduler picks the node with the highest score (at random among equal scores) and tells the API server: this is **binding**. The kubelet of that node then starts the Pod. A Pod created with `spec.nodeName` already set skips the scheduler entirely: the kubelet of the named node runs it directly, even when kube-scheduler is down.
 
 If no node passes filtering, the Pod stays **`Pending`** and a `FailedScheduling` event explains why, for example `0/3 nodes are available: 3 Insufficient cpu`. The scheduler retries when the cluster changes.
 
@@ -52,6 +52,8 @@ Kubernetes derives a **QoS class** from these values:
 | **Burstable** | Not Guaranteed, but at least one container has a CPU or memory request or limit | Evicted after BestEffort |
 | **BestEffort** | No container has any CPU or memory request or limit | Evicted first |
 
+Since v1.34 (beta, enabled by default) requests and limits can also be set at Pod level (`spec.resources`); the QoS class then takes them into account too. The container-level rules above remain the usual exam case.
+
 > **Exam trap.** Requests are for **placement**, limits for **enforcement**. A container using more CPU than its limit is throttled; using more memory than its limit gets it OOMKilled.
 
 <!-- section: affinity | objectives: 1.3.3 -->
@@ -66,6 +68,8 @@ Kubernetes derives a **QoS class** from these values:
 | **Inter-Pod anti-affinity** | Keep away from Pods with given labels | Never two replicas of `db` on the same node |
 
 `IgnoredDuringExecution` means that the rule is checked only at scheduling: if node labels change later, running Pods are not moved.
+
+`NotIn` and `DoesNotExist` express node anti-affinity. `NotIn` also matches nodes that don't have the key at all, so `spot NotIn ["true"]` keeps a Pod off `spot=true` nodes only; `DoesNotExist` excludes every node that has the key, whatever its value.
 
 ```yaml
 affinity:
@@ -128,7 +132,7 @@ description: "Payment services"
 | --- | --- |
 | `topologyKey` | The node label that defines the domain, such as `topology.kubernetes.io/zone` |
 | `maxSkew` | Largest allowed difference in matching Pods between two domains |
-| `whenUnsatisfiable` | `DoNotSchedule` (hard rule, the Pod stays Pending) or `ScheduleAnyway` (preference) |
+| `whenUnsatisfiable` | `DoNotSchedule` (the default: hard rule, the Pod stays Pending) or `ScheduleAnyway` (preference) |
 | `labelSelector` | Which Pods are counted |
 
 <!-- section: key-points -->

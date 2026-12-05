@@ -9,7 +9,7 @@ Redshift répartit les lignes entre les tranches (slices) de ses nœuds de calcu
 | --- | --- | --- |
 | Style de distribution | `AUTO` (par défaut : Redshift choisit et ajuste le style à mesure que la table grossit) | Aucun schéma de jointure clair |
 | | `KEY` sur une colonne | Deux grandes tables jointes sur cette colonne : les lignes correspondantes partagent une tranche, la jointure est colocalisée |
-| | `ALL` | Petites dimensions qui changent peu : une copie complète sur chaque nœud |
+| | `ALL` | Tables de dimension qui changent peu, jointes à de grandes tables : une copie complète sur chaque nœud (`AUTO` utilise déjà `ALL` tant qu'une table est petite) |
 | | `EVEN` | Tables non jointes, ou aucune colonne ne se répartit uniformément |
 | Clé de tri | Composée (colonnes par priorité) | Filtres et parcours de plages sur la première colonne, en général une date |
 | | Entrelacée (interleaved) | Poids égal à plusieurs colonnes de filtre ; coûteuse à maintenir, rarement la réponse |
@@ -158,7 +158,7 @@ TBLPROPERTIES (
 );
 ```
 
-S3 prend en charge au moins 3 500 requêtes d'écriture et 5 500 requêtes de lecture par seconde et par préfixe.
+S3 prend en charge au moins 3 500 requêtes PUT/COPY/POST/DELETE ou 11 000 requêtes GET/HEAD par seconde et par préfixe partitionné, et monte en charge au-delà à mesure que le trafic augmente.
 
 > **Piège d'examen.** Partitionner par une colonne à forte cardinalité comme `user_id` crée des millions de partitions minuscules et ralentit les requêtes. Partitionnez par date ; compartimentez ou triez par la colonne à forte cardinalité.
 

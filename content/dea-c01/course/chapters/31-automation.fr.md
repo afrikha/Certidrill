@@ -62,7 +62,7 @@ Les questions d'automatisation partent d'un pipeline que quelqu'un lance à la m
 | Symptôme | Cause habituelle |
 | --- | --- |
 | DAG absent de l'interface | Fichier hors de `dags/` dans le compartiment, ou erreur d'import Python (journaux de traitement des DAG) |
-| Mise à jour de l'environnement en échec ou très longue | Conflit dans `requirements.txt` : figer les versions avec le fichier de contraintes Airflow ; lire le journal d'installation des dépendances |
+| Mise à jour de l'environnement en échec ou très longue | Conflit dans `requirements.txt` : figer les versions avec le fichier de contraintes Airflow ; lire le journal d'installation des dépendances. Réseau privé sans accès Internet : empaqueter les wheels dans `plugins.zip` et les installer avec `--find-links /usr/local/airflow/plugins` et `--no-index`, sans `--constraint` |
 | Une tâche échoue en appelant un service | Autorisation absente du rôle d'exécution, ou sous-réseaux privés sans passerelle NAT ni points de terminaison d'un VPC pour S3, CloudWatch Logs, SQS et KMS |
 | Tâches longtemps en file d'attente | Nombre maximal de workers trop bas ou limites de concurrence ; augmenter le maximum de workers ou la classe d'environnement |
 | Interface Airflow inaccessible | Serveur web privé : accès uniquement depuis le VPC (VPN, bastion) |
@@ -121,7 +121,7 @@ aws redshift-data execute-statement \
 
 | Service | Fonctionnalités utilisées à l'examen |
 | --- | --- |
-| **AWS Glue** | Tâches Spark, streaming et Python shell ; types de workers G.1X à G.16X et R.1X à R.8X optimisés pour la mémoire (DPU = 4 vCPU, 16 Go) ; exécution **Flex** pour les tâches non urgentes (Glue 3.0+, G.1X ou G.2X) à moindre coût ; signets de tâche (job bookmarks) pour les exécutions incrémentielles ; Auto Scaling ; délai d'expiration (480 minutes par défaut depuis Glue 5.0, 2 880 avant), nouvelles tentatives de 0 à 10, exécutions simultanées maximales (1 par défaut) |
+| **AWS Glue** | Tâches Spark, streaming et Python shell ; types de workers G.1X à G.16X et R.1X à R.8X optimisés pour la mémoire (DPU = 4 vCPU, 16 Go) ; exécution **Flex** pour les tâches non urgentes (Glue 3.0+, G.1X ou G.2X) à moindre coût ; signets de tâche (job bookmarks) pour les exécutions incrémentielles ; Auto Scaling (`--enable-auto-scaling`, ou le profil de mise à l'échelle géré `--scaling-profile balanced` recommandé pour Spark ETL sur Glue 6.0+) ; délai d'expiration (480 minutes par défaut depuis Glue 5.0, 2 880 avant), nouvelles tentatives de 0 à 10, exécutions simultanées maximales (1 par défaut) |
 | **Amazon EMR** | Étapes (steps) sur clusters EC2 (clusters transitoires qui s'arrêtent après leurs étapes), mise à l'échelle gérée, nœuds de tâche Spot, applications EMR Serverless, EMR on EKS |
 | **Amazon Redshift** | `COPY` parallèle depuis S3, `UNLOAD` vers S3 en Parquet, procédures stockées, vues matérialisées à actualisation automatique, requêtes planifiées, ingestion en streaming depuis Kinesis ou MSK, intégrations zero-ETL |
 | **Amazon Athena** | CTAS et `INSERT INTO` pour transformer en SQL, `MERGE` sur Iceberg, `UNLOAD` |
@@ -163,7 +163,7 @@ aws redshift-data execute-statement \
 <!-- section: athena-queries | objectives: 3.1.7 -->
 ## Interroger les données avec Amazon Athena
 
-Athena est un moteur SQL sans serveur (Trino) sur des données décrites dans le catalogue de données Glue, facturé à l'octet analysé avec un minimum de 10 Mo par requête, ou par **réservations de capacité** (DPU dédiées, 4 au minimum, jusqu'à 20 groupes de travail par réservation).
+Athena est un moteur SQL sans serveur (Trino) sur des données décrites dans le catalogue de données Glue, facturé selon la quantité de données analysées (les requêtes en échec ne sont pas facturées ; une requête annulée est facturée pour les données analysées jusqu'à son arrêt), ou par **réservations de capacité** (DPU dédiées, 4 au minimum, jusqu'à 20 groupes de travail par réservation).
 
 | Fonctionnalité | Usage |
 | --- | --- |
@@ -179,7 +179,7 @@ Athena est un moteur SQL sans serveur (Trino) sur des données décrites dans le
 <!-- section: lambda-processing | objectives: 3.1.8 -->
 ## Automatiser le traitement avec AWS Lambda
 
-Lambda exécute du code sur des événements : 128 Mo à 10 240 Mo de mémoire, `/tmp` jusqu'à 10 240 Mo, délai d'expiration jusqu'à 30 minutes (1 800 secondes), charges utiles de 6 Mo en synchrone et 1 Mo en asynchrone. Elle convient au travail par fichier et par lot ; les transformations longues ou lourdes relèvent de Glue ou d'EMR.
+Lambda exécute du code sur des événements : 128 Mo à 10 240 Mo de mémoire, `/tmp` jusqu'à 10 240 Mo, délai d'expiration jusqu'à 30 minutes (1 800 secondes) pour les Event Functions à la demande (les Web Functions restent à 15 minutes), charges utiles de 6 Mo en synchrone et 1 Mo en asynchrone. Elle convient au travail par fichier et par lot ; les transformations longues ou lourdes relèvent de Glue ou d'EMR.
 
 | Déclencheur | Mécanisme |
 | --- | --- |

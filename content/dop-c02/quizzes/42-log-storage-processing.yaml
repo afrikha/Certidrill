@@ -1,0 +1,310 @@
+chapter: 42-log-storage-processing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-42-01
+    objective: "4.1.10"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function has written its logs for a year to the log group that Lambda created automatically for it. Nobody has changed any setting of the log group. A new cost review asks how long CloudWatch Logs keeps these log events.
+
+        How long does CloudWatch Logs keep the events of this log group?
+    body:
+      options:
+        - { id: a, text: { en: "30 days, the default retention of log groups that AWS services create" } }
+        - { id: b, text: { en: "15 months, the same retention as CloudWatch metric data" } }
+        - { id: c, text: { en: "Indefinitely, until someone sets a retention period on the log group" } }
+        - { id: d, text: { en: "90 days, after which events move to the Infrequent Access log class" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, CloudWatch Logs stores log data indefinitely: the retention setting of a new log group is Never Expire. Log groups that services such as Lambda create automatically start the same way, so storage keeps growing until a retention period is set.
+      options:
+        a: { en: "There is no 30-day default; automatically created log groups keep their events until a retention period is set." }
+        b: { en: "15 months is how long CloudWatch keeps 1-hour metric data points; it doesn't apply to log events." }
+        d: { en: "The log class is chosen when the log group is created and never changes; events don't move between classes as they age." }
+    references:
+      - title: Working with log groups and log streams
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-42-02
+    objective: "4.1.12"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DevOps engineer creates a subscription filter on a log group of plain-text application logs. The filter must send every log event whose message contains the term ERROR or the term WARN, including events that contain only one of the two terms.
+
+        Which filter pattern should the engineer use?
+    body:
+      options:
+        - { id: a, text: { en: "ERROR WARN" } }
+        - { id: b, text: { en: "?ERROR ?WARN" } }
+        - { id: c, text: { en: "ERROR -WARN" } }
+        - { id: d, text: { en: "\"ERROR WARN\"" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A question mark before each term makes the pattern match events that contain any of the terms, so ?ERROR ?WARN matches events with ERROR, with WARN or with both. Filter patterns are case sensitive, so the terms must be written as they appear in the logs.
+      options:
+        a: { en: "Several terms without an operator match only events that contain all of them, so an event with only ERROR is missed." }
+        c: { en: "A minus sign excludes a term: this pattern matches ERROR events that don't contain WARN, and never WARN-only events." }
+        d: { en: "Double quotation marks match the exact phrase ERROR WARN, which the log events don't contain." }
+    references:
+      - title: Filter pattern syntax for metric filters, subscription filters, filter log events, and Live Tail
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-42-03
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company's web servers produce clickstream log records. Three separate applications must each read every record within seconds of its creation: a fraud detection application, a real-time sales dashboard and an archiving application. Each application must read independently of the others, at its own pace.
+
+        Which ingestion service should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon SQS standard queue that the three applications poll for new log records" } }
+        - { id: b, text: { en: "An Amazon Data Firehose stream that buffers the records and delivers them to Amazon S3" } }
+        - { id: c, text: { en: "A CloudWatch Logs log group that the three applications watch through Live Tail sessions" } }
+        - { id: d, text: { en: "An Amazon Kinesis data stream with each application registered as a separate consumer" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Kinesis data stream can have multiple consumers that each read the same data independently and concurrently, within seconds of ingestion. With enhanced fan-out, each registered consumer also gets its own read throughput.
+      options:
+        a: { en: "Consumers of a queue compete for messages: a message that one application processes and deletes isn't processed by the others." }
+        b: { en: "Firehose buffers records and delivers them to its destination; the applications would read files in S3 after the buffering delay, not each record within seconds." }
+        c: { en: "Live Tail is an interactive session for people who watch logs during troubleshooting; it isn't an ingestion path for applications." }
+    references:
+      - title: Amazon Kinesis Data Streams terminology and concepts
+        url: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-42-04
+    objective: "4.1.13"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company must encrypt the existing log group /app/payments in eu-west-1 with a customer managed AWS KMS key. The security team has created a symmetric key in eu-west-1 whose key policy allows the CloudWatch Logs service principal of that Region. In the CloudWatch console, a DevOps engineer finds no setting that associates a key with the existing log group.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Run the aws logs associate-kms-key command with the log group name and the ARN of the key." } }
+        - { id: b, text: { en: "Create a log group with the key, then copy the old events into it with a CloudWatch Logs export task." } }
+        - { id: c, text: { en: "Replace the key with an asymmetric key, which the console can associate with an existing log group." } }
+        - { id: d, text: { en: "Create a data protection policy on the log group that names the key ARN as its encryption key." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The CloudWatch console can't associate a KMS key with an existing log group; the AWS CLI (associate-kms-key) or the API can. The association takes effect within five minutes, and new events are then encrypted with the customer managed key.
+      options:
+        b: { en: "An export task copies log data to an S3 bucket, not into another log group, and the association is possible on the existing log group anyway." }
+        c: { en: "CloudWatch Logs supports only symmetric KMS keys; an asymmetric key can't encrypt log data." }
+        d: { en: "A data protection policy masks sensitive data such as PII in log events; it doesn't choose the KMS key that encrypts the log group." }
+    references:
+      - title: Encrypt log data in CloudWatch Logs using AWS Key Management Service
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-42-05
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company archives application logs in an S3 bucket. Objects are already encrypted at rest with SSE-KMS by default. An audit finds that some scripts read the logs over plain HTTP. The company must ensure that the bucket refuses every request that isn't sent over TLS.
+
+        Which solution will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on S3 Block Public Access settings for the bucket and for the account that owns it." } }
+        - { id: b, text: { en: "Add a bucket policy statement that denies all S3 actions when aws:SecureTransport is false." } }
+        - { id: c, text: { en: "Turn on S3 Versioning with MFA delete so that log objects can't be deleted without MFA." } }
+        - { id: d, text: { en: "Turn on S3 Object Lock with a default retention period in governance mode on the bucket." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AWS recommends allowing only HTTPS (TLS) connections with the aws:SecureTransport condition in the bucket policy. A Deny statement on all S3 actions when the condition is false refuses every plain HTTP request, whoever sends it.
+      options:
+        a: { en: "Block Public Access stops public access through ACLs and policies; it doesn't check whether an authorized request uses TLS." }
+        c: { en: "MFA delete protects against the deletion of versions; it does nothing for requests sent over plain HTTP." }
+        d: { en: "Object Lock prevents deletion and overwrites of object versions; it doesn't control the transport of requests." }
+    references:
+      - title: Security best practices for Amazon S3
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-42-06
+    objective: "4.1.11"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DevOps engineer creates a subscription filter that sends the events of an application log group to an AWS Lambda function in the same account. The function must open a ticket for each log event that contains a payment error. The resource-based permission for CloudWatch Logs is in place, and the function is invoked. However, every invocation fails when the function parses event["awslogs"]["data"] as JSON, and a few invocations contain no application log events at all. The team wants to keep the subscription filter.
+
+        Which change to the function will resolve the issue?
+    body:
+      options:
+        - { id: a, text: { en: "Base64-decode the data field, decompress it with gzip, parse the JSON, then process logEvents only when messageType is DATA_MESSAGE." } }
+        - { id: b, text: { en: "Parse the data field as JSON, then read each log event from the message field, and set the subscription filter's distribution to Random." } }
+        - { id: c, text: { en: "Decompress the data field with gzip and parse it as JSON, then retry the invocations whose messageType is CONTROL_MESSAGE." } }
+        - { id: d, text: { en: "Base64-decode the data field and parse it as plain text, then split it into one log event per line of the decoded string." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A subscription filter delivers data to Lambda base64-encoded in the awslogs.data field, and the decoded bytes are gzip-compressed JSON. After decoding and decompressing, the function reads the logEvents array. CloudWatch Logs sometimes sends CONTROL_MESSAGE records, mainly to check that the destination is reachable; these carry no application events and should be skipped.
+      options:
+        b: { en: "The field isn't JSON until it is base64-decoded and decompressed; the distribution setting applies to Kinesis destinations and doesn't change the payload format." }
+        c: { en: "The field must be base64-decoded before it can be decompressed; and control messages are reachability checks to skip, not failures to retry." }
+        d: { en: "After base64 decoding, the data is still gzip-compressed, so it can't be read as text; once decompressed, it is JSON with a logEvents array." }
+    references:
+      - title: Log group-level subscription filters
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-42-07
+    objective: "4.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company stores audit logs in an S3 bucket in its log archive account. Versioning and S3 Object Lock are enabled on the bucket. Every new log object must be protected against deletion and overwrite for 1 year without any change to the jobs that write the logs. Under a documented process, the LegalDeletion IAM role must be able to delete specific objects before the year ends. The platform administrators have s3:* permissions on all buckets, and they must not be able to delete protected objects early.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set a default retention of 1 year in compliance mode on the bucket, and grant s3:PutObjectRetention to the LegalDeletion role." } }
+        - { id: b, text: { en: "Set a default retention of 1 year in governance mode on the bucket, so that every new object version is locked when it is written." } }
+        - { id: c, text: { en: "Place a legal hold on each new object, and grant s3:PutObjectLegalHold only to the LegalDeletion role so that it can remove the hold." } }
+        - { id: d, text: { en: "Add a bucket policy that denies s3:BypassGovernanceRetention to every principal except the LegalDeletion role, and allow it for that role." } }
+        - { id: e, text: { en: "Add an S3 Lifecycle rule that expires noncurrent object versions after 365 days, and deny s3:DeleteObject to the administrators." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A default retention on the bucket locks every new object version without changing the writers. In governance mode, a principal with s3:BypassGovernanceRetention that sends the x-amz-bypass-governance-retention:true header can delete a locked version early. Because the administrators' s3:* includes that permission, the bucket policy must deny it to everyone except the LegalDeletion role.
+      options:
+        a: { en: "In compliance mode, no user, not even the root user, can delete a locked version or shorten its retention, so the LegalDeletion role couldn't delete early." }
+        c: { en: "A legal hold has no retention period, the writing jobs would have to place it, and administrators with s3:* could remove it." }
+        e: { en: "A lifecycle rule doesn't lock anything, and administrators with s3:* could still change the bucket policy or delete object versions." }
+    references:
+      - title: Locking objects with Object Lock
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-42-08
+    objective: "4.1.12"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an incident, an on-call engineer queries the log group of an AWS Lambda function with CloudWatch Logs Insights. The engineer needs the 20 most recent invocations that ran for longer than 1 second, with the timestamp, request ID, message and log stream of each one. Retries have produced duplicate REPORT lines for some request IDs, and each request ID must appear only once.
+
+        Which query should the engineer run?
+    body:
+      options:
+        - { id: a, text: { en: "fields @timestamp, @requestId, @message, @logStream | filter @type = \"REPORT\" and @duration > 1 | sort @timestamp desc | dedup @requestId | limit 20" } }
+        - { id: b, text: { en: "fields @timestamp, @requestId, @message, @logStream | filter @type = \"REPORT\" and @duration > 1000 | sort @timestamp desc | dedup @requestId | limit 20" } }
+        - { id: c, text: { en: "fields @timestamp, @requestId, @message, @logStream | filter @type = \"START\" and @duration > 1000 | sort @timestamp desc | dedup @requestId | limit 20" } }
+        - { id: d, text: { en: "fields @timestamp, @requestId, @message, @logStream | filter @type = \"REPORT\" and @duration > 1000 | stats count(*) by @requestId | limit 20" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Lambda writes the duration of each invocation in its REPORT line, and Logs Insights discovers it as @duration, in milliseconds, so 1 second is 1000. Sorting by @timestamp descending, then dedup @requestId, keeps one row per request, and limit 20 returns the 20 most recent.
+      options:
+        a: { en: "@duration is in milliseconds, so > 1 returns almost every invocation instead of those longer than 1 second." }
+        c: { en: "The START line marks the beginning of an invocation and carries no duration; the duration is in the REPORT line." }
+        d: { en: "stats count(*) by @requestId returns only request IDs and counts, without the timestamp, message and log stream, and not sorted by recency." }
+    references:
+      - title: Sample queries
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax-examples.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-42-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company streams application logs through a CloudWatch Logs subscription filter to an Amazon Kinesis data stream. The subscription filter uses the IAM role CWLtoKinesis, which logs.amazonaws.com can assume and which allows kinesis:PutRecord on the stream. An AWS Lambda function consumes the stream through an event source mapping. To meet a new policy, the security team turned on server-side encryption for the stream with a customer managed KMS key, whose key policy lets IAM policies in the account grant access to the key. Since then, no new records reach the stream, and the function can't read records. The policy forbids AWS managed keys, and the company requires least privilege.
+
+        Which combination of changes will resolve the issues? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Add kms:GenerateDataKey on the customer managed key to the CWLtoKinesis role." } }
+        - { id: b, text: { en: "Add kms:Decrypt on the customer managed key to the CWLtoKinesis role." } }
+        - { id: c, text: { en: "Add kms:Decrypt on the customer managed key to the function's execution role." } }
+        - { id: d, text: { en: "Add kms:GenerateDataKey on the customer managed key to the function's execution role." } }
+        - { id: e, text: { en: "Change the stream's encryption key to the aws/kinesis key and keep both roles unchanged." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          With a customer managed key, producers of the stream need kms:GenerateDataKey and consumers need kms:Decrypt. CloudWatch Logs writes to the stream with the CWLtoKinesis role, so that role is the producer; Lambda reads with the function's execution role, so that role is the consumer.
+      options:
+        b: { en: "Writing encrypted records requires kms:GenerateDataKey, not kms:Decrypt; the producer role would still fail." }
+        d: { en: "The function only reads from the stream; a consumer needs kms:Decrypt, so the function would still fail." }
+        e: { en: "The policy forbids AWS managed keys, so the stream must keep the customer managed key." }
+    references:
+      - title: Permissions to use user-generated KMS keys
+        url: https://docs.aws.amazon.com/streams/latest/dev/permissions-user-key-KMS.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-42-10
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs 30 AWS Lambda functions for its orders domain. They log through the runtime's standard logging library, which Lambda supports for log-level filtering, and each function writes plain text to its own automatically created log group. DEBUG and INFO lines make up 80% of the ingested volume. The company wants to stop ingesting DEBUG and INFO application logs and to receive the logs as structured JSON. All 30 functions must write to one log group, /prod/orders, that keeps events for 30 days and feeds a metric filter on errors. No function code can change.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the LogFormat property of each function's logging configuration to JSON." } }
+        - { id: b, text: { en: "Set the SystemLogLevel property of each function's logging configuration to ERROR." } }
+        - { id: c, text: { en: "Set the ApplicationLogLevel property of each function's logging configuration to WARN." } }
+        - { id: d, text: { en: "Create /prod/orders in the Standard log class with 30-day retention, and set it as each function's LogGroup." } }
+        - { id: e, text: { en: "Create /prod/orders in the Infrequent Access log class with 30-day retention, and set it as each function's LogGroup." } }
+        - { id: f, text: { en: "Add a subscription filter on each log group that forwards only WARN and higher events to /prod/orders." } }
+      choose: 3
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          Lambda's logging configuration sets the format (Text or JSON), the application log level and the log group of each function without code changes. With ApplicationLogLevel set to WARN, Lambda sends only WARN, ERROR and FATAL application logs, so DEBUG and INFO lines are never ingested. A shared Standard log group with 30-day retention supports the metric filter.
+      options:
+        b: { en: "SystemLogLevel accepts only DEBUG, INFO or WARN, and it filters Lambda's own system logs, not the functions' DEBUG and INFO application logs." }
+        e: { en: "Metric filters are supported only on log groups in the Standard log class, so the error metric would be impossible." }
+        f: { en: "The DEBUG and INFO events would still be ingested into the original log groups, so ingestion wouldn't drop, and the logs would stay plain text." }
+    references:
+      - title: AWS::Lambda::Function LoggingConfig
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-lambda-function-loggingconfig.html
+      - title: Log classes
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html

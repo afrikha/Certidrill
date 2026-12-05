@@ -1,0 +1,326 @@
+chapter: 29-container-networking
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-29-01
+    objective: "2.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new namespace `reports` contains Pods, and no NetworkPolicy selects them. Which connections do these Pods accept and make?
+    body:
+      options:
+        - { id: a, text: { en: "Only connections to and from Pods of the same namespace" } }
+        - { id: b, text: { en: "All inbound and outbound connections, from and to anywhere" } }
+        - { id: c, text: { en: "Only outbound connections, until an ingress policy exists" } }
+        - { id: d, text: { en: "Only connections that go through a Service of the namespace" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          By default a Pod is non-isolated for ingress and for egress: all inbound and outbound connections are allowed. Isolation starts only when a NetworkPolicy that selects the Pod applies to that direction, and only if the network plugin enforces it.
+      options:
+        a: { en: "Namespaces are not network boundaries; Pods of other namespaces can connect freely." }
+        c: { en: "Ingress is open by default too; nothing blocks inbound traffic without a policy." }
+        d: { en: "Pods can be reached directly on their IP addresses, on any port, without a Service." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-29-02
+    objective: "2.9.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On Linux nodes, which component usually implements the Pod network and enforces NetworkPolicy objects?
+    body:
+      options:
+        - { id: a, text: { en: "The kube-apiserver, through an admission plugin" } }
+        - { id: b, text: { en: "kube-proxy, through its Service rules" } }
+        - { id: c, text: { en: "A CNI plugin, such as Calico or Cilium" } }
+        - { id: d, text: { en: "CoreDNS, through its forwarding rules" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Pod network is managed by a pod network implementation, which container runtimes reach through CNI, hence the name CNI plugin. NetworkPolicy is generally implemented by the same plugin; a plugin without NetworkPolicy support leaves the API present but without effect.
+      options:
+        a: { en: "The API server stores NetworkPolicy objects; it doesn't filter any packet between Pods." }
+        b: { en: "kube-proxy implements Service virtual IPs; it doesn't enforce NetworkPolicy." }
+        d: { en: "CoreDNS resolves names; it has no role in filtering connections between Pods." }
+    references:
+      - title: Services, Load Balancing, and Networking
+        url: https://kubernetes.io/docs/concepts/services-networking/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-29-03
+    objective: "2.9.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod runs with `hostNetwork: true` and has no `dnsPolicy` field. The security team wants all lookups to go through the cluster DNS service, where they are logged. What should you change?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, because the default `ClusterFirst` policy already uses the cluster DNS" } }
+        - { id: b, text: { en: "Set `dnsPolicy: Default` so that the Pod uses the default cluster resolver" } }
+        - { id: c, text: { en: "Set `enableServiceLinks: true` so that names resolve through the cluster DNS" } }
+        - { id: d, text: { en: "Set `dnsPolicy: ClusterFirstWithHostNet` so that lookups use the cluster DNS" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A `hostNetwork` Pod with `ClusterFirst` (the value used when `dnsPolicy` is absent) falls back to the `Default` behavior: it inherits the node's resolver configuration. To make it use the cluster DNS, set `dnsPolicy: ClusterFirstWithHostNet` explicitly.
+      options:
+        a: { en: "`ClusterFirst` is the default, but for `hostNetwork` Pods it behaves like `Default` and bypasses the cluster DNS." }
+        b: { en: "`Default` isn't the default policy: it makes the Pod inherit the node's name resolution configuration." }
+        c: { en: "`enableServiceLinks` injects Service environment variables; it has no effect on DNS resolution." }
+    references:
+      - title: DNS for Services and Pods
+        url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-29-04
+    objective: "2.9.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        You apply this policy in the `ledger` namespace, on a cluster whose network plugin enforces NetworkPolicy. What is its effect?
+
+        ```yaml
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: lockdown
+          namespace: ledger
+        spec:
+          podSelector: {}
+          policyTypes:
+          - Ingress
+          - Egress
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "It selects no Pod, because `podSelector` is empty" } }
+        - { id: b, text: { en: "It isolates every Pod of `ledger` for ingress and egress, and allows nothing" } }
+        - { id: c, text: { en: "It blocks traffic from other namespaces but keeps traffic inside `ledger` open" } }
+        - { id: d, text: { en: "It blocks every Pod in the cluster, because it has no namespace selector" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An empty `podSelector` selects every Pod of the policy's namespace. With both policy types listed and no rules, the selected Pods are isolated in both directions and no connection is allowed, apart from what other policies add, since policies are additive. It is the usual starting point of an allow-list.
+      options:
+        a: { en: "An empty selector matches all Pods of the namespace, not none." }
+        c: { en: "With no rules, traffic between Pods of `ledger` is denied too." }
+        d: { en: "A NetworkPolicy is namespaced: it selects Pods of its own namespace only." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-29-05
+    objective: "2.9.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The cluster runs Cilium. An auditor requires that traffic between Pods on different nodes be encrypted on the wire. The applications speak plain HTTP and their code can't change. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Cilium transparent encryption with WireGuard or IPsec" } }
+        - { id: b, text: { en: "Add NetworkPolicies that allow only port 443 between the Pods" } }
+        - { id: c, text: { en: "Enable encryption at rest for Secrets with the `kms` v2 provider" } }
+        - { id: d, text: { en: "Switch the ClusterIP Services to `type: LoadBalancer` with TLS" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Kubernetes doesn't encrypt Pod-to-Pod traffic by default. Cilium's transparent encryption (IPsec or WireGuard) encrypts traffic between Cilium-managed endpoints across nodes without any application change. A service mesh with mTLS would be another way.
+      options:
+        b: { en: "NetworkPolicy filters connections; it has no TLS or encryption feature, and port 443 doesn't make plain HTTP encrypted." }
+        c: { en: "Encryption at rest protects data stored in etcd, not traffic between Pods." }
+        d: { en: "Exposing Services outside the cluster adds risk and doesn't encrypt traffic between Pods on different nodes." }
+    references:
+      - title: Transparent Encryption
+        url: https://docs.cilium.io/en/stable/security/network/encryption/
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-29-06
+    objective: "2.9.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To stop Pods in `shop` from reaching the cloud metadata endpoint, the platform team creates a policy that selects every Pod of the namespace and allows egress to `0.0.0.0/0` except `169.254.169.254/32`. Later, the `web` team adds a policy that selects `app: web` Pods and allows egress to `0.0.0.0/0` on all ports. The network plugin enforces NetworkPolicy. Can `app: web` Pods reach the metadata endpoint?
+    body:
+      options:
+        - { id: a, text: { en: "No, because the policy with the `except` clause was created first" } }
+        - { id: b, text: { en: "No, because an `except` clause acts as a deny that overrides any allow" } }
+        - { id: c, text: { en: "Yes, because the allowed egress is the union of all policies that select the Pods" } }
+        - { id: d, text: { en: "Yes, but only after the platform team's policy is deleted from the namespace" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicies are additive: the connections allowed for a Pod in a direction are the union of what every applicable policy allows, and order doesn't matter. The `web` policy allows the metadata address, so `except` in another policy can't block it. A real block needs control over who writes policies, a plugin-specific deny rule or an infrastructure control.
+      options:
+        a: { en: "Order of creation or evaluation has no effect on the result." }
+        b: { en: "`except` only narrows the range of that one rule; the NetworkPolicy API has no deny rule." }
+        d: { en: "No deletion is needed: the `web` policy already allows the traffic on its own." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-29-07
+    objective: "2.9.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The cluster runs Cilium. Pods in `payments` must call only `api.partner.example.com` outside the cluster. The partner's IP addresses change several times a day without notice. Which control meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A NetworkPolicy whose egress `ipBlock` lists the partner's current addresses" } }
+        - { id: b, text: { en: "A NetworkPolicy whose egress rule targets an `ExternalName` Service for the partner" } }
+        - { id: c, text: { en: "A NetworkPolicy that allows egress on TCP port 443 only, to any destination" } }
+        - { id: d, text: { en: "A CiliumNetworkPolicy with a DNS-based (`toFQDNs`) egress rule for the name" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The standard NetworkPolicy API selects peers by labels and IP blocks only; it can't target a DNS name. Cilium's own policy resources add DNS-based rules (`toFQDNs`) that follow the addresses the name resolves to. Richer rules like this come from plugin-specific custom resources.
+      options:
+        a: { en: "Static `ipBlock` entries break as soon as the partner's addresses change." }
+        b: { en: "NetworkPolicy can't target Services by name, let alone an `ExternalName` Service." }
+        c: { en: "Port 443 to any destination lets the Pods reach every HTTPS host on the internet." }
+    references:
+      - title: Overview of Network Policy
+        url: https://docs.cilium.io/en/stable/security/policy/index.html
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-29-08
+    objective: "2.9.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The only NetworkPolicy in the `orders` namespace is shown below, and the network plugin enforces it. An attacker gains a shell in an `orders` Pod. Which action does this policy fail to prevent?
+
+        ```yaml
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: deny-in
+          namespace: orders
+        spec:
+          podSelector: {}
+          policyTypes:
+          - Ingress
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "Connecting to databases of other namespaces and to internet hosts" } }
+        - { id: b, text: { en: "Receiving connections from Pods of the `payments` namespace" } }
+        - { id: c, text: { en: "Receiving connections from other Pods of the `orders` namespace" } }
+        - { id: d, text: { en: "Receiving connections from a ClusterIP Service in another namespace" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With only `Ingress` in `policyTypes`, the policy isolates the Pods for ingress and doesn't affect egress at all. The compromised Pod can still open connections to any Pod, to the metadata endpoint and to the internet. A default deny should list both `Ingress` and `Egress`.
+      options:
+        b: { en: "Ingress from any other Pod, whatever its namespace, is denied by this policy." }
+        c: { en: "Ingress from the same namespace is denied too: no rule allows it." }
+        d: { en: "Traffic through a Service reaches the Pod as ingress from the client Pod, so it is denied as well." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-29-09
+    objective: "2.9.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a default deny egress policy, a team adds this rule to let the Pods of `shop` resolve names. The DNS Pods are labeled `k8s-app: kube-dns` in `kube-system`. What does the rule actually allow?
+
+        ```yaml
+          egress:
+          - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+            - podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+            ports:
+            - protocol: UDP
+              port: 53
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "UDP and TCP port 53 to the `kube-dns` Pods in `kube-system` only, as intended" } }
+        - { id: b, text: { en: "UDP port 53 to all `kube-system` Pods or to `kube-dns` Pods in `shop`; no TCP" } }
+        - { id: c, text: { en: "UDP port 53 to the `kube-dns` Pods in `kube-system` only; no TCP" } }
+        - { id: d, text: { en: "Nothing, because a `podSelector` can't be combined with a `namespaceSelector`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The two selectors are separate elements of `to`, so they are ORed: every Pod of `kube-system`, or Pods labeled `k8s-app: kube-dns` in the policy's own namespace. Written as one element, they would mean `kube-dns` Pods in `kube-system`. Only UDP is listed, so lookups that fall back to TCP fail.
+      options:
+        a: { en: "TCP isn't listed, and the separate selectors reach more than the DNS Pods." }
+        c: { en: "That would need both selectors in the same `to` element, which ANDs them." }
+        d: { en: "Both selectors are valid peers in egress rules and can be combined; listed as separate elements, they are ORed." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-29-10
+    objective: "2.9.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `tools` namespace has a default deny egress policy and an egress rule allowing `0.0.0.0/0` except the control plane subnet. A Pod with `hostNetwork: true` in `tools` still connects to etcd on port 2379 of a control plane host. You must close this path. Which combination is the right fix?
+    body:
+      options:
+        - { id: a, text: { en: "Add the etcd host addresses to the `except` list and enforce Restricted on `kube-system`" } }
+        - { id: b, text: { en: "Enforce Baseline on `tools` to forbid `hostNetwork`, and firewall 2379 to the API servers only" } }
+        - { id: c, text: { en: "Add an ingress NetworkPolicy in `kube-system` and set `dnsPolicy: ClusterFirstWithHostNet`" } }
+        - { id: d, text: { en: "Add a second default deny egress policy in `tools` and restart the etcd members" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Traffic of a `hostNetwork` Pod is usually treated as node traffic, so NetworkPolicy selectors and rules don't confine it. Baseline forbids `hostNetwork` in ordinary namespaces, and a host firewall that opens etcd's client port only to the API servers protects it from any node, whatever the Pod settings.
+      options:
+        a: { en: "The `except` list already covers the subnet; the policy simply doesn't apply to node traffic, and `kube-system` isn't where the Pod runs." }
+        c: { en: "NetworkPolicy isn't a reliable control for host-level traffic, and the DNS policy only changes name resolution." }
+        d: { en: "Policies are additive: another deny adds nothing, and restarting etcd doesn't change who can connect." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/

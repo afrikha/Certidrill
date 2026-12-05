@@ -174,7 +174,7 @@ aws ssm create-association --association-name codedeploy-agent \
 sudo systemctl status codedeploy-agent
 ```
 
-> **Exam tip.** Baking the agent into the AMI is fine, but an instance launched before the instance profile was attached may cache missing credentials: restart the agent after fixing the profile.
+> **Exam tip.** Baking the agent into the AMI is fine, but the agent still needs an instance profile that lets it read the revision and a running service: when deployments stay pending, check the profile and `systemctl status codedeploy-agent` before changing the deployment itself.
 
 <!-- section: troubleshooting | objectives: 1.4.7 -->
 ## Troubleshooting deployments

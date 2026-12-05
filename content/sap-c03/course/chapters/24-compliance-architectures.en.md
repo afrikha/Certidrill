@@ -103,7 +103,7 @@ Residency is enforced at three points: where resources can be created, where dat
 | Transfer path | Restriction |
 | --- | --- |
 | S3 Cross-Region Replication to a non-approved Region | Region-deny SCP prevents the destination bucket; deny `s3:PutReplicationConfiguration` except to the platform role |
-| Multi-Region KMS keys, DynamoDB global tables, Aurora global databases | These replicas are requested in the source Region: deny `kms:ReplicateKey` (or limit it with `kms:ReplicaRegion`), `dynamodb:CreateTableReplica` and `rds:CreateGlobalCluster` except for the platform role |
+| Multi-Region KMS keys, DynamoDB global tables, Aurora global databases | Block the replication path explicitly rather than relying on the Region-deny SCP alone: deny `kms:ReplicateKey` (or limit it with `kms:ReplicaRegion` in key policies) and `kms:CreateKey` for multi-Region keys (`kms:MultiRegion` condition key), `dynamodb:CreateTableReplica` and `rds:CreateGlobalCluster` except for the platform role. A KMS replica needs `kms:ReplicateKey` on the primary key and `kms:CreateKey` allowed in the replica Region |
 | Snapshot and AMI copies, AWS Backup copy rules | Copies are requested in the destination Region, which the SCP denies; organization backup policies define the approved copy targets |
 | Amazon Bedrock cross-Region inference | Geographic inference profiles (US, EU, APAC) keep processing in the geography, and the SCP must allow every Region of the profile; global profiles route to any commercial Region and need `aws:RequestedRegion` "unspecified" to be allowed: deny them for residency workloads |
 | Central security tooling | Security Lake rollup Region and CloudWatch Logs centralization destination inside the same jurisdiction |

@@ -11,7 +11,7 @@ Concevoir une application sur un modèle de fondation, c'est choisir le modèle,
 | **Multilingue** | Les langues que le modèle maîtrise, en entrée comme en sortie |
 | **Taille du modèle** | Nombre de paramètres : les grands modèles sont en général plus performants, plus lents et plus chers |
 | **Complexité du modèle** | Capacité de raisonnement nécessaire : simple extraction ou analyse en plusieurs étapes |
-| **Personnalisation** | Si le modèle prend en charge le réglage précis, le préentraînement continu ou la distillation dans Amazon Bedrock |
+| **Personnalisation** | Si le modèle prend en charge le réglage précis supervisé, le réglage précis par renforcement ou la distillation dans Amazon Bedrock (le préentraînement continu se fait dans SageMaker AI) |
 | **Longueur d'entrée/de sortie** | Taille de la fenêtre contextuelle pour de longs documents ou un long historique ; nombre maximal de jetons de sortie pour de longues réponses |
 | **Mise en cache des invites** | Si le modèle prend en charge la mise en cache des préfixes d'invite répétés, ce qui réduit le coût et la latence d'un long contexte réutilisé |
 

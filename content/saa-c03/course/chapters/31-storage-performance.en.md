@@ -74,7 +74,7 @@ How performance is obtained:
 <!-- section: s3-performance | objectives: 3.1.4 -->
 ## Amazon S3 performance
 
-- Request rate: at least **3,500 PUT/COPY/POST/DELETE and 5,500 GET/HEAD requests per second per partitioned prefix**, with no limit on the number of prefixes. Spread keys across prefixes and parallelize to multiply the rate (10 prefixes allow about 55,000 reads per second). While S3 scales up, clients can get **503 Slow Down** errors: retry with backoff.
+- Request rate: at least **3,500 PUT/COPY/POST/DELETE or 11,000 GET/HEAD requests per second per partitioned prefix**, and S3 scales higher as traffic grows. Spread requests across many prefixes and parallelize to multiply the rate; a `/` in the key is not special, so folder-like paths don't by themselves raise the rate. While S3 scales up, clients can get **503 Slow Down** errors: retry with backoff.
 - **Multipart upload**: best practice for objects of 100 MB or more; parts upload in parallel and a failed part is retried alone (up to 10,000 parts).
 - **Byte-range fetches**: download parts of a large object in parallel, or only the part you need.
 - **S3 Transfer Acceleration**: routes uploads and downloads through CloudFront edge locations over the AWS network; for clients far from the bucket's Region.
@@ -156,6 +156,6 @@ aws ec2 modify-volume --volume-id vol-0abc1234def567890 \
 
 - Block for one instance and databases, file for shared access, object for unlimited scale and API access.
 - gp3 is the default: 3,000 IOPS and 125 MiB/s included, IOPS and throughput provisioned apart from size. io2 Block Express for extreme IOPS and latency; st1/sc1 for sequential HDD, never boot.
-- S3 scales per prefix (3,500 writes / 5,500 reads per second); multipart upload, byte-range fetches, Transfer Acceleration, CloudFront, S3 Express One Zone.
+- S3 scales per prefix (3,500 writes or 11,000 reads per second); multipart upload, byte-range fetches, Transfer Acceleration, CloudFront, S3 Express One Zone.
 - EFS: General Purpose plus Elastic throughput for most cases. FSx for Lustre for HPC on S3 data.
 - Hybrid: Storage Gateway for ongoing local access, DataSync for transfers, Transfer Family for SFTP partners, Outposts for data that stays on premises.

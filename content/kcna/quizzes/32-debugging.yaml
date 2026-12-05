@@ -1,0 +1,326 @@
+chapter: 32-debugging
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Pod `web-0` runs two containers, `web` and `proxy`. You want to print the logs of both containers with a single command.
+
+        Which command should you run?
+    body:
+      options:
+        - { id: a, text: { en: "`kubectl logs web-0 -c web -c proxy`" } }
+        - { id: b, text: { en: "`kubectl logs web-0 --prefix`" } }
+        - { id: c, text: { en: "`kubectl logs web-0 --all-containers=true`" } }
+        - { id: d, text: { en: "`kubectl logs -l app=web-0 --prefix`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `--all-containers` returns the logs of every container of the Pod (or of every selected Pod). Without it, `kubectl logs` reads one container: the one named with `-c`, or the only container when the Pod has just one.
+      options:
+        a: { en: "`-c` selects one container; it cannot be repeated to read several containers in one call." }
+        b: { en: "`--prefix` only adds the Pod and container name in front of each line; it does not add the logs of a second container." }
+        d: { en: "`-l` selects Pods by a label, not by the Pod name, and `--prefix` only labels the lines; one container per Pod is still read without `--all-containers`." }
+    references:
+      - title: kubectl logs
+        url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        You added an ephemeral container to the Pod `api-0` with `kubectl debug`, found the problem, and exited the debug shell. You now want the ephemeral container to disappear from the Pod.
+
+        What can you do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the Pod: an ephemeral container cannot be removed once added" } }
+        - { id: b, text: { en: "Run `kubectl edit pod api-0` and delete the container from the Pod spec" } }
+        - { id: c, text: { en: "Nothing: kubectl removes the ephemeral container when you exit its shell" } }
+        - { id: d, text: { en: "Wait: the kubelet deletes ephemeral containers one hour after they stop" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Like regular containers, an ephemeral container cannot be changed or removed after it has been added to a Pod. It stays in the Pod, stopped and never restarted, until the Pod itself is deleted (for a Deployment Pod, its controller then creates a clean replacement).
+      options:
+        b: { en: "Ephemeral containers are managed through a dedicated `ephemeralcontainers` subresource, not through the Pod spec that `kubectl edit` changes, and they cannot be removed at all." }
+        c: { en: "Exiting the shell stops the ephemeral container's process, but the container stays listed in the Pod; it is simply not restarted." }
+        d: { en: "No such clean-up exists: a stopped ephemeral container remains part of the Pod for the Pod's whole life." }
+    references:
+      - title: Ephemeral Containers
+        url: https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-32-03
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer writes a test script that runs these two lines in order:
+
+        ```bash
+        kubectl port-forward service/api 8080:80
+        curl -s http://localhost:8080/healthz
+        ```
+
+        The forwarding starts, but the `curl` line never runs. Why?
+    body:
+      options:
+        - { id: a, text: { en: "`kubectl port-forward` waits until every Pod of the Service is ready before it returns" } }
+        - { id: b, text: { en: "`kubectl port-forward` asks for a confirmation on the terminal before it forwards" } }
+        - { id: c, text: { en: "Binding local port 8080 needs root privileges, so the command waits for a password" } }
+        - { id: d, text: { en: "`kubectl port-forward` does not return: it keeps forwarding until it is stopped" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `kubectl port-forward` runs in the foreground and keeps the tunnel open until you stop it, so the next line of the script is never reached. Run it in another terminal or in the background, then send the test requests.
+      options:
+        a: { en: "With a Service, kubectl selects one matching Pod and forwards to it; it does not wait for all the Pods of the Service." }
+        b: { en: "The command asks for no confirmation; it starts forwarding as soon as it has selected the Pod." }
+        c: { en: "Only ports below 1024 usually need privileges; 8080 does not, and kubectl never prompts for a password." }
+    references:
+      - title: Use Port Forwarding to Access Applications in a Cluster
+        url: https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-32-04
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The container of the Pod `report-0` requests `128Mi` of memory and has a memory limit of `256Mi`. `kubectl describe pod` shows its last state as `Terminated` with the reason `OOMKilled`, and the restart count keeps growing. The team has confirmed that the application has no memory leak and needs about `400Mi` at peak.
+
+        Which change stops the restarts?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the memory request to `256Mi` and keep the limit at `256Mi`" } }
+        - { id: b, text: { en: "Raise the memory limit, and the request, above the `400Mi` peak" } }
+        - { id: c, text: { en: "Add a CPU limit so that the process allocates memory more slowly" } }
+        - { id: d, text: { en: "Raise the `failureThreshold` of the container's liveness probe" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `OOMKilled` means the container used more memory than its **limit**, and the kernel killed it. When the application behaves as expected, the fix is a higher memory limit (and usually a matching request), above the observed peak.
+      options:
+        a: { en: "The request is used for scheduling; the kill happens at the limit, which would still be `256Mi`." }
+        c: { en: "A CPU limit throttles CPU time; it does not reduce the memory the application needs at peak." }
+        d: { en: "The kernel's OOM kill does not come from the liveness probe, so probe settings cannot prevent it." }
+    references:
+      - title: Resource Management for Pods and Containers
+        url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-32-05
+    objective: "3.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CI pipeline runs `kubectl apply -f cart.yaml` from Git after every merge. Version `2.0` of the image in `cart.yaml` is broken, so the on-call engineer runs `kubectl rollout undo deployment/cart`, and the Pods return to version `1.9`. Nobody edits the image line in Git. An hour later, a change that only adds a label to `cart.yaml` is merged.
+
+        What happens to the Deployment?
+    body:
+      options:
+        - { id: a, text: { en: "Only the label is added, because apply sends only the lines changed in Git" } }
+        - { id: b, text: { en: "The apply fails, because the live revision no longer matches the file" } }
+        - { id: c, text: { en: "The image goes back to `2.0`, and the broken version rolls out again" } }
+        - { id: d, text: { en: "The image stays `1.9`, because a rollback pins the revision until resumed" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `kubectl rollout undo` changes only the live Deployment; the manifest in Git still sets image `2.0`. The next apply sets every field of the file whose value differs from the live object, so the broken image is rolled out again. After a rollback, fix the manifest in its source.
+      options:
+        a: { en: "Apply compares the file with the live object, not only with the previous commit: the image in the file differs from the live `1.9`, so it is changed too." }
+        b: { en: "Apply does not compare revision numbers; a Deployment rolled back with `undo` can be updated by the next apply." }
+        d: { en: "A rollback does not pin or pause anything; pausing is a separate action (`kubectl rollout pause`)." }
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-32-06
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Service `orders` selects the Pods of the Deployment `orders`. One of them, `orders-7c9d-x2kq`, keeps failing its readiness probe, while the others are ready. From your workstation, you want to send HTTP requests to port 8080 of exactly that Pod to see what its `/ready` endpoint returns.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `kubectl port-forward pod/orders-7c9d-x2kq 8080:8080` and call localhost" } }
+        - { id: b, text: { en: "Run `kubectl port-forward service/orders 8080:80` and call localhost" } }
+        - { id: c, text: { en: "Run `kubectl proxy` and call the Service through the API server proxy path" } }
+        - { id: d, text: { en: "Create a NodePort Service that selects the `orders` Pods and call a node" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `kubectl port-forward` to a Pod connects your local port straight to that Pod's port; it does not use the Service's endpoints, so it reaches the Pod even while the Pod is not ready. This makes it the right tool to test one specific Pod.
+      options:
+        b: { en: "With a Service, kubectl selects one of its Pods itself; nothing guarantees that it picks `orders-7c9d-x2kq`." }
+        c: { en: "The Service proxy path sends requests to the Service's endpoints, and a Pod that fails its readiness probe is not a ready endpoint." }
+        d: { en: "A NodePort Service also routes only to ready endpoints, so the failing Pod would not receive the requests." }
+    references:
+      - title: Use Port Forwarding to Access Applications in a Cluster
+        url: https://kubernetes.io/docs/tasks/access-application-cluster/port-forward-access-application-cluster/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-32-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `web` runs three replicas. You run `kubectl logs deployment/web` and notice that every line comes from the same Pod. You want to keep the `deployment/web` form, without looking up the Pods' labels, and get the logs of the three Pods.
+
+        Which flag should you add?
+    body:
+      options:
+        - { id: a, text: { en: "`--all-containers=true`" } }
+        - { id: b, text: { en: "`--max-log-requests=3`" } }
+        - { id: c, text: { en: "`--prefix`" } }
+        - { id: d, text: { en: "`--all-pods=true`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With a `TYPE/NAME` argument such as `deployment/web`, kubectl reads the logs of one Pod of the resource. `--all-pods=true` makes it return the logs of every Pod of that resource, and it also turns on the prefix so that you can tell the Pods apart.
+      options:
+        a: { en: "`--all-containers` adds the other containers of the Pod being read; it does not add other Pods." }
+        b: { en: "`--max-log-requests` limits how many streams kubectl follows concurrently when Pods are chosen by a selector; it does not make `deployment/web` read more Pods." }
+        c: { en: "`--prefix` labels each line with its Pod and container, but the lines still come from the single selected Pod." }
+    references:
+      - title: kubectl logs
+        url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-32-08
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The application reads `/etc/app/settings.yaml` at startup and exits with an error when the file is missing. The ConfigMap `app-settings` has not been created in the namespace. The Pod contains:
+
+        ```yaml
+        containers:
+        - name: app
+          image: registry.example.com/app:2.3
+          volumeMounts:
+          - name: settings
+            mountPath: /etc/app
+        volumes:
+        - name: settings
+          configMap:
+            name: app-settings
+            optional: true
+        ```
+
+        What do you observe?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod stays in `ContainerCreating`, with `FailedMount` events, until the ConfigMap exists" } }
+        - { id: b, text: { en: "The Pod shows `CreateContainerConfigError`, and its events name the missing ConfigMap" } }
+        - { id: c, text: { en: "The container starts with an empty `/etc/app`, exits, and the Pod goes into `CrashLoopBackOff`" } }
+        - { id: d, text: { en: "The API server rejects the Pod, because the ConfigMap it references does not exist" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Because the volume is marked `optional: true`, the kubelet mounts an empty directory when the ConfigMap does not exist, and the container starts. The application then finds no `settings.yaml` and exits, so the container is restarted again and again; `kubectl logs --previous` shows the startup error.
+      options:
+        a: { en: "This is what happens without `optional: true`: a required ConfigMap volume that cannot be found keeps the Pod from starting." }
+        b: { en: "`CreateContainerConfigError` comes from a missing ConfigMap or key used in environment variables, and only when the reference is not optional." }
+        d: { en: "The API server does not check that a referenced ConfigMap exists; missing references are detected on the node, and here the reference is optional anyway." }
+    references:
+      - title: Configure a Pod to Use a ConfigMap
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-32-09
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Pod `checkout-0` has the annotation `kubectl.kubernetes.io/default-container: log-agent`. Its containers are listed in this order: `checkout` (image with the application under `/app`), then `log-agent`. Both images include `sh`. You run:
+
+        ```bash
+        kubectl exec -it checkout-0 -- sh -c 'ls /app'
+        ```
+
+        The output is `ls: /app: No such file or directory`. What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "The command ran in `checkout`, the first container, whose image lacks `/app`" } }
+        - { id: b, text: { en: "The command ran in `log-agent`, chosen by the annotation; add `-c checkout`" } }
+        - { id: c, text: { en: "The command ran in a new ephemeral container; add `--target=checkout`" } }
+        - { id: d, text: { en: "The annotation allows exec only into `log-agent`; remove the annotation" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When `-c` is omitted, `kubectl exec` uses the container named in the `kubectl.kubernetes.io/default-container` annotation, and only without that annotation the first container of the Pod. The command therefore ran in `log-agent`; `-c checkout` selects the application container.
+      options:
+        a: { en: "The first container is used only when the Pod has no `default-container` annotation; here the annotation names `log-agent`." }
+        c: { en: "`kubectl exec` never creates containers; ephemeral containers are added by `kubectl debug`, which is where `--target` belongs." }
+        d: { en: "The annotation only sets the default; you can still exec into any running container by naming it with `-c`." }
+    references:
+      - title: kubectl exec
+        url: https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/
+      - title: Well-Known Labels, Annotations and Taints
+        url: https://kubernetes.io/docs/reference/labels-annotations-taints/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-32-10
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `web` has `replicas: 10` and a `RollingUpdate` strategy with `maxSurge: 3` and `maxUnavailable: 2`. All 10 Pods are ready. You update the image to a tag that does not exist in the registry, and the rollout stalls.
+
+        Once it has stalled, how many Pods do the old and the new ReplicaSets run?
+    body:
+      options:
+        - { id: a, text: { en: "Old: 10 ready Pods. New: 3 Pods, none of them ready" } }
+        - { id: b, text: { en: "Old: 8 ready Pods. New: 2 Pods, none of them ready" } }
+        - { id: c, text: { en: "Old: 10 ready Pods. New: 0 Pods until the image can be pulled" } }
+        - { id: d, text: { en: "Old: 8 ready Pods. New: 5 Pods, none of them ready" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The controller may run up to 13 Pods (10 + `maxSurge` 3) and must keep at least 8 available (10 − `maxUnavailable` 2). It scales the new ReplicaSet up within the surge, then scales the old one down to 8, then fills the freed room with new Pods: 8 + 5 = 13. The new Pods never become ready, so it can remove no more old Pods, and the rollout stalls in this state.
+      options:
+        a: { en: "This stops after the surge; since 10 old Pods are ready, the controller can still remove 2 of them and create 2 more new Pods." }
+        b: { en: "This counts the unavailable allowance only; the surge of 3 Pods also lets the controller create more new Pods." }
+        c: { en: "The new Pods are created before their image is pulled; they are the ones stuck in `ImagePullBackOff`." }
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/

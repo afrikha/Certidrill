@@ -1,0 +1,308 @@
+chapter: 62-security-controls-data-protection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-62-01
+    objective: "6.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a public HTTP application on Amazon EC2 instances behind a Network Load Balancer. The security team wants AWS WAF managed rule groups to block SQL injection attempts before requests reach the instances.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Associate a web ACL with the Network Load Balancer." } }
+        - { id: b, text: { en: "Associate a web ACL with each EC2 instance's network interface." } }
+        - { id: c, text: { en: "Place the instances behind an Application Load Balancer, and associate a web ACL with it." } }
+        - { id: d, text: { en: "Place a Gateway Load Balancer in front of the instances, and associate a web ACL with it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AWS WAF protects layer 7 resources such as CloudFront distributions, Application Load Balancers and API Gateway REST APIs. Moving the application behind an ALB (or a CloudFront distribution) gives the web ACL a resource it can be associated with.
+      options:
+        a: { en: "Network Load Balancers aren't among the resources that a web ACL can be associated with." }
+        b: { en: "Web ACLs can't be associated with EC2 instances or their network interfaces." }
+        d: { en: "Gateway Load Balancers send traffic to network appliances; they can't be associated with a web ACL." }
+    references:
+      - title: Resources that you can protect with AWS WAF
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/how-aws-waf-works-resources.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-62-02
+    objective: "6.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company exposes an Amazon API Gateway REST API with a Regional endpoint in eu-west-1. It wants clients to call the API at api.example.com with a public certificate from AWS Certificate Manager (ACM), and it uses Amazon Route 53 for DNS.
+
+        Where must the company request the ACM certificate?
+    body:
+      options:
+        - { id: a, text: { en: "In us-east-1, because API Gateway custom domain names use global certificates" } }
+        - { id: b, text: { en: "In eu-west-1, the same Region as the API" } }
+        - { id: c, text: { en: "In any Region, because ACM replicates public certificates to every Region" } }
+        - { id: d, text: { en: "In the Region of the Route 53 hosted zone that holds api.example.com" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Regional custom domain name needs a Region-specific ACM certificate in the same Region as the API, here eu-west-1. Route 53 then points api.example.com to the Regional domain name with an A alias record.
+      options:
+        a: { en: "us-east-1 is the requirement for CloudFront and edge-optimized endpoints, not for a Regional endpoint in eu-west-1." }
+        c: { en: "ACM certificates are Regional resources; ACM doesn't copy them to other Regions." }
+        d: { en: "Route 53 hosted zones are global and have no Region; the certificate's Region follows the API." }
+    references:
+      - title: Set up a Regional custom domain name in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-regional-api-custom-domain-create.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-62-03
+    objective: "6.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company creates its Application Load Balancers with AWS CloudFormation. The HTTPS listeners use ACM certificates, and the templates don't set the SslPolicy property. A compliance scan reports that the listeners accept TLS 1.0 and TLS 1.1. The company requires TLS 1.2 or later for all clients, and it wants to keep TLS 1.3 available.
+
+        What should a DevOps engineer change in the templates?
+    body:
+      options:
+        - { id: a, text: { en: "Request new ACM certificates that use an RSA 4096 key so that older TLS versions are refused." } }
+        - { id: b, text: { en: "Create a custom ALB security policy that lists only the TLS 1.2 and TLS 1.3 protocols." } }
+        - { id: c, text: { en: "Add an AWS WAF rule that blocks requests whose TLS version is lower than 1.2." } }
+        - { id: d, text: { en: "Set SslPolicy on each HTTPS listener to ELBSecurityPolicy-TLS13-1-2-2021-06." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When the API, the AWS CLI or CloudFormation create an HTTPS listener without a security policy, the listener uses ELBSecurityPolicy-2016-08, which allows TLS 1.0 and 1.1. ELBSecurityPolicy-TLS13-1-2-2021-06 supports only TLS 1.2 and TLS 1.3, so setting it fixes the finding.
+      options:
+        a: { en: "The certificate's key doesn't decide which TLS protocol versions the listener negotiates; the security policy does." }
+        b: { en: "Application Load Balancers don't support custom security policies; you choose one of the predefined policies." }
+        c: { en: "The TLS version is negotiated by the listener's security policy; a WAF rule isn't the control that sets the minimum protocol of the ALB listener." }
+    references:
+      - title: Security policies for your Application Load Balancer
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-62-04
+    objective: "6.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A customer managed KMS key in account 111122223333 encrypts files that an AWS Lambda function in account 444455556666 must decrypt. The key policy contains a statement that allows kms:Decrypt for the principal arn:aws:iam::444455556666:root. The function's execution role has permissions only for Amazon CloudWatch Logs and for reading the files. Every kms:Decrypt call fails with AccessDenied.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a statement to the execution role's IAM policy that allows kms:Decrypt on the ARN of the key in account 111122223333." } }
+        - { id: b, text: { en: "Replace the account's root principal in the key policy with the ARN of the execution role, and change nothing else." } }
+        - { id: c, text: { en: "Turn on automatic key rotation, because cross-account callers can use only keys that rotate every year." } }
+        - { id: d, text: { en: "Create an alias for the key in account 444455556666 so that the function can find the key in its own account." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cross-account use of a KMS key needs two allows: the key policy in the owning account must allow the external account, and an IAM policy in the external account must delegate the permission to its users or roles. The key policy already allows account 444455556666, so the missing piece is kms:Decrypt on the key ARN in the execution role's policy.
+      options:
+        b: { en: "Naming the role in the key policy is valid, but cross-account access still needs an IAM policy on the role, which is what is missing." }
+        c: { en: "Key rotation has no effect on who can use the key; access depends on the key policy and IAM policies." }
+        d: { en: "Aliases are local to the account and Region of the key; another account can't create an alias for it, and an alias doesn't grant access." }
+    references:
+      - title: Allowing users in other accounts to use a KMS key
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-62-05
+    objective: "6.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses Amazon Macie automated sensitive data discovery for its S3 buckets. Test fixtures in many buckets contain the same 20 fake credit card numbers that the payment provider publishes for testing, and Macie reports them as credit card data. The security team wants Macie to stop reporting these exact values while it continues to detect every other credit card number.
+
+        What should the security team do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a suppression rule that archives every finding of the credit card type in the test buckets." } }
+        - { id: b, text: { en: "Exclude the managed data identifier for credit card numbers from automated sensitive data discovery." } }
+        - { id: c, text: { en: "Create an allow list of the predefined text type with the 20 values, and add it to the automated discovery settings." } }
+        - { id: d, text: { en: "Create a custom data identifier with a regular expression for the 20 values, and add it to the automated discovery settings." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An allow list defines text that Macie ignores when it inspects objects, even when the text matches a managed or custom data identifier. A predefined text list fits fixed values that don't follow a pattern, and it can be added to the automated sensitive data discovery settings.
+      options:
+        a: { en: "Archiving every credit card finding for those buckets would also hide real credit card numbers stored there." }
+        b: { en: "Excluding the managed data identifier stops detecting all credit card numbers, which the team must keep." }
+        d: { en: "A custom data identifier adds detection criteria; it would report the test values, not ignore them." }
+    references:
+      - title: Defining sensitive data exceptions with allow lists
+        url: https://docs.aws.amazon.com/macie/latest/user/allow-lists.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-62-06
+    objective: "6.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 60 accounts in an organization in AWS Organizations and uses only us-east-1. Last month, the Security Tooling account was designated as the Amazon GuardDuty delegated administrator in us-east-1, and the team selected the option to automatically enable GuardDuty for new member accounts. Accounts created since then appear as members, but the 58 accounts that existed before the change don't have GuardDuty enabled. The team must manage GuardDuty for all current and future accounts from the Security Tooling account with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy a StackSet to the existing accounts that creates a GuardDuty detector in each account, and keep the current auto-enable setting." } }
+        - { id: b, text: { en: "In the Security Tooling account, change the organization auto-enable configuration from new accounts only to all accounts." } }
+        - { id: c, text: { en: "From the Security Tooling account, send a GuardDuty invitation to each existing account, and accept it with a script in each account." } }
+        - { id: d, text: { en: "Remove the Security Tooling account as delegated administrator, and designate it again so that existing accounts are enrolled." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The NEW auto-enable value covers only accounts that join after it is set. Setting the organization configuration to ALL enables GuardDuty for new and existing member accounts and keeps them managed by the delegated administrator in that Region.
+      options:
+        a: { en: "Detectors created by a StackSet are standalone; they aren't associated with the delegated administrator, so central management would still be missing." }
+        c: { en: "Invitations are the method for accounts outside the organization; they add manual steps that the organization configuration avoids." }
+        d: { en: "Designating the administrator again doesn't change the auto-enable value, so the existing accounts would still not be enabled." }
+    references:
+      - title: Managing GuardDuty accounts with AWS Organizations
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-62-07
+    objective: "6.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs Linux instances in a public subnet. Security groups allow SSH from 0.0.0.0/0 because contractors connect from changing IP addresses, and Amazon GuardDuty is enabled. When GuardDuty reports an SSH brute force attack against one of the instances, the attacking IP address must be blocked for every instance in the subnet within minutes, without a manual step. SSH from all other addresses must keep working.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an EventBridge rule for the GuardDuty finding type that invokes a Lambda function, which adds a deny rule for the remote IP to the instance's security group." } }
+        - { id: b, text: { en: "Add the attacking IP addresses to a GuardDuty threat list so that GuardDuty drops new connections from them to the instances." } }
+        - { id: c, text: { en: "Create an EventBridge rule for the GuardDuty finding type that invokes a Lambda function, which adds a deny entry for the remote IP to the subnet's network ACL." } }
+        - { id: d, text: { en: "Create an EventBridge rule for the GuardDuty finding type that invokes a Lambda function, which adds the remote IP to an AWS WAF IP set that blocks it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          GuardDuty only reports threats; EventBridge receives each finding as a GuardDuty Finding event and can invoke a Lambda function. A network ACL is the subnet-level control that supports deny rules, so a deny entry for the remote IP, numbered before the allow rule, blocks it for every instance in the subnet.
+      options:
+        a: { en: "Security groups support allow rules only; the function can't add a deny rule for one address." }
+        b: { en: "A threat list makes GuardDuty generate findings for those IP addresses; GuardDuty never blocks traffic." }
+        d: { en: "AWS WAF inspects HTTP requests on supported resources such as ALBs; it can't be associated with instances and doesn't see SSH traffic." }
+    references:
+      - title: Processing GuardDuty findings with Amazon EventBridge
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-62-08
+    objective: "6.2.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company serves a web application through an Amazon CloudFront distribution whose origin is an internet-facing Application Load Balancer in eu-west-1. The origin domain name is origin.example.com. Today, viewers can use HTTP, and CloudFront connects to the ALB over HTTP on port 80. A new policy requires that all traffic be encrypted from the viewer to CloudFront and from CloudFront to the ALB. The distribution's viewer certificate for www.example.com is already in ACM in us-east-1.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the viewer protocol policy of the cache behaviors to Redirect HTTP to HTTPS." } }
+        - { id: b, text: { en: "Request an ACM certificate for origin.example.com in us-east-1, and attach it to an HTTPS listener on the ALB." } }
+        - { id: c, text: { en: "Add an HTTPS listener with a self-signed certificate for origin.example.com to the ALB, and set the origin protocol policy to HTTPS Only." } }
+        - { id: d, text: { en: "Set the origin protocol policy to Match Viewer, and keep the viewer protocol policy at HTTP and HTTPS." } }
+        - { id: e, text: { en: "Add an HTTPS listener with an ACM certificate for origin.example.com from eu-west-1 to the ALB, and set the origin protocol policy to HTTPS Only." } }
+      choose: 2
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          Redirect HTTP to HTTPS makes every viewer connection use HTTPS. For the origin side, the ALB needs an HTTPS listener with a certificate that a trusted CA issued for the origin domain name, such as an ACM certificate in the ALB's own Region, and the origin protocol policy HTTPS Only makes CloudFront always connect with HTTPS.
+      options:
+        b: { en: "ACM certificates are Regional: an ALB in eu-west-1 can use only a certificate from eu-west-1. The us-east-1 rule applies to the CloudFront viewer certificate." }
+        c: { en: "CloudFront refuses self-signed origin certificates and returns 502 errors to viewers." }
+        d: { en: "With viewers still allowed to use HTTP, Match Viewer forwards those requests to the ALB over HTTP, and the viewer side stays unencrypted." }
+    references:
+      - title: Require HTTPS for communication between CloudFront and your custom origin
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https-cloudfront-to-custom-origin.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-62-09
+    objective: "6.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has 80 accounts in AWS Organizations. Its organization was created with consolidated billing features only. The security team wants AWS Firewall Manager to apply a security group content audit policy that finds and remediates security groups that allow SSH from 0.0.0.0/0 in every account of the Workloads OU, including accounts created later. Firewall Manager has never been used in the organization.
+
+        Which prerequisites must the team put in place before it creates the policy? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable all features in AWS Organizations." } }
+        - { id: b, text: { en: "Subscribe the organization to AWS Shield Advanced." } }
+        - { id: c, text: { en: "Designate a Firewall Manager administrator account." } }
+        - { id: d, text: { en: "Enable resource sharing with AWS Organizations in AWS RAM." } }
+        - { id: e, text: { en: "Enable AWS Config with continuous recording in each member account and Region in scope." } }
+        - { id: f, text: { en: "Create an organization trail in AWS CloudTrail that logs management events." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Firewall Manager requires an organization with all features enabled and a Firewall Manager administrator account. It also relies on AWS Config, which must be enabled with continuous recording in each member account and in each Region that holds resources to protect, so that it can evaluate security groups and their compliance.
+      options:
+        b: { en: "A Shield Advanced subscription is needed for Shield Advanced policies, not for security group policies." }
+        d: { en: "Sharing through AWS RAM is a prerequisite for Network Firewall and DNS Firewall policies, not for security group policies." }
+        f: { en: "An organization trail is good practice for auditing, but Firewall Manager doesn't need it to apply security group policies." }
+    references:
+      - title: AWS Firewall Manager prerequisites
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html
+      - title: Enabling AWS Config for using Firewall Manager
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/enable-config.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-62-10
+    objective: "6.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An order service encrypts each order document with AWS KMS by calling Encrypt with the encryption context {"AppName": "ExampleOrders", "OrderId": "<order ID>"}, and stores the order ID in the document's metadata. The key policy allows a reporting role to call kms:Decrypt only when kms:EncryptionContext:AppName equals ExampleOrders. A new reporting function that uses this role calls Decrypt with only the ciphertext, and every call fails. The key policy condition must stay in place.
+
+        What should the reporting function do?
+    body:
+      options:
+        - { id: a, text: { en: "Pass the encryption context {\"AppName\": \"ExampleOrders\"} in the Decrypt call, because the key policy checks only that pair." } }
+        - { id: b, text: { en: "Pass the full encryption context, AppName and the document's OrderId, exactly as used by Encrypt in the Decrypt call." } }
+        - { id: c, text: { en: "Call ReEncrypt with an empty encryption context first, and then call Decrypt on the new ciphertext without a context." } }
+        - { id: d, text: { en: "Ask the key administrator for a grant without constraints for the role, and keep calling Decrypt without a context." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The encryption context is cryptographically bound to the ciphertext, so Decrypt must receive the same context that Encrypt used, every key-value pair included. Passing AppName and the document's OrderId satisfies both the binding and the key policy condition on AppName.
+      options:
+        a: { en: "This pair satisfies the key policy condition, but the context doesn't match the one bound to the ciphertext, so decryption still fails." }
+        c: { en: "ReEncrypt has to decrypt the ciphertext first, which needs the original context too, and removing the context would bypass the protection the policy relies on." }
+        d: { en: "A grant without constraints would sidestep the key policy's intent, and the call would still fail because the ciphertext requires its original context." }
+    references:
+      - title: Encryption context
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/encrypt_context.html

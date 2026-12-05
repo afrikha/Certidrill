@@ -22,7 +22,7 @@ On-demand quota is shared by the Priority, Standard and Flex tiers; CloudWatch r
 | --- | --- | --- |
 | Processing location | Regions inside the geography | Any supported commercial Region |
 | Cost | Standard pricing | About 10 % savings |
-| SCP requirement | Allow every destination Region of the profile | Allow `aws:RequestedRegion` set to `unspecified` |
+| SCP requirement | Allow every destination Region of the profile | Allow `aws:RequestedRegion` set to `unspecified`, or exempt the global profile with a `bedrock:InferenceProfileArn` condition in the Region-deny SCP |
 | Choose for | Data residency requirements | Cost and throughput without geographic restriction |
 
 Cross-Region traffic stays on the AWS network and is encrypted in transit; CloudTrail logs the call in the source Region with the processing Region in `additionalEventData.inferenceRegion`. Inference profiles don't support Provisioned Throughput.

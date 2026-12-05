@@ -1,0 +1,301 @@
+chapter: 51-supply-chain
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In SLSA, which piece of metadata records which build platform produced an artifact, how the build was run and which inputs it used?
+    body:
+      options:
+        - { id: a, text: { en: "The software bill of materials" } }
+        - { id: b, text: { en: "The provenance" } }
+        - { id: c, text: { en: "The vulnerability scan report" } }
+        - { id: d, text: { en: "The image manifest" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Provenance is the verifiable information about where, when and how an artifact was produced: the builder identity, the build type and its parameters, and the resolved dependencies. Consumers verify it to check that an artifact was built as expected.
+      options:
+        a: { en: "An SBOM lists the components inside the artifact; it doesn't say which platform built it or with which parameters." }
+        c: { en: "A scan report lists known vulnerabilities found in the packages; it says nothing about the build that produced them." }
+        d: { en: "The image manifest describes the layers and configuration of the image, not the build platform or its inputs." }
+    references:
+      - title: "SLSA • Build: Provenance"
+        url: https://slsa.dev/spec/v1.2/build-provenance
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-51-02
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Supply chain tools distinguish an image signature from an attestation. What is an attestation?
+    body:
+      options:
+        - { id: a, text: { en: "A short-lived certificate that binds a public key to an OIDC identity" } }
+        - { id: b, text: { en: "An entry of the public log that records each signing event" } }
+        - { id: c, text: { en: "A signed statement about an artifact, such as its provenance or SBOM" } }
+        - { id: d, text: { en: "An unsigned list of the packages and versions found in an image" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A signature only says that an identity approved a digest. An attestation is a signed statement about the artifact, identified by its digest, with a typed predicate such as SLSA provenance, an SBOM or test results; in-toto defines this format, and SLSA provenance is one of its predicates.
+      options:
+        a: { en: "This is the certificate that Fulcio issues during keyless signing, not a statement about the artifact." }
+        b: { en: "This describes a Rekor transparency log entry, which records signing events; it isn't itself a statement about the artifact." }
+        d: { en: "This describes a plain SBOM; it becomes an attestation only once it is signed and bound to the artifact's digest." }
+    references:
+      - title: "SLSA • Build: Provenance"
+        url: https://slsa.dev/spec/v1.2/build-provenance
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-51-03
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's legal team must check, for every image the company ships, which open source licenses apply to the components inside it. The data must come in a machine-readable, standard format produced by the build pipeline.
+
+        What should the pipeline produce for each image?
+    body:
+      options:
+        - { id: a, text: { en: "An SBOM in the SPDX format" } }
+        - { id: b, text: { en: "A SLSA provenance attestation" } }
+        - { id: c, text: { en: "A cosign signature recorded in Rekor" } }
+        - { id: d, text: { en: "A report of the known CVEs in the image" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An SBOM is a machine-readable inventory of the components of an artifact, with their versions and licenses. SPDX was designed to exchange data about software components, licenses and copyrights, which is exactly what a license compliance review needs.
+      options:
+        b: { en: "Provenance describes how and from which inputs the artifact was built, not the licenses of the components it contains." }
+        c: { en: "A signature and its log entry prove who signed which digest; they carry no component or license list." }
+        d: { en: "A CVE report lists vulnerabilities, not the licenses of the components." }
+    references:
+      - title: "GitHub - spdx/spdx-spec: The System Package Data Exchange (SPDX) specification in Markdown and HTML formats."
+        url: https://github.com/spdx/spdx-spec
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-51-04
+    objective: "5.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's pipeline compiles its services in a builder image referenced as `golang:1.25`. Last week the upstream publisher replaced the image behind that tag, and the builds silently started using a toolchain that nobody had reviewed.
+
+        Which pipeline practice prevents this?
+    body:
+      options:
+        - { id: a, text: { en: "Run every build job on a fresh runner that is destroyed afterwards" } }
+        - { id: b, text: { en: "Sign each image that the pipeline produces with cosign" } }
+        - { id: c, text: { en: "Reference the builder image by its digest in the pipeline" } }
+        - { id: d, text: { en: "Give the pipeline short-lived, job-scoped registry tokens" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A tag is a mutable pointer that the publisher can move. Pinning build tools and base images by digest makes every build use exactly the content that was reviewed; a new version enters only through an explicit, reviewed change of the digest. SLSA treats build tooling as an artifact to verify before use.
+      options:
+        a: { en: "An ephemeral runner stops one build from tampering with the next, but each fresh runner still pulls whatever the tag points to." }
+        b: { en: "Signing the output only proves that the pipeline produced it; the pipeline would sign images built with the unreviewed toolchain too." }
+        d: { en: "Short-lived credentials limit the damage of a leaked token; they don't control which builder image the job pulls." }
+    references:
+      - title: "SLSA • Threats & mitigations"
+        url: https://slsa.dev/spec/v1.2/threats
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-51-05
+    objective: "5.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Flux reconciles a cluster from several Git repositories. The repository of the `shop` team should only deploy into the `shop` namespace, but today Flux applies its manifests with the `cluster-admin` role, so a reviewed but careless commit could create a ClusterRoleBinding.
+
+        What should the platform team do?
+    body:
+      options:
+        - { id: a, text: { en: "Make Flux impersonate a `shop` ServiceAccount whose RBAC is limited to `shop`" } }
+        - { id: b, text: { en: "Shorten the reconciliation interval of the `shop` repository's Kustomization" } }
+        - { id: c, text: { en: "Require signed commits in the `shop` repository before Flux applies them" } }
+        - { id: d, text: { en: "Move the `shop` deployments back to a CI job that runs `kubectl apply`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With GitOps, the agent's own permissions bound what any commit can do. Flux supports multi-tenancy by impersonating a ServiceAccount named in the tenant's manifests instead of reconciling under `cluster-admin`; if that ServiceAccount can only manage `shop`, a commit that tries to create cluster-wide objects is refused by RBAC.
+      options:
+        b: { en: "A shorter interval only applies changes sooner; the manifests are still applied with `cluster-admin`." }
+        c: { en: "Signed commits prove who wrote a change, but a legitimate, signed commit could still create a ClusterRoleBinding." }
+        d: { en: "Push-based deployment would put cluster credentials in the CI system, which is exactly what GitOps avoids, and doesn't limit the scope." }
+    references:
+      - title: Security Documentation | Flux
+        url: https://fluxcd.io/flux/security/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-51-06
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker obtains push rights to Example Corp's registry. They rebuild the `shop/web` image with the same base image and package versions, add a backdoor to the application binary, and push it under the existing tag. The registry's scan on push reports no vulnerabilities, and the Deployment picks up the new image.
+
+        Which control at deployment would have rejected this image?
+    body:
+      options:
+        - { id: a, text: { en: "A rescan of the image with the latest vulnerability database at admission" } }
+        - { id: b, text: { en: "A comparison of the image's SBOM with the SBOM of the previous release" } }
+        - { id: c, text: { en: "The `AlwaysPullImages` admission plugin enabled on the API server" } }
+        - { id: d, text: { en: "Admission verification of a signature made by the CI pipeline's identity" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A clean scan says that no known vulnerable package was found; it doesn't prove that the image is the one the pipeline built. The attacker pushed directly to the registry, so the image carries no signature from the CI identity, and an admission policy that requires that signature rejects it.
+      options:
+        a: { en: "A custom backdoor is not a known vulnerability, so even an up-to-date scanner finds nothing to report." }
+        b: { en: "The attacker kept the same base image and package versions, so the component inventory is identical; an SBOM doesn't reveal modified application code." }
+        c: { en: "`AlwaysPullImages` forces a pull with credentials at each start; it would pull the backdoored image just as well." }
+    references:
+      - title: "SLSA • Threats & mitigations"
+        url: https://slsa.dev/spec/v1.2/threats
+      - title: Overview - Sigstore
+        url: https://docs.sigstore.dev/about/overview/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-51-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's CI system signs every image it builds with the same keyless identity, whatever the branch, and attaches a SLSA provenance attestation that records the source repository and branch. A developer starts the release workflow from a branch that was never reviewed, and the resulting image is pushed and signed.
+
+        Which admission check rejects this image?
+    body:
+      options:
+        - { id: a, text: { en: "Verify the signature against the CI identity and its OIDC issuer" } }
+        - { id: b, text: { en: "Verify the provenance and require the reviewed branch as its source" } }
+        - { id: c, text: { en: "Verify that the signing event is recorded in the Rekor log" } }
+        - { id: d, text: { en: "Verify that an SBOM attestation is attached to the image digest" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Building from an unexpected branch is a build-source threat. The mitigation is to verify the provenance attestation and require its recorded source location and branch to match the expected values; the image built from the unreviewed branch names another branch and is rejected.
+      options:
+        a: { en: "The CI system uses the same identity for every branch, so the signature of this image is valid for that identity and issuer." }
+        c: { en: "The signing really happened and was logged; a Rekor entry proves when a signature was made, not that its source was reviewed." }
+        d: { en: "The pipeline can produce an SBOM for any build; its presence says nothing about which branch was built." }
+    references:
+      - title: "SLSA • Threats & mitigations"
+        url: https://slsa.dev/spec/v1.2/threats
+      - title: "SLSA • Build: Provenance"
+        url: https://slsa.dev/spec/v1.2/build-provenance
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-51-08
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's admission policy admits an image only if it carries a signed SBOM attestation whose subject is the image digest. The `shop/web` image is rebuilt from an unchanged Dockerfile to pick up base image updates, and the new image is rejected. An engineer proposes to attach the existing SBOM attestation of the previous build to the new image.
+
+        What should the team do instead?
+    body:
+      options:
+        - { id: a, text: { en: "Attach the previous attestation, since an unchanged Dockerfile gives the same components" } }
+        - { id: b, text: { en: "Generate and attest a new SBOM for the new digest as part of every build" } }
+        - { id: c, text: { en: "Convert the SBOM to CycloneDX, whose documents are not bound to a digest" } }
+        - { id: d, text: { en: "Exempt the rebuilt image from the policy, since its tag is the same as before" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An attestation identifies its subject by digest, and a rebuild produces a new digest with possibly different package versions (here, updated base image packages). Each build must generate its own SBOM from the image it produced and attest it for that digest, so the inventory describes exactly what runs.
+      options:
+        a: { en: "The rebuild picked up base image updates, so the components changed; the old SBOM would describe another image, and its subject wouldn't match." }
+        c: { en: "The format doesn't matter: the binding to the digest comes from the attestation, and a CycloneDX SBOM of the old image is still the wrong inventory." }
+        d: { en: "A tag says nothing about content; exempting images by tag would let any image pushed under that tag through." }
+    references:
+      - title: "SLSA • Threats & mitigations"
+        url: https://slsa.dev/spec/v1.2/threats
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-51-09
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's CI system exposes the production registry push token to every job of the `shop` repository. Any developer can push a branch, and a push runs the pipeline file found in that branch. Merges to `main` require one review.
+
+        How could a developer misuse this, and what closes the gap?
+    body:
+      options:
+        - { id: a, text: { en: "By pushing an unsigned image; sign every image the pipeline builds with cosign" } }
+        - { id: b, text: { en: "By merging without review; require two reviewers on `main` instead of one" } }
+        - { id: c, text: { en: "By editing the pipeline file in a branch; release the token only to protected branches" } }
+        - { id: d, text: { en: "By reading the token from the image; pin the base images of the pipeline by digest" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The pipeline definition is code that runs with the pipeline's privileges. Because unreviewed branches run their own pipeline file with the production token, a developer can change that file to print the token or push any image to production without a review. Production credentials must be released only to jobs on protected, reviewed branches.
+      options:
+        a: { en: "The pipeline would sign whatever the modified file builds; the problem is the token reaching unreviewed code, not the signature." }
+        b: { en: "The attack never goes through `main`: the token is already available to jobs of unreviewed branches." }
+        d: { en: "Pinning base images controls build inputs; the token is exposed to the job, not stored in the image." }
+    references:
+      - title: "SLSA • Threats & mitigations"
+        url: https://slsa.dev/spec/v1.2/threats
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-51-10
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An image was signed in March with Sigstore keyless signing. The Fulcio certificate used for the signature expired minutes after signing, and the private key was discarded. In November, a cluster's admission policy verifies the signature successfully.
+
+        What allows the verification to succeed?
+    body:
+      options:
+        - { id: a, text: { en: "Fulcio issues the verifier a fresh certificate for the signer's identity" } }
+        - { id: b, text: { en: "The private key is stored in Rekor and is used to sign the digest again" } }
+        - { id: c, text: { en: "Cosign skips certificate expiry checks for every container image" } }
+        - { id: d, text: { en: "The Rekor entry proves the certificate was valid at signing time" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The digest, signature and certificate are recorded in the append-only Rekor log at signing time. The verifier checks the signature with the certificate's public key, the certificate identity and chain, and the proof of inclusion in Rekor, which lets it confirm that the certificate was valid at the time of signing even though it has expired since.
+      options:
+        a: { en: "Fulcio issues certificates to signers that present an OIDC token, not to verifiers, and a new certificate couldn't validate an old signature." }
+        b: { en: "The private key is discarded after a single signing, and Sigstore services never obtain it." }
+        c: { en: "Expiry is not ignored: the verifier relies on the logged signing time to show that signing happened while the certificate was valid." }
+    references:
+      - title: Overview - Sigstore
+        url: https://docs.sigstore.dev/about/overview/

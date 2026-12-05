@@ -80,7 +80,7 @@ aws s3api put-bucket-encryption --bucket example-datalake \
     {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": "alias/datalake-curated"}, "BucketKeyEnabled": true}]}'
 ```
 
-> **Exam trap.** Changing a bucket's default encryption does not re-encrypt existing objects; copy them (S3 Batch Operations for many). For a heavy Athena or Glue workload on SSE-KMS data that hits KMS request quotas, enable S3 Bucket Keys.
+> **Exam trap.** Changing a bucket's default encryption does not re-encrypt existing objects; copy them (S3 Batch Operations for many). For a heavy Athena or Glue workload on SSE-KMS data that hits KMS request quotas, enable S3 Bucket Keys. Bucket Keys use the bucket ARN, not the object ARN, as encryption context: update IAM or key policies that match on the object ARN first.
 
 <!-- section: cross-account-encryption | objectives: 4.3.3 -->
 ## Encryption across AWS account boundaries

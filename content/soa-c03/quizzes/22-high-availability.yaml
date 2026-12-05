@@ -1,0 +1,315 @@
+chapter: 22-high-availability
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Route 53 health check monitors a public HTTPS endpoint. Health checkers in several locations probe the endpoint independently.
+
+        When does Route 53 consider the endpoint healthy?
+    body:
+      options:
+        - { id: a, text: { en: "When more than 18% of the health checkers report the endpoint as healthy" } }
+        - { id: b, text: { en: "When more than 50% of the health checkers report the endpoint as healthy" } }
+        - { id: c, text: { en: "When every health checker reports the endpoint as healthy" } }
+        - { id: d, text: { en: "When the health checker closest to the endpoint reports it as healthy" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Each health checker decides on its own, using the failure threshold. Route 53 then aggregates their results: the endpoint is healthy if more than 18% of the checkers report it healthy, and unhealthy if 18% or fewer do. The low threshold keeps a network problem near some checkers from failing the endpoint.
+      options:
+        b: { en: "Route 53 does not use a majority vote; the threshold is more than 18% of the checkers." }
+        c: { en: "Requiring every checker would let one unreachable checker location mark a working endpoint unhealthy." }
+        d: { en: "Route 53 aggregates the results of all health checkers; no single checker decides." }
+    references:
+      - title: How Amazon Route 53 determines whether a health check is healthy
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-22-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A junior engineer reviews an Amazon RDS for PostgreSQL Multi-AZ DB instance deployment, which has one standby DB instance.
+
+        Which statement describes the standby DB instance?
+    body:
+      options:
+        - { id: a, text: { en: "It is in another Availability Zone, is replicated asynchronously, and serves read queries through a reader endpoint." } }
+        - { id: b, text: { en: "It is in another Availability Zone, is replicated synchronously, and can't serve read traffic." } }
+        - { id: c, text: { en: "It is in the same Availability Zone, is replicated synchronously, and can't serve read traffic." } }
+        - { id: d, text: { en: "It is in another Availability Zone, is replicated synchronously, and serves read queries through its own endpoint." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Multi-AZ DB instance deployment keeps a synchronous standby replica in a different Availability Zone for failover. The standby can't handle read traffic; for read scaling, AWS points to a Multi-AZ DB cluster or to read replicas.
+      options:
+        a: { en: "Asynchronous replication and a reader endpoint describe read replicas or a Multi-AZ DB cluster's readers, not the standby of a Multi-AZ DB instance." }
+        c: { en: "The standby is always placed in a different Availability Zone, so it survives the loss of the primary's zone." }
+        d: { en: "The standby can't handle read traffic at all; it takes over only when a failover makes it the primary." }
+    references:
+      - title: Multi-AZ DB instance deployments for Amazon RDS
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a new application release, all targets of an Application Load Balancer target group are unhealthy. The target group uses an HTTP health check on the traffic port with the path /healthz. An engineer runs aws elbv2 describe-target-health and sees the reason code Target.ResponseCodeMismatch with the description "Health checks failed with these codes: [404]". The release notes state that the health endpoint is now /health.
+
+        What should the engineer do to make the targets healthy?
+    body:
+      options:
+        - { id: a, text: { en: "Allow the load balancer's security group in the inbound rules of the targets on the traffic port." } }
+        - { id: b, text: { en: "Raise the health check timeout so that the new release has more time to answer each health check." } }
+        - { id: c, text: { en: "Change the health check path of the target group to /health." } }
+        - { id: d, text: { en: "Enable on the load balancer the Availability Zones in which the targets are running." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Target.ResponseCodeMismatch means the target answered, but with a status code outside the success codes. The 404 shows that the path no longer exists, so the health check path must match the new endpoint.
+      options:
+        a: { en: "A security group that blocks the check produces Target.Timeout; here the targets answered with 404." }
+        b: { en: "A slow answer causes Target.Timeout; a 404 is a complete answer that doesn't match the success codes." }
+        d: { en: "Targets in an Availability Zone that isn't enabled show Target.NotInUse, not a response code mismatch." }
+    references:
+      - title: Health checks for Application Load Balancer target groups
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company replaces the instances of an Application Load Balancer target group during each deployment. Every request to the application completes in less than 2 seconds. Each deregistered instance stays in the draining state for 5 minutes, which makes deployments much slower than the company wants. The target group uses default attributes.
+
+        Which change will shorten the deployments without dropping in-flight requests?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on slow start mode for the target group with a duration of 30 seconds." } }
+        - { id: b, text: { en: "Lower the healthy threshold count of the target group health check to 2." } }
+        - { id: c, text: { en: "Lower the health check interval of the target group to 5 seconds." } }
+        - { id: d, text: { en: "Lower the deregistration delay of the target group to 30 seconds." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The deregistration delay, 300 seconds by default, gives in-flight requests time to finish while the load balancer sends no new requests to the target, which stays draining for the whole delay. With requests under 2 seconds, 30 seconds still lets every request complete and cuts the wait per instance.
+      options:
+        a: { en: "Slow start ramps up traffic to newly registered targets; it doesn't change how long deregistering targets drain." }
+        b: { en: "The healthy threshold controls how fast a new target becomes healthy; it doesn't change how long a deregistered target drains." }
+        c: { en: "A shorter interval speeds up health status changes, but a deregistered target still drains for the full delay." }
+    references:
+      - title: Edit target group attributes for your Application Load Balancer
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Route 53 failover record uses a health check that monitors a CloudWatch alarm. The alarm's metric is published only while a batch job runs, so between runs the alarm's data stream has insufficient data, and the health check status flips unexpectedly. The company wants the health check to keep the status it had before the data stopped.
+
+        What should the engineer configure?
+    body:
+      options:
+        - { id: a, text: { en: "Set the health check status for insufficient data to last known status." } }
+        - { id: b, text: { en: "Call the CloudWatch SetAlarmState API to put the alarm in the OK state after each run." } }
+        - { id: c, text: { en: "Invert the health check status so that insufficient data is treated as healthy." } }
+        - { id: d, text: { en: "Replace the health check with a calculated health check that monitors the alarm." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For a CloudWatch alarm health check, the Health check status setting (InsufficientDataHealthStatus in the API) decides what Route 53 does when the alarm has insufficient data: healthy, unhealthy or last known status. Last known status keeps the previous result between batch runs.
+      options:
+        b: { en: "Route 53 reads the alarm's data stream, not its state, so SetAlarmState can't change the health check status." }
+        c: { en: "Inverting reverses healthy and unhealthy for every result, so a real ALARM would then report healthy." }
+        d: { en: "A calculated health check monitors other health checks, not CloudWatch alarms, and doesn't solve the missing data." }
+    references:
+      - title: How Amazon Route 53 determines whether a health check is healthy
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company uses Route 53 failover routing in a private hosted zone for an internal API. The primary copy runs on Amazon EC2 instances in private subnets of a VPC that has no internet gateway. A public endpoint health check that monitors the primary instances by their private IP addresses always reports them as unhealthy. The company needs a health check that reflects the real health of the primary copy and makes Route 53 fail over to the secondary copy.
+
+        Which solutions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a private endpoint health check that probes the API from a health check source in the VPC." } }
+        - { id: b, text: { en: "Allow the route53-healthchecks managed prefix list in the instances' security group on the API port." } }
+        - { id: c, text: { en: "Create a CloudWatch alarm on a metric that reflects the API's health, and a health check that monitors it." } }
+        - { id: d, text: { en: "Create a calculated health check that monitors the existing public endpoint health check." } }
+        - { id: e, text: { en: "Lower the failure threshold of the existing public endpoint health check to 1." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Public health checkers run on the internet and cannot reach private IP addresses in a VPC without an internet gateway. A private endpoint health check sends its requests from a health check source in the VPC, so it can probe the private instances over HTTP, HTTPS or TCP. A CloudWatch alarm health check is the other option: Route 53 follows the alarm's data stream, so a metric that reflects the API's health drives the failover without any network path.
+      options:
+        b: { en: "The prefix list helps only when the public checkers have a network path to the target; private IP addresses in a VPC with no internet gateway stay unreachable." }
+        d: { en: "A calculated check only combines the results of its children; its child here is always unhealthy, so it would be unhealthy too." }
+        e: { en: "The checks fail because the checkers can't reach the instances; a lower threshold only reports the same failure faster." }
+    references:
+      - title: How Amazon Route 53 determines whether a health check is healthy
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application runs on Amazon EC2 instances in an Auto Scaling group that uses ELB health checks behind an Application Load Balancer. The target group's health check path is /status, a page that runs a query on the application's Amazon RDS database. Last week the database was slow for 10 minutes. All targets became unhealthy at the same time, and the Auto Scaling group terminated and replaced every instance, which extended the outage by 20 minutes after the database recovered. Instances must still be replaced when the application process on them stops responding.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Change the health check type of the Auto Scaling group to EC2 so that only instance status checks are used." } }
+        - { id: b, text: { en: "Raise the unhealthy threshold count of the health check to 10 so that short database slowdowns are tolerated." } }
+        - { id: c, text: { en: "Point the health check to a lightweight path that checks only the application process, without querying the database." } }
+        - { id: d, text: { en: "Suspend the ReplaceUnhealthy process of the Auto Scaling group so that unhealthy instances are kept." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A health check that depends on a shared database fails on every target at once when the database slows down, so the group replaces healthy instances. A path that tests only the application process on the instance reports the instance's own health, and the ELB health check type still replaces an instance whose application stops responding.
+      options:
+        a: { en: "EC2 status checks don't see a hung application process, so such instances would no longer be replaced." }
+        b: { en: "A higher threshold only delays the failure: a database slowdown longer than the window still marks all targets unhealthy, and real failures are detected later." }
+        d: { en: "With ReplaceUnhealthy suspended, instances whose application has stopped responding would never be replaced." }
+    references:
+      - title: Health checks for Application Load Balancer target groups
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-22-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a web application on Amazon EC2 instances in an Auto Scaling group across three Availability Zones behind an Application Load Balancer. At peak, the application needs 12 instances. The group uses target tracking with a minimum of 3 and a maximum of 30 instances. The company wants AWS to move traffic away from an Availability Zone automatically when AWS detects an impairment in that zone, and the application must keep its peak capacity during the shift without waiting for new instances.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable zonal autoshift for the load balancer in ARC, and authorize the weekly practice runs." } }
+        - { id: b, text: { en: "Keep the minimum of 3, and let target tracking launch instances in the other zones once a shift starts." } }
+        - { id: c, text: { en: "Create a Route 53 health check on the load balancer's DNS name, and use it in a failover record." } }
+        - { id: d, text: { en: "Raise the minimum capacity of the Auto Scaling group to 18 instances spread across the three zones." } }
+        - { id: e, text: { en: "Create a CloudWatch alarm per zone that notifies an operator to start a zonal shift in ARC." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Zonal autoshift lets AWS start a zonal shift for the load balancer when it detects an Availability Zone impairment; practice runs are required to enable it. Autoshift does not wait for scaling actions, so AWS recommends prescaling: with 6 instances in each of the three zones, the two remaining zones still hold the 12 instances that the peak needs.
+      options:
+        b: { en: "Autoshift works independently of Auto Scaling; relying on scaling during the shift leaves the application short of capacity while instances launch." }
+        c: { en: "A Route 53 health check on the load balancer judges the whole endpoint; it can't remove a single zone from service." }
+        e: { en: "An operator starting the shift is a manual zonal shift, not an automatic one, and the capacity problem remains." }
+    references:
+      - title: Zonal autoshift in ARC
+        url: https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-autoshift.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-22-09
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Java application on Amazon EC2 connects to an Amazon RDS for MySQL Multi-AZ DB instance deployment through the DB instance endpoint. During a failover test, the RDS events show that the failover completed in about 90 seconds, but the application kept failing to connect until it was restarted 30 minutes later. The JVM runs with a security manager, and no DNS cache setting has been configured.
+
+        Which solution will make the application reconnect shortly after a failover?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the application with the IP address of the standby DB instance as a second connection target." } }
+        - { id: b, text: { en: "Set the networkaddress.cache.ttl property of the JVM to 60 seconds." } }
+        - { id: c, text: { en: "Add a read replica in another Availability Zone, and configure it as the application's fallback endpoint." } }
+        - { id: d, text: { en: "Raise the connection timeout of the application's JDBC driver to 120 seconds." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A failover changes the DNS record of the DB instance endpoint to point to the standby. Some JVM configurations, such as one with a security manager, cache DNS entries until restart, so the application keeps connecting to the old IP address. AWS recommends a JVM DNS TTL of no more than 60 seconds, set with networkaddress.cache.ttl.
+      options:
+        a: { en: "IP addresses change with failovers and replacements; applications must use the endpoint, and the standby accepts no connections before it is promoted." }
+        c: { en: "A read replica is read-only until someone promotes it manually; it doesn't fix the stale DNS cache that blocks the primary endpoint." }
+        d: { en: "A longer timeout doesn't help while the JVM still resolves the endpoint to the old primary's IP address." }
+    references:
+      - title: Failing over a Multi-AZ DB instance for Amazon RDS
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-22-10
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Aurora MySQL DB cluster has the following DB instances.
+
+        ```text
+        Instance   Role     Class           Promotion tier  Availability Zone
+        writer-1   Writer   db.r6g.4xlarge  1               us-east-1a
+        reader-a   Reader   db.r6g.xlarge   1               us-east-1b
+        reader-b   Reader   db.r6g.4xlarge  1               us-east-1c
+        report-1   Reader   db.r6g.large    0               us-east-1b
+        ```
+
+        report-1 serves only a reporting tool. The company requires that, if writer-1 fails, the new writer has the same instance class as writer-1. The change must not cause a failover now.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Modify reader-a to the db.r6g.4xlarge instance class." } }
+        - { id: b, text: { en: "Change the promotion tier of report-1 to 2." } }
+        - { id: c, text: { en: "Run failover-db-cluster with reader-b as the target DB instance." } }
+        - { id: d, text: { en: "Change the promotion tier of reader-a to 2." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Aurora promotes the replica with the highest priority (lowest tier number), then the largest replica within that tier. Today report-1, alone in tier 0, would be promoted although it is the smallest. Moving it to tier 2 leaves reader-a and reader-b in tier 1, where the largest, reader-b on db.r6g.4xlarge, is chosen. Changing a priority does not trigger a failover.
+      options:
+        a: { en: "report-1 stays alone in tier 0, so it would still be promoted before any tier 1 replica." }
+        c: { en: "This starts a failover now, which the requirements forbid, and report-1 would still be first in line for the next one." }
+        d: { en: "report-1 keeps tier 0 and is still promoted first; reader-a's tier doesn't matter." }
+    references:
+      - title: High availability for Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html

@@ -86,7 +86,7 @@ At query time, a filter narrows the vector search before ranking:
 | `startsWith` | String, OpenSearch Serverless only |
 | `andAll`, `orAll` | Up to 5 expressions each, one level of nesting |
 
-Managed knowledge bases and S3 vector buckets do not support `startsWith` or `stringContains`. **Implicit filtering** lets Bedrock derive the filter from the user's question and a metadata schema you describe (supported with Anthropic Claude models).
+Managed knowledge bases and S3 vector buckets do not support `startsWith` or `stringContains`, and `in`, `notIn`, `stringContains` and `listContains` are best supported with OpenSearch Serverless. **Implicit filtering** lets Bedrock derive the filter from the user's question and a metadata schema you describe (supported with Anthropic Claude models).
 
 > **Exam trap.** With S3 Vectors as the store, custom metadata is capped at 1 KB and 35 keys per vector (10 non-filterable keys at most); exceeding it fails the ingestion job. Large hierarchical chunks also consume that budget, which is why AWS does not recommend hierarchical chunking with S3 Vectors.
 
@@ -133,7 +133,7 @@ Fields used in metadata filters must be `keyword` (or `text` with a `keyword` su
 
 **Hierarchical indexing**: a coarse level (document summaries or parent chunks) narrows candidates, and a fine level (child chunks) gives precise passages. Knowledge Bases hierarchical chunking implements this natively.
 
-**Aurora pgvector at scale**: HNSW index with `vector_cosine_ops`, a GIN index on `to_tsvector` of the chunk text for hybrid search, a GIN index on `custom_metadata`, and, with pgvector 0.8.0 or later, `hnsw.iterative_scan` so that filtered queries still return enough rows.
+**Aurora pgvector at scale**: HNSW index with `vector_cosine_ops`, a GIN index on `to_tsvector('simple', chunks)` for hybrid search (optionally another on `to_tsvector('english', chunks)` for English content), a GIN index on `custom_metadata`, and, with pgvector 0.8.0 or later, `hnsw.iterative_scan` so that filtered queries still return enough rows.
 
 > **Exam tip.** "Searches slowed down as the index grew, the shards are 120 GiB each" points to resharding (reindex into more primaries). "Memory pressure on data nodes with millions of 1,024-dimension vectors" points to smaller or binary embeddings, or larger nodes.
 

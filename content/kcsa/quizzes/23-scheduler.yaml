@@ -1,0 +1,317 @@
+chapter: 23-scheduler
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-scheduler has just bound a new Pod to the node `worker-2`. Which component then starts the Pod's containers?
+    body:
+      options:
+        - { id: a, text: { en: "kube-scheduler, through the container runtime of `worker-2`" } }
+        - { id: b, text: { en: "The kubelet running on `worker-2`" } }
+        - { id: c, text: { en: "kube-controller-manager, through its ReplicaSet controller" } }
+        - { id: d, text: { en: "kube-proxy running on `worker-2`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The scheduler only decides where a Pod runs: it filters and scores the nodes, then binds the Pod to one of them. The kubelet of the chosen node sees the Pod bound to its node and asks the container runtime to start the containers. This is why a compromised scheduler is a placement threat rather than a direct code-execution threat.
+      options:
+        a: { en: "The scheduler talks only to the API server; it never calls a container runtime on the nodes." }
+        c: { en: "Controllers create Pod objects from templates, but they don't start containers; that is the kubelet's job on the bound node." }
+        d: { en: "kube-proxy programs Service forwarding rules on the node; it has no part in starting containers." }
+    references:
+      - title: kube-scheduler
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-23-02
+    objective: "2.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Pods of the `payments` team carry a toleration that matches the taint `dedicated=payments:NoSchedule` of the payments nodes. What does this toleration do on its own?
+    body:
+      options:
+        - { id: a, text: { en: "It forces the scheduler to place these Pods only on the payments nodes" } }
+        - { id: b, text: { en: "It removes the taint from a payments node when one of these Pods lands there" } }
+        - { id: c, text: { en: "It allows these Pods on the payments nodes without keeping them off other nodes" } }
+        - { id: d, text: { en: "It evicts Pods without the toleration that already run on the payments nodes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A toleration allows a Pod to be scheduled on a node with a matching taint; it doesn't guarantee or require that placement. The tolerating Pods can still be placed on any untainted node, so keeping them on the dedicated nodes also needs a node selector or a required node affinity.
+      options:
+        a: { en: "Attracting Pods to specific nodes is the job of `nodeSelector` or required node affinity, not of a toleration." }
+        b: { en: "Tolerations never change the node: the taint stays and keeps repelling every Pod that does not tolerate it." }
+        d: { en: "A `NoSchedule` taint doesn't evict running Pods, and a toleration never evicts other Pods; eviction comes from a `NoExecute` taint." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-23-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A control plane node has an internal interface and an interface on a shared management network. kube-scheduler is started with `--config` and `--secure-port=10259`, but without `--bind-address`. On which addresses does its HTTPS endpoint listen?
+    body:
+      options:
+        - { id: a, text: { en: "Only on `127.0.0.1`, because the endpoint is local by default" } }
+        - { id: b, text: { en: "On no address, because a bind address is required to serve HTTPS" } }
+        - { id: c, text: { en: "Only on the address that kube-apiserver uses to reach the node" } }
+        - { id: d, text: { en: "On every interface and IP address family of the node" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The default value of `--bind-address` is `0.0.0.0`, and an unspecified address makes kube-scheduler listen on all interfaces and IP families. Its secure port is therefore reachable from the management network too. Hardening guides recommend `--bind-address=127.0.0.1` so that only local health probes and agents reach it.
+      options:
+        a: { en: "Localhost is the recommended hardened value, not the default: it has to be set explicitly." }
+        b: { en: "The secure port is disabled only when `--secure-port` is `0`; without a bind address the default `0.0.0.0` applies." }
+        c: { en: "kube-scheduler doesn't derive its listening address from kube-apiserver; it uses `--bind-address`, which defaults to all interfaces." }
+    references:
+      - title: kube-scheduler
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Nodes reserved for PCI workloads carry the taint `dedicated=pci:NoSchedule` and the label `dedicated=pci`. The PCI Pods tolerate the taint, and no other Pod lands on these nodes. During a review, you find several PCI Pods running on general-purpose nodes. What should you add to the PCI Pods?
+    body:
+      options:
+        - { id: a, text: { en: "A required node affinity on the label `dedicated=pci`" } }
+        - { id: b, text: { en: "A second toleration with the `NoExecute` effect" } }
+        - { id: c, text: { en: "A preferred node affinity on the label `dedicated=pci`" } }
+        - { id: d, text: { en: "A `PreferNoSchedule` taint on the general-purpose nodes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The taint keeps other Pods off the PCI nodes, but the toleration only allows the PCI Pods there; it doesn't keep them off other nodes. Dedicating nodes to a group needs both sides: the taint, and a node label that the Pods require through `requiredDuringSchedulingIgnoredDuringExecution` (or `nodeSelector`).
+      options:
+        b: { en: "Another toleration widens where the Pods may run; it never restricts them to the tainted nodes." }
+        c: { en: "A preferred affinity is a soft rule: when no matching node is available, the scheduler still places the Pod elsewhere." }
+        d: { en: "`PreferNoSchedule` is a soft taint that the scheduler may ignore, and tainting every other node would also repel the general workloads." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-23-05
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The cluster uses the Node authorizer and the NodeRestriction admission plugin. You must choose the node label that the PCI Pods select, so that a compromised kubelet cannot add the label to its own node and attract them. Which label should you use?
+    body:
+      options:
+        - { id: a, text: { en: "`compliance.example.com/pci-dss-zone=true`" } }
+        - { id: b, text: { en: "`pci-dss.example.com/isolated-node=true`" } }
+        - { id: c, text: { en: "`example.com.node-restriction.kubernetes.io/pci-dss=true`" } }
+        - { id: d, text: { en: "`node-pool.example.com/restricted-pci-dss=true`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The NodeRestriction admission plugin prevents kubelets from setting or modifying labels whose key uses the `node-restriction.kubernetes.io/` prefix. Isolation labels built on that prefix can therefore be set only by administrators, not by a node that wants to receive sensitive workloads.
+      options:
+        a: { en: "A key under an ordinary domain prefix gets no protection: a kubelet can add this label to its own Node object." }
+        b: { en: "Any key outside the `node-restriction.kubernetes.io/` prefix can be set by the kubelet on its own node." }
+        d: { en: "Words such as `node-pool` or `restricted` in the key give no protection; only the `node-restriction.kubernetes.io/` prefix is enforced by NodeRestriction." }
+    references:
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-23-06
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp hosts several tenants in one cluster. Each tenant writes its own Pod manifests in its own namespace and must run only on its own tainted and labeled node pool. A security review shows that tenants can copy another pool's toleration and node selector into their Pods. Which control closes this gap?
+    body:
+      options:
+        - { id: a, text: { en: "Add a `NoExecute` taint to each pool so that foreign Pods are evicted" } }
+        - { id: b, text: { en: "Give each tenant a Deployment template with the right affinity and tolerations" } }
+        - { id: c, text: { en: "Raise the weight of the NodeAffinity plugin in the scheduler profile" } }
+        - { id: d, text: { en: "Validate each tenant's Pods at admission against its own pool's settings" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Placement fields are written by whoever creates the Pod, so they must be checked where the Pod is admitted. A validating admission policy (ValidatingAdmissionPolicy, OPA Gatekeeper or Kyverno) per namespace can reject Pods whose node selector, tolerations or `nodeName` do not match the tenant's pool. The Kubernetes documentation itself suggests an admission controller to add or enforce the tolerations and affinity of dedicated nodes.
+      options:
+        a: { en: "A tenant can copy a `NoExecute` toleration as easily as a `NoSchedule` one, so the stronger effect does not stop it." }
+        b: { en: "A template helps honest tenants only: the tenants still write their own manifests and can change the fields." }
+        c: { en: "Scheduler weights only rank nodes; the Pod's own selector and tolerations still decide which nodes are allowed." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker steals the credential of kube-scheduler (`system:kube-scheduler`) but controls no node and no other identity. Which action is within the attacker's reach through this credential alone?
+    body:
+      options:
+        - { id: a, text: { en: "Open a shell in a running payments container through the kubelet API" } }
+        - { id: b, text: { en: "Bind a pending untrusted Pod to the node that runs a target Pod" } }
+        - { id: c, text: { en: "Rewrite the Service forwarding rules on the payments nodes" } }
+        - { id: d, text: { en: "Change the container image of the running payments Pods" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The scheduler's identity exists to assign Pods to nodes. With it, an attacker can choose where pending Pods run, for example to co-locate an untrusted Pod with a target so that it can attack it through the shared kernel, or to stop placing Pods at all. It is a placement threat: on its own it gives no shell in existing containers.
+      options:
+        a: { en: "Executing commands through the kubelet requires `nodes/proxy` or `pods/exec` rights that the scheduler role doesn't need or have." }
+        c: { en: "Service forwarding rules are written on each node by kube-proxy, which the scheduler identity doesn't control." }
+        d: { en: "Changing a Pod's image is an update of the Pod spec by its owner or controller; scheduling only sets which node the Pod is bound to." }
+    references:
+      - title: kube-scheduler
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-23-08
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an audit of a control plane node, you read this file, which kube-scheduler loads with `--config`. Scheduling works normally.
+
+        ```yaml
+        apiVersion: kubescheduler.config.k8s.io/v1
+        kind: KubeSchedulerConfiguration
+        clientConnection:
+          kubeconfig: /etc/kubernetes/admin.conf
+        profiles:
+        - schedulerName: default-scheduler
+        ```
+
+        What should you report?
+    body:
+      options:
+        - { id: a, text: { en: "A compromised scheduler would act with administrator rights; use a kubeconfig mapped to `system:kube-scheduler`" } }
+        - { id: b, text: { en: "The deprecated `--kubeconfig` flag must be set too; without it the scheduler runs as an anonymous client" } }
+        - { id: c, text: { en: "The profile lacks a `NodeRestriction` plugin; add it so that kubelets cannot change node labels" } }
+        - { id: d, text: { en: "Nothing, because kube-scheduler drops every right it doesn't need when it starts" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `clientConnection.kubeconfig` sets the credential kube-scheduler uses with the API server. Pointing it at the administrator kubeconfig breaks least privilege: anyone who takes over the scheduler process or reads this configuration gets cluster administrator rights. The scheduler should use its own kubeconfig (`scheduler.conf` in kubeadm), mapped to the `system:kube-scheduler` user and ClusterRole.
+      options:
+        b: { en: "With `--config`, the deprecated `--kubeconfig` flag is ignored; the file's `clientConnection.kubeconfig` is the credential in use." }
+        c: { en: "NodeRestriction is an admission plugin of kube-apiserver, not a scheduler plugin; it doesn't belong in a scheduling profile." }
+        d: { en: "A Kubernetes client acts with all the rights of its credential; the scheduler doesn't reduce them by itself." }
+    references:
+      - title: kube-scheduler
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-23-09
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-scheduler runs with `--authentication-kubeconfig` set, but without `--authorization-kubeconfig`, and with the default `--authorization-always-allow-paths`. A probe calls `/healthz` without a token, and a monitoring agent calls `/metrics` with a valid ServiceAccount token. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "Both calls succeed, because a missing authorization kubeconfig disables authorization" } }
+        - { id: b, text: { en: "Both calls are forbidden, because every path needs an authorization decision" } }
+        - { id: c, text: { en: "The `/healthz` call succeeds, and the `/metrics` call is forbidden" } }
+        - { id: d, text: { en: "The `/metrics` call succeeds, and the `/healthz` call is rejected as anonymous" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without `--authorization-kubeconfig`, kube-scheduler cannot send SubjectAccessReviews, so every request that is not skipped by authorization is forbidden. The default `--authorization-always-allow-paths` is `/healthz,/readyz,/livez`, so the health probe is still answered while `/metrics` is refused, even with a valid token. The safe failure mode is the point: an empty setting denies, it doesn't open the endpoint.
+      options:
+        a: { en: "An empty authorization kubeconfig makes the scheduler deny, not allow, the paths that need authorization." }
+        b: { en: "`/healthz`, `/readyz` and `/livez` are skipped during authorization by default, so the probe still gets an answer." }
+        d: { en: "The always-allowed health path is answered even for anonymous callers, while `/metrics` needs an authorization decision that cannot be made." }
+    references:
+      - title: kube-scheduler
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-23-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The node `node-pay-1` carries the taint `dedicated=payments:NoSchedule`. A user of the `dev` namespace, who may only create Pods there, applies this manifest:
+
+        ```yaml
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: probe
+          namespace: dev
+        spec:
+          nodeName: node-pay-1
+          containers:
+          - name: probe
+            image: registry.example.com/dev/probe:1.0
+        ```
+
+        No admission policy checks placement fields. What is the outcome?
+    body:
+      options:
+        - { id: a, text: { en: "The API server rejects the Pod, because it does not tolerate the taint of `node-pay-1`" } }
+        - { id: b, text: { en: "The Pod stays `Pending`, because the scheduler finds no node whose taints it tolerates" } }
+        - { id: c, text: { en: "The Pod starts, and the kubelet evicts it at once, because it does not tolerate the taint" } }
+        - { id: d, text: { en: "The Pod runs on `node-pay-1`, because the `NoSchedule` taint is not checked for it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Setting `spec.nodeName` bypasses the scheduler: the Pod is bound to the named node even if that node has `NoSchedule` taints, because those taints are evaluated only during scheduling. The user thus places a workload next to the payments Pods without any toleration. Only a `NoExecute` taint would make the kubelet eject the Pod, so placement fields must be enforced at admission.
+      options:
+        a: { en: "The API server doesn't compare tolerations with node taints; without an admission policy the Pod is accepted." }
+        b: { en: "The scheduler never sees a Pod that already has `nodeName`, so it doesn't leave it `Pending`." }
+        c: { en: "The kubelet ejects untolerated Pods only for `NoExecute` taints; a `NoSchedule` taint doesn't evict." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/

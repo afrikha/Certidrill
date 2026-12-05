@@ -137,7 +137,7 @@ This RCP blocks every principal outside the organization from the listed service
 
 **IAM Access Analyzer** validates the perimeter:
 
-- **External access analyzers** with a zone of trust (account or organization) report resources shared outside it (S3 buckets, IAM roles, KMS keys, Lambda, SQS, SNS, Secrets Manager, snapshots, ECR, EFS, DynamoDB).
+- **External access analyzers** with a zone of trust (account or organization) report resources shared outside it (S3 buckets, IAM roles, KMS keys, Lambda, SQS, SNS, Secrets Manager, snapshots, ECR, EFS, DynamoDB tables and streams, S3 directory buckets). External access analyzers are Regional: create one in every Region where you have resources.
 - **Internal access analyzers** show which principals inside the organization can reach critical resources; **unused access analyzers** list unused roles, keys, passwords, services and actions (both billed).
 - **Policy validation**, **custom policy checks** (no new access compared with a reference, specific actions not granted) in CI/CD pipelines, and **policy generation** from CloudTrail activity.
 

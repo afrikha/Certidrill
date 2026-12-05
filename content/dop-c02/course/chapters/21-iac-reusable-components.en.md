@@ -73,7 +73,7 @@ Every change goes through version control and a pipeline; nobody edits productio
 
 | Control | What it does |
 | --- | --- |
-| Change sets | Show which resources will be added, modified or **replaced** before execution |
+| Change sets | Show which resources will be added, modified or **replaced** before execution; for nested stacks, add `--include-nested-stacks` (not the CLI default), and execute the nested change sets only from the root stack's change set |
 | Pipeline with approval | CodePipeline CloudFormation action `CHANGE_SET_REPLACE`, then a manual approval, then `CHANGE_SET_EXECUTE` |
 | Stack policy | Denies updates (for example `Update:Replace` or `Update:Delete`) to protected resources; overridden only by a temporary policy supplied with the update |
 | Termination protection | Prevents stack deletion |
@@ -104,7 +104,7 @@ A **StackSet** deploys one template from an administrator account to **stack ins
 
 | | Self-managed permissions | Service-managed permissions |
 | --- | --- | --- |
-| Targets | Account IDs you list | Organization root or OUs of AWS Organizations |
+| Targets | Account IDs you list | Organization root or OUs of AWS Organizations, refined with `AccountFilterType`: `DIFFERENCE` (the OUs except the listed accounts), `INTERSECTION` (only the listed accounts inside the OUs), `UNION` (not for creating stack instances) or `NONE` |
 | Roles | You create `AWSCloudFormationStackSetAdministrationRole` (administrator) and `AWSCloudFormationStackSetExecutionRole` (each target) | Created for you (trusted access with Organizations) |
 | New accounts | Added manually | **Automatic deployment** when an account joins a target OU; stacks deleted or retained when it leaves |
 | Administered from | The administrator account | Management account or a **delegated administrator** (`--call-as DELEGATED_ADMIN`) |

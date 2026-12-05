@@ -1,0 +1,317 @@
+chapter: 31-edge-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-31-01
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer adds a CORS configuration to a private S3 bucket that allows GET requests from the origin https://app.example.com. The bucket policy and ACLs are unchanged.
+
+        What is the effect of this CORS configuration?
+    body:
+      options:
+        - { id: a, text: { en: "Any visitor of https://app.example.com can now read the bucket's objects without signed requests." } }
+        - { id: b, text: { en: "Browsers may send cross-origin GET requests from that site, which the bucket policy must still allow." } }
+        - { id: c, text: { en: "The bucket now rejects any GET request whose Origin header is not https://app.example.com." } }
+        - { id: d, text: { en: "S3 Block Public Access must be turned off on the bucket before the configuration takes effect." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CORS only tells browsers which cross-origin requests from a web application to another domain may proceed. It grants no access: the bucket's ACLs and policies continue to apply, so a request still needs to be authorized (for example by the bucket policy or a presigned URL).
+      options:
+        a: { en: "CORS isn't an access grant; without an allow in a policy or a presigned URL, the browser still gets an access denied response." }
+        c: { en: "CORS rules are evaluated for browser cross-origin requests; they are not an origin-based deny list for all requests." }
+        d: { en: "CORS doesn't involve public access at all, so Block Public Access settings don't affect it." }
+    references:
+      - title: Using cross-origin resource sharing (CORS) - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's threat model expects attacks on its login page from VPNs, Tor exit nodes, and hosting providers that hide the attacker's identity. The application is protected by an AWS WAF web ACL.
+
+        Which AWS managed rule group targets these sources?
+    body:
+      options:
+        - { id: a, text: { en: "Known bad inputs rule group" } }
+        - { id: b, text: { en: "Core rule set (CRS) rule group" } }
+        - { id: c, text: { en: "Anonymous IP list rule group" } }
+        - { id: d, text: { en: "Admin protection rule group" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Anonymous IP list rule group blocks requests from services that hide the viewer's identity, such as VPNs, proxies, Tor nodes, and hosting providers. The Amazon IP reputation list is its companion for addresses tied to bots and malicious activity.
+      options:
+        a: { en: "Known bad inputs matches request patterns known to be exploitable, not the type of network a request comes from." }
+        b: { en: "The Core rule set protects against common web exploits in request content, regardless of the source network." }
+        d: { en: "Admin protection blocks external access to exposed administrative pages, not anonymizing sources." }
+    references:
+      - title: AWS Managed Rules rule groups list - AWS WAF, AWS Firewall Manager, and AWS Shield Advanced
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-list.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany is moving an application to an internal Application Load Balancer in private subnets of a VPC that has an internet gateway. Users worldwide must reach it only through an Amazon CloudFront distribution, the load balancer must have no public exposure, and only the company's own distributions may reach it.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Make the load balancer internet-facing, and allow only the CloudFront origin-facing prefix list in its security group." } }
+        - { id: b, text: { en: "Create a CloudFront VPC origin for the load balancer, and allow only CloudFront-VPCOrigins-Service-SG in its security group." } }
+        - { id: c, text: { en: "Create a CloudFront VPC origin for the load balancer, and allow inbound HTTPS from 0.0.0.0/0 in its security group." } }
+        - { id: d, text: { en: "Configure origin access control (OAC) on the distribution for the load balancer, and allow the CloudFront service principal." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          VPC origins let CloudFront deliver content from Application Load Balancers, Network Load Balancers, or EC2 instances in private subnets. The service-managed security group CloudFront-VPCOrigins-Service-SG limits inbound traffic to the account's CloudFront distributions, which is more restrictive than the origin-facing prefix list.
+      options:
+        a: { en: "An internet-facing load balancer is publicly exposed, and the prefix list admits traffic from any CloudFront distribution, not only the company's." }
+        c: { en: "Allowing 0.0.0.0/0 on the origin's security group admits far more than the company's distributions." }
+        d: { en: "OAC signs CloudFront requests to origins such as S3; it doesn't place a load balancer in a private subnet behind CloudFront." }
+    references:
+      - title: Restrict access with VPC origins - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's report export endpoint /export overloads the database when too many exports run at once. The security team wants an AWS WAF rate-based rule that limits the total number of requests to /export from all clients together, while requests to other paths are never counted.
+
+        How should the team configure the aggregation of the rule?
+    body:
+      options:
+        - { id: a, text: { en: "Use the source IP address aggregation, with a scope-down statement that matches the /export path." } }
+        - { id: b, text: { en: "Use the count all aggregation, with a scope-down statement that matches the /export path." } }
+        - { id: c, text: { en: "Use the count all aggregation without a scope-down statement, and set the limit for /export." } }
+        - { id: d, text: { en: "Use the ASN aggregation, with a scope-down statement that matches the /export path." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Count all counts and rate limits every request that matches the rule's scope-down statement as one group, which gives a single limit for /export across all clients. This aggregation option requires a scope-down statement.
+      options:
+        a: { en: "Source IP aggregation keeps a separate count for each client address, so many clients together could still exceed the total." }
+        c: { en: "Count all requires a scope-down statement, and without one it couldn't restrict counting to /export." }
+        d: { en: "ASN aggregation counts per autonomous system, so the total across all networks isn't limited." }
+    references:
+      - title: Aggregating rate-based rules in AWS WAF - AWS WAF, AWS Firewall Manager, and AWS Shield Advanced
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-aggregation-options.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-31-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany added an AWS WAF rule to the web ACL of its CloudFront distribution that blocks requests whose JA4 fingerprint equals the value of a known attack tool. The fallback behavior is set to MATCH. Since then, some legitimate requests for which no JA4 fingerprint can be calculated are blocked, while the attack tool stays blocked.
+
+        What should the team change?
+    body:
+      options:
+        - { id: a, text: { en: "Change the rule to inspect the JA3 fingerprint instead, because JA3 is calculated for every request." } }
+        - { id: b, text: { en: "Change the rule's action from Block to Count so that legitimate requests are no longer affected." } }
+        - { id: c, text: { en: "Move the rule to the web ACL of the Application Load Balancer origin, where fingerprints are always available." } }
+        - { id: d, text: { en: "Set the fallback behavior of the JA4 match to NO_MATCH so that unfingerprinted requests aren't blocked." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The fallback behavior is the match status that AWS WAF assigns when it can't calculate the fingerprint. With MATCH, every request without a JA4 fingerprint matches the block rule; NO_MATCH lets those requests continue to the other rules while the tool's fingerprint stays blocked.
+      options:
+        a: { en: "JA3 has the same constraint and also requires a fallback behavior for requests where it can't be calculated." }
+        b: { en: "Count would stop blocking the attack tool as well, which defeats the purpose of the rule." }
+        c: { en: "Behind CloudFront, the ALB sees CloudFront's connections, and fingerprints still can't be calculated for every request." }
+    references:
+      - title: Request components in AWS WAF - AWS WAF, AWS Firewall Manager, AWS Shield Advanced, and AWS Shield network security director
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-fields-list.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's threat model for its retail website lists four anticipated attacks. The website is protected by an AWS WAF web ACL, and the team wants an AWS managed rule group for each attack.
+
+        Match each anticipated attack with the AWS managed rule group that addresses it. Each rule group can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: atp, text: { en: "Account takeover prevention (ATP)" } }
+        - { id: acfp, text: { en: "Account creation fraud prevention (ACFP)" } }
+        - { id: sqli, text: { en: "SQL database" } }
+        - { id: admin, text: { en: "Admin protection" } }
+        - { id: bot, text: { en: "Bot Control" } }
+        - { id: iprep, text: { en: "Amazon IP reputation list" } }
+      targets:
+        - id: t1
+          text: { en: "Leaked user name and password pairs replayed against the sign-in page" }
+        - id: t2
+          text: { en: "Scripts that open thousands of fake customer accounts to abuse a welcome offer" }
+        - id: t3
+          text: { en: "Query strings crafted to change the statements that the application sends to its database" }
+        - id: t4
+          text: { en: "Probing for a back-office console that should never be reachable from the internet" }
+    answer:
+      mapping: { t1: atp, t2: acfp, t3: sqli, t4: admin }
+    explanation:
+      correct:
+        en: |
+          ATP detects and blocks credential stuffing and other login abuse. ACFP detects fraudulent account sign-ups. The SQL database rule group blocks SQL injection patterns. Admin protection blocks external access to administrative pages.
+      options:
+        bot: { en: "Bot Control identifies and manages bot traffic in general; it isn't the group that inspects login credentials or sign-up fraud." }
+        iprep: { en: "The IP reputation list blocks addresses tied to malicious activity; it doesn't target any one of these attack techniques." }
+    references:
+      - title: AWS Managed Rules rule groups list - AWS WAF, AWS Firewall Manager, and AWS Shield Advanced
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups-list.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-31-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's partner API is behind CloudFront with an AWS WAF web ACL. Each partner sends an x-partner-id header, so a rate-based rule uses custom keys on that header to allow each partner 1,000 requests per window. During an attack, the API is flooded by requests that carry no x-partner-id header, and the rule never blocks them. Partner limits must stay per partner.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add the source IP as a second custom key to the existing rule so that requests without the header are counted by address." } }
+        - { id: b, text: { en: "Change the existing rule to the count all aggregation so that every request to the API counts toward one limit." } }
+        - { id: c, text: { en: "Add a second rate-based rule that aggregates on source IP, with a scope-down statement for requests without x-partner-id." } }
+        - { id: d, text: { en: "Raise the rule's limit and lower its evaluation window so that the flood is detected sooner." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Every component of a custom aggregation key must be present in a request for the rate-based rule to evaluate or rate limit it, so requests without the header escape the partner rule entirely. A second rule, scoped down to requests that lack the header and aggregated on source IP, limits that traffic while the partner rule keeps its per-partner limits.
+      options:
+        a: { en: "A request must contain all key components to be counted, so adding a key doesn't cover requests that still lack the header." }
+        b: { en: "One shared limit for all requests removes the per-partner limits that the requirement keeps." }
+        d: { en: "Requests without the header are never evaluated by this rule, whatever its limit or window." }
+    references:
+      - title: Aggregating rate-based rules in AWS WAF - AWS WAF, AWS Firewall Manager, and AWS Shield Advanced
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based-aggregation-options.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany exposes a Regional Amazon API Gateway REST API protected by a Regional AWS WAF web ACL. An attack tool now rotates through thousands of residential IP addresses, and the logs of a test distribution show that all its requests share one TLS client fingerprint. The team must rate limit requests per TLS client fingerprint, and clients must not be able to bypass the control.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a rate-based rule with a JA4 fingerprint custom key to the Regional web ACL that is associated with the REST API stage." } }
+        - { id: b, text: { en: "Add a rate-based rule aggregated on source IP to the Regional web ACL of the stage, with a much lower limit than the current rules." } }
+        - { id: c, text: { en: "Switch the API to an edge-optimized endpoint, and associate a CloudFront web ACL with a JA4 rate-based rule with its AWS-managed distribution." } }
+        - { id: d, text: { en: "Front the API with a CloudFront distribution whose web ACL rate limits on a JA4 key, and reject API requests lacking its secret header." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          AWS WAF can inspect JA3 and JA4 fingerprints only for CloudFront distributions and Application Load Balancers, so the fingerprint rule must run on a distribution that the company controls. A secret header added by CloudFront and required at the API (for example by a rule in the Regional web ACL) stops clients from calling the API directly and bypassing the fingerprint limit.
+      options:
+        a: { en: "JA4 inspection isn't available for API Gateway, so the Regional web ACL of the stage can't use a JA4 key." }
+        b: { en: "The tool rotates through thousands of addresses, so per-IP limits barely count each address and the tool stays under them." }
+        c: { en: "The CloudFront distribution of an edge-optimized endpoint is managed by AWS, and a web ACL can't be associated with it." }
+    references:
+      - title: Request components in AWS WAF - AWS WAF, AWS Firewall Manager, AWS Shield Advanced, and AWS Shield network security director
+        url: https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-fields-list.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-31-09
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany will send the logs of its third-party CDN to Amazon Security Lake as a custom source. The CDN exports two kinds of records: HTTP requests served at the edge and administrator sign-ins to the CDN portal. Analysts must query both together with the native AWS sources, and the team wants the integration to meet Security Lake's requirements for custom sources.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Convert the records to OCSF 1.3 or earlier, and write them as Apache Parquet objects partitioned by Region, account, and event day." } }
+        - { id: b, text: { en: "Register one custom source for both record kinds, and write HTTP and sign-in events together in the same Parquet objects." } }
+        - { id: c, text: { en: "Register two custom sources, one for the HTTP activity event class and one for the authentication event class." } }
+        - { id: d, text: { en: "Write the records as JSON Lines in OCSF so that the AWS Glue crawler can infer the schema of each object." } }
+        - { id: e, text: { en: "Partition the objects by event hour in the CDN's local time zone so that queries scan fewer files." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Custom source objects must be Apache Parquet files in OCSF (version 1.3 or earlier for custom sources), under the source's prefix partitioned by region, accountId, and eventDay. Each OCSF event class should be delivered as a separate source, and all records in one object should share the same class, so HTTP activity and authentication records need two sources.
+      options:
+        b: { en: "Mixing event classes in one source and one object breaks the requirement that each unique OCSF event class be a separate source." }
+        d: { en: "Security Lake expects Parquet objects for custom sources, not JSON Lines." }
+        e: { en: "The partition is eventDay, the UTC day of the record in YYYYMMDD format; local time zones must be converted to UTC." }
+    references:
+      - title: Collecting data from custom sources in Security Lake - Amazon Security Lake
+        url: https://docs.aws.amazon.com/security-lake/latest/userguide/custom-sources.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-31-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs a TLS-based API on EC2 instances behind a Network Load Balancer in private subnets. The NLB was created with a security group and has a TLS listener on port 443 that uses an ACM certificate. The VPC has an internet gateway. The team wants CloudFront to reach the NLB through a CloudFront VPC origin, so that only the company's distributions can connect and the NLB keeps no public exposure. Creating the VPC origin fails.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the NLB's TLS listener with a TCP listener on port 443, and terminate TLS on the instances behind it." } }
+        - { id: b, text: { en: "Remove the internet gateway from the VPC so that the private subnets can't be reached from the internet." } }
+        - { id: c, text: { en: "Once the VPC origin exists, allow CloudFront-VPCOrigins-Service-SG inbound in the NLB's security group." } }
+        - { id: d, text: { en: "Add inbound network ACL rules for the CloudFront origin-facing prefix list on port 443 to the subnets of the NLB." } }
+        - { id: e, text: { en: "Add a Lambda@Edge origin request function that signs every request that CloudFront sends to the VPC origin." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Network Load Balancers with TLS listeners can't be VPC origins, so the listener must pass TCP through to targets that terminate TLS. Once the VPC origin exists, allowing the service-managed CloudFront-VPCOrigins-Service-SG group in the NLB's security group admits only the company's distributions.
+      options:
+        b: { en: "The internet gateway is required for VPC origins, even though it isn't used to route traffic to the origin." }
+        d: { en: "Inbound network ACL rules aren't evaluated for CloudFront-to-origin traffic of a VPC origin, so they add no control." }
+        e: { en: "Lambda@Edge origin request and origin response triggers aren't supported with VPC origins." }
+    references:
+      - title: Restrict access with VPC origins - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-vpc-origins.html

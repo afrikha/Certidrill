@@ -93,7 +93,7 @@ cdk bootstrap aws://444455556666/eu-west-1 \
 | Repository type | AWS options | Configuration that matters to a pipeline |
 | --- | --- | --- |
 | Source code | AWS CodeCommit; GitHub, GitHub Enterprise Server, GitLab and Bitbucket through AWS CodeConnections | Branch protection and pull request approval rules; a connection per provider shared by CodePipeline, CodeBuild and CodeDeploy |
-| Container images | Amazon ECR private repositories | Tag immutability, scan on push, lifecycle policy, repository policy for cross-account pulls, replication to other Regions or accounts |
+| Container images | Amazon ECR private repositories | Tag immutability (optionally with exclusion filters: `IMMUTABLE_WITH_EXCLUSION`, `MUTABLE_WITH_EXCLUSION`), scan on push, lifecycle policy, repository policy for cross-account pulls, replication to other Regions or accounts |
 | Packages | AWS CodeArtifact | Domain shared by the organization, upstream repositories, one external connection to a public registry |
 | Build output | Amazon S3 | Versioning (required when an S3 bucket is a pipeline source), SSE-KMS encryption, lifecycle rules |
 

@@ -1,0 +1,309 @@
+chapter: 21-iac-reusable-components
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team is building an internal tool that must create, read, update, delete and list resources of many AWS services through one consistent set of API operations. The team doesn't want to write code that is specific to each service's own API, and the tool must not manage the resources as stacks.
+
+        Which AWS service should the tool call?
+    body:
+      options:
+        - { id: a, text: { en: "AWS Cloud Control API" } }
+        - { id: b, text: { en: "AWS CloudFormation StackSets" } }
+        - { id: c, text: { en: "AWS Service Catalog" } }
+        - { id: d, text: { en: "AWS Systems Manager Automation" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cloud Control API exposes the same five operations (CreateResource, GetResource, UpdateResource, DeleteResource, ListResources) for resources of AWS and third-party services. A tool calls one uniform interface instead of learning the API of each underlying service, and the resources aren't grouped in CloudFormation stacks.
+      options:
+        b: { en: "StackSets deploy CloudFormation templates as stacks across accounts and Regions, which the requirement excludes." }
+        c: { en: "Service Catalog provisions approved products, which are CloudFormation or Terraform templates; it isn't a generic CRUD API for resource types." }
+        d: { en: "Automation runs runbooks of steps; each step still calls service-specific APIs, so it doesn't provide one uniform resource interface." }
+    references:
+      - title: What is AWS Cloud Control API?
+        url: https://docs.aws.amazon.com/cloudcontrolapi/latest/userguide/what-is-cloudcontrolapi.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-21-02
+    objective: "2.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company copies the same Application Load Balancer configuration into the CloudFormation templates of 15 applications. The company wants to keep that configuration in one dedicated template that each application template references. The load balancer resources of an application must be created, updated and deleted together with that application's stack.
+
+        Which CloudFormation feature should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "A stack set that deploys the load balancer template" } }
+        - { id: b, text: { en: "An exported output read with Fn::ImportValue" } }
+        - { id: c, text: { en: "A nested stack of type AWS::CloudFormation::Stack" } }
+        - { id: d, text: { en: "A Lambda-backed custom resource of type Custom::" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A nested stack is an AWS::CloudFormation::Stack resource that points to a dedicated template. Each application template reuses the load balancer template, and the nested stack belongs to its parent: it is created, updated and deleted through the root stack.
+      options:
+        a: { en: "A stack set deploys stack instances to accounts and Regions with their own lifecycle; it doesn't embed a component in each application's stack." }
+        b: { en: "Exports share values between stacks that are managed independently; the load balancer would live in another stack with a separate lifecycle." }
+        d: { en: "A custom resource runs code for logic that CloudFormation doesn't support; it isn't the way to reuse a template of standard resources." }
+    references:
+      - title: Split a template into reusable pieces using nested stacks
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-nested-stacks.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-21-03
+    objective: "2.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company must run a one-time script on 400 Amazon EC2 instances that are managed by AWS Systems Manager and tagged Env=prod. No more than 10 percent of the instances may run the script at the same time, and the script must stop being sent to more instances as soon as more than five instances report a failure.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Start a Session Manager session on each instance from a script that loops over the tagged instances, 40 at a time." } }
+        - { id: b, text: { en: "Deploy the script as a freeform configuration profile with AWS AppConfig and the AppConfig.Linear20PercentEvery6Minutes strategy." } }
+        - { id: c, text: { en: "Create an AWS Config rule for the tag with a remediation action that runs the script on noncompliant instances." } }
+        - { id: d, text: { en: "Send a Run Command command that targets the tag, with max-concurrency set to 10% and max-errors set to 5." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Run Command runs a command once on the managed nodes selected by tags. The max-concurrency parameter limits how many nodes run it at the same time (a number or a percentage), and max-errors stops sending the command to more nodes once the error count exceeds the threshold (with 5, it stops at the sixth error).
+      options:
+        a: { en: "Scripting interactive sessions reimplements concurrency and error handling by hand: far more overhead than Run Command's built-in controls." }
+        b: { en: "AppConfig deploys configuration data that applications read; it doesn't run scripts on instances." }
+        c: { en: "A Config rule evaluates resource configuration; using a tag rule and remediation to run a one-time script is indirect and gives no error threshold for the rollout." }
+    references:
+      - title: Run commands at scale
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/send-commands-multiple.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-21-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer deleted a production CloudFormation stack by mistake. The stack had a stack policy that denies Update:Replace and Update:Delete on all resources. The company wants any future attempt to delete a production stack to fail and leave the stack unchanged, and only a platform administrator role must be able to remove that protection.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on termination protection on the production stacks, and allow cloudformation:UpdateTerminationProtection only to the administrator role." } }
+        - { id: b, text: { en: "Change the stack policy to deny Update:* on all resources, and allow cloudformation:SetStackPolicy only to the administrator role." } }
+        - { id: c, text: { en: "Add DeletionPolicy: Retain to every resource in the templates, and allow template changes only to the administrator role." } }
+        - { id: d, text: { en: "Deploy the cloudformation-stack-drift-detection-check AWS Config rule, and notify the administrator role of noncompliant stacks." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With termination protection turned on, a delete request fails and the stack, including its status, stays unchanged. Changing the setting requires the cloudformation:UpdateTerminationProtection permission, so granting it only to the administrator role controls who can remove the protection. Termination protection is off by default.
+      options:
+        b: { en: "A stack policy controls which resources a stack update may change; deleting the whole stack isn't a stack update, which is why the existing policy didn't help." }
+        c: { en: "DeletionPolicy: Retain keeps the resources, but the delete request still succeeds and the stack is removed, which breaks the requirement." }
+        d: { en: "The drift rule reports resources changed outside CloudFormation; it neither detects nor blocks the deletion of a stack." }
+    references:
+      - title: Protect CloudFormation stacks from being deleted
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-protect-stacks.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-21-05
+    objective: "2.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses a service-managed stack set to deploy a monitoring baseline to every account of an OU in us-east-1 and eu-west-1. The template creates Amazon CloudWatch alarms and an IAM role named AuditReadOnly. A third-party audit tool assumes the role by that exact name in each account. The stack instances in us-east-1 succeed, but those in eu-west-1 fail because the role already exists.
+
+        Which solution will fix the deployment?
+    body:
+      options:
+        - { id: a, text: { en: "Append the AWS::Region pseudo parameter to the RoleName property, and keep deploying the template to both Regions." } }
+        - { id: b, text: { en: "Raise the failure tolerance of the stack set operation so that the eu-west-1 failures don't stop the operation." } }
+        - { id: c, text: { en: "Move the IAM role into a second stack set that is deployed to us-east-1 only, and keep the alarms in both Regions." } }
+        - { id: d, text: { en: "Set the Region concurrency of the operation to Sequential with us-east-1 first in the Region order." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          IAM roles are global: a stack instance in a second Region of the same account tries to create a role with the same name and fails. AWS recommends that global resources in a stack set template avoid naming conflicts across Regions; because the tool needs the exact name, the role belongs in a stack set deployed to one Region, while the Regional alarms stay in both.
+      options:
+        a: { en: "A Region suffix avoids the conflict but produces roles with other names, which the audit tool can't find." }
+        b: { en: "Failure tolerance lets the operation continue past failures; the eu-west-1 instances still fail and get no alarms." }
+        d: { en: "Running the Regions in order doesn't change the name collision: the second Region still fails." }
+    references:
+      - title: Best practices for using CloudFormation StackSets
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-bestpractices.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-21-06
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's API runs on Amazon ECS tasks that read an IP allow list from AWS AppConfig through the AppConfig Agent sidecar. The allow list is a freeform configuration profile in the AppConfig hosted configuration store, and the production environment has a CloudWatch alarm on HTTP 403 errors, with a role that lets AppConfig read alarms. During a security incident, the security team must push a new allow list to every task immediately. If the 403 alarm fires within 10 minutes after the change, the previous allow list must come back automatically. The team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy the new version of the profile with the AppConfig.Linear50PercentEvery30Seconds deployment strategy." } }
+        - { id: b, text: { en: "Deploy the new version of the profile with the AppConfig.AllAtOnce deployment strategy." } }
+        - { id: c, text: { en: "Deploy the new version of the profile with the AppConfig.Canary10Percent20Minutes deployment strategy." } }
+        - { id: d, text: { en: "Deploy the new version of the profile with a custom strategy of 100 percent growth and a bake time of 0 minutes." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AppConfig.AllAtOnce deploys to all targets immediately, then monitors the environment's CloudWatch alarms for a 10-minute bake time and rolls back if one fires. The alarm and the role that AppConfig needs to read it already exist on the environment, so the predefined strategy meets both requirements without extra work.
+      options:
+        a: { en: "This strategy deploys to half of the targets every 30 seconds, so the change isn't immediate, and its bake time is only 1 minute, so a 403 surge later in the 10 minutes isn't rolled back; AWS intends it for testing and demonstration." }
+        c: { en: "The canary strategy takes 20 minutes to reach every target, so the new allow list isn't applied immediately." }
+        d: { en: "With a bake time of 0, AppConfig doesn't watch the alarm after the deployment, so nothing rolls back when it fires." }
+    references:
+      - title: Using predefined deployment strategies
+        url: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html
+      - title: Working with deployment strategies
+        url: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-21-07
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's repository contains a CloudFormation template, a network.yaml template, and a src/orders folder with Lambda function code. The main template declares an AWS::CloudFormation::Stack resource whose TemplateURL is network.yaml and an AWS::Lambda::Function resource whose Code property is src/orders. An AWS CodePipeline pipeline has a source stage and a CloudFormation deploy action in CREATE_UPDATE mode that reads the main template from the source artifact. Stack updates fail because CloudFormation can't use the local paths. The code and the nested template must stay in separate files in the repository.
+
+        Which combination of changes will fix the pipeline? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Add CAPABILITY_AUTO_EXPAND to the capabilities of the deploy action so that CloudFormation expands the local paths." } }
+        - { id: b, text: { en: "Add an AWS CodeBuild action that runs aws cloudformation package with an S3 bucket and outputs packaged.yaml as an artifact." } }
+        - { id: c, text: { en: "Add the AWS::Include transform to the main template with the two local paths as the Location parameter." } }
+        - { id: d, text: { en: "Change the TemplatePath of the deploy action to packaged.yaml in the output artifact of the new build action." } }
+        - { id: e, text: { en: "Copy the nested template into the main template, and paste the function code into the ZipFile property of the function." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The aws cloudformation package command uploads the local artifacts that a template references, including the Code of an AWS::Lambda::Function and the TemplateURL of an AWS::CloudFormation::Stack, to an S3 bucket. It returns a copy of the template with S3 locations, and the deploy action must then use that packaged template instead of the original.
+      options:
+        a: { en: "CAPABILITY_AUTO_EXPAND acknowledges macros in a template; it doesn't upload local files or rewrite their paths." }
+        c: { en: "AWS::Include inserts template snippets from Amazon S3 into a template; it doesn't package function code or nested templates." }
+        e: { en: "Inlining everything breaks the requirement to keep the code and the nested template in separate files." }
+    references:
+      - title: package — AWS CLI Command Reference
+        url: https://docs.aws.amazon.com/cli/latest/reference/cloudformation/package.html
+      - title: CloudFormation deploy action reference
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-CloudFormation.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-21-08
+    objective: "2.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team has written a CloudFormation module, ExampleCorp::Network::Vpc::MODULE, that creates a VPC with the company's security standards. The team registered the module in its own account in us-east-1. Application teams in 60 workload accounts of the Workloads OU must use the module in their own templates in us-east-1 and eu-west-1, and accounts added to the OU later must get it too. Their stacks fail with an error that the type isn't recognized. The module must not be visible outside the company. The solution must have the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Publish the module to the CloudFormation registry as a public extension, and have each application team activate it in its accounts and Regions." } }
+        - { id: b, text: { en: "Have the application teams reference the module by the ARN of the type registered in the platform team's account instead of by its type name." } }
+        - { id: c, text: { en: "Create an AWS Service Catalog product from the module template, and share the portfolio that contains it with the Workloads OU." } }
+        - { id: d, text: { en: "Deploy a service-managed stack set with automatic deployment to the Workloads OU in both Regions that registers the module with AWS::CloudFormation::ModuleVersion." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A module from the private registry can be used only in an account and Region where it is registered. A service-managed stack set whose template contains AWS::CloudFormation::ModuleVersion registers the module privately in every account of the OU and in each Region, and automatic deployment covers accounts that join the OU later.
+      options:
+        a: { en: "A public extension is visible to every AWS customer, which breaks the requirement to keep the module internal." }
+        b: { en: "Templates can use only modules registered in the account and Region where the stack runs; there is no cross-account reference to a private type." }
+        c: { en: "A Service Catalog product is provisioned as a whole product; it doesn't register a module type that teams can include in their own templates." }
+    references:
+      - title: Use modules from the CloudFormation private registry
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/modules-using.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-21-09
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deploys an application as a root CloudFormation stack with three nested stacks: network, compute and database. A pipeline step runs aws cloudformation create-change-set on the root stack, and a change advisory board approves the release after it reviews the describe-change-set output. In the last release, the output showed only a Modify action on the database nested stack, and executing the change set replaced the Amazon RDS DB instance inside it. The board must see every resource-level change, including replacements, inside each nested stack before anything is executed. The company doesn't want to restructure its templates.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run detect-stack-drift on each nested stack before the change set is created, and give the drift results to the board with the change set." } }
+        - { id: b, text: { en: "Create the change set with --include-nested-stacks, have the board review the change set of each nested stack, and execute the root change set." } }
+        - { id: c, text: { en: "Create the change set with --include-nested-stacks, have the board review each nested change set, and execute each nested change set before the root one." } }
+        - { id: d, text: { en: "Create a separate change set directly on each nested stack, have the board review all of them, and execute them one by one after approval." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Change sets for nested stacks aren't enabled by default in the AWS CLI. With --include-nested-stacks, CloudFormation creates a change set for each nested stack, linked from the root change set, so reviewers can see the resource changes and replacements inside them. Execution starts from the root change set and applies to the whole hierarchy.
+      options:
+        a: { en: "Drift detection compares resources with the current template; it says nothing about what the new template will change or replace." }
+        c: { en: "The nested change sets can't be executed on their own; their status says they are executable from the root change set." }
+        d: { en: "Updates to nested stacks should be started from the root stack, and separate change sets on nested stacks bypass the parent, which can leave the hierarchy inconsistent." }
+    references:
+      - title: Change sets for nested stacks
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/change-sets-for-nested-stacks.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-21-10
+    objective: "2.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company administers a service-managed stack set named net-baseline from a delegated administrator account. The stack set must have stack instances in every account of the Workloads OU and its child OUs, except two legacy accounts, 111111111111 and 222222222222, which must never receive the stack, not even temporarily. It must also have a stack instance in one account of the Sandbox OU, 333333333333, but in no other Sandbox account. The company can't move accounts between OUs.
+
+        Which combination of CreateStackInstances calls will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Target the Workloads OU with the two legacy accounts in Accounts and AccountFilterType set to DIFFERENCE." } }
+        - { id: b, text: { en: "Target the Workloads OU with account 333333333333 in Accounts and AccountFilterType set to UNION." } }
+        - { id: c, text: { en: "Target the Sandbox OU with account 333333333333 in Accounts and AccountFilterType set to INTERSECTION." } }
+        - { id: d, text: { en: "Target the Workloads OU with AccountFilterType set to NONE, then delete the stack instances of the two legacy accounts." } }
+        - { id: e, text: { en: "Target the Workloads OU and the Sandbox OU with the two legacy accounts in Accounts and AccountFilterType set to NONE." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          DIFFERENCE deploys to all accounts of the selected OUs, child OUs included, except the accounts listed in Accounts. INTERSECTION deploys only to the listed accounts that also belong to the selected OUs, so the Sandbox call reaches account 333333333333 alone.
+      options:
+        b: { en: "UNION would add the Sandbox account to the OU targets, but UNION isn't supported for CreateStackInstances, and this call wouldn't exclude the legacy accounts." }
+        d: { en: "With NONE, the legacy accounts receive the stack before it is deleted, which the requirement forbids." }
+        e: { en: "NONE ignores the Accounts list and deploys to every account of both OUs, including the legacy accounts and every Sandbox account." }
+    references:
+      - title: DeploymentTargets
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DeploymentTargets.html

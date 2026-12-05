@@ -217,7 +217,7 @@ Globals:
             periodSeconds: 20
 ```
 
-Concevez les points de terminaison avec soin : une vérification de **vivacité** teste uniquement le processus (elle ne doit pas échouer parce qu'une base de données est lente, sinon tous les conteneurs redémarrent en même temps) ; une vérification de **disponibilité** peut tester les dépendances dont l'instance a besoin avant de recevoir du trafic.
+Concevez les points de terminaison avec soin : une vérification de **vivacité** teste uniquement le processus (elle ne doit pas échouer parce qu'une base de données est lente, sinon tous les conteneurs redémarrent en même temps) ; une vérification de **disponibilité** teste si l'instance elle-même est prête à recevoir du trafic (initialisation terminée, cache rempli). Les bonnes pratiques EKS déconseillent les sondes de disponibilité qui dépendent de ressources extérieures au pod, comme une base de données partagée : quand cette dépendance ralentit, tous les pods quittent le Service en même temps.
 
 > **Conseil d'examen.** « Cesser d'envoyer du trafic à un pod pendant que son cache se remplit, sans le redémarrer » désigne une sonde de disponibilité (readiness probe). « Les instances réussissent les vérifications d'état EC2 mais l'application renvoie des erreurs 500 et Auto Scaling ne les remplace jamais » désigne le passage du groupe Auto Scaling aux vérifications de l'état ELB.
 

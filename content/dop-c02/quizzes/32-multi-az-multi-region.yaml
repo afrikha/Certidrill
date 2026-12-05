@@ -1,0 +1,309 @@
+chapter: 32-multi-az-multi-region
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-32-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team converts an Amazon RDS for MySQL DB instance to a Multi-AZ DB instance deployment. A developer asks how the standby works.
+
+        Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The standby is in another Availability Zone, is replicated asynchronously, and serves read-only queries." } }
+        - { id: b, text: { en: "The standby is in another Availability Zone, is replicated synchronously, and can't serve read traffic." } }
+        - { id: c, text: { en: "The standby is in another Availability Zone, is replicated synchronously, and serves reads through a reader endpoint." } }
+        - { id: d, text: { en: "The standby is in another AWS Region, is replicated asynchronously, and is promoted manually after a failure." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In a Multi-AZ DB instance deployment, RDS maintains a synchronous standby replica in a different Availability Zone. It provides high availability, not read scaling: the standby can't serve read traffic.
+      options:
+        a: { en: "Replication to the standby is synchronous, and the standby isn't readable; a read replica would be asynchronous and readable." }
+        c: { en: "Readable standbys behind a reader endpoint belong to a Multi-AZ DB cluster deployment, not to a Multi-AZ DB instance." }
+        d: { en: "This describes a cross-Region read replica; the Multi-AZ standby is in the same Region and fails over automatically." }
+    references:
+      - title: Multi-AZ DB instance deployments for Amazon RDS
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZSingleStandby.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-32-02
+    objective: "3.1.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company adds a Cross-Region Replication rule from a versioned bucket in us-east-1, which already holds 2 million objects, to a versioned bucket in us-west-2. A week later, the us-west-2 bucket contains only the objects written after the rule was created.
+
+        What should the company use to copy the older objects?
+    body:
+      options:
+        - { id: a, text: { en: "S3 Replication Time Control" } }
+        - { id: b, text: { en: "Delete marker replication" } }
+        - { id: c, text: { en: "S3 Batch Replication" } }
+        - { id: d, text: { en: "An S3 Lifecycle transition rule" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Live replication copies only objects created after the replication configuration exists. To replicate objects that were already in the bucket, run on-demand replication with S3 Batch Replication.
+      options:
+        a: { en: "Replication Time Control sets a replication time target for new objects; it doesn't replicate existing ones." }
+        b: { en: "Delete marker replication controls whether delete markers are replicated; it doesn't copy older objects." }
+        d: { en: "Lifecycle transitions change the storage class of objects in the same bucket; they don't copy objects to another Region." }
+    references:
+      - title: Replicating objects within and across Regions
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-32-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deploys a CloudFormation template that creates a launch template and an Auto Scaling group across three Availability Zones in us-east-1. To build a warm standby, the team deploys the same template with the same parameter values in us-west-2. The stack fails because the image ID in the parameters isn't found.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Share the AMI with the account so that the launch template in us-west-2 can use the same image ID." } }
+        - { id: b, text: { en: "Copy the AMI to us-west-2, and pass the image ID of the copy as the parameter of the us-west-2 stack." } }
+        - { id: c, text: { en: "Make the AMI public so that the launch template can reference it from any Region of the account." } }
+        - { id: d, text: { en: "Create the us-west-2 stack from a StackSet so that the image ID is resolved in each target Region." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AMIs are Region-specific: to launch an instance in a Region, the AMI must be located in that Region. Copying the AMI creates a new AMI in us-west-2, whose ID the us-west-2 stack must use.
+      options:
+        a: { en: "Sharing grants other accounts access to the AMI in its own Region; it doesn't make the AMI available in another Region." }
+        c: { en: "A public AMI is still a resource of its Region, and making it public exposes the image to everyone." }
+        d: { en: "A stack set deploys the template to Regions but passes the same parameter values; it doesn't translate an AMI ID between Regions." }
+    references:
+      - title: Copy an Amazon EC2 AMI
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/CopyingAMIs.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-32-04
+    objective: "3.1.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a payment API, which partners call with POST requests, in us-east-1 and a standby copy in eu-west-1, each behind an Application Load Balancer. The partners' firewalls allow outbound traffic only to fixed IP addresses, and several partner devices cache DNS answers for hours. New connections must reach the standby within seconds of a failure, without any change on the partner side.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "A Route 53 failover record pair with health checks and a TTL of 60 seconds" } }
+        - { id: b, text: { en: "An AWS Global Accelerator standard accelerator with an endpoint group per Region" } }
+        - { id: c, text: { en: "A CloudFront distribution with an origin group of the two load balancers" } }
+        - { id: d, text: { en: "A Network Load Balancer with Elastic IP addresses in each of the two Regions" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Global Accelerator gives the application static anycast IP addresses that partners can allow once. It monitors endpoint health and directs new connections to a healthy endpoint in another Region at once, so failover doesn't depend on client DNS caches.
+      options:
+        a: { en: "Failover records change DNS answers; devices that cache DNS for hours keep using the old Region, and the addresses aren't fixed." }
+        c: { en: "Origin failover applies only to GET, HEAD and OPTIONS requests, so the partners' POST requests would never reach the standby." }
+        d: { en: "Each Regional load balancer has its own addresses, so moving to the standby still requires a DNS change on the client path." }
+    references:
+      - title: How AWS Global Accelerator works
+        url: https://docs.aws.amazon.com/global-accelerator/latest/dg/introduction-how-it-works.html
+      - title: Optimize high availability with CloudFront origin failover
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-32-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Aurora MySQL DB cluster has a writer and four Aurora Replicas in other Availability Zones: replica A with priority 1 on db.r6g.4xlarge, replica B with priority 0 on db.r6g.large, replica C with priority 0 on db.r6g.2xlarge, and replica D with priority 15 on db.r6g.8xlarge.
+
+        Which replica does Aurora promote if the writer fails?
+    body:
+      options:
+        - { id: a, text: { en: "Replica A" } }
+        - { id: b, text: { en: "Replica B" } }
+        - { id: c, text: { en: "Replica C" } }
+        - { id: d, text: { en: "Replica D" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Aurora promotes the replica with the highest priority, and 0 is the highest. When several replicas share that priority, it promotes the largest one, so replica C wins over replica B.
+      options:
+        a: { en: "Priority 1 comes after priority 0, whatever the instance size." }
+        b: { en: "Replica B has the highest priority, but replica C has the same priority and a larger size." }
+        d: { en: "Priority 15 is the lowest; size only breaks ties within the same priority." }
+    references:
+      - title: High availability for Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Concepts.AuroraHighAvailability.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-32-06
+    objective: "3.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company serves a documentation website through an Amazon CloudFront distribution whose only origin is a versioned S3 bucket in us-east-1. Viewers only read pages. A pipeline uploads the whole site to the bucket at every release, several times a week. A new requirement states that the site must stay readable if the bucket or us-east-1 becomes unavailable, that the switch must be automatic, and that the site must keep its current domain name, which is an alias of the distribution. The company wants the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a versioned bucket in us-west-2, and add an S3 Cross-Region Replication rule from the us-east-1 bucket to it." } }
+        - { id: b, text: { en: "Create Route 53 failover records for the domain that point to the website endpoints of the two buckets, with health checks." } }
+        - { id: c, text: { en: "Add a Lambda@Edge function on viewer requests that tests the us-east-1 bucket and rewrites the origin when the test fails." } }
+        - { id: d, text: { en: "Create an origin group with the two buckets as primary and secondary origins and 5xx failover status codes, and use it in the cache behavior." } }
+        - { id: e, text: { en: "Set the origin connection attempts of the us-east-1 bucket to 1 and its connection timeout to 1 second." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Replication keeps a copy of every new object in us-west-2, and the next full upload of the site brings the older pages too. An origin group sends requests to the primary origin and fails over to the secondary when the primary can't be reached or returns a selected status code, which covers GET and HEAD requests, the only ones this read-only site receives.
+      options:
+        b: { en: "DNS records that point to the buckets would replace the distribution's alias, so the site would lose CloudFront and change how the domain is served." }
+        c: { en: "A custom edge function is code to build and maintain when the origin group already fails over automatically." }
+        e: { en: "Shorter timeouts only make a failure visible faster; with a single origin there is nowhere to fail over." }
+    references:
+      - title: Optimize high availability with CloudFront origin failover
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html
+      - title: Replicating objects within and across Regions
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-32-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer stores stock levels in a DynamoDB global table with replicas in us-east-1 and eu-west-1, created with the default consistency mode. The table holds 40 GB of items, uses TTL to expire cart reservations, and has a local secondary index. The application in each Region reserves stock with a conditional write that requires the available quantity to cover the order. During sales, both Regions sometimes reserve the last units of the same product within the same second, and the product is oversold. The company must stop overselling. Reads can stay in each Region, and the company wants to keep its data and its TTL.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Switch the global table to multi-Region strong consistency, and add a witness in a third Region so that writes are replicated synchronously." } }
+        - { id: b, text: { en: "Add a version attribute to each item, and make every reservation in both Regions a conditional write on the version that was read." } }
+        - { id: c, text: { en: "Send every reservation write from both Regions to the us-east-1 replica, and keep serving reads from the replica of each Region." } }
+        - { id: d, text: { en: "Make each reservation a TransactWriteItems call that checks the quantity and updates the item in the same transaction." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the default multi-Region eventual consistency (MREC) mode, a conditional write is evaluated against the item's version in the local Region, and concurrent writes in two Regions are resolved with last writer wins. When all reservations are written in one Region, every condition is checked against the latest version, so two orders can't take the same units.
+      options:
+        a: { en: "The consistency mode can't be changed after creation, and MRSC requires an empty table and doesn't support TTL or local secondary indexes." }
+        b: { en: "The version check is also evaluated in the local Region only, so two Regions can still both succeed on the same version." }
+        d: { en: "In MREC, transactions are atomic only within the Region where they run, so they don't prevent conflicting writes in the other Region." }
+    references:
+      - title: How DynamoDB global tables work
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/multi-region-strong-consistency-gt.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-32-08
+    objective: "3.1.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Java application on EC2 instances uses an Amazon RDS for PostgreSQL Multi-AZ DB instance. In a failover test, the database accepted connections again after about 90 seconds, but the application kept failing until its instances were restarted 20 minutes later. The team found that the connection string contains the IP address that the DB endpoint resolved to at go-live, which a developer used to avoid DNS lookups. The team also found that the JVM runs with a security manager and an old version whose DNS cache never refreshes entries until the JVM restarts. The company wants the application to recover from future failovers without a restart.
+
+        Which combination of changes will meet this requirement? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Replace the IP address in the connection string with the DNS endpoint of the DB instance." } }
+        - { id: b, text: { en: "Create a private Route 53 record with a TTL of 10 seconds that points to the database's current IP address." } }
+        - { id: c, text: { en: "Convert the database to a Multi-AZ DB cluster so that the application can also use its reader endpoint." } }
+        - { id: d, text: { en: "Set the JVM property networkaddress.cache.ttl to 60 seconds or less in the application's startup code." } }
+        - { id: e, text: { en: "Increase the connection timeout of the application's pool and the number of retries before it reports an error." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          On failover, RDS changes the DNS record of the DB instance to point to the standby, so clients must connect by the endpoint name and look it up again. AWS recommends a JVM DNS TTL of no more than 60 seconds so that the application picks up the new address instead of caching the old one until a restart.
+      options:
+        b: { en: "A record that points to a fixed IP address isn't updated by RDS on failover, so it keeps pointing to the old primary." }
+        c: { en: "A cluster also uses DNS endpoints; with the cached IP address and the old JVM setting, the application would still fail after a failover." }
+        e: { en: "Retrying for longer still targets the old IP address, so the application never reaches the new primary." }
+    references:
+      - title: Failing over a Multi-AZ DB instance for Amazon RDS
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-32-09
+    objective: "3.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A legal firm replicates a versioned S3 bucket in us-east-1 to a disaster recovery bucket in us-west-2 with a replication rule that uses a Filter element. The application removes obsolete documents with simple DELETE requests that don't specify a version ID. In a recovery test, documents removed weeks earlier were still listed in the us-west-2 bucket. The firm wants the recovery bucket to reflect these removals. However, if stolen credentials are used to permanently delete specific object versions in us-east-1, those versions must survive in us-west-2. The firm wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on S3 Replication Time Control in the rule so that every change, removals included, reaches us-west-2 within 15 minutes." } }
+        - { id: b, text: { en: "Turn on delete marker replication in the existing rule so that the markers created by simple DELETE requests are replicated." } }
+        - { id: c, text: { en: "Add a Lambda function for s3:ObjectRemoved events in us-east-1 that deletes the same object version in the us-west-2 bucket." } }
+        - { id: d, text: { en: "Add a lifecycle rule to the us-west-2 bucket that expires current versions after the retention period of the documents." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With a rule that uses Filter, S3 doesn't replicate delete markers unless delete marker replication is added to the rule. A DELETE request that specifies a version ID is never replicated, which protects the recovery copy from malicious permanent deletions.
+      options:
+        a: { en: "Replication Time Control sets a time target for replication; it doesn't make S3 replicate delete markers." }
+        c: { en: "Deleting the same version in us-west-2 would also propagate malicious permanent deletions, and it adds code to maintain." }
+        d: { en: "Expiring by age removes documents that are still in use and keeps removed ones until then, so the bucket doesn't reflect the application's deletions." }
+    references:
+      - title: What does Amazon S3 replicate?
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-32-10
+    objective: "3.1.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank runs an active/passive application in us-east-1 and us-west-2 behind Route 53 failover alias records that evaluate the health of each Region's Application Load Balancer. During a gray failure in us-east-1, the load balancer stayed healthy while customers received errors, so automatic failover never started. The bank wants operators to be able to shift all traffic to us-west-2, and back, with a simple switch. The bank's disaster recovery policy forbids relying on control plane operations, such as editing DNS records or health checks, during a Regional event, and the switch must work even if us-east-1 is impaired.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Give operators a runbook that calls the Route 53 API to update the primary alias record so that it points to the us-west-2 load balancer." } }
+        - { id: b, text: { en: "Put the two load balancers behind AWS Global Accelerator, and have operators set the traffic dial of the us-east-1 endpoint group to 0." } }
+        - { id: c, text: { en: "Have operators update the primary record's health check during an event so that Route 53 inverts its status and fails over." } }
+        - { id: d, text: { en: "Create ARC routing controls with routing control health checks on the failover records, and have operators change the routing control states." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Routing controls are on/off switches that move traffic between Regional replicas through routing control health checks attached to the DNS failover records. Their states are changed on an ARC cluster, a data plane of endpoints in five Regions, so the switch doesn't depend on editing records or on us-east-1.
+      options:
+        a: { en: "Changing a record is a Route 53 control plane operation, which the policy forbids during a Regional event." }
+        b: { en: "Changing a traffic dial is a configuration call to the Global Accelerator API, a control plane operation that the policy forbids." }
+        c: { en: "Updating a health check to invert it is also a Route 53 control plane operation, which the policy forbids." }
+    references:
+      - title: Routing control in ARC
+        url: https://docs.aws.amazon.com/r53recovery/latest/dg/routing-control.html

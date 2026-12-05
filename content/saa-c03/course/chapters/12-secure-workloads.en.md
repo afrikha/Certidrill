@@ -165,7 +165,7 @@ Detection services feed **Amazon EventBridge**: a rule on a GuardDuty finding ca
 | Encrypted connection to the VPC, quickly, at low cost | Site-to-Site VPN |
 | Consistent, high-bandwidth private connectivity | Direct Connect |
 | Private connectivity that is also encrypted | Direct Connect with MACsec, or a VPN over Direct Connect |
-| Backup path if the Direct Connect connection fails | Site-to-Site VPN as a backup, or a second Direct Connect connection at another location |
+| Backup path if the Direct Connect connection fails | Site-to-Site VPN as a backup, or a second Direct Connect connection at another location. On a transit gateway, advertise the on-premises prefixes over the VPN with BGP: for the same prefix, static routes take priority over Direct Connect gateway routes, which take priority over VPN-propagated routes |
 | Remote employees reach private applications | Client VPN |
 
 > **Exam trap.** Direct Connect is private, not encrypted. "Data in transit must be encrypted over the dedicated connection" eliminates Direct Connect alone.

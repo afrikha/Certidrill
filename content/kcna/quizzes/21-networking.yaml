@@ -1,0 +1,320 @@
+chapter: 21-networking
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-21-01
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A NodePort Service is created without a `nodePort` value, on a cluster that uses the default API server settings. From which range does the control plane allocate its port?
+    body:
+      options:
+        - { id: a, text: { en: "1024-49151" } }
+        - { id: b, text: { en: "30000-32767" } }
+        - { id: c, text: { en: "8000-9999" } }
+        - { id: d, text: { en: "49152-65535" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The control plane allocates node ports from the range set by the kube-apiserver flag `--service-node-port-range`, which defaults to 30000-32767. Every node then forwards that same port to the Service.
+      options:
+        a: { en: "1024-49151 is the range of registered ports in general networking, not the default node port range of Kubernetes." }
+        c: { en: "8000-9999 is a range often used by applications, not the range from which Kubernetes allocates node ports." }
+        d: { en: "49152-65535 is the dynamic (ephemeral) port range of many operating systems, not the Kubernetes node port range." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-21-02
+    objective: "2.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the Gateway API, which resource defines a kind of gateway with a common configuration and names the controller that implements it?
+    body:
+      options:
+        - { id: a, text: { en: "Gateway" } }
+        - { id: b, text: { en: "HTTPRoute" } }
+        - { id: c, text: { en: "IngressClass" } }
+        - { id: d, text: { en: "GatewayClass" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A GatewayClass describes a set of gateways that share a configuration and are managed by one controller, named in `spec.controllerName`. It is the infrastructure provider's resource; each Gateway then references a GatewayClass.
+      options:
+        a: { en: "A Gateway is one instance of traffic-handling infrastructure with its listeners; it references a GatewayClass rather than naming the controller." }
+        b: { en: "An HTTPRoute maps HTTP requests to backend Services and attaches to a Gateway; it doesn't select a controller." }
+        c: { en: "IngressClass selects the controller of Ingress resources; it is part of the Ingress API, not the Gateway API." }
+    references:
+      - title: Gateway API
+        url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-21-03
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Service `api` in namespace `shop` exposes a port named `grpc` over TCP. A client must learn the port number of `grpc` from DNS, without hard-coding it. The cluster domain is `cluster.local`. Which name should it query for an SRV record?
+    body:
+      options:
+        - { id: a, text: { en: "`_grpc._tcp.api.shop.svc.cluster.local`" } }
+        - { id: b, text: { en: "`grpc.api.shop.svc.cluster.local`" } }
+        - { id: c, text: { en: "`_tcp._grpc.shop.api.svc.cluster.local`" } }
+        - { id: d, text: { en: "`api.shop.svc.cluster.local:grpc`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          CoreDNS creates an SRV record for each named port of a Service, in the form `_port-name._port-protocol.service.namespace.svc.cluster-domain`. For a regular Service, the answer contains the port number and the Service's domain name.
+      options:
+        b: { en: "Without the leading underscores and the protocol label, this is not the SRV naming scheme; no record is created under this name." }
+        c: { en: "The port name comes first and the protocol second, and the Service name comes before the namespace, not after it." }
+        d: { en: "DNS names don't carry a port suffix; the port number is what the SRV record returns." }
+    references:
+      - title: DNS for Services and Pods
+        url: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator has just created a cluster with `kubeadm init`. The CoreDNS Pods in `kube-system` don't start, and Pods on different nodes cannot reach each other. What is missing?
+    body:
+      options:
+        - { id: a, text: { en: "An Ingress controller in the `kube-system` namespace" } }
+        - { id: b, text: { en: "A CNI-based Pod network add-on" } }
+        - { id: c, text: { en: "A Service of type LoadBalancer for CoreDNS" } }
+        - { id: d, text: { en: "A CSI driver for the Pod volumes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Kubernetes defines the network model but doesn't implement it: a Pod network add-on that follows the Container Network Interface (CNI) gives Pods their IPs and connects them across nodes. kubeadm doesn't install one, and cluster DNS doesn't start until a network is installed.
+      options:
+        a: { en: "An Ingress controller routes HTTP traffic from outside to Services; it doesn't give Pods addresses or connect nodes." }
+        c: { en: "CoreDNS is reached through a ClusterIP Service; exposing it externally doesn't help Pods that have no network." }
+        d: { en: "CSI drivers provide storage; Pod networking is the job of a CNI plugin." }
+    references:
+      - title: Creating a cluster with kubeadm
+        url: https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-21-05
+    objective: "2.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In namespace `shop`, two NetworkPolicies select the Pods labeled `app: api`:
+
+        - `allow-web` allows ingress from Pods labeled `app: web` on TCP port 8080.
+        - `allow-metrics` allows ingress from Pods labeled `app: prometheus` on TCP port 9090.
+
+        Both sources run in `shop`. Which inbound connections reach the `api` Pods?
+    body:
+      options:
+        - { id: a, text: { en: "Only those of `allow-metrics`, because it was created last" } }
+        - { id: b, text: { en: "None, because the two policies conflict and cancel each other" } }
+        - { id: c, text: { en: "From `web` on 8080 and from `prometheus` on 9090 only" } }
+        - { id: d, text: { en: "From `web` and `prometheus` on both 8080 and 9090" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicies are additive: when several policies select a Pod for the same direction, the allowed traffic is the union of what each one allows. Each rule keeps its own source and port pairing, so `web` reaches 8080 and `prometheus` reaches 9090; everything else inbound is denied, because the Pods are now isolated for ingress.
+      options:
+        a: { en: "Policies have no order or priority; the time of creation has no effect on what they allow." }
+        b: { en: "Policies only allow traffic and never conflict; two allow rules add up instead of cancelling." }
+        d: { en: "The union is of complete rules, not of their parts: `allow-web` doesn't open port 9090 to `web`, and `allow-metrics` doesn't open 8080 to `prometheus`." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a bare-metal cluster with no load balancer implementation and no cloud provider integration, an administrator creates a Service of type `LoadBalancer` for the Deployment `web`. Its `EXTERNAL-IP` column shows `<pending>`. Which statement about the Service is true?
+    body:
+      options:
+        - { id: a, text: { en: "It has no ClusterIP and no node port until an external address is assigned" } }
+        - { id: b, text: { en: "kube-proxy turns the first node into the load balancer after a timeout" } }
+        - { id: c, text: { en: "It has a ClusterIP and a node port, and it waits for an implementation to set the address" } }
+        - { id: d, text: { en: "Its creation failed, and it must be deleted and recreated as a NodePort Service" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A LoadBalancer Service is built on a NodePort Service, which is built on a ClusterIP Service, so it gets a virtual IP and a node port at once. Kubernetes doesn't ship a load balancer: until a cloud-controller-manager or another implementation provisions one, the external address stays empty, while the Service already works inside the cluster and on the node port.
+      options:
+        a: { en: "The ClusterIP and the node port are allocated when the Service is created; only the external address waits for an implementation." }
+        b: { en: "kube-proxy only programs forwarding rules on each node; it never provisions an external load balancer or address." }
+        d: { en: "The Service object was created successfully; `<pending>` only means that nothing has filled in its external address yet." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-21-07
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team exposes the HTTP Services `checkout-v1` and `checkout-v2` on `shop.example.com` through a Gateway API implementation already installed in the cluster. It must send 90 % of the requests for `/checkout` to v1 and 10 % to v2, without controller-specific annotations and without a service mesh. What should the team configure?
+    body:
+      options:
+        - { id: a, text: { en: "An Ingress with two `/checkout` paths, one for each Service" } }
+        - { id: b, text: { en: "One Service whose selector matches the Pods of both versions" } }
+        - { id: c, text: { en: "An HTTPRoute rule whose two `backendRefs` have weights 90 and 10" } }
+        - { id: d, text: { en: "A GatewayClass for each version, with one listener per class" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Traffic weighting is a standard Gateway API feature: an HTTPRoute rule can list several `backendRefs`, and their `weight` values split requests proportionally, here 90 to 10. This works with any conformant implementation, without annotations.
+      options:
+        a: { en: "The Ingress API has no weighting; two identical paths don't split traffic, and canaries on Ingress depend on controller-specific annotations." }
+        b: { en: "A shared Service spreads connections across all ready Pods, so the split follows the number of Pods of each version, not a fixed 90/10." }
+        d: { en: "A GatewayClass selects the controller that runs gateways; it doesn't route or split requests between backends." }
+    references:
+      - title: HTTP traffic splitting
+        url: https://gateway-api.sigs.k8s.io/guides/traffic-splitting/
+      - title: Gateway API
+        url: https://kubernetes.io/docs/concepts/services-networking/gateway/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-21-08
+    objective: "2.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        This NetworkPolicy is applied in namespace `payments`.
+
+        ```yaml
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: ledger-ingress
+          namespace: payments
+        spec:
+          podSelector:
+            matchLabels: { app: ledger }
+          ingress:
+          - from:
+            - namespaceSelector:
+                matchLabels: { team: audit }
+            - podSelector:
+                matchLabels: { role: client }
+        ```
+
+        Which Pods can open connections to the `app: ledger` Pods?
+    body:
+      options:
+        - { id: a, text: { en: "Pods labeled `role: client` in namespaces labeled `team: audit` only" } }
+        - { id: b, text: { en: "Any Pod in namespaces labeled `team: audit`, and Pods labeled `role: client` in `payments`" } }
+        - { id: c, text: { en: "Any Pod in namespaces labeled `team: audit`, and Pods labeled `role: client` in any namespace" } }
+        - { id: d, text: { en: "Pods labeled `role: client` in `payments` only, because `podSelector` takes precedence" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `from` list has two separate elements, so they are ORed: the first allows every Pod of any namespace labeled `team: audit`, the second allows Pods labeled `role: client`. A `podSelector` on its own only selects Pods in the policy's own namespace, `payments`.
+      options:
+        a: { en: "That is the meaning of one element holding both selectors (no dash before `podSelector`); here they are two list items, which are ORed." }
+        c: { en: "A `podSelector` without a `namespaceSelector` in the same element is limited to the policy's namespace, not to every namespace." }
+        d: { en: "Selectors have no precedence; each list item adds allowed sources, so the `team: audit` namespaces are allowed too." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-21-09
+    objective: "2.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `inventory` Pods run in an Istio mesh with sidecars and pass their readiness probes, but now and then one instance answers every request with HTTP 503 errors. Callers must stop sending requests to such an instance for a few minutes after several consecutive errors, without any change to the application code. What should the team configure?
+    body:
+      options:
+        - { id: a, text: { en: "A stricter readiness probe on the `inventory` containers" } }
+        - { id: b, text: { en: "A HorizontalPodAutoscaler on the `inventory` Deployment" } }
+        - { id: c, text: { en: "A NetworkPolicy that limits ingress to the `inventory` Pods" } }
+        - { id: d, text: { en: "A DestinationRule with outlier detection for `inventory`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Circuit breaking is a service mesh traffic management feature: with outlier detection, the proxies of the callers eject an instance that returns consecutive 5xx errors from the load-balancing pool for a set time, then try it again. In Istio it is configured with a DestinationRule, not in the application.
+      options:
+        a: { en: "The probes already pass, so a probe doesn't see what callers see; it can only remove a Pod from all endpoints, not react to errors observed per caller." }
+        b: { en: "An autoscaler adds or removes replicas based on load; the failing instance would keep receiving its share of requests." }
+        c: { en: "NetworkPolicy allows or blocks flows by IP and port; it cannot react to HTTP error codes, and blocking would affect every caller permanently." }
+    references:
+      - title: Circuit Breaking
+        url: https://istio.io/latest/docs/tasks/traffic-management/circuit-breaking/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-21-10
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In namespace `shop`, a Pod resolves `web.shop` to the Service's ClusterIP, but its connections to the Service fail. The `web` Pods are `Running` and `Ready`. The administrator collects this:
+
+        ```text
+        $ kubectl get svc web -n shop -o jsonpath='{.spec.selector}'
+        {"app":"web","tier":"front"}
+        $ kubectl get pods -n shop -l app=web --show-labels
+        NAME        READY   STATUS    RESTARTS   AGE   LABELS
+        web-6d9c8   1/1     Running   0          2d    app=web,tier=frontend
+        $ kubectl get endpointslices -n shop -l kubernetes.io/service-name=web
+        NAME        ADDRESSTYPE   PORTS     ENDPOINTS   AGE
+        web-x7k2p   IPv4          <unset>   <unset>     2d
+        ```
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "CoreDNS returns a stale ClusterIP that belongs to a deleted Service" } }
+        - { id: b, text: { en: "kube-proxy isn't running, so the node has no rules for the ClusterIP" } }
+        - { id: c, text: { en: "The Pods aren't ready, so the control plane removed them from the slice" } }
+        - { id: d, text: { en: "The Service's selector doesn't match the Pods, so the slice lists no backends" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Service selects `tier: front`, but the Pods carry `tier: frontend`, so no Pod matches all the labels of the selector. The control plane keeps the EndpointSlice empty, and kube-proxy has no backend to send the ClusterIP traffic to. Fixing the selector or the Pod labels fills the slice.
+      options:
+        a: { en: "DNS works as expected: the name resolves to the Service's ClusterIP. The empty EndpointSlice shows the problem is behind the virtual IP." }
+        b: { en: "Even with kube-proxy running, there are no endpoints to program; the empty slice comes from the selector, not from kube-proxy." }
+        c: { en: "The Pods are shown `1/1` `Ready`; a ready Pod that matched the selector would be listed in the slice." }
+    references:
+      - title: Service
+        url: https://kubernetes.io/docs/concepts/services-networking/service/

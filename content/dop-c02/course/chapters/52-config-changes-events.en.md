@@ -25,7 +25,7 @@ Incident questions in this area describe a fleet that drifted, a resource that b
 
 Targets are chosen by instance IDs, **tags**, resource groups or all nodes. Run Command and Automation expose **rate control**: `--max-concurrency` (a number or a percentage of targets at a time) and `--max-errors` (stop sending to new targets once the threshold is exceeded; targets already running continue).
 
-**Patch policies** in Quick Setup are AWS's recommended way to patch an organization: one policy covers every account and Region of the organization or selected OUs, with separate scan and install schedules (for example scan daily, install weekly) and a baseline per operating system. They run `AWS-RunPatchBaseline`. Maintenance windows, State Manager associations and "Patch now" are limited to one account and Region at a time.
+**Patch policies** in Quick Setup are AWS's recommended way to patch an organization: one policy covers every account and Region of the organization or selected OUs, with separate scan and install schedules (for example scan daily, install weekly) and a baseline per operating system. They run `AWS-RunPatchBaseline`. An organization-wide patch policy must be set up while signed in to the organization's **management account**: neither the delegated administrator account nor a member account can create it. Maintenance windows, State Manager associations and "Patch now" are limited to one account and Region at a time.
 
 **Amazon EC2 Auto Scaling** is the fleet manager for stateless instances: the launch template defines the configuration, and changing the fleet means replacing instances, not editing them.
 

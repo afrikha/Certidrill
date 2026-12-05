@@ -1,0 +1,306 @@
+chapter: 23-lifecycle
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer runs an `UNLOAD` command in Amazon Redshift to export a query result to Amazon S3. The command specifies the query, the S3 path and an IAM role, but no `FORMAT` option.
+
+        In which format are the files written?
+    body:
+      options:
+        - { id: a, text: { en: "Apache Parquet files" } }
+        - { id: b, text: { en: "CSV files with a header row" } }
+        - { id: c, text: { en: "Pipe-delimited text files" } }
+        - { id: d, text: { en: "JSON files, one object per line" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, `UNLOAD` writes pipe-delimited (`|`) text. Other formats must be requested with `FORMAT AS CSV`, `FORMAT AS JSON` or `FORMAT AS PARQUET`.
+      options:
+        a: { en: "Parquet is written only when the command specifies FORMAT AS PARQUET." }
+        b: { en: "CSV requires FORMAT AS CSV, and a header row requires the HEADER option." }
+        d: { en: "JSON output requires FORMAT AS JSON." }
+    references:
+      - title: UNLOAD
+        url: https://docs.aws.amazon.com/redshift/latest/dg/r_UNLOAD.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-23-02
+    objective: "2.3.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Point-in-time recovery (PITR) is enabled with default settings on an Amazon DynamoDB table. Two hours ago, a faulty script deleted thousands of items from the table.
+
+        How can the data engineer recover the data?
+    body:
+      options:
+        - { id: a, text: { en: "Restore the table to a point in time before the deletion, which creates a new table." } }
+        - { id: b, text: { en: "Restore the table in place to a point in time before the deletion, which overwrites it." } }
+        - { id: c, text: { en: "Restore the latest daily backup that PITR takes, which creates a new table." } }
+        - { id: d, text: { en: "Ask AWS Support to replay the deleted items from the PITR change log of the table." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          PITR keeps recovery points at per-second granularity for the recovery period (35 days by default, configurable from 1 to 35). A restore always creates a new, independent table; the application can then read from it or copy the missing items back.
+      options:
+        b: { en: "A PITR restore never overwrites the source table; it always creates a new table." }
+        c: { en: "PITR is not a set of daily backups: any second of the recovery period can be restored." }
+        d: { en: "Restores are self-service operations of the table owner; there is no support-driven replay." }
+    references:
+      - title: Point-in-time backups for DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-23-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer writes an S3 Lifecycle rule for the `history/` prefix. Objects must move to S3 Glacier Instant Retrieval 30 days after creation and then to S3 Glacier Deep Archive as early as the rules allow. The first draft, with the Deep Archive transition at 60 days, is rejected.
+
+        Which configuration should the engineer use?
+    body:
+      options:
+        - { id: a, text: { en: "Glacier Instant Retrieval at day 0 and Glacier Deep Archive at day 60" } }
+        - { id: b, text: { en: "Glacier Instant Retrieval at day 30 and Glacier Deep Archive at day 90" } }
+        - { id: c, text: { en: "Glacier Instant Retrieval at day 30 and Glacier Deep Archive at day 120" } }
+        - { id: d, text: { en: "Glacier Instant Retrieval at day 30 and Glacier Deep Archive at day 210" } }
+    shuffle: false
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          S3 Glacier Instant Retrieval has a 90-day minimum storage duration, so a lifecycle rule cannot transition objects out of it to Deep Archive less than 90 days after they enter it. With the first transition at day 30, the earliest valid Deep Archive transition is day 120.
+      options:
+        a: { en: "Objects would then stay only 60 days in Glacier Instant Retrieval, still below its 90-day minimum, and the first transition no longer happens at day 30." }
+        b: { en: "Objects would stay only 60 days in Glacier Instant Retrieval, which is below its 90-day minimum." }
+        d: { en: "Day 210 is valid but adds 90 days of Glacier Instant Retrieval storage: the requirement is the earliest allowed transition." }
+    references:
+      - title: Transitioning objects using Amazon S3 Lifecycle
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-transition-general-considerations.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Amazon EMR jobs upload large output files to the `output/` prefix of an S3 bucket by using multipart uploads. When a job fails, its uploads are never completed, and the stored parts keep being billed. The company wants the parts of uploads that are not completed within 3 days to be removed automatically.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Add a lifecycle rule on output/ with an Expiration action that deletes objects 3 days after creation." } }
+        - { id: b, text: { en: "Add a lifecycle rule on output/ with AbortIncompleteMultipartUpload set to 3 days after initiation." } }
+        - { id: c, text: { en: "Add a lifecycle rule on output/ with NoncurrentVersionExpiration set to 3 days after the change." } }
+        - { id: d, text: { en: "Schedule a Lambda function that lists the uploads of output/ each day and aborts those older than 3 days." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `AbortIncompleteMultipartUpload` lifecycle action stops multipart uploads that are still incomplete the given number of days after initiation, and S3 deletes all their parts. It runs without code and applies to the prefix of the rule.
+      options:
+        a: { en: "Expiration deletes completed objects, including valid job outputs, and does not target the parts of incomplete uploads." }
+        c: { en: "NoncurrentVersionExpiration removes old versions of objects in a versioned bucket, not incomplete uploads." }
+        d: { en: "A scheduled function works but adds code to write and run, which a lifecycle action avoids." }
+    references:
+      - title: Examples of S3 Lifecycle configurations
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-23-05
+    objective: "2.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A regulator orders a company to delete every file that contains customer passport numbers. The company has 40 Amazon S3 buckets of CSV, JSON and text files, and nobody knows which objects contain passport numbers. The data engineer must first identify the affected objects.
+
+        Which solution will meet this requirement with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Run AWS Glue crawlers on the buckets, and read the column names of the tables they create." } }
+        - { id: b, text: { en: "Generate an S3 Inventory report for each bucket, and search the reports for passport data." } }
+        - { id: c, text: { en: "Run an Amazon Macie sensitive data discovery job on the buckets with managed data identifiers." } }
+        - { id: d, text: { en: "Define an Athena table for each bucket, and run regular expression queries on every column." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Macie sensitive data discovery job analyzes the objects of the selected buckets with managed data identifiers, which detect PII such as passport numbers. Each sensitive data finding reports the S3 object where the data was found, which gives the list of objects to delete.
+      options:
+        a: { en: "Crawlers infer schemas from samples; column names do not reveal which objects contain passport numbers, and text files may have no usable schema." }
+        b: { en: "S3 Inventory lists object metadata such as keys, sizes and storage classes; it does not inspect object content." }
+        d: { en: "Defining tables for 40 buckets of mixed formats and writing regex queries is a large manual effort compared with a managed scan." }
+    references:
+      - title: Discovering sensitive data with Macie
+        url: https://docs.aws.amazon.com/macie/latest/user/data-classification.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-23-06
+    objective: "2.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's data lake bucket in us-east-1 holds 300 TB of versioned objects. For disaster recovery, a data engineer adds an S3 Cross-Region Replication rule to a versioned bucket in us-west-2. The recovery plan requires the replica bucket to contain all existing objects, and requires 99.99% of new objects to be replicated within 15 minutes under a service-level agreement, with metrics to monitor it.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable S3 Transfer Acceleration on the destination bucket." } }
+        - { id: b, text: { en: "Create an S3 Batch Replication job for the existing objects." } }
+        - { id: c, text: { en: "Enable S3 replication metrics on the rule without other changes." } }
+        - { id: d, text: { en: "Enable S3 Replication Time Control on the replication rule." } }
+        - { id: e, text: { en: "Enable delete marker replication on the replication rule." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Live replication copies only objects written after the rule exists; existing objects are replicated on demand with S3 Batch Replication. S3 Replication Time Control replicates 99.99% of new objects within 15 minutes, backed by an SLA, and comes with replication metrics; it does not apply to Batch Replication, which is why both actions are needed.
+      options:
+        a: { en: "Transfer Acceleration speeds up client transfers over long distances; it neither copies existing objects nor gives a replication SLA." }
+        c: { en: "Metrics only report replication progress and latency; without RTC there is no 15-minute SLA, and existing objects are still not copied." }
+        e: { en: "Delete marker replication copies delete markers of future deletions; it does not copy existing objects or speed up replication." }
+    references:
+      - title: Replicating objects within and across Regions
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, an Amazon Redshift stored procedure unloads a 40 GB snapshot of the `customers` table to `s3://example-exports/customers/` in Parquet format. Amazon Athena reads that prefix, which must contain only the latest snapshot after each run. The number of files changes from night to night, the bucket does not use versioning, and the cluster's IAM role has full access to the prefix. The second run failed because files already existed in the path.
+
+        Which change to the UNLOAD command will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Add ALLOWOVERWRITE so that the files of the new run replace the files of the previous run." } }
+        - { id: b, text: { en: "Add PARALLEL OFF and ALLOWOVERWRITE so that every run writes to the same single file." } }
+        - { id: c, text: { en: "Add a lifecycle rule that expires the objects of the prefix 1 day after creation." } }
+        - { id: d, text: { en: "Add CLEANPATH so that UNLOAD removes the existing files of the path before it writes." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `UNLOAD` fails by default when it could overwrite files. `CLEANPATH` deletes the existing files under the `TO` path before writing (the role needs `s3:DeleteObject`), so the prefix holds only the new snapshot whatever the number of files.
+      options:
+        a: { en: "ALLOWOVERWRITE replaces only files with the same names; when a run writes fewer files, files of the previous snapshot stay and Athena reads both." }
+        b: { en: "A serial unload still splits output at the 6.2 GB maximum file size, so 40 GB gives several files whose count can change, and stale files can remain." }
+        c: { en: "Expiration is asynchronous and based on age, so the current snapshot could be deleted before the next run, and the UNLOAD would still fail when old files remain." }
+    references:
+      - title: UNLOAD
+        url: https://docs.aws.amazon.com/redshift/latest/dg/r_UNLOAD.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-23-08
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores call recordings in a versioned Amazon S3 bucket with S3 Object Lock. Every object version is protected by a 5-year retention period in governance mode, and no legal hold is set. A court now orders the company to permanently delete the recordings of one customer, and the other recordings must stay protected.
+
+        What should the data engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the customer's objects without a version ID so that S3 removes them even though they are under retention." } }
+        - { id: b, text: { en: "Change the retention of the customer's versions to compliance mode, and then delete these object versions." } }
+        - { id: c, text: { en: "Grant s3:PutObjectLegalHold to a role, and have it remove the legal hold before it deletes the versions." } }
+        - { id: d, text: { en: "Grant s3:BypassGovernanceRetention to a role, and have it delete each version with the bypass header." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Governance mode lets users with the `s3:BypassGovernanceRetention` permission override retention when they send `x-amz-bypass-governance-retention:true`. Deleting each version by its version ID with that header removes the customer's data permanently while the other versions stay locked.
+      options:
+        a: { en: "A DELETE without a version ID only adds a delete marker; the locked versions and their data remain." }
+        b: { en: "Compliance mode is stricter: no user, including the root user, can delete a version until its retention ends." }
+        c: { en: "No legal hold is set, and removing one would not lift the governance retention period that still protects the versions." }
+    references:
+      - title: Locking objects with Object Lock
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-23-09
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores 2 PB of Parquet files in S3 Intelligent-Tiering. To cut costs, an engineer activated the optional Archive Access tier after 90 days and Deep Archive Access tier after 180 days. Amazon Athena dashboards query any year of data without warning, and some of the objects that they read can now be read only after a restore. All data must be readable immediately again, and the company wants to keep automatic, access-based cost savings.
+
+        Which solution will meet these requirements MOST cost-effectively?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the bucket's archive configuration, and restore the objects that are already in the two archive tiers." } }
+        - { id: b, text: { en: "Change the archive configuration to archive objects after 730 days, and restore the objects that are archived." } }
+        - { id: c, text: { en: "Set read_restored_glacier_objects to true on the tables so that Athena reads the archived objects directly." } }
+        - { id: d, text: { en: "Copy all the objects to S3 Standard, and add a lifecycle rule that moves them to Standard-IA after 30 days." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Without the optional tiers, Intelligent-Tiering still moves objects automatically to Infrequent Access after 30 days and to Archive Instant Access after 90 days, both with low-latency access. Objects already in Archive Access or Deep Archive Access must be restored with RestoreObject before they can be read.
+      options:
+        b: { en: "Objects not read for 730 days would still be archived, so dashboards that query any year would hit unreadable objects again." }
+        c: { en: "This Athena property reads objects that have already been restored; it cannot read objects that are still archived." }
+        d: { en: "A one-time copy of 2 PB is costly, and a fixed-age rule loses Intelligent-Tiering's per-object, access-based savings such as Archive Instant Access." }
+    references:
+      - title: How S3 Intelligent-Tiering works
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/intelligent-tiering-overview.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-23-10
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An S3 bucket must keep S3 Versioning enabled because it is the source of a replication rule. Applications write objects under `events/` and sometimes delete them with simple DELETE requests. The only lifecycle rule has an `events/` prefix filter and an `Expiration` action with `Days` set to 30. Storage keeps growing, and listing versions shows many noncurrent versions and delete markers. Data must be removed permanently 1 day after it becomes noncurrent, and each delete marker must be removed as soon as it is the only version left of its object.
+
+        Which combination of lifecycle changes will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Add NoncurrentVersionExpiration with NoncurrentDays set to 1 to the existing rule." } }
+        - { id: b, text: { en: "Add ExpiredObjectDeleteMarker set to true to the Expiration action of the existing rule." } }
+        - { id: c, text: { en: "Add a rule with an events/ prefix filter whose Expiration sets only ExpiredObjectDeleteMarker." } }
+        - { id: d, text: { en: "Add a rule with a tag filter on deleted objects whose Expiration sets only ExpiredObjectDeleteMarker." } }
+        - { id: e, text: { en: "Change the Expiration action of the existing rule to Days set to 1 instead of 30." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          In a versioned bucket, Expiration only adds delete markers; NoncurrentVersionExpiration is what permanently deletes noncurrent versions. A rule with `Days` cleans up expired object delete markers only once they satisfy its age criteria, so removing them as soon as they are the only version requires a separate rule that sets only `ExpiredObjectDeleteMarker`.
+      options:
+        b: { en: "A rule cannot specify both Days and ExpiredObjectDeleteMarker; the configuration would be rejected." }
+        d: { en: "A rule that uses ExpiredObjectDeleteMarker cannot have a tag-based filter." }
+        e: { en: "Expiring current versions after 1 day would turn recent data into noncurrent versions far too early, and it still deletes nothing permanently." }
+    references:
+      - title: Examples of S3 Lifecycle configurations
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-configuration-examples.html

@@ -1,0 +1,319 @@
+chapter: 31-application-delivery
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which values does a Deployment accept natively in `spec.strategy.type`?
+    body:
+      options:
+        - { id: a, text: { en: "`RollingUpdate` and `BlueGreen`" } }
+        - { id: b, text: { en: "`RollingUpdate`, `Recreate` and `Canary`" } }
+        - { id: c, text: { en: "`RollingUpdate` and `Recreate`" } }
+        - { id: d, text: { en: "`Recreate`, `BlueGreen` and `Canary`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Deployment supports two strategies: `RollingUpdate`, the default, which replaces Pods progressively, and `Recreate`, which terminates all old Pods before creating new ones. Blue-green and canary releases are built on top, with extra Deployments and Services, weighted routes, a service mesh or a progressive delivery controller.
+      options:
+        a: { en: "`BlueGreen` is not a Deployment strategy; blue-green needs two Deployments and a switch of the traffic between them." }
+        b: { en: "`RollingUpdate` and `Recreate` exist, but `Canary` is not a value of `spec.strategy.type`." }
+        d: { en: "Only `Recreate` is valid here; `BlueGreen` and `Canary` are release patterns built outside the Deployment strategy field." }
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-31-02
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which file of a Helm chart contains the chart's metadata, including its required `name` and `version` fields?
+    body:
+      options:
+        - { id: a, text: { en: "`Chart.yaml`" } }
+        - { id: b, text: { en: "`values.yaml`" } }
+        - { id: c, text: { en: "`kustomization.yaml`" } }
+        - { id: d, text: { en: "`templates/NOTES.txt`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `Chart.yaml` holds information about the chart; `apiVersion`, `name` and `version` are its required fields. The chart's version is what you choose when you install or upgrade a release from a repository.
+      options:
+        b: { en: "`values.yaml` holds the default configuration values that fill the templates, not the chart's identity." }
+        c: { en: "`kustomization.yaml` belongs to Kustomize, which uses no charts." }
+        d: { en: "`NOTES.txt` is a template of usage notes printed after an install or upgrade; it does not define the chart." }
+    references:
+      - title: Charts
+        url: https://helm.sh/docs/topics/charts/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-31-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `web` ran image `web:1.1` with 3 replicas. Before a promotion, you scaled it to 6 replicas, then changed its image to `web:1.2`. Version 1.2 is faulty, and you run:
+
+        ```bash
+        kubectl rollout undo deployment/web
+        ```
+
+        What does the Deployment run afterwards?
+    body:
+      options:
+        - { id: a, text: { en: "Image `web:1.1` with 3 replicas" } }
+        - { id: b, text: { en: "Image `web:1.1` with 6 replicas" } }
+        - { id: c, text: { en: "Image `web:1.2` with 3 replicas" } }
+        - { id: d, text: { en: "Image `web:1.2` with 6 replicas" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A rollback restores only the Pod template of the previous revision, here the one with `web:1.1`. Scaling is not part of the template and does not create a revision, so the replica count stays at 6.
+      options:
+        a: { en: "The image goes back to 1.1, but the replica count is not part of a revision: the rollback keeps 6 replicas." }
+        c: { en: "Undo changes the image back to the previous revision; it does not undo the earlier scaling." }
+        d: { en: "Nothing would change: `rollout undo` does replace the faulty template with the previous one." }
+    shuffle: false
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-31-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team wants its CD system to deploy only container images that are free of known critical vulnerabilities. Each commit already triggers a build and unit tests.
+
+        Where in the pipeline should the image vulnerability scan run?
+    body:
+      options:
+        - { id: a, text: { en: "In the CI stage, after the image is built and before it is pushed for deployment" } }
+        - { id: b, text: { en: "In the CD stage, after the image is running in production" } }
+        - { id: c, text: { en: "On each developer's workstation, before the code is committed" } }
+        - { id: d, text: { en: "In the cluster, by a liveness probe of each new container" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Continuous integration ends with a tested artifact that the CD system consumes. Scanning the image right after it is built, and failing the pipeline on critical findings, keeps vulnerable images out of the registry and therefore out of every deployment.
+      options:
+        b: { en: "Scanning after the production release finds the problem only once vulnerable code is already exposed." }
+        c: { en: "The image does not exist before the pipeline builds it, and checks on workstations are not enforced for every change." }
+        d: { en: "A liveness probe checks whether the application is responsive; it knows nothing about vulnerabilities in the image." }
+    references:
+      - title: Continuous integration (CI)
+        url: https://glossary.cncf.io/continuous-integration/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-31-05
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        With GitOps, a team rolls back a bad release by reverting a commit, and auditors can read every desired state the cluster was ever asked to reach.
+
+        Which OpenGitOps principle makes this possible?
+    body:
+      options:
+        - { id: a, text: { en: "Declarative" } }
+        - { id: b, text: { en: "Pulled automatically" } }
+        - { id: c, text: { en: "Continuously reconciled" } }
+        - { id: d, text: { en: "Versioned and immutable" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The desired state must be stored in a way that enforces immutability and versioning and keeps a complete version history. That history is what lets the team return to an earlier state with a revert and lets auditors see every past desired state.
+      options:
+        a: { en: "Declarative means the desired state describes what the system should be, not how to reach it; it says nothing about keeping history." }
+        b: { en: "Pulled automatically means agents fetch the desired state from the source; it does not keep earlier versions." }
+        c: { en: "Continuously reconciled means agents keep applying the desired state; they would apply a revert, but the history itself comes from versioning." }
+    references:
+      - title: GitOps Principles
+        url: https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Deployment `api` uses `RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`. Its application needs about 20 seconds after the process starts to load its data, and its containers have no probes. During every rollout, clients get errors for a few seconds at a time, although the old Pods are removed only one by one.
+
+        What should you change to remove the errors without downtime?
+    body:
+      options:
+        - { id: a, text: { en: "Set the strategy type to `Recreate`" } }
+        - { id: b, text: { en: "Add a readiness probe that succeeds once the data is loaded" } }
+        - { id: c, text: { en: "Raise `maxSurge` to 100%" } }
+        - { id: d, text: { en: "Add a liveness probe that checks the data loading" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without a readiness probe, a new Pod counts as ready as soon as its container starts: the Service sends it requests during its 20 seconds of loading, and the rolling update removes an old Pod too early. A readiness probe keeps the new Pod out of the Service's endpoints, and holds the rollout, until the application can really serve.
+      options:
+        a: { en: "`Recreate` stops all old Pods before starting the new ones, which adds downtime instead of removing it." }
+        c: { en: "More surge Pods start at once, but each is still sent traffic before it has loaded its data." }
+        d: { en: "A failing liveness probe restarts the container; it never keeps traffic away from a Pod that is still loading." }
+    references:
+      - title: Configure Liveness, Readiness and Startup Probes
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new image of the Deployment `cart` fails its readiness probe. The rollout stops with some new Pods not ready, and after 10 minutes the Deployment shows the condition `Progressing` with status `False` and reason `ProgressDeadlineExceeded`. `progressDeadlineSeconds` is not set in the manifest.
+
+        What does Kubernetes do next?
+    body:
+      options:
+        - { id: a, text: { en: "It rolls the Deployment back to the previous revision." } }
+        - { id: b, text: { en: "It deletes the new ReplicaSet and its Pods." } }
+        - { id: c, text: { en: "It only reports the condition; the rollout stays as it is." } }
+        - { id: d, text: { en: "It pauses the Deployment until you run `kubectl rollout resume`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `progressDeadlineSeconds` defaults to 600 seconds. When a rollout makes no progress within it, the Deployment controller adds the `ProgressDeadlineExceeded` condition, and Kubernetes takes no other action. Rolling back is your decision, for example with `kubectl rollout undo`; tools such as `kubectl rollout status` use the condition to fail.
+      options:
+        a: { en: "Kubernetes never rolls a stalled Deployment back by itself; an automatic rollback needs an external tool or a manual `rollout undo`." }
+        b: { en: "The new ReplicaSet is kept; the controller does not clean up a stalled rollout." }
+        d: { en: "Pausing happens only when someone runs `kubectl rollout pause` or sets `spec.paused`; a deadline does not pause the Deployment." }
+    references:
+      - title: Deployments
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Helm release `shop` was installed (revision 1) and then upgraded twice (revisions 2 and 3). Revision 3 is faulty, so you run:
+
+        ```bash
+        helm rollback shop 1
+        ```
+
+        What does `helm history shop` show afterwards?
+    body:
+      options:
+        - { id: a, text: { en: "Revisions 1 to 3, with revision 1 marked as the current one" } }
+        - { id: b, text: { en: "Revision 1 only, because later revisions are removed" } }
+        - { id: c, text: { en: "Revisions 1 and 2, because revision 3 is removed" } }
+        - { id: d, text: { en: "Revisions 1 to 4, where revision 4 uses the configuration of revision 1" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Every install, upgrade or rollback increments the release's revision number by 1. The rollback therefore creates revision 4, with the configuration of revision 1, and the earlier revisions stay in the history, so you could roll back again to any of them.
+      options:
+        a: { en: "A rollback does not make an old revision current again; it records a new revision with that old configuration." }
+        b: { en: "Helm keeps the release history; a rollback adds to it instead of deleting revisions." }
+        c: { en: "The faulty revision is kept in the history, and the rollback adds a new one." }
+    references:
+      - title: Using Helm
+        url: https://helm.sh/docs/intro/using_helm/
+      - title: helm rollback
+        url: https://helm.sh/docs/helm/helm_rollback/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-31-09
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Argo CD application deploys the Deployment `shop` with 3 replicas from Git, with this sync policy:
+
+        ```yaml
+        syncPolicy:
+          automated: {}
+        ```
+
+        During an incident, an operator runs `kubectl scale deployment shop --replicas=8`. Nobody changes Git. What happens to the Deployment?
+    body:
+      options:
+        - { id: a, text: { en: "Argo CD scales it back to 3 replicas within a few minutes." } }
+        - { id: b, text: { en: "It keeps 8 replicas, and Argo CD reports the application as `OutOfSync`." } }
+        - { id: c, text: { en: "Argo CD writes the new replica count of 8 back to Git." } }
+        - { id: d, text: { en: "Argo CD deletes the Deployment and creates it again from Git." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          By default, changes made directly to the live cluster do not trigger an automated sync: Argo CD detects the difference and shows `OutOfSync`, but it reverts the drift only when `selfHeal: true` is set, or at the next sync caused by a change in Git.
+      options:
+        a: { en: "Reverting manual drift automatically requires `selfHeal: true` in the automated sync policy, which is not set here." }
+        c: { en: "Argo CD applies Git to the cluster; it never commits live changes back to the repository." }
+        d: { en: "A sync applies the differences; Argo CD does not delete and recreate a resource because it drifted." }
+    references:
+      - title: Automated Sync Policy - Argo CD - Declarative GitOps CD for Kubernetes
+        url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-31-10
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's CI server builds, tests and pushes each image, then deploys it with `helm upgrade` using a cluster-admin kubeconfig. The security team requires that:
+
+        - no credentials for the production cluster are stored outside the cluster;
+        - every production change is a reviewed change in version control;
+        - manual changes made in the cluster are corrected automatically.
+
+        Which pipeline design meets all three requirements?
+    body:
+      options:
+        - { id: a, text: { en: "CI pushes the image, then runs `helm upgrade` with a token limited to the application's namespace" } }
+        - { id: b, text: { en: "CI commits the new manifests to Git, then runs `kubectl apply -f` from that commit" } }
+        - { id: c, text: { en: "CI pushes the image, then updates its reference in Git; an agent in the cluster syncs it with self-healing" } }
+        - { id: d, text: { en: "CI pushes the image as `latest`; each Deployment uses `imagePullPolicy: Always` and restarts nightly" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          This is GitOps: CI still builds, tests and pushes the image, but its only deployment step is a reviewed change to the desired state in Git. An agent such as Argo CD (with self-healing) or Flux runs inside the cluster, pulls that state and keeps reconciling it, so no cluster credentials leave the cluster and manual drift is reverted.
+      options:
+        a: { en: "A narrower token is better, but it is still a cluster credential held outside the cluster, and nothing corrects manual drift." }
+        b: { en: "Storing manifests in Git does not make the deployment pull-based: CI still needs cluster credentials, and drift between runs stays uncorrected." }
+        d: { en: "The `latest` tag hides which version runs, changes are not reviewed in Git, and nothing reverts manual edits to the objects." }
+    references:
+      - title: GitOps Principles
+        url: https://github.com/open-gitops/documents/blob/main/PRINCIPLES.md
+      - title: Automated Sync Policy - Argo CD - Declarative GitOps CD for Kubernetes
+        url: https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/

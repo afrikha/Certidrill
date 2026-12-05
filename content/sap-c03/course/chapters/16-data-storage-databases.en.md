@@ -52,7 +52,7 @@ A typical combined design: producers write to Kinesis Data Streams; Flink comput
 | MongoDB-compatible documents | Amazon DocumentDB |
 | Highly connected data, graph traversals | Amazon Neptune |
 | Cassandra (CQL) workloads | Amazon Keyspaces |
-| Time series at high ingest rate | Amazon Timestream |
+| Time series at high ingest rate | Amazon Timestream for InfluxDB (Timestream for LiveAnalytics is closed to new customers since June 20, 2025) |
 | Durable in-memory primary database, Redis OSS or Valkey compatible | Amazon MemoryDB |
 
 Selection criteria the exam combines:

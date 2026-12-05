@@ -11,7 +11,7 @@ Les questions sur les bases de données décrivent les données (relationnelles,
 | Colonnes larges | Tables Cassandra, CQL | Amazon Keyspaces (pour Apache Cassandra) | Migrer des charges Cassandra sans gérer de clusters |
 | Graphe | Nœuds et relations ; Gremlin, openCypher, SPARQL | Amazon Neptune | Réseaux sociaux, réseaux de fraude, recommandations, graphes de connaissances |
 | Cache en mémoire | Clé-valeur en RAM, lectures en microsecondes | Amazon ElastiCache (Valkey, Redis OSS, Memcached) | Cache devant une base de données, stockage de sessions, classements |
-| En mémoire durable | API Valkey/Redis OSS avec un journal de transactions Multi-AZ | Amazon MemoryDB | Base principale qui exige des lectures en microsecondes et des écritures en quelques millisecondes |
+| En mémoire durable | API Valkey/Redis OSS avec un journal de transactions Multi-AZ | Amazon MemoryDB | Base principale qui exige des lectures en microsecondes et des écritures en quelques millisecondes (ElastiCache for Valkey 9.0 et versions ultérieures, mode cluster activé, offre aussi la durabilité par un journal de transactions Multi-AZ) |
 | Entrepôt de données (OLAP) | En colonnes, analytique SQL sur de grands jeux de données | Amazon Redshift | Rapports et BI sur des téraoctets à des pétaoctets |
 
 Les options **sans serveur** suppriment la gestion de la capacité : Aurora Serverless v2 (évolue en ACU, jusqu'à 0 avec la mise en pause automatique sur les versions prises en charge), DynamoDB à la demande (mode par défaut et recommandé), ElastiCache Serverless, Redshift Serverless, Amazon Keyspaces, Neptune Serverless.

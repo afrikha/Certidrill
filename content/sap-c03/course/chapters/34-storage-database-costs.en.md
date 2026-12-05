@@ -113,7 +113,7 @@ The Standard-IA table class lowers storage price for tables whose cost is domina
 | Requirement | Answer |
 | --- | --- |
 | Aurora cluster whose I/O is 40 % of its bill | I/O-Optimized |
-| Development database used a few hours a day | Aurora Serverless v2 with auto-pause |
+| Development database used a few hours a day | Aurora Serverless v2 with auto-pause (an instance doesn't pause while it has open connections, is reached through RDS Proxy, is the primary writer of a global database or uses logical or binlog replication) |
 | Steady RDS for PostgreSQL fleet for three years, no engine change | 3-year reserved DB instances |
 | Portfolio moving from RDS to Aurora Serverless and DynamoDB this year | Database Savings Plans |
 | DynamoDB table with constant 5,000 writes per second for years | Provisioned with reserved capacity |
@@ -126,7 +126,7 @@ The Standard-IA table class lowers storage price for tables whose cost is domina
 **AWS Backup** centralizes policies across services, accounts (organization backup policies) and Regions.
 
 - Retention: 1 day to 100 years for snapshot backups (or indefinite); continuous backups for point-in-time restore keep 1 to 35 days.
-- Cold storage for CloudFormation, DynamoDB with advanced features, EBS (through EBS Snapshots Archive, only for monthly or less frequent backups), EFS, SAP HANA on EC2, Timestream and VMware. Backups must stay at least 90 days in cold storage, so expiry must be at least 90 days after the transition; AWS recommends at least 8 days in warm storage.
+- Cold storage for CloudFormation, DynamoDB with advanced features, EBS (through EBS Snapshots Archive, only for monthly or less frequent backups), EFS, SAP HANA on EC2, Timestream, VMware and, more recently, other types such as SQL Server, Oracle, Linux and Windows servers and NAS file shares (check the feature availability table for each type). Backups must stay at least 90 days in cold storage, so expiry must be at least 90 days after the transition; AWS recommends at least 8 days in warm storage.
 - Copy actions send backups to another Region or account with their own lifecycle, so the DR copy can go cold sooner than the primary.
 
 ```yaml
@@ -187,7 +187,7 @@ Resources:
 **Metrics.** Custom metrics cost $0.30 per metric per month for the first 10,000, less beyond. Every unique combination of dimensions is a separate metric, so a dimension such as request ID or customer ID multiplies the bill. Aggregate instead:
 
 - Publish per Auto Scaling group or service, not per instance or request; use CloudWatch agent `aggregation_dimensions` and a longer `metrics_collection_interval` for non-critical hosts.
-- Use Contributor Insights ($0.50 per rule per month, first rule free) for high-cardinality top-N questions instead of one metric per key.
+- Use Contributor Insights (billed per rule and per matched log event) for high-cardinality top-N questions instead of one metric per key.
 - Embedded metric format turns log lines into metrics but bills both log ingestion and metrics; use it for metrics you actually alarm on.
 - `GetMetricData` calls are always charged; third-party tools polling every metric can cost more than metric streams ($0.003 per 1,000 metric updates) feeding Firehose.
 

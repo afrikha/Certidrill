@@ -82,7 +82,7 @@ Consolidation benefits: one bill, Reserved Instance and Savings Plans sharing ac
 | Detective | AWS Config rules | Reports noncompliance |
 | Proactive | CloudFormation Hooks | Blocks noncompliant resources before CloudFormation provisions them |
 
-Existing accounts are **enrolled** into a registered OU (they need the `AWSControlTowerExecution` role). Changes made outside Control Tower (an SCP edited in Organizations, an account moved by hand) create **drift**, shown in the console and repaired by re-registering the OU or updating the landing zone. Landing zone settings include governed Regions and a Region deny control.
+Existing accounts are **enrolled** into a registered OU (they need the `AWSControlTowerExecution` role). Changes made outside Control Tower (an SCP edited in Organizations, an account moved by hand) create **drift**, shown in the console and repaired by re-registering the OU or updating the landing zone (Re-register OU works for OUs of up to 1,000 accounts; above that, update the landing zone or each account). Landing zone settings include governed Regions and a Region deny control.
 
 > **Exam trap.** Modifying the SCPs that Control Tower created, or deleting its roles, causes drift and can break enrollment. Add your own SCPs or controls instead of editing the managed ones.
 
@@ -154,7 +154,7 @@ Each service is enabled once for the organization from a delegated administrator
 
 | Service | Organization-wide mechanism | What it gives |
 | --- | --- | --- |
-| AWS Config | Organization aggregator; organization Config rules and conformance packs deployed from the delegated administrator; remediation with Systems Manager Automation | Configuration history and compliance of every resource |
+| AWS Config | Organization aggregator; organization Config rules and conformance packs deployed from the delegated administrator (per Region, not editable by member accounts; each member account needs a configuration recorder turned on, and deployment to an account without one is retried for 7 hours); remediation with Systems Manager Automation | Configuration history and compliance of every resource |
 | AWS Control Tower | Controls per OU (preventive, detective, proactive) | Guardrails applied to every account of the OU, current and future |
 | AWS Security Hub CSPM (the guide's AWS Security Hub) | Central configuration policies (service, standards and controls per OU, new accounts included), aggregation Region; requires Config | Security standards (AWS Foundational Security Best Practices, CIS, PCI DSS, NIST) and findings from other services in one place |
 | Amazon GuardDuty | Delegated administrator, auto-enable `ALL` or `NEW` members, protection plans | Threat detection from CloudTrail, VPC Flow Logs, DNS logs and more |

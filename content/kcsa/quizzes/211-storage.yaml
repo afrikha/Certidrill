@@ -1,0 +1,290 @@
+chapter: 211-storage
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-211-01
+    objective: "2.11.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A PersistentVolume has `persistentVolumeReclaimPolicy: Retain`. The team that used it deletes its PersistentVolumeClaim. What happens to the volume and its data?
+    body:
+      options:
+        - { id: a, text: { en: "The PV and its storage asset are deleted, so the data is gone" } }
+        - { id: b, text: { en: "The PV is scrubbed with `rm -rf` and becomes `Available` again" } }
+        - { id: c, text: { en: "The PV becomes `Released` and the previous claimant's data stays on it" } }
+        - { id: d, text: { en: "The PV becomes `Available` and the next matching claim binds to it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `Retain`, deleting the claim leaves the PersistentVolume in place in the `Released` phase. The previous claimant's data remains on the volume, so the PV is not offered to another claim until an administrator reclaims it manually. This is good for availability, but the data stays readable until someone wipes it.
+      options:
+        a: { en: "Deleting the PV and the backend asset is what the `Delete` policy does, not `Retain`." }
+        b: { en: "A basic `rm -rf` scrub followed by reuse describes the deprecated `Recycle` policy." }
+        d: { en: "A released volume is not available for another claim, precisely because the previous claimant's data is still on it." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-211-02
+    objective: "2.11.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `shop` team must be able to request storage for its own workloads, without any access to the volumes of other teams. You grant permissions with a Role and a RoleBinding in namespace `shop`. On which resource should the Role grant `create`?
+    body:
+      options:
+        - { id: a, text: { en: "`persistentvolumeclaims`" } }
+        - { id: b, text: { en: "`persistentvolumes`" } }
+        - { id: c, text: { en: "`storageclasses`" } }
+        - { id: d, text: { en: "`csidrivers`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          PersistentVolumeClaims are namespaced, and a Pod can only use a claim of its own namespace. Granting `create` on claims in `shop` lets the team request storage through the StorageClasses offered by the administrators, while volumes of other namespaces stay out of reach.
+      options:
+        b: { en: "PersistentVolumes are cluster-scoped, so a Role cannot grant them; creating PVs is an administrator privilege, because a PV can point to a hostPath on a node." }
+        c: { en: "StorageClasses are cluster-scoped objects managed by administrators; teams only name a class in their claims." }
+        d: { en: "CSIDriver objects describe installed storage drivers at cluster scope; they are not used to request storage." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-211-03
+    objective: "2.11.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod sets this Pod-level `securityContext` and mounts a PersistentVolumeClaim whose volume type supports ownership management:
+
+        ```yaml
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 3000
+          fsGroup: 2000
+        ```
+
+        The container creates a new file on the volume. Which owner and group does the file get?
+    body:
+      options:
+        - { id: a, text: { en: "Owner UID 1000, group GID 3000" } }
+        - { id: b, text: { en: "Owner UID 1000, group GID 2000" } }
+        - { id: c, text: { en: "Owner UID 0, group GID 2000" } }
+        - { id: d, text: { en: "Owner UID 2000, group GID 3000" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `runAsUser` sets the UID of the processes, so the file belongs to user 1000. Because `fsGroup` is set, the volume is owned by group 2000 and files created in it get that group, which is how a non-root process keeps write access to its volume.
+      options:
+        a: { en: "`runAsGroup` is the primary group of the processes, but on a volume with ownership management the files created take the `fsGroup` GID." }
+        c: { en: "The process runs as UID 1000, not as root, so the new file is not owned by UID 0." }
+        d: { en: "`fsGroup` is a group ID, never a file owner UID." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-211-04
+    objective: "2.11.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Several tenants share a pool of statically created NFS PersistentVolumes. To stop one tenant from finding another tenant's files on a reused volume, an engineer proposes setting `persistentVolumeReclaimPolicy: Recycle` on every PV. What should you answer?
+    body:
+      options:
+        - { id: a, text: { en: "Recycle is the recommended policy, because it wipes the backend asset securely" } }
+        - { id: b, text: { en: "Recycle is deprecated; it only runs a basic scrub, and dynamic provisioning is advised" } }
+        - { id: c, text: { en: "Recycle is accepted only by CSI volumes, so the NFS volumes would keep their data" } }
+        - { id: d, text: { en: "Recycle encrypts the old data with a new key, so the next tenant cannot read it" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `Recycle` policy is deprecated. Where the volume plugin supports it, it only performs a basic scrub (`rm -rf /thevolume/*`) before making the volume available to a new claim; the documentation recommends dynamic provisioning instead, typically with the `Delete` policy so that a volume is never reused across tenants.
+      options:
+        a: { en: "Recycle is not recommended: it is deprecated, and a simple `rm -rf` is not a secure wipe of the underlying storage." }
+        c: { en: "The opposite: in current Kubernetes only `nfs` and `hostPath` volumes support recycling." }
+        d: { en: "Recycle deletes files; it does not encrypt anything." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-211-05
+    objective: "2.11.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A reporting Pod runs as a non-root user with `fsGroup: 2000` and mounts a 4 TiB volume. Each restart takes many minutes, because Kubernetes changes the ownership and permissions of every file on the volume. The volume root already has the right group and permissions. The Pod must stay non-root. What should you set?
+    body:
+      options:
+        - { id: a, text: { en: "`fsGroupChangePolicy: Always` in the Pod `securityContext`" } }
+        - { id: b, text: { en: "`runAsUser: 0` in the container `securityContext`" } }
+        - { id: c, text: { en: "`fsGroupChangePolicy: OnRootMismatch` in the Pod `securityContext`" } }
+        - { id: d, text: { en: "`readOnly: true` on the volume mount of the container" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default Kubernetes recursively changes ownership and permissions of the volume contents to match `fsGroup` at each mount, which is slow on large volumes. `OnRootMismatch` changes them only when the root directory does not already match, so the Pod starts quickly and keeps writing as a non-root user.
+      options:
+        a: { en: "`Always` changes ownership and permissions at every mount, which is the slow behaviour you want to avoid." }
+        b: { en: "Running as root would bypass the problem by removing the non-root requirement, which the stem forbids." }
+        d: { en: "A read-only mount does not stop the ownership change, and the application could no longer write its reports." }
+    references:
+      - title: Configure a Security Context for a Pod or Container
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-211-06
+    objective: "2.11.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's `payments` Pods use statically created NFS PersistentVolumes exported by a NAS that already encrypts its disks. An audit finds that file contents cross the data center network in clear text between the nodes and the NAS. The nodes and the NAS support Kerberos for NFS. What should you change?
+    body:
+      options:
+        - { id: a, text: { en: "Use a StorageClass whose CSI parameters enable encryption at rest" } }
+        - { id: b, text: { en: "Add a NetworkPolicy that allows egress from `payments` only to the NAS" } }
+        - { id: c, text: { en: "Add `persistentvolumes` to the API server EncryptionConfiguration" } }
+        - { id: d, text: { en: "Set NFS `mountOptions` with Kerberos privacy, such as `sec=krb5p`, on the PVs" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Encryption in transit between a node and its storage comes from the storage protocol, not from Kubernetes. PersistentVolumes of type `nfs` accept `mountOptions`, so mounting with Kerberos privacy (`sec=krb5p`) makes the node and the NAS encrypt the NFS traffic.
+      options:
+        a: { en: "Encryption at rest is already provided by the NAS; it does not protect data while it travels over the network." }
+        b: { en: "A NetworkPolicy limits which peers Pods can reach but does not encrypt anything; besides, the NFS mount is made by the node, not by the Pod." }
+        c: { en: "An EncryptionConfiguration encrypts API objects stored in etcd, not the data written to volumes or sent to a NAS." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-211-07
+    objective: "2.11.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An audit container mounts a volume at `/evidence` with `readOnly: true`. The audit team discovers that it can still write under `/evidence/archive`, where another filesystem is mounted below the volume on the Linux node. The whole tree must be read-only for this container. The node runs a recent kernel and container runtime. What should you add to the volume mount?
+    body:
+      options:
+        - { id: a, text: { en: "`recursiveReadOnly: Enabled`, with `mountPropagation` unset or `None`" } }
+        - { id: b, text: { en: "`mountPropagation: Bidirectional`, so that the read-only flag reaches the submount" } }
+        - { id: c, text: { en: "`readOnlyRootFilesystem: true`, in the container `securityContext`" } }
+        - { id: d, text: { en: "`subPath: archive`, with a second mount that is marked `readOnly: true`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          On Linux, a read-only mount is not recursively read-only by default, so filesystems mounted below it can stay writable. `recursiveReadOnly: Enabled` (stable since v1.33) makes the whole mount tree read-only; it requires `readOnly: true`, `mountPropagation` unset or `None`, and kernel and runtime support.
+      options:
+        b: { en: "`Bidirectional` propagation is allowed only in privileged containers and is incompatible with `recursiveReadOnly: Enabled`; it does not make submounts read-only." }
+        c: { en: "`readOnlyRootFilesystem` protects the container image filesystem, not volumes mounted into it." }
+        d: { en: "A second read-only mount of `archive` leaves the original `/evidence` mount and any other submount unchanged; it does not make the tree recursively read-only." }
+    references:
+      - title: Volumes
+        url: https://kubernetes.io/docs/concepts/storage/volumes/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-211-08
+    objective: "2.11.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three statically created PersistentVolumes point to the same NFS export, which holds signed contracts. Each PV has `accessModes: [ReadOnlyMany]` and is bound to a claim in a different namespace. A compliance officer concludes that no Pod can modify the contracts. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The conclusion holds: the kubelet mounts every `ReadOnlyMany` volume read-only" } }
+        - { id: b, text: { en: "The conclusion holds only if each claim also requests `ReadOnlyMany`" } }
+        - { id: c, text: { en: "The conclusion is wrong: access modes do not stop writes once the volume is mounted" } }
+        - { id: d, text: { en: "The conclusion is wrong: `ReadOnlyMany` allows writes from one node at a time" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Access modes are used to match claims to volumes; they do not enforce write protection once the storage is mounted, so a `ReadOnlyMany` PV is no guarantee of read-only access (only `ReadWriteOncePod` constrains the volume, to a single Pod). Write protection comes from `readOnly: true` on each mount, or from a read-only export on the storage backend.
+      options:
+        a: { en: "The kubelet does not turn the access mode into a read-only mount; only the mount's `readOnly` field does that." }
+        b: { en: "The claim's access mode only takes part in matching; it adds no write protection either." }
+        d: { en: "`ReadOnlyMany` means read-only by many nodes; it does not define a single-node writer. The real issue is that the mode is not enforced at all." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-211-09
+    objective: "2.11.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Tenant `alpha` deleted its claim, and its PersistentVolume `pv-17` (policy `Retain`) is now `Released`. Tenant `beta` needs a volume of the same size quickly. The storage backend asset of `pv-17` is not encrypted per tenant. How should the administrator give `beta` storage without exposing `alpha`'s data?
+    body:
+      options:
+        - { id: a, text: { en: "Remove `claimRef` from `pv-17` so that it becomes `Available` for `beta`'s claim" } }
+        - { id: b, text: { en: "Change the policy of `pv-17` to `Recycle` so that it is scrubbed for `beta`" } }
+        - { id: c, text: { en: "Pre-bind `beta`'s claim to `pv-17` with `volumeName`, and mount it read-only" } }
+        - { id: d, text: { en: "Delete `pv-17`, wipe and delete the asset, and create a new volume for `beta`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A retained volume is reclaimed manually: delete the PersistentVolume, clean up the data on the storage asset, then delete the asset (or create a new PV on the cleaned asset). Only after the data is removed can the storage serve another tenant safely.
+      options:
+        a: { en: "Clearing `claimRef` makes the PV `Available`, but `alpha`'s data is still on it, so `beta` would mount it with the old files." }
+        b: { en: "`Recycle` is deprecated, only runs a basic `rm -rf` where the volume plugin supports it, and is not the documented way to reclaim a retained volume." }
+        c: { en: "Pre-binding still gives `beta` the volume with `alpha`'s files, and a read-only mount still lets `beta` read them." }
+    references:
+      - title: Persistent Volumes
+        url: https://kubernetes.io/docs/concepts/storage/persistent-volumes/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-211-10
+    objective: "2.11.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The default StorageClass `encrypted-ssd` uses a CSI driver that encrypts volumes at rest. The older class `standard` provisions unencrypted volumes and must stay for other teams. In namespace `payments`, developers can create PersistentVolumeClaims, and some name `storageClassName: standard` explicitly. Without any third-party tool, you must stop new `standard` claims in `payments` only. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove `get` and `list` on `storageclasses` from the developers' Role in `payments`" } }
+        - { id: b, text: { en: "Create a ResourceQuota in `payments` with `standard.storageclass.storage.k8s.io/persistentvolumeclaims: \"0\"`" } }
+        - { id: c, text: { en: "Make `encrypted-ssd` the only class that carries the `is-default-class` annotation" } }
+        - { id: d, text: { en: "Set `reclaimPolicy: Delete` on `standard` so that its volumes are removed when they are released" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A ResourceQuota can limit storage per StorageClass with `<class>.storageclass.storage.k8s.io/persistentvolumeclaims` and `.../requests.storage`. Setting the claim count for `standard` to 0 in `payments` rejects new claims of that class there, while other namespaces keep using it.
+      options:
+        a: { en: "Creating a claim that names a class does not require any permission on StorageClass objects, so removing `get` and `list` blocks nothing." }
+        c: { en: "`encrypted-ssd` is already the default; the default class only applies to claims without `storageClassName`, not to claims that name `standard`." }
+        d: { en: "The reclaim policy acts after a claim is deleted; it does not prevent the creation of unencrypted volumes." }
+    references:
+      - title: Resource Quotas
+        url: https://kubernetes.io/docs/concepts/policy/resource-quotas/

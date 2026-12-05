@@ -1,0 +1,320 @@
+chapter: 14-isolation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-14-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which Linux kernel feature filters the system calls that a containerized process is allowed to make?
+    body:
+      options:
+        - { id: a, text: { en: "cgroups" } }
+        - { id: b, text: { en: "seccomp" } }
+        - { id: c, text: { en: "The mount namespace" } }
+        - { id: d, text: { en: "SELinux labels" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          seccomp (secure computing mode) restricts the system calls a process can make from user space into the kernel. Kubernetes applies a profile through `securityContext.seccompProfile`, for example `RuntimeDefault`, the default profile of the container runtime.
+      options:
+        a: { en: "cgroups limit and account for resources such as CPU and memory; they don't filter system calls." }
+        c: { en: "A mount namespace gives the process its own view of the filesystem mounts; it doesn't decide which system calls are allowed." }
+        d: { en: "SELinux enforces a policy between the labels of processes and objects such as files, not a list of allowed system calls." }
+    references:
+      - title: Linux kernel security constraints for Pods and containers
+        url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-14-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which Linux mechanism splits the privileges of the root user into separate units, such as `NET_BIND_SERVICE` or `SYS_ADMIN`, that can be granted to a container one by one?
+    body:
+      options:
+        - { id: a, text: { en: "AppArmor profiles" } }
+        - { id: b, text: { en: "User namespaces" } }
+        - { id: c, text: { en: "Linux capabilities" } }
+        - { id: d, text: { en: "seccomp profiles" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Linux capabilities divide root's power into units, so that a process can receive only the privileges it needs. In Kubernetes they are dropped and added in `securityContext.capabilities`, and each container runtime grants only a subset by default.
+      options:
+        a: { en: "AppArmor confines a program to the files and resources listed in a profile; it doesn't define units of root privilege." }
+        b: { en: "A user namespace maps container users to other host users, which limits where capabilities apply, but it doesn't define the capabilities themselves." }
+        d: { en: "seccomp filters system calls; it doesn't split root's privileges into units that can be granted one by one." }
+    references:
+      - title: Linux kernel security constraints for Pods and containers
+        url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-14-03
+    objective: "1.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster administrator has configured the gVisor handler `runsc` in containerd on every node. The `build` team must now be able to run its Pods in this sandbox.
+
+        What else is needed?
+    body:
+      options:
+        - { id: a, text: { en: "A RuntimeClass in namespace `build` with `handler: runsc`, and a matching label on the build Pods" } }
+        - { id: b, text: { en: "A cluster-scoped RuntimeClass with `handler: runsc`, and `runtimeClassName` set in the build Pods" } }
+        - { id: c, text: { en: "A `Localhost` seccomp profile named `runsc`, referenced in the securityContext of the build Pods" } }
+        - { id: d, text: { en: "A node label `runtime=runsc`, and a `nodeSelector` on that label in the build Pods" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A RuntimeClass (`node.k8s.io/v1`) is a cluster-scoped object that names the CRI handler configured on the nodes. Pods request it with `spec.runtimeClassName`; without that field they use the default runtime handler.
+      options:
+        a: { en: "RuntimeClass is not namespaced, and Pods select it with `runtimeClassName`, not with a label." }
+        c: { en: "A seccomp profile filters system calls under the normal runtime; it can't switch the Pod to the gVisor handler." }
+        d: { en: "A node selector only chooses nodes; every node already has the handler, and without `runtimeClassName` the default runtime still runs the Pod." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-14-04
+    objective: "1.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Nodes `pay-1` to `pay-3` carry the taint `tenant=payments:NoSchedule`, and every Pod of namespace `payments` has the matching toleration. Other Pods no longer land on these nodes, but some `payments` Pods run on general-purpose nodes.
+
+        What is missing so that `payments` Pods run only on `pay-1` to `pay-3`?
+    body:
+      options:
+        - { id: a, text: { en: "A `NoExecute` taint in place of `NoSchedule`, so that the toleration pins the Pods to these nodes" } }
+        - { id: b, text: { en: "A ResourceQuota in `payments` that limits the Pods to the capacity of the three nodes" } }
+        - { id: c, text: { en: "A label on the three nodes, and a node affinity or nodeSelector on that label in the Pods" } }
+        - { id: d, text: { en: "A `tolerationSeconds` value in the toleration, so that the Pods move back to these nodes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A taint repels Pods that don't tolerate it, and a toleration only allows a Pod onto the tainted nodes; it doesn't attract it there. To keep the tenant on its nodes, label them and require that label with a node affinity or a nodeSelector, ideally added by an admission controller.
+      options:
+        a: { en: "`NoExecute` also evicts running Pods without the toleration, but a toleration still never forces a Pod onto the tainted nodes." }
+        b: { en: "A ResourceQuota caps what the namespace consumes; it doesn't decide on which nodes the Pods are scheduled." }
+        d: { en: "`tolerationSeconds` limits how long a Pod stays bound to a node after a `NoExecute` taint; it doesn't attract Pods." }
+    references:
+      - title: Taints and Tolerations
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-14-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A container in namespace `tools` has this security context:
+
+        ```yaml
+        securityContext:
+          privileged: true
+          seccompProfile:
+            type: RuntimeDefault
+        ```
+
+        Which seccomp profile does the container run with?
+    body:
+      options:
+        - { id: a, text: { en: "`RuntimeDefault`, because an explicit profile takes precedence over privileged mode" } }
+        - { id: b, text: { en: "`Unconfined`, because privileged mode overrides the seccomp profile that is set" } }
+        - { id: c, text: { en: "`RuntimeDefault`, but only if the kubelet's `seccompDefault` option is enabled" } }
+        - { id: d, text: { en: "None, because the API server rejects a privileged container that sets a profile" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A privileged container runs as `Unconfined` for seccomp, overriding any profile specified in the manifest. It also ignores AppArmor profiles, runs in the `unconfined_t` SELinux domain and receives all capabilities, which is why specific capabilities should be granted instead.
+      options:
+        a: { en: "Privileged mode wins: the `RuntimeDefault` value in the manifest has no effect on a privileged container." }
+        c: { en: "`seccompDefault` only gives a default to containers that set no profile; it doesn't constrain privileged containers either." }
+        d: { en: "The API server accepts the combination; only an admission control such as Pod Security Admission could reject a privileged container." }
+    references:
+      - title: Linux kernel security constraints for Pods and containers
+        url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-14-06
+    objective: "1.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `legacy` enforces the Restricted Pod Security Standard on a v1.37 cluster whose nodes support user namespaces. A team submits this Pod, whose image must run as root:
+
+        ```yaml
+        spec:
+          hostUsers: false
+          securityContext:
+            runAsUser: 0
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+          - name: app
+            image: registry.example.com/legacy/app:3.2
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+        ```
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "It is rejected, because the Restricted standard always requires `runAsNonRoot: true`" } }
+        - { id: b, text: { en: "It is admitted, because Pod Security Admission doesn't check Pods that set `hostUsers`" } }
+        - { id: c, text: { en: "It is admitted, because these user checks are skipped for Pods in a user namespace" } }
+        - { id: d, text: { en: "It is rejected, because `runAsUser: 0` can't be used with `hostUsers: false`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For Pods that set `hostUsers: false`, the Baseline and Restricted standards don't check `runAsNonRoot` and `runAsUser`, because root in the Pod's user namespace is not a privileged user on the host. The other Restricted requirements still apply, and this Pod meets them: no privilege escalation, all capabilities dropped, `RuntimeDefault` seccomp.
+      options:
+        a: { en: "The non-root requirement is relaxed for user-namespace Pods; root inside the Pod maps to an unprivileged user on the node." }
+        b: { en: "The Pod is still evaluated: only the user checks are relaxed, and a missing seccomp profile or capability drop would still be rejected." }
+        d: { en: "Running as root inside the user namespace is exactly what `hostUsers: false` makes safer; the combination is valid." }
+    references:
+      - title: User Namespaces
+        url: https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-14-07
+    objective: "1.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS company hosts several customers in one cluster, one namespace each. A new requirement lets each customer install its own CustomResourceDefinitions and admission webhooks, in versions that may differ between customers, without any effect on the other customers.
+
+        Which isolation model meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Keep one namespace per customer, and grant each one a Role on its own CustomResourceDefinitions" } }
+        - { id: b, text: { en: "Keep one namespace per customer, and give each customer a pool of dedicated, tainted nodes" } }
+        - { id: c, text: { en: "Keep one namespace per customer, and run every customer Pod under a gVisor RuntimeClass" } }
+        - { id: d, text: { en: "Give each customer its own control plane, either a separate cluster or a virtual control plane" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CustomResourceDefinitions and webhooks are cluster-scoped: in a shared control plane, a change to them affects every tenant. A dedicated cluster, or a virtual control plane with its own API server and etcd, gives each customer its own copy of these objects.
+      options:
+        a: { en: "A CustomResourceDefinition is not namespaced, so a namespaced Role can't scope it, and two customers can't install different versions of the same one." }
+        b: { en: "Dedicated nodes isolate the data plane; the API server and its cluster-scoped objects stay shared." }
+        c: { en: "A sandboxed runtime isolates containers from the host kernel; it doesn't separate API objects in the control plane." }
+    references:
+      - title: Multi-tenancy
+        url: https://kubernetes.io/docs/concepts/security/multi-tenancy/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-14-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A legacy web server in namespace `shop` starts as root in its container and binds to port 80. A developer proposes `privileged: true` for it. The security team wants the narrowest set of privileges that still lets it bind the port.
+
+        What should the container's security context contain?
+    body:
+      options:
+        - { id: a, text: { en: "`privileged: true` with `seccompProfile` set to `RuntimeDefault` to keep system calls filtered" } }
+        - { id: b, text: { en: "All capabilities dropped, then `NET_BIND_SERVICE` added, with `allowPrivilegeEscalation: false`" } }
+        - { id: c, text: { en: "All capabilities dropped, then `SYS_ADMIN` added, with `allowPrivilegeEscalation: false`" } }
+        - { id: d, text: { en: "The default capabilities kept, with an AppArmor profile of type `RuntimeDefault` added" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Kubernetes guidance is to avoid privileged mode and grant only the specific capability needed. `NET_BIND_SERVICE` lets a process bind ports below 1024; dropping all other capabilities and blocking privilege escalation keeps the rest of root's power out of the container.
+      options:
+        a: { en: "Privileged mode overrides the seccomp profile with `Unconfined` and grants every capability, so this keeps none of the intended limits." }
+        c: { en: "`SYS_ADMIN` is one of the broadest capabilities; it is far more than binding a low port requires." }
+        d: { en: "Keeping the runtime's whole default set grants more than the one capability needed, and an AppArmor profile doesn't remove capabilities." }
+    references:
+      - title: Linux kernel security constraints for Pods and containers
+        url: https://kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-14-09
+    objective: "1.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Only the nodes labeled `sandbox=gvisor` have the `runsc` handler, and they are tainted `sandbox=gvisor:NoSchedule`. Pods that set `runtimeClassName: gvisor` sometimes fail on other nodes. The platform team wants these Pods placed correctly without editing every workload manifest.
+
+        What should it change?
+    body:
+      options:
+        - { id: a, text: { en: "Add a `scheduling` field to the `gvisor` RuntimeClass, with that node selector and a matching toleration" } }
+        - { id: b, text: { en: "Add an `overhead` field to the `gvisor` RuntimeClass, so the scheduler reserves room on the sandbox nodes" } }
+        - { id: c, text: { en: "Remove the taint from the sandbox nodes, so the scheduler can place the gVisor Pods on them" } }
+        - { id: d, text: { en: "Create a copy of the `gvisor` RuntimeClass in each namespace that runs sandboxed workloads" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The `scheduling` field of a RuntimeClass declares which nodes support it. At admission, its `nodeSelector` is merged with the Pod's node selector and its tolerations are added to the Pod's, so every Pod that requests `gvisor` is sent to the labeled, tainted nodes without any change to the manifests.
+      options:
+        b: { en: "`overhead` accounts for the extra resources of the sandbox; it doesn't restrict which nodes the Pods can use." }
+        c: { en: "Without the taint, the gVisor Pods could land on the sandbox nodes, but nothing keeps them off the other nodes, and other Pods would come in." }
+        d: { en: "RuntimeClass is cluster-scoped: it can't be copied into namespaces, and copies wouldn't change scheduling." }
+    references:
+      - title: Runtime Class
+        url: https://kubernetes.io/docs/concepts/containers/runtime-class/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-14-10
+    objective: "1.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp will run code uploaded by its customers. Its requirements: each Pod gets its own guest Linux kernel, separated from the host by hardware virtualization; Pods of different customers may share nodes to keep costs low; the Pods are selected through a RuntimeClass.
+
+        Which option meets every requirement?
+    body:
+      options:
+        - { id: a, text: { en: "gVisor, whose application kernel handles the Pod's system calls in user space" } }
+        - { id: b, text: { en: "User namespaces, which map root in the Pod to an unprivileged user of the host" } }
+        - { id: c, text: { en: "Kata Containers, which runs each Pod in a lightweight virtual machine with its own kernel" } }
+        - { id: d, text: { en: "A dedicated node pool per customer, separated with taints, tolerations and node affinity" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Kata Containers runs workloads in lightweight virtual machines, each with a dedicated kernel, using hardware virtualization. It is selected through a RuntimeClass, and Pods of different customers can share nodes because each has its own kernel boundary.
+      options:
+        a: { en: "gVisor is a strong sandbox selected through a RuntimeClass, but it implements a Linux-like interface itself: it doesn't run a guest Linux kernel in a virtual machine." }
+        b: { en: "User namespaces are set with `hostUsers: false`, not a RuntimeClass, and the Pod still shares the host kernel." }
+        d: { en: "Dedicated nodes separate customers but contradict the shared-node requirement, and their Pods still share each node's kernel." }
+    references:
+      - title: Kata Containers - Open Source Container Runtime Software
+        url: https://katacontainers.io/
+      - title: What is gVisor?
+        url: https://gvisor.dev/docs/

@@ -1,0 +1,313 @@
+chapter: 43-encryption-masking
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer adds the Detect Sensitive Data transform to an AWS Glue job that reads a 2 TB dataset with 300 columns. The first goal is only to learn which columns contain personal data, at a low cost, without inspecting every row.
+
+        Which detection setting should the engineer choose?
+    body:
+      options:
+        - { id: a, text: { en: "Detect PII in each cell, with all available patterns selected" } }
+        - { id: b, text: { en: "Detect fields containing PII, with a sample portion and a detection threshold" } }
+        - { id: c, text: { en: "Detect PII in each cell, with the enrich action that adds detection results" } }
+        - { id: d, text: { en: "Detect fields containing PII, with the cryptographic hash action on every column" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          "Detect fields containing PII" scans only a sample of the rows to keep cost and resources low. The sample portion sets the percentage of rows read, and the detection threshold sets how many sampled rows must contain an entity before the whole column is labeled with it.
+      options:
+        a: { en: "Detecting PII in each cell scans all rows, which is the comprehensive and more expensive mode." }
+        c: { en: "The enrich action still requires the each-cell mode, which reads every row." }
+        d: { en: "Hashing every column changes the data; the goal is only to find which columns contain PII." }
+    references:
+      - title: Detect and process sensitive data
+        url: https://docs.aws.amazon.com/glue/latest/dg/detect-PII.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-43-02
+    objective: "4.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company policy requires that the AWS KMS key protecting a data lake get new key material automatically every 180 days. Data encrypted before each rotation must stay readable without re-encryption.
+
+        Which key meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "The AWS managed key aws/s3, which AWS KMS rotates automatically for the bucket" } }
+        - { id: b, text: { en: "A symmetric customer managed key with imported key material and automatic rotation" } }
+        - { id: c, text: { en: "A symmetric customer managed key with KMS-generated material and a 180-day period" } }
+        - { id: d, text: { en: "An asymmetric customer managed key with automatic rotation every 180 days" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Automatic rotation is supported on symmetric encryption keys whose material AWS KMS generates, and a custom rotation period replaces the default of 365 days. AWS KMS keeps all previous key material and picks the right version to decrypt, so older data stays readable.
+      options:
+        a: { en: "AWS managed keys rotate every year; their rotation period cannot be set to 180 days." }
+        b: { en: "Keys with imported material support on-demand rotation, not automatic rotation." }
+        d: { en: "Asymmetric keys are not eligible for automatic rotation; they must be rotated manually." }
+    references:
+      - title: Rotate AWS KMS keys
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-43-03
+    objective: "4.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An audit of the bucket `example-exports` finds that some legacy clients still upload and download objects over plain HTTP. The company requires that every request to the bucket that does not use TLS be refused, whatever the caller's permissions.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set default encryption of the bucket to SSE-KMS with a customer managed key and an S3 Bucket Key." } }
+        - { id: b, text: { en: "Add a bucket policy statement that denies s3:* when the aws:SecureTransport condition key is false." } }
+        - { id: c, text: { en: "Turn on S3 Block Public Access for the bucket, and remove every public grant from its ACLs." } }
+        - { id: d, text: { en: "Add a bucket policy statement that denies s3:PutObject when no server-side encryption header is set." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AWS recommends allowing only HTTPS connections with the `aws:SecureTransport` condition in the bucket policy. A `Deny` when the key is `false` refuses every HTTP request, and an explicit deny overrides any allow the caller has.
+      options:
+        a: { en: "Default encryption protects data at rest; it does not stop requests that travel over HTTP." }
+        c: { en: "Block Public Access stops public access; authenticated clients can still use HTTP." }
+        d: { en: "The encryption header concerns encryption at rest, and the statement ignores downloads entirely." }
+    references:
+      - title: Security best practices for Amazon S3
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-43-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AWS Lambda functions of an ingestion pipeline write log events to Amazon CloudWatch Logs, and some events contain customer email addresses. Company policy requires that the addresses be masked for everyone who reads the logs, except the security team's role. The function code must not change.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Enable Amazon Macie on the log groups, and give the security team's role access to the Macie findings." } }
+        - { id: b, text: { en: "Add a subscription filter that sends events to a function that redacts them into a second log group." } }
+        - { id: c, text: { en: "Add a data protection policy with the email identifier, and allow logs:Unmask only to the security role." } }
+        - { id: d, text: { en: "Encrypt the log groups with a customer managed KMS key whose key policy allows only the security role." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A CloudWatch Logs data protection policy masks matching sensitive data when it is ingested, at every egress point such as Logs Insights and subscription filters. Only principals with the `logs:Unmask` permission can view the unmasked data. Events ingested before the policy stay unmasked.
+      options:
+        a: { en: "Macie discovers sensitive data in Amazon S3; it does not mask CloudWatch Logs events." }
+        b: { en: "Custom redaction code and a second log group add work, and the original log group still holds the addresses." }
+        d: { en: "KMS encryption protects data at rest; anyone allowed to read the logs sees them in clear, and others see nothing." }
+    references:
+      - title: Help protect sensitive log data with masking
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-43-05
+    objective: "4.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Glue job in account B writes objects to a bucket in account A with SSE-KMS. The key policy of the customer managed key in account A and the job role's IAM policy both allow the needed KMS actions. The job passes `alias/lake-curated` as the KMS key, and both accounts have an alias with that name. Readers in account A cannot decrypt the new objects, which are encrypted with a key of account B.
+
+        What should the data engineer change?
+    body:
+      options:
+        - { id: a, text: { en: "Pass the key ID of account A's key instead of the alias name." } }
+        - { id: b, text: { en: "Pass the key ARN of account A's key instead of the alias name." } }
+        - { id: c, text: { en: "Turn on an S3 Bucket Key on the bucket in account A." } }
+        - { id: d, text: { en: "Pass the AWS managed key aws/s3 instead of the alias name." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When a caller gives only a key ID or an alias name, AWS KMS looks for the key in the caller's own account, so the objects were encrypted with account B's key. A fully qualified key ARN points to the key in account A, as AWS recommends for SSE-KMS across accounts.
+      options:
+        a: { en: "A bare key ID is also resolved in the caller's account, so it does not reach account A's key." }
+        c: { en: "A Bucket Key reduces KMS requests; it does not change which key the job asks for." }
+        d: { en: "Objects encrypted with an AWS managed key cannot be shared across accounts, so this does not help readers." }
+    references:
+      - title: Allowing users in other accounts to use a KMS key
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html
+      - title: Using server-side encryption with AWS KMS keys (SSE-KMS)
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-43-06
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A data lake bucket holds 80 million objects encrypted with SSE-S3. A new rule requires every object, existing and future, to be encrypted with a customer managed AWS KMS key. Amazon Athena and AWS Glue read the bucket heavily, and the company wants to keep the AWS KMS request costs as low as possible.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the bucket default encryption to SSE-KMS with the customer managed key and an S3 Bucket Key enabled." } }
+        - { id: b, text: { en: "Turn on automatic rotation of the customer managed key so that existing objects are re-encrypted." } }
+        - { id: c, text: { en: "Copy the existing objects in place with CopyObject, for example in an S3 Batch Operations job, using the key." } }
+        - { id: d, text: { en: "Set the bucket default encryption to DSSE-KMS with the customer managed key for two layers of encryption." } }
+        - { id: e, text: { en: "Set the bucket default encryption to SSE-KMS; S3 then re-encrypts the existing objects in the background." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A bucket-level key cuts the requests from Amazon S3 to AWS KMS, reducing KMS request costs by up to 99 percent for new objects. Changing default encryption or enabling a Bucket Key does not change objects already in the bucket, so they must be copied in place with the new encryption settings.
+      options:
+        b: { en: "Key rotation changes key material for new encryptions; it never re-encrypts objects stored with SSE-S3." }
+        d: { en: "DSSE-KMS adds a second layer of encryption, which is not required and does not reduce KMS requests." }
+        e: { en: "Default encryption applies to new objects only; existing objects keep their encryption until they are copied." }
+    references:
+      - title: Reducing the cost of SSE-KMS with Amazon S3 Bucket Keys
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-43-07
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments application writes items to an Amazon DynamoDB table. A regulation requires that the `card_number` and `iban` attributes be encrypted before they leave the application, so that neither AWS nor anyone with read access to the table can see their plaintext. Items must still be retrieved by their key, and the integrity of each item must be verifiable.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Encrypt the table at rest with a customer managed KMS key, and allow only the application role to use it." } }
+        - { id: b, text: { en: "Encrypt the attributes with the AWS Database Encryption SDK in the application, with an AWS KMS keyring." } }
+        - { id: c, text: { en: "Encrypt the attributes with the Amazon S3 Encryption Client in the application, with a KMS key." } }
+        - { id: d, text: { en: "Require TLS 1.2 for the connections to DynamoDB, and keep the default encryption at rest of the table." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The AWS Database Encryption SDK adds client-side, attribute-level encryption for DynamoDB: the application chooses which fields to encrypt and sign, which to sign only and which to ignore. Plaintext is never available to a third party, including AWS, and the signatures prove the authenticity of the items.
+      options:
+        a: { en: "Server-side encryption at rest is transparent to readers of the table and is done by the service, which sees the plaintext." }
+        c: { en: "The S3 Encryption Client encrypts objects stored in Amazon S3, not DynamoDB attributes." }
+        d: { en: "TLS protects data in transit only; DynamoDB still receives and stores the plaintext values." }
+    references:
+      - title: What is the AWS Database Encryption SDK?
+        url: https://docs.aws.amazon.com/database-encryption-sdk/latest/devguide/what-is-database-encryption-sdk.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-43-08
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon Data Firehose stream in account A delivers objects to a bucket in account B. The bucket policy already allows the stream's IAM role to write. The bucket's default encryption is SSE-KMS with a customer managed key in account B, and every delivery now fails with a KMS access denied error. Account B's readers must keep decrypting the objects with their own key.
+
+        Which combination of steps will fix the deliveries? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In account B, add a key policy statement that allows the stream's role kms:GenerateDataKey and kms:Decrypt." } }
+        - { id: b, text: { en: "In account B, turn on an S3 Bucket Key so that the bucket's writes no longer call the key policy." } }
+        - { id: c, text: { en: "In account A, allow kms:GenerateDataKey and kms:Decrypt on the key ARN in account B in the stream's role policy." } }
+        - { id: d, text: { en: "In account B, change the bucket's default encryption to the AWS managed key aws/s3 for this stream." } }
+        - { id: e, text: { en: "In account A, create a customer managed key with the same alias, and give its ARN to the stream's role." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Using a KMS key across accounts needs both the key policy in the owning account and an IAM policy in the caller's account; neither alone is sufficient. Writing with SSE-KMS needs `kms:GenerateDataKey`, and multipart uploads also need `kms:Decrypt`.
+      options:
+        b: { en: "A Bucket Key reduces KMS requests, but S3 still needs the caller's permission on the key to create it." }
+        d: { en: "Objects encrypted with an AWS managed key cannot be shared across accounts, and the readers need account B's key." }
+        e: { en: "Objects would be encrypted with account A's key, so account B's readers could no longer decrypt them with their own key." }
+    references:
+      - title: Allowing users in other accounts to use a KMS key
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html
+      - title: Using server-side encryption with AWS KMS keys (SSE-KMS)
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-43-09
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Analysts prepare a transactions dataset in AWS Glue DataBrew and must never see the `card_number` column in clear text. A fraud application outside DataBrew, which already uses the AWS Encryption SDK with AWS KMS, must be able to recover the original card numbers from the prepared output. Joins on `card_number` are not needed.
+
+        Which DataBrew recipe step should the analysts apply to the column?
+    body:
+      options:
+        - { id: a, text: { en: "CRYPTOGRAPHIC_HASH, with a hash of each card number in place of the value" } }
+        - { id: b, text: { en: "DETERMINISTIC_ENCRYPT, with a secret stored in AWS Secrets Manager" } }
+        - { id: c, text: { en: "MASK_CUSTOM, with every digit replaced by a mask character" } }
+        - { id: d, text: { en: "ENCRYPT, with the ARN of a KMS key that the fraud application can use" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The DataBrew ENCRYPT step encrypts the column with the AWS Encryption SDK and a KMS key given by its ARN. The values can be decrypted inside DataBrew with DECRYPT, or outside DataBrew with the AWS Encryption SDK, which is what the fraud application uses.
+      options:
+        a: { en: "A hash cannot be turned back into the card number, so the fraud application cannot recover it." }
+        b: { en: "Deterministic encryption serves joins and uses a Secrets Manager secret, not a KMS key that the Encryption SDK application can use." }
+        c: { en: "Masking replaces the digits for good; nobody can recover the original value afterwards." }
+    references:
+      - title: ENCRYPT
+        url: https://docs.aws.amazon.com/databrew/latest/dg/recipe-actions.ENCRYPT.html
+      - title: Personally identifiable information (PII) recipe steps
+        url: https://docs.aws.amazon.com/databrew/latest/dg/recipe-actions.pii.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-43-10
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon RDS for PostgreSQL 14 DB instance uses the default DB parameter group. ETL clients on Amazon EC2 connect to it with `sslmode=prefer`. A new standard requires that the database refuse every connection that is not encrypted, and that each client confirm it is connected to the real DB instance endpoint before sending credentials.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set require_ssl to true in a custom DB parameter group, associate it with the instance, and reboot it." } }
+        - { id: b, text: { en: "Set rds.force_ssl to 1 in a custom DB parameter group, associate it with the instance, and reboot it." } }
+        - { id: c, text: { en: "Change the clients to sslmode=require, so that every client connection is encrypted with TLS." } }
+        - { id: d, text: { en: "Change the clients to sslmode=verify-full, with the RDS certificate bundle referenced in sslrootcert." } }
+        - { id: e, text: { en: "Turn on storage encryption with a customer managed KMS key by restoring the instance from a snapshot copy." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `rds.force_ssl` set to 1 makes the instance reject connections that do not use SSL/TLS; it is off by default on PostgreSQL 14 and earlier, and default parameter groups cannot be edited. With `sslmode=verify-full` and the RDS CA bundle, the client verifies the certificate chain and that the certificate names the instance endpoint, which guards against spoofing.
+      options:
+        a: { en: "require_ssl is the Amazon Redshift parameter; RDS for PostgreSQL uses rds.force_ssl." }
+        c: { en: "sslmode=require encrypts but does not verify the certificate chain or the host name, so a spoofed server is not detected." }
+        e: { en: "Storage encryption protects data at rest; it does not refuse unencrypted connections or verify the server." }
+    references:
+      - title: Using SSL with a PostgreSQL DB instance
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html

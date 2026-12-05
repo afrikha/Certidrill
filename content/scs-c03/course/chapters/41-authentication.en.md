@@ -105,14 +105,14 @@ Evidence comes from **CloudTrail**: sign-in events (`ConsoleLogin` with `respons
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `AccessDenied` on `sts:AssumeRole` "because no role trust policy allows" | Trust policy does not name the caller, or a condition fails (`sts:ExternalId`, MFA, `aws:PrincipalOrgID`) | Fix the trust policy; the caller also needs `sts:AssumeRole` in its own policy |
-| Identity Center "An unexpected error has occurred" after IdP sign-in | SAML `NameID` does not match an existing Identity Center user name (no just-in-time creation), wrong ACS URL, encrypted assertion | Provision users with SCIM first, align `NameID`, check `CredentialVerification` failures in CloudTrail |
+| Identity Center "An unexpected error has occurred" after IdP sign-in | SAML `NameID` does not match an existing Identity Center user name (no just-in-time creation), wrong ACS URL, encrypted assertion | Provision users with SCIM first, send `NameID` in `email` format matching the user name, check `CredentialVerification` failures in CloudTrail |
 | User sees no account although assigned | User or group deleted and re-created in the IdP (new internal ID) | Remove and re-add the assignment |
 | Permission set change has no effect | Change not pushed to the accounts | Reprovision the permission set (`provision-permission-set`) |
 | Permission set assignment fails in one account | A customer managed policy or boundary referenced by name and path does not exist in that account | Create it in every target account (StackSets) |
 | Editing an `AWSReservedSSO_` role fails | Protected role managed by Identity Center | Change the permission set instead |
 | Cognito `NotAuthorizedException` | Wrong password, revoked or expired refresh token, missing client secret hash for a confidential client | Check app client settings and token validity |
 | Cognito `UserNotConfirmedException` | Sign-up not confirmed | Confirm the user (code or admin confirmation) |
-| Cognito `redirect_mismatch` | Callback URL not in the app client's allowed list | Add the exact URL |
+| Cognito authorization endpoint rejects the `redirect_uri` | Callback URL not registered in the app client's allowed list (exact match) | Add the exact URL |
 | AD Connector sign-in fails | Service account lacks read rights or expired, ports TCP/UDP 53, 88, 389 closed to the domain controllers, Kerberos preauthentication disabled, clock skew | Fix the service account, firewall and NTP; RADIUS MFA needs UDP 1812 |
 
 For directories, AWS Managed Microsoft AD supports trusts with on-premises domains, AD Connector only proxies requests to an existing directory, and **Simple AD is closed to new customers** since July 30, 2026, so it is not a valid answer for a new deployment.

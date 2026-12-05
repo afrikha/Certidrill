@@ -90,7 +90,7 @@ A token for a person or a script can be requested on demand with `kubectl create
 
 | | Bound token (TokenRequest) | Legacy Secret-based token |
 | --- | --- | --- |
-| Lifetime | Short (1 hour by default), rotated by the kubelet | No expiry |
+| Lifetime | Short (1 hour by default; the automatically mounted token can be extended up to 1 year by the API server's `--service-account-extend-token-expiration`), rotated by the kubelet | No expiry |
 | Storage | Projected volume, not an API object | Secret in etcd |
 | Revocation | Expires, or invalid when the bound Pod is deleted | Only by deleting the Secret or the ServiceAccount |
 | Created automatically | Yes, for each Pod that mounts a token | No longer since v1.24; can still be created manually |

@@ -199,7 +199,7 @@ The AWS SaaS Lens defines three deployment models:
 - **IAM with session tags.** A token vending service assumes a role with a `TenantId` session tag; policies scope access by tag, for example DynamoDB items whose partition key is the tenant ID, or S3 prefixes per tenant.
 - **Row-level security.** In Aurora PostgreSQL, an RLS policy filters rows by a session variable set from the token, so a forgotten `WHERE` clause can't leak data.
 - **Tenant-specific encryption.** A KMS key per tenant (deleting or disabling the key renders that tenant's data unreadable), or a shared key with the tenant ID in the encryption context, which CloudTrail records and key policies can require.
-- **Compute isolation.** Lambda tenant isolation mode, set only at function creation, serves each `tenant-id` from its own execution environments; it isn't supported with provisioned concurrency, SnapStart or function URLs.
+- **Compute isolation.** Lambda tenant isolation mode, set only at function creation, serves each `tenant-id` from its own execution environments; it isn't supported with provisioned concurrency, SnapStart, function URLs or Lambda Managed Instances.
 - **Noisy neighbors.** API Gateway usage plans per tenant tier, SQS queues per tier, reserved concurrency for premium tiers.
 
 ```json

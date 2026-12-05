@@ -26,7 +26,7 @@ Utilisations typiques : contenu de sites web statiques, images et vidéos (souve
 | Classe | Pour des données | Durée minimale de stockage | Récupération |
 | --- | --- | --- | --- |
 | **S3 Standard** | Consultées fréquemment | Aucune | Millisecondes |
-| **S3 Intelligent-Tiering** | Consultées selon un mode inconnu ou changeant ; déplacées automatiquement entre niveaux | Aucune | Millisecondes (les niveaux d'archive facultatifs exigent une restauration) |
+| **S3 Intelligent-Tiering** | Consultées selon un mode inconnu ou changeant ; déplacées automatiquement entre niveaux (vers le niveau Infrequent Access après 30 jours consécutifs sans accès), moyennant de faibles frais mensuels de surveillance et d'automatisation par objet | Aucune | Millisecondes (les niveaux d'archive facultatifs exigent une restauration) |
 | **S3 Standard-IA** | Consultées peu fréquemment mais nécessaires immédiatement | 30 jours | Millisecondes, frais de récupération par Go |
 | **S3 One Zone-IA** | Consultées peu fréquemment et recréables ; stockées dans **une** zone de disponibilité | 30 jours | Millisecondes, frais de récupération par Go |
 | **S3 Glacier Instant Retrieval** | Archives consultées environ une fois par trimestre | 90 jours | Millisecondes |
@@ -73,7 +73,7 @@ Les volumes EBS reposent sur des SSD (gp3 par défaut, io2 pour les bases de don
 | Type de passerelle | Interface sur site | Données stockées dans AWS sous forme de |
 | --- | --- | --- |
 | **S3 File Gateway** | Partages de fichiers NFS ou SMB | Objets dans Amazon S3 |
-| **Volume Gateway** | Volumes en mode bloc iSCSI (mis en cache ou stockés) | Volumes sauvegardés en instantanés EBS |
+| **Volume Gateway** | Volumes en mode bloc iSCSI (mis en cache ou stockés) | Instantanés ponctuels sauvegardés dans Amazon S3, récupérables sur site ou dans Amazon EC2 |
 | **Tape Gateway** | Bibliothèque de bandes virtuelles pour le logiciel de sauvegarde existant | Bandes virtuelles dans S3, archivées dans les classes S3 Glacier |
 
 > **Piège d'examen.** Amazon FSx File Gateway n'est plus proposé aux nouveaux clients. Des utilisateurs qui doivent continuer d'accéder aux fichiers depuis le bureau pendant que les données passent dans S3 mènent à S3 File Gateway.

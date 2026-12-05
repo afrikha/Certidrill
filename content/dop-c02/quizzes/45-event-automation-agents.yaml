@@ -1,0 +1,310 @@
+chapter: 45-event-automation-agents
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-45-01
+    objective: "4.3.9"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations team wants a CloudWatch alarm when the memory utilization of an Amazon EC2 instance stays above 90 percent. The team can't find any memory metric for the instance in the AWS/EC2 namespace, even with detailed monitoring turned on.
+
+        What must the team install or configure on the instance to get this metric?
+    body:
+      options:
+        - { id: a, text: { en: "The CloudWatch agent, configured to collect the mem_used_percent metric" } }
+        - { id: b, text: { en: "SSM Agent, registered as a Systems Manager managed node" } }
+        - { id: c, text: { en: "The AWS Distro for OpenTelemetry collector with X-Ray tracing" } }
+        - { id: d, text: { en: "One-minute detailed monitoring on the Amazon EC2 instance" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The hypervisor can't see the memory used inside the guest operating system, so Amazon EC2 doesn't publish a memory metric. The CloudWatch agent runs in the instance, collects metrics such as mem_used_percent and publishes them as custom metrics (CWAgent namespace by default), on which an alarm can be created.
+      options:
+        b: { en: "SSM Agent lets Systems Manager manage the instance; it doesn't publish memory metrics to CloudWatch by itself (it is often used to install the CloudWatch agent)." }
+        c: { en: "X-Ray tracing records requests through an application; it doesn't produce an operating system memory metric for an alarm." }
+        d: { en: "Detailed monitoring only changes the period of the AWS/EC2 metrics to one minute; it adds no memory metric." }
+    references:
+      - title: Collect metrics, logs, and traces using the CloudWatch agent
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Install-CloudWatch-Agent.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-45-02
+    objective: "4.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a stateful application on a single Amazon EC2 instance with Amazon EBS volumes only. A CloudWatch alarm on the StatusCheckFailed_System metric uses the EC2 recover action. The underlying host fails, and the alarm recovers the instance.
+
+        What is lost during the recovery?
+    body:
+      options:
+        - { id: a, text: { en: "The instance ID and the private IP address" } }
+        - { id: b, text: { en: "The data held in the instance's memory (RAM)" } }
+        - { id: c, text: { en: "The Elastic IP address associated with the instance" } }
+        - { id: d, text: { en: "The data on the attached EBS volumes" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Recovery moves the instance to different hardware, which works like a restart: data in volatile memory is lost and the operating system uptime resets. The instance keeps its ID, its private, public and Elastic IP addresses, its metadata, its placement group, its Availability Zone and its attached EBS volumes.
+      options:
+        a: { en: "A recovered instance keeps its instance ID and its private IP addresses." }
+        c: { en: "Elastic IP addresses stay associated with the recovered instance." }
+        d: { en: "Attached EBS volumes and their data are preserved by a recovery." }
+    references:
+      - title: Automatic instance recovery
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-45-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An S3 event notification invokes an AWS Lambda function for every new object in a bucket. When a downstream API is unavailable for several hours, some events fail all their processing attempts and are discarded, so some objects are never processed. The team wants to keep a record of every event that fails all attempts so that it can be processed later, without writing new code.
+
+        What should the team configure?
+    body:
+      options:
+        - { id: a, text: { en: "An on-failure destination on the event source mapping between the bucket and the function" } }
+        - { id: b, text: { en: "A retry policy and a dead-letter queue on the S3 event notification configuration of the bucket" } }
+        - { id: c, text: { en: "An Amazon SQS standard queue as the on-failure destination of the function's asynchronous invocations" } }
+        - { id: d, text: { en: "An Amazon SQS FIFO queue as the dead-letter queue of the Lambda function's configuration" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Amazon S3 invokes Lambda asynchronously. For asynchronous invocations, Lambda can send a record of each event that fails all processing attempts or exceeds the maximum event age to an on-failure destination, such as a standard SQS queue, an SNS topic, an S3 bucket, another function or an event bus.
+      options:
+        a: { en: "S3 notifications don't use an event source mapping: mappings exist for services that Lambda polls, such as queues and streams." }
+        b: { en: "An S3 event notification configuration has no retry policy or dead-letter queue settings; failures are handled by Lambda's asynchronous invocation." }
+        d: { en: "A Lambda dead-letter queue must be a standard SQS queue or a standard SNS topic; FIFO queues aren't supported." }
+    references:
+      - title: Capturing records of Lambda asynchronous invocations
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-retain-records.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-45-04
+    objective: "4.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script on an Amazon EC2 instance measures the latency of a trading gateway every second and must publish it as a custom CloudWatch metric. The operations team requires an alarm that is evaluated every 10 seconds and goes into ALARM when the latency breaches its threshold over a 10-second period.
+
+        How should the team publish the metric and configure the alarm?
+    body:
+      options:
+        - { id: a, text: { en: "Publish with PutMetricData at standard resolution, and create an alarm with a 10-second period on the metric." } }
+        - { id: b, text: { en: "Turn on detailed monitoring for the instance, and create an alarm with a 10-second period on the metric." } }
+        - { id: c, text: { en: "Publish with PutMetricData at standard resolution, and create an alarm with a 60-second period and 1 datapoint to alarm." } }
+        - { id: d, text: { en: "Publish with PutMetricData and a storage resolution of 1 second, and create an alarm with a 10-second period on the metric." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A custom metric published with a storage resolution of 1 second is a high-resolution metric. Only on a high-resolution metric can an alarm use a period of 10, 20 or 30 seconds, and such alarms are evaluated every 10 seconds (at a higher charge).
+      options:
+        a: { en: "Standard-resolution metrics are stored at one-minute granularity; a 10-second alarm period requires a high-resolution metric." }
+        b: { en: "Detailed monitoring sends the AWS/EC2 metrics every minute; it doesn't apply to the script's custom metric and gives no 10-second period." }
+        c: { en: "An alarm with a period of one minute or more is evaluated every minute, which doesn't meet the 10-second requirement." }
+    references:
+      - title: Alarm evaluation
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-evaluation.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-45-05
+    objective: "4.3.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon EventBridge rule sends AWS Health events to an Amazon SNS topic. A new security standard required encryption at rest, so an engineer turned on server-side encryption for the topic with the AWS managed key aws/sns. Since then, the rule's metrics show matched events and failed invocations, and no message reaches the subscribers. The topic policy still allows events.amazonaws.com to publish.
+
+        What should the engineer do to restore the notifications and keep the topic encrypted?
+    body:
+      options:
+        - { id: a, text: { en: "Add a statement for events.amazonaws.com with kms:GenerateDataKey and kms:Decrypt to the key policy of aws/sns." } }
+        - { id: b, text: { en: "Encrypt the topic with a customer managed key whose key policy allows events.amazonaws.com kms:GenerateDataKey and kms:Decrypt." } }
+        - { id: c, text: { en: "Attach a policy with kms:GenerateDataKey and kms:Decrypt on aws/sns to the IAM role of the engineer who created the rule." } }
+        - { id: d, text: { en: "Add an Amazon SQS dead-letter queue to the rule's target so that EventBridge retries the failed events later." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When an SNS topic is encrypted, the KMS key policy must allow EventBridge (events.amazonaws.com) to use the key with kms:GenerateDataKey and kms:Decrypt. The key policy of an AWS managed key such as aws/sns can't be edited, so the topic must use a customer managed key with that statement.
+      options:
+        a: { en: "AWS managed keys have key policies that you can't modify, so this statement can't be added to aws/sns." }
+        c: { en: "EventBridge publishes as the events.amazonaws.com service principal, not with the identity of the person who created the rule." }
+        d: { en: "A dead-letter queue keeps the failed events, but every retry fails in the same way until the key allows EventBridge." }
+    references:
+      - title: Troubleshooting Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-troubleshooting.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-45-06
+    objective: "4.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company delivers Application Load Balancer access log files to an Amazon S3 bucket. An S3 event notification invokes an AWS Lambda function for each new file; the function parses the file and sends the records to Amazon CloudWatch Logs with PutLogEvents. Every evening, thousands of files arrive within minutes, the function is throttled because other functions share the account's concurrency, and some files are never processed. The company requires that the function never run more than 50 copies at the same time, that bursts be absorbed and retried, and that files that keep failing be kept for reprocessing. The company wants no additional code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Change the event notification to send messages to an Amazon SQS standard queue whose access policy allows s3.amazonaws.com to send messages for the bucket's ARN." } }
+        - { id: b, text: { en: "Change the event notification to send messages to an Amazon SQS FIFO queue so that the files are processed one at a time in the order of arrival." } }
+        - { id: c, text: { en: "Add a retry policy with a maximum of 50 attempts and a dead-letter queue to the S3 event notification configuration of the bucket." } }
+        - { id: d, text: { en: "Create an event source mapping from the queue to the function with a maximum concurrency of 50, and add a redrive policy to a dead-letter queue." } }
+        - { id: e, text: { en: "Send the event notifications to an Amazon SNS FIFO topic, and subscribe the function to the topic with a delivery retry policy of 50 attempts." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A standard SQS queue between S3 and Lambda absorbs bursts: S3 needs permission in the queue policy to send messages, scoped to the bucket. Lambda then polls the queue through an event source mapping whose maximum concurrency caps the number of concurrent invocations, failed messages return to the queue for retries, and a redrive policy moves messages that keep failing to a dead-letter queue for reprocessing.
+      options:
+        b: { en: "SQS FIFO queues aren't supported as S3 event notification destinations (EventBridge would be needed)." }
+        c: { en: "An S3 event notification configuration has no retry policy or dead-letter queue settings." }
+        e: { en: "Only standard SNS topics are allowed as S3 event notification destinations; SNS FIFO topics aren't." }
+    references:
+      - title: Event notification types and destinations
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-45-07
+    objective: "4.3.10"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 120 accounts in an organization in AWS Organizations and operates in one AWS Region. AWS Config recording is on in every account, and a security account is the AWS Config delegated administrator. The security team must deploy the s3-bucket-public-read-prohibited rule with an automatic remediation that turns on S3 Block Public Access to every account, including accounts created later. Member account administrators must not be able to modify the rule or its remediation. The team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "From the security account, deploy the rule as an organization AWS Config rule, and ask each account's administrator to add the remediation action to the rule." } }
+        - { id: b, text: { en: "From the security account, deploy an organization conformance pack whose template contains the rule and its automatic remediation configuration." } }
+        - { id: c, text: { en: "In the security account, create an aggregator and an EventBridge rule on compliance changes that invokes a Lambda function to turn on Block Public Access." } }
+        - { id: d, text: { en: "Deploy the rule and its remediation with a CloudFormation stack set that uses self-managed permissions, and add each new account to the stack set." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An organization conformance pack deploys a common set of AWS Config rules and remediation actions to all member accounts from the management or delegated administrator account. It is deployed automatically to accounts that join the organization, and member accounts can't modify the rules and remediation actions.
+      options:
+        a: { en: "Asking each administrator to add the remediation is manual, misses future accounts, and gives member accounts control over the remediation." }
+        c: { en: "An aggregator only collects compliance data; the Lambda function is custom code to write and maintain, with cross-account roles in every account." }
+        d: { en: "Self-managed permissions don't deploy to new accounts automatically, so every new account is a manual step." }
+    references:
+      - title: Managing Conformance Packs for AWS Config Across all Accounts in Your Organization
+        url: https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-organization-apis.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-45-08
+    objective: "4.3.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company sends Amazon GuardDuty findings to the default event bus. The security team wants an Amazon EventBridge rule that notifies an Amazon SNS topic for every finding with a severity of 7 or higher, except reconnaissance findings, whose type always starts with Recon: (for example Recon:EC2/PortProbeUnprotectedPort). New finding types that GuardDuty adds in the future must be covered without changes to the rule. Every candidate pattern uses the source aws.guardduty and the detail type GuardDuty Finding.
+
+        Which detail section should the pattern use?
+    body:
+      options:
+        - { id: a, text: { en: "`\"detail\": {\"severity\": [{\"numeric\": [\">=\", 7]}], \"type\": [{\"anything-but\": [\"Recon:\"]}]}`" } }
+        - { id: b, text: { en: "`\"detail\": {\"severity\": [\">=\", 7], \"type\": [{\"anything-but\": {\"prefix\": \"Recon:\"}}]}`" } }
+        - { id: c, text: { en: "`\"detail\": {\"severity\": [{\"numeric\": [\">=\", 7]}], \"type\": [{\"anything-but\": {\"prefix\": \"Recon:\"}}]}`" } }
+        - { id: d, text: { en: "`\"detail\": {\"severity\": [{\"numeric\": [\">=\", 7]}], \"type\": [{\"prefix\": \"Recon:\"}]}`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Severity is a number, so the threshold needs a numeric comparison inside a numeric operator. Excluding every type that starts with Recon: needs anything-but combined with prefix, which also covers finding types added later.
+      options:
+        a: { en: "anything-but with a list of values excludes only the exact string Recon:, so every real reconnaissance type, such as Recon:EC2/PortProbeUnprotectedPort, still matches." }
+        b: { en: "Without the numeric operator, the array lists exact values: the rule matches only the string >= or the number 7, not every severity from 7 upward." }
+        d: { en: "A prefix filter keeps only the reconnaissance findings, the opposite of the requirement." }
+    references:
+      - title: Comparison operators for use in event patterns in Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-pattern-operators.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-45-09
+    objective: "4.3.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company wants every Amazon EC2 instance in one account and Region to be a Systems Manager managed node so that the CloudWatch agent can be installed through Run Command. Instances are launched by many teams into private subnets with no route to the internet and no NAT gateway. The instances run SSM Agent 3.3, but several teams launch them with IMDSv1 allowed and IMDSv2 optional. Some instances have instance profiles that grant only Amazon S3 permissions, and some have none. The security team forbids changing the teams' instance profiles.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Default Host Management Configuration in the Region with the AWSSystemsManagerDefaultEC2InstanceManagementRole role." } }
+        - { id: b, text: { en: "Attach the AmazonSSMManagedInstanceCore policy to the role of every instance profile, and attach a new profile to the other instances." } }
+        - { id: c, text: { en: "Change the instance metadata options of the instances so that IMDSv2 is required, and enforce it for new launches." } }
+        - { id: d, text: { en: "Create a gateway VPC endpoint for Systems Manager and associate it with the route tables of the private subnets." } }
+        - { id: e, text: { en: "Create interface VPC endpoints for ssm, ssmmessages and ec2messages in the private subnets of the VPC." } }
+        - { id: f, text: { en: "Create a hybrid activation, and register every instance with its activation code and ID as a managed node." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Default Host Management Configuration gives SSM Agent the permissions of one role for every instance of the account and Region, without instance profile changes; the existing S3-only profiles don't grant ssm:UpdateInstanceInformation, so they don't take precedence. It supports only instances that use IMDSv2 and needs SSM Agent 3.2.582.0 or later. Without internet access, the agent reaches Systems Manager through interface VPC endpoints for ssm, ssmmessages and ec2messages.
+      options:
+        b: { en: "Changing the teams' instance profiles is forbidden by the security team." }
+        d: { en: "Gateway endpoints exist only for Amazon S3 and DynamoDB; Systems Manager uses interface endpoints." }
+        f: { en: "Hybrid activations are for on-premises servers and other clouds; EC2 instances become managed through Default Host Management Configuration or an instance profile." }
+    references:
+      - title: Managing EC2 instances automatically with Default Host Management Configuration
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/fleet-manager-default-host-management-configuration.html
+      - title: Improve the security of EC2 instances by using VPC endpoints for Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-45-10
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's worker fleet runs in an Amazon EC2 Auto Scaling group and processes jobs from an Amazon SQS queue. A nightly maintenance task drives CPU utilization above 70 percent while the queue is empty, and downstream throttling sometimes leaves more than 500 visible messages while the CPU is idle. The group must scale out only when the group's average CPU utilization is above 70 percent AND the queue has more than 500 visible messages at the same time. An engineer created a composite alarm with the rule ALARM(HighCpu) AND ALARM(HighBacklog), but can't select the group's step scaling policy as its action. The company wants no custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the composite alarm, and add a Lambda action to it that calls SetDesiredCapacity on the group to add instances when it fires." } }
+        - { id: b, text: { en: "Attach the HighCpu and HighBacklog metric alarms to the same step scaling policy as two alarm actions of that policy." } }
+        - { id: c, text: { en: "Replace the step scaling policy with two target tracking policies, one on CPU utilization and one on the queue's backlog." } }
+        - { id: d, text: { en: "Create one metric alarm on a metric math expression that breaches only when both conditions hold, and use it for the step scaling policy." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Composite alarms can only notify SNS topics, invoke Lambda functions and create OpsItems or incidents; they can't run Auto Scaling actions. A metric alarm on a metric math expression that combines up to 10 metrics into a single time series can run Auto Scaling actions, so one expression that breaches only when both conditions hold drives the step scaling policy.
+      options:
+        a: { en: "The Lambda function is custom code to write and maintain, which the company wants to avoid." }
+        b: { en: "Each metric alarm would run the policy on its own, so the group would scale out when either condition is true, including the nightly maintenance." }
+        c: { en: "With several target tracking policies, the group scales out when any one of them requires it, so either condition alone would add instances." }
+    references:
+      - title: Composite alarms
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/alarm-combining.html
+      - title: Create a CloudWatch alarm based on a metric math expression
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create-alarm-on-metric-math-expression.html

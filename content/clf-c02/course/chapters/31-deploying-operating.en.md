@@ -77,7 +77,7 @@ The models are often combined with the service models:
 | Service model | You manage | AWS example |
 | --- | --- | --- |
 | Infrastructure as a service (IaaS) | Operating system, runtime, application, data | Amazon EC2 |
-| Platform as a service (PaaS) | Application and data | AWS Elastic Beanstalk |
+| Platform as a service (PaaS) | Application and data | Closest AWS example: AWS Elastic Beanstalk (AWS manages the platform, but you keep full control of the underlying resources) |
 | Software as a service (SaaS) | Only your use of the software and your data | A complete application delivered over the internet |
 
 > **Exam tip.** "Keep some systems in the on-premises data center and connect them to AWS" is hybrid. "Run AWS services inside our own data center" is AWS Outposts.

@@ -67,6 +67,7 @@ Conséquences pour l'analytique :
 - Athena ignore les objets en Glacier Flexible Retrieval et en Deep Archive. Pour les interroger, restaurez les objets et définissez la propriété de table `read_restored_glacier_objects` à `true` (tables Hive, moteur version 3) ; Athena ne restaure pas les objets lui-même.
 - Les transitions sont facturées par objet et les objets de moins de 128 Ko ne sont pas transférés par défaut : compactez les petits fichiers avant de les hiérarchiser.
 - Filtrez les règles par préfixe (`raw/`, `curated/`), par balise ou par taille d'objet ; une règle s'applique aux objets existants et nouveaux, et quand plusieurs règles correspondent à un objet, S3 applique l'action la moins coûteuse.
+- Les transitions enchaînées respectent la durée minimale de stockage de la classe intermédiaire : après Glacier Instant Retrieval à 30 jours, une transition ultérieure de la même règle (par exemple vers Deep Archive) peut intervenir au plus tôt à 120 jours.
 
 > **Piège d'examen.** Déplacer vers Glacier Flexible Retrieval des données que des tableaux de bord Athena lisent encore fait renvoyer silencieusement moins de lignes aux requêtes. Gardez les données interrogeables dans une classe en millisecondes (Standard-IA, Glacier Instant Retrieval ou Intelligent-Tiering sans les niveaux d'archive facultatifs).
 
@@ -101,7 +102,7 @@ Conséquences pour l'analytique :
 | Gestion des versions suspendue | Un marqueur de suppression avec un ID de version null remplace la version null |
 
 - `NoncurrentVersionExpiration` supprime définitivement les anciennes versions ; `NewerNoncurrentVersions` (de 1 à 100) conserve les plus récentes et exige un `Filter`.
-- `ExpiredObjectDeleteMarker` supprime les marqueurs de suppression qui n'ont plus aucune version derrière eux.
+- `ExpiredObjectDeleteMarker` supprime les marqueurs de suppression qui n'ont plus aucune version derrière eux. Il ne peut pas être combiné avec `Days` dans la même action `Expiration`, et une règle qui l'utilise ne peut pas filtrer par balises ; une règle `Days` ne supprime ces marqueurs qu'une fois ses critères d'âge atteints : un nettoyage immédiat exige une règle distincte.
 - La suppression est asynchrone, mais la facturation s'arrête à l'heure d'expiration.
 - Faire expirer un objet avant le minimum de sa classe (30, 90 ou 180 jours) est facturé pour le minimum complet.
 - Une politique de compartiment ne peut pas bloquer les suppressions du cycle de vie ; les versions protégées par Object Lock ne sont pas supprimées.
@@ -139,7 +140,7 @@ Une demande de suppression (par exemple une personne concernée qui exerce son d
 
 | Magasin | Comment supprimer définitivement |
 | --- | --- |
-| S3, avec gestion des versions | Supprimer chaque version et les marqueurs de suppression (ou `NoncurrentVersionExpiration`) ; les objets sous Object Lock ne peuvent pas être supprimés avant la fin de la rétention |
+| S3, avec gestion des versions | Supprimer chaque version et les marqueurs de suppression (ou `NoncurrentVersionExpiration`) ; les versions sous Object Lock en mode conformité (compliance) ne peuvent pas être supprimées avant la fin de la rétention ; en mode gouvernance (governance), un principal disposant de `s3:BypassGovernanceRetention` peut les supprimer avec l'en-tête `x-amz-bypass-governance-retention:true` |
 | Tables Iceberg | `DELETE FROM ... WHERE`, puis expiration des instantanés et suppression des fichiers orphelins (`VACUUM` dans Athena) ; d'ici là, les instantanés antérieurs contiennent encore les lignes |
 | Fichiers Parquet ou CSV simples | Réécrire les fichiers ou partitions concernés sans les enregistrements |
 | Redshift | `DELETE`, puis l'espace est récupéré par le vacuum delete automatique ou par `VACUUM DELETE ONLY` |
@@ -157,7 +158,7 @@ Chiffrer les données de chaque locataire avec sa propre clé KMS permet l'effac
 
 | Magasin | Résilience intégrée | Protection ajoutée |
 | --- | --- | --- |
-| S3 | Plusieurs zones de disponibilité (sauf classes One Zone), durabilité de 11 neuf | Gestion des versions ; réplication entre Régions ou dans la même Région (gestion des versions sur les deux compartiments ; S3 Replication Time Control réplique 99,99 % des objets en 15 minutes) ; Object Lock |
+| S3 | Plusieurs zones de disponibilité (sauf classes One Zone), durabilité de 11 neuf | Gestion des versions ; réplication entre Régions ou dans la même Région (gestion des versions sur les deux compartiments ; uniquement les nouveaux objets, les objets existants exigent S3 Batch Replication ; S3 Replication Time Control réplique 99,99 % des nouveaux objets en 15 minutes et ne s'applique pas à Batch Replication) ; Object Lock |
 | DynamoDB | Répliqué entre zones de disponibilité | Restauration à un instant dans le passé (PITR), période de 1 à 35 jours (35 par défaut), restauration dans une nouvelle table, y compris dans une autre Région ; sauvegardes à la demande ; tables globales pour un actif-actif multi-Régions |
 | Redshift provisionné | Instantanés automatiques environ toutes les 8 heures ou tous les 5 Go de modifications par nœud ; rétention de 1 jour par défaut, de 1 à 35 jours sur RA3 et RG | Instantanés manuels conservés jusqu'à leur suppression ; copie d'instantanés entre Régions ; Multi-AZ (RA3 et RG, deux zones, RPO nul, SLA de 99,99 %) |
 | Redshift Serverless | Points de récupération toutes les 30 minutes, conservés 24 heures | Instantanés manuels, AWS Backup |

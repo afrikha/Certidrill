@@ -1,0 +1,310 @@
+chapter: 21-identity-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is connecting its external identity provider (IdP) to the organization instance of AWS IAM Identity Center. Employees must sign in to the AWS access portal with their corporate credentials, and users and groups created in the IdP must appear in IAM Identity Center without manual work.
+
+        Which standard protocols should the company configure for these two needs?
+    body:
+      options:
+        - { id: a, text: { en: "SCIM 2.0 to sign the employees in, and SAML 2.0 to synchronize users and groups from the IdP." } }
+        - { id: b, text: { en: "OpenID Connect to sign the employees in, and SAML 2.0 to synchronize users and groups from the IdP." } }
+        - { id: c, text: { en: "SAML 2.0 to sign the employees in, and SCIM 2.0 to synchronize users and groups from the IdP." } }
+        - { id: d, text: { en: "SCIM 2.0 for both needs, because a SCIM connection also carries the sign-in of each employee." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With an external IdP, SAML 2.0 federates the sign-in to the AWS access portal, and SCIM 2.0 provisions (synchronizes) users and groups automatically into IAM Identity Center. SCIM authenticates no one; the SAML NameID must match the user name that SCIM provisions, or sign-in fails.
+      options:
+        a: { en: "The roles are inverted: SCIM only provisions identities, and SAML 2.0 carries the authentication." }
+        b: { en: "SAML 2.0 is not a provisioning protocol; automatic provisioning into IAM Identity Center uses SCIM 2.0." }
+        d: { en: "SCIM synchronizes user and group information only; a sign-in protocol such as SAML 2.0 is still required." }
+    references:
+      - title: Provision users and groups from an external identity provider using SCIM
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/provision-automatically.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-21-02
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's mobile app signs users in with an Amazon Cognito user pool. A new feature lets each signed-in user upload photos from the app directly to an Amazon S3 bucket, with no backend server in the upload path.
+
+        What should the company add so that the app can make these S3 calls?
+    body:
+      options:
+        - { id: a, text: { en: "A Cognito identity pool that exchanges the user pool tokens for temporary AWS credentials of an IAM role." } }
+        - { id: b, text: { en: "A Cognito user pool resource server, so that the access token can sign the S3 requests directly." } }
+        - { id: c, text: { en: "An IAM user for each app user, with access keys that the app downloads after each sign-in." } }
+        - { id: d, text: { en: "A bucket policy that trusts the user pool as principal, so that S3 accepts the user pool ID token." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A user pool authenticates users and issues JWTs, but those tokens are not AWS credentials. An identity pool, with the user pool as identity provider, exchanges the tokens for temporary AWS credentials of an IAM role, which the app uses to call Amazon S3 directly.
+      options:
+        b: { en: "Resource servers define custom OAuth scopes for your own APIs; S3 requests must be signed with AWS credentials, not with a JWT." }
+        c: { en: "IAM users with access keys are long-term credentials distributed to devices, the opposite of the temporary credentials an identity pool provides." }
+        d: { en: "A bucket policy cannot name a Cognito user pool as principal, and S3 does not accept JWTs as authentication." }
+    references:
+      - title: Amazon Cognito identity pools
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-identity.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-21-03
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS company stores the data of 4,000 tenants in one Amazon DynamoDB table, with the tenant ID as partition key. A token broker service assumes a shared IAM role named TenantData to get credentials for each request. The security team wants each set of credentials to reach only the items of the tenant that made the request, without creating one IAM role per tenant.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach a permissions boundary to TenantData that allows DynamoDB access only to the items whose keys match the tenant ID." } }
+        - { id: b, text: { en: "Attach an SCP to the account that denies DynamoDB access when the partition key differs from the tenant of the request." } }
+        - { id: c, text: { en: "Add a resource-based policy to the table with one statement per tenant that allows access to its own partition key." } }
+        - { id: d, text: { en: "Have the broker pass a session policy in each AssumeRole call that allows only items whose leading key is the tenant ID." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A session policy passed in AssumeRole limits one session: its permissions are the intersection of the role's identity-based policies and the session policy. The broker can generate, per request, a policy with a dynamodb:LeadingKeys condition on the tenant ID, so every session reaches only one tenant's items with one shared role.
+      options:
+        a: { en: "A boundary is fixed on the role and applies identically to every session, so it cannot vary per tenant and per request." }
+        b: { en: "An SCP applies the same guardrail to every principal of the account; it has no per-request knowledge of which tenant the broker serves." }
+        c: { en: "Statements per tenant would all name the same role, so any session of TenantData would still match every tenant's statement." }
+    references:
+      - title: Policies and permissions in AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-21-04
+    objective: "2.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs reporting jobs on on-premises Linux servers. The jobs read from Amazon S3 with the access keys of an IAM user, which are stored in a configuration file on each server. The company's enterprise certificate authority already issues an X.509 certificate to every server. The security team wants the jobs to stop using long-term AWS credentials.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Move the access keys to AWS Secrets Manager with automatic rotation, and have the jobs read the keys at startup." } }
+        - { id: b, text: { en: "Create an IAM Roles Anywhere trust anchor for the enterprise CA, a profile and a role, and use the credential helper on the servers." } }
+        - { id: c, text: { en: "Create an IAM OIDC identity provider for the enterprise CA, and have the jobs call AssumeRoleWithWebIdentity with the server certificates." } }
+        - { id: d, text: { en: "Create one IAM user per server instead of a shared user, and rotate each user's access keys every 90 days with a scheduled script." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          IAM Roles Anywhere lets workloads outside AWS exchange X.509 certificates issued by a trusted CA for temporary AWS credentials. The trust anchor references the enterprise CA, the profile lists the roles that can be assumed, and the role trusts the Roles Anywhere service principal; the credential helper supplies the credentials to the SDK.
+      options:
+        a: { en: "Rotated access keys in Secrets Manager are still long-term IAM user credentials, which the requirement rules out." }
+        c: { en: "AssumeRoleWithWebIdentity takes an OIDC identity token, not an X.509 certificate; certificate-based exchange is IAM Roles Anywhere." }
+        d: { en: "Per-server IAM users only narrow the blast radius; their access keys remain long-term credentials." }
+    references:
+      - title: What is AWS Identity and Access Management Roles Anywhere?
+        url: https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-21-05
+    objective: "2.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 80 AWS accounts in one organization and runs workloads in the us-east-1 and eu-west-1 Regions. Sharing resources between accounts of the organization is expected. The security team wants findings for every S3 bucket, KMS key, IAM role or SQS queue in these Regions whose policy grants access to a principal outside the organization. A delegated administrator account for IAM Access Analyzer already exists.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create one external access analyzer with the organization as zone of trust in us-east-1, because analyzers report on every Region." } }
+        - { id: b, text: { en: "Create one unused access analyzer with the organization as zone of trust in the delegated administrator account." } }
+        - { id: c, text: { en: "Create an external access analyzer with the organization as zone of trust in each of the two Regions, in the delegated administrator account." } }
+        - { id: d, text: { en: "Create an external access analyzer with the account as zone of trust in each Region of every account, from a StackSet." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An external access analyzer reports resources shared outside its zone of trust; with the organization as zone of trust, sharing between member accounts is treated as trusted. External access analysis covers only the resources of the Region where the analyzer is created, so one analyzer is needed in each Region that has resources.
+      options:
+        a: { en: "External access analyzers are Regional: an analyzer in us-east-1 does not analyze the resources in eu-west-1." }
+        b: { en: "Unused access analyzers list unused roles, keys and permissions; they do not report resources shared outside the organization." }
+        d: { en: "With the account as zone of trust, every share with another account of the organization becomes a finding, which the company considers expected." }
+    references:
+      - title: Using AWS Identity and Access Management Access Analyzer
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs an Amazon EKS cluster in a shared services account. Most workloads run on managed node groups of Linux EC2 instances and receive AWS permissions through EKS Pod Identity associations, which the platform team has made the standard. A Fargate profile now runs every pod of the batch namespace on AWS Fargate, to isolate untrusted batch code. A new batch service account named report-reader must read one Amazon S3 prefix. The security team requires least privilege for that service account only, no long-term credentials, and no access to the permissions of the node instance roles.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a pod identity association for report-reader in the batch namespace with a role that allows reading the S3 prefix." } }
+        - { id: b, text: { en: "Create an IAM OIDC provider for the cluster and a role that trusts it for report-reader, and annotate the service account with the role." } }
+        - { id: c, text: { en: "Add read access to the S3 prefix to the pod execution role of the Fargate profile that schedules the batch namespace." } }
+        - { id: d, text: { en: "Add read access to the S3 prefix to the node instance role, and let the batch pods use the instance metadata service." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          EKS Pod Identity works only for pods on Linux EC2 instances; pods on Fargate are not supported, and AWS directs Fargate pods that need IAM credentials to IAM roles for service accounts (IRSA). A cluster OIDC provider and a role whose trust policy is restricted to the report-reader service account give exactly that service account temporary, least-privilege credentials.
+      options:
+        a: { en: "Pod Identity associations are not supported for Linux or Windows pods that run on Fargate, so the pod would receive no credentials." }
+        c: { en: "The pod execution role is used by the Fargate infrastructure (for example to pull images); granting it S3 access is not how application code gets per-service-account credentials." }
+        d: { en: "The instance metadata service is not available to Fargate pods, and widening a node role breaks the least-privilege requirement." }
+    references:
+      - title: Learn how EKS Pod Identity grants pods access to AWS services
+        url: https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html
+      - title: Simplify compute management with AWS Fargate
+        url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-21-07
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs an AWS Lambda function in its analytics account with an execution role named ReportRole. In each invocation, the function reads objects under the exports/ prefix of an Amazon S3 bucket that belongs to the finance account, and then writes a summary to an Amazon DynamoDB table in the analytics account. The bucket uses SSE-S3 encryption and has ACLs disabled. The function uses the default credentials of its execution role, and the team cannot change the code to call AWS STS. The finance account's security team requires least privilege.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "In the finance account, attach a resource control policy (RCP) that allows s3:GetObject on exports/* to ReportRole." } }
+        - { id: b, text: { en: "In the analytics account, add an allow for s3:GetObject on the bucket's exports/* objects to the identity policy of ReportRole." } }
+        - { id: c, text: { en: "In the finance account, create a role that trusts the analytics account and can read exports/*, and allow ReportRole to assume it." } }
+        - { id: d, text: { en: "In the finance account, add a bucket policy statement that allows s3:GetObject on exports/* to the ReportRole ARN." } }
+        - { id: e, text: { en: "In the analytics account, set a permissions boundary on ReportRole that allows s3:GetObject on the bucket's exports/* objects." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A resource-based policy lets the caller keep its own permissions, so the same ReportRole credentials can read the finance bucket and write to the local DynamoDB table without switching roles. Across accounts, access needs both halves: the bucket policy in the finance account that names ReportRole, and an allow in ReportRole's identity policy in the analytics account.
+      options:
+        a: { en: "RCPs only restrict the maximum permissions on resources; they never grant access." }
+        c: { en: "Role assumption requires the code to call AWS STS, and the assumed role would replace ReportRole's permissions for the DynamoDB write." }
+        e: { en: "A permissions boundary sets a maximum for identity-based policies and grants nothing by itself." }
+    references:
+      - title: Policies and permissions in AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany uses the organization instance of AWS IAM Identity Center with an external identity provider (IdP) that provisions users through SCIM. Each user has a cost center attribute in the IdP, which SCIM already synchronizes into IAM Identity Center. Developers in 40 workload accounts must manage only the Amazon EC2 instances whose CostCenter tag equals their own cost center. The company creates new cost centers every month and wants no permission set or policy change when that happens. The solution must have the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create one permission set per cost center with a policy for that CostCenter value, and assign each to the matching IdP group." } }
+        - { id: b, text: { en: "Keep the SCIM synchronization as it is, because IAM Identity Center adds every synchronized attribute to the session as a tag." } }
+        - { id: c, text: { en: "Have the IdP send CostCenter in the TransitiveTagKeys SAML attribute, and allow sts:TagSession in each account's IAM roles." } }
+        - { id: d, text: { en: "Select the cost center attribute as CostCenter in attributes for access control, and use one permission set that matches it to the tag." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Attributes for access control pass selected user attributes as session tags into the accounts, where policies reference them with aws:PrincipalTag. One permission set whose policy allows EC2 actions when ec2:ResourceTag/CostCenter equals ${aws:PrincipalTag/CostCenter} works for every current and future cost center, with values already kept current by SCIM.
+      options:
+        a: { en: "A permission set per cost center works but must be created and assigned every month, which is the overhead the company wants to avoid." }
+        b: { en: "Synchronized attributes become session tags only after they are selected in attributes for access control (or sent in the AccessControl SAML attribute)." }
+        c: { en: "Transitive tag keys apply to IAM SAML federation with AssumeRoleWithSAML; Identity Center permission sets receive tags through attributes for access control." }
+    references:
+      - title: Attributes for access control
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/attributesforaccesscontrol.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-21-09
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany's platform team wants application developers in a workload account to create IAM roles for their own AWS Lambda functions without waiting for a ticket. The developers' role has no IAM write permissions today. Every role that the developers create must have the AppBoundary managed policy as its permissions boundary. The developers must not be able to remove the boundary from a role or change what AppBoundary allows. The platform team's own administrators must keep their full permissions in the account.
+
+        Which combination of statements should be added to the developers' identity policy? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Allow iam:CreateRole, iam:PutRolePermissionsBoundary, iam:AttachRolePolicy and iam:PutRolePolicy when iam:PermissionsBoundary equals the AppBoundary ARN." } }
+        - { id: b, text: { en: "Allow iam:CreateRole when aws:RequestTag/boundary equals AppBoundary, so that every new role is tagged with its boundary." } }
+        - { id: c, text: { en: "Deny iam:CreatePolicyVersion, iam:DeletePolicyVersion, iam:SetDefaultPolicyVersion and iam:DeletePolicy on the AppBoundary policy." } }
+        - { id: d, text: { en: "Deny iam:DeleteRolePermissionsBoundary on every role in the account." } }
+        - { id: e, text: { en: "Set AppBoundary as the permissions boundary of the developers' role, so that the roles it creates inherit the boundary." } }
+        - { id: f, text: { en: "Attach AppBoundary as an SCP to the workload account, so that no role in the account can exceed the boundary." } }
+      choose: 3
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          The iam:PermissionsBoundary condition lets developers create or change roles only when AppBoundary is the boundary. Denying the policy-version and delete actions on AppBoundary stops them from widening the boundary itself, and denying iam:DeleteRolePermissionsBoundary stops them from removing it after creation.
+      options:
+        b: { en: "A tag is only a label; it does not set a permissions boundary, so a tagged role could still have unlimited permissions." }
+        e: { en: "A boundary caps the identity it is attached to; roles created by that identity do not inherit it." }
+        f: { en: "An SCP would cap every principal in the account, including the platform administrators who must keep full permissions." }
+    references:
+      - title: Permissions boundaries for IAM entities
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-21-10
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's analysts work on Amazon EC2 instances in a VPC that has no internet gateway and no NAT gateway. The instances reach Amazon S3 only through an S3 gateway endpoint that still has the default endpoint policy, and they use no AWS-owned buckets. An audit found two exfiltration paths: an analyst can configure the access keys of a personal AWS account on an instance and copy data to a personal bucket, and an analyst's organization credentials can write to buckets owned by other companies. The organization already has an RCP that requires aws:PrincipalOrgID on its own buckets.
+
+        Which solution will close both paths?
+    body:
+      options:
+        - { id: a, text: { en: "Attach an SCP that denies S3 actions when aws:ResourceOrgID is not the organization ID, to every account of the organization." } }
+        - { id: b, text: { en: "Add aws:SourceVpce conditions to the bucket policies of every organization bucket, so that only this endpoint can reach them." } }
+        - { id: c, text: { en: "Extend the RCP so that it also denies S3 actions when aws:ResourceOrgID is not the organization ID, for every principal." } }
+        - { id: d, text: { en: "Replace the endpoint policy with one that allows S3 actions only when aws:PrincipalOrgID and aws:ResourceOrgID equal the organization ID." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A VPC endpoint policy controls which principals can use the endpoint to reach which resources, whoever owns the credentials. Requiring both aws:PrincipalOrgID and aws:ResourceOrgID on the only path to S3 blocks personal-account principals and blocks organization principals from reaching buckets outside the organization.
+      options:
+        a: { en: "An SCP applies only to principals of the organization; the personal account's credentials are not subject to it, so the first path stays open." }
+        b: { en: "Restricting organization buckets to the endpoint protects them from other networks but does nothing to stop writes to a personal or third-party bucket." }
+        c: { en: "RCPs apply only to resources in the organization's member accounts; a personal or third-party bucket is outside their reach." }
+    references:
+      - title: Control access to VPC endpoints using endpoint policies
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-access.html
+      - title: AWS global condition context keys
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html

@@ -14,7 +14,7 @@ A robust instruction framework has three layers: a **role and rules** layer (sys
 | System prompt | Role definition, scope and rules (models that support Converse or the Anthropic Messages API) |
 | Inference configuration | `maxTokens`, `temperature`, `topP`, `stopSequences`; model-specific fields in `additionalModelRequestFields` |
 | Tools | Tool configuration stored with the prompt, for models that support tool use |
-| Variants | Up to 3 variants (different wording, model or settings) compared side by side |
+| Variants | Alternative configurations (different wording, model or settings) compared side by side |
 | Metadata | Key-value pairs on each variant (owner, use case, ticket) |
 
 The application then calls the prompt by ARN. With a Prompt Management ARN as `modelId`, the Converse request **cannot** include `system`, `inferenceConfig`, `toolConfig` or `additionalModelRequestFields`: they come from the managed prompt, which is how a central team enforces role definitions. The request supplies `promptVariables` and may append `messages`.
@@ -76,7 +76,7 @@ DynamoDB items are limited to 400 KB, so very long histories go to S3 with a poi
 
 Treat prompts like code: parameterized templates, versions, reviews, approvals, audit.
 
-**Versions**: saving a prompt updates its working **draft**. A **version** is an immutable snapshot of the draft, numbered from 1; the application calls a specific version ARN (`prompt/PROMPT12345:3`), so editing the draft never changes production. Rolling back means pointing the application (or its configuration in AWS AppConfig or Parameter Store) to the previous version ARN.
+**Versions**: saving a prompt updates its working **draft**. A **version** is a snapshot of the prompt created at a point in time, numbered from 1; the application calls a specific version ARN (`prompt/PROMPT12345:3`), so editing the draft never changes production. Rolling back means pointing the application (or its configuration in AWS AppConfig or Parameter Store) to the previous version ARN.
 
 **Approval workflow**:
 
@@ -138,6 +138,8 @@ A prompt change can silently break a downstream parser or degrade accuracy. Buil
 }
 ```
 
+An Inline Map runs up to 40 iterations concurrently; `MaxConcurrency` 0 (the default) sets no limit, so set a value that keeps model calls under the quota. Put `Retry` on the task inside the item processor: a retrier on the Inline Map state itself applies to all iterations, so cases that already passed would run again.
+
 Run the suite with `temperature` 0 (or several runs per case) so that results are comparable between versions.
 
 <!-- section: prompt-refinement | objectives: 1.6.5 -->
@@ -173,7 +175,7 @@ Amazon Bedrock Flows links prompts, knowledge bases, Lambda functions and other 
 | Lambda function | Pre-processing and post-processing: validation, enrichment, calls to business APIs |
 | Inline code | Python run in an AWS-managed environment (preview) |
 | S3 storage / S3 retrieval | Writes or reads an S3 object |
-| Lex | Sends an utterance to an Amazon Lex bot and returns the predicted intent |
+| Lex | Sends an utterance to an Amazon Lex bot and returns the predicted intent; one utterance per node, no multi-turn conversations |
 | Agent | Calls a Bedrock Agents alias |
 
 Patterns:
@@ -190,7 +192,7 @@ Deployment: the working draft has a test alias `TSTALIASID`; a **version** is an
 <!-- section: key-points -->
 ## Key points
 
-- Prompt Management: `{{variables}}`, `TEXT` or `CHAT`, up to 3 variants, immutable versions. Calling a prompt ARN forbids `system`, `inferenceConfig`, `toolConfig` and `additionalModelRequestFields` in the request: the managed prompt enforces them.
+- Prompt Management: `{{variables}}`, `TEXT` or `CHAT`, variants to compare, versions as point-in-time snapshots. Calling a prompt ARN forbids `system`, `inferenceConfig`, `toolConfig` and `additionalModelRequestFields` in the request: the managed prompt enforces them.
 - Guardrails enforce rules that prompts cannot guarantee; structured outputs guarantee schema-valid JSON.
 - Inference is stateless: store history in DynamoDB (TTL, 400 KB items) or AgentCore Memory; Comprehend custom classification for intent; Step Functions for clarification steps.
 - Governance: draft, test, approve, version; CloudTrail for API activity, model invocation logging for prompt and response content, `requestMetadata` to tag invocations.

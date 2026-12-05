@@ -74,7 +74,7 @@ Comment obtenir les performances :
 <!-- section: s3-performance | objectives: 3.1.4 -->
 ## Performances d'Amazon S3
 
-- Taux de requêtes : au moins **3 500 requêtes PUT/COPY/POST/DELETE et 5 500 GET/HEAD par seconde et par préfixe partitionné**, sans limite du nombre de préfixes. Répartissez les clés sur plusieurs préfixes et parallélisez pour multiplier le taux (10 préfixes permettent environ 55 000 lectures par seconde). Pendant que S3 monte en charge, les clients peuvent recevoir des erreurs **503 Slow Down** : réessayez avec un délai exponentiel.
+- Taux de requêtes : au moins **3 500 requêtes PUT/COPY/POST/DELETE ou 11 000 GET/HEAD par seconde et par préfixe partitionné**, et S3 monte plus haut à mesure que le trafic augmente. Répartissez les requêtes sur de nombreux préfixes et parallélisez pour multiplier le taux ; le caractère `/` d'une clé n'a rien de spécial, si bien que des chemins en forme de dossiers n'augmentent pas à eux seuls le taux. Pendant que S3 monte en charge, les clients peuvent recevoir des erreurs **503 Slow Down** : réessayez avec un délai exponentiel.
 - **Chargement partitionné (multipart upload)** : bonne pratique pour les objets de 100 Mo ou plus ; les parties se chargent en parallèle et une partie en échec est renvoyée seule (jusqu'à 10 000 parties).
 - **Récupérations par plage d'octets (byte-range fetches)** : téléchargez en parallèle des parties d'un gros objet, ou seulement la partie utile.
 - **S3 Transfer Acceleration** : fait passer les chargements et téléchargements par les emplacements périphériques CloudFront puis par le réseau AWS ; pour des clients éloignés de la Région du compartiment.
@@ -156,6 +156,6 @@ aws ec2 modify-volume --volume-id vol-0abc1234def567890 \
 
 - Bloc pour une instance et les bases de données, fichier pour l'accès partagé, objet pour une échelle illimitée et l'accès par API.
 - gp3 est le choix par défaut : 3 000 IOPS et 125 Mio/s inclus, IOPS et débit provisionnés indépendamment de la taille. io2 Block Express pour des IOPS et une latence extrêmes ; st1/sc1 pour du HDD séquentiel, jamais en démarrage.
-- S3 évolue par préfixe (3 500 écritures / 5 500 lectures par seconde) ; chargement partitionné, récupérations par plage d'octets, Transfer Acceleration, CloudFront, S3 Express One Zone.
+- S3 évolue par préfixe (3 500 écritures ou 11 000 lectures par seconde) ; chargement partitionné, récupérations par plage d'octets, Transfer Acceleration, CloudFront, S3 Express One Zone.
 - EFS : General Purpose plus débit Elastic dans la plupart des cas. FSx for Lustre pour le HPC sur des données S3.
 - Hybride : Storage Gateway pour un accès local continu, DataSync pour les transferts, Transfer Family pour les partenaires SFTP, Outposts pour les données qui restent sur site.

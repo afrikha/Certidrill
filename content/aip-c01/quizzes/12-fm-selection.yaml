@@ -1,0 +1,347 @@
+chapter: 12-fm-selection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-12-01
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application in eu-west-3 calls a foundation model through an EU geographic cross-Region inference profile, so some of its requests are processed in other EU Regions. The finance team asks how these requests are charged.
+
+        What should you answer?
+    body:
+      options:
+        - id: a
+          text: { en: "At the price of the source Region from which the profile is called, with no additional routing charge" }
+        - id: b
+          text: { en: "At the price of the Region that processes each request, plus data transfer charges between the Regions" }
+        - id: c
+          text: { en: "At the price of the source Region, plus a fixed hourly charge for each inference profile that is in use" }
+        - id: d
+          text: { en: "At the highest price among the destination Regions of the profile, whichever Region processes the request" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Cross-Region inference has no additional routing cost: the price is calculated from the Region in which the inference profile is called. The data stays on the AWS network and is encrypted in transit between Regions.
+      options:
+        b: { en: "The processing Region doesn't set the price, and cross-Region inference adds no routing or transfer charge." }
+        c: { en: "Inference profiles have no hourly charge; on-demand requests are billed per token at the source Region's price." }
+        d: { en: "The price is the source Region's, not the highest destination price." }
+    references:
+      - title: Route model inference requests across AWS Regions with cross-Region inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-12-02
+    objective: "1.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's chatbot calls a foundation model in Amazon Bedrock on demand. The model card now shows that the model is in the Legacy state, with an end-of-life (EOL) date four months from now.
+
+        What happens to the chatbot's requests after the EOL date if the company takes no action?
+    body:
+      options:
+        - id: a
+          text: { en: "The requests fail, because the model is removed and Amazon Bedrock doesn't migrate applications to another model." }
+        - id: b
+          text: { en: "Amazon Bedrock sends the requests to the provider's newest Active model, which keeps the same model ID." }
+        - id: c
+          text: { en: "The requests keep working at a higher Legacy price until the company selects a replacement model." }
+        - id: d
+          text: { en: "The requests keep working for every account that invoked the model during the 15 days before the EOL date." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          After the EOL date, the model is removed from all AWS Regions and requests to it fail, unless the customer has a private arrangement with the provider. Migration doesn't happen automatically: the company must evaluate and switch to an Active model before the EOL date.
+      options:
+        b: { en: "Amazon Bedrock never redirects requests to a successor model; the migration is the customer's job." }
+        c: { en: "No paid extension is offered after EOL: the model is removed and requests fail." }
+        d: { en: "Fifteen days of inactivity is when existing customers may lose access during the Legacy period; it doesn't extend access past the EOL date." }
+    references:
+      - title: Model lifecycle - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-12-03
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GenAI service reads its model settings from an AWS AppConfig free form configuration profile in JSON, with the keys modelId, temperature and maxTokens. Last month, one operator deployed a configuration without the modelId key, and another deployed a temperature of 7; both changes broke the service. The team wants AppConfig to reject such configurations before they are deployed, without writing or maintaining any code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Add a JSON Schema validator to the configuration profile that requires modelId and limits temperature and maxTokens to allowed ranges." }
+        - id: b
+          text: { en: "Add an AWS Lambda validator to the configuration profile that parses the JSON and raises an exception for a missing or invalid key." }
+        - id: c
+          text: { en: "Add a CloudWatch alarm to the deployment so that AppConfig rolls back the configuration when the service's error rate rises." }
+        - id: d
+          text: { en: "Move the settings to Lambda environment variables, and validate them in the initialization code of the service's function." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          AppConfig supports JSON Schema validators for free form configurations: the schema declares the required keys and the allowed types and ranges, and AppConfig returns a validation error for data that doesn't conform. A profile can have up to two validators, and a schema is declarative, so no code has to be written or maintained.
+      options:
+        b: { en: "A Lambda validator would catch the errors, but it is code that the team must write and maintain, which the requirement excludes." }
+        c: { en: "An alarm-based rollback reacts after the bad configuration has reached the service and broken requests; it doesn't reject it beforehand." }
+        d: { en: "Environment variables leave AppConfig out entirely, and validation in the function is code that the team must write." }
+    references:
+      - title: Understanding validators - AWS AppConfig
+        url: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-configuration-and-profile-validators.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-12-04
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Step Functions workflow calls a model in Amazon Bedrock and implements the circuit breaker pattern with an Amazon DynamoDB table. When the model calls still fail after the retries, the workflow writes an item for the model with an expiry timestamp. A new execution starts while the table contains an item for the model whose expiry timestamp is still in the future.
+
+        What should the new execution do?
+    body:
+      options:
+        - id: a
+          text: { en: "Skip the model call and fail immediately or go to the fallback path, until the item's expiry timestamp has passed." }
+        - id: b
+          text: { en: "Call the model once to test it, and delete the item from the table if that call succeeds." }
+        - id: c
+          text: { en: "Call the model with more retry attempts than usual so that the outage is more likely to be over." }
+        - id: d
+          text: { en: "Wait in a Wait state until DynamoDB time to live (TTL) deletes the item, and then call the model." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An unexpired item means that the circuit is open: the workflow returns an immediate failure, or takes the fallback, without calling the model, so it doesn't tie up resources on calls that are likely to fail. Once the expiry timestamp has passed, calls go to the model again to test whether it has recovered.
+      options:
+        b: { en: "A trial call belongs after the expiry; calling while the circuit is open defeats the purpose of failing fast." }
+        c: { en: "More retries against a failing model are exactly what the circuit breaker avoids." }
+        d: { en: "The pattern fails fast instead of holding executions, and TTL only cleans up expired items; the expiry is enforced by comparing the timestamp." }
+    references:
+      - title: Circuit breaker pattern - AWS Prescriptive Guidance
+        url: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-12-05
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deploys a fine-tuned LLM with an Amazon SageMaker AI project that was created from a SageMaker-provided project template. Version 7 in the model package group is Approved and served production until yesterday, when version 8 was approved and deployed by the template's CI/CD pipeline. Version 8 now produces poor answers, and production must return to version 7 through the existing pipeline.
+
+        Which solution will meet these requirements with the LEAST effort?
+    body:
+      options:
+        - id: a
+          text: { en: "Update the approval status of version 8 from Approved to Rejected in the model package group." }
+        - id: b
+          text: { en: "Update the approval status of version 7 to Approved again so that the pipeline redeploys it." }
+        - id: c
+          text: { en: "Delete version 8 from the model package group, and wait for the pipeline to redeploy version 7." }
+        - id: d
+          text: { en: "Update the endpoint by hand with an endpoint configuration that uses the artifacts of version 7." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With the SageMaker-provided project templates, changing a version from Approved to Rejected starts the CI/CD pipeline to deploy the latest model version that still has the Approved status, which is version 7 here.
+      options:
+        b: { en: "Version 7 is already Approved; setting the same status again is not a status transition, so the template starts no deployment." }
+        c: { en: "Deleting a version is not one of the approval status changes that start the template's CI/CD deployment." }
+        d: { en: "A manual endpoint update bypasses the pipeline that the company must use, and leaves version 8 marked Approved for the next run." }
+    references:
+      - title: Update the Approval Status of a Model - Amazon SageMaker AI
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/model-registry-approve.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank is choosing between two text models in Amazon Bedrock for a fraud-case summarizer that runs in eu-central-1. Both models pass the bank's evaluation. Model A can be invoked on demand only through its EU geographic cross-Region inference profile. Model B can be invoked in eu-central-1 with its model ID and supports Provisioned Throughput there. The bank requires dedicated, guaranteed capacity through Provisioned Throughput, and processing only in EU Regions.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Choose Model A, purchase Provisioned Throughput for it, and invoke the provisioned capacity through the EU geographic inference profile." }
+        - id: b
+          text: { en: "Choose Model B, purchase Provisioned Throughput for it in eu-central-1, and invoke the model with the Provisioned Throughput ARN." }
+        - id: c
+          text: { en: "Choose Model A, and invoke it through the global cross-Region inference profile to obtain more capacity than the EU profile offers." }
+        - id: d
+          text: { en: "Choose Model B, and invoke it on demand in eu-central-1 with its model ID and the Priority service tier during peak hours." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Inference profiles don't support Provisioned Throughput, so a model that the bank can reach only through a profile can't give it provisioned capacity. Model B runs in eu-central-1 and supports Provisioned Throughput there, which meets both the capacity and the EU-only requirements.
+      options:
+        a: { en: "Inference profiles don't support Provisioned Throughput, so the provisioned capacity can't be invoked through the EU profile." }
+        c: { en: "A global profile can process requests outside the EU, and on-demand capacity isn't dedicated or guaranteed." }
+        d: { en: "The Priority tier serves on-demand requests ahead of others but is not the dedicated Provisioned Throughput capacity that the bank requires." }
+    references:
+      - title: Route model inference requests across AWS Regions with cross-Region inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-12-07
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company changes the model of its summarization service by deploying a new model ID in an AWS AppConfig free form configuration, which the service reads at runtime. Before any user receives a new model, the change must pass a quality check that sends 300 golden prompts to the new model and compares its scores with the current model; the check takes about 20 minutes. Model changes must still not require a redeployment of the service.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Add an AWS Lambda validator to the configuration profile that runs the 300-prompt check and raises an exception when the scores are lower." }
+        - id: b
+          text: { en: "Run the 300-prompt check in a pipeline stage against the new model ID, and start the AppConfig deployment only when the check passes." }
+        - id: c
+          text: { en: "Add a JSON Schema validator to the configuration profile that requires the modelId value to match the pattern of a Bedrock model ID." }
+        - id: d
+          text: { en: "Deploy the configuration with a linear deployment strategy and an alarm on the error rate, and roll back when the alarm fires." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AppConfig limits a Lambda validator to 15 seconds of run time, far less than a 20-minute evaluation. Running the check in a pipeline before StartDeployment gates the change, and the service still picks up the new model ID from AppConfig at runtime without a redeployment.
+      options:
+        a: { en: "AppConfig stops a validation Lambda function after 15 seconds, including start-up, so a 20-minute check can't run there." }
+        c: { en: "A schema checks the format of the value, not the quality of the model's answers." }
+        d: { en: "A gradual rollout already sends the new model to some users before any check, and an error-rate alarm doesn't measure answer quality." }
+    references:
+      - title: Understanding validators - AWS AppConfig
+        url: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-configuration-and-profile-validators.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-12-08
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's AWS Step Functions Express workflows call a model in Amazon Bedrock thousands of times per minute. During a recent model disruption, every execution waited through all of its retries, and the backlog slowed the whole application. The company wants a circuit breaker: after calls fail, executions must stop calling the model for 5 minutes and use a fallback, then try the model again. The state must be shared by all executions.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "When a call still fails after its retries, write an item for the model to an Amazon DynamoDB table with an expiry timestamp 5 minutes ahead." }
+        - id: b
+          text: { en: "Treat any item for the model as an open circuit, and rely on DynamoDB time to live (TTL) to delete the item when the 5 minutes end." }
+        - id: c
+          text: { en: "Before each call, query the table for an item for the model whose expiry timestamp is later than now, and go to the fallback if one exists." }
+        - id: d
+          text: { en: "Keep the circuit status in each execution's state input so that the following states can check it before they call the model." }
+        - id: e
+          text: { en: "Raise MaxAttempts in the retrier of the Task state so that each execution keeps trying until the model has recovered." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          In the AWS circuit breaker pattern, a workflow that still fails after its retries inserts an item with an expiry timestamp in a DynamoDB table that all executions share. Each execution first looks for an unexpired item and fails fast, or takes the fallback, when one exists; after the expiry, calls reach the model again.
+      options:
+        b: { en: "The pattern enforces the expiry by comparing the timestamp in the query; TTL only cleans up expired items in the background and doesn't delete them at an exact time." }
+        d: { en: "An execution's state is visible only to that execution, so other executions would keep calling the failing model." }
+        e: { en: "More retries make every execution wait longer, which is the backlog that the circuit breaker must prevent." }
+    references:
+      - title: Circuit breaker pattern - AWS Prescriptive Guidance
+        url: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-12-09
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company serves a fine-tuned LLM on an Amazon SageMaker AI real-time endpoint that runs on 20 GPU instances. The accelerated instance type is in high demand, and the company can't obtain more than 4 additional instances at a time. A new model version must replace the current one with traffic shifted in steps, each step monitored for 15 minutes, and all traffic must return to the current version automatically if a CloudWatch alarm fires.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Update the endpoint with a blue/green deployment that shifts traffic linearly in 20% steps with a 15-minute wait between steps, and configure CloudWatch auto-rollback alarms." }
+        - id: b
+          text: { en: "Update the endpoint with a rolling deployment with a maximum batch size of 4 instances, a 15-minute wait interval, auto-rollback alarms, and a 100% rollback batch size." }
+        - id: c
+          text: { en: "Update the endpoint with a rolling deployment with a maximum batch size of 60% of capacity, a 15-minute wait interval, auto-rollback alarms, and a 100% rollback batch size." }
+        - id: d
+          text: { en: "Update the endpoint with a blue/green canary deployment that sends 10% of the traffic to the new fleet for 15 minutes before the rest, with CloudWatch auto-rollback alarms." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Rolling deployments update the fleet in batches and clean up old instances after each shift, so they need far less extra capacity than blue/green, which AWS recommends for large models and accelerated instances. A batch of 4 instances is 20% of the fleet, inside the allowed 5–50%; the wait interval is the baking period, and a 100% rollback batch size returns all traffic to the old fleet when an alarm fires.
+      options:
+        a: { en: "Blue/green provisions a new fleet alongside the old one before shifting traffic, which needs much more additional capacity than the 4 instances available." }
+        c: { en: "The batch size of a rolling deployment must be 5–50% of the fleet, and 60% would also need 12 additional instances." }
+        d: { en: "A canary blue/green deployment also provisions the full new fleet, and it shifts the remaining traffic in one step instead of several." }
+    references:
+      - title: Use rolling deployments - Amazon SageMaker AI
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/deployment-guardrails-rolling.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-12-10
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company created Provisioned Throughput for a base model in Amazon Bedrock last year. It also serves a classifier that it fine-tuned from the same base model, through an on-demand custom model deployment. The base model has just entered the Legacy state, with its EOL date 6 months away. While the team evaluates replacements, it must keep both workloads running and prepare for a seasonal peak.
+
+        Which actions can the company still take while the base model is in the Legacy state? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Keep sending requests to the Provisioned Throughput that it created before the model entered the Legacy state." }
+        - id: b
+          text: { en: "Purchase additional Provisioned Throughput for the base model to absorb the traffic of the seasonal peak." }
+        - id: c
+          text: { en: "Run a new fine-tuning job on the base model with the labeled data collected since the last training run." }
+        - id: d
+          text: { en: "Create a new on-demand custom model deployment of the existing classifier for a second application." }
+        - id: e
+          text: { en: "Let Amazon Bedrock move the Provisioned Throughput to the successor model on the EOL date." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          In the Legacy state, existing Provisioned Throughput and on-demand deployments created before the model entered Legacy keep working, and a new custom model deployment for on-demand inference can still be created. New Provisioned Throughput and new fine-tuning jobs on the model are blocked.
+      options:
+        b: { en: "New Provisioned Throughput can't be created for a model in the Legacy state." }
+        c: { en: "New fine-tuning jobs can't be created on a model once it is in the Legacy state." }
+        e: { en: "Migration never happens automatically; after the EOL date, requests to the model fail." }
+    references:
+      - title: Model lifecycle - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-lifecycle.html

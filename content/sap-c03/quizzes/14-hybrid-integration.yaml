@@ -1,0 +1,315 @@
+chapter: 14-hybrid-integration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-14-01
+    objective: "1.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company associates two Amazon Route 53 private hosted zones with the same VPC: example.com and accounting.example.com. An instance in the VPC queries seattle.accounting.example.com. The record exists in neither zone, and public DNS fallback is not turned on for either zone.
+
+        What does Route 53 VPC Resolver return to the instance?
+    body:
+      options:
+        - { id: a, text: { en: "The answer from the example.com zone, because Resolver searches the parent zone when the subdomain zone has no match" } }
+        - { id: b, text: { en: "NXDOMAIN from the accounting.example.com zone, because Resolver uses only the most specific matching zone" } }
+        - { id: c, text: { en: "The answer from public DNS, because Resolver retries any name that is missing from all associated private zones" } }
+        - { id: d, text: { en: "SERVFAIL, because two private hosted zones with overlapping namespaces can't be associated with one VPC" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When private hosted zones have overlapping namespaces, VPC Resolver routes the query to the most specific match, here accounting.example.com. If the name doesn't exist in that zone, Resolver returns NXDOMAIN; it doesn't check the parent zone.
+      options:
+        a: { en: "Resolver doesn't walk up to example.com after choosing the more specific zone; the query ends in accounting.example.com." }
+        c: { en: "Resolver retries against public DNS only when public DNS fallback is turned on for the zone, which the stem rules out." }
+        d: { en: "Overlapping private hosted zones can be associated with the same VPC; Resolver picks the most specific one." }
+    references:
+      - title: Considerations when working with a private hosted zone - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-considerations.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-14-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has two AWS Direct Connect dedicated connections. Both connections terminate on separate AWS devices in the same Direct Connect location.
+
+        Which AWS Direct Connect Resiliency Toolkit model does this topology match, and which failure does it protect against?
+    body:
+      options:
+        - { id: a, text: { en: "High resiliency, which protects against device failure and against the loss of the location" } }
+        - { id: b, text: { en: "Maximum resiliency, which protects against device, connection and complete location failure" } }
+        - { id: c, text: { en: "Development and test, which protects against device failure but not against location failure" } }
+        - { id: d, text: { en: "Development and test, which protects against location failure but not against device failure" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Separate connections that terminate on separate devices in one location are the Development and test model. It survives the failure of one device, but the whole location remains a single point of failure, so it is meant for non-critical workloads.
+      options:
+        a: { en: "High resiliency needs one connection at each of two or more locations; one location can't survive its own failure." }
+        b: { en: "Maximum resiliency needs separate connections on separate devices in more than one location." }
+        d: { en: "This reverses the model: separate devices protect against device failure, and a single location can't protect against location failure." }
+    references:
+      - title: AWS Direct Connect Resiliency Toolkit
+        url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-14-03
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A laboratory's instruments save result files through SMB to a file server in the building throughout the day. The instruments must keep writing through SMB with low latency. Analysts want to query the same files with Amazon Athena in an Amazon S3 bucket as soon as they are uploaded, without a separate copy job to schedule.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Schedule an AWS DataSync task every hour that copies new files from the SMB server to the S3 bucket." } }
+        - { id: b, text: { en: "Deploy an Amazon S3 File Gateway on premises, and point the instruments to an SMB file share on the gateway." } }
+        - { id: c, text: { en: "Deploy a Volume Gateway in cached mode, and format an iSCSI volume as the instruments' file system." } }
+        - { id: d, text: { en: "Create an AWS Transfer Family SFTP server, and configure the instruments to upload files to it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An S3 File Gateway presents an SMB (or NFS) share on premises with a local cache for low-latency writes, and stores the files as objects in S3. Cloud services such as Athena then read the data directly in the bucket, with no copy job to operate.
+      options:
+        a: { en: "DataSync copies data on a schedule; it adds the copy job that the analysts want to avoid and delays the data by up to an hour." }
+        c: { en: "A Volume Gateway presents block storage; its data isn't stored as S3 objects that Athena can query." }
+        d: { en: "The instruments must keep writing through SMB; Transfer Family offers SFTP, FTPS, FTP and AS2, not SMB." }
+    references:
+      - title: What is Amazon S3 File Gateway - AWS Storage Gateway
+        url: https://docs.aws.amazon.com/filegateway/latest/files3/what-is-file-s3.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-14-04
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer registers two existing Linux servers in each store as Amazon ECS Anywhere external instances and runs a web service on them with the EXTERNAL launch type. Point-of-sale terminals in the store must reach the service through a single address, and traffic must be spread across both servers.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure the ECS service with an Application Load Balancer target group so that ECS registers each task automatically." } }
+        - { id: b, text: { en: "Run the tasks in the awsvpc network mode, and register the task network interfaces with a Network Load Balancer." } }
+        - { id: c, text: { en: "Turn on ECS service discovery for the service, and let the terminals resolve the AWS Cloud Map name of the tasks." } }
+        - { id: d, text: { en: "Run the tasks in the bridge or host network mode, and place a load balancer in the store in front of both servers." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Tasks on external instances must use the bridge, host or none network mode, and ECS service load balancing isn't supported for them. The company therefore manages its own load balancer in the store, in front of the ports that the tasks expose on the two servers.
+      options:
+        a: { en: "Service load balancing isn't supported on external instances, so ECS can't register the tasks with an ALB target group." }
+        b: { en: "The awsvpc network mode isn't supported on external instances." }
+        c: { en: "Service discovery isn't supported for services that run on external instances." }
+    references:
+      - title: Amazon ECS clusters for external instances - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-anywhere.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-14-05
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A mobile app calls an edge-optimized Amazon API Gateway REST API. One operation calls a legacy quotation system in the data center that needs 3 to 6 minutes to answer. The app must get an immediate acknowledgment and display the quotation when it is ready, and the legacy system can't be changed.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the integration timeout of the edge-optimized API to 10 minutes through Service Quotas, and keep the synchronous call." } }
+        - { id: b, text: { en: "Return 202 Accepted, queue the request in Amazon SQS for a worker that calls the legacy system, and let the app poll for the result." } }
+        - { id: c, text: { en: "Use a Lambda proxy integration whose function timeout is 30 minutes, so that the function waits for the legacy system before it responds." } }
+        - { id: d, text: { en: "Turn on API caching on the stage, so that the app gets the quotation from the cache once the legacy system has answered the first call." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A REST API integration times out after 29 seconds by default, so a call that lasts minutes must become asynchronous. The API acknowledges at once, a worker consumes the queued request and calls the legacy system, and the app polls for the result.
+      options:
+        a: { en: "The integration timeout can be raised only for Regional and private REST APIs, not edge-optimized ones, and a synchronous call wouldn't give an immediate acknowledgment." }
+        c: { en: "The Lambda timeout doesn't change the API Gateway integration timeout: the client still gets a timeout error after 29 seconds." }
+        d: { en: "Each quotation is a new request; caching doesn't remove the first slow call or the integration timeout." }
+    references:
+      - title: Quotas for configuring and running a REST API in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-14-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank connects its data center to 50 VPCs in eu-west-1 through a 10 Gbps AWS Direct Connect dedicated connection. A transit virtual interface reaches a Direct Connect gateway that is associated with a transit gateway. A new regulation requires IPsec encryption for all traffic between the data center routers and AWS. The security team forbids public IP addresses on any VPN endpoint and does not want to operate VPN appliances in AWS. The data center advertises about 400 prefixes, which the network team can't summarize.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a public virtual interface, and build AWS Site-to-Site VPN connections to the transit gateway over it, with BGP to the data center routers." } }
+        - { id: b, text: { en: "Turn on MACsec on the dedicated connection, and keep the transit virtual interface and the transit gateway association unchanged." } }
+        - { id: c, text: { en: "Build a private IP AWS Site-to-Site VPN to the transit gateway over the transit virtual interface, with private addresses for the tunnel endpoints." } }
+        - { id: d, text: { en: "Deploy IPsec virtual appliances behind a Gateway Load Balancer in an inspection VPC, and route the data center traffic through them." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A private IP Site-to-Site VPN runs IPsec over Direct Connect with private addresses on both tunnel ends and no third-party equipment. The transit gateway gets a private CIDR block, and the connection accepts up to 1,000 routes from the customer gateway, above the 100 routes per BGP session of a transit virtual interface without prefix controls.
+      options:
+        a: { en: "A VPN over a public virtual interface uses public IP addresses for the tunnel endpoints, which the security team forbids." }
+        b: { en: "MACsec encrypts at layer 2 between the router and the Direct Connect device; it isn't the required IPsec encryption." }
+        d: { en: "The security team doesn't want to operate VPN appliances in AWS." }
+    references:
+      - title: Private IP AWS Site-to-Site VPN with Direct Connect
+        url: https://docs.aws.amazon.com/vpn/latest/s2svpn/private-ip-dx.html
+      - title: Direct Connect quotas - AWS Direct Connect
+        url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/limits.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-14-07
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer runs its ERP database on a server that uses 30 TB of iSCSI block storage. The whole dataset must stay on premises with low-latency access, and point-in-time backups must be sent asynchronously to AWS so that the company can recover the volumes on Amazon EC2 after a disaster. The company also writes weekly backups with its existing backup application to physical tapes that are shipped offsite. It wants to stop handling tapes, keep the backup application and its tape jobs unchanged, and archive the backups in S3 Glacier Deep Archive.
+
+        Which combination of solutions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Deploy a Volume Gateway with cached volumes, and attach the ERP server to the volumes through iSCSI." } }
+        - { id: b, text: { en: "Deploy a Volume Gateway with stored volumes, and attach the ERP server to the volumes through iSCSI." } }
+        - { id: c, text: { en: "Deploy a Tape Gateway, and point the backup application to its virtual tape library." } }
+        - { id: d, text: { en: "Deploy an Amazon S3 File Gateway, and change the backup jobs to write to an SMB share." } }
+        - { id: e, text: { en: "Create an AWS DataSync task that copies the ERP iSCSI volumes to Amazon EBS every night." } }
+    answer: { optionIds: [ b, c ] }
+    explanation:
+      correct:
+        en: |
+          Stored volumes keep the entire dataset on premises for low-latency access and back up point-in-time snapshots asynchronously to AWS, where they can be recovered to Amazon EC2. A Tape Gateway replaces physical tapes with virtual tapes that the existing backup application keeps using, and archives them in S3 Glacier Flexible Retrieval or S3 Glacier Deep Archive.
+      options:
+        a: { en: "Cached volumes keep the primary data in AWS and only a frequently accessed subset locally, so the whole dataset doesn't stay on premises." }
+        d: { en: "Writing to an SMB share means changing the tape jobs, which the company wants to keep unchanged." }
+        e: { en: "DataSync copies files and objects from NFS, SMB, HDFS or object storage; it doesn't read iSCSI block volumes or write to EBS." }
+    references:
+      - title: What is Volume Gateway? - AWS Storage Gateway
+        url: https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html
+      - title: What is Tape Gateway? - AWS Storage Gateway
+        url: https://docs.aws.amazon.com/storagegateway/latest/tgw/WhatIsStorageGateway.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-14-08
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company publishes the names of its AWS applications in a Route 53 private hosted zone named example.com, associated with all its VPCs. Its on-premises DNS servers are authoritative only for onprem.example.com. To let VPC workloads resolve on-premises hosts, an engineer created a Route 53 Resolver outbound endpoint and a forwarding rule for example.com that targets the on-premises DNS servers, and associated the rule with every VPC. Since then, VPC workloads can resolve on-premises hosts but no longer resolve the application names in the private hosted zone. The company wants both to work with the fewest changes.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the forwarding rule for example.com, and add a system rule for onprem.example.com so that Resolver answers those names from the VPC." } }
+        - { id: b, text: { en: "Turn on public DNS fallback for the example.com private hosted zone, so that names missing from the zone are retried outside it." } }
+        - { id: c, text: { en: "Delete the forwarding rule, and set a DHCP options set in each VPC that lists the on-premises DNS servers as name servers." } }
+        - { id: d, text: { en: "Replace the forwarding rule for example.com with a forwarding rule for onprem.example.com that targets the same DNS servers." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When a Resolver rule and a private hosted zone have the same domain name, the rule takes precedence, so every example.com query went to the on-premises servers, which don't hold the application records. A rule for onprem.example.com forwards only the on-premises names, and the other example.com names are answered from the private hosted zone.
+      options:
+        a: { en: "A system rule for onprem.example.com would stop forwarding the on-premises names, and the example.com rule would still override the private hosted zone." }
+        b: { en: "Public DNS fallback applies to queries that the private hosted zone answers with NXDOMAIN; the example.com queries are forwarded on premises before the zone is used, and the application names aren't public." }
+        c: { en: "With the on-premises servers as the VPC name servers, the VPCs no longer use Route 53 Resolver, so the private hosted zone records become unresolvable." }
+    references:
+      - title: Considerations when working with a private hosted zone - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-considerations.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-14-09
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company is adding its factory servers to an existing Amazon EKS cluster as Amazon EKS Hybrid Nodes. The cluster VPC uses 10.20.0.0/16 and reaches the factories through a transit gateway and AWS Direct Connect. The factory servers use 192.168.10.0/24. The platform team will run an admission webhook of its policy engine on the factory nodes, and the factory routers can advertise any new private range.
+
+        Which combination of steps must the team take? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Declare 192.168.10.0/24 as a remote node network, and add a route for it in the VPC route tables to the transit gateway." } }
+        - { id: b, text: { en: "Take the remote pod network from the VPC range, 10.20.128.0/18, so that the VPC route tables need no new route." } }
+        - { id: c, text: { en: "Declare 192.168.64.0/18 as a remote pod network, make it routable from the factory routers and route it from the VPC to the transit gateway." } }
+        - { id: d, text: { en: "Configure the CNI to masquerade pod traffic behind the node addresses, so that only the node network needs routes." } }
+        - { id: e, text: { en: "Run the webhook on hybrid nodes that are Amazon EC2 instances in a Local Zone near the factories instead of on factory servers." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          The remote node and pod networks must use private (RFC 1918 or RFC 6598) ranges that don't overlap the VPC or service CIDR, and the VPC route tables need routes for them to the transit gateway. Webhooks on hybrid nodes work only if the EKS control plane can reach the pod addresses, so the pod network must be routable from the cluster VPC.
+      options:
+        b: { en: "Remote node and pod networks must not overlap the cluster VPC CIDR." }
+        d: { en: "If pod addresses aren't routable, the control plane can't reach the webhook pods, so webhooks can't run on hybrid nodes." }
+        e: { en: "Running hybrid nodes on AWS infrastructure, including Local Zones, isn't supported." }
+    references:
+      - title: Prepare networking for hybrid nodes - Amazon EKS
+        url: https://docs.aws.amazon.com/eks/latest/userguide/hybrid-nodes-networking.html
+      - title: Amazon EKS Hybrid Nodes overview - Amazon EKS
+        url: https://docs.aws.amazon.com/eks/latest/userguide/hybrid-nodes-overview.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-14-10
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company connects its data center to AWS through one 10 Gbps AWS Direct Connect dedicated connection at location DX-1, with a transit virtual interface to a Direct Connect gateway associated with transit gateways in two Regions. The data center advertises 85 IPv4 prefixes over the BGP session. After an acquisition, it will also advertise 140 prefixes of the acquired networks, which can't be summarized. Hybrid traffic must survive the loss of a whole Direct Connect location with no reduction in bandwidth, and the BGP sessions must stay up after the new prefixes are advertised. The company wants the lowest cost.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Order a second 10 Gbps dedicated connection at DX-1 on a different AWS device, with a transit virtual interface to the same gateway." } }
+        - { id: b, text: { en: "Order a second 10 Gbps dedicated connection at another location, with a transit virtual interface to the same gateway." } }
+        - { id: c, text: { en: "Add an AWS Site-to-Site VPN connection with standard tunnels over the internet to each transit gateway as the backup path." } }
+        - { id: d, text: { en: "Use Direct Connect prefix controls to raise the prefixes allowed per BGP session above the default of 100 on each virtual interface." } }
+        - { id: e, text: { en: "Request a Service Quotas increase for the number of routes in each transit gateway route table before advertising the new prefixes." } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          One 10 Gbps connection at each of two locations survives a location failure, and the remaining connection still carries 10 Gbps. A private or transit virtual interface accepts 100 prefixes per BGP session from on premises by default; the session goes down when the allocation is exceeded, so 225 unsummarizable prefixes need the allocation raised with prefix controls (up to 1,000).
+      options:
+        a: { en: "Two connections at the same location are the development and test model; they don't survive the loss of DX-1." }
+        c: { en: "Standard VPN tunnels carry up to 1.25 Gbps each, far below the 10 Gbps that must be kept during a failure." }
+        e: { en: "The limit that brings the session down is the prefix allocation of the BGP session on the virtual interface, not the size of the transit gateway route tables." }
+    references:
+      - title: Direct Connect quotas - AWS Direct Connect
+        url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/limits.html
+      - title: AWS Direct Connect Resiliency Toolkit
+        url: https://docs.aws.amazon.com/directconnect/latest/UserGuide/resiliency_toolkit.html

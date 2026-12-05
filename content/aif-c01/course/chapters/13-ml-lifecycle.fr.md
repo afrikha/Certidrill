@@ -53,11 +53,11 @@ Les paramètres sont appris pendant l'entraînement (les poids) ; les hyperparam
 | Modèles de fondation | Amazon Bedrock : choisir, personnaliser et appeler des FM par une seule API |
 | Déploiement | Points de terminaison SageMaker AI (en temps réel, sans serveur, asynchrones), batch transform ; Amazon Bedrock pour les FM |
 | Orchestration et gouvernance | SageMaker Pipelines (flux de travail automatisés), SageMaker Model Registry (versions et approbation), SageMaker Model Cards (documentation) |
-| Surveillance | Métriques et alarmes Amazon CloudWatch, MLflow géré dans SageMaker AI, solutions de surveillance open source d'AWS |
+| Surveillance | Métriques et alarmes Amazon CloudWatch, solutions de surveillance open source SageMaker AI d'AWS (fondées sur SageMaker AI MLflow Apps et Evidently AI) |
 | Construction de l'application | Kiro, l'environnement de développement agentique, écrit et teste le code qui appelle le modèle |
 | Exploitation des résultats | Amazon Quick : tableaux de bord (Quick Sight), recherche et agents d'IA que les utilisateurs métier interrogent en langage naturel |
 
-Amazon SageMaker Model Monitor (détection de dérive sur les points de terminaison) et SageMaker Clarify ne sont plus ouverts aux nouveaux clients. Pour un nouveau projet, AWS recommande des métriques personnalisées CloudWatch avec des alarmes de détection d'anomalies, MLflow géré et ses solutions de surveillance open source.
+Amazon SageMaker Model Monitor (détection de dérive sur les points de terminaison) et SageMaker Clarify ne sont plus ouverts aux nouveaux clients. Pour un nouveau projet, AWS recommande des métriques personnalisées CloudWatch avec des alarmes de détection d'anomalies et ses solutions de surveillance open source SageMaker AI, fondées sur MLflow et Evidently AI.
 
 > **Piège d'examen.** Glue DataBrew et Data Wrangler préparent tous deux les données sans code : DataBrew s'adresse aux analystes de données dans AWS Glue ; Data Wrangler se trouve dans SageMaker Studio, pour le ML. SageMaker Canvas construit des modèles sans code ; ce n'est pas un catalogue de données.
 
@@ -73,7 +73,7 @@ Le MLOps applique les pratiques DevOps au machine learning pour que les modèles
 | **Systèmes pouvant être mis à l'échelle** | L'entraînement et l'inférence suivent le volume de données et le trafic | Tâches d'entraînement gérées, mise à l'échelle automatique des points de terminaison |
 | **Gestion de la dette technique** | Éviter le code d'assemblage fragile, les dépendances de données non documentées et les modèles non versionnés | Model Registry, données et code versionnés |
 | **Préparation à la production** | Tests, sécurité, approbations, retour arrière, contrôle des coûts et de la latence avant la mise en service | Statut d'approbation du Model Registry, CI/CD |
-| **Surveillance des modèles** | Détecter la dérive des données (les entrées changent), la dérive conceptuelle (la relation entre entrées et cible change) et les baisses de qualité | CloudWatch, solutions de surveillance |
+| **Surveillance des modèles** | Détecter la dérive des données (les entrées changent), la dérive conceptuelle (la relation entre entrées et cible change ; elle apparaît dans la qualité mesurée par rapport aux résultats confirmés, pas dans les distributions d'entrée) et les baisses de qualité | CloudWatch, solutions de surveillance |
 | **Réentraînement des modèles** | Réentraîner selon un calendrier ou quand une métrique surveillée franchit un seuil, puis redéployer | Pipelines déclenchés automatiquement |
 
 > **Piège d'examen.** Un modèle exact à son lancement qui se dégrade au fil des mois alors que le code n'a pas changé subit une dérive. La solution est la surveillance et le réentraînement sur des données récentes, pas une instance plus grande.

@@ -30,7 +30,7 @@ Pour garantir que seule une clé approuvée est utilisée, combinez le chiffreme
       "Action": "s3:PutObject",
       "Resource": "arn:aws:s3:::example-claims-archive/*",
       "Condition": {
-        "StringNotEqualsIfExists": {
+        "ArnNotEqualsIfExists": {
           "s3:x-amz-server-side-encryption-aws-kms-key-id": "arn:aws:kms:eu-west-3:111122223333:key/1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
         }
       }
@@ -52,7 +52,7 @@ Chaque service a sa propre règle : quand le chiffrement peut être choisi, et s
 | --- | --- | --- |
 | Amazon EBS | Le chiffrement par défaut est un paramètre de compte par Région, avec une clé KMS par défaut que vous choisissez | Nouveaux volumes uniquement ; un volume existant non chiffré se chiffre en copiant un instantané avec chiffrement puis en créant un nouveau volume |
 | Amazon RDS et Aurora | Chiffrement choisi à la création avec une clé gérée par AWS ou gérée par le client ; réplicas et instantanés en héritent | Jamais sur place : instantané, copie de l'instantané avec une clé KMS, restauration vers une nouvelle instance ou un nouveau cluster |
-| Amazon DynamoDB | Toujours chiffré ; clé détenue par AWS par défaut, ou clé gérée par AWS, ou clé gérée par le client | Le type de clé peut être changé sur une table existante |
+| Amazon DynamoDB | Toujours chiffré ; clé détenue par AWS par défaut, ou clé gérée par AWS, ou clé gérée par le client | Le type de clé peut être changé sur une table existante ; si sa clé gérée par le client est désactivée ou programmée pour suppression, la table devient inaccessible et est archivée au bout de 7 jours |
 | Amazon EFS | Chiffrement au repos choisi à la création | Jamais sur place : créer un système de fichiers chiffré et copier les données (DataSync) |
 | Amazon S3 | SSE-S3 par défaut ; le chiffrement par défaut du compartiment peut être SSE-KMS ou DSSE-KMS | Les nouvelles écritures utilisent le nouveau défaut ; les objets existants gardent leur chiffrement jusqu'à leur copie (S3 Batch Operations) |
 
@@ -62,7 +62,7 @@ aws ec2 enable-ebs-encryption-by-default --region eu-west-3
 aws ec2 modify-ebs-default-kms-key-id --kms-key-id alias/ebs-workloads --region eu-west-3
 ```
 
-**Partager des données chiffrées entre comptes.** Les instantanés et les AMI chiffrés avec une clé gérée par AWS (`aws/ebs`, `aws/rds`) ne peuvent pas être partagés, car la politique de cette clé n'est pas modifiable. Rechiffrez la copie avec une clé gérée par le client, autorisez l'autre compte dans sa politique de clé, puis partagez ; le compte destinataire la recopie sous sa propre clé, pour que ses restaurations ne dépendent pas de la clé source.
+**Partager des données chiffrées entre comptes.** Les instantanés et les AMI chiffrés avec une clé gérée par AWS (`aws/ebs`, `aws/rds`) ne peuvent pas être partagés tels quels, car la politique de cette clé n'est pas modifiable. Rechiffrez la copie avec une clé gérée par le client (pour un instantané EBS, vous pouvez à la place lui associer une clé gérée par le client, sans rechiffrement ni copie), autorisez l'autre compte dans sa politique de clé, puis partagez ; le compte destinataire la recopie sous sa propre clé, pour que ses restaurations ne dépendent pas de la clé source.
 
 > **Piège d'examen.** Activer le chiffrement EBS par défaut ne touche pas les volumes existants et ne s'applique qu'à une seule Région. Un énoncé qui demande de « garantir que tous les volumes existants et futurs sont chiffrés dans toutes les Régions » exige le paramètre dans chaque Région, une migration des volumes existants et un contrôle de détection, comme la règle gérée AWS Config sur les volumes chiffrés.
 
@@ -147,7 +147,7 @@ Supposez que l'attaquant détient des informations d'identification d'administra
 | --- | --- |
 | Politique d'accès au coffre | Politique de ressource sur le coffre, par exemple un refus de `backup:DeleteRecoveryPoint` pour tous sauf un rôle de récupération |
 | Vault Lock, mode gouvernance | Bloque la suppression et la modification du cycle de vie, mais les principaux disposant de permissions IAM suffisantes peuvent retirer le verrou |
-| Vault Lock, mode conformité | Après le délai de grâce (au moins 72 heures, `--changeable-for-days`), personne, ni l'utilisateur racine ni AWS, ne peut supprimer des points de récupération non expirés, modifier le verrou ou supprimer un coffre non vide |
+| Vault Lock, mode conformité | Après le délai de grâce (au moins 72 heures, `--changeable-for-days`), personne, ni l'utilisateur racine ni AWS, ne peut supprimer des points de récupération non expirés, modifier le verrou ou supprimer un coffre non vide au moyen d'AWS Backup ; les points de récupération d'instantanés EBS restent accessibles par les API EC2 (`ec2:ModifySnapshotAttribute`) : bloquez-les avec des politiques IAM ou des SCP |
 | Conservation minimale et maximale | Les tâches de sauvegarde et de copie dont la conservation sort de la plage (1 à 36 500 jours) échouent |
 | Coffre isolé logiquement (logically air-gapped vault) | Toujours verrouillé en mode conformité ; clé détenue par AWS par défaut ou clé gérée par le client fixée à la création ; partagé avec des ID de comptes précis via AWS RAM pour des restaurations ailleurs ; avec l'approbation multipartite (multi-party approval), récupérable même si le compte propriétaire est inaccessible |
 
@@ -163,7 +163,7 @@ aws ec2 lock-snapshot --snapshot-id snap-0a1b2c3d4e5f67890 --lock-mode complianc
 | Cibles | Tous les volumes ou instances de la Région sans instantané récent | Volumes ou instances portant des balises précises |
 | Copie entre Régions | Oui, paramètres par défaut | Oui, avec sa propre conservation et sa propre clé KMS |
 | Partage entre comptes, restauration rapide d'instantanés (fast snapshot restore), archivage, scripts pré et post | Non | Oui |
-| Planifications et conservation | Une planification, fondée sur l'âge | Jusqu'à 4 planifications, fondées sur l'âge ou le nombre |
+| Planifications et conservation | Une planification, conservation fondée sur l'âge de 2 à 14 jours | Jusqu'à 4 planifications, fondées sur l'âge ou le nombre |
 
 Une politique d'événement de copie entre comptes (cross-account copy event policy) dans le compte de sauvegarde copie sous sa propre clé les instantanés partagés avec lui. **Le verrouillage d'instantanés EBS (snapshot lock)** ajoute une protection WORM par instantané : mode gouvernance, ou mode conformité avec une période de refroidissement facultative de 1 à 72 heures, pour 1 à 36 500 jours ; après le refroidissement, le verrou ne peut plus qu'être prolongé.
 

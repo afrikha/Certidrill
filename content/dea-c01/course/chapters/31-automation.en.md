@@ -62,7 +62,7 @@ Automation questions start from a pipeline that someone runs by hand or that bre
 | Symptom | Usual cause |
 | --- | --- |
 | DAG missing from the UI | File not under `dags/` in the bucket, or a Python import error (DAG processing logs) |
-| Environment update fails or takes long | `requirements.txt` conflict: pin versions with the Airflow constraints file; read the requirements install log |
+| Environment update fails or takes long | `requirements.txt` conflict: pin versions with the Airflow constraints file; read the requirements install log. Private network without internet access: package the wheels in `plugins.zip` and install them with `--find-links /usr/local/airflow/plugins` and `--no-index`, without `--constraint` |
 | Task fails calling a service | Execution role lacks the permission, or private subnets have no NAT gateway or VPC endpoints for S3, CloudWatch Logs, SQS and KMS |
 | Tasks queued for long | Worker maximum too low or concurrency limits; raise maximum workers or the environment class |
 | Airflow UI unreachable | Private web server: access only from inside the VPC (VPN, bastion) |
@@ -121,7 +121,7 @@ aws redshift-data execute-statement \
 
 | Service | Features the exam uses |
 | --- | --- |
-| **AWS Glue** | Spark, streaming and Python shell jobs; worker types G.1X to G.16X and memory-optimized R.1X to R.8X (DPU = 4 vCPUs, 16 GB); **Flex** execution for non-urgent jobs (Glue 3.0+, G.1X or G.2X) at lower cost; job bookmarks for incremental runs; Auto Scaling; timeout (default 480 minutes from Glue 5.0, 2,880 before), retries 0–10, max concurrent runs (default 1) |
+| **AWS Glue** | Spark, streaming and Python shell jobs; worker types G.1X to G.16X and memory-optimized R.1X to R.8X (DPU = 4 vCPUs, 16 GB); **Flex** execution for non-urgent jobs (Glue 3.0+, G.1X or G.2X) at lower cost; job bookmarks for incremental runs; Auto Scaling (`--enable-auto-scaling`, or the managed scaling profile `--scaling-profile balanced` recommended for Spark ETL on Glue 6.0+); timeout (default 480 minutes from Glue 5.0, 2,880 before), retries 0–10, max concurrent runs (default 1) |
 | **Amazon EMR** | Steps on EC2 clusters (transient clusters that terminate after their steps), managed scaling, Spot task nodes, EMR Serverless applications, EMR on EKS |
 | **Amazon Redshift** | `COPY` from S3 in parallel, `UNLOAD` to S3 in Parquet, stored procedures, materialized views with auto refresh, scheduled queries, streaming ingestion from Kinesis or MSK, zero-ETL integrations |
 | **Amazon Athena** | CTAS and `INSERT INTO` to transform with SQL, Iceberg `MERGE`, `UNLOAD` |
@@ -163,7 +163,7 @@ aws redshift-data execute-statement \
 <!-- section: athena-queries | objectives: 3.1.7 -->
 ## Querying data with Amazon Athena
 
-Athena is serverless SQL (Trino engine) on data described in the Glue Data Catalog, billed per byte scanned with a 10 MB minimum per query, or through **capacity reservations** (dedicated DPUs, minimum 4, up to 20 workgroups per reservation).
+Athena is serverless SQL (Trino engine) on data described in the Glue Data Catalog, billed per amount of data scanned (failed queries are not charged; a canceled query is charged for the data scanned until it stopped), or through **capacity reservations** (dedicated DPUs, minimum 4, up to 20 workgroups per reservation).
 
 | Feature | Use |
 | --- | --- |
@@ -179,7 +179,7 @@ Athena is serverless SQL (Trino engine) on data described in the Glue Data Catal
 <!-- section: lambda-processing | objectives: 3.1.8 -->
 ## Automating processing with AWS Lambda
 
-Lambda runs code on events: 128 MB to 10,240 MB of memory, `/tmp` up to 10,240 MB, timeout up to 30 minutes (1,800 seconds), payloads of 6 MB synchronous and 1 MB asynchronous. It suits per-file and per-batch work; long or heavy transformations belong in Glue or EMR.
+Lambda runs code on events: 128 MB to 10,240 MB of memory, `/tmp` up to 10,240 MB, timeout up to 30 minutes (1,800 seconds) for on-demand Event Functions (Web Functions keep 15 minutes), payloads of 6 MB synchronous and 1 MB asynchronous. It suits per-file and per-batch work; long or heavy transformations belong in Glue or EMR.
 
 | Trigger | Mechanism |
 | --- | --- |

@@ -55,7 +55,7 @@ Pour vos propres points de terminaison, terminez HTTPS sur CloudFront, un Applic
 | --- | --- |
 | Validité d'un certificat public | 198 jours |
 | Validation | DNS (recommandée, nécessaire au renouvellement automatique), e-mail ; HTTP uniquement pour les locataires de distribution CloudFront |
-| Renouvellement | Automatique pour les certificats validés par DNS en cours d'utilisation, à partir de 45 jours avant l'expiration ; l'ARN ne change pas |
+| Renouvellement | Automatique pour les certificats validés par DNS en cours d'utilisation, avant leur expiration ; l'ARN ne change pas |
 | Région | Les certificats sont régionaux : CloudFront et les domaines personnalisés d'API Gateway optimisés pour la périphérie exigent le certificat dans USA Est (Virginie du Nord) ; une API régionale ou un équilibreur de charge l'exige dans sa propre Région |
 | Certificats importés | N'importe quelle autorité, format PEM ; pas de renouvellement géré : surveillez l'expiration avec EventBridge et réimportez (même ARN) |
 | Exportation | Les certificats publics créés à partir du 17 juin 2025 peuvent être demandés exportables, pour des serveurs EC2 ou sur site |

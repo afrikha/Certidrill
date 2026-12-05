@@ -1,0 +1,309 @@
+chapter: 37-audit-logging
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-37-01
+    objective: "3.7.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A self-managed cluster's kube-apiserver is started without the `--audit-policy-file` flag. What does auditing record?
+    body:
+      options:
+        - { id: a, text: { en: "Every request at the `Metadata` level, the built-in default" } }
+        - { id: b, text: { en: "Only write requests, at the `Request` level" } }
+        - { id: c, text: { en: "Nothing: no audit events are logged" } }
+        - { id: d, text: { en: "Only failed requests, at the `RequestResponse` level" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The audit policy decides which events are recorded. If `--audit-policy-file` is omitted, no events are logged, so auditing must be configured explicitly on a self-managed control plane.
+      options:
+        a: { en: "There is no built-in policy: without a policy file, no event is recorded at any level." }
+        b: { en: "Write-only auditing is something a policy can express with `verbs`; it is not a default." }
+        d: { en: "No default records failed requests; every level is chosen by rules of a policy file." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-37-02
+    objective: "3.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which audit stage produces an event as soon as the audit handler receives a request, before the request is passed down the handler chain?
+    body:
+      options:
+        - { id: a, text: { en: "`RequestReceived`" } }
+        - { id: b, text: { en: "`ResponseStarted`" } }
+        - { id: c, text: { en: "`ResponseComplete`" } }
+        - { id: d, text: { en: "`Panic`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `RequestReceived` events are generated as soon as the audit handler receives the request, before it is delegated down the handler chain, so they don't yet contain the outcome.
+      options:
+        b: { en: "`ResponseStarted` comes after the response headers are sent, and only for long-running requests such as `watch`." }
+        c: { en: "`ResponseComplete` is generated once the response body is complete; it carries the outcome of the request." }
+        d: { en: "`Panic` events are generated only when a panic occurs while the request is handled." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-37-03
+    objective: "3.7.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        kube-apiserver is started with a valid `--audit-policy-file`, but without `--audit-log-path` and without `--audit-webhook-config-file`. Where are the audit events written?
+    body:
+      options:
+        - { id: a, text: { en: "To the standard output of kube-apiserver, the default path" } }
+        - { id: b, text: { en: "To `/var/log/kubernetes/audit.log`, the default path of the log backend" } }
+        - { id: c, text: { en: "To etcd, under a dedicated prefix that stores audit events" } }
+        - { id: d, text: { en: "Nowhere: the log backend is disabled and no webhook is set" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The policy selects events, but a backend must write them. Not specifying `--audit-log-path` disables the log backend, and without a webhook configuration no other backend receives the events.
+      options:
+        a: { en: "Standard output is used only when `--audit-log-path` is explicitly set to `-`." }
+        b: { en: "The log backend has no default file path; it is disabled when the flag is absent." }
+        c: { en: "Audit events are never stored in etcd; they go to the log or webhook backends." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-37-04
+    objective: "3.7.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Investigators must be able to tell who read, created or changed each Secret, and when. The values of the Secrets must never be copied into the audit log. Which level should the audit policy rule for `secrets` use?
+    body:
+      options:
+        - { id: a, text: { en: "`None`" } }
+        - { id: b, text: { en: "`Metadata`" } }
+        - { id: c, text: { en: "`Request`" } }
+        - { id: d, text: { en: "`RequestResponse`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `Metadata` records the requesting user, timestamp, resource, verb and so on, but neither the request nor the response body. Investigators see every access to a Secret without the log ever containing its data.
+      options:
+        a: { en: "`None` drops the events, so nobody could tell who accessed the Secrets." }
+        c: { en: "`Request` records the request body: creating or updating a Secret would copy its values into the log." }
+        d: { en: "`RequestResponse` also records response bodies, so even a simple read would write the Secret data to the log." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-37-05
+    objective: "3.7.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An audit policy contains the rule below, placed before every other rule. A monitoring system then calls `/metrics` on the API server. What does the audit event for that call contain?
+
+        ```yaml
+        - level: RequestResponse
+          nonResourceURLs: ["/metrics"]
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "The metadata and the full metrics text returned in the response" } }
+        - { id: b, text: { en: "Nothing, because non-resource URLs are never audited" } }
+        - { id: c, text: { en: "The metadata only: the body levels don't apply to non-resource requests" } }
+        - { id: d, text: { en: "The metadata and the request body, but not the response body" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The rule matches, so the call is audited. `Request` and `RequestResponse` don't apply to non-resource requests such as `/metrics`, so the event carries the request metadata (user, verb, URL, timestamp) without any body.
+      options:
+        a: { en: "Response bodies are recorded only for resource requests; a non-resource request gets metadata only." }
+        b: { en: "Non-resource URLs can be matched by `nonResourceURLs` rules and are audited; only `level: None` drops them." }
+        d: { en: "Request bodies are not recorded for non-resource requests either." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-37-06
+    objective: "3.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a kubeadm control plane, an administrator adds `--audit-policy-file=/etc/kubernetes/audit-policy.yaml` and `--audit-log-path=/var/log/kubernetes/audit/audit.log` to the kube-apiserver static Pod manifest. The policy file exists on the host, but the API server doesn't come back up. What is missing?
+    body:
+      options:
+        - { id: a, text: { en: "`hostPath` volumes and mounts for the policy file and the audit log directory" } }
+        - { id: b, text: { en: "A ConfigMap that holds the policy, referenced as a volume of the static Pod" } }
+        - { id: c, text: { en: "The `--audit-webhook-config-file` flag, required whenever auditing is on" } }
+        - { id: d, text: { en: "An `emptyDir` volume for the audit log directory, so that it is writable" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          kube-apiserver runs in a container: the policy file and the log directory on the host are not visible inside it until the static Pod mounts them with `hostPath` volumes. The log directory on the host also keeps the audit records across restarts.
+      options:
+        b: { en: "A static Pod can't reference API objects such as ConfigMaps, and the API server isn't running to serve one anyway." }
+        c: { en: "The webhook backend is optional; the log backend works on its own." }
+        d: { en: "An `emptyDir` disappears with the Pod, so audit records would be lost; the policy file would still be missing." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-37-07
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The audit policy is shown below. A user runs `kubectl get pods --watch` in the namespace `shop`, then stops it after a few minutes. Assuming no panic, which audit events are recorded for this watch request?
+
+        ```yaml
+        apiVersion: audit.k8s.io/v1
+        kind: Policy
+        omitStages:
+          - "RequestReceived"
+        rules:
+        - level: Metadata
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "One event, at the `ResponseComplete` stage" } }
+        - { id: b, text: { en: "Two events, at `ResponseStarted` and `ResponseComplete`" } }
+        - { id: c, text: { en: "Two events, at `RequestReceived` and `ResponseComplete`" } }
+        - { id: d, text: { en: "One event per Pod change sent on the watch, at `ResponseStarted`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `RequestReceived` is omitted by the policy. A `watch` is a long-running request, so it produces a `ResponseStarted` event when the headers are sent and a `ResponseComplete` event when the response ends.
+      options:
+        a: { en: "One `ResponseComplete` event is what a short request would produce here; long-running requests also get `ResponseStarted`." }
+        c: { en: "`RequestReceived` is listed in `omitStages`, so no event is generated at that stage." }
+        d: { en: "Audit events describe the request and its stages, not each object change streamed on the open connection." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-37-08
+    objective: "3.7.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team wrote the audit policy below to keep Secret values out of the log while recording everything else in detail. Which sensitive data can still end up in the audit log?
+
+        ```yaml
+        apiVersion: audit.k8s.io/v1
+        kind: Policy
+        rules:
+        - level: Metadata
+          resources:
+          - group: ""
+            resources: ["secrets"]
+        - level: RequestResponse
+          resources:
+          - group: ""
+        - level: Metadata
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "Secret values, because `Metadata` keeps the data of the object it describes" } }
+        - { id: b, text: { en: "The private keys that the API server uses for its TLS connections" } }
+        - { id: c, text: { en: "None, because the first rule covers every credential of the core group" } }
+        - { id: d, text: { en: "ServiceAccount tokens returned in the responses of `serviceaccounts/token`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The first matching rule sets the level. Token requests (`create` on the `serviceaccounts/token` subresource) don't match the `secrets` rule but match the second rule, so their response body, which contains a valid bearer token, is recorded at `RequestResponse`. Token requests also belong at `Metadata`.
+      options:
+        a: { en: "`Metadata` records the requesting user, verb, resource and timestamp, never the request or response body." }
+        b: { en: "The API server's own keys are files on the control plane host; they aren't part of any API request or response." }
+        c: { en: "The first rule only matches `secrets`; credentials issued through other resources fall through to the `RequestResponse` rule." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-37-09
+    objective: "3.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an intrusion, investigators find that the attacker, who had root access on a control plane node, deleted the audit log files that covered their actions. Which change would best preserve the audit trail next time?
+    body:
+      options:
+        - { id: a, text: { en: "Raise `--audit-log-maxbackup` and `--audit-log-maxage` so that more files are kept" } }
+        - { id: b, text: { en: "Switch the log backend to the `blocking-strict` mode for every event" } }
+        - { id: c, text: { en: "Send events through the webhook backend to a store that cluster admins can't modify" } }
+        - { id: d, text: { en: "Raise the level of every rule to `RequestResponse` to record more detail" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Records that stay on the control plane host can be deleted by whoever controls that host. Sending events off the host, with the webhook backend (or a log collector) to external storage that the cluster's administrators can't rewrite, keeps the trail when a node is compromised.
+      options:
+        a: { en: "Rotation flags only manage local disk usage; more local files are just as easy to delete." }
+        b: { en: "`blocking-strict` fails requests that can't be audited at `RequestReceived`; it doesn't protect records already written." }
+        d: { en: "More detail per event doesn't help if the files holding them are deleted, and it can copy sensitive data into the log." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-37-10
+    objective: "3.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SIEM outside the cluster must alert in near real time when a RoleBinding or ClusterRoleBinding granting `cluster-admin` is created, and the alert must show which role was bound. A root user on a control plane node must not be able to erase the evidence. Which configuration meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "`Request` for the `rbac.authorization.k8s.io` group, with the webhook backend to the SIEM" } }
+        - { id: b, text: { en: "`Metadata` for the `rbac.authorization.k8s.io` group, with the webhook backend to the SIEM" } }
+        - { id: c, text: { en: "`Request` for the `rbac.authorization.k8s.io` group, with the log backend on the node" } }
+        - { id: d, text: { en: "`None` for the `rbac.authorization.k8s.io` group, with Falco watching system calls" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The bound role is in the `roleRef` of the binding, which is part of the request body: `Request` (or `RequestResponse`) is needed to see it. The webhook backend sends each event to the external SIEM in near real time, out of reach of an attacker on the control plane node.
+      options:
+        b: { en: "`Metadata` records who created which binding, but not its body, so the alert can't tell that `cluster-admin` was bound." }
+        c: { en: "A log file on the control plane node can be deleted by a root user there, and a SIEM outside the cluster doesn't receive it." }
+        d: { en: "`None` drops the RBAC events, and system call monitoring doesn't see API objects such as bindings." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/

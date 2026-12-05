@@ -66,7 +66,8 @@ spec:
 
 - The HPA checks metrics every 15 seconds by default and computes `desiredReplicas = ceil(currentReplicas × currentValue / targetValue)`. It waits 5 minutes (stabilization window) before scaling down.
 - CPU and memory metrics come from **metrics-server** (the `metrics.k8s.io` API), which must be installed. Without requests on the containers, utilization cannot be computed and the HPA does nothing.
-- The HPA cannot scale a DaemonSet. Do not let HPA and VPA both act on the same CPU or memory metric of a workload: they would work against each other.
+- The HPA cannot scale a DaemonSet. Do not let HPA and VPA both act on the same CPU or memory metric of a workload: they would work against each other. To combine them, make the HPA scale on a custom or external metric (requests per second, queue length).
+- VPA `updateMode`: `Off` (recommendations only, in its status), `Initial` (requests set only when Pods are created), `Recreate` (evicts Pods to apply new requests), `InPlaceOrRecreate` (updates in place when possible). `Auto` is deprecated since VPA 1.4.0 and is an alias of `Recreate`.
 - **KEDA** works with the HPA: KEDA activates a workload from zero to one and back to zero, feeds event metrics to the HPA, which scales from one to N. Its objects are `ScaledObject` (Deployments, StatefulSets) and `ScaledJob` (Jobs).
 - Node autoscalers react to Pod **requests**, not to real usage: an HPA adds Pods, they stay `Pending`, the Cluster Autoscaler adds a node.
 
@@ -83,7 +84,7 @@ spec:
 
 | Component | Role |
 | --- | --- |
-| **Knative Serving** | Runs stateless HTTP containers; a Knative `Service` manages a `Configuration`, immutable `Revisions` (one per change) and a `Route` that can split traffic between revisions; request-based autoscaling, including **scale to zero** (on by default with the Knative Pod Autoscaler) |
+| **Knative Serving** | Runs stateless HTTP containers; a Knative `Service` manages a `Configuration`, immutable `Revisions` (one per change) and a `Route` that can split traffic between revisions; request-based autoscaling, including **scale to zero** (on by default with the Knative Pod Autoscaler, the default class; the HPA autoscaler class, which scales on CPU or memory, doesn't scale to zero) |
 | **Knative Eventing** | APIs for event-driven architectures: routes events from producers (sources) to consumers (sinks), using the **CloudEvents** specification |
 
 > **Exam tip.** "HTTP workload that should run no Pods when idle and scale with requests" → Knative Serving. "Scale an existing Deployment on queue length, down to zero" → KEDA.

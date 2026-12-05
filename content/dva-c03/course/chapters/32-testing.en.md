@@ -30,6 +30,8 @@ sam local start-api
 sam remote invoke OrdersFunction --stack-name orders-dev --event-file events/order-created.json
 ```
 
+For local runs, `sam local invoke --env-vars env.json` overrides the functions' environment variables from a JSON file keyed by function logical ID, and `--parameter-overrides` sets template parameters.
+
 **CloudFormation**: `validate-template` only checks that the template is valid JSON or YAML with a correct structure; cfn-lint also checks resource types, property names and values against the resource specification. A **change set** previews what an update will add, modify or replace before you execute it.
 
 **AWS CDK**: the `assertions` module tests the CloudFormation template synthesized from a stack, with Jest (TypeScript, JavaScript) or pytest (Python). **Fine-grained assertions** check specific resources and properties; **snapshot tests** compare the whole template with a stored baseline and catch any unintended change, but can fail after a CDK upgrade.

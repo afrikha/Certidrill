@@ -17,7 +17,7 @@ A production GenAI application needs safety controls on what users send in and o
 
 Each policy has an action per direction: `BLOCK` replaces the content with the configured blocked message (`blockedInputMessaging` or `blockedOutputsMessaging`), and `NONE` (console: **Detect (no action)**) only reports the detection, which is how you trial a new policy in production without impacting users.
 
-**Safeguard tiers.** Content filters, prompt attacks, denied topics and contextual grounding have a **Classic** tier (English, French, Spanish) and a **Standard** tier (more languages, more robust detection, code elements such as comments and string literals, prompt leakage). Standard requires cross-Region inference through a guardrail profile (`crossRegionConfig`). An `UpdateGuardrail` call without `tierConfig` resets the policy to `CLASSIC`.
+**Safeguard tiers.** Content filters, prompt attacks, denied topics and contextual grounding have a **Classic** tier (English, French, Spanish) and a **Standard** tier (more languages, more robust detection, code elements such as comments and string literals, prompt leakage). Standard requires cross-Region inference through a guardrail profile (`crossRegionConfig`). If you don't specify a tier, the guardrail uses Classic. `UpdateGuardrail` replaces the entire policy configuration: for contextual grounding on the Standard tier, an update that omits `tierConfig` resets the tier to `CLASSIC`, so always resend it.
 
 **Ways to apply a guardrail.**
 
@@ -69,7 +69,7 @@ The same guardrail filters model responses with its output settings. When it int
 
 **Contextual grounding facts.** You supply a grounding source (up to 100,000 characters), a query (up to 1,000) and the content to guard (up to 5,000). With `Converse`, mark blocks with the qualifiers `grounding_source` and `query`; with `InvokeModel`, use tags; with `ApplyGuardrail`, add a third, unqualified block with the response. A threshold of 1 is invalid. Classic tier does not support conversational use cases; Standard does. Relevance is checked per chunk when streaming, so an irrelevant streamed answer can reach the user before it is flagged.
 
-**Automated Reasoning limits.** Detect mode only (your code decides to serve, rewrite or ask for clarification), English (US) only, no streaming, no prompt-injection or off-topic detection, and it validates only what the policy variables capture. Pair it with content filters and denied topics.
+**Automated Reasoning limits.** Detect mode only (your code decides to serve, rewrite or ask for clarification), English (US) only, available in a limited set of Regions (seven, listed on the feature page), no streaming, no prompt-injection or off-topic detection, and it validates only what the policy variables capture. Pair it with content filters and denied topics.
 
 **Structured outputs.** With `Converse`, set `outputConfig.textFormat` with a JSON Schema; for tools, set `strict: true` on the tool definition.
 
@@ -89,7 +89,7 @@ The same guardrail filters model responses with its output settings. When it int
 }
 ```
 
-Every object must set `additionalProperties: false`; `minimum`, `maximum`, `minLength`, `maxLength` and recursive schemas are not supported, so range checks still belong in a Lambda validation step. If the response stops at `maxTokens`, the JSON is incomplete. A new schema can take time to compile on first use; compiled grammars are cached for 24 hours.
+Every object must set `additionalProperties: false`; `minimum`, `maximum`, `multipleOf`, `minLength`, `maxLength`, recursive schemas and external `$ref` are not supported, `minItems` accepts only 0 or 1, and a schema allows at most 12 optional properties and 16 union-typed properties, so range checks still belong in a Lambda validation step. If the response stops at `maxTokens`, the JSON is incomplete. A new schema can take up to about 90 seconds to compile on first use (set a client read timeout of at least 120 seconds); compiled grammars are cached for 24 hours.
 
 > **Exam tip.** Structured outputs guarantee the *shape* of the answer, not its truth. Grounding checks, Automated Reasoning or a lookup against the system of record verify the *content*.
 
@@ -102,7 +102,7 @@ Any single control can miss a paraphrase or a new attack, so layer independent c
 | --- | --- | --- |
 | Edge | AWS WAF on API Gateway or Amazon CloudFront, rate-based rules, API Gateway usage plans and throttling | Block abusive clients and floods before any model cost |
 | Identity | Amazon Cognito or IAM authorization on the API, least-privilege role for the model call | Only authenticated callers, only approved models |
-| Pre-processing | Lambda with Amazon Comprehend (`DetectPiiEntities`, `DetectToxicContent`, `DetectDominantLanguage`), length limits, input normalization | Cheap deterministic filters, reject or redact early |
+| Pre-processing | Lambda with Amazon Comprehend (`DetectPiiEntities`, `DetectToxicContent`, `DetectDominantLanguage`), length limits, input normalization | Cheap deterministic filters, reject or redact early (real-time Comprehend PII calls only detect entities and return offsets, so the code masks them; Comprehend redaction itself is an asynchronous batch job) |
 | Model-based guardrail | Amazon Bedrock Guardrails on input and output | Semantic filtering: harmful content, prompt attacks, topics, PII, grounding |
 | Post-processing | Lambda validation: schema, allowed values, links to approved domains only, no internal identifiers, business rules | Catch what a probabilistic filter cannot express |
 | API response | API Gateway integration response or a Lambda proxy that returns only allowed fields and generic error messages | Never leak stack traces, prompts or raw model output |

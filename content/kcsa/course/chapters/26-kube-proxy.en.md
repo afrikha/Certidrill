@@ -58,7 +58,7 @@ Setting `metricsBindAddress` to `0.0.0.0:10249` exposes internal information abo
 | --- | --- | --- |
 | `ClusterIP` (default) | Inside the cluster only | Smallest exposure; still reachable by **every** Pod unless NetworkPolicy restricts it |
 | `NodePort` | Every node, on a port from `--service-node-port-range` (default `30000-32767`) | Opens the same port on **all** nodes, including nodes that run none of the Pods; anyone who can reach a node IP reaches the Service; bypasses an ingress layer and its TLS and authentication |
-| `LoadBalancer` | A load balancer created by the cloud provider, usually with a public IP | Public exposure by default; also allocates node ports by default (`allocateLoadBalancerNodePorts: true`), so the node ports are reachable too |
+| `LoadBalancer` | A load balancer created by the cloud provider, usually with a public IP | Public exposure by default; also allocates node ports by default (`allocateLoadBalancerNodePorts: true`), so the node ports are reachable too; setting it to `false` on an existing Service does not release node ports already allocated (remove them explicitly) |
 | `ExternalName` | Not proxied: a DNS CNAME | No exposure, but it can redirect clients to an external host |
 
 Which node addresses serve a NodePort depends on the proxy mode: in `iptables` mode, **all** local IP addresses of the node by default; in `nftables` mode, only the node's **primary** addresses by default. The kube-proxy setting `--nodeport-addresses` (`nodePortAddresses`) restricts it to given CIDR ranges or keywords (`primary`, `localhost`, `all`).

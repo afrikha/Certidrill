@@ -18,7 +18,7 @@ Identity is carried in the certificate subject: the Common Name (CN) is the user
 | Protect | Why |
 | --- | --- |
 | `ca.key` and `etcd/ca.key` | Anyone with them can sign any identity; keep them only on control plane nodes, or offline with an external CA |
-| `admin.conf` and `super-admin.conf` | They embed client certificates with administrative groups |
+| `admin.conf` and `super-admin.conf` | They embed client certificates with administrative groups: in kubeadm, `admin.conf` uses the group `kubeadm:cluster-admins`, bound to `cluster-admin` by RBAC (so its access can be removed), while only `super-admin.conf` is in `system:masters`, which bypasses RBAC |
 | `/var/lib/kubelet/pki` on each node | The kubelet's client credential |
 
 > **Exam trap.** Separate CAs exist for a reason: etcd trusts only its own CA, so a compromised kubelet certificate (signed by the cluster CA) cannot connect to etcd. The front-proxy CA is only needed for the API aggregation layer.
@@ -47,7 +47,7 @@ Built-in signers, implemented by kube-controller-manager:
 | `kubernetes.io/kube-apiserver-client-kubelet` | Kubelet client certificates (`system:node:` names, `system:nodes` group) | Yes, by the built-in approver |
 | `kubernetes.io/kubelet-serving` | Kubelet serving certificates (needs a DNS or IP subject alternative name) | No |
 
-Approving is a privileged act: it needs `update` on `certificatesigningrequests/approval` and the `approve` verb on the `signers` resource for that signer name. A user who can create and approve CSRs for `kubernetes.io/kube-apiserver-client` can issue a certificate for any user name, which is an escalation path.
+Approving is a privileged act: it needs `update` on `certificatesigningrequests/approval` and the `approve` verb on the `signers` resource for that signer name. A user who can create and approve CSRs for `kubernetes.io/kube-apiserver-client` can issue a certificate for any user name, which is an escalation path. The CertificateSubjectRestriction admission plugin (enabled by default) only rejects such CSRs when they request the `system:masters` group; any other user or group can still be requested.
 
 **Expiry and rotation**:
 

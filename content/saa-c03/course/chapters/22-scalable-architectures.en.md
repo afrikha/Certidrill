@@ -167,7 +167,7 @@ Lambda limits that decide the answer:
 
 | Quota | Value |
 | --- | --- |
-| Maximum timeout | 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations) |
+| Maximum timeout | 30 minutes for on-demand Event Functions since November 19, 2026, for synchronous, asynchronous and event source mapping invocations (Web Functions keep 15 minutes; on Lambda Managed Instances, 30 minutes synchronous and 90 minutes asynchronous or through an event source mapping) |
 | Memory | 128 MB to 10,240 MB (CPU scales with memory) |
 | Ephemeral `/tmp` storage | 512 MB to 10,240 MB |
 | Payload | 6 MB synchronous request and response, 1 MB asynchronous |

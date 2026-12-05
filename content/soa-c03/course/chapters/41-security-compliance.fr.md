@@ -145,7 +145,7 @@ Autres contrôles multicomptes : **AWS Control Tower** met en place une zone d'a
 <!-- section: trusted-advisor | objectives: 4.1.4 -->
 ## Corriger les résultats des vérifications de sécurité de Trusted Advisor
 
-Avec **Basic Support** (et Developer Support, qu'AWS arrête le 1er janvier 2027), Trusted Advisor affiche toutes les vérifications Service limits et six autres, dont cinq de sécurité : Amazon EBS Public Snapshots, Amazon RDS Public Snapshots, Amazon S3 Bucket Permissions, MFA on root account, Security Groups – Specific Ports Unrestricted. Sur ce plan, les vérifications de sécurité s'actualisent manuellement. **Business Support+, Enterprise Support et Unified Operations** débloquent toutes les vérifications, l'API, la CLI et les événements EventBridge. États : ERROR (action recommandée), WARN (à examiner), OK, INFO (état non déterminé). Les résultats des contrôles de Security Hub CSPM apparaissent aussi dans la console Trusted Advisor.
+Avec **Basic Support** (et Developer Support, qu'AWS arrête le 1er janvier 2027, comme Business Support et Enterprise On-Ramp : leurs clients passent à Business Support+ et à Enterprise Support), Trusted Advisor affiche toutes les vérifications Service limits et une sélection de vérifications Security et Fault tolerance, comme Amazon EBS Public Snapshots, Amazon RDS Public Snapshots, Amazon S3 Bucket Permissions, MFA on root account, Security Groups – Specific Ports Unrestricted. Sur ce plan, les vérifications de sécurité s'actualisent manuellement. **Business Support+, Enterprise Support et Unified Operations** débloquent toutes les vérifications, l'API, la CLI et les événements EventBridge. États : ERROR (action recommandée), WARN (à examiner), OK, INFO (état non déterminé). Les résultats des contrôles de Security Hub CSPM apparaissent aussi dans la console Trusted Advisor.
 
 | Vérification | Correction |
 | --- | --- |
@@ -261,5 +261,5 @@ La **sélection des Régions et des services** s'impose par la prévention, pas 
 - `aws:SourceVpce` pour le trafic des points de terminaison de VPC, `aws:PrincipalOrgID` pour l'organisation, `aws:RequestedRegion` pour les Régions.
 - CloudTrail pour savoir qui a fait quoi (événements de données désactivés par défaut) ; Access Analyzer pour les accès externes et inutilisés ; simulateur pour tester les politiques ; CloudTrail Lake fermé aux nouveaux clients.
 - SCP et RCP n'accordent rien et ignorent le compte de gestion et les rôles liés à un service ; les jeux d'autorisations d'Identity Center deviennent des rôles.
-- Trusted Advisor : Basic a six vérifications hors limites ; ses règles EventBridge vivent dans us-east-1 et exigent Business Support+ ou mieux.
+- Trusted Advisor : Basic a les vérifications Service limits plus une sélection de vérifications Security et Fault tolerance ; ses règles EventBridge vivent dans us-east-1 et exigent Business Support+ ou mieux.
 - Les règles Config détectent, les runbooks Automation corrigent, les packs de conformité regroupent les deux ; les SCP empêchent l'usage de Régions et de services.

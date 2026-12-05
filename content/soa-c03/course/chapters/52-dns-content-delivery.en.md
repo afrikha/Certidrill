@@ -20,7 +20,7 @@ aws ec2 modify-vpc-attribute --vpc-id vpc-0a1b2c3d4e5f60789 --enable-dns-hostnam
 **Private hosted zones** hold records visible only to the VPCs associated with them. Facts the exam uses:
 
 - Split-view DNS: a public and a private hosted zone can share a name (`example.com`); the VPC sees the private records, the internet sees the public ones.
-- With overlapping zones, the most specific zone wins (`accounting.example.com` over `example.com`). If the matching private zone has no record for the name and type, the resolver returns NXDOMAIN; it does not fall back to the public zone.
+- With overlapping zones, the most specific zone wins (`accounting.example.com` over `example.com`). If the name doesn't exist in the matching private zone, the resolver returns NXDOMAIN (NODATA if the name exists without a record of the requested type); by default it does not fall back to public DNS, unless you enable **public DNS fallback** on that private zone.
 - Associating a VPC owned by another account cannot be done in the console: the zone owner runs `create-vpc-association-authorization`, the VPC owner runs `associate-vpc-with-hosted-zone`, then the zone owner can delete the authorization (the association stays).
 
 **Hybrid DNS** uses Resolver endpoints, elastic network interfaces in your subnets:
@@ -76,8 +76,9 @@ Routing policies:
 | Geoproximity | By distance, adjusted with a bias from -99 to 99 | Shift traffic between locations gradually |
 | IP-based | By client CIDR blocks grouped in a CIDR collection | Route a known ISP or office range |
 | Multivalue answer | Up to eight healthy records chosen at random | Simple client-side load spreading with health checks |
+| AZ-affinity | Answer with the record of the query's Availability Zone, falling back to zone group, Region, then wider locations when it is missing or unhealthy | Keep traffic in the caller's AZ to cut latency and cross-AZ charges |
 
-In a private hosted zone you can use simple, failover, multivalue answer, weighted, latency, geolocation and geoproximity, but not IP-based routing.
+In a private hosted zone you can use simple, failover, multivalue answer, weighted, latency, geolocation, geoproximity and AZ-affinity, but not IP-based routing.
 
 Geolocation without a **default** location record returns "no answer" for unmatched locations and for IP addresses Route 53 can't map: always add a default record.
 

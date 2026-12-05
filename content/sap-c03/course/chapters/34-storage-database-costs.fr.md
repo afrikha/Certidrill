@@ -113,7 +113,7 @@ La classe de table Standard-IA réduit le prix du stockage pour les tables dont 
 | Exigence | Réponse |
 | --- | --- |
 | Cluster Aurora dont les E/S représentent 40 % de la facture | I/O-Optimized |
-| Base de développement utilisée quelques heures par jour | Aurora Serverless v2 avec pause automatique |
+| Base de développement utilisée quelques heures par jour | Aurora Serverless v2 avec pause automatique (une instance ne se met pas en pause tant qu'elle a des connexions ouvertes, est atteinte par RDS Proxy, est l'enregistreur principal d'une base de données globale ou utilise la réplication logique ou binlog) |
 | Parc RDS for PostgreSQL stable pendant trois ans, sans changement de moteur | Instances de base de données réservées sur 3 ans |
 | Portefeuille qui passe de RDS à Aurora Serverless et DynamoDB cette année | Database Savings Plans |
 | Table DynamoDB avec 5 000 écritures par seconde constantes pendant des années | Provisionné avec capacité réservée |
@@ -126,7 +126,7 @@ La classe de table Standard-IA réduit le prix du stockage pour les tables dont 
 **AWS Backup** centralise les politiques entre services, comptes (politiques de sauvegarde de l'organisation) et Régions.
 
 - Conservation : de 1 jour à 100 ans pour les sauvegardes par instantané (ou indéfiniment) ; les sauvegardes continues pour la restauration à un instant donné conservent de 1 à 35 jours.
-- Stockage à froid pour CloudFormation, DynamoDB avec fonctionnalités avancées, EBS (via EBS Snapshots Archive, uniquement pour des sauvegardes mensuelles ou moins fréquentes), EFS, SAP HANA sur EC2, Timestream et VMware. Les sauvegardes doivent rester au moins 90 jours dans le stockage à froid, donc l'expiration doit intervenir au moins 90 jours après la transition ; AWS recommande au moins 8 jours en stockage chaud.
+- Stockage à froid pour CloudFormation, DynamoDB avec fonctionnalités avancées, EBS (via EBS Snapshots Archive, uniquement pour des sauvegardes mensuelles ou moins fréquentes), EFS, SAP HANA sur EC2, Timestream, VMware et, plus récemment, d'autres types comme SQL Server, Oracle, les serveurs Linux et Windows et les partages de fichiers NAS (vérifiez le tableau de disponibilité des fonctionnalités pour chaque type). Les sauvegardes doivent rester au moins 90 jours dans le stockage à froid, donc l'expiration doit intervenir au moins 90 jours après la transition ; AWS recommande au moins 8 jours en stockage chaud.
 - Les actions de copie envoient les sauvegardes vers une autre Région ou un autre compte avec leur propre cycle de vie, donc la copie de reprise peut passer au froid plus tôt que la sauvegarde principale.
 
 ```yaml
@@ -187,7 +187,7 @@ Resources:
 **Métriques.** Les métriques personnalisées coûtent 0,30 USD par métrique et par mois pour les 10 000 premières, moins au-delà. Chaque combinaison unique de dimensions est une métrique distincte : une dimension comme l'identifiant de requête ou de client multiplie la facture. Agrégez plutôt :
 
 - Publiez par groupe Auto Scaling ou par service, pas par instance ni par requête ; utilisez `aggregation_dimensions` de l'agent CloudWatch et un `metrics_collection_interval` plus long pour les hôtes non critiques.
-- Utilisez Contributor Insights (0,50 USD par règle et par mois, première règle gratuite) pour les questions de type top N à forte cardinalité au lieu d'une métrique par clé.
+- Utilisez Contributor Insights (facturé par règle et par événement de journal correspondant) pour les questions de type top N à forte cardinalité au lieu d'une métrique par clé.
 - Le format de métriques intégrées (embedded metric format) transforme des lignes de journal en métriques mais facture à la fois l'ingestion des journaux et les métriques ; réservez-le aux métriques sur lesquelles vous déclenchez des alarmes.
 - Les appels `GetMetricData` sont toujours facturés ; des outils tiers qui interrogent chaque métrique peuvent coûter plus que des flux de métriques (metric streams, 0,003 USD par tranche de 1 000 mises à jour) alimentant Firehose.
 

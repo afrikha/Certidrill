@@ -1,0 +1,309 @@
+chapter: 11-application-code
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-11-01
+    objective: "1.1.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer writes an item to Amazon DynamoDB with the low-level PutItem API, which requires a data type descriptor for every attribute. The item has a price attribute whose value is the number 19.99.
+
+        How must the developer represent the price attribute in the request?
+    body:
+      options:
+        - { id: a, text: { en: "`\"price\": {\"N\": 19.99}`" } }
+        - { id: b, text: { en: "`\"price\": {\"N\": \"19.99\"}`" } }
+        - { id: c, text: { en: "`\"price\": {\"S\": \"19.99\"}`" } }
+        - { id: d, text: { en: "`\"price\": 19.99`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The low-level API pairs each value with a data type descriptor, and a Number travels as a string inside the N descriptor. DynamoDB transfers numbers as strings to avoid implicit conversions to double values in each language and to keep precision; it still stores and compares the attribute as a number.
+      options:
+        a: { en: "N is the right descriptor, but its value must be a string such as \"19.99\", not a JSON number." }
+        c: { en: "The S descriptor stores a String, so numeric comparisons, sorting and ADD updates on the price would no longer work as numbers." }
+        d: { en: "A plain value without descriptor is what the boto3 Table resource or the JavaScript document client accept; the low-level API requires the descriptor." }
+    references:
+      - title: DynamoDB low-level API
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Programming.LowLevelAPI.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-11-02
+    objective: "1.1.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company sends temperature readings from 50,000 sensors to an Amazon Kinesis data stream with 20 shards. A consumer must process the readings of each sensor in the order in which they were written, and the writes must be spread across all the shards.
+
+        Which value should the producer use as the partition key of each record?
+    body:
+      options:
+        - { id: a, text: { en: "The sensor ID of the reading" } }
+        - { id: b, text: { en: "A random UUID generated for each reading" } }
+        - { id: c, text: { en: "The constant value readings" } }
+        - { id: d, text: { en: "The minute in which the reading was taken" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Kinesis Data Streams hashes the partition key to choose the shard, so all the records of one sensor go to the same shard, where a consumer reads them in order. With 50,000 distinct sensor IDs, the hash values spread the writes across the 20 shards.
+      options:
+        b: { en: "Random keys spread the load, but the readings of one sensor land on different shards, so their processing order is no longer guaranteed." }
+        c: { en: "A constant key sends every record to the same shard: order is kept, but one shard takes all the writes while the other 19 stay idle." }
+        d: { en: "All the readings of a given minute share one key and one shard, which creates a hot shard that moves every minute." }
+    references:
+      - title: Amazon Kinesis Data Streams terminology and concepts
+        url: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-11-03
+    objective: "1.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer's script runs `aws ec2 describe-instances` in an account that has several thousand Amazon EC2 instances. The script uses a `--query` JMESPath expression to keep only the instances tagged env=prod, and it is slow because of the amount of data it receives. The developer wants the service itself to return only the matching instances.
+
+        Which change will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Add `--filters \"Name=tag:env,Values=prod\"` and keep `--query` only to choose the fields to display." } }
+        - { id: b, text: { en: "Add `--page-size 100` so that the service returns fewer instances in each response." } }
+        - { id: c, text: { en: "Add `--output text` so that the CLI receives a smaller response than the JSON format." } }
+        - { id: d, text: { en: "Add `--no-paginate` so that the CLI applies the `--query` expression to one response." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `--query` is client-side filtering: the CLI receives the whole HTTP response and only then applies the JMESPath expression. Server-side filtering, through the `--filters` parameter of `describe-instances`, makes the service return only the matching instances; `--query` can still shape the output afterwards.
+      options:
+        b: { en: "A smaller page size splits the results into more calls, but the service still returns every instance in total." }
+        c: { en: "The output format changes only how the CLI displays the results; the service response is the same." }
+        d: { en: "Turning off pagination returns only the first page of results, so matching instances on later pages are missed; the filtering stays client-side." }
+    references:
+      - title: Filtering output in the AWS CLI
+        url: https://docs.aws.amazon.com/cli/latest/userguide/cli-usage-filter.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-11-04
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Python application uses Boto3 clients configured with the standard retry mode. A developer reviews which failed calls the SDK retries on its own before an exception reaches the application code.
+
+        Which two failures does the SDK retry automatically? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A call rejected with ThrottlingException" } }
+        - { id: b, text: { en: "A call rejected with AccessDeniedException" } }
+        - { id: c, text: { en: "A call whose connection is reset before a response arrives" } }
+        - { id: d, text: { en: "A call rejected with ValidationException" } }
+        - { id: e, text: { en: "A call rejected with ResourceNotFoundException" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The SDKs retry transient failures (I/O errors such as a connection reset, request timeouts, HTTP 500, 502, 503 and 504 without a recognized error code) and throttling errors (ThrottlingException, ProvisionedThroughputExceededException...), with exponential backoff, up to the maximum number of attempts. Errors that another attempt can't fix are returned to the code at once.
+      options:
+        b: { en: "A missing permission fails the same way on every attempt: the SDK returns AccessDeniedException immediately." }
+        d: { en: "An invalid request stays invalid: ValidationException is a non-retryable error." }
+        e: { en: "A resource that doesn't exist won't appear on a retry: ResourceNotFoundException is returned immediately." }
+    references:
+      - title: Retry behavior
+        url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-11-05
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An order service hands work to other components. For these hand-offs, the order service must not wait for the work to be done; it only needs to know that the request was accepted.
+
+        Which two calls return to the order service before the work is processed? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A Lambda Invoke call with InvocationType set to Event" } }
+        - { id: b, text: { en: "A Lambda Invoke call with InvocationType set to RequestResponse" } }
+        - { id: c, text: { en: "A Lambda Invoke call with InvocationType set to DryRun" } }
+        - { id: d, text: { en: "An Amazon SQS SendMessage call to a queue that a worker polls" } }
+        - { id: e, text: { en: "A request to an API Gateway REST API with a Lambda proxy integration" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With the Event invocation type, Lambda queues the event and answers with status code 202 at once; the function runs later. SendMessage stores the message in the queue and returns its message ID; the worker processes it when it polls. In both cases the caller gets an acknowledgment, not the result.
+      options:
+        b: { en: "RequestResponse is synchronous: the connection stays open until the function returns its response or times out." }
+        c: { en: "DryRun only validates the parameters and the caller's permission (status code 204); the function doesn't run at all." }
+        e: { en: "A Lambda proxy integration invokes the function synchronously, and API Gateway returns the function's response to the client." }
+    references:
+      - title: Invoke
+        url: https://docs.aws.amazon.com/lambda/latest/api/API_Invoke.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's mobile app calls three AWS Lambda functions directly through their function URLs, which are hard-coded in the app. Next year, the company will move one of these functions to containers on Amazon ECS behind an internal Application Load Balancer. App store releases take weeks, so backend changes of this kind must not require a new app version. Every call needs a synchronous response.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an alias for each function, update the app once to call the alias function URLs, and repoint the aliases when the backend changes." } }
+        - { id: b, text: { en: "Put an Amazon API Gateway HTTP API in front of the functions, update the app once to call its routes, and later give one route a private integration." } }
+        - { id: c, text: { en: "Update the app once to publish each request to an Amazon SNS topic, and subscribe the functions now and the ECS service later." } }
+        - { id: d, text: { en: "Update the app once to send each request to an Amazon SQS queue that the functions poll now and the ECS tasks poll later." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The app is tightly coupled to the functions' own endpoints. An HTTP API gives it one stable endpoint: routes stay the same while their integrations change, and HTTP APIs support Lambda proxy, HTTP proxy, AWS service and private integrations, so a route can later point to the internal load balancer. Calls stay synchronous.
+      options:
+        a: { en: "An alias can only point to versions of the same Lambda function; it can't send traffic to containers on Amazon ECS." }
+        c: { en: "SNS delivers messages asynchronously to subscribers and returns no subscriber response to the publisher, so the app gets no synchronous result." }
+        d: { en: "A queue decouples the components but makes the calls asynchronous: the app receives a message ID, not the response it needs." }
+    references:
+      - title: Create integrations for HTTP APIs in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-11-07
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company exposes a legacy order service through an Amazon API Gateway HTTP API with an HTTP proxy integration. The service must receive an x-correlation-id header that contains the API Gateway request ID. When the service returns HTTP 500 during database maintenance, clients must receive HTTP 503 so that their retry logic applies. The company wants the LEAST development effort and doesn't want to add compute resources.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure parameter mapping on the integration: append header.x-correlation-id from $context.requestId to requests, and overwrite the status code with 503 for 500 responses." } }
+        - { id: b, text: { en: "Configure parameter mapping on the integration: append header.x-correlation-id from $context.requestId to requests, and overwrite the status code with 503 in that request mapping." } }
+        - { id: c, text: { en: "Rebuild the API as a REST API with an HTTP custom integration, a mapping template that adds the header, and an integration response that maps 500 to 503." } }
+        - { id: d, text: { en: "Replace the integration with a Lambda function that adds the header, calls the order service, and changes its 500 responses to 503 before it returns them." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          HTTP APIs transform requests and responses with parameter mapping: request mappings can append, overwrite or remove headers and query strings (here with the $context.requestId value), and response mappings, keyed by the status code the integration returns, can change headers and overwrite the status code. It is configuration only.
+      options:
+        b: { en: "The status code can be overwritten only in a response mapping keyed by the backend's status code; a request mapping runs before the service answers." }
+        c: { en: "A REST API could do it, but rebuilding the API and writing templates is far more effort than configuring parameter mapping on the existing HTTP API." }
+        d: { en: "A Lambda function adds compute resources and code, which the company wants to avoid." }
+    references:
+      - title: Transform API requests and responses for HTTP APIs in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-parameter-mapping.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-11-08
+    objective: "1.1.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team uses Kiro to fix a production bug: discounts are applied twice when a customer edits a cart. Before any code changes, the team lead must review and approve a document that records the current behavior, the expected behavior, and the behaviors that must stay unchanged to avoid regressions. After approval, the implementation must run independent tasks at the same time and dependent tasks in order.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a Bugfix spec so that Kiro writes the bug analysis in bugfix.md before design.md and tasks.md." } }
+        - { id: b, text: { en: "Create a Requirements-First Feature spec so that Kiro writes user stories in requirements.md first." } }
+        - { id: c, text: { en: "Create the spec with Quick Spec so that Kiro generates its three documents in a single pass." } }
+        - { id: d, text: { en: "Run all tasks of tasks.md so that Kiro groups independent tasks into waves that run one after another." } }
+        - { id: e, text: { en: "Add a hook that runs on each file save and starts the next task of tasks.md in dependency order." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Bugfix specs exist for diagnosing and fixing bugs while preventing regressions: bugfix.md holds the bug analysis with current, expected and unchanged behavior, which the lead reviews before design and tasks. When all tasks run, Kiro builds a dependency graph, runs the tasks of a wave concurrently and runs the waves in sequence.
+      options:
+        b: { en: "Feature specs describe new capabilities with user stories and acceptance criteria; they don't record the current and unchanged behavior of a bug." }
+        c: { en: "Quick Spec generates all the documents in one pass without approval gates, so the lead couldn't approve the analysis before the code changes." }
+        e: { en: "Hooks run an agent action when an IDE event occurs; they don't schedule spec tasks by dependency, which Run all tasks already does." }
+    references:
+      - title: Specs
+        url: https://kiro.dev/docs/specs/
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-11-09
+    objective: "1.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Amazon S3 event notifications for the s3:ObjectCreated:* and s3:ObjectRemoved:* events of a bucket invoke an AWS Lambda function. The function keeps one item per object key in an Amazon DynamoDB table that indexes the bucket. When a user overwrites and then deletes the same object within a few seconds, the table sometimes still lists the object. The table must reflect the latest event for each key.
+
+        Which solution will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Save each event's sequencer value in the item, and apply an event only if its sequencer, left-padded with zeros, is greater than the saved one." } }
+        - { id: b, text: { en: "Save each event's eventTime value in the item, and apply an event only if its eventTime is later than the saved one, with a conditional write." } }
+        - { id: c, text: { en: "Send the bucket's notifications to an Amazon SQS FIFO queue so that the events of each object key reach the function in order." } }
+        - { id: d, text: { en: "Set the reserved concurrency of the function to 1 so that the events are processed one at a time, in the order of their arrival." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          S3 doesn't guarantee that notifications arrive in the order of the events. Notifications of create and delete events carry a sequencer: for the same key, the event with the greater hexadecimal value (after left-padding the shorter string with zeros) happened later. Storing it and writing only when the new value is greater, with a conditional write, ignores late older events.
+      options:
+        b: { en: "S3 documents the sequencer, not eventTime, as the way to order the events of a key; events a few milliseconds apart can carry the same eventTime." }
+        c: { en: "SQS FIFO queues aren't supported as destinations of S3 event notifications." }
+        d: { en: "Processing one event at a time follows the arrival order, which is precisely the order that isn't guaranteed." }
+    references:
+      - title: Event message structure
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-content-structure.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-11-10
+    objective: "1.1.10"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A support chat backend calls the Amazon Bedrock ConverseStream API and passes maxTokens and temperature in inferenceConfig. Its IAM role allows only bedrock:InvokeModelWithResponseStream on the models it uses. The company wants to switch to an Anthropic Claude model that another application in the account already uses, and to set the model's top_k parameter to 200. The change must take the LEAST development effort and keep least privilege.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the ConverseStream call and change the model ID in the application's configuration." } }
+        - { id: b, text: { en: "Pass {\"top_k\": 200} in the additionalModelRequestFields parameter of each request." } }
+        - { id: c, text: { en: "Add a topK field set to 200 in inferenceConfig, next to maxTokens and temperature." } }
+        - { id: d, text: { en: "Switch to InvokeModelWithResponseStream with a body in the model provider's format." } }
+        - { id: e, text: { en: "Add bedrock:InvokeModel to the role, because ConverseStream needs it for this model." } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          Converse and ConverseStream use one message format for every model that supports messages, so switching models is a change of model ID. Parameters that aren't base inference parameters, such as top_k for Claude models, go in additionalModelRequestFields. ConverseStream needs only bedrock:InvokeModelWithResponseStream, which the role already has.
+      options:
+        c: { en: "inferenceConfig accepts only the base parameters maxTokens, temperature, topP and stopSequences; top_k is model-specific." }
+        d: { en: "InvokeModelWithResponseStream works, but writing and parsing a provider-specific body is more effort than keeping ConverseStream." }
+        e: { en: "bedrock:InvokeModel is the permission for Converse; ConverseStream needs bedrock:InvokeModelWithResponseStream, so adding it breaks least privilege." }
+    references:
+      - title: Inference using Converse API
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html

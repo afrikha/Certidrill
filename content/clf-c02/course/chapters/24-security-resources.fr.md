@@ -15,7 +15,7 @@ Regroupez les services selon ce qu'ils protègent :
 | Protection des données | AWS Key Management Service (AWS KMS), AWS CloudHSM, AWS Certificate Manager (ACM), AWS Secrets Manager |
 | Audit et conformité | AWS CloudTrail, AWS Config, AWS Artifact |
 
-- **Security Hub CSPM** vérifie vos ressources par rapport aux normes et bonnes pratiques de sécurité (gestion de la posture). **Security Hub** met en corrélation les résultats de Security Hub CSPM, d'Inspector, de Macie et de GuardDuty, priorise les problèmes critiques et propose des flux de réponse automatisés. AWS recommande d'activer les deux.
+- **Security Hub CSPM** vérifie vos ressources par rapport aux normes et bonnes pratiques de sécurité (gestion de la posture). **Security Hub** met en corrélation les résultats de Security Hub CSPM, d'Inspector, de Macie et de GuardDuty, priorise les problèmes critiques et propose des flux de réponse automatisés. Security Hub CSPM est l'ancien Security Hub ; AWS recommande la solution unifiée complète, Security Hub, qui inclut Security Hub CSPM comme service principal.
 - Beaucoup de ces services sont intégrés et gratuits (Shield Standard, groupes de sécurité, IAM) ; d'autres sont payants et doivent être activés (GuardDuty, Inspector, Macie, Shield Advanced).
 
 <!-- section: protection-services | objectives: 2.4.3 -->

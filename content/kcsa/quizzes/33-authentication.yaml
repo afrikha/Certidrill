@@ -1,0 +1,281 @@
+chapter: 33-authentication
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-33-01
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new administrator wants to add an engineer, `dana`, to the cluster by creating an object for her through the Kubernetes API. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Run `kubectl create user dana`, then bind a Role to the new User object" } }
+        - { id: b, text: { en: "Create a ConfigMap named `dana` in `kube-system`, which the API server reads as a user" } }
+        - { id: c, text: { en: "Normal users are not API objects; dana gets an identity from an external source" } }
+        - { id: d, text: { en: "Create a ServiceAccount named `dana`, which is the API object for a person" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Kubernetes has no object that represents a normal user, and no API call adds one. People get their identity from outside the cluster, for example a client certificate signed by the cluster CA or an OpenID Connect token; RBAC then refers to the username that the authenticator returns.
+      options:
+        a: { en: "There is no User object and no `kubectl create user` command." }
+        b: { en: "The API server does not read users from ConfigMaps; identities come from authenticators." }
+        d: { en: "ServiceAccounts are API objects meant for workloads, not a way to represent people." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-33-02
+    objective: "3.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a current Kubernetes cluster, how does the kubelet provide the ServiceAccount token that a Pod uses by default?
+    body:
+      options:
+        - { id: a, text: { en: "It copies a long-lived token from a Secret of the ServiceAccount into the container" } }
+        - { id: b, text: { en: "It gets a short-lived token from the TokenRequest API and mounts it in a projected volume" } }
+        - { id: c, text: { en: "It signs a client certificate for the ServiceAccount and stores it in the image" } }
+        - { id: d, text: { en: "It passes the node's own credentials to the Pod through an environment variable" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Since v1.22 the kubelet requests a short-lived, automatically rotated token through the TokenRequest API and mounts it as a projected volume. The token is bound to the Pod, so deleting the Pod invalidates it.
+      options:
+        a: { en: "Secret-based, non-expiring tokens are the legacy mechanism; they are no longer generated or mounted automatically." }
+        c: { en: "ServiceAccounts authenticate with signed tokens, not with client certificates baked into images." }
+        d: { en: "Handing node credentials to Pods would be a serious escalation; the kubelet does not do it." }
+    references:
+      - title: Service Accounts
+        url: https://kubernetes.io/docs/concepts/security/service-accounts/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-33-03
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A test cluster authenticates a script with a token listed in the file passed to `--token-auth-file`. The token leaks, and an administrator removes its line from the file. What else is needed before the API server stops accepting the token?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing; the API server re-reads the file within a few seconds" } }
+        - { id: b, text: { en: "Deleting the token's Secret in namespace `kube-system`" } }
+        - { id: c, text: { en: "Waiting for the token to reach its one-hour expiry" } }
+        - { id: d, text: { en: "Restarting the API server so that it reloads the file" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Static tokens last indefinitely, and changes to the token file are not re-read while the API server is running. The token list can only change with an API server restart, which is one reason the static token file is unsuited to production.
+      options:
+        a: { en: "The static token file is read only at start-up; edits are ignored until a restart." }
+        b: { en: "Static tokens live in the file, not in Secrets." }
+        c: { en: "Static tokens have no expiry; one hour is the default lifetime of TokenRequest tokens." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-33-04
+    objective: "3.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A static website Pod in namespace `shop` never calls the Kubernetes API. It uses the namespace's `default` ServiceAccount. You want to make sure that an attacker who compromises the container finds no API credential in it. What should you set in the Pod spec?
+    body:
+      options:
+        - { id: a, text: { en: "`automountServiceAccountToken: false`" } }
+        - { id: b, text: { en: "`serviceAccountName: \"\"`" } }
+        - { id: c, text: { en: "`enableServiceLinks: false`" } }
+        - { id: d, text: { en: "`hostNetwork: false`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Setting `automountServiceAccountToken: false` in the Pod spec stops Kubernetes from injecting the ServiceAccount token. A Pod that does not need the API then has no token to steal.
+      options:
+        b: { en: "An empty ServiceAccount name means the `default` ServiceAccount is used, and its token is still mounted." }
+        c: { en: "`enableServiceLinks` controls the environment variables for Services; it does not affect the token." }
+        d: { en: "`hostNetwork: false` is the default and is unrelated to API credentials." }
+    references:
+      - title: Service Accounts
+        url: https://kubernetes.io/docs/concepts/security/service-accounts/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-33-05
+    objective: "3.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API server has token authentication configured and anonymous access enabled. RBAC lets the group `system:unauthenticated` read `/version`. A client sends a request to `/version` with an expired, invalid bearer token. What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The request is handled as anonymous and gets the version" } }
+        - { id: b, text: { en: "The request fails with `401 Unauthorized`" } }
+        - { id: c, text: { en: "The request fails with `403 Forbidden` from RBAC" } }
+        - { id: d, text: { en: "The request fails with `400 Bad Request`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An anonymous request is one that no authenticator rejects, typically one without any credential. A request that carries an invalid bearer token is rejected by the token authenticator and receives `401 Unauthorized`; it does not fall back to anonymous access.
+      options:
+        a: { en: "Only requests without credentials become anonymous; a rejected token is not downgraded to `system:anonymous`." }
+        c: { en: "`403` comes from authorization after a successful authentication; this request fails at authentication." }
+        d: { en: "`400` signals a malformed request; an invalid credential is an authentication failure, which returns `401`." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-33-06
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's in-house identity service issues opaque bearer tokens (not JWTs) to engineers. Engineers connect to the API server directly, with no proxy in front of it. When the identity service disables an account, its tokens must stop working within minutes. Which authentication strategy meets these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "OpenID Connect, with the identity service as issuer" } }
+        - { id: b, text: { en: "A static token file, synced from the identity service" } }
+        - { id: c, text: { en: "Webhook token authentication, calling the identity service" } }
+        - { id: d, text: { en: "An authenticating proxy, setting the `X-Remote-User` header" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With webhook token authentication, the API server POSTs a `TokenReview` containing the opaque token to the remote service, which answers with the user and groups. A disabled account is refused at the next check, after at most the webhook cache TTL (two minutes by default).
+      options:
+        a: { en: "OIDC requires a signed JWT `id_token` that the API server validates locally; opaque tokens cannot be used." }
+        b: { en: "The static token file is not re-read while the API server runs, so disabled tokens keep working until a restart." }
+        d: { en: "An authenticating proxy needs a proxy in front of the API server, which the stem excludes." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-33-07
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker copies the ServiceAccount token of a Pod that runs as ServiceAccount `builder` in namespace `ci`, then calls the API server from a laptop with it. The token is still valid. Which identity does the API server pass to authorization?
+    body:
+      options:
+        - { id: a, text: { en: "User `builder`; groups `ci`, `system:serviceaccounts` and `system:authenticated`" } }
+        - { id: b, text: { en: "User `system:serviceaccount:ci:builder`; groups `system:nodes`, `system:serviceaccounts:ci` and `system:authenticated`" } }
+        - { id: c, text: { en: "User `system:serviceaccount:builder:ci`; groups `system:serviceaccounts`, `system:serviceaccounts:builder` and `system:authenticated`" } }
+        - { id: d, text: { en: "User `system:serviceaccount:ci:builder`; groups `system:serviceaccounts`, `system:serviceaccounts:ci` and `system:authenticated`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ServiceAccounts authenticate as `system:serviceaccount:<namespace>:<name>` and belong to `system:serviceaccounts` and `system:serviceaccounts:<namespace>`; every successful authentication also adds `system:authenticated`. The source of the request does not matter: a valid stolen token carries all of the ServiceAccount's permissions.
+      options:
+        a: { en: "The username is not the bare ServiceAccount name, and the namespace group is `system:serviceaccounts:ci`, not `ci`." }
+        b: { en: "`system:nodes` is the group of kubelet identities; a ServiceAccount belongs to `system:serviceaccounts` instead." }
+        c: { en: "Namespace and name are inverted: the format is `system:serviceaccount:<namespace>:<name>`, and the namespace group is `system:serviceaccounts:ci`." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-33-08
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API server uses an AuthenticationConfiguration whose `anonymous` section is enabled with the conditions `/livez`, `/readyz` and `/healthz`. A forgotten ClusterRoleBinding grants the `view` ClusterRole to the group `system:unauthenticated`. What can a client without credentials do?
+    body:
+      options:
+        - { id: a, text: { en: "Read most objects in every namespace, because RBAC allows it" } }
+        - { id: b, text: { en: "Read the three health paths only; other paths refuse anonymous requests" } }
+        - { id: c, text: { en: "Read nothing at all, because the binding disables the conditions" } }
+        - { id: d, text: { en: "Read Secrets in every namespace, because `view` includes them" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With anonymous conditions, only the listed endpoints accept anonymous requests; any other endpoint is not reachable anonymously, even if the authorization configuration would allow it. The binding to `view` is still a misconfiguration to remove, but anonymous clients cannot use it outside the health paths.
+      options:
+        a: { en: "Authorization is never reached for anonymous requests outside the listed paths, so the `view` binding does not apply to them." }
+        c: { en: "RBAC bindings do not change authentication settings; the health paths stay reachable anonymously." }
+        d: { en: "`view` does not include Secrets, and anonymous requests cannot reach resource paths here anyway." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-33-09
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Engineers of a v1.37 cluster log in through an OIDC provider configured with the `--oidc-issuer-url` and `--oidc-client-id` flags. The CI system now needs to authenticate with JWTs from a second issuer. Both issuers must be accepted. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a second `--oidc-issuer-url` flag for the CI issuer next to the first one" } }
+        - { id: b, text: { en: "Keep the flags and add an AuthenticationConfiguration file for the CI issuer only" } }
+        - { id: c, text: { en: "Move both issuers to `jwt` entries of an AuthenticationConfiguration and drop the flags" } }
+        - { id: d, text: { en: "Issue CI ServiceAccount tokens with the OIDC issuer's URL so the flags accept them" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The structured AuthenticationConfiguration (stable since v1.34), passed with `--authentication-config`, can define several JWT authenticators, each with its own issuer. It cannot be combined with any `--oidc-*` flag, so both issuers must be moved into the file.
+      options:
+        a: { en: "The `--oidc-*` flags configure a single issuer; multiple issuers require the configuration file." }
+        b: { en: "Using `--authentication-config` together with any `--oidc-*` flag is a misconfiguration: the API server reports an error and exits." }
+        d: { en: "ServiceAccount tokens are signed by the cluster's ServiceAccount issuer, and forging another issuer would not make the OIDC authenticator trust them." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-33-10
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster puts an authenticating proxy in front of the API server. The API server runs with `--requestheader-client-ca-file=/etc/kubernetes/pki/ca.crt`, the same CA that signs every user's client certificate, and `--requestheader-allowed-names` is empty. What is the risk?
+    body:
+      options:
+        - { id: a, text: { en: "Any user with a client certificate from that CA can set `X-Remote-User` and act as anyone" } }
+        - { id: b, text: { en: "The proxy cannot authenticate, because its CA must differ from `--client-ca-file`" } }
+        - { id: c, text: { en: "Requests that bypass the proxy are treated as anonymous and reach every endpoint" } }
+        - { id: d, text: { en: "Users must present two certificates, which breaks `kubectl` for every user" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The API server trusts identity headers from any client whose certificate validates against `--requestheader-client-ca-file`, and an empty `--requestheader-allowed-names` allows any CN. Reusing the user CA means any user can present their own certificate with forged `X-Remote-User` and `X-Remote-Group` headers. Use a dedicated CA for the proxy, or restrict the allowed CNs.
+      options:
+        b: { en: "Nothing technically forbids reusing the CA; the documentation warns against it because of the impersonation risk." }
+        c: { en: "Requests that bypass the proxy are authenticated by the other authenticators, such as client certificates; they are not all anonymous." }
+        d: { en: "Each request presents one certificate; the setting changes which certificates are trusted to send identity headers." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/

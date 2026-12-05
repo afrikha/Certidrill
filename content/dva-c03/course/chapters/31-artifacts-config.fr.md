@@ -66,7 +66,7 @@ Le rôle qui pousse a besoin de `ecr:GetAuthorizationToken`, `ecr:BatchCheckLaye
 | Versions traçables | Baliser avec le SHA du commit ou un numéro de version ; déployer par balise ou par condensé (`@sha256:...`), jamais par `latest` |
 | Supprimer automatiquement les images anciennes ou sans balise | Politique de cycle de vie (appliquée sous 24 heures ; à prévisualiser d'abord) |
 | Trouver les vulnérabilités | Analyse de base (packages du système d'exploitation, au push ou manuelle) ou analyse améliorée avec Amazon Inspector (packages du système et des langages, continue, événements vers EventBridge) |
-| Images pour Graviton et x86 | Image multi-architecture (liste de manifestes) générée avec `docker buildx --platform linux/amd64,linux/arm64` |
+| Images pour Graviton et x86 | Image multi-architecture (liste de manifestes) générée avec `docker buildx --platform linux/amd64,linux/arm64`, ou assemblée à partir d'images par architecture déjà présentes dans ECR avec `docker manifest create` et `docker manifest push` |
 | Utiliser des images de Docker Hub ou d'ECR Public via ECR | Règles de cache d'extraction (pull through cache) |
 | Les mêmes images dans une autre Région ou un autre compte | Règles de réplication |
 
@@ -102,7 +102,7 @@ Une fonction Lambda déployée comme image de conteneur l'extrait d'ECR ; les im
 | GitHub, GitHub Enterprise Server, GitLab, GitLab autogéré, Bitbucket | AWS CodeConnections (anciennement CodeStar Connections) : une ressource de connexion, référencée par ARN dans CodePipeline, CodeBuild et CloudFormation, sans jeton stocké |
 | Tout fournisseur Git, pour des applications front-end | AWS Amplify Hosting connecte une branche ; chaque branche connectée a sa propre génération et sa propre URL |
 
-Une connexion créée par la CLI ou CloudFormation reste au statut `PENDING` jusqu'à ce que quelqu'un termine l'établissement de l'autorisation dans la console ; les pipelines qui l'utilisent échouent tant qu'elle n'est pas `AVAILABLE`. Les ressources créées dans l'ancien espace de noms `codestar-connections` continuent de fonctionner.
+Une connexion créée par la CLI ou CloudFormation reste au statut `PENDING` jusqu'à ce que quelqu'un termine l'établissement de l'autorisation dans la console ; les pipelines qui l'utilisent échouent tant qu'elle n'est pas `AVAILABLE`. Les ressources créées dans l'ancien espace de noms `codestar-connections` continuent de fonctionner. Dans CodeBuild, une connexion sert d'informations d'identification source par défaut du compte ou d'informations d'identification source propres à un projet, et le rôle de service CodeBuild a besoin de `codeconnections:GetConnectionToken` et `codeconnections:GetConnection`.
 
 Comment les modifications déclenchent un déploiement :
 

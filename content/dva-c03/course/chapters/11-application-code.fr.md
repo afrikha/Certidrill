@@ -43,7 +43,7 @@ aws lambda invoke --function-name process-order \
 <!-- section: resilience | objectives: 1.1.3 -->
 ## Tolérance aux pannes : nouvelles tentatives, idempotence et dégradation progressive
 
-Les kits SDK AWS retentent automatiquement les erreurs transitoires (limitation, HTTP 5xx, délais d'expiration, connexions réinitialisées). Le mode de nouvelle tentative **standard**, par défaut, utilise un backoff exponentiel avec gigue (jitter) et `max_attempts` à 3 (requête initiale comprise) ; le mode **adaptive** ajoute une limitation de débit côté client pour une ressource souvent limitée ; le mode **legacy** existe pour la compatibilité. Réglez-les avec `AWS_RETRY_MODE` et `AWS_MAX_ATTEMPTS` ou dans le code. `AccessDeniedException`, `ValidationException` et `ResourceNotFoundException` ne sont jamais retentées.
+Les kits SDK AWS retentent automatiquement les erreurs transitoires (limitation, HTTP 5xx, délais d'expiration, connexions réinitialisées). La référence actuelle des kits SDK décrit un mode de nouvelle tentative **standard** par défaut, avec backoff exponentiel et gigue (jitter) et `max_attempts` à 3 (requête initiale comprise ; 4 pour les clients DynamoDB et DynamoDB Streams), mais tant que ce comportement n'est pas devenu celui par défaut, il exige l'activation explicite `AWS_NEW_RETRIES_2026=true` ; sans elle, les kits SDK conservent leur comportement antérieur à 2026, dont le calendrier de backoff, le coût en quota de nouvelles tentatives et les valeurs par défaut par service diffèrent. Le mode **adaptive** ajoute une limitation de débit côté client pour une ressource souvent limitée ; le mode **legacy** existe pour la compatibilité. Réglez-les avec `AWS_RETRY_MODE` et `AWS_MAX_ATTEMPTS` ou dans le code. `AccessDeniedException`, `ValidationException` et `ResourceNotFoundException` ne sont jamais retentées.
 
 ```python
 # Python (boto3)
@@ -223,7 +223,7 @@ Une **règle EventBridge** reconnaît les événements d'un bus grâce à un mod
 }
 ```
 
-**Amazon S3 Event Notifications** publie les événements d'objets (création, suppression, restauration, réplication, cycle de vie...) vers une rubrique SNS, une file d'attente SQS, une fonction Lambda ou EventBridge, filtrés par préfixe et suffixe. La livraison se fait au moins une fois, en général en quelques secondes ; la politique de ressource de la destination doit autoriser S3. Une fonction qui réécrit dans le préfixe déclencheur tourne en boucle.
+**Amazon S3 Event Notifications** publie les événements d'objets (création, suppression, restauration, réplication, cycle de vie...) vers une rubrique SNS, une file d'attente SQS, une fonction Lambda ou EventBridge, filtrés par préfixe et suffixe. La livraison se fait au moins une fois, en général en quelques secondes ; la politique de ressource de la destination doit autoriser S3. L'ordre d'arrivée des notifications n'est pas garanti : pour ordonner les événements d'une même clé d'objet, comparez leurs valeurs `sequencer`. Une fonction qui réécrit dans le préfixe déclencheur tourne en boucle.
 
 ```json
 {

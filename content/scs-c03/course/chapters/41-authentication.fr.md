@@ -105,14 +105,14 @@ Les preuves viennent de **CloudTrail** : événements de connexion (`ConsoleLogi
 | Symptôme | Cause probable | Correction |
 | --- | --- | --- |
 | `AccessDenied` sur `sts:AssumeRole` « because no role trust policy allows » | La politique d'approbation ne nomme pas l'appelant, ou une condition échoue (`sts:ExternalId`, MFA, `aws:PrincipalOrgID`) | Corriger la politique d'approbation ; l'appelant a aussi besoin de `sts:AssumeRole` dans sa propre politique |
-| « An unexpected error has occurred » dans Identity Center après la connexion à l'IdP | Le `NameID` SAML ne correspond à aucun nom d'utilisateur Identity Center existant (pas de création juste à temps), URL ACS erronée, assertion chiffrée | Provisionner d'abord les utilisateurs avec SCIM, aligner le `NameID`, vérifier les échecs `CredentialVerification` dans CloudTrail |
+| « An unexpected error has occurred » dans Identity Center après la connexion à l'IdP | Le `NameID` SAML ne correspond à aucun nom d'utilisateur Identity Center existant (pas de création juste à temps), URL ACS erronée, assertion chiffrée | Provisionner d'abord les utilisateurs avec SCIM, envoyer le `NameID` au format `email` correspondant au nom d'utilisateur, vérifier les échecs `CredentialVerification` dans CloudTrail |
 | L'utilisateur ne voit aucun compte alors qu'il est attribué | Utilisateur ou groupe supprimé puis recréé dans l'IdP (nouvel ID interne) | Retirer puis rajouter l'attribution |
 | La modification d'un ensemble d'autorisations n'a aucun effet | Modification non poussée vers les comptes | Reprovisionner l'ensemble d'autorisations (`provision-permission-set`) |
 | L'attribution d'un ensemble d'autorisations échoue dans un compte | Une politique gérée par le client ou une limite référencée par nom et chemin n'existe pas dans ce compte | La créer dans chaque compte cible (StackSets) |
 | La modification d'un rôle `AWSReservedSSO_` échoue | Rôle protégé géré par Identity Center | Modifier plutôt l'ensemble d'autorisations |
 | Cognito `NotAuthorizedException` | Mot de passe erroné, jeton d'actualisation révoqué ou expiré, hachage du secret client absent pour un client confidentiel | Vérifier les paramètres du client d'application et la validité des jetons |
 | Cognito `UserNotConfirmedException` | Inscription non confirmée | Confirmer l'utilisateur (code ou confirmation par un administrateur) |
-| Cognito `redirect_mismatch` | URL de rappel absente de la liste autorisée du client d'application | Ajouter l'URL exacte |
+| Le point de terminaison d'autorisation Cognito rejette le `redirect_uri` | URL de rappel non enregistrée dans la liste autorisée du client d'application (correspondance exacte) | Ajouter l'URL exacte |
 | La connexion par AD Connector échoue | Compte de service sans droits de lecture ou expiré, ports TCP/UDP 53, 88, 389 fermés vers les contrôleurs de domaine, pré-authentification Kerberos désactivée, décalage d'horloge | Corriger le compte de service, le pare-feu et NTP ; la MFA RADIUS nécessite UDP 1812 |
 
 Pour les annuaires, AWS Managed Microsoft AD prend en charge les approbations avec les domaines sur site, AD Connector ne fait que relayer les requêtes vers un annuaire existant, et **Simple AD est fermé aux nouveaux clients** depuis le 30 juillet 2026 : ce n'est donc pas une réponse valable pour un nouveau déploiement.

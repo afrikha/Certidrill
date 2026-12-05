@@ -1,0 +1,297 @@
+chapter: 56-connectivity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-56-01
+    objective: "5.6.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster runs Cilium as its CNI plugin. The security team wants traffic between Pods on different nodes to be encrypted on the wire, without changing the applications. Which control does that?
+    body:
+      options:
+        - { id: a, text: { en: "A default-deny NetworkPolicy in every namespace, with allow rules for the expected flows" } }
+        - { id: b, text: { en: "Cilium transparent encryption with WireGuard, enabled in the Cilium configuration" } }
+        - { id: c, text: { en: "Encryption at rest for Secrets, configured with an EncryptionConfiguration on the API server" } }
+        - { id: d, text: { en: "Converting every Service from type `NodePort` to type `ClusterIP`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Pod-to-Pod traffic is plaintext by default. Cilium's WireGuard transparent encryption builds a tunnel between nodes and encrypts the traffic of Cilium-managed Pods that crosses them, with no change to the applications.
+      options:
+        a: { en: "NetworkPolicies filter which connections are allowed; they cannot do anything TLS- or encryption-related." }
+        c: { en: "An EncryptionConfiguration encrypts Secrets stored in etcd, not network traffic between Pods." }
+        d: { en: "`ClusterIP` limits who can reach a Service, but the traffic inside the cluster stays unencrypted." }
+    references:
+      - title: WireGuard Transparent Encryption — Cilium 1.20.5 documentation
+        url: https://docs.cilium.io/en/stable/security/network/encryption-wireguard/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-56-02
+    objective: "5.6.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator applies a default-deny egress NetworkPolicy to the namespace `payments`. The cluster's network plugin does not implement NetworkPolicy. What is the effect of the policy?
+    body:
+      options:
+        - { id: a, text: { en: "It blocks egress only for Pods created after the policy" } }
+        - { id: b, text: { en: "It has no effect, because no component enforces it" } }
+        - { id: c, text: { en: "It is enforced by kube-proxy once the Pods restart" } }
+        - { id: d, text: { en: "It blocks egress after the API server is restarted" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicy is only an API object: the network plugin enforces it. Creating a NetworkPolicy in a cluster whose plugin does not support it has no effect, whatever the Pods or control plane do.
+      options:
+        a: { en: "A plugin that enforces policies applies them to existing Pods too; here nothing enforces them at all." }
+        c: { en: "kube-proxy implements Services, not NetworkPolicies; restarting Pods changes nothing." }
+        d: { en: "The API server stores the policy but never filters Pod traffic." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-56-03
+    objective: "5.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the namespace `orders`, a default-deny egress NetworkPolicy and a policy that allows TCP 443 to the CIDR of a partner API were applied. Calls to `https://api.partner.example.com` now fail before any connection is attempted, with a name resolution error. What should be added?
+    body:
+      options:
+        - { id: a, text: { en: "An ingress rule that admits replies from the partner CIDR on port 443" } }
+        - { id: b, text: { en: "An egress rule to the cluster DNS Pods on port 53, over both UDP and TCP" } }
+        - { id: c, text: { en: "A `hostAliases` entry with the partner name in every Pod specification" } }
+        - { id: d, text: { en: "An `ipBlock` with `0.0.0.0/0` on port 443, so the name can be resolved" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A default-deny egress policy also blocks DNS. The Pods cannot ask the cluster DNS service to resolve the partner's name, so egress to the DNS Pods (for example `k8s-app: kube-dns` in `kube-system`) on port 53 must be allowed explicitly.
+      options:
+        a: { en: "NetworkPolicies allow reply traffic of an allowed connection automatically, and the failure happens at name resolution, before any connection." }
+        c: { en: "Hard-coding addresses works around DNS instead of fixing the policy, and breaks when the partner's IP addresses change." }
+        d: { en: "Opening port 443 to every address weakens the egress control and still leaves DNS on port 53 blocked." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-56-04
+    objective: "5.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp moves from Ingress to Gateway API. Application developers must publish their HTTP paths themselves, but must not be able to open new listener ports or change the TLS certificate of the shared entry point. Which objects should application developers be allowed to write?
+    body:
+      options:
+        - { id: a, text: { en: "`GatewayClass` objects, in the namespace of their application" } }
+        - { id: b, text: { en: "`Gateway` objects, in the namespace of their application" } }
+        - { id: c, text: { en: "`HTTPRoute` objects, in the namespace of their application" } }
+        - { id: d, text: { en: "`ReferenceGrant` objects, in the namespace of the shared Gateway" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Gateway API splits roles: the infrastructure provider and cluster operators own the `GatewayClass` and the `Gateway` (listeners, ports, certificate references), and application developers write only Routes. An `HTTPRoute` lets a team publish its paths without touching listeners or certificates.
+      options:
+        a: { en: "`GatewayClass` is cluster-scoped and chooses the controller implementation; it is an infrastructure object, not an application one." }
+        b: { en: "Whoever writes a `Gateway` defines its listeners, ports and certificates, which developers must not control." }
+        d: { en: "A `ReferenceGrant` authorizes references into its own namespace; letting developers create one next to the Gateway would let them widen trust, not publish paths." }
+    references:
+      - title: Security | Gateway API
+        url: https://gateway-api.sigs.k8s.io/concepts/security-model/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-56-05
+    objective: "5.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An audit finds that `kubectl exec` sessions, which the API server relays to the kubelets, could be intercepted by a host impersonating a node on the network between the control plane and the workers. The kubelets already have serving certificates signed by the cluster CA. Which API server setting closes this gap?
+    body:
+      options:
+        - { id: a, text: { en: "`--kubelet-certificate-authority` set to the CA bundle that signs the kubelet serving certificates" } }
+        - { id: b, text: { en: "`--client-ca-file` set to the CA bundle that signs the kubelet client certificates" } }
+        - { id: c, text: { en: "`--anonymous-auth=false`, so that unauthenticated requests to the API server are rejected" } }
+        - { id: d, text: { en: "`--enable-admission-plugins=NodeRestriction`, so that kubelets only modify their own Node" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default the API server does not verify the kubelet's serving certificate, so its connections to the kubelet are open to man-in-the-middle attacks. `--kubelet-certificate-authority` gives the API server the root bundle with which it verifies that certificate.
+      options:
+        b: { en: "`--client-ca-file` lets the API server verify clients that connect to it; the gap is in the opposite direction, when the API server is the client." }
+        c: { en: "Disabling anonymous access protects the API server's own endpoint, not the connection that it opens to a kubelet." }
+        d: { en: "NodeRestriction limits what a kubelet can change through the API; it doesn't authenticate the kubelet's serving endpoint." }
+    references:
+      - title: Communication between Nodes and the Control Plane
+        url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-56-06
+    objective: "5.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Pods of namespace `web` must keep reaching any address on the internet over TCP 443, but must never reach the cloud instance metadata service at `169.254.169.254`. A default-deny egress policy and a DNS allow rule already exist; the CNI plugin enforces standard NetworkPolicy only.
+
+        Which egress rule should the second policy contain?
+    body:
+      options:
+        - { id: a, text: { en: "A peer `ipBlock` with `cidr: 0.0.0.0/0` on TCP 443, plus a separate rule with action `Deny` for `169.254.169.254/32`" } }
+        - { id: b, text: { en: "A peer `ipBlock` with `cidr: 169.254.169.254/32` and `except: [0.0.0.0/0]`, on TCP port 443" } }
+        - { id: c, text: { en: "A peer `ipBlock` with `cidr: 0.0.0.0/0` and `except: [169.254.169.254/32]`, on TCP port 443" } }
+        - { id: d, text: { en: "A peer `namespaceSelector: {}` on TCP 443, which matches every address outside the cluster" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `ipBlock.except` removes ranges from the allowed CIDR, so `0.0.0.0/0` minus `169.254.169.254/32` allows every destination on TCP 443 except the metadata address. Since the namespace is default-deny for egress, nothing else re-opens that address.
+      options:
+        a: { en: "Standard NetworkPolicy has no deny action: rules only allow, and isolation comes from being selected by a policy." }
+        b: { en: "The `except` ranges must lie inside `cidr`; this inverted block is not a valid way to describe the internet and leaves port 443 to other hosts closed." }
+        d: { en: "`namespaceSelector` matches Pods in the selected namespaces, not external IP addresses." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-56-07
+    objective: "5.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The namespace `shop` contains three NetworkPolicies, all enforced by the CNI plugin:
+
+        - `deny-egress`: `podSelector: {}`, `policyTypes: [Egress]`, no rules;
+        - `allow-dns`: `podSelector: {}`, egress to the cluster DNS Pods on port 53;
+        - `cache-out`: `podSelector: {matchLabels: {app: cache}}`, egress to `ipBlock` `0.0.0.0/0` on all ports.
+
+        A security reviewer wants the Pods labeled `app: cache` to reach only the DNS Pods. What is their current egress?
+    body:
+      options:
+        - { id: a, text: { en: "Only DNS, because `deny-egress` selects every Pod and a deny takes precedence over any allow" } }
+        - { id: b, text: { en: "Only DNS, because a policy with an empty `podSelector` overrides one with a label selector" } }
+        - { id: c, text: { en: "Any destination, because `cache-out` replaces both namespace-wide policies for those Pods" } }
+        - { id: d, text: { en: "DNS plus any destination, because the allow rules of every policy selecting them are added" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicies are additive: the egress allowed from a Pod is the union of what every policy selecting it allows. `deny-egress` only isolates the Pods; `allow-dns` and `cache-out` both apply to `app: cache`, so those Pods reach DNS and every other address. The reviewer must remove or narrow `cache-out`.
+      options:
+        a: { en: "There is no deny rule in NetworkPolicy and no precedence: an empty policy only makes Pods isolated, and allow rules from other policies still apply." }
+        b: { en: "Selector breadth has no effect on evaluation; order and specificity don't matter because results are unioned." }
+        c: { en: "`cache-out` doesn't replace anything: `allow-dns` still applies, and the DNS rule is part of the union." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-56-08
+    objective: "5.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster already encrypts traffic between nodes with Cilium WireGuard transparent encryption. A new rule requires that the `ledger` service accept calls only from the `billing` workload, identified cryptographically rather than by IP address, and that Pod-to-Pod traffic on the same node be encrypted as well.
+
+        What should the team add?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, because WireGuard already authenticates each workload with its own key pair" } }
+        - { id: b, text: { en: "A NetworkPolicy on `ledger` that allows ingress only from Pods labeled `app: billing`" } }
+        - { id: c, text: { en: "Cilium node-to-node encryption, so that traffic between Pods on the same node is also encrypted" } }
+        - { id: d, text: { en: "A service mesh with strict mTLS and an authorization policy that admits only the `billing` identity" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Mesh mTLS gives each workload a certificate-based identity, encrypts each connection between proxies (including on the same node), and lets an authorization policy accept only the `billing` identity. Transparent encryption in the CNI works with node keys and does not identify workloads.
+      options:
+        a: { en: "Cilium WireGuard keys are per node, published on the CiliumNode object; they don't identify individual workloads, and same-node traffic is not encrypted." }
+        b: { en: "A NetworkPolicy selects peers by labels and IP addresses; it neither encrypts nor proves a workload's identity cryptographically." }
+        c: { en: "Node encryption extends WireGuard to node and host traffic between nodes; it still uses node keys and gives no workload identity." }
+    references:
+      - title: WireGuard Transparent Encryption — Cilium 1.20.5 documentation
+        url: https://docs.cilium.io/en/stable/security/network/encryption-wireguard/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-56-09
+    objective: "5.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's self-managed cluster exposes its API server on a public IP address, and administrators SSH directly into nodes from home. The new policy states that neither the API server nor the nodes may accept connections from the internet, while administrators keep using `kubectl` with their usual OIDC login.
+
+        Which design meets the policy?
+    body:
+      options:
+        - { id: a, text: { en: "Enable the Konnectivity service, so that administrators reach the API server through its node agents" } }
+        - { id: b, text: { en: "Keep the public endpoint but set `--anonymous-auth=false`, and require MFA for SSH to the nodes" } }
+        - { id: c, text: { en: "Move the API server to a private address, reached through a VPN or a hardened, audited bastion host" } }
+        - { id: d, text: { en: "Apply a NetworkPolicy in `kube-system` that admits traffic to the API server only from corporate IPs" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A private API endpoint removes the public attack surface; administrators first join the private network through a VPN or a bastion host, then use `kubectl` as before. Nodes are reachable only from that private network, which closes direct SSH from the internet.
+      options:
+        a: { en: "Konnectivity carries control-plane-to-node traffic through agents on the nodes; it is not an access path for administrators and leaves the API server public." }
+        b: { en: "Stronger authentication is useful, but the API server and the nodes still accept connections from the internet, which the policy forbids." }
+        d: { en: "The API server of a self-managed cluster typically runs on the host network, where NetworkPolicy behaviour is undefined, and the node's IP stays public." }
+    references:
+      - title: Communication between Nodes and the Control Plane
+        url: https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-56-10
+    objective: "5.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A shared Gateway in namespace `infra` terminates TLS for `*.example.com`. Teams create `HTTPRoute` objects in their own namespaces. The security team requires that only namespaces labeled `exposure: public` can publish routes through this Gateway, without the platform team approving each route.
+
+        What should the platform team configure?
+    body:
+      options:
+        - { id: a, text: { en: "A `ReferenceGrant` in `infra` that lists the namespaces labeled `exposure: public` as allowed sources" } }
+        - { id: b, text: { en: "`allowedRoutes.namespaces.from: Selector` on the listener, with a selector on `exposure: public`" } }
+        - { id: c, text: { en: "A NetworkPolicy in `infra` that admits traffic only from the namespaces labeled `exposure: public`" } }
+        - { id: d, text: { en: "`allowedRoutes.namespaces.from: Same` on the listener, with the label `exposure: public` on `infra`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Attaching a Route to a Gateway is controlled by the Gateway owner through `allowedRoutes` on each listener. With `from: Selector`, only Routes from namespaces matching the label selector can attach, so the platform team decides once which namespaces may publish.
+      options:
+        a: { en: "ReferenceGrant governs references such as a Gateway to a Secret or a Route to a Service in another namespace; Route attachment uses `allowedRoutes`, not ReferenceGrant." }
+        c: { en: "Client traffic reaches the Gateway from the internet, not from the teams' namespaces; a NetworkPolicy doesn't decide which Routes attach." }
+        d: { en: "`Same` accepts Routes only from the Gateway's own namespace `infra`, which blocks every team's namespace." }
+    references:
+      - title: Security | Gateway API
+        url: https://gateway-api.sigs.k8s.io/concepts/security-model/

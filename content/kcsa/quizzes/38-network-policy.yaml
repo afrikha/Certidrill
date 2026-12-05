@@ -1,0 +1,306 @@
+chapter: 38-network-policy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-38-01
+    objective: "3.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A NetworkPolicy peer must select one namespace by its name, without anyone adding custom labels to the namespaces. Which label can its `namespaceSelector` match?
+    body:
+      options:
+        - { id: a, text: { en: "`app.kubernetes.io/name`" } }
+        - { id: b, text: { en: "`kubernetes.io/metadata.name`" } }
+        - { id: c, text: { en: "`kubernetes.io/hostname`" } }
+        - { id: d, text: { en: "`pod-security.kubernetes.io/enforce`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The control plane sets the immutable label `kubernetes.io/metadata.name` on every namespace, with the namespace name as its value. A `namespaceSelector` that matches this label therefore targets one namespace by name, with no labelling work.
+      options:
+        a: { en: "This is a recommended label for applications, set by their authors on workloads; Kubernetes does not set it on namespaces." }
+        c: { en: "This well-known label is set on Node objects with the node's hostname, not on namespaces." }
+        d: { en: "This label sets the Pod Security Admission level of a namespace; it exists only where someone adds it, and its value is a level, not the name." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-38-02
+    objective: "3.8.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster uses a network plugin that does not support NetworkPolicy. An administrator applies a valid default deny NetworkPolicy in the `shop` namespace. What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The API server rejects the object because no plugin can enforce it" } }
+        - { id: b, text: { en: "kube-proxy enforces the policy in place of the network plugin" } }
+        - { id: c, text: { en: "All traffic of the namespace is blocked until the plugin is replaced" } }
+        - { id: d, text: { en: "The object is stored, but the traffic of the namespace is not filtered" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The API server accepts NetworkPolicy objects in any cluster, but only a network plugin that supports NetworkPolicy applies them in the data path. With a plugin that does not, the policy is stored and silently has no effect, so all traffic is still allowed.
+      options:
+        a: { en: "The API server only validates the object; it does not check whether the network plugin can enforce it." }
+        b: { en: "kube-proxy implements Services (virtual IPs and load balancing); it does not enforce NetworkPolicy." }
+        c: { en: "Nothing in the data path reads the policy, so nothing is blocked: the failure is silent, not fail-closed." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-38-03
+    objective: "3.8.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Pods of the `batch` namespace must no longer open any outgoing connection. Incoming traffic to these Pods must stay exactly as it is today, and no other policy exists in the namespace. Which NetworkPolicy spec meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`podSelector: {}` and `egress: [{}]`, with no `policyTypes` field" } }
+        - { id: b, text: { en: "`podSelector: {}`, with no `policyTypes` field and no rules" } }
+        - { id: c, text: { en: "`podSelector: {}` and `policyTypes: [Egress]`, with no `egress` field" } }
+        - { id: d, text: { en: "`podSelector: {}` and `policyTypes: [Ingress, Egress]`, with no rules" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An empty `podSelector` selects every Pod of the namespace, and `policyTypes: [Egress]` isolates them for egress. With no `egress` rule, no outgoing traffic is allowed, while ingress is not isolated by this policy and stays unchanged.
+      options:
+        a: { en: "One empty egress rule matches every destination, so this policy allows all outgoing traffic instead of denying it." }
+        b: { en: "Without `policyTypes`, only `Ingress` is set when the policy has no egress rules: this denies incoming traffic and leaves egress open." }
+        d: { en: "This denies outgoing traffic but also isolates the Pods for ingress, which breaks the requirement to leave incoming traffic unchanged." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-38-04
+    objective: "3.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the `shop` namespace, the `app: db` Pods are isolated for ingress and egress. The only policy that selects them allows ingress from the `app: api` Pods on TCP port 5432 and has no egress rule. The `api` Pods are not isolated for egress. Can the `api` Pods run queries and receive the results?
+    body:
+      options:
+        - { id: a, text: { en: "Yes, because the replies of an allowed connection are allowed implicitly" } }
+        - { id: b, text: { en: "No, the `db` Pods also need an egress rule to the `api` Pods on port 5432" } }
+        - { id: c, text: { en: "No, the `db` Pods also need an egress rule to the `api` Pods on all ports" } }
+        - { id: d, text: { en: "Only if the `api` Pods also get an ingress rule from the `db` Pods" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicy enforcement is stateful: once a connection is allowed in one direction, its reply traffic is implicitly allowed. The `api` Pods open the connection, the `db` ingress rule allows it, and the query results flow back on the same connection.
+      options:
+        b: { en: "Egress rules control the connections that the `db` Pods open; the replies inside a connection opened by the `api` Pods need no rule." }
+        c: { en: "Opening all ports is not needed: reply packets of an allowed connection are accepted without any egress rule." }
+        d: { en: "The `api` Pods are not isolated for ingress, and in any case reply traffic does not need an ingress rule on the client side." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-38-05
+    objective: "3.8.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Only the `app: payments` Pods may connect to the `app: ledger` Pods, and the traffic between them must be encrypted in transit. The network plugin enforces NetworkPolicy and has no encryption enabled. Which approach meets both requirements?
+    body:
+      options:
+        - { id: a, text: { en: "A NetworkPolicy alone, because the plugin encrypts the traffic it allows" } }
+        - { id: b, text: { en: "A NetworkPolicy that allows only TCP port 443, so only TLS traffic passes" } }
+        - { id: c, text: { en: "An `ipBlock` peer with the ledger Pod range, which tunnels the allowed traffic" } }
+        - { id: d, text: { en: "A NetworkPolicy to restrict the flow, plus service mesh mutual TLS to encrypt it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          NetworkPolicy works at layers 3 and 4 and cannot do anything TLS-related. It can restrict which Pods connect, but encryption needs a service mesh with mutual TLS (or an encryption feature of the network plugin).
+      options:
+        a: { en: "Enforcing NetworkPolicy only allows or drops packets; it does not encrypt them." }
+        b: { en: "A port number says nothing about the protocol: plain text can be sent on port 443, and NetworkPolicy cannot inspect or require TLS." }
+        c: { en: "`ipBlock` only matches CIDR ranges (and is meant for cluster-external IPs); it does not create a tunnel or encrypt anything." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-38-06
+    objective: "3.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer wrote the egress policy below for the `app: api` Pods of `shop`, and no other policy selects them. What outgoing traffic do the `api` Pods get?
+
+        ```yaml
+        spec:
+          podSelector:
+            matchLabels: {app: api}
+          policyTypes: [Egress]
+          egress:
+          - to:
+            - podSelector:
+                matchLabels: {app: db}
+          - ports:
+            - protocol: TCP
+              port: 5432
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "TCP port 5432 to the `app: db` Pods of `shop`, and nothing else" } }
+        - { id: b, text: { en: "Any port to the `app: db` Pods of `shop`, and TCP port 5432 to any destination" } }
+        - { id: c, text: { en: "TCP port 5432 to the `app: db` Pods, and any port to the other Pods of `shop`" } }
+        - { id: d, text: { en: "No traffic, because an egress rule without a `to` field is rejected as invalid" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `egress` list holds two separate rules, because `ports` starts a new list item. The first rule has no `ports`, so it allows every port to the `app: db` Pods; the second has no `to`, so it allows TCP 5432 to every destination. The rules combine as a union.
+      options:
+        a: { en: "This would require `to` and `ports` in the same rule (no dash before `ports`): each rule allows traffic that matches both its `to` and `ports` sections." }
+        c: { en: "Neither rule selects the other Pods of `shop` on every port; the rule without `to` is limited to TCP 5432." }
+        d: { en: "A rule without `to` is valid and matches all destinations, just as a rule without `ports` matches all ports." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-38-07
+    objective: "3.8.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `web` and `shop` namespaces each have a default deny policy for ingress and egress, and a policy that allows DNS egress. The `role: frontend` Pods of `web` must now reach the `app: api` Pods of `shop` on TCP port 8080, and nothing else may change. Which set of policies is needed?
+    body:
+      options:
+        - { id: a, text: { en: "In `shop`, one policy for the `api` Pods with an ingress rule from the frontend Pods and an egress rule back to them" } }
+        - { id: b, text: { en: "In `shop`, an ingress policy for the `api` Pods; in `web`, an egress policy for the frontend Pods to the `api` Pods" } }
+        - { id: c, text: { en: "In `web`, one egress policy for the frontend Pods to the `api` Pods, because the reply traffic needs no rule" } }
+        - { id: d, text: { en: "In `shop`, an ingress policy for the `api` Pods and an egress policy that selects the frontend Pods of `web`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A connection needs the egress side of the source and the ingress side of the destination to allow it. The ingress policy goes in `shop` and selects the `api` Pods; the egress policy must be in `web`, because a policy's `podSelector` only selects Pods of its own namespace.
+      options:
+        a: { en: "An egress rule from the `api` Pods is not needed for replies, and nothing lets the frontend Pods send: their egress is still denied in `web`." }
+        c: { en: "The frontend Pods could send, but the ingress of the `api` Pods is still denied by the default deny in `shop`." }
+        d: { en: "A policy in `shop` cannot select Pods of `web`: its `podSelector` applies only to the Pods of the namespace where the policy is created." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-38-08
+    objective: "3.8.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster runs Kubernetes v1.37 with a network plugin that supports every field of the NetworkPolicy API. Which requirement can the core NetworkPolicy API meet on its own, without plugin-specific resources?
+    body:
+      options:
+        - { id: a, text: { en: "Block every connection to a Pod that comes from the node it runs on" } }
+        - { id: b, text: { en: "Deny traffic from the `test` namespace even when another policy allows it" } }
+        - { id: c, text: { en: "Apply one default deny policy to every namespace, including future ones" } }
+        - { id: d, text: { en: "Allow egress to 198.51.100.0/24 only on TCP ports 30000 to 30100" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An egress rule with an `ipBlock` peer for the external range and a port with `endPort` (stable since v1.25) allows exactly that range of ports. The plugin is stated to support every field, so `endPort` is enforced.
+      options:
+        a: { en: "NetworkPolicy cannot block traffic from a Pod's own node: traffic to and from the node where a Pod runs is always allowed." }
+        b: { en: "NetworkPolicy has no deny rule: policies are additive allow lists, so another policy that allows the traffic always wins." }
+        c: { en: "The API has no cluster-wide default: a NetworkPolicy is namespaced, and a default deny must be created in each namespace." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-38-09
+    objective: "3.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A metrics team applies the policy below in `shop` so that its scrapers can collect metrics from the `app: api` Pods. Egress is open everywhere, and no other policy targets these Pods. From where will the scrapers be able to connect?
+
+        ```yaml
+        spec:
+          podSelector:
+            matchLabels: {app: api}
+          ingress:
+          - from:
+            - namespaceSelector: {}
+              podSelector:
+                matchLabels: {role: scraper}
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "Only the Pods labelled `role: scraper` in the `shop` namespace" } }
+        - { id: b, text: { en: "Any Pod of any namespace, because the empty selector matches all" } }
+        - { id: c, text: { en: "The Pods labelled `role: scraper` in every namespace of the cluster" } }
+        - { id: d, text: { en: "No Pod, because an empty `namespaceSelector` selects no namespace" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Both selectors sit in the same list item, so they combine with AND: Pods labelled `role: scraper` in the namespaces that the `namespaceSelector` selects. An empty `namespaceSelector` selects all namespaces, so scraper Pods from anywhere in the cluster are allowed.
+      options:
+        a: { en: "That is the meaning of a `podSelector` alone. Adding a `namespaceSelector`, even an empty one, extends the peer to the namespaces it selects." }
+        b: { en: "The empty selector applies only to namespaces; the `podSelector` in the same entry still requires the `role: scraper` label." }
+        d: { en: "An empty label selector matches everything: here it selects every namespace, not none." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-38-10
+    objective: "3.8.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `app: admin` Pods of the `ops` namespace are exposed through a Service of type `LoadBalancer`. Their only NetworkPolicy allows ingress from `ipBlock` 198.51.100.0/24, the corporate VPN range, on TCP 8443. The plugin enforces the other policies of the cluster correctly, yet VPN users' connections are dropped. What is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "`ipBlock` peers are valid only in egress rules, so the ingress rule matches no source" } }
+        - { id: b, text: { en: "The source IP was rewritten to a load balancer or node IP before the policy was evaluated" } }
+        - { id: c, text: { en: "An `ipBlock` peer needs an `except` list, otherwise the network plugin ignores the rule" } }
+        - { id: d, text: { en: "Load-balanced traffic must be allowed by naming the Service in the policy, not by CIDR" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Load balancers and Service implementations often rewrite the source IP of incoming packets, and whether this happens before or after NetworkPolicy processing is not defined. The source seen by the policy may be the load balancer's or the node's IP, which is outside the VPN range, so the rule does not match.
+      options:
+        a: { en: "`ipBlock` selects CIDR ranges allowed as ingress sources or egress destinations: it is valid in both directions." }
+        c: { en: "`except` is optional; it only removes sub-ranges from the CIDR." }
+        d: { en: "NetworkPolicy cannot target Services by name at all; peers are Pods, namespaces or CIDR ranges." }
+    references:
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/

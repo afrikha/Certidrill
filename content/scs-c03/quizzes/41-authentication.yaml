@@ -1,0 +1,318 @@
+chapter: 41-authentication
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-41-01
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script on an Amazon EC2 instance uses the instance profile credentials to assume the role ReportReader in another account. ReportReader has a maximum session duration of 8 hours. The script requests a 4-hour session, and the AssumeRole call fails.
+
+        Why does the call fail?
+    body:
+      options:
+        - { id: a, text: { en: "Instance profile credentials cannot call AssumeRole; only the long-term keys of an IAM user can." } }
+        - { id: b, text: { en: "Sessions longer than 1 hour require MFA information in the AssumeRole request." } }
+        - { id: c, text: { en: "The requested duration must be equal to the maximum session duration of the role." } }
+        - { id: d, text: { en: "Role chaining limits the new session to 1 hour, whatever the role's maximum session duration." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The instance profile provides role session credentials, so assuming ReportReader with them is role chaining. Role chaining limits the new session to one hour regardless of the maximum session duration of the role, and a DurationSeconds value above one hour makes the call fail.
+      options:
+        a: { en: "Role sessions, including instance profile credentials, can call AssumeRole; that is exactly what role chaining is." }
+        b: { en: "MFA can be required by a trust policy, but it does not unlock sessions beyond the one-hour role chaining limit." }
+        c: { en: "Any duration from 15 minutes up to the allowed maximum can be requested; it does not have to equal the maximum." }
+    references:
+      - title: IAM roles - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-41-02
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's customer portal uses an Amazon Cognito user pool with MFA set to Required. Business customers sign in through their own SAML 2.0 identity providers (IdPs), which are federated with the user pool. Other customers sign in with a user pool password.
+
+        How does Amazon Cognito handle MFA for the federated business customers?
+    body:
+      options:
+        - { id: a, text: { en: "It prompts them for an authenticator app code after the SAML response, like local users." } }
+        - { id: b, text: { en: "It delegates authentication to their IdP and does not prompt them for an extra factor." } }
+        - { id: c, text: { en: "It blocks their sign-in until each one registers an MFA device in the user pool." } }
+        - { id: d, text: { en: "It sends an SMS code to the phone number that their SAML assertion contains." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For federated users, Amazon Cognito delegates all authentication to the IdP and offers no additional factor, even when the user pool requires MFA. MFA for those users must be enforced by their own IdP.
+      options:
+        a: { en: "User pool MFA applies to local user pool users; federated users are not challenged by Amazon Cognito." }
+        c: { en: "Federated users do not register user pool MFA devices; the Required setting concerns local users." }
+        d: { en: "Amazon Cognito does not challenge federated users with any factor, whatever attributes the assertion carries." }
+    references:
+      - title: Adding MFA to a user pool - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-41-03
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A partner's nightly batch server must call AnyCompany's inventory API in Amazon API Gateway. No user is involved. The API must accept only requests that carry a token authorizing the scope inventory/read, and the partner must not receive any AWS credentials.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an Amazon Cognito identity pool for the partner, and authorize the API with AWS_IAM by using its authenticated role." } }
+        - { id: b, text: { en: "Create a user pool app client with a client secret and the client credentials grant, and check inventory/read in a Cognito authorizer." } }
+        - { id: c, text: { en: "Create a public user pool app client with the authorization code grant and PKCE, and look for inventory/read in the ID token." } }
+        - { id: d, text: { en: "Create an IAM user for the partner with an access key, and authorize the API methods with AWS_IAM and a scoped policy." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Machine-to-machine clients are confidential app clients with a client secret that obtain an access token through the client credentials grant (or GetClientToken). The token carries the custom scopes of a resource server, such as inventory/read, and a Cognito authorizer on the API method checks the scope.
+      options:
+        a: { en: "An identity pool gives the partner temporary AWS credentials, which the requirement forbids." }
+        c: { en: "The authorization code grant needs a user to sign in, and custom scopes are in the access token, not the ID token." }
+        d: { en: "An IAM user access key is a long-term AWS credential given to the partner, which the requirement forbids." }
+    references:
+      - title: Scopes, M2M, and resource servers - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-define-resource-servers.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-41-04
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer adds PKCE to AnyCompany's mobile app, which signs users in through the Amazon Cognito authorization endpoint. The app's OAuth library sends code_challenge_method=plain with the code challenge. The authorization endpoint now redirects back to the app with error=invalid_request instead of showing the sign-in page.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove code_challenge_method from the request, and keep sending the code_challenge parameter alone." } }
+        - { id: b, text: { en: "Add a client secret to the app client, and send the secret with each authorization request." } }
+        - { id: c, text: { en: "Send code_challenge_method=S256, with a code challenge derived from the code verifier." } }
+        - { id: d, text: { en: "Add the openid scope to the app client, and request that scope in the authorization URL." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Cognito authorization endpoint supports only the S256 code challenge method; plain is not supported. The app must send code_challenge_method=S256 with a challenge derived from its code verifier, and later send the verifier to the token endpoint.
+      options:
+        a: { en: "Sending code_challenge without code_challenge_method also returns invalid_request." }
+        b: { en: "A mobile app is a public client that cannot keep a secret, and a secret does not fix an unsupported challenge method." }
+        d: { en: "An unknown or malformed scope returns invalid_scope, not invalid_request, and has nothing to do with PKCE." }
+    references:
+      - title: The redirect and authorization endpoint - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/authorization-endpoint.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-41-05
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany moved its customer web application from https://shop.example.com to https://store.example.com. The application still uses the same Amazon Cognito user pool app client and managed login, and it now sends redirect_uri=https://store.example.com/callback in its authorization requests. Since the move, users never reach the sign-in page.
+
+        What should the security engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a custom domain for the user pool, named auth.store.example.com." } }
+        - { id: b, text: { en: "Add https://store.example.com/ to the allowed sign-out URLs of the app client." } }
+        - { id: c, text: { en: "Create a resource server whose identifier is https://store.example.com." } }
+        - { id: d, text: { en: "Add https://store.example.com/callback to the allowed callback URLs of the app client." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The redirect_uri of an authorization request must be an absolute HTTPS URI that is registered with the app client. The new callback URL is not registered yet, so the request is rejected before the sign-in page; adding it to the allowed callback URLs fixes the flow.
+      options:
+        a: { en: "The application can keep using the existing user pool domain; a custom domain does not register a callback URL." }
+        b: { en: "Sign-out URLs are used after logout; the authorization request checks the callback URLs." }
+        c: { en: "A resource server defines custom scopes for an API; it does not allow a redirect URI." }
+    references:
+      - title: The redirect and authorization endpoint - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/authorization-endpoint.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-41-06
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany's IAM Identity Center uses an external SAML 2.0 IdP as its identity source, with SCIM provisioning. Two issues were reported this week. First, the IdP administrators deleted the group data-eng and re-created it with the same name and members; the members can still sign in to the AWS access portal, but they can no longer use the three accounts to which the group was assigned. Second, since the IdP team turned on encryption of the assertions sent to the AWS application, every user gets the error "An unexpected error has occurred" after authenticating at the IdP.
+
+        Which combination of actions will resolve both issues? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Reprovision the permission set in the three accounts so that it applies to the re-created data-eng group." } }
+        - { id: b, text: { en: "Remove the data-eng group's access from the three accounts, then assign the group again with the same permission set." } }
+        - { id: c, text: { en: "Turn on just-in-time user creation in IAM Identity Center so that users are created from the SAML assertion." } }
+        - { id: d, text: { en: "Change the NameID format sent by the IdP to persistent so that it matches each user's internal identifier." } }
+        - { id: e, text: { en: "Turn off encryption of the SAML assertions in the IdP's configuration of the AWS application." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A SCIM group that is deleted and re-created receives a new internal ID, while the account assignments still reference the old one; removing the access and assigning the group again updates the identifier. IAM Identity Center does not support encrypted SAML assertions, so the sign-in fails until encryption is turned off at the IdP.
+      options:
+        a: { en: "The documented fix is to remove the old access and reassign the group, which updates the identifier that the permission set references." }
+        c: { en: "IAM Identity Center does not create users just in time; users must exist, here through SCIM." }
+        d: { en: "The NameID format must be email and its value must match the Identity Center username; persistent would break sign-in." }
+    references:
+      - title: Troubleshooting IAM Identity Center issues - AWS IAM Identity Center
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/troubleshooting.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-41-07
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's security team is reviewing how each workload obtains temporary credentials from AWS STS.
+
+        Match each scenario with the AWS STS operation that it must call. Each operation can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: gst, text: "GetSessionToken" }
+        - { id: gft, text: "GetFederationToken" }
+        - { id: ar, text: "AssumeRole" }
+        - { id: saml, text: "AssumeRoleWithSAML" }
+        - { id: wi, text: "AssumeRoleWithWebIdentity" }
+        - { id: gci, text: "GetCallerIdentity" }
+      targets:
+        - { id: t1, text: { en: "An IAM user who must use MFA for every IAM API call obtains temporary credentials with the user's own permissions from the AWS CLI, without assuming any role." } }
+        - { id: t2, text: { en: "A web application receives a SAML 2.0 authentication response from the corporate IdP and exchanges it for role credentials." } }
+        - { id: t3, text: { en: "A job in a third-party CI service presents the JSON Web Token issued by the service to obtain the credentials of a deployment role." } }
+        - { id: t4, text: { en: "An administrator in account 111122223333 obtains the credentials of a role in account 444455556666, with MFA information in the request." } }
+    answer:
+      mapping: { t1: gst, t2: saml, t3: wi, t4: ar }
+    explanation:
+      correct:
+        en: |
+          GetSessionToken returns temporary credentials with the IAM user's own permissions and accepts MFA information; without MFA, its credentials cannot call IAM APIs. AssumeRoleWithSAML and AssumeRoleWithWebIdentity are unsigned calls that exchange a SAML response or an OIDC token for role credentials. AssumeRole, called with existing credentials, gives cross-account role credentials and also accepts MFA information.
+      options:
+        gft: { en: "GetFederationToken does not support MFA, and its credentials cannot call IAM operations through the CLI or API." }
+        gci: { en: "GetCallerIdentity only returns who the caller is; it issues no credentials." }
+    references:
+      - title: Compare AWS STS credentials - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_sts-comparison.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-41-08
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany uses the Identity Center directory as the identity source of IAM Identity Center. About 40 employees join every month, and the help desk refuses to register MFA devices for them. The security team requires that no user ever reaches the AWS access portal with only a password or with a code sent by email, and that users are challenged for MFA at every sign-in, even from a device they used before.
+
+        Which MFA configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Prompt only when the sign-in context changes (context-aware), and require users without a device to register one at sign in." } }
+        - { id: b, text: { en: "Prompt every time users sign in (always-on), and require users without a device to register one at sign in." } }
+        - { id: c, text: { en: "Prompt every time users sign in (always-on), and block the sign-in of users who have no registered MFA device." } }
+        - { id: d, text: { en: "Prompt every time users sign in (always-on), and send a one-time password by email to users without a device." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Always-on prompts for MFA at every sign-in, unlike context-aware, where a user can mark a device as trusted. Requiring users without a device to register one at sign in lets new employees self-enroll after their password, so nobody reaches the portal without a registered MFA device and the help desk enrolls nothing.
+      options:
+        a: { en: "Context-aware authentication lets users mark a trusted device and skip MFA on later sign-ins, which breaks the every-sign-in requirement." }
+        c: { en: "Blocking sign-in stops new employees from enrolling themselves, so administrators would have to register their devices." }
+        d: { en: "An email code is not bound to a device and does not meet industry-standard MFA; the security team forbids it." }
+    references:
+      - title: Configure MFA device enforcement - AWS IAM Identity Center
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/how-to-configure-mfa-device-enforcement.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-41-09
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        AnyCompany's deployments run in a third-party CI service that can issue an OpenID Connect (OIDC) token for each job. Today, each pipeline uses the access keys of an IAM user, stored as CI secrets. The security team requires that pipelines receive short-lived credentials for the role Deployer in account 111122223333, that only jobs of the main branch of the payments repository can obtain them, and that no long-term key remains once the change is complete.
+
+        Which four actions should the security team perform in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: saml, text: { en: "Create an IAM SAML identity provider from the metadata document of the CI service." } }
+        - { id: idp, text: { en: "Create an IAM OIDC identity provider in account 111122223333 for the issuer URL and audience of the CI service." } }
+        - { id: trust, text: { en: "Update the Deployer trust policy to allow sts:AssumeRoleWithWebIdentity from that provider, with conditions on the aud and sub claims." } }
+        - { id: gst, text: { en: "Configure the jobs to call GetSessionToken, passing the OIDC token as the token code." } }
+        - { id: job, text: { en: "Configure the jobs to request an OIDC token from the CI service and call AssumeRoleWithWebIdentity for Deployer." } }
+        - { id: rotate, text: { en: "Store the IAM user's access keys in AWS Secrets Manager with automatic rotation every 30 days." } }
+        - { id: keys, text: { en: "Delete the IAM user's access keys after the pipelines deploy successfully with the role credentials." } }
+    answer:
+      sequence: [idp, trust, job, keys]
+    explanation:
+      correct:
+        en: |
+          AssumeRoleWithWebIdentity exchanges an OIDC token from a known identity provider for role credentials, so the provider must exist in IAM before the role trust policy can name it. Conditions on aud and sub limit the role to the expected audience and to the main branch of the payments repository. The jobs then request a token and assume Deployer, and the IAM user keys are deleted only once the new path works.
+      options:
+        saml: { en: "The CI service issues OIDC tokens, which need an IAM OIDC provider; a SAML provider validates SAML assertions." }
+        gst: { en: "GetSessionToken is called with IAM user credentials; an OIDC token is not an MFA code and cannot be exchanged this way." }
+        rotate: { en: "Rotated access keys are still long-term credentials, which the requirement removes." }
+    references:
+      - title: Request temporary security credentials - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_temp_request.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-41-10
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany's customer portal uses an Amazon Cognito user pool on the Plus feature plan, with MFA turned off. Every customer has a verified email address, and the user pool sends email through Amazon SES. After a wave of credential stuffing, the security team requires that sign-ins Amazon Cognito evaluates as medium or high risk be challenged for MFA, with the decision enforced and not only logged. Low-risk sign-ins must not get any extra prompt.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the MFA configuration of the user pool to Required, with email message as an allowed MFA method." } }
+        - { id: b, text: { en: "Activate threat protection in audit-only mode, with an adaptive response that requires MFA for medium and high risk." } }
+        - { id: c, text: { en: "Set the MFA configuration of the user pool to Optional, with email message as an allowed MFA method." } }
+        - { id: d, text: { en: "Activate threat protection in full-function mode, with an adaptive response that requires MFA for medium and high risk." } }
+        - { id: e, text: { en: "Keep MFA turned off, and add an AWS WAF rate-based rule to the user pool to slow down repeated sign-in attempts." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Adaptive authentication responses in full-function mode act on each sign-in, and one possible response is to require MFA when the risk is evaluated as medium or high. Amazon Cognito requires MFA to be set to Optional for these responses, so that it can ask for a second factor on risky sign-ins only; email MFA is available on the Plus plan with an SES configuration.
+      options:
+        a: { en: "Required MFA challenges every customer at every sign-in, including low-risk sign-ins that must not get a prompt." }
+        b: { en: "Audit-only mode records risk evaluations without acting on them, so the MFA challenge would not be enforced." }
+        e: { en: "A rate-based rule limits request volume; it does not evaluate the risk of a sign-in or ask for a second factor, and MFA stays off." }
+    references:
+      - title: Adding MFA to a user pool - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-mfa.html

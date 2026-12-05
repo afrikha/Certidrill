@@ -34,6 +34,8 @@ The Kubernetes security checklist asks that the Kubernetes API, the kubelet API 
 | kube-scheduler (10259), kube-controller-manager (10257) | Local to the control plane node only |
 | NodePort range (30000-32767) | Opened only where NodePort or LoadBalancer Services require it |
 
+The checklist also warns that many managed Kubernetes distributions expose the API server publicly by default: restricting the endpoint is a setting the operator must choose, not a default to assume.
+
 Nodes should accept connections only from the control plane on the specified ports, plus the traffic of NodePort and LoadBalancer Services, and should not have public addresses when it can be avoided.
 
 The cluster also has a **cloud identity**: nodes and some controllers call the provider's API to attach disks, create load balancers or pull images. Give that identity only the permissions it needs. A node identity with broad rights becomes the attacker's identity as soon as one Pod on that node is compromised. When a workload needs cloud access, prefer a **per-workload identity** (most managed services map a Kubernetes ServiceAccount to a cloud identity) rather than reusing the node's credentials.
@@ -72,7 +74,7 @@ spec:
         - 169.254.169.254/32
 ```
 
-The policy works only if the network plugin enforces NetworkPolicy, and Pods with `hostNetwork: true` share the node's network identity, which is one more reason to forbid them (the Baseline Pod Security Standard does).
+The policy works only if the network plugin enforces NetworkPolicy, and policies are additive: another egress policy that selects the same Pods and allows `0.0.0.0/0` without the exception reopens the metadata address. Also, Pods with `hostNetwork: true` share the node's network identity, which is one more reason to forbid them (the Baseline Pod Security Standard does).
 
 > **Exam trap.** The metadata service is not part of the Kubernetes API, so RBAC can't block it. The answer is a network control (NetworkPolicy or the provider's protections) combined with least-privilege instance credentials.
 
@@ -86,7 +88,7 @@ All containers on a node share its kernel: a container escape lands on the host,
 | **Minimal or immutable, container-focused operating system** | Fewer packages and services means a smaller attack surface after an escape; a read-only, image-based system resists persistent changes and is replaced rather than patched in place |
 | **Regular patching** of the kernel, the container runtime and the kubelet | Container escapes often exploit kernel or runtime vulnerabilities; replace nodes with patched images on a schedule |
 | **Restricted administrative access** | No routine SSH: access through a bastion or a provider's session service, with personal identities, short-lived credentials and logging; no shared keys |
-| **Disable unused kernel modules** | Blocking modules that workloads don't need (the documentation cites `dccp` and `sctp`) removes kernel code an attacker could exploit |
+| **Disable unused kernel modules** | Blocking modules that workloads don't need (the documentation cites `dccp` and `sctp`) removes kernel code an attacker could exploit; a blocklist in `/etc/modprobe.d/` only stops automatic loading, so a module already loaded (manually or by the kernel for a more privileged process) stays usable by Pods |
 | **Kernel security modules enabled** | AppArmor or SELinux on the host, so that Pods can use profiles |
 | **Benchmark the configuration** | Check the operating system and the kubelet against the CIS benchmarks |
 | **Protect node files** | Kubelet credentials, kubeconfig files and certificates readable only by root |

@@ -120,7 +120,7 @@ AgentCore doesn't map sessions to users for you: the backend must track which se
 | Require a prior approval before a tool call | A Policy in AgentCore rule that denies the tool unless the session shows the approval |
 | Confirm in the application | The tool returns a pending action to the user interface; the action runs only after an explicit confirmation |
 
-> **Exam trap.** Amazon Bedrock Agents is now Bedrock Agents Classic, closed to new customers since July 30, 2026 (its return of control and user confirmation features remain for existing customers only). For a new agent, the answer is AgentCore; `.waitForTaskToken` doesn't exist in Express workflows.
+> **Exam trap.** Amazon Bedrock Agents is now Bedrock Agents Classic, closed to new sign-ups (existing customers can keep using it, including its return of control and user confirmation features). For a new agent, the answer is AgentCore; `.waitForTaskToken` doesn't exist in Express workflows.
 
 <!-- section: ai-log-protection | objectives: 2.3.5 -->
 ## Protecting sensitive content in logs

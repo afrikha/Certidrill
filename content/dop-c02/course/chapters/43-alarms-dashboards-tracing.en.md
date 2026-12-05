@@ -50,7 +50,7 @@ Related features: **CloudWatch Logs anomaly detection** (Standard log groups) le
 
 Logs that answer common questions: Lambda `REPORT` lines (duration, billed duration, max memory used), ALB access logs (`elb_status_code` versus `target_status_code`, `target_processing_time`), VPC Flow Logs (`REJECT` records for blocked traffic), CloudTrail events (`errorCode` such as `AccessDenied`, console sign-in failures).
 
-> **Exam trap.** Users get 502 errors and `HTTPCode_ELB_5XX_Count` rises while `HTTPCode_Target_5XX_Count` stays flat: the load balancer can't get a valid response from the targets (crash, closed connection, health check path), not an application error page.
+> **Exam trap.** Users get 502 errors and `HTTPCode_ELB_5XX_Count` rises while `HTTPCode_Target_5XX_Count` stays flat: the load balancer can't get a valid response from the targets (crash, closed connection, health check path), not an application error page. A classic cause is a target keep-alive timeout shorter than the load balancer's idle timeout: the target closes a connection the load balancer is reusing; set the keep-alive longer than the idle timeout.
 
 <!-- section: dashboards-visualizations | objectives: 4.2.6 -->
 ## CloudWatch dashboards and Quick Sight visualizations
@@ -103,9 +103,9 @@ An alarm names **exactly** one metric (namespace, name, full dimension set, opti
 | Standard AWS metric | Dimensions as the service publishes them (`InstanceId`, `LoadBalancer` plus `TargetGroup`, `DBInstanceIdentifier`) |
 | EC2 basic monitoring | Period of at least 300 seconds; detailed monitoring for 60 seconds |
 | Custom metric (agent, EMF, `PutMetricData`) | Same namespace and dimension set as published (agent metrics carry the dimensions you appended); a wrong `--unit` leaves the alarm in `INSUFFICIENT_DATA` |
-| High-resolution custom metric | Alarm periods of 10 or 30 seconds (charged more) or multiples of 60 |
+| High-resolution custom metric | Alarm periods of 10, 20 or 30 seconds (charged more; evaluated every 10 seconds) or multiples of 60 |
 | Ratio or sum of metrics | Metric math alarm (error rate = errors / requests), one alarm instead of several |
-| Many resources at once | Alarm on a **Metrics Insights** query (for example the highest CPU across every instance of a fleet, including instances launched later) |
+| Many resources at once | Alarm on a **Metrics Insights** query (for example the highest CPU across every instance of a fleet, including instances launched later); filtering on resource tags (`tag.Application = 'orders'`) requires **Enable resource tags on telemetry** in the CloudWatch settings |
 
 ```bash
 aws cloudwatch put-metric-alarm --alarm-name checkout-error-rate \
@@ -171,5 +171,5 @@ responsetime > 2 AND http.url CONTAINS "/payment"
 - Anomaly detection: model per metric and statistic, up to two weeks of training, band width set in `ANOMALY_DETECTION_BAND(m1, n)`, alarm above, below or outside the band.
 - Recognize the metrics: `DiskQueueDepth` for RDS I/O queues, `HTTPCode_ELB_5XX_Count` versus `HTTPCode_Target_5XX_Count`, `StatusCheckFailed_System` for recover, `ApproximateAgeOfOldestMessage`, `IteratorAge`, `Throttles`.
 - CloudWatch dashboards are global JSON documents with cross-account widgets, variables and Logs Insights widgets; Quick Sight on Athena for long-range analysis of log data in S3.
-- Alarms must match namespace, dimensions and unit; high-resolution alarms at 10 or 30 seconds; metric math and Metrics Insights alarms; choose missing data treatment deliberately.
+- Alarms must match namespace, dimensions and unit; high-resolution alarms at 10, 20 or 30 seconds; metric math and Metrics Insights alarms; choose missing data treatment deliberately.
 - X-Ray: active tracing on Lambda, stage tracing on REST APIs (not HTTP APIs), sidecars on ECS, add-ons on EKS; `AWSXRayDaemonWriteAccess`; instrument with ADOT or Application Signals because the X-Ray SDKs and daemon are in maintenance mode.

@@ -18,7 +18,7 @@ Cost and performance levers:
 | --- | --- |
 | Redshift | Provisioned RA3 or RG nodes for steady workloads (managed storage billed separately from compute); Redshift Serverless (RPU-hours while queries run) for intermittent or unpredictable workloads |
 | DynamoDB | On-demand for unknown or spiky traffic; provisioned capacity with auto scaling for steady traffic |
-| Kinesis Data Streams | On-demand (starts at 4 MB/s write, scales automatically) or provisioned shards (1 MB/s or 1,000 records/s in, 2 MB/s out per shard); longer retention costs more |
+| Kinesis Data Streams | On-demand Standard (starts at 4 MB/s write, scales automatically), On-demand Advantage (account-level throughput commitment for a lower price) or provisioned shards (1 MB/s or 1,000 records/s in, 2 MB/s out per shard); longer retention costs more |
 | MSK | Provisioned brokers or MSK Serverless; tiered storage keeps long retention cheaply without adding brokers |
 | EMR | Transient clusters reading S3, Spot Instances on task nodes, EMR Serverless for no cluster management |
 
@@ -65,7 +65,7 @@ Cost and performance levers:
 | Pull data from SaaS applications (Salesforce, ServiceNow...) | Amazon AppFlow |
 | Rehost servers | AWS Application Migration Service |
 
-Transfer Family integrates into a pipeline through S3: an upload creates an object, an S3 Event Notification or EventBridge rule starts a Lambda function, a Step Functions workflow or a Glue job. Transfer Family managed workflows can copy, tag, decrypt or scan a file right after upload. Users are managed by the service (SFTP), AWS Directory Service, or a custom identity provider (Lambda or API Gateway). FTP (unencrypted) is only allowed on a VPC endpoint.
+Transfer Family integrates into a pipeline through S3: an upload creates an object, an S3 Event Notification or EventBridge rule starts a Lambda function, a Step Functions workflow or a Glue job. Transfer Family managed workflows can copy, tag, decrypt or scan a file right after upload. Users are managed by the service (SFTP), AWS Directory Service, or a custom identity provider (Lambda or API Gateway). FTP (unencrypted) is only allowed on a VPC endpoint with internal access, and FTP and FTPS servers can't use service-managed users: they need Directory Service or a custom identity provider.
 
 DataSync copies only changed data on later runs, encrypts in transit and checks integrity. AWS Snowball Edge and Snowmobile are shut down: large offline transfers are no longer a Snow answer.
 
@@ -169,7 +169,7 @@ Engines: Athena (Iceberg tables in the Glue Data Catalog), Glue jobs (`--datalak
 
 **Amazon S3 Tables** stores Iceberg tables in **table buckets**, with namespaces, and runs compaction, snapshot management and unreferenced file removal automatically; integration with the Glue Data Catalog makes them visible to Athena, Redshift, EMR and Spark.
 
-> **Exam trap.** Expiring snapshots removes the ability to time travel to them. "Keep 30 days of time travel" means a snapshot retention of at least 30 days, not the default.
+> **Exam trap.** Expiring snapshots removes the ability to time travel to them. "Keep 30 days of time travel" means a snapshot retention of at least 30 days, not the default. In S3 Tables, raise the table's `MaximumSnapshotAge` (120 hours by default) in its snapshot management configuration; setting the Iceberg properties `history.expire.max-snapshot-age-ms` or `history.expire.min-snapshots-to-keep` on the table makes snapshot management fail, so nothing expires.
 
 <!-- section: vector-indexes | objectives: 2.1.8 -->
 ## Vector index types: HNSW and IVF

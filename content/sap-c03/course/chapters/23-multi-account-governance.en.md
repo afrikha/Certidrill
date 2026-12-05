@@ -51,7 +51,7 @@ Guidance is independent of behavior: mandatory, strongly recommended, elective. 
 
 **AI model invocations.** CloudTrail records Bedrock `InvokeModel` and `Converse` calls as management events (who called which model), without prompt or response bodies; `InvokeAgent`, `Retrieve`, `RetrieveAndGenerate` and `ApplyGuardrail` are data events you must select. The prompts and completions come from **model invocation logging**, disabled by default and configured per account and Region, with a destination (CloudWatch Logs, S3 or both) in the same account and Region; bodies over 100 KB go only to S3. To centralize, combine invocation logging in each account with CloudWatch Logs centralization rules or S3 replication to the log archive account, and encrypt with customer managed keys whose policy allows the service.
 
-> **Exam trap.** CloudTrail Lake is no longer open to new customers since May 31, 2026, and AWS recommends CloudWatch for new designs. A new organization that needs SQL queries on its trail uses an organization trail with Athena, CloudWatch or Security Lake, not a new CloudTrail Lake event data store.
+> **Exam trap.** CloudTrail Lake is no longer open to new customers since May 31, 2026. A new organization that needs SQL queries on its trail uses an organization trail with Athena, CloudWatch or Security Lake, not a new CloudTrail Lake event data store.
 
 <!-- section: resource-sharing | objectives: 2.3.3 -->
 ## Cross-account resource sharing
@@ -67,7 +67,7 @@ aws ram create-resource-share --name network-hub-tgw --resource-arns arn:aws:ec2
 | --- | --- |
 | Sharing enabled with Organizations | No invitation inside the organization; accounts added to the OU get access automatically, removed accounts lose it |
 | Enabling trusted access from the Organizations console only | Doesn't create the RAM service-linked role: sharing within the organization doesn't work |
-| Principals outside the organization | Invitation to accept (7 days for subnets, transit gateways, prefix lists, Resolver rules; 12 hours for other types) |
+| Principals outside the organization | Invitation to accept; it expires after 12 hours for most resource types and after 7 days for a few, such as Aurora DB clusters and EC2 Capacity Reservations (subnets can't be shared outside the organization) |
 | Shares are Regional | Share the resource in each Region where it exists |
 | Managed permissions | Limit what consumers can do; consumers still need IAM policies, which can't exceed the permission |
 

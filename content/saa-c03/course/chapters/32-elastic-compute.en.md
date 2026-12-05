@@ -48,7 +48,7 @@ For tightly coupled HPC, combine a cluster placement group with instances that s
 <!-- section: serverless | objectives: 3.2.5 -->
 ## Serverless technologies and patterns
 
-**AWS Lambda** key figures: memory 128 MB to 10,240 MB in 1 MB steps, CPU allocated in proportion to memory (one vCPU equivalent at 1,769 MB), timeout up to 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations), `/tmp` storage 512 MB to 10,240 MB, 1,000 concurrent executions per Region by default (can be raised), and each function can scale by 1,000 execution environments every 10 seconds.
+**AWS Lambda** key figures: memory 128 MB to 10,240 MB in 1 MB steps, CPU allocated in proportion to memory (one vCPU equivalent at 1,769 MB), timeout up to 30 minutes for on-demand Event Functions since November 19, 2026, for synchronous, asynchronous and event source mapping invocations (Web Functions keep 15 minutes; on Lambda Managed Instances, 30 minutes synchronous and 90 minutes asynchronous or through an event source mapping), `/tmp` storage 512 MB to 10,240 MB, 1,000 concurrent executions per Region by default (can be raised), and each function can scale by 1,000 execution environments every 10 seconds.
 
 | Need | Lambda feature |
 | --- | --- |

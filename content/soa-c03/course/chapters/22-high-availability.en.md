@@ -83,7 +83,7 @@ For alias records to a load balancer or another alias, set **Evaluate Target Hea
 | EC2 fleet | Auto Scaling group with subnets in at least two (preferably three) AZs; it launches in the AZ with the fewest instances and rebalances (launching before terminating) when an AZ recovers |
 | Application Load Balancer | At least two AZs required; cross-zone load balancing always on at the load balancer level (can be turned off per target group) |
 | Network and Gateway Load Balancer | Cross-zone load balancing off by default; turn it on when targets are unevenly spread across AZs |
-| NAT gateway | Zonal resource: one per AZ, with each private subnet's route table pointing to the NAT gateway in its own AZ |
+| NAT gateway | Zonal NAT gateway: one per AZ, with each private subnet's route table pointing to the NAT gateway in its own AZ; or one regional NAT gateway, which expands automatically to the AZs where you run resources |
 | Amazon EFS | Regional file system (data in several AZs) for production; One Zone is cheaper but zonal |
 | Amazon FSx | Multi-AZ deployment (Windows File Server, ONTAP) adds a standby in another AZ |
 | EBS volume | Lives in one AZ: rely on snapshots and a multi-AZ application tier |
@@ -118,5 +118,5 @@ Operating facts:
 - Read the reason code: `Target.Timeout` is usually a security group, `Target.ResponseCodeMismatch` a redirect or a wrong path, `Target.NotInUse` an AZ not enabled.
 - Turn on the ELB health check type on the Auto Scaling group; deregistration delay defaults to 300 seconds.
 - Route 53: checkers every 30 or 10 seconds, failure threshold 3, healthy above 18 %, allow the `route53-healthchecks` prefix list, metrics only in us-east-1, Evaluate Target Health for alias records; private endpoint or CloudWatch alarm checks for private resources.
-- Spread Auto Scaling groups across AZs, one NAT gateway per AZ, EFS Regional and FSx Multi-AZ; ARC zonal shift (up to three days) and zonal autoshift with practice runs.
+- Spread Auto Scaling groups across AZs, one zonal NAT gateway per AZ (or a regional NAT gateway), EFS Regional and FSx Multi-AZ; ARC zonal shift (up to three days) and zonal autoshift with practice runs.
 - RDS Multi-AZ instance: one non-readable synchronous standby, 60–120 second failover; Multi-AZ DB cluster: two readable readers; Aurora: tiered replicas, failover usually under 30–60 seconds; RDS Proxy shortens failover.

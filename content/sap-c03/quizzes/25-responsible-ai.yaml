@@ -1,0 +1,305 @@
+chapter: 25-responsible-ai
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-25-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An account has an account-level enforced guardrail for Amazon Bedrock in its Region. A chatbot in the account also specifies its own guardrail in each Converse request. The two guardrails have different content filter strengths.
+
+        Which guardrail controls are applied to the chatbot's requests?
+    body:
+      options:
+        - { id: a, text: "Only the account-level guardrail, because it replaces any guardrail named in a request" }
+        - { id: b, text: "Only the request guardrail, because the request is more specific than the account" }
+        - { id: c, text: "Both guardrails, and the most restrictive control of the two takes precedence" }
+        - { id: d, text: "Neither guardrail until a conflict between their settings is resolved by an administrator" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Enforced guardrails (organization or account level) and the guardrail named in the request are all evaluated at runtime. The net effect is a union of the guardrails, so the most restrictive control wins.
+      options:
+        a: { en: "Enforcement adds a guardrail to every invocation; it doesn't remove the one the application passes in its request." }
+        b: { en: "A request-level guardrail can't weaken an enforced guardrail; both are evaluated." }
+        d: { en: "There is no conflict state: differing settings are combined, and the strictest one applies." }
+    references:
+      - title: Apply cross-account safeguards with Amazon Bedrock Guardrails enforcements
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-25-02
+    objective: "2.5.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Step Functions workflow must pause after a model proposes a contract change and resume only when a legal reviewer returns a decision through an internal tool, which can take several days.
+
+        Which service integration pattern should the Task state use?
+    body:
+      options:
+        - { id: a, text: "Request Response, so that the state returns as soon as the reviewer is notified" }
+        - { id: b, text: "Wait for a callback with a task token, returned with SendTaskSuccess or SendTaskFailure" }
+        - { id: c, text: "Run a job (.sync), so that the workflow waits for the notification job to finish" }
+        - { id: d, text: "Express workflow with Request Response, so that the pause doesn't incur state transition charges" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `.waitForTaskToken` pattern passes a task token to the external tool and pauses the task until the token comes back with `SendTaskSuccess` or `SendTaskFailure`. It works in Standard workflows, where a task can wait up to the one-year execution limit.
+      options:
+        a: { en: "Request Response moves to the next state as soon as the call returns, without waiting for the reviewer's decision." }
+        c: { en: "`.sync` waits for a supported AWS job (such as a Batch job or a nested execution) to complete, not for a person to return a decision through a tool." }
+        d: { en: "Express workflows support only Request Response integrations, so they can't wait for the reviewer at all." }
+    references:
+      - title: Discover service integration patterns in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-25-03
+    objective: "2.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An agent hosted on Amazon Bedrock AgentCore Runtime checks stock levels by calling a partner's inventory API, which supports OAuth 2.0. The data is the same for every user, and no user should be asked to sign in to the partner or consent. Client secrets must not appear in the agent's code or environment variables.
+
+        Which outbound authentication should the agent use?
+    body:
+      options:
+        - { id: a, text: "An AgentCore Identity credential provider with the OAuth 2.0 authorization code grant (three-legged)" }
+        - { id: b, text: "An AgentCore Identity credential provider with the OAuth 2.0 client credentials grant (two-legged)" }
+        - { id: c, text: "The agent's execution role, signing each call to the partner's inventory API with SigV4" }
+        - { id: d, text: "A client secret stored in AWS Secrets Manager and copied into an environment variable at deployment" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The client credentials grant is the machine-to-machine flow: the agent authenticates itself to the resource server without user interaction. AgentCore Identity stores the client credentials in its token vault, encrypted with AWS KMS keys, and releases them only to the agent's workload identity.
+      options:
+        a: { en: "The authorization code grant obtains each user's explicit consent for user-specific data, which the scenario rules out." }
+        c: { en: "SigV4 authenticates requests to AWS services; a partner's OAuth 2.0 API doesn't accept AWS signatures." }
+        d: { en: "Copying the secret into an environment variable puts it in the agent's configuration, which the security requirement forbids." }
+    references:
+      - title: Features of AgentCore Identity
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-25-04
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer created a guardrail in us-east-1 and configured account-level enforcement with it in that Region. The retailer then deployed the same generative AI application in eu-west-1 for European customers. Tests show that eu-west-1 invocations are not evaluated by the guardrail.
+
+        What should the retailer do?
+    body:
+      options:
+        - { id: a, text: "Create a guardrail with a numeric version in eu-west-1, and configure account-level enforcement in eu-west-1 with it" }
+        - { id: b, text: "Add eu-west-1 to the existing us-east-1 enforcement configuration, which then covers calls made in both Regions" }
+        - { id: c, text: "Add a resource-based policy to the us-east-1 guardrail that allows `bedrock:ApplyGuardrail` from eu-west-1" }
+        - { id: d, text: "Use a global cross-Region inference profile in eu-west-1 so that requests are evaluated by the us-east-1 guardrail" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Guardrails and their enforcement configurations are Regional: they must be created in every Region where enforcement is needed. A numeric version keeps the enforced configuration immutable.
+      options:
+        b: { en: "An enforcement configuration applies only in the Region where it is set; it can't list other Regions." }
+        c: { en: "A resource-based policy shares a guardrail with principals; it doesn't make enforcement apply in another Region." }
+        d: { en: "Global profiles route inference to other Regions, which is a residency risk for European data, and they don't move enforcement to us-east-1." }
+    references:
+      - title: Apply cross-account safeguards with Amazon Bedrock Guardrails enforcements
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-25-05
+    objective: "2.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Standard workflow sends a model's proposed price change to an approval queue with an `sqs:sendMessage.waitForTaskToken` task that has `"HeartbeatSeconds": 3600`. The approval tool returns the token with `SendTaskSuccess` or `SendTaskFailure` and never sends heartbeats. Approvals take up to three days, but every execution fails with `States.Timeout` after one hour.
+
+        What should the solutions architect change?
+    body:
+      options:
+        - { id: a, text: "Have the approval tool call `SendTaskHeartbeat` once when it receives the message" }
+        - { id: b, text: "Remove `HeartbeatSeconds` and set `TimeoutSeconds` to 259200 on the task" }
+        - { id: c, text: "Add a Retry on `States.Timeout` so the task waits again with the same token" }
+        - { id: d, text: "Convert the workflow to Express so the task isn't subject to the heartbeat limit" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `HeartbeatSeconds` fails the task when no heartbeat or token arrives within the interval, which is why the executions stop after one hour. Without heartbeats, the right control is `TimeoutSeconds`, set to the maximum approval time, so a forgotten approval fails with `States.Timeout` after three days and can go to a rejection path.
+      options:
+        a: { en: "A single heartbeat only restarts the one-hour interval; with no further heartbeats the task still fails long before a three-day approval arrives." }
+        c: { en: "When a callback task times out, a new token is generated; the tool would still hold the old token, and its decision would be rejected." }
+        d: { en: "Express workflows support only Request Response integrations, so they can't wait for a callback at all." }
+    references:
+      - title: Discover service integration patterns in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-25-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data science team administers one AWS account, a member of its company's organization in AWS Organizations, and has no access to the management account. Every Amazon Bedrock model invocation in the account's only Region must be evaluated by the team's approved guardrail, whichever IAM role makes the call, including roles that other teams will create later. Twelve applications call Bedrock, and their code must not change. The team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Add a deny statement with a `bedrock:GuardrailIdentifier` condition to the policies of every role that calls Bedrock." }
+        - { id: b, text: "Configure account-level enforcement in the account's Region with a numeric version of the approved guardrail." }
+        - { id: c, text: "Attach an AWS Organizations Amazon Bedrock policy to the account that references the approved guardrail." }
+        - { id: d, text: "Ask the application owners to pass the approved guardrail's identifier and version in every Converse call." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Account-level enforcement applies a guardrail version to all Bedrock model invocations from the account in that Region, without changing roles or code. The team can configure it with its own account permissions.
+      options:
+        a: { en: "Editing every role is ongoing work, and roles created later by other teams would escape the control until someone updates them." }
+        c: { en: "Organization-level Bedrock policies are created and attached from the management account, which the team can't access." }
+        d: { en: "This requires changing the code of twelve applications and isn't enforced: any caller could omit the guardrail." }
+    references:
+      - title: Apply cross-account safeguards with Amazon Bedrock Guardrails enforcements
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-25-07
+    objective: "2.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer classifies about 2 million incoming documents each day with an AWS Step Functions Express workflow that calls Amazon Bedrock and finishes in a few seconds. A new oversight rule requires that the roughly 1% of documents the model flags as possible fraud wait for an investigator's decision, which can take up to two days, before the claim moves on. Unflagged documents must not be delayed, and the insurer wants the MOST cost-effective solution.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: "Convert the workflow to a Standard workflow, and add a `.waitForTaskToken` task that the investigators' tool completes for flagged documents." }
+        - { id: b, text: "Keep the Express workflow, and add a `.waitForTaskToken` task on the flagged branch that the investigators' tool completes." }
+        - { id: c, text: "Keep the Express workflow, and have the flagged branch start a separate Standard workflow that waits for the investigator with a task token." }
+        - { id: d, text: "Keep the Express workflow, and have the flagged branch use a Wait state that checks a DynamoDB decision table every hour." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Express workflows support only Request Response integrations, so they can't wait for a callback, but they can start another execution with a Request Response call. Starting a Standard workflow only for the flagged 1% keeps the cheap Express path for the 2 million daily documents and gives the flagged ones a callback task that waits without compute.
+      options:
+        a: { en: "A Standard workflow would work, but running all 2 million daily documents through Standard state transitions costs far more than keeping them in Express." }
+        b: { en: "Express workflows don't support the `.waitForTaskToken` pattern, so this task can't be added." }
+        d: { en: "An Express execution can't last more than five minutes, so it can't wait for a decision that takes up to two days." }
+    references:
+      - title: Discover service integration patterns in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-25-08
+    objective: "2.5.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software company is building a developer assistant on Amazon Bedrock AgentCore Runtime. The agent calls a vulnerability database API that accepts only an API key issued to the company, and it reads source code from GitHub repositories with each developer's own permissions, so a developer must never see a repository they can't access themselves. The security team forbids credentials in agent code, container images, or environment variables, and requires stored credentials to be encrypted with a customer managed AWS KMS key.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Store the vulnerability database API key in an AgentCore Identity API key credential provider, and retrieve it at runtime through the workload identity." }
+        - { id: b, text: "Store the vulnerability database API key in AWS Secrets Manager, and have the deployment pipeline copy it into the runtime's environment variables." }
+        - { id: c, text: "Create a GitHub credential provider in AgentCore Identity with the OAuth 2.0 authorization code grant, so each developer consents and gets their own token." }
+        - { id: d, text: "Create a GitHub credential provider in AgentCore Identity with the OAuth 2.0 client credentials grant for a GitHub app that can read all repositories." }
+        - { id: e, text: "Store a personal access token of a GitHub service account in an AgentCore Identity API key credential provider shared by all developers." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          AgentCore Identity keeps API keys and OAuth tokens in its token vault, encrypted with service-managed or customer managed KMS keys, and releases them only to an agent that proves its workload identity. The authorization code (three-legged) grant gives each developer a token limited to their own GitHub permissions, after explicit consent.
+      options:
+        b: { en: "Copying the key into environment variables violates the rule against credentials in the runtime configuration." }
+        d: { en: "The client credentials grant authenticates the agent itself, so every developer would read with the app's broad access instead of their own permissions." }
+        e: { en: "A shared service account token gives every developer the service account's access, so developers could see repositories they aren't allowed to access." }
+    references:
+      - title: Features of AgentCore Identity
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-25-09
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company enforces a guardrail on all accounts of its organization with an AWS Organizations Amazon Bedrock policy in eu-west-1, with `included_models` set to `["ALL"]`. Its knowledge bases call the Amazon Titan Text Embeddings V2 model during ingestion, and the AI governance board decides that embedding requests must no longer be evaluated by the guardrail. Every text generation model must stay covered, including models that the company enables in the future.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: "Replace `ALL` in `included_models` with the IDs of the text generation models that the company uses today." }
+        - { id: b, text: "Keep `ALL` in `included_models`, and list the embedding model's ID in `excluded_models` in the same policy." }
+        - { id: c, text: "Detach the policy from the accounts that own knowledge bases, and use IAM conditions on their generation roles." }
+        - { id: d, text: "Set `selective_content_guarding` to `selective` for messages so that embedding inputs are not evaluated." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `excluded_models` takes precedence over `included_models`: a model listed in both is excluded. Keeping `ALL` covers every current and future model, while the embedding model is left out of enforcement.
+      options:
+        a: { en: "An explicit list would leave models enabled later unprotected until someone edits the policy, which breaks the requirement on future models." }
+        c: { en: "Replacing organization enforcement with per-role IAM conditions in several accounts adds work and leaves gaps for roles created later." }
+        d: { en: "Selective content guarding decides which parts of a request (system prompt, messages) are evaluated; it doesn't exclude a model from enforcement." }
+    references:
+      - title: Apply cross-account safeguards with Amazon Bedrock Guardrails enforcements
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-25-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank attaches to its organization root an AWS Organizations Amazon Bedrock policy that enforces a baseline guardrail version in eu-central-1. The Finance OU, which has 40 accounts and gains new ones every month, must enforce the baseline controls plus stricter denied topics. In addition, the lending application in one Finance account must check its answers against the bank's lending rules with Automated Reasoning checks. The bank wants the LEAST operational overhead.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Create a guardrail version with only the stricter denied topics, and attach a second Bedrock policy to the Finance OU, so both OU and root guardrails apply." }
+        - { id: b, text: "Create a guardrail version with the baseline controls and the stricter denied topics, and make it the effective Bedrock policy of the Finance OU." }
+        - { id: c, text: "Add the Automated Reasoning policy to the guardrail version that the Finance OU enforces, so all Finance applications check lending rules." }
+        - { id: d, text: "Have the lending application pass, in its own requests, a guardrail that contains the Automated Reasoning policy for the lending rules." }
+        - { id: e, text: "Configure account-level enforcement with the stricter guardrail in each Finance account, and add it to every new account when it is created." }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Bedrock policies attached at several levels are resolved into one effective policy per account, so the OU's guardrail must itself contain the baseline plus the stricter topics; it then applies to every current and future account of the OU. Automated Reasoning isn't supported in enforced guardrails, so the lending application applies it in a request-level guardrail, which is evaluated together with the enforced one.
+      options:
+        a: { en: "Bedrock policies are not SCPs: Organizations resolves all attachments into one effective policy with inheritance rules, and AWS warns not to assume that a guardrail attached higher is enforced in addition to one attached closer to the account, so the baseline could be lost." }
+        c: { en: "Automated Reasoning policies are unsupported in guardrail enforcements and cause runtime failures." }
+        e: { en: "Account-level enforcement would work, but configuring 40 accounts and every new one is more overhead than one OU policy." }
+    references:
+      - title: Apply cross-account safeguards with Amazon Bedrock Guardrails enforcements
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html

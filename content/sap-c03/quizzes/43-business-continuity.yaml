@@ -1,0 +1,311 @@
+chapter: 43-business-continuity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-43-01
+    objective: "4.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research institute stores datasets in a versioned Amazon S3 bucket with Object Lock enabled. Object versions must be protected from deletion by most users, but two data stewards must still be able to remove the protection from a version when a dataset is withdrawn.
+
+        Which configuration should the institute use?
+    body:
+      options:
+        - { id: a, text: { en: "Compliance mode retention, with s3:PutObjectRetention granted to the data stewards" } }
+        - { id: b, text: { en: "Governance mode retention, with s3:BypassGovernanceRetention granted to the data stewards" } }
+        - { id: c, text: { en: "A legal hold on each version, with s3:PutObjectLegalHold granted to every user of the bucket" } }
+        - { id: d, text: { en: "Compliance mode retention, with the root user of the account acting for the data stewards" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Governance mode blocks deletion and changes by most users, while principals with the s3:BypassGovernanceRetention permission can override it by sending the x-amz-bypass-governance-retention:true header. That fits a protection that a few named people must be able to lift.
+      options:
+        a: { en: "In compliance mode, nobody can shorten the retention period or change the mode, so the stewards could not remove the protection." }
+        c: { en: "Any user with s3:PutObjectLegalHold can remove a legal hold, so granting it to every user does not protect the data from most users." }
+        d: { en: "Compliance mode also binds the root user: a protected version cannot be deleted before its retention date by anyone." }
+    references:
+      - title: Locking objects with Object Lock - Amazon Simple Storage Service
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-43-02
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Organizations and AWS Backup. Its workload accounts must copy their recovery points to a vault in a central backup account of the same organization.
+
+        Which AWS Backup setting must be turned on in the management account to allow these copies?
+    body:
+      options:
+        - { id: a, text: { en: "Backup policies" } }
+        - { id: b, text: { en: "Cross-account monitoring" } }
+        - { id: c, text: { en: "Delegated administration" } }
+        - { id: d, text: { en: "Cross-account backup" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Cross-account backup, turned on from the management account, allows accounts of the organization to copy backups to other accounts of the same organization.
+      options:
+        a: { en: "Backup policies deploy backup plans to accounts from Organizations; they do not by themselves authorize copies between accounts." }
+        b: { en: "Cross-account monitoring shows the backup, copy and restore jobs of all accounts; it does not allow copying." }
+        c: { en: "A delegated administrator manages policies and monitoring from a member account; it does not enable cross-account copies." }
+    references:
+      - title: Managing AWS Backup resources across multiple AWS accounts - AWS Backup
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-43-03
+    objective: "4.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticketing application needs 6 Amazon EC2 instances to serve its peak load. It must keep serving the full peak load if one Availability Zone fails, without depending on launching new instances during the event. The company wants the lowest instance count that meets this requirement.
+
+        How should the Auto Scaling group be sized?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "Two Availability Zones with 3 instances each (6 instances)" } }
+        - { id: b, text: { en: "Three Availability Zones with 2 instances each (6 instances)" } }
+        - { id: c, text: { en: "Three Availability Zones with 3 instances each (9 instances)" } }
+        - { id: d, text: { en: "Two Availability Zones with 6 instances each (12 instances)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Static stability means the capacity left after losing one Availability Zone already covers the load. With three AZs of 3 instances, losing one leaves 6 instances; this is 150 percent of the needed capacity, less than the 200 percent that two AZs require.
+      options:
+        a: { en: "Losing one AZ leaves 3 instances, half the peak load, so the group would have to launch instances during the event." }
+        b: { en: "Losing one AZ leaves 4 instances, so the remaining capacity again depends on scaling out during the event." }
+        d: { en: "Two AZs of 6 instances are statically stable too, but use 12 instances instead of 9." }
+    references:
+      - title: "REL11-BP05 Use static stability to prevent bimodal behavior - Reliability Pillar"
+        url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_withstand_component_failures_static_stability.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-43-04
+    objective: "4.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team plans a failover test for an application that uses Route 53 failover records with a TTL of 60 seconds. The primary health check uses a request interval of 30 seconds and a failure threshold of 3. The team stops the primary endpoint and wants to estimate the longest time before clients that honor the TTL receive the secondary endpoint's address.
+
+        Which estimate should the team use?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "About 30 seconds" } }
+        - { id: b, text: { en: "About 90 seconds" } }
+        - { id: c, text: { en: "About 2.5 minutes" } }
+        - { id: d, text: { en: "About 5 minutes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Detection takes roughly the request interval times the failure threshold: 30 seconds × 3 = about 90 seconds before Route 53 marks the endpoint unhealthy. Resolvers can then keep the cached answer for up to one TTL (60 seconds), so the worst case is about 2.5 minutes.
+      options:
+        a: { en: "One request interval is not enough: three consecutive failed checks are needed before the status changes." }
+        b: { en: "90 seconds covers detection only and forgets that resolvers keep the old answer for up to the 60-second TTL." }
+        d: { en: "5 minutes overestimates the delay; detection plus one TTL is about 150 seconds with these settings." }
+    references:
+      - title: Values that you specify when you create or update health checks - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-creating-values.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-43-05
+    objective: "4.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team writes an AWS FIS experiment template that stops Amazon EC2 instances tagged `chaos-ready=true` in one Availability Zone. The fleet size changes often, and the steady-state hypothesis says that the application keeps its SLO when exactly 2 instances of that Availability Zone stop, whatever the size of the fleet.
+
+        Which selection mode should the target use?
+    body:
+      options:
+        - { id: a, text: { en: "`ALL`" } }
+        - { id: b, text: { en: "`COUNT(2)`" } }
+        - { id: c, text: { en: "`PERCENT(2)`" } }
+        - { id: d, text: { en: "`PERCENT(50)`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `COUNT(n)` runs the action on n targets chosen at random among those that match the target's tags and filters, so exactly 2 instances stop in that Availability Zone regardless of how many are running.
+      options:
+        a: { en: "`ALL` stops every matching instance in the Availability Zone, which goes beyond the 2 instances the hypothesis describes." }
+        c: { en: "`PERCENT(2)` selects 2 percent of the matching instances, a number that changes with the fleet size." }
+        d: { en: "`PERCENT(50)` selects half of the matching instances, which is only 2 when exactly 4 instances run." }
+    references:
+      - title: "Targets for AWS FIS - AWS Fault Injection Service"
+        url: https://docs.aws.amazon.com/fis/latest/userguide/targets.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-43-06
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A financial services company copies recovery points to a vault named `central` in its backup account. Regulators require that nobody, including the account's root user and AWS, can delete the copies or shorten their retention once the configuration is final. The security team wants 3 days to verify the configuration and to undo it if needed. The required retention bounds are 35 days minimum and 10 years maximum. The current copy rules keep copies for 30 days, and every copy job must keep succeeding.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run put-backup-vault-lock-configuration on central with a minimum of 35 days, a maximum of 3650 days and --changeable-for-days 3." } }
+        - { id: b, text: { en: "Run put-backup-vault-lock-configuration on central with a minimum of 35 days and a maximum of 3650 days, and no --changeable-for-days." } }
+        - { id: c, text: { en: "Change the lifecycle of the copy rules that target central so that the copies are kept for at least 35 days." } }
+        - { id: d, text: { en: "Run put-backup-vault-lock-configuration on central with a minimum of 30 days, a maximum of 3650 days and --changeable-for-days 1." } }
+        - { id: e, text: { en: "Enable S3 Object Lock in compliance mode with a 35-day default retention on the S3 bucket that stores the recovery points of central." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A Vault Lock with --changeable-for-days is in compliance mode: during the grace time (at least 3 days) the lock can be changed or removed, and afterwards no user or AWS can alter it. Copy jobs whose retention is below the vault's minimum fail, so the copy rules must keep the copies for at least 35 days.
+      options:
+        b: { en: "Without --changeable-for-days the lock is in governance mode, which users with sufficient IAM permissions can remove." }
+        d: { en: "The grace time must be at least 3 days, and a 30-day minimum does not match the required 35-day bound." }
+        e: { en: "Recovery points in a backup vault are not objects in a customer S3 bucket; immutability comes from Vault Lock." }
+    references:
+      - title: AWS Backup Vault Lock - AWS Backup
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-43-07
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A healthcare company backs up its production workloads with AWS Backup in its main organization. To survive a compromise of that organization, the security team has created a clean recovery account in a separate organization, with its own identities. Operators in the recovery account must be able to restore the production backups directly, without needing any credentials of the main organization. The backups must be immutable.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on cross-account backup in the main organization, and add copy rules that send each recovery point to a vault locked in compliance mode in the recovery account." } }
+        - { id: b, text: { en: "Copy the recovery points to a logically air-gapped vault in a backup account of the main organization, and share the vault through AWS RAM with the recovery account ID." } }
+        - { id: c, text: { en: "Copy the recovery points to a logically air-gapped vault in a backup account, and share the vault through AWS RAM with the recovery organization's root OU." } }
+        - { id: d, text: { en: "Copy the recovery points to a standard vault with a governance-mode Vault Lock, and add a vault access policy that lets the recovery account restore." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A logically air-gapped vault is always locked in compliance mode and can be shared through AWS RAM with an individual account, including an account in another organization. That account can then restore the backups directly, without the owning organization's credentials.
+      options:
+        a: { en: "Cross-account copies work only between accounts of the same organization, and the recovery account belongs to a separate one." }
+        c: { en: "A logically air-gapped vault can be shared only with individual account IDs, not with an organization or an OU." }
+        d: { en: "A governance-mode lock can be removed by users with IAM permissions, so the backups would not be immutable." }
+    references:
+      - title: Logically air-gapped vault - AWS Backup
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-43-08
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An e-commerce company runs its order service on Amazon ECS with AWS Fargate behind an Application Load Balancer, writing to an Amazon Aurora MySQL cluster. Twice this quarter, a faulty release left tasks failing to start until an engineer rolled back by hand. During flash sales, bursts of orders overload the database, and orders are lost when writes time out. The business accepts that orders are confirmed by email a few minutes later. The company wants the service to recover from bad releases without operators and to absorb bursts without losing orders.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn on the ECS deployment circuit breaker with rollback for the service, so that a failed deployment returns to the last completed release." } }
+        - { id: b, text: { en: "Make the load balancer health check query the database, so that tasks are removed from service whenever the database is overloaded." } }
+        - { id: c, text: { en: "Have the API put each order in an Amazon SQS queue, and have workers write the orders to the database at a rate that the cluster can sustain." } }
+        - { id: d, text: { en: "Retry each failed database write at the API, the service and the driver layers immediately, so that no order is dropped after a timeout." } }
+        - { id: e, text: { en: "Add Aurora Replicas in other Availability Zones, and send the order writes to the reader endpoint to spread the load across instances." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The ECS deployment circuit breaker detects a deployment that cannot reach a steady state and rolls it back automatically, which removes the manual rollback. A queue between the API and the database absorbs bursts: orders wait safely in SQS and workers write them at a sustainable rate, which the delayed confirmation allows.
+      options:
+        b: { en: "A health check that tests a shared dependency removes every task at once when the database is slow, turning an overload into a full outage." }
+        d: { en: "Immediate retries at several layers multiply the load on an overloaded database; retries should use backoff with jitter at one layer." }
+        e: { en: "Aurora Replicas serve reads only; the reader endpoint cannot accept order writes." }
+    references:
+      - title: "How the Amazon ECS deployment circuit breaker detects failures - Amazon Elastic Container Service"
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-43-09
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company runs a booking application in one AWS account and one Region, across three Availability Zones: EC2 instances in an Auto Scaling group, an Aurora PostgreSQL cluster and an ElastiCache replication group. Auditors require proof that bookings recover within 5 minutes when an Availability Zone loses power, with timestamped evidence of each phase. The test must stop automatically if the booking success rate falls below the SLO. The team wants to build the test with the LEAST effort.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an experiment template from the FIS Cross-Region: Connectivity scenario, tag the application's resources, add the booking success alarm as a stop condition, and run it." } }
+        - { id: b, text: { en: "Create an experiment template from the FIS AZ Availability: Power Interruption scenario, tag the resources, and rely on the stop conditions that the scenario already includes." } }
+        - { id: c, text: { en: "Write a script that terminates the instances of one Availability Zone and reboots the Aurora writer, and record recovery with the booking metrics and the script logs." } }
+        - { id: d, text: { en: "Create an experiment template from the FIS AZ Availability: Power Interruption scenario, tag the resources, add the booking success alarm as a stop condition, and run it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The AZ Availability: Power Interruption scenario injects the expected symptoms of a power loss in one Availability Zone: stopped instances, paused launches and scaling, lost subnet connectivity, RDS and ElastiCache failover. The scenario has no stop conditions of its own, so the team adds the booking success alarm, and the experiment timeline plus CloudWatch metrics timestamp each phase.
+      options:
+        a: { en: "Cross-Region: Connectivity blocks traffic between two Regions; it does not simulate the loss of an Availability Zone in a single-Region application." }
+        b: { en: "The scenario ships with an empty stop-condition placeholder, so without adding the alarm the experiment would not stop when bookings fail." }
+        c: { en: "A custom script takes more effort, has no automatic stop condition, and misses symptoms such as paused launches and ElastiCache failover." }
+    references:
+      - title: "AZ Availability: Power Interruption - AWS Fault Injection Service"
+        url: https://docs.aws.amazon.com/fis/latest/userguide/az-availability-scenario.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-43-10
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank backs up its workload accounts with AWS Backup, using vaults in each workload account that are encrypted with customer managed KMS keys administered by the workload teams. A threat assessment assumes that an attacker can obtain administrator credentials in any single workload account. The bank requires that such an attacker cannot delete the backups, shorten their retention, or make them undecryptable by deleting or disabling a key. The solution must keep using AWS Backup within the organization and have the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add copy rules that send each recovery point to a vault in a dedicated backup account, and lock that vault in compliance mode after a grace time." } }
+        - { id: b, text: { en: "Lock the vault in each workload account in governance mode, and attach IAM policies that deny backup deletion to the workload administrators." } }
+        - { id: c, text: { en: "Encrypt the central vault with a KMS key owned by the backup account, whose key administrators are a security team outside the workload accounts." } }
+        - { id: d, text: { en: "Turn on AWS Backup Audit Manager with a framework that reports the vault lock and retention controls of every vault to the security team daily." } }
+        - { id: e, text: { en: "Turn on S3 Versioning and an S3 legal hold for the recovery points of each workload vault, and grant s3:PutObjectLegalHold to the security team." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Copies in a separate backup account, behind a compliance-mode Vault Lock, cannot be deleted or have their retention shortened by anyone once the grace time ends, even with administrator credentials of a workload account. Encrypting those copies with a key owned and administered outside the workload accounts means a compromised workload administrator cannot disable or delete the key that protects them.
+      options:
+        b: { en: "Governance mode and IAM deny statements can be removed by an administrator of the same account, which is exactly the attacker assumed." }
+        d: { en: "Audit Manager reports compliance after the fact; it does not stop an attacker from deleting backups or disabling the workload keys." }
+        e: { en: "Backup vault recovery points are not objects in a customer S3 bucket, so S3 Versioning and legal holds do not apply to them." }
+    references:
+      - title: AWS Backup Vault Lock - AWS Backup
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html
+      - title: Managing AWS Backup resources across multiple AWS accounts - AWS Backup
+        url: https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html

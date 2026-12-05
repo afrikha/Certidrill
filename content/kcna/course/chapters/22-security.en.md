@@ -36,7 +36,7 @@ Role-based access control grants permissions; there are **no deny rules**, so an
 | **RoleBinding** | One namespace | Grants a Role, or a ClusterRole, to subjects **in that namespace only** |
 | **ClusterRoleBinding** | Cluster | Grants a ClusterRole in **every** namespace and on cluster-scoped resources |
 
-Subjects are users, groups or ServiceAccounts.
+Subjects are users, groups or ServiceAccounts; a binding may name a ServiceAccount of another namespace. A RoleBinding's `roleRef` points to a Role of the binding's own namespace or to a ClusterRole, never to a Role of another namespace.
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -68,7 +68,7 @@ roleRef:
 kubectl auth can-i list pods -n shop --as dana@example.com
 ```
 
-Least privilege: prefer namespaced Roles, grant only the verbs needed, avoid wildcards (`*`), and keep `cluster-admin` for a few administrators. Default user-facing ClusterRoles: `cluster-admin`, `admin`, `edit`, `view`.
+Least privilege: prefer namespaced Roles, grant only the verbs needed, avoid wildcards (`*`), and keep `cluster-admin` for a few administrators. Default user-facing ClusterRoles: `cluster-admin`, `admin`, `edit`, `view`. `edit` is broader than it looks: it can read Secrets and run Pods as any ServiceAccount of the namespace. To limit a rule to named objects, add `resourceNames` (for verbs such as `get`, `update` or `delete`; it can't restrict `create`, whose object name may be unknown at authorization time).
 
 > **Exam trap.** A RoleBinding that references a ClusterRole grants its permissions **only in the binding's namespace**. To grant access in all namespaces, you need a ClusterRoleBinding.
 

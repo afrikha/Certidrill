@@ -1,0 +1,315 @@
+chapter: 12-containers-edge-tenancy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-12-01
+    objective: "1.1.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon ECS service on AWS Fargate. The tasks start correctly, pull their image from Amazon ECR and send logs to Amazon CloudWatch Logs. When the application code tries to write a report to an Amazon S3 bucket, the AWS SDK returns an AccessDenied error. The bucket policy does not deny the request.
+
+        Where should the company grant the s3:PutObject permission?
+    body:
+      options:
+        - { id: a, text: { en: "In the task execution IAM role of the task definition" } }
+        - { id: b, text: { en: "In the task IAM role of the task definition" } }
+        - { id: c, text: { en: "In the service-linked role of Amazon ECS" } }
+        - { id: d, text: { en: "In the IAM role of the user who deploys the service" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The task IAM role provides the credentials that the application code in the containers uses to call other AWS services, such as Amazon S3. The SDK in the container uses these credentials exclusively.
+      options:
+        a: { en: "The task execution role is used by the ECS and Fargate agents to pull images and start the task, which already works; the application code does not use it." }
+        c: { en: "The service-linked role lets Amazon ECS manage resources such as load balancer registrations on the company's behalf; it is not vended to containers." }
+        d: { en: "The deployer's permissions are used to create the service, not by the running tasks when they call S3." }
+    references:
+      - title: Amazon ECS task IAM role - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-12-02
+    objective: "1.1.11"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer creates a Node.js Lambda function in the eu-west-1 Region and publishes an alias named live for it. When the developer tries to associate the alias ARN with the origin request event of an Amazon CloudFront distribution, the association is rejected.
+
+        What must the developer do to deploy the function as a Lambda@Edge function?
+    body:
+      options:
+        - { id: a, text: { en: "Create the function in us-east-1 and associate a numbered version of it" } }
+        - { id: b, text: { en: "Keep the function in eu-west-1 and associate its $LATEST version instead" } }
+        - { id: c, text: { en: "Create the function in us-east-1 and associate the live alias of it" } }
+        - { id: d, text: { en: "Keep the function in eu-west-1 and rewrite it as a CloudFront Function" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Lambda@Edge function must be in the US East (N. Virginia) Region, and CloudFront must reference a numbered version of it, not $LATEST or an alias. CloudFront then replicates the version to its locations.
+      options:
+        b: { en: "Both conditions fail: the function is in the wrong Region, and $LATEST cannot be associated." }
+        c: { en: "Moving to us-east-1 is necessary but not sufficient: aliases cannot be associated with a distribution." }
+        d: { en: "CloudFront Functions run only on viewer events and have no network access, so they cannot replace an origin request function." }
+    references:
+      - title: Restrictions on Lambda@Edge - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-edge-function-restrictions.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-12-03
+    objective: "1.1.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs about 40 Lambda functions in one account and Region. During marketing campaigns, several batch functions consume almost all the account's concurrency, and the payment authorization function is throttled. The payment function must always be able to run 200 concurrent invocations, whatever the other functions do. Cold starts are acceptable, and the company does not want to pay for idle capacity.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure provisioned concurrency of 200 on an alias of the payment function, and invoke that alias." } }
+        - { id: b, text: { en: "Configure reserved concurrency of 200 on the payment function." } }
+        - { id: c, text: { en: "Request an increase of the account's concurrent executions quota by 200." } }
+        - { id: d, text: { en: "Set the maximum concurrency of each batch function's event source mapping to 200." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Reserved concurrency sets aside capacity that no other function can use, and it also caps the function at that value. It costs nothing, which fits a requirement that accepts cold starts.
+      options:
+        a: { en: "Provisioned concurrency pre-initializes environments to remove cold starts and is charged while configured, which the company wants to avoid." }
+        c: { en: "A higher account quota is still shared, so the batch functions can consume it during campaigns and throttle the payment function again." }
+        d: { en: "Capping each mapping limits each batch function, but together they can still consume the unreserved pool; nothing guarantees 200 to the payment function." }
+    references:
+      - title: Configuring reserved concurrency for an Event Function - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-12-04
+    objective: "1.1.10"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payment processor exposes a proprietary TCP protocol on port 7000 from containers on Amazon ECS. Its bank partners allow outbound connections only to a fixed list of IP addresses that they configure once in their firewalls. The service must be internet-facing in three Availability Zones, and the containers must scale without changing the addresses the partners use.
+
+        Which ingress design will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "An Application Load Balancer with an HTTPS listener on port 7000 and the tasks as IP targets" } }
+        - { id: b, text: { en: "An Amazon API Gateway HTTP API with a VPC link to the tasks on port 7000" } }
+        - { id: c, text: { en: "A Network Load Balancer with an Elastic IP address in each subnet and a TCP listener on port 7000" } }
+        - { id: d, text: { en: "A public IP address on each task, registered in a Route 53 multivalue answer record" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Network Load Balancer supports TCP listeners and gets a static IP address in each enabled Availability Zone; an internet-facing NLB can use one Elastic IP address per subnet. The partners allow these addresses once, and tasks can scale behind the load balancer.
+      options:
+        a: { en: "An ALB handles HTTP and HTTPS only and has no static IP addresses, so it fits neither the protocol nor the firewall rules." }
+        b: { en: "An HTTP API proxies HTTP requests, not a proprietary TCP protocol, and its endpoint addresses are not fixed." }
+        d: { en: "Task public IP addresses change whenever tasks are replaced or scaled, so the partners' firewall lists would break." }
+    references:
+      - title: What is a Network Load Balancer? - Elastic Load Balancing
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-12-05
+    objective: "1.1.13"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS company sells an HR application to 30 enterprise customers and authenticates their users with Amazon Cognito. One customer requires MFA for all its users and a 14-character password policy, while another refuses MFA. Each customer also wants a sign-in page with its own branding, and users of one customer must not be able to sign in to another customer's application.
+
+        Which tenancy model should the company use in Amazon Cognito?
+    body:
+      options:
+        - { id: a, text: { en: "One shared user pool with a custom tenant attribute that is read-only for app clients" } }
+        - { id: b, text: { en: "One shared user pool with a Cognito group per customer and group-based authorization" } }
+        - { id: c, text: { en: "One shared user pool with an app client per customer and per-client branding" } }
+        - { id: d, text: { en: "One user pool per customer, created and configured by the onboarding automation" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A user pool per tenant gives the strongest isolation and lets each tenant have its own configuration, such as MFA and password policy, and its own hosted sign-in. The cost is higher development and operational effort, which onboarding automation absorbs.
+      options:
+        a: { en: "A custom attribute identifies the tenant in tokens but leaves MFA and password policy shared by all tenants." }
+        b: { en: "Groups only add claims for authorization; MFA, password policy and sign-in remain those of the shared pool." }
+        c: { en: "App clients can carry branding, but password policy and MFA settings belong to the pool, and local users of a pool can sign in through any of its app clients." }
+    references:
+      - title: User-pool multi-tenancy best practices - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/bp_user-pool-based-multi-tenancy.html
+      - title: Building B2B multi-tenant applications - Amazon Cognito
+        url: https://docs.aws.amazon.com/cognito/latest/developerguide/multi-tenant-application-best-practices.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-12-06
+    objective: "1.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany exposes 25 internal HTTPS microservices through an Amazon VPC Lattice service network that is shared with its workload accounts through AWS RAM; each workload VPC has a VPC association with the service network. The company now needs applications in its on-premises data center to call 10 of these services. The data center reaches a networking hub VPC over AWS Direct Connect. The services already use IAM auth policies, and the company does not want to add load balancers, proxies or new services.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Associate the hub VPC with the service network through a VPC association, and route the on-premises CIDR ranges to the hub VPC over Direct Connect." } }
+        - { id: b, text: { en: "Create a VPC endpoint of type service network in the hub VPC, and have the on-premises applications reach the services through it over Direct Connect." } }
+        - { id: c, text: { en: "Attach the hub VPC and every workload VPC to a transit gateway, and route the on-premises traffic to the workload VPCs that already have VPC associations." } }
+        - { id: d, text: { en: "Create an internal Network Load Balancer in the hub VPC for each of the 10 services, and register the Lattice service endpoints as its IP targets." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A VPC endpoint of type service network connects a VPC to the service network through AWS PrivateLink, and client traffic that comes from outside the VPC over Direct Connect, VPN, peering or a transit gateway can use it to reach the services. The existing auth policies still apply, and no load balancer or proxy is added.
+      options:
+        a: { en: "A VPC association serves clients inside the associated VPC; traffic that enters the VPC from outside it is allowed only through a service network VPC endpoint." }
+        c: { en: "Traffic that traverses a transit gateway cannot use a VPC association; it must use a service network VPC endpoint, so the requests would still fail." }
+        d: { en: "The company does not want new load balancers, and ten NLBs add cost and operations that the service network endpoint makes unnecessary." }
+    references:
+      - title: Manage the associations for a VPC Lattice service network - Amazon VPC Lattice
+        url: https://docs.aws.amazon.com/vpc-lattice/latest/ug/service-network-associations.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-12-07
+    objective: "1.1.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company builds its container images in a central build account and stores them in private Amazon ECR repositories in us-east-1. Amazon ECS services on AWS Fargate in 60 workload accounts of its organization in AWS Organizations, all in us-east-1, must pull these images. Security requires a single copy of each image, so the images must not be copied into the workload accounts. Accounts that join the organization later must be able to pull without any change in the build account, and only pull actions may be allowed.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a repository policy in the build account that allows ecr:BatchGetImage and ecr:GetDownloadUrlForLayer to all principals with an aws:PrincipalOrgID condition." } }
+        - { id: b, text: { en: "Configure cross-account replication rules in the build account to every workload account, with a registry permissions policy in each destination registry." } }
+        - { id: c, text: { en: "Grant ecr:GetAuthorizationToken, ecr:BatchGetImage and ecr:GetDownloadUrlForLayer to the task execution role of the services in each workload account." } }
+        - { id: d, text: { en: "Grant ecr:GetAuthorizationToken, ecr:BatchGetImage and ecr:GetDownloadUrlForLayer to the task IAM role of the services in each workload account." } }
+        - { id: e, text: { en: "Add a repository policy in the build account that allows ecr:* to the root principal of each of the 60 workload accounts that exist today." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          A cross-account pull needs permission on both sides. The repository policy grants the two pull actions to the whole organization with aws:PrincipalOrgID, so new accounts are covered without any change. In each workload account, the task execution role, which Fargate uses to pull images, needs the pull actions and ecr:GetAuthorizationToken, which can only be granted in an IAM policy.
+      options:
+        b: { en: "Replication copies the images into every workload account, which violates the single-copy requirement." }
+        d: { en: "The task IAM role is for the application code; images are pulled with the task execution role." }
+        e: { en: "Listing today's accounts does not cover new accounts, and ecr:* allows push and delete actions, not only pulls." }
+    references:
+      - title: Private repository policy examples in Amazon ECR - Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/repository-policy-examples.html
+      - title: Amazon ECS task IAM role - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-12-08
+    objective: "1.1.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A media company transcodes videos with an Amazon ECS service whose tasks poll an Amazon SQS queue. The service runs on an Auto Scaling group capacity provider because the tasks need a specific GPU instance type. Each task processes one video in about 2 minutes, and every video must start processing within 10 minutes of being queued. Today, a target tracking policy on average CPU keeps the task count low while thousands of messages wait, and when the company raises the task count by hand, new tasks stay in PENDING because no instance has room. The company wants the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the CPU policy with target tracking on the queue backlog per task, with a target derived from the latency goal and the processing time." } }
+        - { id: b, text: { en: "Turn on managed scaling for the Auto Scaling group capacity provider so that ECS adds and removes instances to fit the tasks to place." } }
+        - { id: c, text: { en: "Add a target tracking policy on the queue's ApproximateNumberOfMessagesVisible metric directly to the Auto Scaling group of the instances." } }
+        - { id: d, text: { en: "Replace the CPU policy with a predictive scaling policy that forecasts the task count from the daily pattern of the last two weeks." } }
+        - { id: e, text: { en: "Move the service to AWS Fargate so that each task gets its own GPU without any instance capacity to manage." } }
+    answer: { optionIds: [ a, b ] }
+    explanation:
+      correct:
+        en: |
+          Queue length alone ignores the fleet size; backlog per task (messages divided by running tasks) with a target equal to acceptable latency divided by processing time (here 5) scales the tasks to the work. Capacity provider managed scaling then adjusts the Auto Scaling group through the CapacityProviderReservation metric, so PENDING tasks get instances without manual sizing.
+      options:
+        c: { en: "Scaling the instances on queue length does not add tasks, and ECS advises against managing the group's desired capacity with policies other than its managed scaling." }
+        d: { en: "Predictive scaling forecasts capacity from past load instead of reacting to the actual backlog, and it does nothing for the tasks that stay in PENDING for lack of instances." }
+        e: { en: "The tasks require a specific GPU instance type, which Fargate does not provide, so the service must stay on EC2 capacity." }
+    references:
+      - title: Scaling policy based on Amazon SQS - Amazon EC2 Auto Scaling
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-using-sqs-queue.html
+      - title: Automatically manage Amazon ECS capacity with cluster auto scaling - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-auto-scaling.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-12-09
+    objective: "1.1.13"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A SaaS company lets its 3,000 tenants upload spreadsheets that a pooled Lambda function parses with third-party libraries. A penetration test showed that data cached in /tmp by one tenant's invocation could be read by the next invocation, which belonged to another tenant. The company now requires that an execution environment never serves more than one tenant. The current function is exposed through a function URL and uses provisioned concurrency. The tenant ID is in the validated JWT of each request, and the company wants the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enable tenant isolation mode on the existing function, and keep the function URL and provisioned concurrency so that latency does not change." } }
+        - { id: b, text: { en: "Create a new function with tenant isolation mode enabled and without provisioned concurrency, and invoke it with the tenant ID from the JWT as tenant-id." } }
+        - { id: c, text: { en: "Replace the function URL with an Amazon API Gateway API whose authorizer validates the JWT and whose integration invokes the new function." } }
+        - { id: d, text: { en: "Deploy one copy of the function per tenant from the same package, and route each request to the copy of its tenant through the function URL." } }
+        - { id: e, text: { en: "Configure reserved concurrency of 1 per tenant on the function, so that each tenant's invocations run in one dedicated execution environment." } }
+    answer: { optionIds: [ b, c ] }
+    explanation:
+      correct:
+        en: |
+          Tenant isolation mode routes each tenant-id to its own execution environments, but it can be enabled only when a function is created and is not supported with function URLs or provisioned concurrency. A new function without those features is required, and API Gateway, a supported trigger, replaces the function URL and passes the tenant ID taken from the validated token.
+      options:
+        a: { en: "Tenant isolation is an immutable property set at creation, and it does not support function URLs or provisioned concurrency." }
+        d: { en: "A function per tenant isolates the data but means 3,000 functions to deploy and operate, which is not the least overhead." }
+        e: { en: "Reserved concurrency applies to the whole function, not per tenant, and it does not stop an environment from serving different tenants in turn." }
+    references:
+      - title: Tenant isolation - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/tenant-isolation.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-12-10
+    objective: "1.1.11"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A news company serves 400,000 requests per second through one Amazon CloudFront cache behavior with three Lambda@Edge functions. On viewer request, a function normalizes the cache key and validates a JWT signature with a public key embedded in the code. On viewer response, a function adds fixed security headers. On origin response, a function calls an internal pricing API and adds a header to the object before CloudFront caches it. Lambda@Edge is the largest line of the CDN bill. The company wants the lowest cost while keeping every behavior.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Move the viewer request logic to a CloudFront Function, and keep the viewer response and origin response functions on Lambda@Edge." } }
+        - { id: b, text: { en: "Move the viewer request and viewer response logic to CloudFront Functions, and keep the origin response function on Lambda@Edge." } }
+        - { id: c, text: { en: "Move all three functions to CloudFront Functions, and read the pricing data from a CloudFront KeyValueStore on the origin response event." } }
+        - { id: d, text: { en: "Keep the three Lambda@Edge functions, switch them to the arm64 architecture, and add provisioned concurrency for the peak hours." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Key normalization, signature validation with an embedded key and fixed headers need no network access, so CloudFront Functions can run them on viewer events at far lower cost. The pricing call needs network access on an origin event, which only Lambda@Edge supports; a CloudFront Function on viewer events combined with Lambda@Edge on origin events is allowed.
+      options:
+        a: { en: "CloudFront Functions and Lambda@Edge cannot be combined on viewer events of one cache behavior, so a CloudFront Function on viewer request cannot coexist with Lambda@Edge on viewer response." }
+        c: { en: "CloudFront Functions run only on viewer events and cannot call the pricing API, so the origin response logic cannot move." }
+        d: { en: "Lambda@Edge supports neither the arm64 architecture nor provisioned concurrency." }
+    references:
+      - title: Restrictions on all edge functions - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/edge-function-restrictions-all.html
+      - title: Restrictions on Lambda@Edge - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-at-edge-function-restrictions.html

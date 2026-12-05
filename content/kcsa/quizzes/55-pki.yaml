@@ -1,0 +1,311 @@
+chapter: 55-pki
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-55-01
+    objective: "5.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API server accepts a client certificate whose subject is `CN=dana, O=qa, O=release`. How does the API server identify this client?
+    body:
+      options:
+        - { id: a, text: { en: "User name `qa`, with `dana` and `release` as groups" } }
+        - { id: b, text: { en: "User name `dana`, member of the groups `qa` and `release`" } }
+        - { id: c, text: { en: "User name `dana`, with no group until a RoleBinding adds one" } }
+        - { id: d, text: { en: "ServiceAccount `dana` in the namespaces `qa` and `release`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For X.509 client certificates, the Common Name becomes the user name and each Organization value adds a group. The client is therefore the user `dana`, in the groups `qa` and `release` (plus `system:authenticated`).
+      options:
+        a: { en: "The user name always comes from the CN, not from the first O value; O values only ever become groups." }
+        c: { en: "Groups come from the certificate itself; RoleBindings grant permissions to users or groups, they don't create group membership." }
+        d: { en: "ServiceAccounts authenticate with tokens and have user names of the form `system:serviceaccount:<namespace>:<name>`; O values are not namespaces." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-55-02
+    objective: "5.5.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which built-in signer can have its CertificateSigningRequests approved automatically by kube-controller-manager?
+    body:
+      options:
+        - { id: a, text: { en: "`kubernetes.io/kube-apiserver-client`" } }
+        - { id: b, text: { en: "`kubernetes.io/kubelet-serving`" } }
+        - { id: c, text: { en: "`kubernetes.io/kube-apiserver-client-kubelet`" } }
+        - { id: d, text: { en: "`kubernetes.io/legacy-unknown`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `kubernetes.io/kube-apiserver-client-kubelet` issues the client certificates that kubelets use to reach the API server. Its requests may be auto-approved by the built-in approver in kube-controller-manager, which checks the requester's authorization with SubjectAccessReviews.
+      options:
+        a: { en: "Client certificates for arbitrary users are never auto-approved: an administrator or a custom approver must approve each one." }
+        b: { en: "Kubelet serving certificates are never auto-approved by the built-in approver; they need manual approval or a third-party controller." }
+        d: { en: "`legacy-unknown` is never auto-approved, and it cannot even be requested through `certificates.k8s.io/v1`." }
+    references:
+      - title: Certificates and Certificate Signing Requests
+        url: https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-55-03
+    objective: "5.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The team behind `shop.example.com` wants cert-manager to obtain certificates that browsers on the internet trust without installing any extra root, and to renew them automatically. Which issuer type should the team configure?
+    body:
+      options:
+        - { id: a, text: { en: "A `SelfSigned` issuer that signs each certificate with its own key" } }
+        - { id: b, text: { en: "A `CA` issuer that uses a key pair stored in a Secret" } }
+        - { id: c, text: { en: "An `ACME` issuer for a public certificate authority such as Let's Encrypt" } }
+        - { id: d, text: { en: "A CertificateSigningRequest for the `kubelet-serving` signer" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An ACME issuer obtains certificates from a public CA such as Let's Encrypt after proving control of the domain (HTTP-01 or DNS-01). Browsers already trust that CA, and cert-manager renews the certificate before it expires.
+      options:
+        a: { en: "A self-signed certificate is trusted by no browser unless each client installs it explicitly." }
+        b: { en: "A CA issuer signs with a private CA; browsers trust it only if that root is distributed to every client." }
+        d: { en: "The `kubelet-serving` signer issues kubelet serving certificates signed by the cluster CA, which internet browsers do not trust." }
+    references:
+      - title: Annotated Ingress resource - cert-manager Documentation
+        url: https://cert-manager.io/docs/usage/ingress/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-55-04
+    objective: "5.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker copies the kubelet client certificate and key from a worker node of a kubeadm cluster and tries to use them to read data directly from etcd on port 2379. Why does etcd reject the connection?
+    body:
+      options:
+        - { id: a, text: { en: "etcd accepts only clients whose certificate is signed by the etcd CA, and the kubelet certificate is signed by the cluster CA" } }
+        - { id: b, text: { en: "etcd checks a revocation list that the API server updates whenever a kubelet certificate is rotated" } }
+        - { id: c, text: { en: "etcd accepts only ServiceAccount tokens signed with `sa.key`, so it ignores every client certificate" } }
+        - { id: d, text: { en: "etcd accepts client certificates only from the front-proxy CA, which kubeadm reserves for the API server" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          kubeadm creates a separate etcd CA (`etcd/ca.crt`), and etcd uses it as its trusted CA for clients and peers. The API server reaches etcd with `apiserver-etcd-client`, signed by that CA; a kubelet certificate from the cluster CA is not trusted by etcd.
+      options:
+        b: { en: "Kubernetes and its etcd setup don't use certificate revocation lists; issued certificates stay valid until they expire." }
+        c: { en: "ServiceAccount tokens authenticate to the API server, not to etcd, which uses mutual TLS with certificates." }
+        d: { en: "The front-proxy CA signs `front-proxy-client` for the aggregation layer; it plays no role in etcd authentication." }
+    references:
+      - title: PKI certificates and requirements
+        url: https://kubernetes.io/docs/setup/best-practices/certificates/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-55-05
+    objective: "5.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To stop kubelets from using self-signed serving certificates, an administrator sets `serverTLSBootstrap: true` in the kubelet configuration of every node of a kubeadm cluster and restarts the kubelets. An hour later, `kubectl get csr` lists one `Pending` request per node. What explains this?
+    body:
+      options:
+        - { id: a, text: { en: "The requests use `kubelet-serving`, which the built-in approver never approves, so someone must approve them" } }
+        - { id: b, text: { en: "The kubelets failed to authenticate, so the API server keeps their requests pending until they retry" } }
+        - { id: c, text: { en: "The requests stay pending until the cluster CA certificate is rotated to include the node names" } }
+        - { id: d, text: { en: "The kubelets must first run `kubeadm certs renew all` to let the signer issue serving certificates" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `serverTLSBootstrap: true`, each kubelet requests its serving certificate through the CSR API with the `kubernetes.io/kubelet-serving` signer. kube-controller-manager signs these requests but its built-in approver does not approve them, so an administrator (`kubectl certificate approve`) or a dedicated approver controller must do it.
+      options:
+        b: { en: "The CSR objects exist, so the kubelets authenticated successfully; a request that fails authentication is never created." }
+        c: { en: "Approval doesn't depend on the CA certificate content; node names go in the requested serving certificate, not in the CA." }
+        d: { en: "`kubeadm certs renew` renews control plane certificates from the local CA; it doesn't approve kubelet CSRs." }
+    references:
+      - title: Certificate Management with kubeadm
+        url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-55-06
+    objective: "5.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A laptop is stolen. Its kubeconfig holds a client certificate with the subject `CN=jane, O=payments-devs`, signed by the cluster CA and valid for ten more months. RBAC grants `payments-devs` the `edit` ClusterRole in namespace `payments` through a RoleBinding; Jane has no other binding. The team cannot rotate the cluster CA this week.
+
+        What contains the risk immediately?
+    body:
+      options:
+        - { id: a, text: { en: "Run `kubectl certificate deny` on the CertificateSigningRequest that issued Jane's certificate" } }
+        - { id: b, text: { en: "Delete the CertificateSigningRequest object so that the API server forgets the certificate" } }
+        - { id: c, text: { en: "Add the certificate's serial number to a revocation list passed to the API server" } }
+        - { id: d, text: { en: "Remove the bindings that grant permissions to `jane` and to the group `payments-devs`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Kubernetes does not support certificate revocation, so the certificate keeps authenticating `jane` until it expires or the CA changes. Its holder still goes through RBAC, though: removing the bindings for the user and for its group (moving the other developers to a new group) leaves the stolen credential with no permissions.
+      options:
+        a: { en: "Denying only applies to a pending request; a CSR that has already been approved and signed cannot be turned into a denied one to invalidate its certificate." }
+        b: { en: "The CSR object is only the request (and is garbage-collected anyway); the API server validates a certificate against the CA, not against CSR objects." }
+        c: { en: "The API server has no certificate revocation list setting; issued certificates remain valid until they expire." }
+    references:
+      - title: Authenticating
+        url: https://kubernetes.io/docs/reference/access-authn-authz/authentication/
+      - title: Certificates and Certificate Signing Requests
+        url: https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-55-07
+    objective: "5.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp runs its own signer, `example.com/build-agents`, implemented by a separate controller. A second controller, running as the ServiceAccount `csr-approver`, must approve or deny CSRs for that signer only, and must not be able to sign them.
+
+        Which permissions, besides `get`, `list` and `watch` on `certificatesigningrequests`, should its ClusterRole grant?
+    body:
+      options:
+        - { id: a, text: { en: "`update` on `certificatesigningrequests/status`, and `sign` on `signers` with resource name `example.com/build-agents`" } }
+        - { id: b, text: { en: "`update` on `certificatesigningrequests/approval`, and `approve` on `signers` with resource name `example.com/build-agents`" } }
+        - { id: c, text: { en: "`approve` on `certificatesigningrequests`, and `update` on `signers` with resource name `example.com/build-agents`" } }
+        - { id: d, text: { en: "`update` on `certificatesigningrequests/approval`, and `approve` on `signers` with resource name `kubernetes.io/*`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Approving a CSR takes two grants: `update` on the `certificatesigningrequests/approval` subresource, and the `approve` verb on the `signers` resource with the signer name (or `<domain>/*`) as resource name. Limiting the resource name to `example.com/build-agents` keeps the controller away from every other signer.
+      options:
+        a: { en: "These are the permissions of a signer: `update` on `/status` and the `sign` verb let it issue certificates, which the approver must not do, and they don't allow approval." }
+        c: { en: "`approve` is a verb on `signers`, not on CSR objects, and `update` on `signers` is not what the approval check looks for." }
+        d: { en: "The verbs are right but `kubernetes.io/*` covers the built-in signers, such as `kube-apiserver-client`, and not `example.com/build-agents`." }
+    references:
+      - title: Certificates and Certificate Signing Requests
+        url: https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-55-08
+    objective: "5.5.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On the single control plane node of a kubeadm cluster, `kubeadm certs check-expiration` shows that the API server certificate expires in three days. The administrator runs `kubeadm certs renew all`, and the command now reports a date one year away. Yet `openssl s_client` against port 6443 still shows the old expiry date.
+
+        What must the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Approve the pending CertificateSigningRequests created by `kubeadm certs renew all`" } }
+        - { id: b, text: { en: "Run `kubeadm upgrade apply`, because only an upgrade loads renewed certificates" } }
+        - { id: c, text: { en: "Restart the control plane static Pods, for example by moving their manifests out and back" } }
+        - { id: d, text: { en: "Delete the kube-apiserver Pod with `kubectl delete pod` so its Deployment recreates it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `kubeadm certs renew` rewrites the certificate files, but not every component reloads its certificates dynamically, so the control plane Pods must be restarted. They are static Pods managed by the kubelet: removing a manifest from `/etc/kubernetes/manifests/` and putting it back after the kubelet's check interval restarts the Pod.
+      options:
+        a: { en: "`kubeadm certs renew` signs the certificates locally with the CA key in `/etc/kubernetes/pki`; it creates no CSR objects." }
+        b: { en: "An upgrade also renews certificates, but it isn't required here; the renewed files exist already and only need to be loaded." }
+        d: { en: "The API server is a static Pod managed by the kubelet, not by a Deployment; `kubectl` cannot delete and restart it." }
+    references:
+      - title: Certificate Management with kubeadm
+        url: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-55-09
+    objective: "5.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The platform team created a cert-manager `Issuer` named `corp-ca`, of type CA, in the namespace `cert-manager`. A team then deploys this Ingress (rules omitted). Hours later, no certificate has been issued.
+
+        ```yaml
+        apiVersion: networking.k8s.io/v1
+        kind: Ingress
+        metadata:
+          name: api
+          namespace: payments
+          annotations:
+            cert-manager.io/issuer: corp-ca
+        spec:
+          tls:
+          - hosts: [api.payments.example.com]
+            secretName: api-tls
+        ```
+
+        Which change lets the platform team serve every namespace from one issuer?
+    body:
+      options:
+        - { id: a, text: { en: "Add the annotation `cert-manager.io/issuer-kind: Issuer` so the shim looks up `corp-ca` in every namespace" } }
+        - { id: b, text: { en: "Recreate `corp-ca` as a `ClusterIssuer` and annotate the Ingress with `cert-manager.io/cluster-issuer: corp-ca`" } }
+        - { id: c, text: { en: "Move the Ingress to the `cert-manager` namespace so it sits next to the `corp-ca` issuer" } }
+        - { id: d, text: { en: "Create the `api-tls` Secret in `payments` in advance so that cert-manager can store the certificate" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With `cert-manager.io/issuer`, the ingress-shim creates a Certificate in the Ingress's namespace that references a namespaced Issuer, which must live in that same namespace; `payments` has no `corp-ca`. A `ClusterIssuer` is cluster-scoped, so Ingresses of any namespace can use it with the `cert-manager.io/cluster-issuer` annotation.
+      options:
+        a: { en: "`issuer-kind` names the kind of an external (out-of-tree) issuer; it doesn't make a namespaced Issuer visible from other namespaces." }
+        c: { en: "It would work for this one Ingress, but it puts application objects in the `cert-manager` namespace and does not serve the other namespaces." }
+        d: { en: "cert-manager creates the Secret itself when it issues the certificate; the missing piece is an issuer reachable from `payments`." }
+    references:
+      - title: Annotated Ingress resource - cert-manager Documentation
+        url: https://cert-manager.io/docs/usage/ingress/
+      - title: Certificate resource - cert-manager Documentation
+        url: https://cert-manager.io/docs/usage/certificate/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-55-10
+    objective: "5.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        So that internal mTLS certificates chain to a root the nodes already trust, a platform engineer creates a cert-manager `ClusterIssuer` of type CA whose Secret holds the kubeadm cluster CA (`ca.crt` and `ca.key`). Developers may create `Certificate` objects in their own namespaces. The API server runs the default admission plugins of Kubernetes v1.37.
+
+        What is the most serious consequence?
+    body:
+      options:
+        - { id: a, text: { en: "Workload certificates expire after 90 days, while the API server accepts only certificates valid for one year" } }
+        - { id: b, text: { en: "The CertificateSubjectRestriction admission plugin rejects every `Certificate` object whose issuer is a ClusterIssuer" } }
+        - { id: c, text: { en: "Developers can request `client auth` certificates with any CN and O, such as `system:masters`, that the API server accepts" } }
+        - { id: d, text: { en: "Each developer certificate is stored in `kube-system`, where every ServiceAccount of the cluster can read it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The API server trusts every client certificate signed by the cluster CA and takes the user name from the CN and groups from the O values. cert-manager signs directly with the key, outside the CSR API, so no approval step and no CertificateSubjectRestriction check applies: a developer who sets `usages: [client auth]` and `subject.organizations: [system:masters]` obtains a superuser credential.
+      options:
+        a: { en: "The API server sets no minimum lifetime for client certificates; a 90-day certificate signed by its CA is accepted." }
+        b: { en: "CertificateSubjectRestriction checks CertificateSigningRequest objects for the `kube-apiserver-client` signer; it doesn't look at cert-manager resources." }
+        d: { en: "cert-manager stores the key pair in the Secret named by `secretName`, in the namespace of the `Certificate`, not in `kube-system`." }
+    references:
+      - title: Certificate resource - cert-manager Documentation
+        url: https://cert-manager.io/docs/usage/certificate/
+      - title: Certificates and Certificate Signing Requests
+        url: https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/

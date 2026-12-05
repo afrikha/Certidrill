@@ -73,11 +73,11 @@ Throughput problems show up as `ThrottlingException` errors and the `InvocationT
 | SDK retries with exponential backoff and jitter (standard or adaptive retry mode) | Absorbs short throttling bursts; adaptive mode also rate-limits the client |
 | Amazon SQS queue in front of the workers | Smooths bursts; workers consume at the rate the quota allows |
 | Lambda reserved concurrency on the worker function | Caps the number of parallel model calls |
-| Cross-Region inference profile | Distributes requests across the Regions of the profile for higher throughput |
+| Cross-Region inference profile | Distributes on-demand requests across the Regions of the profile; it guarantees no throughput, and profiles don't support Provisioned Throughput |
 | Service Quotas increase request | Raises an adjustable TPM or RPM quota for a model |
 | Provisioned Throughput or Reserved tier | Dedicated capacity for steady, high volume |
 
-> **Exam tip.** "Intermittent throttling during peaks, latency of a few seconds is acceptable" points to a queue plus backoff or cross-Region inference. "Consistent high volume that must never be throttled" points to reserved capacity.
+> **Exam tip.** "Intermittent throttling during peaks, latency of a few seconds is acceptable" points to a queue plus backoff or cross-Region inference. "Consistent high volume that must never be throttled" points to reserved capacity: AWS recommends Provisioned Throughput to increase a model's throughput.
 
 <!-- section: fm-parameters | objectives: 4.2.4 -->
 ## Model-specific parameters and A/B testing
@@ -111,7 +111,7 @@ Defaults and ranges depend on the model; check the model parameters page.
 **A/B testing improvements.** Change one variable at a time (model, prompt version, parameters) and compare on the same metrics:
 
 - AWS AppConfig multi-variant feature flags return a variant per request; the `split` rule operator sends a percentage of traffic based on a consistent hash of a context value (for example a user ID), so each user stays in the same group.
-- Amazon Bedrock Prompt Management versions keep each prompt variant immutable, so results map to an exact version.
+- Amazon Bedrock Prompt Management versions are snapshots of a prompt at a point in time, so results map to an exact version.
 - On SageMaker AI endpoints, production variants split traffic by weight.
 
 Amazon CloudWatch Evidently is no longer available (support ended October 17, 2025); AWS recommends AppConfig for feature flags.
@@ -180,7 +180,7 @@ OTPS = OutputTokenCount / (InvocationLatency - TimeToFirstToken) * 1000
 - Latency-optimized inference (`performanceConfig.latency` = `optimized`) works on listed models only and falls back to standard latency and pricing when its quota is reached.
 - Hybrid search (`overrideSearchType` `HYBRID`) needs RDS, OpenSearch Serverless or MongoDB with a filterable text field; use it for exact identifiers.
 - `max_tokens` is reserved against TPM at request start: oversizing it reduces concurrency.
-- Throttling fixes: backoff with jitter, SQS buffering, cross-Region inference, quota increase, reserved capacity.
+- Throttling fixes: backoff with jitter, SQS buffering, cross-Region inference, quota increase, reserved capacity (Provisioned Throughput or Reserved tier).
 - Temperature, `topP`, `maxTokens` and `stopSequences` live in `inferenceConfig`; top-k goes in `additionalModelRequestFields`.
 - A/B tests: AppConfig multi-variant flags with `split`, prompt versions, SageMaker production variants; Evidently has ended.
 - Scale SageMaker FM endpoints on high-resolution concurrency metrics, with scheduled scaling for known peaks.

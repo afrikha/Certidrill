@@ -20,7 +20,7 @@ aws ec2 modify-vpc-attribute --vpc-id vpc-0a1b2c3d4e5f60789 --enable-dns-hostnam
 Les **zones hébergées privées** contiennent des enregistrements visibles uniquement des VPC qui leur sont associés. Faits utilisés à l'examen :
 
 - DNS à horizon partagé (split-view) : une zone hébergée publique et une zone privée peuvent porter le même nom (`example.com`) ; le VPC voit les enregistrements privés, internet voit les publics.
-- Quand des zones se chevauchent, la plus spécifique l'emporte (`accounting.example.com` plutôt que `example.com`). Si la zone privée correspondante n'a pas d'enregistrement pour le nom et le type demandés, le résolveur renvoie NXDOMAIN ; il ne se rabat pas sur la zone publique.
+- Quand des zones se chevauchent, la plus spécifique l'emporte (`accounting.example.com` plutôt que `example.com`). Si le nom n'existe pas dans la zone privée correspondante, le résolveur renvoie NXDOMAIN (NODATA si le nom existe sans enregistrement du type demandé) ; par défaut, il ne se rabat pas sur le DNS public, sauf si vous activez le **repli sur le DNS public** (public DNS fallback) sur cette zone privée.
 - L'association d'un VPC appartenant à un autre compte est impossible dans la console : le propriétaire de la zone exécute `create-vpc-association-authorization`, le propriétaire du VPC exécute `associate-vpc-with-hosted-zone`, puis le propriétaire de la zone peut supprimer l'autorisation (l'association demeure).
 
 Le **DNS hybride** utilise les points de terminaison Resolver, des interfaces réseau Elastic placées dans vos sous-réseaux :
@@ -76,8 +76,9 @@ Politiques de routage :
 | Géoproximité | Par distance, ajustée par un biais de -99 à 99 | Déplacer progressivement le trafic entre emplacements |
 | Basée sur l'IP | Par blocs CIDR clients regroupés dans une collection CIDR | Router une plage connue de FAI ou de bureau |
 | Réponse à valeurs multiples | Jusqu'à huit enregistrements sains choisis au hasard | Répartition simple côté client avec vérifications de l'état |
+| Affinité de zone (AZ-affinity) | Répond avec l'enregistrement de la zone de disponibilité de la requête, puis se rabat sur le groupe de zones, la Région, puis des emplacements plus larges s'il manque ou n'est pas sain | Garder le trafic dans la zone de l'appelant pour réduire la latence et les frais entre zones |
 
-Dans une zone hébergée privée, vous pouvez utiliser les politiques simple, basculement, réponse à valeurs multiples, pondérée, latence, géolocalisation et géoproximité, mais pas le routage basé sur l'IP.
+Dans une zone hébergée privée, vous pouvez utiliser les politiques simple, basculement, réponse à valeurs multiples, pondérée, latence, géolocalisation, géoproximité et affinité de zone, mais pas le routage basé sur l'IP.
 
 Sans enregistrement d'emplacement **par défaut**, la géolocalisation renvoie « pas de réponse » pour les emplacements non couverts et pour les adresses IP que Route 53 ne sait pas localiser : ajoutez toujours un enregistrement par défaut.
 

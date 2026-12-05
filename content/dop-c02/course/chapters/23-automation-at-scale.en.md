@@ -7,7 +7,7 @@ Large estates are run by automation: thousands of instances patched in waves, in
 | --- | --- |
 | Run a task on a schedule (cron, rate or one time, with a time zone) | Amazon EventBridge Scheduler (targets any AWS API through universal targets) |
 | React to a change, finding or alarm in near real time | EventBridge rule with an event pattern, targeting Lambda, Step Functions, Systems Manager Automation, SNS, SQS |
-| Short custom logic (up to 15 minutes) | AWS Lambda |
+| Short custom logic (up to 30 minutes for an on-demand Lambda Event Function) | AWS Lambda |
 | Multi-step workflow with retries, branches, parallel work, waits or human approval | AWS Step Functions |
 | Operational runbook on AWS resources (restart, snapshot, remediate), with approvals and rate control, across accounts and Regions | Systems Manager **Automation** |
 | Run a command or script on many instances now | Systems Manager **Run Command** |
@@ -98,7 +98,7 @@ aws ssm send-command --document-name AWS-RunPatchBaseline \
 <!-- section: lambda-step-functions | objectives: 2.3.4 -->
 ## Lambda and Step Functions for complex automation
 
-Lambda limits that shape a design: **15-minute** maximum timeout, memory up to 10,240 MB, `/tmp` up to 10,240 MB. Anything longer, multi-step or waiting on people goes to Step Functions.
+Lambda limits that shape a design: a maximum timeout of **30 minutes** (1,800 seconds) for an on-demand Event Function, for synchronous, asynchronous and event source mapping invocations, since November 2026 (Web Functions keep 15 minutes; on Lambda Managed Instances, 30 minutes synchronous and 90 minutes asynchronous or event source mapping); memory up to 10,240 MB, `/tmp` up to 10,240 MB. Anything longer, multi-step or waiting on people goes to Step Functions.
 
 | | Standard workflow | Express workflow |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ Workflow features:
 
 Lambda automation code uses the SDK with the function's **execution role**, assumes roles in other accounts with STS when needed, stays idempotent (events can be delivered more than once), and sends failed asynchronous events to an on-failure destination. A schedule or an EventBridge rule starts the workflow.
 
-> **Exam tip.** "The cleanup function times out after 15 minutes when the fleet grows" means move the loop into Step Functions (Map state, Distributed mode for very large sets). "Wait for a manager's approval before deleting" is a Standard workflow with `.waitForTaskToken` or an Automation `aws:approve` step.
+> **Exam tip.** "The cleanup function reaches its maximum timeout when the fleet grows" means move the loop into Step Functions (Map state, Distributed mode for very large sets). "Wait for a manager's approval before deleting" is a Standard workflow with `.waitForTaskToken` or an Automation `aws:approve` step.
 
 <!-- section: desired-state | objectives: 2.3.5 -->
 ## Automating software configuration to a desired state
@@ -217,6 +217,6 @@ aws ssm list-resource-compliance-summaries \
 - Automation runs across accounts and Regions with target locations and administration and execution roles.
 - CLI and SDK at scale: role profiles, `--query`, pagination, waiters, standard or adaptive retries with backoff, idempotency tokens; CloudShell and Session Manager for access.
 - Managed nodes need the agent, permissions and connectivity; Inventory and resource data sync centralize data; patch policies cover the organization with separate scan and install schedules.
-- Lambda ends at 15 minutes; Step Functions Standard (1 year, callbacks) or Express (5 minutes), SDK integrations, Distributed Map.
+- An on-demand Lambda Event Function ends at 30 minutes at most (Web Functions 15); Step Functions Standard (1 year, callbacks) or Express (5 minutes), SDK integrations, Distributed Map.
 - State Manager keeps desired state with Ansible, Chef, DSC or custom documents; OpsWorks is shut down.
 - Compliance: Systems Manager Compliance, Config managed rules, Inspector for CVEs.

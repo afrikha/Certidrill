@@ -110,7 +110,7 @@ spec:
 ```
 
 - `handler` must match a runtime configured on the node (for containerd, a `runtimes` entry in `/etc/containerd/config.toml`; for CRI-O, a `crio.runtime.runtimes` entry).
-- `scheduling.nodeSelector` and `scheduling.tolerations` send the Pods only to nodes where that handler is installed.
+- `scheduling.nodeSelector` and `scheduling.tolerations` send the Pods only to nodes where that handler is installed. They are merged into the Pod at admission: the node selectors are combined (a Pod whose own selector conflicts with the RuntimeClass's is rejected) and the tolerations are added.
 - `overhead` declares the extra CPU and memory each Pod costs (useful for VM-based runtimes), so scheduling and quotas count it.
 - A Pod with no `runtimeClassName` uses the node's default handler (normally runc). If the named RuntimeClass does not exist or the runtime cannot run the handler, the Pod ends in the `Failed` phase.
 

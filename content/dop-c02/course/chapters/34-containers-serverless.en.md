@@ -64,7 +64,7 @@ Resources:
 | API | AWS-native task definitions and services | Kubernetes API, Helm, operators |
 | Operations | No control plane version to manage | Kubernetes version upgrades and add-ons (reduced by EKS Auto Mode) |
 | Choose when | AWS-centric team, "LEAST operational overhead" | Existing Kubernetes skills, manifests or tools, portability |
-| AWS permissions for the app | Task role (the task execution role pulls images and writes logs) | EKS Pod Identity or IAM roles for service accounts (IRSA) |
+| AWS permissions for the app | Task role (the task execution role pulls images and writes logs) | EKS Pod Identity or IAM roles for service accounts (IRSA); Pod Identity isn't supported for pods on Fargate, which use IRSA |
 
 Compute under the orchestrator:
 
@@ -118,7 +118,7 @@ aws ecs create-service --cluster prod --service-name web \
 
 Here `base=2` guarantees two tasks on regular Fargate; the remaining tasks split 1:3 between Fargate and Fargate Spot.
 
-**Amazon EKS deployments**: apply manifests or Helm charts from the pipeline (CodeBuild with `kubectl` and an access entry for its role), or use GitOps (Argo CD, available as a managed EKS capability, or Flux) to reconcile the cluster with a Git repository. A Kubernetes Deployment's rolling update uses `maxSurge` and `maxUnavailable`; **readiness probes** keep pods out of service until ready; **PodDisruptionBudgets** protect availability during node replacement; the **AWS Load Balancer Controller** provisions ALBs for Ingress resources and NLBs for `LoadBalancer` services. Pods get AWS permissions through EKS Pod Identity or IRSA, never through the node's instance role.
+**Amazon EKS deployments**: apply manifests or Helm charts from the pipeline (CodeBuild with `kubectl` and an access entry for its role; the access entry gets Kubernetes permissions from an associated access policy such as `AmazonEKSEditPolicy` or `AmazonEKSClusterAdminPolicy`, with a cluster or namespace access scope; in the `API` authentication mode the `aws-auth` ConfigMap isn't used), or use GitOps (Argo CD, available as a managed EKS capability, or Flux) to reconcile the cluster with a Git repository. A Kubernetes Deployment's rolling update uses `maxSurge` and `maxUnavailable`; **readiness probes** keep pods out of service until ready; **PodDisruptionBudgets** protect availability during node replacement; the **AWS Load Balancer Controller** provisions ALBs for Ingress resources and NLBs for `LoadBalancer` services. Pods get AWS permissions through EKS Pod Identity or IRSA, never through the node's instance role.
 
 > **Exam trap.** The ECS deployment circuit breaker works only with the rolling update strategy. For "shift 10 % of traffic to the new revision, wait, then shift the rest, and roll back automatically on alarm", configure the `CANARY` strategy with CloudWatch alarms (or CodeDeploy blue/green with a canary configuration), not the circuit breaker.
 
@@ -141,7 +141,7 @@ Here `base=2` guarantees two tasks on regular Fargate; the remaining tasks split
 | Setting | Facts |
 | --- | --- |
 | Memory | 128 MB to 10,240 MB; CPU is allocated in proportion to memory |
-| Timeout | Up to 1,800 seconds per the current Lambda quotas page; a synchronous call through API Gateway is still bounded by the integration timeout |
+| Timeout | Up to 1,800 seconds (30 minutes) for an on-demand Event Function since November 2026 (Web Functions keep 15 minutes; Lambda Managed Instances reach 90 minutes for asynchronous and event source mapping invocations); a synchronous call through API Gateway is still bounded by the integration timeout |
 | Ephemeral storage `/tmp` | 512 MB to 10,240 MB |
 | Payload | 6 MB synchronous request and response, 1 MB asynchronous |
 | Deployment package | 50 MB zipped upload, 250 MB unzipped with layers; container image up to 10 GB |

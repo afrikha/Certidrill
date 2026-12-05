@@ -1,0 +1,362 @@
+chapter: 41-security-compliance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company hires a SaaS vendor that will read its Amazon CloudWatch metrics from the vendor's own AWS account. The vendor serves many customers and gives each one a unique identifier. The company wants to grant access without long-term credentials and to protect itself against the confused deputy problem.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Create an IAM user with read-only permissions, and give its access keys to the vendor through a secure channel." }
+        - id: b
+          text: { en: "Create a role that trusts the vendor's account, with an `sts:ExternalId` condition set to the vendor's identifier." }
+        - id: c
+          text: { en: "Create a role that trusts the vendor's account, with an `aws:SourceIp` condition set to the vendor's IP ranges." }
+        - id: d
+          text: { en: "Add a resource-based policy to the CloudWatch metrics that names the vendor's account as the principal." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A third party should assume a role in the customer's account rather than receive long-term credentials. An `sts:ExternalId` condition in the trust policy, set to the unique identifier the vendor gives this customer, lets the role be assumed only in that customer's context, which prevents the confused deputy problem.
+      options:
+        a: { en: "Access keys are long-term credentials, which the company wants to avoid; AWS recommends a role for third-party access." }
+        c: { en: "A source IP condition limits where calls come from, but the vendor's servers serve every customer, so it doesn't stop a confused deputy." }
+        d: { en: "CloudWatch metrics don't support resource-based policies; cross-account access goes through a role." }
+    references:
+      - title: Access to AWS accounts owned by third parties - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-41-02
+    objective: "4.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator assigns the permission set `OpsReadOnly` to the group `Operators` for the account `Prod` in IAM Identity Center.
+
+        What does IAM Identity Center create in the `Prod` account?
+    body:
+      options:
+        - id: a
+          text: { en: "An IAM user for each member of the group, with the policies of the permission set attached" }
+        - id: b
+          text: { en: "An IAM group named after the Identity Center group, with the policies of the permission set" }
+        - id: c
+          text: { en: "An IAM role managed by IAM Identity Center, with the policies of the permission set attached" }
+        - id: d
+          text: { en: "A service control policy attached to the account that contains the permissions of the set" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When a permission set is assigned, IAM Identity Center creates a corresponding role in each target account and attaches the policies of the permission set. Users assume that role from the access portal or the AWS CLI, and Identity Center updates the role whenever the permission set changes.
+      options:
+        a: { en: "Identity Center doesn't create IAM users; users get temporary credentials by assuming a role." }
+        b: { en: "No IAM group is created in the account; the assignment produces a role that the group's members can assume." }
+        d: { en: "SCPs are AWS Organizations guardrails that grant nothing; permission sets don't create them." }
+    references:
+      - title: Manage AWS accounts with permission sets - AWS IAM Identity Center
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-41-03
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's 25 accounts in AWS Organizations use 6 AWS Regions. The security team wants continuous findings about IAM roles that nobody uses, access keys and console passwords of IAM users that haven't been used, and permissions granted but never exercised, across all accounts.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Create one IAM Access Analyzer unused access analyzer with the organization as the zone of trust." }
+        - id: b
+          text: { en: "Create an IAM Access Analyzer external access analyzer in each Region, with the organization as the zone of trust." }
+        - id: c
+          text: { en: "Create an IAM Access Analyzer unused access analyzer in each Region of each account." }
+        - id: d
+          text: { en: "Generate a policy for each role with IAM Access Analyzer every month from CloudTrail activity." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An unused access analyzer continuously reports unused roles, unused access keys and passwords of IAM users, and unused services and actions. Its zone can be the whole organization, and its findings don't depend on the Region, so one analyzer is enough.
+      options:
+        b: { en: "External access analyzers report resources shared outside the zone of trust, not unused roles or permissions." }
+        c: { en: "Unused access findings aren't Regional; extra analyzers add work and charges without new findings." }
+        d: { en: "Policy generation builds a least-privilege policy for one entity on request; it isn't continuous monitoring across accounts." }
+    references:
+      - title: Using AWS Identity and Access Management Access Analyzer - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-41-04
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Trusted Advisor security check reports that storage encryption is turned off for an Amazon RDS for MySQL DB instance. The company must remediate the finding with an encrypted DB instance that keeps all the existing data. A short write interruption during a maintenance window is acceptable.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Modify the DB instance to turn on storage encryption with a KMS key, and apply the change immediately." }
+        - id: b
+          text: { en: "Create an encrypted read replica of the DB instance, and promote it after it catches up." }
+        - id: c
+          text: { en: "Take a snapshot of the DB instance, and restore it to a new DB instance with encryption turned on." }
+        - id: d
+          text: { en: "Take a snapshot, copy it with encryption turned on, and restore a new DB instance from the copy." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Encryption can be turned on only when an RDS DB instance is created. Because a copy of an unencrypted snapshot can be encrypted, the fix is to snapshot the instance, copy the snapshot with a KMS key, and restore a new, encrypted DB instance from that copy, then point the application to it.
+      options:
+        a: { en: "Encryption can't be turned on for an existing unencrypted DB instance." }
+        b: { en: "An unencrypted DB instance can't have an encrypted read replica." }
+        c: { en: "An unencrypted snapshot can't be restored to an encrypted DB instance; the snapshot copy must be encrypted first." }
+    references:
+      - title: Encrypting Amazon RDS resources - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-41-05
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Developers sometimes add security group rules that open port 22 to `0.0.0.0/0` while they troubleshoot. The security team wants each such rule to be detected and removed automatically, and it wants a compliance history of the affected security groups. Developers must still be able to add other security group rules.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Attach an SCP that denies `ec2:AuthorizeSecurityGroupIngress` to the developers' OU." }
+        - id: b
+          text: { en: "Add the AWS Config rule `restricted-ssh` with automatic remediation by the runbook `AWS-DisablePublicAccessForSecurityGroup`." }
+        - id: c
+          text: { en: "Refresh the Trusted Advisor check Security Groups – Specific Ports Unrestricted every hour from the console." }
+        - id: d
+          text: { en: "Turn on Amazon GuardDuty, and review its findings about the security groups each morning." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An AWS Config rule evaluates each security group change and keeps the compliance history of the resources. Remediation runs a Systems Manager Automation runbook on noncompliant resources, and with automatic remediation `AWS-DisablePublicAccessForSecurityGroup` removes the open SSH rule without anyone's action.
+      options:
+        a: { en: "Denying the API call stops developers from adding any ingress rule, which the company must still allow." }
+        c: { en: "A manual refresh is neither automatic nor a remediation, and Trusted Advisor keeps no compliance history of each group." }
+        d: { en: "GuardDuty detects threats from activity and logs; it doesn't evaluate security group configuration or remove the rule." }
+    references:
+      - title: Remediating Noncompliant Resources with AWS Config - AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/remediation.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Operators are IAM users who use both the console and the AWS CLI with access keys. A policy attached to their group must make them use MFA before they stop or terminate instances. The current statement is shown below. An audit shows that an operator terminated an instance from the CLI with his access keys and no MFA session.
+
+        ```json
+        {
+          "Effect": "Deny",
+          "Action": ["ec2:StopInstances", "ec2:TerminateInstances"],
+          "Resource": "*",
+          "Condition": { "Bool": { "aws:MultiFactorAuthPresent": "false" } }
+        }
+        ```
+
+        Which change will make the policy meet the requirement?
+    body:
+      options:
+        - id: a
+          text: { en: "Replace `Bool` with `BoolIfExists`, keeping the value `false`." }
+        - id: b
+          text: { en: "Replace `Bool` with `Null`, keeping the value `false`." }
+        - id: c
+          text: { en: "Keep `Bool`, and add an `aws:MultiFactorAuthAge` condition of 3,600 seconds." }
+        - id: d
+          text: { en: "Keep `Bool`, and change the effect to `Allow` with the value `true`." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `aws:MultiFactorAuthPresent` is absent from requests signed with long-term access keys, and a `Bool` condition on a missing key doesn't match, so the deny never applies to them. `BoolIfExists` evaluates to true when the key is missing, so the deny covers both temporary credentials without MFA and long-term keys.
+      options:
+        b: { en: "`Null` with `false` matches when the key is present, so it would deny MFA sessions and still let access-key requests through." }
+        c: { en: "The age key is also absent for access-key requests, and conditions in one statement are combined with AND, so the deny would still not match them." }
+        d: { en: "An allow doesn't restrict anything: other policies that allow the actions would still let the operators act without MFA." }
+    references:
+      - title: AWS global condition context keys - AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html
+      - title: "IAM JSON policy elements: Condition operators - AWS Identity and Access Management"
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-41-07
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An application role in account 222222222222 must read objects from the bucket `finance-exports` in account 111111111111. The objects are encrypted with SSE-KMS by using a customer managed key in account 111111111111. The bucket policy allows the role `s3:GetObject` on all objects in the bucket. Every `GetObject` call from the role returns `AccessDenied`. S3 Block Public Access is on for the bucket.
+
+        Which two issues could cause this behavior? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "No identity-based policy of the role allows `s3:GetObject` on the bucket's objects." }
+        - id: b
+          text: { en: "S3 Block Public Access on the bucket blocks the bucket policy statement for the other account." }
+        - id: c
+          text: { en: "The key policy of the customer managed key doesn't allow the role or its account `kms:Decrypt`." }
+        - id: d
+          text: { en: "The identity-based policy of the role doesn't allow `kms:Encrypt` on the customer managed key." }
+        - id: e
+          text: { en: "The bucket's Object Ownership setting is Bucket owner enforced, which turns off ACLs." }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Across accounts, the resource policy and the caller's identity policy must both allow the action, so a role without `s3:GetObject` in its own policies is denied. Reading an SSE-KMS object also needs `kms:Decrypt`, and cross-account use of a KMS key requires both the key policy in the owning account and an IAM policy in the caller's account.
+      options:
+        b: { en: "Block Public Access blocks public grants; a bucket policy that names a specific role in another account isn't public." }
+        d: { en: "Reading an encrypted object needs `kms:Decrypt`, not `kms:Encrypt`." }
+        e: { en: "With ACLs turned off, access is controlled by policies only; the bucket policy that allows the role still applies." }
+    references:
+      - title: Allowing users in other accounts to use a KMS key - AWS Key Management Service
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-modifying-external-accounts.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 120 member accounts in AWS Organizations with all features enabled. An audit found an S3 bucket policy, written by an application team, that grants a partner's AWS account read access to customer data. The security team wants a central guardrail that blocks every principal outside the organization from accessing S3 buckets in member accounts, even when a bucket policy allows it. AWS services that write to the buckets on the company's behalf must keep working.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Attach to the root an SCP that denies `s3:*` when `aws:PrincipalOrgID` isn't the organization's ID." }
+        - id: b
+          text: { en: "Attach to the root an RCP that denies `s3:*` to principals outside the organization, except AWS service principals." }
+        - id: c
+          text: { en: "Create an IAM Access Analyzer external access analyzer with the organization as the zone of trust in each Region." }
+        - id: d
+          text: { en: "Turn on S3 Block Public Access at the account level in every member account with a StackSet." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A resource control policy limits what can be done on resources of member accounts, whoever the principal is, including principals of other organizations. A deny on `s3:*` with an `aws:PrincipalOrgID` condition and an exception for AWS service principals blocks outside access even when a bucket policy allows it.
+      options:
+        a: { en: "SCPs restrict only principals of the member accounts; the partner's principals aren't subject to the company's SCPs." }
+        c: { en: "Access Analyzer reports the external access but doesn't block it, so the data stays readable until someone fixes each policy." }
+        d: { en: "Block Public Access stops public access, but a grant to a specific external account isn't public and keeps working." }
+    references:
+      - title: Resource control policies (RCPs) - AWS Organizations
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A startup has the Basic Support plan. During a review, the Trusted Advisor check Amazon EBS Public Snapshots showed a public snapshot, which an engineer made private. The company wants to be notified automatically whenever any EBS snapshot in its account is public, including snapshots that are public today, without changing its support plan.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Create an EventBridge rule in us-east-1 on Trusted Advisor check item refresh events with the status ERROR, and target an SNS topic." }
+        - id: b
+          text: { en: "Schedule a Lambda function that refreshes the Trusted Advisor check through the API and publishes the result to an SNS topic." }
+        - id: c
+          text: { en: "Add the AWS Config managed rule `ebs-snapshot-public-restorable-check`, and send its compliance changes to an SNS topic." }
+        - id: d
+          text: { en: "Ask an engineer to refresh the Trusted Advisor check from the console every morning, and email the result to the team." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On the Basic Support plan, Trusted Advisor offers neither its API nor EventBridge events, and its security checks must be refreshed by hand. The periodic AWS Config rule `ebs-snapshot-public-restorable-check` marks public snapshots, including existing ones, as noncompliant, and the compliance change can trigger a notification.
+      options:
+        a: { en: "Trusted Advisor EventBridge events are available only with Business Support+, Enterprise Support or Unified Operations." }
+        b: { en: "The Trusted Advisor API isn't available on the Basic Support plan, so the function can't refresh or read the check." }
+        d: { en: "A daily manual refresh isn't automatic and leaves the company exposed between two refreshes." }
+    references:
+      - title: AWS Trusted Advisor - AWS Support
+        url: https://docs.aws.amazon.com/awssupport/latest/user/trusted-advisor.html
+      - title: ebs-snapshot-public-restorable-check - AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/ebs-snapshot-public-restorable-check.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-41-10
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank has 60 member accounts in AWS Organizations, all with AWS Config recording turned on in eu-west-1 and eu-central-1. A new regulation requires that: no principal in a member account can create resources outside these two Regions; the same set of PCI DSS rules with their remediation actions runs in every account, including accounts added later, and member accounts can't change it; and auditors see the compliance of all accounts and both Regions in one place.
+
+        Which combination of actions will meet these requirements with the LEAST operational overhead? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - id: a
+          text: { en: "Attach an SCP that denies requests whose `aws:RequestedRegion` isn't one of the two Regions, except global services." }
+        - id: b
+          text: { en: "Deploy an AWS Config custom rule in each account that marks resources created in other Regions as noncompliant." }
+        - id: c
+          text: { en: "Deploy an organization conformance pack from the management account in each of the two Regions." }
+        - id: d
+          text: { en: "Ask each account owner to deploy the PCI DSS sample conformance pack in both Regions of the account." }
+        - id: e
+          text: { en: "Create an AWS Config aggregator for the organization in an account that the auditors use." }
+        - id: f
+          text: { en: "Give the auditors the Trusted Advisor organizational view to read the compliance of all the accounts." }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          "No principal can create" is a preventive control: an SCP on `aws:RequestedRegion` stops the calls, with global services excluded. An organization conformance pack deploys the rules and remediation to every member account, including new ones, and member accounts can't modify them; the deployment is Regional, so it runs in both Regions. An organization aggregator gives one read-only view of all accounts and Regions.
+      options:
+        b: { en: "A Config rule only detects resources after they exist in another Region; it doesn't stop their creation." }
+        d: { en: "Packs deployed by each account owner can be changed or deleted by those owners and miss future accounts unless someone deploys them again." }
+        f: { en: "Trusted Advisor checks aren't the PCI DSS Config rules; its organizational view doesn't show their compliance." }
+    references:
+      - title: Managing Conformance Packs for AWS Config Across all Accounts in Your Organization - AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-organization-apis.html

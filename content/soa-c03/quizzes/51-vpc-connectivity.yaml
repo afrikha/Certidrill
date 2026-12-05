@@ -1,0 +1,319 @@
+chapter: 51-vpc-connectivity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web subnet uses a custom network ACL whose inbound rule 100 allows HTTPS from 0.0.0.0/0. The security team must block all traffic from the address range 198.51.100.0/24 to every instance in the subnet, and keep HTTPS open for everyone else.
+
+        Which change will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add an inbound rule 200 to the network ACL that denies all traffic from 198.51.100.0/24." } }
+        - { id: b, text: { en: "Add an inbound rule 90 to the network ACL that denies all traffic from 198.51.100.0/24." } }
+        - { id: c, text: { en: "Add an inbound deny rule for 198.51.100.0/24 to the security group of the instances." } }
+        - { id: d, text: { en: "Remove 198.51.100.0/24 from the allowed sources of the instances' security group." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Network ACL rules are evaluated from the lowest number, and the first match applies. A deny rule numbered 90 matches the range before rule 100 allows HTTPS, so the range is blocked for the whole subnet while other clients still reach port 443.
+      options:
+        a: { en: "Rule 100 matches HTTPS from the range first and allows it, so a deny numbered 200 is never reached for that traffic." }
+        c: { en: "Security groups have allow rules only; they can't deny a specific range." }
+        d: { en: "0.0.0.0/0 is a single source that includes the range; security groups can't express \"everyone except\" without a deny." }
+    references:
+      - title: Network ACL rules - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nacl-rules.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-51-02
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon EC2 instance serves HTTPS. Its security group has one inbound rule that allows TCP 443 from 0.0.0.0/0, and an engineer has deleted all its outbound rules. The subnet uses the default network ACL, which allows all traffic.
+
+        What happens when a client opens an HTTPS connection to the instance?
+    body:
+      options:
+        - { id: a, text: { en: "The connection fails, because the response needs an outbound rule for the client's ephemeral port." } }
+        - { id: b, text: { en: "The connection fails, because the response needs an outbound rule for TCP 443 to 0.0.0.0/0." } }
+        - { id: c, text: { en: "The TCP handshake completes, but the security group drops the HTTPS response data." } }
+        - { id: d, text: { en: "The connection succeeds, because the security group allows the response to an allowed request." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Security groups are stateful: when inbound traffic is allowed, its responses are allowed automatically, whatever the outbound rules say. Outbound rules only control connections that the instance itself initiates.
+      options:
+        a: { en: "Return traffic on ephemeral ports needs explicit rules only in a network ACL, which is stateless; the security group tracks the connection." }
+        b: { en: "Responses don't need an outbound rule in a stateful security group, and they would go to the client's ephemeral port, not to 443." }
+        c: { en: "A security group doesn't treat parts of a connection differently: once the connection is allowed inbound, all its response traffic is allowed." }
+    references:
+      - title: Control subnet traffic with network access control lists - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-51-03
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A CloudOps engineer created a VPC with the AWS CLI and kept the default attributes. In the private subnets, the engineer now creates an interface VPC endpoint for Amazon SQS with private DNS turned on, so that applications reach SQS through its default hostname without code changes. The endpoint creation fails with an error about the DNS settings of the VPC.
+
+        What should the engineer do before creating the endpoint again?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on the DNS hostnames attribute of the VPC, so that it has both DNS hostnames and DNS resolution enabled." } }
+        - { id: b, text: { en: "Associate a Route 53 private hosted zone named sqs.amazonaws.com with the VPC before creating the endpoint." } }
+        - { id: c, text: { en: "Create a DHCP options set that lists the Route 53 Resolver address, and associate it with the VPC." } }
+        - { id: d, text: { en: "Allow inbound TCP 53 and UDP 53 from the VPC CIDR in the security group of the endpoint network interfaces." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Private DNS for an interface endpoint requires both DNS resolution (`enableDnsSupport`) and DNS hostnames (`enableDnsHostnames`) on the VPC. A VPC created with the CLI or API has DNS hostnames turned off by default, so the attribute must be turned on first.
+      options:
+        b: { en: "With private DNS, AWS manages the hidden private hosted zone for the service name; creating your own is unnecessary and doesn't fix the missing VPC attribute." }
+        c: { en: "The default DHCP options set already points instances to the Amazon-provided DNS server; the requirement is a VPC attribute, not a DHCP option." }
+        d: { en: "The endpoint network interfaces don't answer DNS queries; their security group must allow the service traffic, HTTPS, from the clients." }
+    references:
+      - title: Access an AWS service using an interface VPC endpoint - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-51-04
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Instances in the private subnets of a VPC in eu-west-1 have no NAT gateway and reach Amazon S3 through a gateway endpoint associated with all the private route tables. They read objects from buckets in eu-west-1 without problems, but requests to a partner bucket in us-east-1 time out.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "The endpoint policy keeps its default value, which allows only the buckets of the VPC owner's account." } }
+        - { id: b, text: { en: "The bucket policy of the partner bucket must name the gateway endpoint in an aws:SourceVpce condition." } }
+        - { id: c, text: { en: "The prefix list in the endpoint route covers only eu-west-1, so traffic to us-east-1 needs another path." } }
+        - { id: d, text: { en: "The instances' security group must allow outbound HTTPS to the S3 prefix list of us-east-1." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A gateway endpoint adds a route to the S3 prefix list of its own Region. Prefix lists are Regional, so traffic to S3 in another Region doesn't match the endpoint route; it follows the default route, and in a subnet without a NAT gateway or internet route it goes nowhere.
+      options:
+        a: { en: "The default endpoint policy allows full access to the service, including buckets of other accounts." }
+        b: { en: "A bucket policy can restrict access to an endpoint, but it can't create a network path; the requests never leave the VPC." }
+        d: { en: "A security group rule can't create a path: even with the rule, the subnets have no route that leads to S3 in us-east-1." }
+    references:
+      - title: Gateway endpoints - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-51-05
+    objective: "5.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Cost Explorer shows that most of a company's VPC costs are NAT gateway data processing charges. VPC Flow Logs show that the traffic comes from Amazon EC2 instances in private subnets that download large datasets from an Amazon S3 bucket in the same Region. The applications must not be changed.
+
+        Which solution will reduce these costs the MOST?
+    body:
+      options:
+        - { id: a, text: { en: "Create an interface endpoint for Amazon S3 in the private subnets, and turn on private DNS for it." } }
+        - { id: b, text: { en: "Create a gateway endpoint for Amazon S3, and associate it with the private subnets' route tables." } }
+        - { id: c, text: { en: "Replace the NAT gateway with a NAT instance that runs on a burstable Amazon EC2 instance type." } }
+        - { id: d, text: { en: "Turn on S3 Transfer Acceleration on the bucket so that downloads use the AWS edge network." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A gateway endpoint for S3 adds a prefix list route to the selected route tables, so instances reach S3 without the NAT gateway and without any application change. Gateway endpoints have no hourly or data processing charge.
+      options:
+        a: { en: "An interface endpoint also removes the NAT processing, but it is charged per hour per Availability Zone and per GB, so it saves less than a free gateway endpoint." }
+        c: { en: "A NAT instance adds management work and a single point of failure, and the traffic still goes through a translation device instead of a free path." }
+        d: { en: "Transfer Acceleration speeds up long-distance transfers for an extra charge; the instances would still use the NAT gateway." }
+    references:
+      - title: Gateway endpoints - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-51-06
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company inspects the internet traffic of a VPC with AWS Network Firewall. A stateful rule group denies a list of malicious domains, and the firewall's alert logs show the blocked HTTP and TLS connections. During an audit, Route 53 VPC Resolver logs show that instances still resolve those domains through the Amazon-provided DNS server, which some malware uses to tunnel data in DNS queries. Every lookup of these domains from the VPC must be blocked and logged.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a stateful Network Firewall rule that drops UDP and TCP port 53 traffic to the VPC base address plus two." } }
+        - { id: b, text: { en: "Change the firewall policy's stateful default action to drop established, and turn on the flow logs." } }
+        - { id: c, text: { en: "Create a VPC flow log with a filter on port 53, and alarm on records whose destination is the VPC DNS address." } }
+        - { id: d, text: { en: "Create a Route 53 Resolver DNS Firewall rule group with a BLOCK rule for the domains, and associate it with the VPC." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Network Firewall filters network and application traffic but has no visibility into the queries that instances send to the Amazon-provided DNS server. DNS Firewall filters the outbound queries that go through the VPC Resolver, so a BLOCK rule stops these lookups, and Resolver query logs record the firewall action.
+      options:
+        a: { en: "Inspection of AmazonProvidedDNS traffic isn't supported by Network Firewall: that traffic never reaches the firewall endpoints." }
+        b: { en: "A different default action changes how unmatched flows are handled, not whether the firewall sees queries to the VPC Resolver." }
+        c: { en: "Flow logs only observe traffic, and they don't record traffic to the Amazon DNS server; nothing would be blocked." }
+    references:
+      - title: Using DNS Firewall to filter outbound DNS traffic - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-dns-firewall.html
+      - title: Configuring your VPC and other components for AWS Network Firewall - AWS Network Firewall
+        url: https://docs.aws.amazon.com/network-firewall/latest/developerguide/vpc-config.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-51-07
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An internet-facing Application Load Balancer runs in two public subnets, 10.0.0.0/24 and 10.0.1.0/24, which use the default network ACL. Its targets listen on TCP 8080 in two app subnets. To harden the app tier, an engineer associated the app subnets with a new custom network ACL that has these rules, and all targets immediately became unhealthy. The targets' security group allows TCP 8080 from the load balancer's security group.
+
+        ```text
+        Inbound
+        Rule  Type         Port range   Source        Action
+        100   Custom TCP   8080         10.0.0.0/23   ALLOW
+        *     All traffic  All          0.0.0.0/0     DENY
+        Outbound
+        Rule  Type         Port range   Destination   Action
+        100   HTTPS        443          0.0.0.0/0     ALLOW
+        *     All traffic  All          0.0.0.0/0     DENY
+        ```
+
+        Which rule should the engineer add to the custom network ACL to restore the health checks with the fewest open ports?
+    body:
+      options:
+        - { id: a, text: { en: "An outbound rule that allows TCP 8080 to 10.0.0.0/23" } }
+        - { id: b, text: { en: "An inbound rule that allows TCP 1024-65535 from 10.0.0.0/23" } }
+        - { id: c, text: { en: "An outbound rule that allows TCP 1024-65535 to 10.0.0.0/23" } }
+        - { id: d, text: { en: "An outbound rule that allows all traffic to 0.0.0.0/0" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Network ACLs are stateless, so the targets' responses need their own outbound rule. The load balancer opens its connections from ephemeral ports in the 1024-65535 range, so the responses leave the app subnets toward 10.0.0.0/23 on those ports, which the current outbound rules deny.
+      options:
+        a: { en: "Port 8080 is the destination of the requests; the responses go back to the load balancer's ephemeral source ports, not to 8080." }
+        b: { en: "The requests already arrive on port 8080 through rule 100; what is blocked is the return traffic leaving the subnet." }
+        d: { en: "It would work, but it opens every port and destination, which doesn't meet the fewest open ports requirement." }
+    references:
+      - title: Custom network ACLs for your VPC - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/custom-network-acl.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-51-08
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In one AWS account and Region, VPC A (10.1.0.0/16) is peered with VPC B (10.2.0.0/16) through pcx-ab and with VPC C (10.3.0.0/16) through pcx-ac. Instances in VPC A reach both VPCs. A new application in VPC B must now reach a database in VPC C. An engineer added a route for 10.3.0.0/16 to pcx-ab in VPC B's route table, but connections still time out. The database's security group already allows 10.2.0.0/16.
+
+        Which combination of actions will allow the application to reach the database? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a VPC peering connection between VPC B and VPC C, and accept it in the account." } }
+        - { id: b, text: { en: "In VPC A's route tables, add routes that forward 10.3.0.0/16 to pcx-ac and 10.2.0.0/16 to pcx-ab." } }
+        - { id: c, text: { en: "In VPC C's route table, add a route for 10.2.0.0/16 that targets the existing pcx-ac." } }
+        - { id: d, text: { en: "Turn on DNS resolution support on pcx-ab and pcx-ac so that the database hostname resolves." } }
+        - { id: e, text: { en: "In VPC B and VPC C, route each other's CIDR block to the new peering connection." } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          VPC peering isn't transitive: traffic from B can't use A to reach C, whatever routes are added. B and C need their own peering connection, and each side must route the other's CIDR block to it, replacing the route that points to pcx-ab.
+      options:
+        b: { en: "VPC A can't forward traffic between two peering connections; a peering connection only carries traffic between the two VPCs it links." }
+        c: { en: "Return traffic through pcx-ac would arrive in VPC A, which can't relay it to VPC B; the path is transitive in both directions." }
+        d: { en: "DNS resolution support only changes which IP address a public DNS hostname resolves to; the problem is the routing, not name resolution." }
+    references:
+      - title: How VPC peering connections work - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-51-09
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's VPC has an internet gateway and private subnets in three Availability Zones, and teams will add subnets in a fourth zone next quarter. A new security rule forbids public subnets in the VPC. The instances need outbound-only IPv4 internet access that keeps working if an Availability Zone fails, and the network team doesn't want to change routes or create resources when workloads reach a new zone.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create a regional NAT gateway in automatic mode, and route 0.0.0.0/0 to it in the private route tables." } }
+        - { id: b, text: { en: "Create a zonal public NAT gateway in each Availability Zone, and route each zone's subnets to its gateway." } }
+        - { id: c, text: { en: "Create a zonal private NAT gateway in each private subnet, and route 0.0.0.0/0 to the gateway of the zone." } }
+        - { id: d, text: { en: "Create an egress-only internet gateway, and route 0.0.0.0/0 to it in the private route tables." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A regional NAT gateway needs no public subnet, uses one NAT ID across all zones so the same route entry serves every subnet, and in automatic mode expands by itself to a new Availability Zone when resources appear there (within up to 60 minutes) while managing its IP addresses.
+      options:
+        b: { en: "Zonal public NAT gateways must sit in public subnets, which the rule forbids, and a fourth zone would need a new gateway and new routes." }
+        c: { en: "A private NAT gateway connects to other VPCs or on-premises networks; it has no Elastic IP address and can't give internet access." }
+        d: { en: "An egress-only internet gateway carries IPv6 traffic only; it can't be the target of an IPv4 default route." }
+    references:
+      - title: Regional NAT gateways for automatic multi-AZ expansion - Amazon Virtual Private Cloud
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateways-regional.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-51-10
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon ECS cluster runs tasks on Amazon EC2 instances in private subnets. Every deployment pulls large container images from Amazon ECR in the same Region through a NAT gateway, and these pulls account for most of the NAT gateway data processing charges. The NAT gateway must stay for other internet traffic, but image pulls must no longer go through it.
+
+        Which combination of VPC endpoints is the MOST cost-effective solution? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "An interface endpoint for com.amazonaws.region.ecr.api" } }
+        - { id: b, text: { en: "An interface endpoint for com.amazonaws.region.s3" } }
+        - { id: c, text: { en: "A gateway endpoint for com.amazonaws.region.s3" } }
+        - { id: d, text: { en: "An interface endpoint for com.amazonaws.region.ecr.dkr" } }
+        - { id: e, text: { en: "An interface endpoint for com.amazonaws.region.logs" } }
+        - { id: f, text: { en: "A gateway endpoint for com.amazonaws.region.dynamodb" } }
+    answer: { optionIds: [a, c, d] }
+    explanation:
+      correct:
+        en: |
+          ECS tasks on EC2 instances need both ECR interface endpoints: ecr.api for API actions and ecr.dkr for the Docker push and pull calls, with private DNS. The image layers themselves are stored in Amazon S3, so an S3 endpoint is also required, and the gateway type is free.
+      options:
+        b: { en: "An S3 interface endpoint would also carry the layers, but it is charged per hour and per GB, while the gateway endpoint that ECR documents costs nothing." }
+        e: { en: "The CloudWatch Logs endpoint serves the awslogs log driver; it carries no image data." }
+        f: { en: "ECR doesn't store images in DynamoDB; this endpoint wouldn't move any pull traffic off the NAT gateway." }
+    references:
+      - title: Amazon ECR interface VPC endpoints (AWS PrivateLink) - Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/vpc-endpoints.html

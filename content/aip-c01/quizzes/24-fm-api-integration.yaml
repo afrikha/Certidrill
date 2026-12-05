@@ -1,0 +1,312 @@
+chapter: 24-fm-api-integration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer must turn product descriptions into vectors with an Amazon Titan text embeddings model on Amazon Bedrock. The rest of the application already calls chat models through the `Converse` API.
+
+        Which Amazon Bedrock Runtime operation should the developer use for the embeddings?
+    body:
+      options:
+        - { id: a, text: { en: "`Converse`, with the text in a user message" } }
+        - { id: b, text: { en: "`InvokeModel`, with the model's native JSON body" } }
+        - { id: c, text: { en: "`ConverseStream`, reading the vector from the deltas" } }
+        - { id: d, text: { en: "`CountTokens`, with the text as the converse input" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `InvokeModel` runs inference for text, image and embedding models with a model-specific JSON body. The Converse API works with the models that support messages, which is why embeddings stay on `InvokeModel` even in an application that uses `Converse` for chat.
+      options:
+        a: { en: "Converse is the message-based interface for conversational models; an embeddings model doesn't take a list of chat messages." }
+        c: { en: "ConverseStream streams generated text from message-based models; it doesn't return embedding vectors." }
+        d: { en: "CountTokens only returns the number of input tokens of a request; it doesn't produce an embedding." }
+    references:
+      - title: InvokeModel - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_InvokeModel.html
+      - title: Inference using Converse API - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-24-02
+    objective: "2.4.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function's execution role allows only `bedrock:InvokeModel` on a model. The function works with `Converse`, but it receives `AccessDeniedException` after a developer switches it to `ConverseStream` to stream tokens.
+
+        Which IAM action must be added to the role?
+    body:
+      options:
+        - { id: a, text: { en: "`bedrock:ConverseStream`" } }
+        - { id: b, text: { en: "`bedrock:InvokeModelWithResponseStream`" } }
+        - { id: c, text: { en: "`bedrock:GetFoundationModel`" } }
+        - { id: d, text: { en: "`lambda:InvokeWithResponseStream`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `Converse` is authorized by the `bedrock:InvokeModel` action and `ConverseStream` by `bedrock:InvokeModelWithResponseStream`. The role needs the streaming action on the same model (or inference profile) to call `ConverseStream`.
+      options:
+        a: { en: "There is no separate ConverseStream IAM action: the streaming operation is authorized by bedrock:InvokeModelWithResponseStream." }
+        c: { en: "GetFoundationModel reads a model's details, such as whether it supports streaming; it doesn't authorize inference." }
+        d: { en: "This Lambda action lets a caller invoke a function with a streamed response; it gives no permission on Amazon Bedrock." }
+    references:
+      - title: ConverseStream - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ConverseStream.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-24-03
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A legal firm's API accepts contracts of up to 8 MB and writes each request to an Amazon SQS queue. A worker reads the queue and asks a model on Amazon Bedrock to review the contract. Requests with large contracts fail when they are sent to the queue. The firm wants to keep the queue-based design.
+
+        What should the firm do?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the maximum message size of the queue to 10 MB." } }
+        - { id: b, text: { en: "Store each contract in Amazon S3 and put only its object key in the message." } }
+        - { id: c, text: { en: "Change the queue to a FIFO queue so that large messages are accepted in order." } }
+        - { id: d, text: { en: "Split each contract into several messages that the worker sends to the model separately." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An SQS message is limited to 1 MiB. The claim check pattern stores the payload in Amazon S3 and sends a message that references it; the worker reads the object before it calls the model. The SQS Extended Client Library implements the same idea.
+      options:
+        a: { en: "1 MiB is the maximum message size of SQS; it can't be raised to 10 MB." }
+        c: { en: "FIFO queues have the same 1 MiB message size limit; ordering doesn't change it." }
+        d: { en: "Separate model calls on fragments lose the context of the whole contract, so the review would be incomplete." }
+    references:
+      - title: Amazon SQS message quotas - Amazon Simple Queue Service
+        url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-24-04
+    objective: "2.4.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Twelve Lambda functions call Amazon Bedrock with the AWS SDK and the default retry settings. During peaks, some calls fail with `ThrottlingException` after the SDK gives up. The team wants each call to make up to six attempts in total, with the SDK's backoff and jitter, without changing or redeploying the function code.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the `AWS_RETRY_MODE` environment variable to `adaptive` on each function." } }
+        - { id: b, text: { en: "Set the `AWS_MAX_ATTEMPTS` environment variable to `6` on each function." } }
+        - { id: c, text: { en: "Set the retry attempts of each function's asynchronous invocation configuration to `6`." } }
+        - { id: d, text: { en: "Set the reserved concurrency of each function to `6`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The AWS SDKs read the maximum number of attempts from `AWS_MAX_ATTEMPTS` (or `max_attempts` in the shared config file). The value counts the first request, so `6` means one call and up to five retries, each with exponential backoff and jitter; an environment variable changes it without touching the code.
+      options:
+        a: { en: "The adaptive mode adds client-side rate limiting, but it doesn't change the maximum number of attempts." }
+        c: { en: "Lambda's asynchronous retry setting re-runs a whole function after an error (0 to 2 retries); it doesn't control the SDK's retries of a Bedrock call." }
+        d: { en: "Reserved concurrency limits how many instances run at once; it has nothing to do with retries." }
+    references:
+      - title: Retry behavior - AWS SDKs and Tools
+        url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-24-05
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Step Functions workflow classifies each customer request as `legal`, `code` or `general`. Each request must then be sent to exactly one model on Amazon Bedrock: the model specialized for its category.
+
+        Which state should follow the classification step?
+    body:
+      options:
+        - { id: a, text: { en: "A `Parallel` state with one branch per specialized model" } }
+        - { id: b, text: { en: "A `Map` state that iterates over the three specialized models" } }
+        - { id: c, text: { en: "A `Choice` state with one rule per category and a default" } }
+        - { id: d, text: { en: "A `Pass` state that injects the model ID for each category" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `Choice` state evaluates its rules in order and moves to the `Next` state of the first rule that matches, so exactly one specialized model task runs. A `Default` sends any unexpected category to a general model instead of failing the execution.
+      options:
+        a: { en: "A Parallel state runs all of its branches, so every request would be sent to every model." }
+        b: { en: "A Map state runs the same steps for each element of an array; it would call all three models instead of choosing one." }
+        d: { en: "A Pass state only passes or reshapes data; it can't branch to different states depending on the input." }
+    references:
+      - title: Choice workflow state - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-24-06
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company exposes a Regional API Gateway REST API to its mobile app. Users sign in with Amazon Cognito, and the app does not send API keys. The `POST /generate` method calls a Lambda function that invokes a large model on Amazon Bedrock, whose quota allows about 40 requests per second for the whole application. The other methods of the API serve cheap lookups and must keep the stage's current limits. Requests to `POST /generate` above 40 per second, all users combined, must be rejected with HTTP 429 before the Lambda function runs.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create a usage plan with a rate of 40 requests per second, and give each user an API key in that plan." } }
+        - { id: b, text: { en: "Set the reserved concurrency of the Lambda function so that it handles at most 40 requests at a time." } }
+        - { id: c, text: { en: "Attach an AWS WAF web ACL with a rate-based rule that limits each client IP address on the method." } }
+        - { id: d, text: { en: "Override the stage's throttling for the `POST /generate` method with a rate of 40 requests per second." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Stage and method throttling applies to all callers, without API keys. A method-level override limits `POST /generate` to 40 requests per second while the other methods keep the stage settings, and API Gateway returns 429 Too Many Requests before calling the integration.
+      options:
+        a: { en: "Usage plan limits apply per API key, so a key per user gives each user 40 requests per second, not 40 in total; the app would also have to send keys." }
+        b: { en: "Reserved concurrency caps simultaneous executions, not requests per second, and the request still reaches the integration before it is throttled." }
+        c: { en: "A per-IP rate-based rule limits each client separately, so many users together still exceed 40 requests per second." }
+    references:
+      - title: Throttle requests to your REST APIs for better throughput in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-24-07
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company offers partners an API that writes product descriptions with a model on Amazon Bedrock. Each request must contain a `sku` and a `prompt` of at most 4,000 characters; other requests must be rejected with HTTP 400 at no compute cost. Generation takes up to 3 minutes, so the API must answer immediately with an identifier that the partner uses later to fetch the result. Workers that read a queue already exist. The company wants no code to run in front of the queue.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a request validator and a JSON Schema model with the required fields and `maxLength` to the `POST` method." } }
+        - { id: b, text: { en: "Add a Lambda proxy integration that checks the fields, sends valid requests to the queue and returns the message ID." } }
+        - { id: c, text: { en: "Add an AWS service integration that calls Amazon SQS `SendMessage` and returns the message ID to the partner." } }
+        - { id: d, text: { en: "Add a Step Functions integration that calls `StartSyncExecution` on an Express workflow that invokes the model." } }
+        - { id: e, text: { en: "Enable API caching on the `POST` method so that identical prompts are answered from the cache." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A request validator checks the body against the JSON Schema model before the integration runs and returns 400 on failure, so invalid requests cost nothing. A direct AWS service integration with Amazon SQS enqueues valid requests without any function and can return the message ID at once, which the partner uses to retrieve the result that the workers store.
+      options:
+        b: { en: "This works, but it puts a Lambda function in front of the queue, which the company wants to avoid." }
+        d: { en: "A synchronous Express execution holds the request open until the model answers, so the API can't respond immediately." }
+        e: { en: "Caching neither validates requests nor returns an identifier for work done later, so it meets neither requirement." }
+    references:
+      - title: Request validation for REST APIs in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-24-08
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An assistant calls `ConverseStream` with a `toolConfig` and forwards text deltas to the browser. When the model requests a tool, the application calls `json.loads` on the `input` of each `contentBlockDelta` event whose delta is `toolUse`, and it fails with JSON decoding errors on most tool calls. Text answers stream correctly. The company wants tool calls to work while keeping the streamed text.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Join the `toolUse` input strings of the block, and parse the JSON when its `contentBlockStop` event arrives." } }
+        - { id: b, text: { en: "Parse the `toolUse` input from the `metadata` event, which contains the complete tool request after `messageStop`." } }
+        - { id: c, text: { en: "Set `strict` to true on each tool definition so that every `toolUse` delta contains a complete JSON object." } }
+        - { id: d, text: { en: "Switch to `Converse` for every request, and simulate streaming by sending the final text to the browser in chunks." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In a stream, the `input` of a `toolUse` delta is a string fragment of the tool's arguments. The application must append the fragments of the same content block and parse the result once `contentBlockStop` marks the end of the block; text deltas keep streaming as before.
+      options:
+        b: { en: "The metadata event carries usage, metrics and trace data, not the tool request." }
+        c: { en: "Strict tool use makes the final arguments conform to the schema, but the stream still delivers them in fragments." }
+        d: { en: "This fixes the parsing but loses real streaming: users would wait for the whole answer before any text appears." }
+    references:
+      - title: ToolUseBlockDelta - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolUseBlockDelta.html
+      - title: ConverseStream - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ConverseStream.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-24-09
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Step Functions workflow receives support requests of up to 50 KB. Contract questions must be answered by an Anthropic Claude model, code questions by a Meta Llama model, and everything else by an Amazon Nova model, all on Amazon Bedrock. A small model must decide the category. The company forbids Lambda functions in this workflow and wants each request to be sent to only one answering model, with the LEAST cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Call an intelligent prompt router with the optimized InvokeModel task, and let the router pick the answering model for each request." } }
+        - { id: b, text: { en: "Classify with a small model in an optimized InvokeModel task, then use a Choice state that routes to one InvokeModel task per category." } }
+        - { id: c, text: { en: "Send each request to the three models in a Parallel state, then ask a small model in an InvokeModel task to keep the best answer." } }
+        - { id: d, text: { en: "Classify with a small model in a Lambda task that also calls the answering model, then return its answer to the next state." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The optimized Amazon Bedrock integration runs `InvokeModel` directly from a Task state (body up to 256 KiB inline), so a small model can classify without Lambda. A Choice state then sends the request to the single task of its category, whichever provider the specialized model comes from.
+      options:
+        a: { en: "Intelligent prompt routing chooses between models of one model family based on predicted response quality; it doesn't route by business category across Anthropic, Meta and Amazon models." }
+        c: { en: "Every request would be answered three times plus judged, which multiplies the cost instead of sending it to one model." }
+        d: { en: "The workflow forbids Lambda functions." }
+    references:
+      - title: Invoke and customize Amazon Bedrock models with Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html
+      - title: Choice workflow state - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-24-10
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Regional API Gateway REST API serves research answers from a Lambda function through a non-proxy Lambda integration. A VTL mapping template on the integration response wraps the function's output in the company's JSON envelope, and API caching is enabled on the method. The company has rewritten the function to stream tokens as server-sent events, and it wants API Gateway to deliver them to browsers as they are generated. Answers can take up to 4 minutes.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Change the integration to a Lambda proxy integration, and build the envelope in the function." } }
+        - { id: b, text: { en: "Set the response transfer mode of the integration to `STREAM`." } }
+        - { id: c, text: { en: "Turn off API caching for the method." } }
+        - { id: d, text: { en: "Change the endpoint type of the API to edge-optimized." } }
+        - { id: e, text: { en: "Enable content encoding on the API to compress the chunks." } }
+        - { id: f, text: { en: "Change the Lambda invocation type of the integration to `Event`." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          Response streaming in API Gateway works only with `HTTP_PROXY` and `AWS_PROXY` integrations, so the non-proxy integration and its VTL response transformation must go; the function builds the envelope itself. The transfer mode is `BUFFERED` by default and must be set to `STREAM`, and endpoint caching is not supported with streaming. A Regional endpoint streams for up to 15 minutes with a 5-minute idle timeout, which fits 4-minute answers.
+      options:
+        d: { en: "Streaming works on every REST endpoint type, so no change is needed; edge-optimized endpoints would also lower the idle timeout from 5 minutes to 30 seconds." }
+        e: { en: "Content encoding is not supported with response streaming; compression must be done in the integration." }
+        f: { en: "An asynchronous (Event) invocation returns immediately without the function's output, so nothing would be streamed." }
+    references:
+      - title: Stream the integration response for your proxy integrations in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/response-transfer-mode.html

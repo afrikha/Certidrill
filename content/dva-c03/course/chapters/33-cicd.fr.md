@@ -59,7 +59,7 @@ Les types de déploiement ECS sont la **mise à jour propagée** (rolling update
 | `minimumHealthyPercent` | Limite basse des tâches en cours d'exécution et saines pendant le déploiement (arrondie au supérieur) | 50 : deux anciennes tâches peuvent s'arrêter avant que les nouvelles démarrent |
 | `maximumPercent` | Limite haute des tâches en cours d'exécution (arrondie à l'inférieur) | 200 : quatre nouvelles tâches peuvent démarrer avant l'arrêt des anciennes |
 
-Le **disjoncteur de déploiement** (deployment circuit breaker : les tâches n'atteignent jamais un état stable) et les **alarmes CloudWatch** (des métriques franchissent un seuil) arrêtent un déploiement et peuvent revenir à la dernière révision réussie. Le bleu/vert ECS exécute la révision verte à côté de la bleue, exécute des **hooks de cycle de vie** Lambda ou de pause, et garde la bleue pendant un **temps de stabilisation** (bake time) pour une restauration instantanée.
+Le **disjoncteur de déploiement** (deployment circuit breaker : les tâches n'atteignent jamais un état stable) et les **alarmes CloudWatch** (des métriques franchissent un seuil) arrêtent un déploiement et peuvent revenir à la dernière révision réussie. Le bleu/vert ECS exécute la révision verte à côté de la bleue, exécute des **hooks de cycle de vie** Lambda ou de pause, et garde la bleue pendant un **temps de stabilisation** (bake time) pour une restauration instantanée. Les hooks se rattachent à des étapes qui s'exécutent dans cet ordre : `PRE_SCALE_UP`, `POST_SCALE_UP`, `TEST_TRAFFIC_SHIFT`, `POST_TEST_TRAFFIC_SHIFT` (la révision verte ne reçoit que le trafic de test), `PRODUCTION_TRAFFIC_SHIFT`, `POST_PRODUCTION_TRAFFIC_SHIFT` ; `BAKE_TIME` n'accepte pas de hook. Un hook Lambda renvoie `hookStatus` `SUCCEEDED`, `IN_PROGRESS` (rappelé plus tard) ou `FAILED`, qui restaure la dernière révision de service réussie.
 
 Sur **Amazon EKS**, un manifeste Kubernetes `Deployment` déclare l'image et la mise à jour propagée ; `kubectl apply -f` le déploie, `kubectl rollout status` le suit et `kubectl rollout undo` revient au ReplicaSet précédent.
 
@@ -242,7 +242,7 @@ AWS CodeCommit, fermé aux nouveaux clients en 2024, **a rouvert aux nouveaux cl
 
 Où chacune se configure :
 
-- **Elastic Beanstalk**, politiques de déploiement : All at once, Rolling, Rolling with additional batch, Immutable, Traffic splitting (test de type canary sur de nouvelles instances). Bleu/vert : cloner l'environnement, y déployer, puis **permuter les URL des environnements** (swap environment URLs).
+- **Elastic Beanstalk**, politiques de déploiement : All at once, Rolling, Rolling with additional batch, Immutable, Traffic splitting (test de type canary sur de nouvelles instances). Bleu/vert : cloner l'environnement, y déployer, puis **permuter les URL des environnements** (swap environment URLs) ; c'est obligatoire pour passer à une version de plateforme incompatible avec la version actuelle.
 - **CodeDeploy** : sur place ou bleu/vert pour EC2 ; basculement de trafic canary, linéaire ou tout à la fois pour Lambda et ECS.
 - **Lambda avec SAM** : `AutoPublishAlias` plus `DeploymentPreference` (voir la section suivante).
 - **API Gateway** : une **version canary** (canary release) sur une étape d'API REST envoie un pourcentage des requêtes (`percentTraffic`) vers un nouveau déploiement, avec ses propres journaux et métriques, jusqu'à sa promotion.
@@ -293,7 +293,7 @@ Où chacune se configure :
 | Provisionnement d'environnements | Kiro génère du code CDK, SAM ou CloudFormation à partir d'une spec ; le pipeline le valide quand même (cfn-lint, `cdk diff`, jeu de modifications) avant le déploiement |
 | Aide à la revue et à l'approbation automatisées | Kiro CLI en mode headless (`kiro-cli chat --no-interactive`) dans une étape CodeBuild examine la modification ou résume le jeu de modifications et les rapports de test pour les approbateurs ; une fonction Lambda peut appeler un modèle dans Amazon Bedrock pour faire de même |
 | Validation post-déploiement | Un hook CodeDeploy `AfterAllowTraffic` / SAM `PostTraffic`, un hook de cycle de vie ECS ou un canary CloudWatch Synthetics vérifie la livraison ; l'IA résume les résultats |
-| Relier les incidents aux livraisons | AWS DevOps Agent (disponible en général depuis le 31 mars 2026) met en corrélation télémétrie, code et données de déploiement pour trouver la modification à l'origine d'un incident |
+| Relier les incidents aux livraisons | AWS Ops Agent (anciennement AWS DevOps Agent) met en corrélation télémétrie, code et données de déploiement pour trouver la modification à l'origine d'un incident |
 
 Règles appliquées par l'examen :
 
@@ -318,4 +318,4 @@ aws codepipeline put-approval-result --pipeline-name orders-release \
 - CloudFormation : `Resources` obligatoire, jeux de modifications, exports ; SAM : transformation, `sam build` et `sam deploy --guided` ; CDK : `bootstrap`, `synth`, `diff`, `deploy`.
 - Hooks d'appspec CodeDeploy par plateforme ; agent sur EC2 ; configurations prédéfinies canary, linéaire et tout à la fois ; une restauration est un nouveau déploiement.
 - CodePipeline V2 : filtres de déclencheurs sur balises, branches, chemins et demandes d'extraction ; modes QUEUED et PARALLEL ; restauration d'étape ; approbation manuelle via SNS et `PutApprovalResult`.
-- Les outils d'IA (Kiro, Bedrock, AWS DevOps Agent) aident au provisionnement, à la revue et à la validation ; les barrières déterministes et le moindre privilège demeurent.
+- Les outils d'IA (Kiro, Bedrock, AWS Ops Agent) aident au provisionnement, à la revue et à la validation ; les barrières déterministes et le moindre privilège demeurent.

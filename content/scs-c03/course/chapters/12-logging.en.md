@@ -28,7 +28,7 @@ Choose the store from the requirement:
 | Stream to a SIEM or third-party endpoint | Firehose (Splunk, HTTP endpoints, partner destinations) or a subscription filter |
 | One normalized, queryable security data lake across accounts | Amazon Security Lake |
 
-> **Exam trap.** Event history is not a log archive: it keeps 90 days of management events only and can't be made tamper-proof. Any retention, data event or organization requirement needs a trail.
+> **Exam trap.** Event history is not a log archive: it keeps only the last 90 days of management events per Region, with no data events and no retention control. Any retention, data event or organization requirement needs a trail.
 
 <!-- section: organization-logging | objectives: 1.2.2 -->
 ## Organization trails, log archive account and centralized CloudWatch Logs
@@ -74,7 +74,7 @@ The KMS key policy must allow `cloudtrail.amazonaws.com` `kms:GenerateDataKey*` 
 | Cross-account subscription | A subscription filter (or an account-level subscription policy) in each source account sends events to a **destination** in the central account, backed by Kinesis Data Streams or Firehose; the destination policy can allow the organization | Streaming to processing or a SIEM; the log group and the destination are in the same Region |
 | CloudWatch telemetry enablement rules | Organization, OU or account rules that turn on telemetry automatically (VPC Flow Logs, EKS control plane logs, WAF logs, Route 53 Resolver logs, CloudTrail events, Security Hub CSPM findings) | Guarantee that new resources log from day one |
 
-An account-level subscription policy uses `put-account-policy --policy-type SUBSCRIPTION_FILTER_POLICY`; exclude the log groups of the delivery pipeline with `selection-criteria` (`LogGroupName NOT IN [...]`) to avoid a recursive loop.
+An account-level subscription policy uses `put-account-policy --policy-type SUBSCRIPTION_FILTER_POLICY`; exclude the log groups of the delivery pipeline with `selection-criteria` (`LogGroupName NOT IN [...]`, the only supported operator) to avoid a recursive loop.
 
 The **CloudWatch agent** ships OS and application logs from EC2 and on-premises servers; its configuration lists each file, its log group and stream, and is stored in Parameter Store for the whole fleet:
 

@@ -121,7 +121,7 @@ aws cloudwatch put-metric-alarm --alarm-name root-usage \
 
 Metric filter rules: patterns are terms (`ERROR`), space-delimited fields or JSON selectors (`{ $.latency > 500 }`); the metric value can be a constant or a field (`$.latency`); a filter only applies to events ingested **after** it is created; dimensions can be extracted from JSON or space-delimited fields, but a filter with dimensions can't set a default value.
 
-Alarm settings that change behaviour: period, evaluation periods and **datapoints to alarm** (M out of N), `treatMissingData` (`missing`, `notBreaching`, `breaching`, `ignore`), and a high-resolution alarm period of 10 or 30 seconds on high-resolution metrics.
+Alarm settings that change behaviour: period, evaluation periods and **datapoints to alarm** (M out of N), `treatMissingData` (`missing`, `notBreaching`, `breaching`, `ignore`), and a high-resolution alarm period of 10, 20 or 30 seconds on high-resolution metrics.
 
 > **Exam trap.** A metric filter created today doesn't count yesterday's errors. To analyze the past, query the log group with Logs Insights; the filter is for what happens from now on.
 
@@ -132,11 +132,11 @@ Alarm settings that change behaviour: period, evaluation periods and **datapoint
 | --- | --- | --- |
 | SNS topic | Email, SMS, chat, HTTP endpoints, fan-out to queues | Topic policy and, with SSE-KMS, a customer managed key allowing `cloudwatch.amazonaws.com` |
 | Lambda function | Custom automation directly from the alarm, same or another account | Resource policy on the function for `lambda.alarms.cloudwatch.amazonaws.com`, scoped with `AWS:SourceAccount` or `AWS:SourceArn`; invoked asynchronously |
-| EC2 action | Stop, terminate, reboot or **recover** the instance | Alarm on a metric of that EC2 instance |
+| EC2 action | Stop, terminate, reboot or **recover** the instance | Alarm on a metric of that EC2 instance; not available on composite alarms |
 | Auto Scaling action | Step or simple scaling policy of an Auto Scaling group or an Application Auto Scaling target | Not available on composite alarms |
 | Systems Manager | Create an OpsItem in OpsCenter | Runs on the transition into `ALARM` |
 
-Actions run on state **transitions** (`--alarm-actions`, `--ok-actions`, `--insufficient-data-actions`), not repeatedly while the alarm stays in `ALARM`. A **composite alarm** combines alarms with `AND`, `OR`, `NOT` to cut noise and can suppress its actions while another alarm (a maintenance or parent alarm) is in `ALARM`.
+Actions run on state **transitions** (`--alarm-actions`, `--ok-actions`, `--insufficient-data-actions`), not repeatedly while the alarm stays in `ALARM`. A **composite alarm** combines alarms with `AND`, `OR`, `NOT` to cut noise and can suppress its actions while another alarm (a maintenance or parent alarm) is in `ALARM`. Its actions are limited to SNS notifications, Lambda functions, OpsItems and Incident Manager incidents (Incident Manager is closed to new customers, so don't choose it for a new design).
 
 **EC2 automatic recovery** reacts to a failed **system** status check (`StatusCheckFailed_System`) by moving the instance to healthy hardware. It keeps the instance ID, private, public and Elastic IP addresses, instance metadata, placement group and EBS volumes; RAM content is lost. **Simplified automatic recovery** is on by default for supported instance types without instance store volumes; a CloudWatch alarm with the recover action (`arn:aws:automate:region:ec2:recover`) adds custom notifications and covers some types simplified recovery doesn't, such as metal sizes.
 
@@ -150,7 +150,7 @@ Actions run on state **transitions** (`--alarm-actions`, `--ok-actions`, `--insu
 | Option | Details |
 | --- | --- |
 | Instance profile | Role with `AmazonSSMManagedInstanceCore` attached to each instance |
-| **Default Host Management Configuration** | One setting per account and Region: Systems Manager uses the role `AWSSystemsManagerDefaultEC2InstanceManagementRole` (policy `AmazonSSMManagedEC2InstanceDefaultPolicy`) for every instance. Requires IMDSv2 and SSM Agent 3.2.582.0 or later |
+| **Default Host Management Configuration** | One setting per account and Region: Systems Manager uses the role `AWSSystemsManagerDefaultEC2InstanceManagementRole` (policy `AmazonSSMManagedEC2InstanceDefaultPolicy`) for every instance. Requires IMDSv2 and SSM Agent 3.2.582.0 or later; an instance profile that allows `ssm:UpdateInstanceInformation` takes precedence over it |
 | On-premises and other clouds | Hybrid activation (activation code and ID), then managed nodes with an `mi-` ID |
 
 Private subnets need a route to Systems Manager: a NAT gateway, or interface VPC endpoints for `ssm` and `ssmmessages` (plus `ec2messages` for older agent versions).

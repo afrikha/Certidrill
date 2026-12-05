@@ -1,0 +1,326 @@
+chapter: 11-monitoring-logging
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application has written log events to the Amazon CloudWatch Logs log group `/app/billing` for three weeks. Today, an engineer creates a metric filter on the log group that counts events containing `Timeout`. The new metric shows data points only from the moment the filter was created, although many older events contain `Timeout`.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The metric filter needs up to 24 hours to process the events already stored in the log group." } }
+        - { id: b, text: { en: "Metric filters publish data points only for log events ingested after the filter is created." } }
+        - { id: c, text: { en: "The log group has no retention setting, so its older events are not available to metric filters." } }
+        - { id: d, text: { en: "The metric filter needs a default value of 0 before it can include the older log events." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Metric filters don't filter data retroactively: they publish metric data points only for events that arrive after the filter exists. To count past occurrences, the engineer can query the stored events with CloudWatch Logs Insights instead.
+      options:
+        a: { en: "No delay or backfill applies: older events are never turned into data points by a new metric filter." }
+        c: { en: "Without a retention setting, events are kept indefinitely; retention has nothing to do with what a metric filter sees." }
+        d: { en: "A default value only fills periods with no matching event after creation; it doesn't reach back to earlier events." }
+    references:
+      - title: Creating metrics from log events using filters - Amazon CloudWatch Logs
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-11-02
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon EC2 instance has had detailed monitoring turned on for several months. During an incident review, an engineer graphs `CPUUtilization` with a period of 1 minute for a day that is 3 weeks in the past. CloudWatch does not return 1-minute data points for that day.
+
+        At which finest resolution can the engineer still view the CPU data for that day?
+    body:
+      options:
+        - { id: a, text: { en: "5 minutes, because 1-minute data points are aggregated after 15 days" } }
+        - { id: b, text: { en: "1 hour, because 1-minute data points are aggregated after 7 days" } }
+        - { id: c, text: { en: "None, because 1-minute data points are deleted after 15 days" } }
+        - { id: d, text: { en: "1 minute, after detailed monitoring is turned on again for the day" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          CloudWatch keeps data points with a 60-second period for 15 days. After that, the data is still available but aggregated to a 5-minute resolution, which is kept for 63 days before it is aggregated again to 1 hour (kept 455 days).
+      options:
+        b: { en: "1-hour aggregation happens after 63 days, not after 7 days; a 3-week-old day is still available at 5 minutes." }
+        c: { en: "The data isn't deleted after 15 days: it is aggregated to a coarser resolution and kept for 15 months in total." }
+        d: { en: "Detailed monitoring affects only new data points; it can't restore the resolution of data that has already been aggregated." }
+    references:
+      - title: Metrics concepts - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-11-03
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs 60 Amazon EC2 Linux instances whose instance profile has the `CloudWatchAgentServerPolicy` managed policy. An engineer runs the CloudWatch agent configuration wizard on one of these instances, and the wizard fails to save the configuration to Parameter Store with an `AccessDenied` error. All instances must then load the configuration from Parameter Store. The solution must follow the principle of least privilege.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach a policy with the CloudWatchAgentAdminPolicy permissions to the instance profile of all 60 instances." } }
+        - { id: b, text: { en: "Attach a policy that allows ssm:PutParameter on all parameters to the instance profile of all 60 instances." } }
+        - { id: c, text: { en: "Run the wizard on one instance that uses a role with the CloudWatchAgentAdminPolicy permissions; keep the other instances unchanged." } }
+        - { id: d, text: { en: "Save the configuration as a local file on each instance, and start the agent on every instance with that file." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `CloudWatchAgentServerPolicy` lets instances read agent configurations from Parameter Store, but not write them. Only the instance that saves the configuration needs the admin permissions (the documented `CloudWatchAgentAdminRole`); the other instances keep the server policy and load the parameter, whose name must start with `AmazonCloudWatch-`.
+      options:
+        a: { en: "Giving write permissions to every instance exceeds what they need: only the instance that saves the configuration must write to Parameter Store." }
+        b: { en: "Write access to every parameter on all instances is far broader than needed and still exceeds what the reading instances require." }
+        d: { en: "Local files on 60 instances don't meet the requirement that all instances load the configuration from Parameter Store." }
+    references:
+      - title: Install the CloudWatch agent using AWS Systems Manager - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/installing-cloudwatch-agent-ssm.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-11-04
+    objective: "1.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations team must receive an email through an existing Amazon SNS topic each time any Amazon EC2 instance in the account enters the `stopped` state. The instances are not in Auto Scaling groups. The solution must have the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a CloudWatch alarm on StatusCheckFailed for each instance, with the SNS topic as its alarm action." } }
+        - { id: b, text: { en: "Turn on SNS notifications for log file delivery on the account's CloudTrail trail and filter the StopInstances calls." } }
+        - { id: c, text: { en: "Create an EventBridge rule that matches EC2 Instance State-change Notification events in the stopped state, with the topic as target." } }
+        - { id: d, text: { en: "Run a Lambda function every minute that calls DescribeInstances and publishes the stopped instances to the topic." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Amazon EC2 sends an `EC2 Instance State-change Notification` event to EventBridge whenever an instance changes state, with the new state in `detail.state`. One rule on the default event bus that matches `stopped` and targets the topic covers every instance, including future ones, without code.
+      options:
+        a: { en: "Status checks report hardware or OS problems, not state changes; a stopped instance doesn't publish status check data, and one alarm per instance is a lot of overhead." }
+        b: { en: "CloudTrail notifications fire when a log file is delivered to S3, not for each API call, and SNS can't filter the file content for StopInstances." }
+        d: { en: "A polling function is custom code to maintain and run every minute, and it can repeat or miss stops between runs." }
+    references:
+      - title: State change events for Amazon EC2 instances - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/monitoring-instance-state-changes.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-11-05
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses CloudWatch cross-account observability. The monitoring account has a sink in eu-west-1, and 20 source accounts are linked to it and share metrics and log groups. The source accounts recently deployed workloads in us-east-1 too. On a dashboard in the monitoring account, the us-east-1 widgets show only the monitoring account's own metrics, and the team can't query source-account log groups in us-east-1.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Re-create the dashboard in us-east-1 so that its widgets read the source-account data of that Region." } }
+        - { id: b, text: { en: "Create a sink in us-east-1 in the monitoring account, and link each source account to it in us-east-1." } }
+        - { id: c, text: { en: "Update the policy of the eu-west-1 sink so that the links also share the us-east-1 data of the source accounts." } }
+        - { id: d, text: { en: "Create a second monitoring account for us-east-1, and link the 20 source accounts to it as well." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cross-account observability works within a Region: each account can have one sink per Region, and source accounts link to the sink of the Region whose data they share. Adding a sink in us-east-1 and linking the source accounts there makes their us-east-1 metrics and log groups visible in the same monitoring account.
+      options:
+        a: { en: "Dashboards are global and already show widgets from any Region; the missing piece is the link of the source accounts in us-east-1." }
+        c: { en: "A sink and its links cover a single Region; the eu-west-1 sink can't carry us-east-1 data whatever its policy says." }
+        d: { en: "A second monitoring account would split the view; the same monitoring account can have a sink in each Region." }
+    references:
+      - title: CloudWatch cross-account observability - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-11-06
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has a composite alarm named `checkout-degraded` whose rule combines three metric alarms. When the composite alarm goes into the ALARM state, an existing Systems Manager Automation runbook must restart the checkout service automatically, and the on-call team must receive a message on an SNS topic. The company does not want to write or maintain any custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add the SNS topic and the runbook ARN as ALARM actions of the composite alarm checkout-degraded." } }
+        - { id: b, text: { en: "Add the runbook ARN as an ALARM action of each of the three metric alarms, and the SNS topic to the composite alarm." } }
+        - { id: c, text: { en: "Set an OpsItem action on the composite alarm with the runbook associated to it, and the SNS topic as a second action." } }
+        - { id: d, text: { en: "Set the SNS topic as the composite alarm's action, and add an EventBridge rule on its ALARM state change that starts the runbook." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A composite alarm can notify SNS, invoke Lambda, create an OpsItem or incident, or start an investigation, but it can't start an Automation runbook. Every alarm state change, composite alarms included, is sent to EventBridge with source `aws.cloudwatch` and detail-type `CloudWatch Alarm State Change`, so a rule matching `checkout-degraded` in ALARM can start the runbook as its target, with no code.
+      options:
+        a: { en: "An Automation runbook isn't a valid alarm action: composite alarm actions are SNS, Lambda, Systems Manager OpsItems or incidents, and investigations." }
+        b: { en: "Metric alarms can't start Automation runbooks directly either, and each child alarm would restart the service on its own instead of when the composite rule is true." }
+        c: { en: "An OpsItem lets an operator start the associated runbook, so the restart wouldn't happen automatically." }
+    references:
+      - title: Alarm events and EventBridge - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-and-eventbridge.html
+      - title: PutCompositeAlarm - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutCompositeAlarm.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-11-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs Amazon EC2 instances in private subnets of a VPC in eu-west-1. The subnets have no route to the internet, and company policy forbids adding one. The CloudWatch agent was installed from the AMI and started with a local configuration file that collects `mem_used_percent` and an application log file, with `InstanceId` as the only appended dimension. The instance profile has `CloudWatchAgentServerPolicy`. The agent log shows connection timeouts, and no metric or log event reaches CloudWatch.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an interface VPC endpoint for com.amazonaws.eu-west-1.monitoring with private DNS enabled." } }
+        - { id: b, text: { en: "Create an interface VPC endpoint for com.amazonaws.eu-west-1.events with private DNS enabled." } }
+        - { id: c, text: { en: "Create a gateway VPC endpoint for com.amazonaws.eu-west-1.s3 and add it to the route tables." } }
+        - { id: d, text: { en: "Create an interface VPC endpoint for com.amazonaws.eu-west-1.ssm with private DNS enabled." } }
+        - { id: e, text: { en: "Create an interface VPC endpoint for com.amazonaws.eu-west-1.logs with private DNS enabled." } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          The agent publishes metrics to the CloudWatch API and log events to the CloudWatch Logs API. Without internet access, the instances reach them through interface VPC endpoints: `com.amazonaws.<region>.monitoring` for metrics and `com.amazonaws.<region>.logs` for logs. With private DNS, the agent's default endpoints resolve to the endpoints' private addresses, and their security group must allow HTTPS from the instances.
+      options:
+        b: { en: "The events endpoint serves Amazon EventBridge, which the agent doesn't call to publish metrics or logs." }
+        c: { en: "The agent doesn't write metrics or logs to Amazon S3, so an S3 gateway endpoint doesn't help." }
+        d: { en: "The Systems Manager endpoint is needed to read a configuration from Parameter Store or use Run Command; this agent uses a local file." }
+    references:
+      - title: Using CloudWatch, CloudWatch Synthetics, and CloudWatch Network Monitoring with interface VPC endpoints - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch-and-interface-VPC.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-11-08
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company wants the Amazon S3 bucket `example-uploads` to publish an event notification to the SNS topic `uploads-topic` in the same account and Region each time an object is created. The topic is a standard topic with its default access policy, and it uses server-side encryption with the AWS managed key `aws/sns`. The security team requires that the topic stays encrypted.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a statement to the key policy of aws/sns that allows s3.amazonaws.com to use kms:GenerateDataKey* and kms:Decrypt." } }
+        - { id: b, text: { en: "Add a statement to the topic access policy that allows s3.amazonaws.com to publish, scoped with aws:SourceArn and aws:SourceAccount." } }
+        - { id: c, text: { en: "Encrypt the topic with a customer managed key whose key policy allows s3.amazonaws.com to use kms:GenerateDataKey* and kms:Decrypt." } }
+        - { id: d, text: { en: "Add an IAM role that allows sns:Publish on the topic to the event notification configuration of the bucket." } }
+        - { id: e, text: { en: "Replace the topic with an encrypted FIFO topic so that every object creation is delivered exactly once." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          Two policies must allow Amazon S3. The topic access policy must let the `s3.amazonaws.com` service principal publish, limited to the bucket and account. For an encrypted topic, the SNS documentation requires a customer managed key whose key policy grants the service principal `kms:GenerateDataKey*` and `kms:Decrypt`.
+      options:
+        a: { en: "The key policy of an AWS managed key such as aws/sns can't be changed, so the S3 principal can't be added to it." }
+        d: { en: "S3 event notifications don't use an IAM role: permission to publish comes from the topic access policy." }
+        e: { en: "S3 event notifications support standard SNS topics only, not FIFO topics." }
+    references:
+      - title: Managing Amazon SNS encryption keys and costs - Amazon Simple Notification Service
+        url: https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html
+      - title: AWS KMS keys - AWS Key Management Service
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Node.js AWS Lambda function writes many messages with `console.debug` and `console.info`, and a few with `console.warn` and `console.error`. The function uses the default plain text log format, and its code doesn't set a log level. The CloudWatch Logs ingestion cost of its log group is too high. The company wants only WARN messages and higher to be sent to CloudWatch Logs, without changing the function code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the logging configuration of the function to an application log level of WARN, and keep the plain text log format." } }
+        - { id: b, text: { en: "Create a subscription filter on the log group that forwards only the WARN and ERROR messages to a new log group." } }
+        - { id: c, text: { en: "Set the logging configuration of the function to the JSON log format with an application log level of WARN." } }
+        - { id: d, text: { en: "Set a retention period of 1 day on the log group so that the DEBUG and INFO messages are deleted quickly." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Lambda can filter application logs by level before sending them to CloudWatch Logs, but only when the function uses the JSON log format. With `LogFormat=JSON` and `ApplicationLogLevel=WARN` (for example with `aws lambda update-function-configuration --logging-config`), messages below WARN aren't sent; for supported runtimes and logging methods such as these console calls, no code change is needed.
+      options:
+        a: { en: "Log-level filtering requires the JSON log format; with plain text, every message is still sent." }
+        b: { en: "A subscription filter acts on events already ingested into the log group, so the ingestion of DEBUG and INFO messages is still billed." }
+        d: { en: "Retention deletes events after they are stored; every message is still ingested and billed." }
+    references:
+      - title: Log-level filtering - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/monitoring-cloudwatchlogs-log-level.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-11-10
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The CloudWatch agent on a company's Amazon EC2 instances uses this `metrics` section:
+
+        ```json
+        "metrics": {
+          "append_dimensions": {
+            "ImageId": "${aws:ImageId}",
+            "InstanceId": "${aws:InstanceId}",
+            "InstanceType": "${aws:InstanceType}"
+          },
+          "metrics_collected": {
+            "mem": { "measurement": ["mem_used_percent"] }
+          }
+        }
+        ```
+
+        An engineer creates an alarm on `mem_used_percent` in the `CWAgent` namespace with the single dimension `InstanceId=i-0abc12345def67890`. The agent runs normally, but the alarm stays in the INSUFFICIENT_DATA state.
+
+        Which solutions will make the alarm evaluate the memory of the instance? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Recreate the alarm with the three dimensions ImageId, InstanceId and InstanceType set to the values of the instance." } }
+        - { id: b, text: { en: "Change the treatment of missing data of the alarm to notBreaching so that the alarm leaves INSUFFICIENT_DATA." } }
+        - { id: c, text: { en: "Remove the append_dimensions block so that the agent publishes mem_used_percent with InstanceId only." } }
+        - { id: d, text: { en: "Turn on detailed monitoring for the instance, and create the alarm on mem_used_percent in the AWS/EC2 namespace." } }
+        - { id: e, text: { en: "Add \"aggregation_dimensions\": [[\"InstanceId\"]] to the metrics section, and reload the agent configuration." } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          A CloudWatch metric is identified by its name and its full set of dimensions. The agent appends ImageId, InstanceId and InstanceType to every metric, so no `mem_used_percent` series exists with InstanceId alone. The alarm can name all three dimensions, or the agent can also publish a series aggregated on InstanceId only with `aggregation_dimensions`.
+      options:
+        b: { en: "notBreaching hides the problem: the alarm would show OK without ever reading the memory of the instance." }
+        c: { en: "Without append_dimensions, the agent publishes the host name as a dimension instead of InstanceId, so the alarm's metric still doesn't exist." }
+        d: { en: "Amazon EC2 never publishes memory metrics, with or without detailed monitoring; memory comes only from the agent in CWAgent." }
+    references:
+      - title: Manually create or edit the CloudWatch agent configuration file - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Agent-Configuration-File-Details.html

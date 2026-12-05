@@ -1,0 +1,322 @@
+chapter: 46-sensitive-data
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-46-01
+    objective: "4.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team's Dockerfile copies `config/api-key.txt` into `/app` of the image, which is then pushed to a registry that every developer of the company can pull from. Who can read the API key?
+    body:
+      options:
+        - { id: a, text: { en: "Anyone who can pull the image, by reading the file in it" } }
+        - { id: b, text: { en: "Only the Pods that mount a Secret named after the file" } }
+        - { id: c, text: { en: "Only cluster administrators, as registries encrypt images" } }
+        - { id: d, text: { en: "Nobody, as the kubelet removes key files when pulling" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A file copied into an image is part of the image's filesystem, so whoever pulls the image can extract it; secret scanners such as Trivy find exactly these exposed credentials in image files. Secrets must be injected at run time, not baked into images.
+      options:
+        b: { en: "The file is in the image itself; no Secret object is involved, and no access control applies beyond the right to pull." }
+        c: { en: "Anyone allowed to pull an image receives its full content; registry access, not encryption, is the only barrier." }
+        d: { en: "The kubelet unpacks images as they are; it does not inspect or remove their files." }
+    references:
+      - title: Secret - Trivy
+        url: https://trivy.dev/latest/docs/scanner/secret/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-46-02
+    objective: "4.6.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which component lets the kubelet retrieve secrets from a store outside the cluster and mount them as a volume into the Pods you authorize?
+    body:
+      options:
+        - { id: a, text: { en: "The `kms` provider of the EncryptionConfiguration" } }
+        - { id: b, text: { en: "The NodeRestriction admission plugin of the API server" } }
+        - { id: c, text: { en: "The Secrets Store CSI Driver, deployed as a DaemonSet" } }
+        - { id: d, text: { en: "The TokenRequest API of the ServiceAccount objects" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Kubernetes Secrets Store CSI Driver is a DaemonSet that lets the kubelet retrieve secrets from external stores and mount them as a volume into specific Pods. The confidential data stays in a dedicated store outside the cluster.
+      options:
+        a: { en: "The `kms` provider encrypts Secrets that are stored in etcd; the secrets still live in the cluster." }
+        b: { en: "NodeRestriction limits which Node and Pod objects a kubelet may modify; it mounts nothing." }
+        d: { en: "TokenRequest issues ServiceAccount tokens; it does not fetch secrets from an external store." }
+    references:
+      - title: Good practices for Kubernetes Secrets
+        url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-46-03
+    objective: "4.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Encryption at rest was never configured on a cluster. A nightly etcd snapshot is copied to a storage bucket, which is later found to be publicly readable.
+
+        What can a reader of the bucket obtain?
+    body:
+      options:
+        - { id: a, text: { en: "The values of every Secret, which etcd holds unencrypted" } }
+        - { id: b, text: { en: "Object names only, since snapshots leave out object data" } }
+        - { id: c, text: { en: "Nothing, since etcd encrypts snapshots with its peer certificate" } }
+        - { id: d, text: { en: "Only the Secrets of `kube-system`, since others stay in memory" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default Secret objects are stored unencrypted in etcd; their values are only base64-encoded. A snapshot contains every object, so anyone who reads it reads every Secret. Encryption at rest is what makes etcd backup data unreadable, together with encrypting and access-controlling the backups.
+      options:
+        b: { en: "A snapshot is a full copy of the etcd data, values included; that is what makes it usable for a restore." }
+        c: { en: "Peer certificates secure traffic between etcd members; they do not encrypt the stored data or its snapshots." }
+        d: { en: "All Secrets of all namespaces are persisted in etcd; none are kept only in memory." }
+    references:
+      - title: Good practices for Kubernetes Secrets
+        url: https://kubernetes.io/docs/concepts/security/secrets-good-practices/
+      - title: Securing a Cluster
+        url: https://kubernetes.io/docs/tasks/administer-cluster/securing-a-cluster/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-46-04
+    objective: "4.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator configures every API server with an EncryptionConfiguration that lists `secretbox` first and `identity` second for `secrets`, and restarts them. A week later, an inspection of etcd shows that Secrets created last year are still stored in clear text.
+
+        What explains this, and what should be done?
+    body:
+      options:
+        - { id: a, text: { en: "Encryption starts once etcd has restarted; restart every etcd member" } }
+        - { id: b, text: { en: "Only new writes are encrypted; read and replace every existing Secret" } }
+        - { id: c, text: { en: "`identity` disables encryption; remove it and restart the API servers" } }
+        - { id: d, text: { en: "Old Secrets must first be `immutable: true`; patch them, then restart" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The first provider encrypts data when it is written, so objects written before the change stay as they were. Rewriting them, for example with `kubectl get secrets --all-namespaces -o json | kubectl replace -f -`, stores every Secret again through `secretbox`.
+      options:
+        a: { en: "etcd does not encrypt anything itself: the API server encrypts before writing, so restarting etcd changes nothing." }
+        c: { en: "`identity` in second position is only used to read data that is still unencrypted; removing it now would make the old Secrets unreadable." }
+        d: { en: "Immutability prevents changes to a Secret's data; it has nothing to do with encryption at rest." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-46-05
+    objective: "4.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The audit policy of a cluster logs every request at the `RequestResponse` level, and the audit log is shipped to a log platform that many teams can read.
+
+        Which statement describes the exposure for Secrets and the level that the Kubernetes example policy uses for them?
+    body:
+      options:
+        - { id: a, text: { en: "Only Secret names are logged; `RequestResponse` is the right level" } }
+        - { id: b, text: { en: "Audit events never carry Secret data; only app logs leak values" } }
+        - { id: c, text: { en: "Values are logged encrypted; use `Request` to log them in clear" } }
+        - { id: d, text: { en: "Secret bodies, values included, are logged; use `Metadata` for them" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `RequestResponse` records the request and response bodies, which for Secrets contain their data, so anyone who reads the log store reads the values. `Metadata` logs who did what on which resource without any body, and the example audit policy applies it to `secrets` and `configmaps`.
+      options:
+        a: { en: "At `RequestResponse` the bodies are logged, not only names; this level exposes the values." }
+        b: { en: "Audit events at `Request` or `RequestResponse` include request or response bodies, Secret data included." }
+        c: { en: "The API server returns decrypted data to clients, and logging values in clear is the problem to avoid." }
+    references:
+      - title: Auditing
+        url: https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-46-06
+    objective: "4.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The ServiceAccount `reporter` in the `orders` namespace sets `automountServiceAccountToken: false`, and it is bound to a Role that allows `get` on Secrets in `orders`. A Deployment copied from an old template creates Pods with this spec:
+
+        ```yaml
+        spec:
+          serviceAccountName: reporter
+          automountServiceAccountToken: true
+          containers:
+          - name: report
+            image: registry.example.com/orders/report:3.1
+        ```
+
+        An attacker exploits a bug in `report`. Can the attacker use the permissions of `reporter`?
+    body:
+      options:
+        - { id: a, text: { en: "No: the ServiceAccount setting wins, so no token is mounted in the Pod" } }
+        - { id: b, text: { en: "Yes: the Pod setting wins, so the token is mounted at the usual path" } }
+        - { id: c, text: { en: "No: a token is mounted only when no object sets the field to `false`" } }
+        - { id: d, text: { en: "No: the API server rejects Pods that contradict their ServiceAccount" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When both the ServiceAccount and the Pod spec set `automountServiceAccountToken`, the Pod spec takes precedence. The token is mounted at `/var/run/secrets/kubernetes.io/serviceaccount/token`, and the attacker can read the Secrets of `orders` with it. Opting out must be checked on the Pod templates, not only on the ServiceAccount.
+      options:
+        a: { en: "The ServiceAccount value is only a default; the Pod spec overrides it." }
+        c: { en: "There is no such rule: the Pod's explicit `true` decides." }
+        d: { en: "Setting the field on the Pod is valid and is the documented way to override the ServiceAccount's default." }
+    references:
+      - title: Configure Service Accounts for Pods
+        url: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-46-07
+    objective: "4.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API servers use this encryption configuration, and every existing object has been rewritten since it was applied:
+
+        ```yaml
+        apiVersion: apiserver.config.k8s.io/v1
+        kind: EncryptionConfiguration
+        resources:
+          - resources: [secrets]
+            providers:
+              - kms: {apiVersion: v2, name: example-kms, endpoint: unix:///var/run/kms-plugin/socket.sock}
+              - identity: {}
+        ```
+
+        The `billing` team keeps its database password in a Secret and a partner API key in a ConfigMap. An attacker steals an etcd snapshot but has no access to the KMS. What can the attacker read?
+    body:
+      options:
+        - { id: a, text: { en: "Neither value, because KMS v2 encrypts every resource in etcd" } }
+        - { id: b, text: { en: "Both values, because snapshots are taken before encryption" } }
+        - { id: c, text: { en: "The API key, but not the database password" } }
+        - { id: d, text: { en: "The database password, but not the API key" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An EncryptionConfiguration encrypts only the resources it lists; here only `secrets`. The password is stored as KMS-encrypted data, but the ConfigMap is stored in clear and its API key is readable from the snapshot. ConfigMaps are meant for non-confidential data, and they can be added to the `resources` list if needed.
+      options:
+        a: { en: "Encryption applies per listed resource, not to everything in etcd; ConfigMaps are not listed." }
+        b: { en: "The API server encrypts before writing to etcd, so the snapshot holds the Secret already encrypted." }
+        d: { en: "This inverts the result: the Secret is encrypted and the ConfigMap is not." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-46-08
+    objective: "4.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the `prod` namespace, developers hold a Role with `create`, `update` and `patch` on `deployments`, and no permission on `secrets`. Secrets are encrypted at rest with a KMS v2 provider. The security team requires that developers cannot obtain production credentials; releases may run from a CI pipeline.
+
+        Which change meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the developers' rights to change workloads in `prod`, and deploy with the pipeline's identity" } }
+        - { id: b, text: { en: "Mark every Secret of `prod` as `immutable: true`, so that its value can no longer be read" } }
+        - { id: c, text: { en: "Replace KMS v2 with `secretbox`, so that the encryption key stays on the control plane hosts" } }
+        - { id: d, text: { en: "Enforce the Restricted Pod Security Standard in `prod`, so that Pods cannot mount Secrets" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Anyone who can create a workload in a namespace can run a Pod that mounts or prints any Secret of that namespace, whatever their RBAC on Secrets. Removing workload creation from developers and releasing through a dedicated pipeline identity closes that indirect path.
+      options:
+        b: { en: "`immutable: true` prevents changes to a Secret's data; it does not prevent reading it or mounting it in a Pod." }
+        c: { en: "Encryption at rest protects etcd data; the API server decrypts for any authorized reader, and Pods receive the values either way." }
+        d: { en: "`secret` is one of the volume types that Restricted allows, and environment variables from Secrets are not restricted either." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-46-09
+    objective: "4.6.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Secrets are encrypted with the `aescbc` provider. To migrate to KMS v2, an administrator lists `kms` (v2) first and `aescbc` second, and restarts all API servers. Right after that, the administrator removes `aescbc` from the configuration and restarts all API servers again. Nothing else is done.
+
+        What happens when an application reads a Secret created last year?
+    body:
+      options:
+        - { id: a, text: { en: "The read succeeds, because the restart re-encrypted all Secrets with `kms`" } }
+        - { id: b, text: { en: "The read succeeds, because the KMS plugin can decrypt the `aescbc` data" } }
+        - { id: c, text: { en: "The read returns the encrypted bytes instead of the base64-encoded value" } }
+        - { id: d, text: { en: "The read fails, because no remaining provider can decrypt the stored data" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Restarting with a new first provider encrypts only new writes; the old Secrets are still `aescbc` data. Once `aescbc` is removed, no provider can read them, and API calls that read them fail. The documented order is: add the new provider, rewrite every Secret, back up the keys, and only then remove the old provider.
+      options:
+        a: { en: "A restart re-encrypts nothing; existing objects must be rewritten, for example with `kubectl replace`." }
+        b: { en: "Each provider reads only its own format; a KMS plugin cannot decrypt data written with an `aescbc` key." }
+        c: { en: "The API server returns an error when no provider can decrypt the data; it never returns the ciphertext." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-46-10
+    objective: "4.6.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        User `sam` may create Jobs in the `shop` namespace, which enforces the Restricted Pod Security Standard. Sam has no RBAC permission on Secrets anywhere, and the ServiceAccount `batch` that Sam's Jobs run as has none either.
+
+        Which Secrets can Sam obtain?
+    body:
+      options:
+        - { id: a, text: { en: "None, because Restricted forbids Secret volumes and `secretKeyRef` variables" } }
+        - { id: b, text: { en: "Every Secret of `shop`, through a Job whose Pod mounts the Secret and prints it" } }
+        - { id: c, text: { en: "Every Secret of the cluster, by naming another namespace in the Secret volume" } }
+        - { id: d, text: { en: "Only the Secrets that the `batch` ServiceAccount is allowed to `get` through RBAC" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Anyone authorized to create a Pod in a namespace, directly or through a Deployment or Job, can read any Secret of that namespace by mounting it. The kubelet fetches the Secret with the node's own credentials for Pods bound to it, so neither Sam's nor the ServiceAccount's RBAC on Secrets is checked.
+      options:
+        a: { en: "`secret` is an allowed volume type under Restricted, and Secret-based environment variables are not restricted." }
+        c: { en: "A Secret volume names a Secret of the Pod's own namespace; it cannot reach Secrets of other namespaces." }
+        d: { en: "The Node authorizer lets the kubelet read the Secrets of Pods bound to its node; the Pod's ServiceAccount permissions play no role in mounting." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+      - title: Using Node Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/node/

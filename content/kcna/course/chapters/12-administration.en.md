@@ -72,7 +72,7 @@ YAML uses indentation with spaces (never tabs), `key: value` maps and `-` for li
 <!-- section: kubeconfig | objectives: 1.2.3 -->
 ## kubeconfig, clusters, users and contexts
 
-A **kubeconfig** file tells `kubectl` (and other clients) how to reach clusters. By default it is `$HOME/.kube/config`; the `KUBECONFIG` environment variable can list several files, which are merged; the `--kubeconfig` flag uses one file only.
+A **kubeconfig** file tells `kubectl` (and other clients) how to reach clusters. By default it is `$HOME/.kube/config`; the `KUBECONFIG` environment variable can list several files, which are merged; the `--kubeconfig` flag uses one file only. Relative file paths inside a kubeconfig (such as `certificate-authority: certs/ca.crt`) are resolved relative to the kubeconfig file's location, not the current directory.
 
 | Section | Contains |
 | --- | --- |
@@ -98,7 +98,7 @@ kubectl config view --minify
 | **kubeadm** | Official tool that bootstraps a conformant cluster: `kubeadm init` on the first control plane node, `kubeadm join` on the others. Installs no network plugin: you add one | Self-managed clusters on your own machines |
 | **Managed Kubernetes service** | A provider runs and upgrades the control plane; you manage nodes or node pools and workloads | Production with less operational work |
 | **kind** | Kubernetes IN Docker: each node is a container | Local tests, CI pipelines |
-| **minikube** | A local cluster, usually one node, in a VM or a container, with add-ons | Learning and local development |
+| **minikube** | A local cluster, usually one node, in a VM or a container, with a catalog of add-ons (`minikube addons enable ingress`) and the Dashboard (`minikube dashboard`) | Learning and local development |
 
 Other installers exist (Cluster API, k3s, kubespray...). A cluster that passes the CNCF conformance tests is a **Certified Kubernetes** distribution: workloads behave the same on any of them.
 
@@ -111,7 +111,8 @@ Upgrade rules from the version skew policy:
 
 - Upgrade **one minor version at a time**; never skip one.
 - Upgrade the **control plane first** (kube-apiserver, then controller manager and scheduler), then the nodes.
-- The kubelet must never be newer than the kube-apiserver; it may be up to **three** minor versions older.
+- The kubelet must never be newer than the kube-apiserver; it may be up to **three** minor versions older. In an HA cluster with kube-apiserver instances at different versions, the **oldest** instance sets the ceiling (instances at 1.37 and 1.36: kubelets at 1.36 or older).
+- Drain a node before a minor kubelet upgrade: in-place minor kubelet upgrades are not supported.
 - `kubectl` is supported within **one** minor version of the kube-apiserver, older or newer.
 
 To work on a node (patching, kubelet upgrade), empty it first:

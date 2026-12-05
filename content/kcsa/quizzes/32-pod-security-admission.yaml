@@ -1,0 +1,294 @@
+chapter: 32-pod-security-admission
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which admission plugin, built into kube-apiserver and enabled by default, enforces the Pod Security Standards?
+    body:
+      options:
+        - { id: a, text: { en: "`NodeRestriction`" } }
+        - { id: b, text: { en: "`PodSecurity`" } }
+        - { id: c, text: { en: "`LimitRanger`" } }
+        - { id: d, text: { en: "`AlwaysPullImages`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Pod Security Admission is the `PodSecurity` admission plugin, stable since v1.25. It validates Pods against the Privileged, Baseline or Restricted level that each namespace selects with labels.
+      options:
+        a: { en: "`NodeRestriction` limits the objects that a kubelet can modify; it does not evaluate Pod security levels." }
+        c: { en: "`LimitRanger` applies the default and maximum resource values of LimitRange objects." }
+        d: { en: "`AlwaysPullImages` forces image pulls so that cached private images cannot be reused without credentials." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `shop` must reject every Pod that violates the Baseline profile. Which label should you add to the namespace?
+    body:
+      options:
+        - { id: a, text: { en: "`pod-security.kubernetes.io/baseline: enforce`" } }
+        - { id: b, text: { en: "`pod-security.kubernetes.io/enforce-version: baseline`" } }
+        - { id: c, text: { en: "`pod-security.kubernetes.io/enforce: baseline`" } }
+        - { id: d, text: { en: "`pod-security.kubernetes.io/warn: baseline`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The label format is `pod-security.kubernetes.io/<MODE>: <LEVEL>`. The `enforce` mode rejects violating Pods, and the level `baseline` selects the profile.
+      options:
+        a: { en: "Mode and level are inverted: the key carries the mode and the value carries the level." }
+        b: { en: "The `-version` label takes a Kubernetes minor version or `latest`, not a level." }
+        d: { en: "The `warn` mode only returns a warning to the user; the Pod is still created." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-32-03
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `shop` has the label `pod-security.kubernetes.io/enforce: restricted`. A developer applies a Deployment whose Pod template runs as root. `kubectl` prints the Deployment as created, yet no Pod appears. Where do you find the Pod Security error?
+    body:
+      options:
+        - { id: a, text: { en: "In the events of the Deployment's ReplicaSet, which cannot create the Pods" } }
+        - { id: b, text: { en: "In the kubelet logs of the node that was chosen for the Pods" } }
+        - { id: c, text: { en: "In the status of the namespace, which lists the rejected Pods" } }
+        - { id: d, text: { en: "In the scheduler events, which mark the Pods as unschedulable" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The `enforce` mode is not applied to workload resources, only to the resulting Pods. The Deployment is accepted (with a warning, if `warn` is set), and the ReplicaSet controller's attempts to create Pods are rejected, which shows up as failed-create events on the ReplicaSet.
+      options:
+        b: { en: "The Pods are rejected by the API server at admission, so no node ever receives them." }
+        c: { en: "Namespace status does not list rejected Pods; the namespace only carries the labels." }
+        d: { en: "No Pod object exists, so the scheduler never sees it." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-32-04
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `shop` was labelled `enforce: restricted` after its Pods started, and one running Pod violates Restricted. An operator now runs `kubectl label pod cart-7f9c tier=frontend -n shop`. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "Refused, because any update to a violating Pod is checked against Restricted" } }
+        - { id: b, text: { en: "Accepted, because a metadata-only update is exempt from the policy checks" } }
+        - { id: c, text: { en: "Accepted, but the Pod is then evicted because it now matches a new label" } }
+        - { id: d, text: { en: "Refused, until the operator is listed in the `usernames` exemptions" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Updates that change only metadata (except seccomp or AppArmor annotations), `activeDeadlineSeconds` or `tolerations` are exempt from Pod Security checks. Adding a label therefore succeeds even though the Pod violates the namespace's current level.
+      options:
+        a: { en: "Pod Security Admission deliberately skips metadata-only updates, so labelling a running Pod is not denied." }
+        c: { en: "Pod Security Admission never evicts running Pods; it acts only on admission requests." }
+        d: { en: "No exemption is needed, because the update is not checked at all." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-32-05
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Developers of team `shop` can create Deployments and Pods in their namespace, which enforces Restricted. You must make sure they cannot weaken the Pod Security level of `shop` themselves. Which permission must they not have?
+    body:
+      options:
+        - { id: a, text: { en: "`create` on `pods/exec` in namespace `shop`" } }
+        - { id: b, text: { en: "`update` on `deployments` in namespace `shop`" } }
+        - { id: c, text: { en: "`patch` or `update` on the `shop` Namespace object" } }
+        - { id: d, text: { en: "`get` on `secrets` in namespace `shop`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Pod Security level is stored in the namespace labels. Anyone who can patch or update the Namespace object can change `enforce: restricted` to `privileged`, so that permission must stay with administrators.
+      options:
+        a: { en: "`pods/exec` lets a user run commands in existing containers; it does not change the namespace labels." }
+        b: { en: "Updating a Deployment still produces Pods that are checked against the namespace level." }
+        d: { en: "Reading Secrets is a separate risk, but it does not change the Pod Security level." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-32-06
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `apps` enforces Restricted. Many teams deploy Helm charts there whose Pods omit `seccompProfile`, and the platform team wants those Pods to receive `RuntimeDefault` automatically at admission instead of being rejected. Charts must not be edited. What should the platform team use?
+    body:
+      options:
+        - { id: a, text: { en: "Pod Security Admission `defaults` in the AdmissionConfiguration file" } }
+        - { id: b, text: { en: "A ValidatingAdmissionPolicy that checks the seccomp field" } }
+        - { id: c, text: { en: "A Falco rule that detects containers without a seccomp profile" } }
+        - { id: d, text: { en: "A mutating policy of an engine such as Kyverno or OPA Gatekeeper" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Pod Security Admission only validates; it never adds missing fields. A policy engine with mutation support, such as Kyverno or OPA Gatekeeper, can add a `RuntimeDefault` seccomp profile to Pods at admission, so the Pods then pass the Restricted checks.
+      options:
+        a: { en: "The `defaults` set the level applied to unlabelled namespaces; they do not change Pod specs." }
+        b: { en: "A ValidatingAdmissionPolicy accepts or rejects requests; it cannot add the missing field." }
+        c: { en: "Falco detects suspicious behaviour of running containers; it does not modify Pods at admission." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-32-07
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The PodSecurity admission configuration exempts the username `ci-deployer`, the identity of the CI pipeline. Namespace `build` enforces Baseline. The pipeline applies a Deployment whose Pod template sets `privileged: true`. What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The Deployment and its Pods are created, as `ci-deployer` is exempt" } }
+        - { id: b, text: { en: "The Deployment is created and its Pods are rejected, as a controller creates them" } }
+        - { id: c, text: { en: "The Deployment is rejected, as exemptions do not apply to workload resources" } }
+        - { id: d, text: { en: "The Deployment and its Pods are created, but every Pod gets an audit annotation" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A username exemption covers requests made by that user. `ci-deployer` creates the Deployment, but the ReplicaSet controller's ServiceAccount creates the Pods, and that identity is not exempt, so `enforce: baseline` rejects them. Exempting a user only helps when the user creates Pods directly.
+      options:
+        a: { en: "The Pods are not created by `ci-deployer`, so its exemption does not reach them." }
+        c: { en: "`enforce` never rejects workload resources; it acts on the Pods that the controller creates." }
+        d: { en: "The Pods are rejected in `enforce` mode; an audit annotation alone would mean they were allowed." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-32-08
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The PodSecurity admission configuration sets `defaults.enforce: restricted` and `exemptions.namespaces: ["kube-system"]`. Namespace `monitoring` has the label `pod-security.kubernetes.io/enforce: privileged`; namespaces `shop` and `kube-system` have no Pod Security labels. Which Pod is rejected?
+    body:
+      options:
+        - { id: a, text: { en: "A privileged node-exporter Pod created in namespace `monitoring`" } }
+        - { id: b, text: { en: "A privileged CNI agent Pod created in namespace `kube-system`" } }
+        - { id: c, text: { en: "A Pod in `shop` that runs as non-root and meets every Restricted control" } }
+        - { id: d, text: { en: "A Pod in `shop` that runs as root but meets every Baseline control" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `shop` has no `enforce` label, so the cluster default `restricted` applies, and a root Pod fails Restricted even though it meets Baseline. Defaults apply only to namespaces that do not set the label themselves.
+      options:
+        a: { en: "The namespace label `enforce: privileged` overrides the cluster default, so the privileged Pod is admitted." }
+        b: { en: "`kube-system` is an exempt namespace, so Pods there skip enforce, audit and warn entirely." }
+        c: { en: "A Pod that meets every Restricted control passes the default level of `shop`." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-32-09
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To support sandboxed build jobs, the PodSecurity admission configuration exempts the RuntimeClass `gvisor`. Namespace `shop` enforces, audits and warns at Restricted. A developer of `shop` creates a Pod that sets `runtimeClassName: gvisor`, `privileged: true` and a `hostPath` volume. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "It is rejected, because namespace labels take precedence over exemptions" } }
+        - { id: b, text: { en: "It is admitted, but the developer gets a warning because `warn` is not exempt" } }
+        - { id: c, text: { en: "It is admitted with no warning or audit annotation, as all modes are skipped" } }
+        - { id: d, text: { en: "It is rejected, because RuntimeClass exemptions apply only to `kube-system`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Pods that specify an exempt RuntimeClass are ignored by the admission controller in every namespace: enforce, audit and warn are all skipped. Anyone who can create Pods can therefore name that RuntimeClass, so such an exemption must be paired with another control on who may use it.
+      options:
+        a: { en: "Requests that meet an exemption are ignored by the controller, whatever level the namespace labels set." }
+        b: { en: "All three modes are skipped for exempt requests, so no warning is returned either." }
+        d: { en: "RuntimeClass exemptions are cluster-wide; namespaces are a separate exemption dimension." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-32-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A v1.37 cluster has namespace `shop` with these labels:
+
+        ```yaml
+        pod-security.kubernetes.io/enforce: baseline
+        pod-security.kubernetes.io/enforce-version: v1.33
+        pod-security.kubernetes.io/warn: baseline
+        pod-security.kubernetes.io/warn-version: latest
+        ```
+
+        A developer creates a Pod whose only unusual setting is a liveness probe with `httpGet.host: 169.254.169.254`. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "Rejected, because `enforce` always applies the current definition of Baseline" } }
+        - { id: b, text: { en: "Admitted silently, because Baseline has never checked the `host` field of probes" } }
+        - { id: c, text: { en: "Rejected, because the `warn` label set to `latest` overrides the pinned version" } }
+        - { id: d, text: { en: "Admitted with a warning, because the host probe control came after v1.33" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Baseline forbids the `host` field of probes and lifecycle hooks since v1.34. `enforce-version: v1.33` pins enforcement to the policy that shipped with v1.33, which did not have this control, so the Pod is admitted; `warn` uses the latest definition and returns a warning.
+      options:
+        a: { en: "A pinned `enforce-version` keeps the rules of that minor version; `latest` is only the default when no version is set." }
+        b: { en: "Current Baseline does check the probe `host` field (since v1.34), which is why the `warn` mode reports it." }
+        c: { en: "Each mode uses its own level and version; `warn` never rejects a Pod." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/

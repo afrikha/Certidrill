@@ -68,7 +68,7 @@ aws mgn finalize-cutover --source-server-id s-1234567890abcdef0
 <!-- section: data-migration | objectives: 4.1.3 -->
 ## Migration des bases de données et des données
 
-**AWS DMS** copie les données entre moteurs (homogènes ou entièrement hétérogènes) avec trois types de tâches : **chargement complet (full load)**, **chargement complet plus CDC** (données existantes, puis modifications continues) et **CDC seule** (cible déjà chargée, par exemple depuis une sauvegarde native). La CDC lit les journaux de la source par les API natives ; les prérequis varient selon le moteur : journalisation supplémentaire Oracle, journalisation binaire au niveau ligne MySQL, emplacements de réplication logique PostgreSQL, sauvegardes activées sur les sources RDS avec des journaux conservés assez longtemps (24 heures suffisent généralement). Un point de départ CDC est un horodatage ou une position native (SCN, LSN, fichier et position binlog) et ne peut plus être modifié après la création de la tâche. La CDC n'a pas de SLA de latence.
+**AWS DMS** copie les données entre moteurs (homogènes ou entièrement hétérogènes) avec trois types de tâches : **chargement complet (full load)**, **chargement complet plus CDC** (données existantes, puis modifications continues) et **CDC seule** (cible déjà chargée, par exemple depuis une sauvegarde native). La CDC lit les journaux de la source par les API natives ; les prérequis varient selon le moteur : journalisation supplémentaire Oracle, journalisation binaire au niveau ligne MySQL, emplacements de réplication logique PostgreSQL, sauvegardes activées sur les sources RDS avec des journaux conservés assez longtemps (24 heures suffisent généralement). Un point de départ CDC est un horodatage ou une position native (SCN, LSN, fichier et position binlog) et ne peut plus être modifié après la création de la tâche ; la prise en charge varie selon la source : PostgreSQL n'accepte qu'un point de départ natif (pas d'heure de début personnalisée), et certaines sources, comme Db2 for z/OS, SAP ASE et DocumentDB, n'acceptent pas de point de départ natif. La CDC n'a pas de SLA de latence.
 
 | Besoin | Option DMS |
 | --- | --- |
@@ -76,7 +76,7 @@ aws mgn finalize-cutover --source-server-id s-1234567890abcdef0
 | Même moteur vers RDS ou Aurora avec les outils natifs (dump et restauration) | Migrations de données homogènes (homogeneous data migrations) : sans serveur, projet de migration avec fournisseurs de données et profil d'instance ; aucune validation des données intégrée |
 | Moteur différent (Oracle vers Aurora PostgreSQL, SQL Server vers Aurora MySQL) | DMS Schema Conversion (géré) ou AWS Schema Conversion Tool (poste de travail) pour le schéma et le code, puis DMS pour les données |
 | Inventaire des serveurs de bases de données sur site | DMS Fleet Advisor |
-| Faire tourner les deux systèmes pendant une période de coexistence | Tâches bidirectionnelles avec prévention des boucles ; pas de détection des conflits, donc attribuez la propriété des écritures par table |
+| Faire tourner les deux systèmes pendant une période de coexistence | Tâches bidirectionnelles avec prévention des boucles ; pas de détection des conflits, donc attribuez la propriété des écritures par table. Une seule tâche de la paire peut être en chargement complet plus CDC, `BatchApplyEnabled` doit valoir false avec la prévention des boucles, et le DDL doit être filtré dans l'une des deux tâches |
 
 Données de fichiers et d'objets :
 

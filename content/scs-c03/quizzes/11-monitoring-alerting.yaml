@@ -1,0 +1,314 @@
+chapter: 11-monitoring-alerting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany is enabling Amazon GuardDuty in a new account. The account has no VPC flow logs, no Route 53 Resolver query logging configuration and no CloudTrail trail. The Amazon EC2 instances use the default VPC DNS resolver. The security team wants GuardDuty to analyze VPC flow data, DNS queries and CloudTrail management events.
+
+        What must the team configure in addition to enabling GuardDuty?
+    body:
+      options:
+        - { id: a, text: { en: "VPC flow logs for every VPC, published to an Amazon CloudWatch Logs log group." } }
+        - { id: b, text: { en: "Route 53 Resolver query logging for every VPC, delivered to an Amazon S3 bucket." } }
+        - { id: c, text: { en: "Nothing more, because GuardDuty reads these sources through its own independent streams." } }
+        - { id: d, text: { en: "A multi-Region CloudTrail trail that logs management events to an Amazon S3 bucket." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          As soon as it is enabled, GuardDuty consumes CloudTrail management events, VPC flow logs and Route 53 Resolver DNS query logs through independent, duplicated streams. You don't need to create flow logs, query logging or a trail for GuardDuty; you configure them only for your own retention and investigations.
+      options:
+        a: { en: "GuardDuty doesn't need VPC flow logs to exist in the account; it reads its own stream of flow data." }
+        b: { en: "GuardDuty analyzes DNS data from a stream separate from the query logging feature, which doesn't affect its analysis." }
+        d: { en: "GuardDuty reads management events directly from CloudTrail; a trail matters only for the company's own log retention." }
+    references:
+      - title: GuardDuty foundational data sources
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_data-sources.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-11-02
+    objective: "1.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs a partner portal on Amazon EC2 instances. The security group of the instances allows HTTPS only from the partners' IP ranges, and this restriction must stay in place. The team created an Amazon Route 53 health check for the portal's public endpoint to detect outages, but the health check always reports the endpoint as unhealthy, although partners can use the portal.
+
+        Which solution will fix the health check?
+    body:
+      options:
+        - { id: a, text: { en: "Allow HTTPS from 0.0.0.0/0 in the security group so that every health checker can connect." } }
+        - { id: b, text: { en: "Change the health check protocol from HTTPS to TCP so that only the port is tested." } }
+        - { id: c, text: { en: "Turn off string matching on the health check so that any HTTP response counts as healthy." } }
+        - { id: d, text: { en: "Allow HTTPS from the Route 53 health checker IP ranges in the security group of the instances." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Public Route 53 health checks connect from the health checkers' own IP address ranges, published as the ROUTE53_HEALTHCHECKS service in the AWS IP ranges and as an AWS-managed prefix list. Allowing only these ranges in addition to the partners keeps the portal closed to the rest of the internet.
+      options:
+        a: { en: "Opening HTTPS to the whole internet breaks the requirement to keep access limited to partners." }
+        b: { en: "A TCP health check still connects from the health checker addresses, which the security group drops." }
+        c: { en: "The health checkers can't even open a connection, so the content of the response is never evaluated." }
+    references:
+      - title: IP address ranges of Amazon Route 53 servers
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/route-53-ip-addresses.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-11-03
+    objective: "1.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's delegated AWS Config administrator account deployed an organization conformance pack in us-east-1. AWS Config recording is enabled in every account in us-east-1 and eu-west-1, and workloads run in both Regions. The compliance team finds that resources in eu-west-1 are never evaluated by the rules of the pack.
+
+        Which solution will meet the requirement to evaluate the resources in both Regions?
+    body:
+      options:
+        - { id: a, text: { en: "Create an organization aggregator in us-east-1 that includes eu-west-1 as a source Region." } }
+        - { id: b, text: { en: "Turn on cross-Region aggregation in Security Hub CSPM with eu-west-1 as a linked Region." } }
+        - { id: c, text: { en: "Deploy the same organization conformance pack from the administrator account in eu-west-1." } }
+        - { id: d, text: { en: "Record global resource types in us-east-1 so that the pack's rules see all the Regions." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A conformance pack is deployed to an account and a Region, or across the organization in the Region where you deploy it. To evaluate resources in eu-west-1, the administrator must deploy the pack in eu-west-1 as well.
+      options:
+        a: { en: "An aggregator only gives a read-only view of configuration and compliance data; it doesn't run any rule in eu-west-1." }
+        b: { en: "Cross-Region aggregation collects Security Hub CSPM findings; it doesn't deploy AWS Config rules." }
+        d: { en: "Global resources are IAM-type resources; recording them doesn't make the rules evaluate regional resources of eu-west-1." }
+    references:
+      - title: Conformance Packs for AWS Config
+        url: https://docs.aws.amazon.com/config/latest/developerguide/conformance-packs.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-11-04
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's security operations center triages all findings in AWS Security Hub CSPM. Amazon Macie runs sensitive data discovery jobs on the company's S3 buckets with the default Macie settings. Analysts see Macie policy findings, such as a bucket that became public, in Security Hub CSPM, but they never see the findings about buckets that contain credit card numbers. The company wants all Macie findings in Security Hub CSPM with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Change the Macie publication settings so that sensitive data findings are also published to Security Hub CSPM." } }
+        - { id: b, text: { en: "Change the Macie publication frequency of updated policy findings from 15 minutes to 1 hour." } }
+        - { id: c, text: { en: "Turn on automated sensitive data discovery so that Macie publishes its sensitive data findings continuously." } }
+        - { id: d, text: { en: "Create an EventBridge rule for Macie findings with a Lambda function that imports them into Security Hub CSPM." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, Macie publishes only new and updated policy findings to Security Hub CSPM. Enabling sensitive data findings in the Macie publication settings makes Macie publish each sensitive data finding as soon as it is processed, with no code to maintain.
+      options:
+        b: { en: "The frequency applies to updates of policy findings; it doesn't add sensitive data findings to Security Hub CSPM." }
+        c: { en: "Automated discovery changes how buckets are analyzed, not which findings Macie publishes to Security Hub CSPM." }
+        d: { en: "A custom import function works but adds code to build and maintain, which isn't the least operational overhead." }
+    references:
+      - title: Evaluating Macie findings with AWS Security Hub CSPM
+        url: https://docs.aws.amazon.com/macie/latest/user/securityhub-integration.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-11-05
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's management account designated the security tooling account as the delegated Amazon GuardDuty administrator in us-east-1, and GuardDuty is enabled there for all accounts in AWS Organizations. The company now runs workloads in eu-west-1 too. The security tooling account must see and manage the GuardDuty findings of all accounts in eu-west-1.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In us-east-1, turn on cross-Region aggregation in GuardDuty with eu-west-1 as a linked Region." } }
+        - { id: b, text: { en: "In eu-west-1, designate the same account as delegated administrator and enable GuardDuty for all members." } }
+        - { id: c, text: { en: "In us-east-1, create an EventBridge rule that matches GuardDuty findings from eu-west-1 member accounts." } }
+        - { id: d, text: { en: "In eu-west-1, have each account send a GuardDuty membership invitation to the security tooling account." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GuardDuty is a Regional service: the delegated administrator and its members must be set up through AWS Organizations in each Region where GuardDuty is enabled. The same account must be the delegated administrator in every Region.
+      options:
+        a: { en: "GuardDuty has no cross-Region aggregation of its own; a delegated administrator in us-east-1 manages members only in that Region." }
+        c: { en: "An EventBridge rule in us-east-1 receives only us-east-1 events, and GuardDuty isn't even managed for the members in eu-west-1." }
+        d: { en: "Invitations are the manual method for accounts outside the organization, and the administrator, not the members, sends them." }
+    references:
+      - title: Managing GuardDuty accounts with AWS Organizations
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-11-06
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany's security operations team builds Amazon EventBridge rules in its AWS Security Hub CSPM administrator account. Each rule must match one type of event that Security Hub CSPM sends to EventBridge, and must not receive events that the requirement does not ask for.
+
+        Match each requirement with the `detail-type` value that its rule must match. Each value can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: imported, text: "Security Hub Findings - Imported" }
+        - { id: custom, text: "Security Hub Findings - Custom Action" }
+        - { id: insight, text: "Security Hub Insight Results" }
+        - { id: guardduty, text: "GuardDuty Finding" }
+        - { id: apicall, text: "AWS API Call via CloudTrail" }
+      targets:
+        - { id: t1, text: { en: "Stream every new finding and every update to an existing finding to the company's SIEM." } }
+        - { id: t2, text: { en: "Start an isolation workflow only for the findings that an analyst selects in the console." } }
+        - { id: t3, text: { en: "Send the resource identifiers of a saved query's results when an analyst chooses an action on it." } }
+    answer:
+      mapping: { t1: imported, t2: custom, t3: insight }
+    explanation:
+      correct:
+        en: |
+          Security Hub CSPM automatically sends every new finding and every update as a Findings - Imported event. A custom action chosen on selected findings (up to 20) sends Findings - Custom Action events, and a custom action on insight results sends Insight Results events, which contain only the resource identifiers.
+      options:
+        guardduty: { en: "GuardDuty Finding events come from GuardDuty itself, not from Security Hub CSPM, and carry no analyst selection." }
+        apicall: { en: "AWS API Call via CloudTrail events record API calls; they don't carry Security Hub CSPM findings or insight results." }
+    references:
+      - title: Security Hub CSPM event types in EventBridge
+        url: https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-cwe-integration-types.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-11-07
+    objective: "1.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany manages AWS Security Hub CSPM from a delegated administrator account and runs the AWS Foundational Security Best Practices standard in eu-west-1 for all member accounts. The new Security Hub is not enabled. Ten accounts that joined the organization last month show no control findings for their Amazon EC2 security groups and Amazon EBS volumes, while other accounts do. AWS Config was never set up in the ten accounts, and AWS Config is enabled in the administrator account.
+
+        Which combination of actions will produce the missing control findings? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In each of the ten accounts, turn on the AWS Config configuration recorder in eu-west-1." } }
+        - { id: b, text: { en: "In each of the ten accounts, create the AWS Config managed rules that the controls of the standard use." } }
+        - { id: c, text: { en: "In the administrator account, create an organization aggregator so that Security Hub CSPM reads member data." } }
+        - { id: d, text: { en: "Configure the recorders to record the resource types that the enabled controls evaluate." } }
+        - { id: e, text: { en: "In each of the ten accounts, create a CloudTrail trail so that Security Hub CSPM receives configuration changes." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Control findings need AWS Config in each Region where Security Hub CSPM is enabled, for the administrator and for every member account. The recorders must also record the resource types that correspond to the enabled controls; Security Hub CSPM then creates its service-linked Config rules itself.
+      options:
+        b: { en: "Security Hub CSPM creates service-linked AWS Config rules for its controls; creating the rules by hand isn't needed." }
+        c: { en: "An aggregator is a read-only view; Security Hub CSPM evaluates controls from the recorder and rules of each member account." }
+        e: { en: "Control checks rely on AWS Config recording, not on a CloudTrail trail." }
+    references:
+      - title: Enabling and configuring AWS Config for Security Hub CSPM
+        url: https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-setup-prereqs.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-11-08
+    objective: "1.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany wants AWS Health and AWS Config compliance change events from all 70 accounts of its organization in a custom event bus named security-events in its security account, in the same Region. A rule on that bus must notify an Amazon SNS topic. The company deploys resources in the member accounts with CloudFormation StackSets, and every account must be allowed without listing account IDs.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Add a resource-based policy to the security-events bus that allows the organization ID to put events." } }
+        - { id: b, text: { en: "In each member account, create a rule that targets the security-events bus ARN with an IAM role that can put events on it." } }
+        - { id: c, text: { en: "On the security-events bus, create a rule that matches the forwarded events and targets the SNS topic." } }
+        - { id: d, text: { en: "On the security-events bus, set the account field of the rule's event pattern to \"*\" to accept every account." } }
+        - { id: e, text: { en: "In each member account, create an IAM role that the security account assumes to read the member's default event bus." } }
+        - { id: f, text: { en: "Create an archive on the security-events bus so that the events of the member accounts are replayed into it." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          The receiving bus needs a resource-based policy that grants the organization permission to put events. Each sender account needs a rule whose target is the receiving bus, with an IAM role (required for cross-account bus targets created after March 2, 2023). A rule on the receiving bus then matches the forwarded events and sends them to SNS.
+      options:
+        d: { en: "A \"*\" in the account field matches nothing; omit the field to match every account that the bus policy allows." }
+        e: { en: "EventBridge pushes events from the sender account to the target bus; a receiver can't pull another account's events by assuming a role." }
+        f: { en: "An archive stores events that already reached a bus for later replay; it doesn't bring events from other accounts." }
+    references:
+      - title: Sending and receiving events between AWS accounts in Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany enabled Amazon GuardDuty in all accounts with its foundational data sources only; no protection plan is turned on. A threat model review of a data platform describes this scenario: stolen credentials are used to discover resources, make an S3 bucket policy overly permissive, and then copy objects out of the bucket within a few hours. Each step alone would produce at most a low-severity signal. The security team wants GuardDuty to raise one critical finding that covers the whole sequence, including the copy of the objects, at the LOWEST additional cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Extended Threat Detection for GuardDuty in each account and Region so that it correlates the steps." } }
+        - { id: b, text: { en: "Turn on the GuardDuty S3 Protection plan so that the data events of the buckets enter the correlation." } }
+        - { id: c, text: { en: "Turn on Amazon Detective so that it builds a finding group from the findings of the stolen credentials." } }
+        - { id: d, text: { en: "Turn on GuardDuty Runtime Monitoring so that the processes that copy the objects are analyzed." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Extended Threat Detection is already enabled with GuardDuty at no additional cost and raises critical attack sequence findings from the signals of the enabled data sources and plans. Without S3 Protection it can detect that a bucket policy became overly permissive, but only S3 Protection lets it detect the data exfiltration that follows.
+      options:
+        a: { en: "Extended Threat Detection is enabled automatically with GuardDuty; it is not a setting to turn on, and without S3 Protection it still misses the exfiltration." }
+        c: { en: "Detective helps investigate findings; it doesn't make GuardDuty raise an attack sequence finding, and it adds cost." }
+        d: { en: "Runtime Monitoring analyzes operating system activity on EC2, EKS and ECS; copying objects with stolen credentials is S3 API activity." }
+    references:
+      - title: GuardDuty Extended Threat Detection
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-11-10
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany manages Amazon GuardDuty from a delegated administrator account. To reduce noise from sandbox accounts, an administrator created a suppression rule whose only criterion is the finding type UnauthorizedAccess:EC2/SSHBruteForce. An EventBridge rule in the administrator account sends findings to the security operations center (SOC). The SOC no longer receives this finding type for production accounts, and must receive it again for production while it stays suppressed for the sandbox accounts.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Add an account ID criterion that lists only the sandbox accounts to the suppression rule." } }
+        - { id: b, text: { en: "Change the EventBridge rule so that its pattern also matches findings that are archived." } }
+        - { id: c, text: { en: "Replace the EventBridge rule with one that matches findings imported into Security Hub CSPM." } }
+        - { id: d, text: { en: "Replace the suppression rule with a suppression rule created in each sandbox account." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A suppression rule archives every new finding that matches its criteria, in all accounts the administrator manages. Adding the account ID criterion limits suppression to the sandbox accounts, so production findings are no longer archived and reach EventBridge again.
+      options:
+        b: { en: "Suppressed findings are never sent to EventBridge, so no event pattern can match them." }
+        c: { en: "Suppressed findings are not sent to Security Hub CSPM either." }
+        d: { en: "In a multi-account environment, only the GuardDuty administrator can create suppression rules." }
+    references:
+      - title: Suppression rules in GuardDuty
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/findings_suppression-rule.html
+      - title: Filtering findings in GuardDuty
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_filter-findings.html

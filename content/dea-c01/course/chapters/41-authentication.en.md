@@ -97,7 +97,7 @@ aws redshift create-cluster --cluster-identifier analytics \
   --master-username admin --manage-master-password
 ```
 
-With `--manage-master-password`, Redshift generates the admin password, stores it in Secrets Manager and rotates it every 30 days by default; you cannot also pass a master user password. If the cluster is paused when rotation runs, rotation fails and stops until you call `RotateSecret`.
+With `--manage-master-password`, Redshift generates the admin password, stores it in Secrets Manager and rotates it every 30 days by default; you cannot also pass a master user password. If the cluster is paused when rotation runs (or, for Redshift Serverless, the namespace has no associated workgroup), rotation fails and stops until you call `RotateSecret`.
 
 Service-specific rules: Amazon MSK SASL/SCRAM secrets must be named with the prefix `AmazonMSK_` and encrypted with a customer managed KMS key (not the default Secrets Manager key). Glue connections can reference a secret instead of storing a user name and password.
 
@@ -186,7 +186,7 @@ In a **managed** (or serverless) service AWS runs the infrastructure, operating 
 | --- | --- | --- |
 | Examples | Kafka, Spark, Airflow or PostgreSQL on EC2 | Amazon MSK, EMR Serverless or AWS Glue, Amazon MWAA, Amazon RDS |
 | Patching, OS hardening | You | AWS (maintenance windows you choose for some services) |
-| Authentication | OS users, SSH keys, engine users, Kerberos or LDAP you operate | IAM (MSK IAM access control, Glue and EMR Serverless job roles, RDS IAM authentication), plus engine users where needed |
+| Authentication | OS users, SSH keys, engine users, Kerberos or LDAP you operate | IAM (MSK IAM access control, the only client authentication of MSK Serverless; Glue and EMR Serverless job roles, RDS IAM authentication), plus engine users where needed |
 | Network | Security groups, plus everything on the instance | Security groups and endpoints of the service |
 | Credentials | Stored and rotated by your scripts | Secrets Manager integrations, managed rotation |
 | Scaling and availability | You design them | Built in or configured |

@@ -41,7 +41,7 @@ Name format: in `c7g.xlarge`, `c` is the family, `7` the generation, `g` an opti
 | **Amazon Elastic Container Registry (Amazon ECR)** | Managed registry that stores container images | Store and share Docker or OCI images privately |
 | **AWS Fargate** | Serverless compute engine for ECS and EKS: no EC2 instances to manage | Containers without servers or clusters of instances to patch and scale |
 
-ECS and EKS run containers either on EC2 instances that you manage (full control, specific instance types, GPUs) or on Fargate (AWS manages the servers).
+ECS and EKS run containers either on EC2 instances that you manage (full control, specific instance types, GPUs) or on Fargate (AWS manages the servers, but Fargate offers no GPUs).
 
 > **Exam tip.** "Kubernetes" in the stem points to EKS. "Run containers without managing servers" points to Fargate. ECR stores images; it doesn't run them.
 
@@ -54,7 +54,7 @@ ECS and EKS run containers either on EC2 instances that you manage (full control
 | --- | --- | --- |
 | Unit | A function (your code) | A container (task or pod) |
 | Triggered by | Events: S3 uploads, API Gateway requests, SQS messages, schedules, DynamoDB streams | ECS or EKS, which start and keep tasks running |
-| Duration | Up to 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations) | Long-running services or jobs |
+| Duration | Up to 30 minutes per invocation for an on-demand Event Function (since November 2026); Web Functions keep 15 minutes; on Lambda Managed Instances, 30 minutes synchronous and 90 minutes asynchronous | Long-running services or jobs |
 | Billing | Per request and per millisecond of duration, by memory allocated | For the vCPU and memory that the tasks request, while they run |
 | Typical use | Resize an image after upload, process a message, back end of an API | Web services and APIs packaged as containers |
 

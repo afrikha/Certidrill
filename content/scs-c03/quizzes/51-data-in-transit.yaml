@@ -1,0 +1,320 @@
+chapter: 51-data-in-transit
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Amazon S3 bucket already has a bucket policy that denies every request sent over plain HTTP. A new standard requires the bucket to also refuse requests from clients that negotiate a TLS version older than 1.2.
+
+        Which bucket policy statement should the company add?
+    body:
+      options:
+        - { id: a, text: { en: "A Deny statement for all principals with the condition \"Bool\": { \"aws:SecureTransport\": \"true\" }" } }
+        - { id: b, text: { en: "A Deny statement for all principals with the condition \"NumericLessThan\": { \"s3:TlsVersion\": 1.2 }" } }
+        - { id: c, text: { en: "An Allow statement for all principals with the condition \"NumericGreaterThan\": { \"s3:TlsVersion\": 1.2 }" } }
+        - { id: d, text: { en: "A Deny statement for all principals with the condition \"Null\": { \"s3:TlsVersion\": \"false\" }" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The s3:TlsVersion condition key carries the TLS version that the client used, and a Deny statement with NumericLessThan 1.2 refuses older versions while the existing aws:SecureTransport statement keeps refusing plain HTTP. AWS also recommends excluding AWS service principals from such a Deny, because the key is redacted on service-to-service calls.
+      options:
+        a: { en: "Denying when aws:SecureTransport is true would block every HTTPS request, which is the opposite of the goal." }
+        c: { en: "An Allow does not refuse anything, and NumericGreaterThan 1.2 would not even match TLS 1.2 clients." }
+        d: { en: "Null false matches every request that carries a TLS version, so this statement would deny all HTTPS requests." }
+    references:
+      - title: Bucket policy examples using condition keys
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-51-02
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's data center connects to a VPC through AWS Direct Connect with a private virtual interface. Servers in the data center must upload files to Amazon S3 in the same Region by using private IP addresses, without sending traffic over the internet.
+
+        Which VPC resource should the company create?
+    body:
+      options:
+        - { id: a, text: { en: "A gateway VPC endpoint for Amazon S3, with a route for the data center's CIDR range" } }
+        - { id: b, text: { en: "A NAT gateway in a public subnet, with routes from the Direct Connect gateway to it" } }
+        - { id: c, text: { en: "An interface VPC endpoint for Amazon S3 in subnets reachable from the data center" } }
+        - { id: d, text: { en: "A VPC endpoint service for Amazon S3 behind a Network Load Balancer in the VPC" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An S3 interface endpoint is a set of network interfaces with private IP addresses in the VPC's subnets, so on-premises servers can reach it over Direct Connect or VPN and the requests stay on the AWS network. Gateway endpoints serve only resources inside the VPC.
+      options:
+        a: { en: "Gateway endpoints are route table targets for traffic from the VPC itself; they cannot be used from on premises." }
+        b: { en: "A NAT gateway sends traffic to the public S3 endpoints over an internet gateway, which the requirement forbids." }
+        d: { en: "An endpoint service exposes the company's own application to other VPCs; it cannot front Amazon S3." }
+    references:
+      - title: AWS PrivateLink for Amazon S3
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/privatelink-interface-endpoints.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-51-03
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon RDS for MySQL 8.4 DB instance that uses a custom DB parameter group. Some applications connect with SSL/TLS and others connect without it. A new rule requires the database to refuse every connection that does not use SSL/TLS. The change must not cause downtime.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Set require_secure_transport to 1 in the custom DB parameter group of the DB instance." } }
+        - { id: b, text: { en: "Set rds.force_ssl to 1 in the custom DB parameter group, and reboot the DB instance." } }
+        - { id: c, text: { en: "Set require_secure_transport to 1 in the default DB parameter group of the MySQL 8.4 family." } }
+        - { id: d, text: { en: "Distribute the RDS CA bundle, and configure every client with the VERIFY_IDENTITY SSL mode." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For RDS for MySQL, require_secure_transport set to 1 makes the server reject connections that do not use SSL/TLS (MySQL error 3159). It defaults to 0 on MySQL 8.4 and lower, and the change takes effect without a reboot.
+      options:
+        b: { en: "rds.force_ssl is the RDS for PostgreSQL and SQL Server parameter; RDS for MySQL uses require_secure_transport." }
+        c: { en: "Default DB parameter groups cannot be modified; the setting goes in the custom group that the instance uses." }
+        d: { en: "Client settings protect the clients that are reconfigured, but the server would still accept connections without SSL/TLS." }
+    references:
+      - title: Requiring SSL/TLS for all connections to a MySQL DB instance on Amazon RDS
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/mysql-ssl-connections.require-ssl.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-51-04
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company serves its website through an Amazon CloudFront distribution with an alternate domain name and an ACM certificate. The viewer protocol policy is already set to redirect HTTP to HTTPS. A new security standard requires that viewers connect to CloudFront only with TLS 1.3.
+
+        Which change will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Change the viewer protocol policy of every cache behavior from Redirect HTTP to HTTPS to HTTPS only." } }
+        - { id: b, text: { en: "Change the security policy of the distribution to TLSv1.2_2025, the newest TLSv1.2 policy." } }
+        - { id: c, text: { en: "Set the origin protocol policy to HTTPS only, and select TLSv1.2 as the only origin SSL protocol." } }
+        - { id: d, text: { en: "Change the security policy of the distribution to TLSv1.3_2025, which offers only TLS 1.3." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The viewer security policy of the distribution chooses the protocols and ciphers that CloudFront negotiates with viewers. TLSv1.3_2025 supports only TLS 1.3 and its ciphers, whereas every TLSv1.2 policy also accepts TLS 1.2.
+      options:
+        a: { en: "The viewer protocol policy only decides between HTTP and HTTPS; it does not choose the TLS version of HTTPS connections." }
+        b: { en: "TLSv1.2_2025 accepts both TLS 1.2 and TLS 1.3, so TLS 1.2 viewers could still connect." }
+        c: { en: "Origin settings apply to the connection from CloudFront to the origin, not to the viewers' connections." }
+    references:
+      - title: Supported protocols and ciphers between viewers and CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-51-05
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security engineer is planning a cluster of Amazon EC2 instances whose nodes exchange data over a protocol that does not support TLS. The engineer wants to choose only instance types on which the Nitro System automatically encrypts the traffic between instances, and needs the current list for the eu-west-3 Region.
+
+        Which AWS CLI command returns this list?
+    body:
+      options:
+        - { id: a, text: { en: "`aws ec2 describe-instances --filters Name=network-interface.encryption-in-transit,Values=true --region eu-west-3`" } }
+        - { id: b, text: { en: "`aws ec2 get-ebs-encryption-by-default --region eu-west-3`, then filter the instance types that it lists" } }
+        - { id: c, text: { en: "`aws ec2 describe-instance-type-offerings --filters Name=location,Values=eu-west-3 --region eu-west-3`" } }
+        - { id: d, text: { en: "`aws ec2 describe-instance-types --filters Name=network-info.encryption-in-transit-supported,Values=true --region eu-west-3`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          describe-instance-types exposes the network-info.encryption-in-transit-supported attribute of each instance type. Filtering on true returns the types that encrypt traffic between instances automatically, which can be more current than the static list in the documentation.
+      options:
+        a: { en: "describe-instances lists running instances, not instance types, and it has no filter for in-transit encryption support." }
+        b: { en: "get-ebs-encryption-by-default returns only whether EBS encryption by default is on; it lists no instance types." }
+        c: { en: "describe-instance-type-offerings shows where instance types are available, not whether they encrypt traffic between instances." }
+    references:
+      - title: Data protection in Amazon EC2
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/data-protection.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-51-06
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's AWS Client VPN endpoint uses SAML federated authentication and has three authorization rules: the Developers group can reach 10.0.0.0/16, the Managers group can reach 0.0.0.0/0, and, since last week, the Managers group can also reach 10.0.2.119/32, a reporting database in the development VPC. Developers now report that they can no longer reach 10.0.2.119, although they still reach every other host in 10.0.0.0/16. Both groups must reach the reporting database, and managers must not get access to any other host in 10.0.0.0/16.
+
+        What should the security engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Delete the Managers rule for 10.0.2.119/32, because the Managers rule for 0.0.0.0/0 already covers the database." } }
+        - { id: b, text: { en: "Replace the Developers rule for 10.0.0.0/16 with a rule for 10.0.0.0/8, so that it covers the database again." } }
+        - { id: c, text: { en: "Add an authorization rule that gives the Developers group access to 10.0.2.119/32." } }
+        - { id: d, text: { en: "Add an authorization rule that gives all users access to 10.0.0.0/16, and keep the existing group rules." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Client VPN evaluates authorization rules by longest prefix match. Since the /32 rule exists, it is the most specific rule for 10.0.2.119 and it grants only the Managers group, so developers no longer fall back to their /16 rule. A /32 rule for the Developers group restores their access without widening managers' access.
+      options:
+        a: { en: "0.0.0.0/0 is evaluated last and covers only destinations that no other rule references; 10.0.0.0/16 is referenced, so managers would lose the database." }
+        b: { en: "A /8 is less specific than the /32 rule, so the Managers rule would still be the match for 10.0.2.119." }
+        d: { en: "An all-users rule for 10.0.0.0/16 would give managers access to the whole development VPC, which the requirement forbids." }
+    references:
+      - title: AWS Client VPN authorization rules
+        url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/cvpn-working-rules.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-51-07
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany must encrypt the traffic exchanged between the nodes of several workloads in one AWS Region. Application code must not change unless a requirement says otherwise.
+
+        Match each requirement with the control that meets it. Each control can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: nitro, text: { en: "Supported Nitro instance types in the same VPC or peered VPCs" } }
+        - { id: mesh, text: { en: "Service mesh with mTLS and certificates from AWS Private CA" } }
+        - { id: sagemaker, text: { en: "EnableInterContainerTrafficEncryption on the job" } }
+        - { id: emr, text: { en: "Security configuration with in-transit encryption" } }
+        - { id: n2n, text: { en: "Node-to-node encryption on the domain" } }
+        - { id: netpol, text: { en: "Kubernetes network policies between namespaces" } }
+        - { id: ebskms, text: { en: "Customer managed KMS key on the node volumes" } }
+      targets:
+        - id: t1
+          text: { en: "A self-managed database cluster on Amazon EC2 replicates over a proprietary protocol between nodes in two peered VPCs." }
+        - id: t2
+          text: { en: "Microservices on Amazon EKS must authenticate each other with X.509 certificates and encrypt every call." }
+        - id: t3
+          text: { en: "A distributed Amazon SageMaker AI training job exchanges model parameters between its instances." }
+        - id: t4
+          text: { en: "Apache Spark jobs on Amazon EMR exchange shuffle data between cluster nodes." }
+        - id: t5
+          text: { en: "An Amazon OpenSearch Service domain must encrypt traffic between its nodes before fine-grained access control is enabled." }
+    answer:
+      mapping: { t1: nitro, t2: mesh, t3: sagemaker, t4: emr, t5: n2n }
+    explanation:
+      correct:
+        en: |
+          Supported Nitro instance types encrypt traffic between instances in the same or peered VPCs of a Region with no software change. A service mesh with Private CA certificates adds mutual authentication and encryption between pods. SageMaker AI encrypts traffic between training containers when inter-container traffic encryption is enabled on the job. EMR encrypts traffic between nodes through a security configuration, and OpenSearch Service node-to-node encryption is a prerequisite of fine-grained access control.
+      options:
+        netpol: { en: "Network policies control which pods can talk to each other, but they do not encrypt traffic." }
+        ebskms: { en: "A KMS key on volumes encrypts data at rest, not the traffic exchanged between nodes." }
+    references:
+      - title: Data protection in Amazon EC2
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/data-protection.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-51-08
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany's Linux instances run in private subnets of a VPC that has no internet gateway and no NAT gateway, and must never have a path to the internet. SSM Agent is installed, and the instance profile allows Systems Manager. Administrators need interactive shell access from their laptops. The security groups of the instances must not contain any inbound rule, and every command that administrators run must be logged to Amazon CloudWatch Logs.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Have administrators start SSH sessions through Session Manager with AWS-StartSSHSession, and turn on session logging to CloudWatch Logs." } }
+        - { id: b, text: { en: "Create interface VPC endpoints with private DNS for the Systems Manager services that Session Manager uses." } }
+        - { id: c, text: { en: "Create an EC2 Instance Connect Endpoint in a private subnet, and allow port 22 from its security group to the instances." } }
+        - { id: d, text: { en: "Have administrators start shell sessions with Session Manager, and turn on session logging to CloudWatch Logs in its preferences." } }
+        - { id: e, text: { en: "Create an AWS Client VPN endpoint associated with the private subnets, and allow port 22 from the endpoint to the instances." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Session Manager gives shell access without inbound ports, bastion hosts or SSH keys, controlled by IAM, and standard shell sessions can be logged to CloudWatch Logs. Without an internet path, the instances reach Systems Manager through interface VPC endpoints for the services that Session Manager uses, with private DNS so that the agent's default endpoints resolve to them.
+      options:
+        a: { en: "Session Manager only tunnels SSH sessions, which encrypt their own data, so session logging is not available for them." }
+        c: { en: "An EC2 Instance Connect Endpoint needs an inbound rule for port 22 on the instances, which is forbidden." }
+        e: { en: "Client VPN still needs an inbound SSH rule on the instances, and SSH commands are not logged to CloudWatch Logs." }
+    references:
+      - title: AWS Systems Manager Session Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-51-09
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany exposes a partner API through an internet-facing Application Load Balancer with an HTTPS listener. Partners will now authenticate with client certificates issued by AnyCompany's private CA. The load balancer must refuse any client whose certificate was not issued by this CA or has been revoked, and the application must authorize each call based on the subject of the client certificate. The developers want the LEAST change to the application, which must not parse or validate certificate chains.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure mutual TLS in passthrough mode, and have the application validate the chain and the revocation status and then read the subject from the X-Amzn-Mtls-Clientcert header." } }
+        - { id: b, text: { en: "Configure mutual TLS in verify mode with a trust store from the CA bundle and the CA's revocation list, and have the application read the X-Amzn-Mtls-Clientcert-Subject header." } }
+        - { id: c, text: { en: "Configure mutual TLS in verify mode with a trust store from the CA bundle only, and have the application read the X-Amzn-Mtls-Clientcert-Subject header and check revocation itself." } }
+        - { id: d, text: { en: "Configure mutual TLS in passthrough mode, and have the application read the subject of the client certificate from the X-Amzn-Mtls-Clientcert-Subject header." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In verify mode, the load balancer authenticates client certificates during the TLS handshake against a trust store built from the CA bundle, with optional revocation lists, so untrusted or revoked certificates never reach the targets. It then passes certificate details such as the subject to the targets in X-Amzn-Mtls-Clientcert-* headers.
+      options:
+        a: { en: "In passthrough mode the load balancer does not verify the certificate, so the application must validate chains, which the developers want to avoid." }
+        c: { en: "Without the revocation list in the trust store, the load balancer accepts revoked certificates and the application must check revocation." }
+        d: { en: "Passthrough mode verifies nothing and sends only the X-Amzn-Mtls-Clientcert header with the whole chain, not a subject header." }
+    references:
+      - title: Mutual authentication with TLS in Application Load Balancer
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/mutual-authentication.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-51-10
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An auditor reviews five network flows of AnyCompany's workloads. None of the applications uses TLS or any other encryption of its own, and no VPC Encryption Controls are configured. The auditor must list the flows that travel unencrypted on the AWS network.
+
+        Which flows are NOT encrypted in transit? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Traffic between two M6i instances in two peered VPCs of the same Region, without any load balancer or transit gateway" } }
+        - { id: b, text: { en: "Traffic between two C5 instances in the same VPC, in two different Availability Zones of the Region" } }
+        - { id: c, text: { en: "Traffic between two M7i instances in the same subnet, sent through an internal Network Load Balancer in that subnet" } }
+        - { id: d, text: { en: "Traffic between two M5 instances in two VPCs of different Regions, connected by inter-Region VPC peering" } }
+        - { id: e, text: { en: "Traffic between two C5 instances in the same subnet of one Availability Zone, sent directly between them" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Nitro encryption between instances needs supported instance types and direct traffic in the same or peered VPCs: a load balancer in the path removes it even for M7i, and C5 is not a supported type. Both flows stay inside one Availability Zone, so the encryption that AWS applies between Availability Zones and between Regions does not cover them either.
+      options:
+        a: { en: "M6i is a supported type, and the traffic stays in peered VPCs of one Region with no intermediate device, so the Nitro System encrypts it." }
+        b: { en: "C5 has no Nitro encryption, but all traffic between Availability Zones is encrypted at the physical layer." }
+        d: { en: "Inter-Region VPC peering traffic is bulk-encrypted when it leaves a Region, on top of the physical-layer encryption between Regions." }
+    references:
+      - title: Data protection in Amazon EC2
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/data-protection.html

@@ -55,7 +55,7 @@ For your own endpoints, terminate HTTPS on CloudFront, an Application Load Balan
 | --- | --- |
 | Validity of a public certificate | 198 days |
 | Validation | DNS (recommended, needed for automatic renewal), email; HTTP only for CloudFront distribution tenants |
-| Renewal | Automatic for DNS-validated certificates in use, starting 45 days before expiry; the ARN doesn't change |
+| Renewal | Automatic for DNS-validated certificates in use, before they expire; the ARN doesn't change |
 | Region | Certificates are Regional: CloudFront and edge-optimized API Gateway custom domains need the certificate in US East (N. Virginia); a Regional API or a load balancer needs it in its own Region |
 | Imported certificates | Any CA, PEM format; no managed renewal: monitor expiry with EventBridge and reimport (same ARN) |
 | Export | Public certificates created on or after June 17, 2025 can be requested as exportable, for EC2 or on-premises servers |

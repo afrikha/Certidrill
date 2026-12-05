@@ -9,7 +9,7 @@ Collect in **order of volatility**: what disappears first is captured first.
 | --- | --- | --- |
 | Memory (processes, network connections, keys in RAM) | Memory acquisition tool run through Systems Manager Run Command, or the forensics orchestrator | Lost on stop, reboot or termination: capture before anything else changes the instance |
 | Instance metadata and state | `describe-instances`, console output and screenshot, attached roles, security groups, ENIs, tags | Record before modifying anything |
-| Disk | EBS snapshots of every volume (`CreateSnapshots` for all volumes of an instance at once), shared with or copied to the forensic account | Snapshots encrypted with the default AWS managed key cannot be shared: copy them with a customer managed key first |
+| Disk | EBS snapshots of every volume (`CreateSnapshots` for all volumes of an instance at once), shared with or copied to the forensic account | Snapshots encrypted with the default AWS managed key cannot be shared as they are: copy them with a customer managed key, or associate a customer managed key with them (no re-encryption), before sharing |
 | AWS API activity | CloudTrail organization trail (management events, plus data events for S3, Lambda or DynamoDB where enabled) | Enable log file integrity validation |
 | Network | VPC Flow Logs, Route 53 Resolver query logs, ELB, CloudFront and WAF logs | Flow Logs record metadata, not packet contents |
 | OS and application logs | CloudWatch agent to CloudWatch Logs, EKS control plane audit logs | Logs left only on the instance can be altered by the attacker |
@@ -31,7 +31,7 @@ aws cloudtrail validate-logs \
 
 **Evidence bucket**: versioning plus **S3 Object Lock** in **compliance mode** (no user, not even the root user, can delete or overwrite a locked version before its retention date) or **governance mode** (users with `s3:BypassGovernanceRetention` can override, sending `x-amz-bypass-governance-retention:true`); a **legal hold** has no expiry and stays until removed. Add SSE-KMS with a key restricted to responders, a bucket policy limited to the forensic roles, and S3 Glacier storage classes for long retention. Amazon Glacier vaults (and Vault Lock) no longer accept new customers: use S3 storage classes with Object Lock.
 
-> **Exam trap.** Stopping or terminating a compromised instance "to be safe" destroys the memory evidence. The forensic order is isolate, capture memory, snapshot, then decide. Governance mode can be bypassed by privileged users; when the requirement says "no one can delete the evidence", the answer is compliance mode.
+> **Exam trap.** Stopping or terminating a compromised instance "to be safe" destroys the memory evidence. Volatile evidence comes first: capture memory, isolate, snapshot, then decide (the forensics orchestrator follows the same order). Governance mode can be bypassed by privileged users; when the requirement says "no one can delete the evidence", the answer is compliance mode.
 
 <!-- section: log-correlation | objectives: 2.2.2 -->
 ## Searching and correlating logs
@@ -80,7 +80,7 @@ GuardDuty finding types read as `ThreatPurpose:ResourceTypeAffected/ThreatFamily
 
 **Validation questions**: Is the activity explained by a change request, a penetration test or a scanner? Did the API calls succeed or return `AccessDenied` (reconnaissance)? Which other accounts and Regions show the same key, IP or user agent? Which data could the principal reach (Macie classification, CloudTrail data events)? The answers define the scope: affected identities, resources, data and time window.
 
-**Confirmed false positive**: create a GuardDuty **suppression rule** (administrator account only) scoped to the known-good behavior, for example finding type plus image ID of a vulnerability scanner. Suppressed findings are still generated but archived, are not sent to Security Hub CSPM, S3, Detective or EventBridge, and are no longer used as signals for Extended Threat Detection.
+**Confirmed false positive**: create a GuardDuty **suppression rule** (administrator account only) scoped to the known-good behavior, for example finding type plus image ID of a vulnerability scanner. Suppressed findings are still generated but archived, are not sent to Security Hub CSPM, S3, Detective or EventBridge, and are no longer used as signals for Extended Threat Detection. Findings archived manually, by contrast, still feed Extended Threat Detection.
 
 > **Exam trap.** A broad suppression rule is not "least operational overhead": it hides signals needed to detect multi-stage attacks. Suppress only repeatedly confirmed false positives, as narrowly as possible. And a Security Hub CSPM control failure is a misconfiguration, not proof of compromise.
 

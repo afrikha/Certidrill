@@ -137,7 +137,7 @@ Cette RCP bloque, pour les services listés dans les comptes membres, tout princ
 
 **IAM Access Analyzer** valide le périmètre :
 
-- Les **analyseurs d'accès externe**, avec une zone de confiance (compte ou organisation), signalent les ressources partagées hors de celle-ci (compartiments S3, rôles IAM, clés KMS, Lambda, SQS, SNS, Secrets Manager, instantanés, ECR, EFS, DynamoDB).
+- Les **analyseurs d'accès externe**, avec une zone de confiance (compte ou organisation), signalent les ressources partagées hors de celle-ci (compartiments S3, rôles IAM, clés KMS, Lambda, SQS, SNS, Secrets Manager, instantanés, ECR, EFS, tables et flux DynamoDB, compartiments de répertoire S3). Les analyseurs d'accès externe sont régionaux : créez-en un dans chaque Région où vous avez des ressources.
 - Les **analyseurs d'accès interne** montrent quels principaux de l'organisation peuvent atteindre des ressources critiques ; les **analyseurs d'accès inutilisé** listent les rôles, clés, mots de passe, services et actions inutilisés (les deux sont facturés).
 - La **validation des politiques**, les **vérifications de politiques personnalisées** (pas de nouvel accès par rapport à une référence, actions précises non accordées) dans les pipelines CI/CD, et la **génération de politiques** à partir de l'activité CloudTrail.
 

@@ -1,0 +1,307 @@
+chapter: 54-operational-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-54-01
+    objective: "5.4.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web application runs on an Auto Scaling group behind an Application Load Balancer. The group uses only the default EC2 health checks. When the application process crashes on an instance, the load balancer marks the target unhealthy, but the group keeps the instance in service for hours.
+
+        What should the team change so that the group replaces such instances automatically?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on detailed monitoring for the group, so that EC2 status checks run every minute." } }
+        - { id: b, text: { en: "Turn on the Elastic Load Balancing health checks for the group, with a suitable grace period." } }
+        - { id: c, text: { en: "Turn on EC2 automatic recovery on the launch template, so that crashed instances are recovered." } }
+        - { id: d, text: { en: "Turn on deregistration delay on the target group, so that the load balancer removes the target." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With EC2 health checks only, the group replaces an instance when its EC2 status checks fail, and a crashed process doesn't make them fail. Enabling the optional Elastic Load Balancing health checks makes the group treat a target that fails the load balancer's check as unhealthy and replace it, after the health check grace period.
+      options:
+        a: { en: "Detailed monitoring changes the metric frequency; the EC2 status checks still pass while the operating system runs." }
+        c: { en: "Automatic recovery reacts to system status check failures, which indicate host problems, not application crashes." }
+        d: { en: "Deregistration delay only drains connections from targets being removed; it doesn't tell the group to replace anything." }
+    references:
+      - title: Health checks for instances in an Auto Scaling group
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-54-02
+    objective: "5.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer will run a one-day sale that starts at 09:00 UTC next Friday. Its Auto Scaling group uses a target tracking policy on CPU utilization, and the team wants at least 40 instances in service when the sale starts, while target tracking keeps adding instances above that if needed.
+
+        What should the team add?
+    body:
+      options:
+        - { id: a, text: { en: "A predictive scaling policy in forecast and scale mode" } }
+        - { id: b, text: { en: "A step scaling policy with a larger adjustment" } }
+        - { id: c, text: { en: "A one-time scheduled action that sets the minimum to 40" } }
+        - { id: d, text: { en: "A warm pool with 40 stopped instances" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A scheduled action changes the group's capacity values at a set time, once or on a recurring schedule. Setting the minimum to 40 shortly before the sale guarantees the baseline, and the dynamic policy can still scale above it within the new limits.
+      options:
+        a: { en: "Predictive scaling learns from recurring daily or weekly patterns; a one-off sale has no history to forecast from." }
+        b: { en: "A step policy still reacts to an alarm after the load arrives; it doesn't put capacity in place before 09:00." }
+        d: { en: "A warm pool shortens launch time, but stopped instances aren't in service, and nothing would move them in before the load." }
+    references:
+      - title: Scheduled scaling for Amazon EC2 Auto Scaling
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-scheduled-scaling.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-54-03
+    objective: "5.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function processes an Amazon Kinesis data stream through an event source mapping with default settings. A malformed record made the function fail, and processing of that shard stopped for two days. The team wants a failing batch to be split to isolate bad records, processing to continue after at most 1 hour of retries, and the complete failed records, including their payload, to be kept for replay.
+
+        Which configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on BisectBatchOnFunctionError, set MaximumRecordAgeInSeconds to 3600, and add an Amazon SQS queue as on-failure destination." } }
+        - { id: b, text: { en: "Turn on BisectBatchOnFunctionError, set MaximumRecordAgeInSeconds to 3600, and add an Amazon S3 bucket as on-failure destination." } }
+        - { id: c, text: { en: "Set the function's asynchronous invocation config to 2 retries with an Amazon S3 bucket as on-failure destination." } }
+        - { id: d, text: { en: "Raise the parallelization factor of the mapping to 10, and add an Amazon SQS dead-letter queue to the function." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BisectBatchOnFunctionError splits a failed batch to isolate bad records, and a maximum record age stops the retries after 1 hour instead of blocking the shard for up to a week. For stream sources, an S3 on-failure destination receives the full invocation record with the payload, whereas SNS, SQS and Kafka destinations receive only metadata.
+      options:
+        a: { en: "An SQS destination receives only metadata about the failed batch, not the records themselves, so they couldn't be replayed from it." }
+        c: { en: "Asynchronous invocation settings don't apply to an event source mapping, which invokes the function synchronously." }
+        d: { en: "More concurrent batches per shard don't stop retries of the bad batch, and a function dead-letter queue applies only to asynchronous invocations." }
+    references:
+      - title: Retain discarded batch records for a Kinesis Data Streams event source in Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-54-04
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company keeps a warm standby of its trading platform in us-west-2. During a failover, it must be able to launch 24 r7i.4xlarge instances in each of two Availability Zones within minutes, even when that instance type is in high demand in the Region. The vCPU quota of the account is already large enough. The company doesn't want a long-term commitment.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Buy a Compute Savings Plan that covers the 48 instances, so that their capacity is reserved in the Region." } }
+        - { id: b, text: { en: "Turn on Service Quotas Automatic Management in Notify and Auto-Adjust mode for the r7i quota in us-west-2." } }
+        - { id: c, text: { en: "Create immediate-use On-Demand Capacity Reservations for 24 r7i.4xlarge instances in each of the two zones." } }
+        - { id: d, text: { en: "Add a predictive scaling policy to the standby group, so that it forecasts the failover capacity in advance." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On-Demand Capacity Reservations reserve capacity for an instance type in a specific Availability Zone; immediate-use reservations have no term commitment and can be cancelled at any time. They are the way to be sure that the instances can launch when the failover happens.
+      options:
+        a: { en: "Savings Plans give a billing discount in exchange for a commitment; they reserve no capacity." }
+        b: { en: "The quota is already sufficient; quota management doesn't create capacity in an Availability Zone." }
+        d: { en: "Predictive scaling forecasts recurring load from history; it can't foresee a failover, and it doesn't guarantee that capacity exists." }
+    references:
+      - title: Reserve compute capacity with EC2 On-Demand Capacity Reservations
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-capacity-reservations.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-54-05
+    objective: "5.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An account runs about 30 Lambda functions with a regional concurrency quota of 1,000. A nightly import function sometimes scales to more than 900 concurrent executions, and the customer-facing checkout function is then throttled. The company wants to isolate the two workloads so that the import can never use more than 300 concurrent executions and checkout can always get 400, at no extra cost.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure provisioned concurrency of 400 on checkout, and provisioned concurrency of 300 on the import function." } }
+        - { id: b, text: { en: "Configure reserved concurrency of 400 on checkout, and reserved concurrency of 300 on the import function." } }
+        - { id: c, text: { en: "Request a higher concurrency quota for the Region, so that both functions can scale without any limit." } }
+        - { id: d, text: { en: "Put an SQS queue in front of checkout, so that its requests wait until the import function finishes." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Reserved concurrency is both a guarantee and a cap: the capacity is set aside for the function and no other function can use it, and the function can't scale beyond it. It costs nothing, which makes it the bulkhead between the two workloads.
+      options:
+        a: { en: "Provisioned concurrency keeps pre-initialized environments for latency, at an extra charge, and it doesn't cap the import function." }
+        c: { en: "A higher quota only moves the limit; nothing stops the import function from consuming it again." }
+        d: { en: "Making checkout wait behind a queue degrades the customer-facing path instead of isolating it." }
+    references:
+      - title: Configuring reserved concurrency for an Event Function
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-54-06
+    objective: "5.4.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany has 300 accounts in AWS Organizations. A custom Systems Manager Automation runbook in the operations account rotates the agent configuration of every tagged EC2 instance. The operations account is a delegated administrator for Systems Manager. The runbook must run in every account of the Retail and Logistics OUs, including their child OUs, in four Regions, from the operations account. At most 10 % of the account-Region pairs may run at the same time, and the whole run must stop when more than 5 % of them fail. The company wants the LEAST operational overhead.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Deploy the AWS-SystemsManager-AutomationExecutionRole with a StackSet to the target accounts, and share the runbook with them." } }
+        - { id: b, text: { en: "Write a Lambda function that assumes a role in each account and Region and starts the runbook, 30 accounts at a time." } }
+        - { id: c, text: { en: "Start the runbook with target locations for both OUs and four Regions, with TargetLocationMaxConcurrency 10% and TargetLocationMaxErrors 5%." } }
+        - { id: d, text: { en: "Start the runbook with target locations for both OUs and four Regions, with TargetsMaxConcurrency 10% and TargetsMaxErrors 5%." } }
+        - { id: e, text: { en: "Create a State Manager association in each account and Region that runs the runbook on a schedule, with a 10% concurrency." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Multi-account Automation needs the execution role in every target account, which AWS recommends deploying with StackSets, and a custom runbook must be shared with those accounts. TargetLocationMaxConcurrency and TargetLocationMaxErrors limit the account-Region pairs, which is the rate control the company asks for.
+      options:
+        b: { en: "A custom function that loops over accounts duplicates a managed feature and adds code to maintain." }
+        d: { en: "TargetsMaxConcurrency and TargetsMaxErrors limit the resources inside each account-Region pair, not the number of pairs." }
+        e: { en: "Hundreds of separate associations give no global concurrency or error threshold across accounts, and they are heavy to manage." }
+    references:
+      - title: Running automations in multiple AWS Regions and accounts
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/running-automations-multiple-accounts-regions.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-54-07
+    objective: "5.4.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A payment service is built as a chain: a mobile app calls an Amazon API Gateway API, a Lambda function calls an internal pricing service, and the pricing service calls a card processor. Each layer retries a failed call three times with a fixed 100 ms delay. During a card processor slowdown, the processor received many times the normal request rate, the outage lasted much longer, and some customers were charged twice. The company wants to stop the retry storms and the double charges.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Keep retries in one layer only, using exponential backoff with full jitter, and remove them from the other layers." } }
+        - { id: b, text: { en: "Raise the retries to five in every layer, so that more calls succeed before the processor's timeout." } }
+        - { id: c, text: { en: "Send an idempotency key with each charge, and store processed keys in DynamoDB so that a retried charge isn't applied twice." } }
+        - { id: d, text: { en: "Keep the retries in every layer, and add a fixed 2-second delay between attempts to give the processor time to recover." } }
+        - { id: e, text: { en: "Turn on provisioned concurrency for the Lambda function, so that retried calls don't wait for new execution environments." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Three layers that each try up to four times can multiply one request into dozens at the processor; retrying in a single layer, with exponential backoff and full jitter, spreads the attempts and avoids synchronized waves. Retried operations must be idempotent, so an idempotency key checked before charging prevents duplicate payments.
+      options:
+        b: { en: "More retries in every layer multiply the load on the processor even further during the slowdown." }
+        d: { en: "Fixed delays still multiply attempts across layers and keep clients retrying in step, and they don't prevent double charges." }
+        e: { en: "Provisioned concurrency reduces cold starts; it neither reduces the retry load nor prevents duplicate charges." }
+    references:
+      - title: Retry behavior
+        url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-54-08
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank's quote API runs on a Lambda function behind API Gateway and must answer without cold-start delays. Every weekday, traffic ramps up sharply at 08:00 and stops at 20:00, and during the day it varies unpredictably between 50 and 600 concurrent executions. The function is published with an alias named live. At night there is no traffic, and the bank wants to pay as little as possible for idle provisioned concurrency. The team wants managed scaling features and no custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Register the live alias with Application Auto Scaling, and add a target tracking policy on provisioned concurrency utilization." } }
+        - { id: b, text: { en: "Configure provisioned concurrency of 600 on the $LATEST version, and let Lambda release unused environments at night." } }
+        - { id: c, text: { en: "Add a predictive scaling policy for the function, so that it learns the weekday pattern and adds capacity before 08:00." } }
+        - { id: d, text: { en: "Configure reserved concurrency of 600 on the function, so that execution environments are ready before the morning peak." } }
+        - { id: e, text: { en: "Add Application Auto Scaling scheduled actions that raise the minimum before 08:00 and lower it to 1 at 20:00." } }
+      choose: 2
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          Application Auto Scaling manages provisioned concurrency on an alias or version: target tracking on utilization follows the unpredictable daytime load, and scheduled actions put capacity in place before the sharp 08:00 ramp. Because the utilization metric isn't emitted when there are no requests, target tracking alone wouldn't scale in at night; the 20:00 scheduled action does.
+      options:
+        b: { en: "Provisioned concurrency can't be configured on $LATEST, and it isn't released on its own when traffic stops." }
+        c: { en: "Application Auto Scaling scales provisioned concurrency with scheduled and target tracking policies; predictive scaling isn't offered for it." }
+        d: { en: "Reserved concurrency guarantees and caps concurrency, but it doesn't pre-initialize environments, so cold starts remain." }
+    references:
+      - title: Configuring provisioned concurrency for an Event Function
+        url: https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-54-09
+    objective: "5.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a licensed risk engine on one bare metal EC2 instance with EBS volumes only. The license is bound to the instance ID and to the Elastic IP address, so the engine can't run in an Auto Scaling group. When the underlying host fails, the instance must come back automatically with the same instance ID, IP addresses, and EBS volumes. If the operating system hangs while the host is healthy, the team handles it manually. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Rely on simplified automatic recovery, which is enabled by default and moves the instance when the host fails." } }
+        - { id: b, text: { en: "Create a CloudWatch alarm on StatusCheckFailed_Instance with the EC2 recover action for the instance." } }
+        - { id: c, text: { en: "Create a CloudWatch alarm on StatusCheckFailed_System with the EC2 recover action for the instance." } }
+        - { id: d, text: { en: "Create an EventBridge rule on status check failures that runs a runbook to stop and start the instance." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Recovery is triggered by a failed system status check, which indicates a problem with the host, and it keeps the instance ID, IP addresses, metadata and attached EBS volumes. Simplified automatic recovery excludes metal instances, so this instance needs CloudWatch action based recovery on StatusCheckFailed_System.
+      options:
+        a: { en: "Simplified automatic recovery doesn't apply to metal instances, so nothing would happen on a host failure." }
+        b: { en: "Recovery doesn't operate when only the instance status check fails; that metric reflects guest problems, not host failures." }
+        d: { en: "A stop and start through a runbook is custom automation that reacts to any status check, which adds overhead without a benefit over recovery." }
+    references:
+      - title: Automatic instance recovery
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-recover.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-54-10
+    objective: "5.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 180 accounts in AWS Organizations. Its operations account is a delegated administrator for Systems Manager, and engineers sign in to the management account only for organization-wide setups. All managed EC2 instances in the Production and Shared OUs, in three Regions, must be scanned for missing patches every day at 01:00 UTC and patched on Sundays at 03:00 UTC, with a custom baseline per operating system that approves security patches 7 days after release. Compliance must be reported per account and Region. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In the operations account, create a Quick Setup patch policy for the two OUs and three Regions, with daily scans, Sunday installs, and the custom baselines." } }
+        - { id: b, text: { en: "In each account and Region, create a maintenance window that runs AWS-RunPatchBaseline on Sundays and a State Manager association that scans daily." } }
+        - { id: c, text: { en: "In the management account, create a Quick Setup patch policy for the two OUs and three Regions, with daily scans, Sunday installs, and the custom baselines." } }
+        - { id: d, text: { en: "In the operations account, start a multi-account Automation every Sunday from an EventBridge schedule that runs AWS-RunPatchBaseline in each OU." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Quick Setup patch policy targets OUs and Regions with separate scanning and installation schedules and a baseline per operating system, and it reports compliance per account and Region. A policy for the organization or for OUs must be created from the management account; the delegated administrator account can't create it.
+      options:
+        a: { en: "Quick Setup doesn't allow an organization or OU patch policy to be created from a delegated administrator account." }
+        b: { en: "Hundreds of maintenance windows and associations work but are far more effort to create and keep consistent than one policy." }
+        d: { en: "A weekly Automation doesn't run the daily scans, and it adds scheduling and reporting to build compared with a patch policy." }
+    references:
+      - title: Configure patching for instances in an organization using a Quick Setup patch policy
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/quick-setup-patch-manager.html

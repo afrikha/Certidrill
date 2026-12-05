@@ -217,7 +217,7 @@ Globals:
             periodSeconds: 20
 ```
 
-Design the endpoints carefully: a **liveness** check tests the process only (it must not fail because a database is slow, or every container restarts at once); a **readiness** check may test the dependencies the instance needs before it takes traffic.
+Design the endpoints carefully: a **liveness** check tests the process only (it must not fail because a database is slow, or every container restarts at once); a **readiness** check tests whether the instance itself is ready to take traffic (initialization finished, cache warmed). The EKS best practices advise against readiness probes that depend on resources outside the pod, such as a shared database: when that dependency slows down, every pod leaves the Service at once.
 
 > **Exam tip.** "Stop sending traffic to a pod while its cache warms up, without restarting it" means a readiness probe. "Instances pass EC2 status checks but the application returns 500 errors and Auto Scaling never replaces them" means switching the Auto Scaling group to ELB health checks.
 

@@ -105,7 +105,7 @@ Design rules:
 - Endpoints are Regional, need at least two IP addresses (place them in different AZs) and accept up to 6. Each IP address handles up to 10,000 UDP queries per second, much less when security groups track connections; add addresses as query volume grows.
 - Centralize: endpoints in a shared networking VPC, rules shared with the organization, workload VPCs connected to the hub by a transit gateway.
 - A private hosted zone associates with up to 300 VPCs, including VPCs of other accounts (authorize in the zone account, then associate from the VPC account); beyond that, use Profiles.
-- Split-horizon behavior: inside an associated VPC, the private zone answers. A name missing from the private zone returns NXDOMAIN; VPC Resolver does not fall back to the public zone.
+- Split-horizon behavior: inside an associated VPC, the private zone answers. By default, a name missing from the private zone returns NXDOMAIN; VPC Resolver does not fall back to the public zone. **Public DNS fallback** (opt-in setting of an `ADVANCED`-tier private hosted zone, off by default) makes VPC Resolver retry such names against public DNS; it applies only to NXDOMAIN, not to NODATA, the zone apex or wildcard matches, and a forwarding rule for the same domain takes precedence.
 
 ```bash
 # Network account: share the outbound forwarding rule with the organization

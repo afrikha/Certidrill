@@ -1,0 +1,312 @@
+chapter: 52-dns-content-delivery
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: soac03-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VPC uses the CIDR block 10.30.0.0/16 and the default DHCP options set. An engineer troubleshooting name resolution on a Linux instance wants to send test queries directly to the Amazon-provided DNS server of the VPC.
+
+        Which IP address should the engineer query?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: "10.30.0.1" }
+        - { id: b, text: "10.30.0.2" }
+        - { id: c, text: "10.30.0.3" }
+        - { id: d, text: "10.30.255.254" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Route 53 VPC Resolver is reached at the base of the VPC's CIDR range plus two, here 10.30.0.2 (it also answers at 169.254.169.253). It resolves private hosted zones, VPC-specific names and public names for the instances.
+      options:
+        a: { en: "The base address plus one is reserved for the VPC router, not for DNS." }
+        c: { en: "The base address plus three is reserved by AWS for future use." }
+        d: { en: "This is an ordinary host address of the last subnet; nothing makes it the VPC's DNS server." }
+    references:
+      - title: What is Route 53 VPC Resolver? - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html
+
+  # ------------------------------------------------------------------ 2
+  - id: soac03-qz-52-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company hosts example.com in a Route 53 public hosted zone. Users must reach the company's Application Load Balancer by typing example.com, without the www prefix, in their browsers.
+
+        Which record should the company create?
+    body:
+      options:
+        - { id: a, text: { en: "A CNAME record for example.com whose value is the DNS name of the load balancer" } }
+        - { id: b, text: { en: "An A record for example.com whose values are the current IP addresses of the load balancer" } }
+        - { id: c, text: { en: "An alias A record for example.com whose target is the load balancer" } }
+        - { id: d, text: { en: "A CNAME record for example.com whose value is www.example.com" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An alias record can be created at the zone apex and can target an Elastic Load Balancing load balancer; Route 53 answers with the load balancer's current IP addresses and follows their changes on its own. Alias queries to AWS resources aren't charged.
+      options:
+        a: { en: "DNS doesn't allow a CNAME record at the zone apex, which already holds the zone's SOA and NS records." }
+        b: { en: "The IP addresses of a load balancer change over time; a static A record would break when they do." }
+        d: { en: "A CNAME is not allowed at the zone apex, whatever its value." }
+    references:
+      - title: Choosing between alias and non-alias records - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html
+
+  # ------------------------------------------------------------------ 3
+  - id: soac03-qz-52-03
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is putting an Amazon CloudFront distribution in front of an Amazon S3 bucket that holds product images encrypted with SSE-KMS. The key policy already lets CloudFront use the key. The bucket must stay private, with S3 Block Public Access turned on, and only this distribution must be able to read the objects.
+
+        Which configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "An origin access identity (OAI) on the S3 origin, and a bucket policy that grants s3:GetObject to that OAI" } }
+        - { id: b, text: { en: "The bucket's website endpoint as a custom origin, and a bucket policy that allows public s3:GetObject" } }
+        - { id: c, text: { en: "Signed URLs required on the cache behavior, and a bucket policy that grants s3:GetObject to all principals" } }
+        - { id: d, text: { en: "An origin access control (OAC), and a bucket policy for the CloudFront service principal scoped to the distribution's ARN" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With OAC, CloudFront signs its requests to the bucket, so the bucket can stay private. The bucket policy allows the `cloudfront.amazonaws.com` service principal with an `AWS:SourceArn` condition on the distribution's ARN, so only this distribution can read. OAC supports objects encrypted with SSE-KMS.
+      options:
+        a: { en: "OAI is the legacy, not recommended method, and it doesn't support SSE-KMS encrypted objects." }
+        b: { en: "A website endpoint can't use OAC or OAI and requires the bucket to be public, which Block Public Access forbids." }
+        c: { en: "Signed URLs control who can request content from CloudFront; a bucket policy open to all principals makes the bucket public." }
+    references:
+      - title: Restrict access to an Amazon S3 origin - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html
+
+  # ------------------------------------------------------------------ 4
+  - id: soac03-qz-52-04
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs the same web application behind an Application Load Balancer in us-east-1 and another in ap-southeast-2. Users are spread over every continent. Each user must be sent to the Region that gives the best network latency, and to the other Region if the application in that Region becomes unhealthy.
+
+        Which Route 53 configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Two latency alias records, one per Region, each targeting its load balancer with Evaluate target health set to Yes" } }
+        - { id: b, text: { en: "Two geolocation alias records, one for North America and one for Oceania, plus a default record for other locations" } }
+        - { id: c, text: { en: "Two weighted alias records with a weight of 50 each, targeting the load balancers with Evaluate target health set to Yes" } }
+        - { id: d, text: { en: "Two geoproximity alias records, one per Region, with a bias of 0 on each and Evaluate target health set to No" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Latency routing answers with the Region that provides the best latency for the user's resolver. With Evaluate target health on the alias records, Route 53 stops returning a Region whose load balancer has no healthy targets and answers with the other one.
+      options:
+        b: { en: "Geolocation routes by the user's location, not by measured latency, and users in South America or Asia would all go to the default record." }
+        c: { en: "Weighted routing splits users in fixed proportions whatever their location, so half of them would get the slower Region." }
+        d: { en: "Geoproximity routes by distance, not latency, and without health evaluation it keeps answering with an unhealthy Region." }
+    references:
+      - title: Choosing a routing policy - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy.html
+
+  # ------------------------------------------------------------------ 5
+  - id: soac03-qz-52-05
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has a public hosted zone and a private hosted zone, both named example.com. The private zone is associated with the company's VPC and contains only internal records such as hr.example.com. The public zone has contained www.example.com for two years. From the internet, www.example.com resolves correctly, but instances in the VPC get NXDOMAIN for it. The VPC has DNS resolution and DNS hostnames turned on, and the private zone keeps its default settings.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "The public hosted zone isn't associated with the VPC, so the VPC Resolver can't read its records." } }
+        - { id: b, text: { en: "The private zone matches the name but has no record for it, so the VPC Resolver returns NXDOMAIN." } }
+        - { id: c, text: { en: "The registrar lists the name servers of the private zone, so internal queries skip the public zone." } }
+        - { id: d, text: { en: "The VPC Resolver cached a negative answer from before the www record was created." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For queries from the VPC, the associated private zone example.com is the matching zone. When the queried name doesn't exist in it, the VPC Resolver returns NXDOMAIN and doesn't retry against public DNS unless public DNS fallback is enabled on the zone. Adding the www record to the private zone also fixes it.
+      options:
+        a: { en: "Public hosted zones aren't associated with VPCs; the VPC Resolver reaches them through public DNS when no private zone matches." }
+        c: { en: "A private hosted zone's name servers aren't published on the internet, and external resolution works, so the delegation is correct." }
+        d: { en: "The record has existed for two years; a cached negative answer expires after a short time and can't explain a lasting NXDOMAIN." }
+    references:
+      - title: Considerations when working with a private hosted zone - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-considerations.html
+
+  # ------------------------------------------------------------------ 6
+  - id: soac03-qz-52-06
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon CloudFront distribution serves software downloads with GET requests from an Amazon S3 bucket in eu-west-1 through origin access control. S3 Replication keeps a copy of every object in a bucket in eu-central-1, which grants the same access to the distribution. When the eu-west-1 bucket returns 5xx errors or can't be reached, CloudFront must fetch the files from the eu-central-1 bucket automatically, without any DNS change and with the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the connection attempts of the eu-west-1 origin to 3 and its connection timeout to 10 seconds." } }
+        - { id: b, text: { en: "Add the eu-central-1 bucket as an origin, and create an origin group with it as secondary and the 5xx codes as failover criteria." } }
+        - { id: c, text: { en: "Add custom error responses for 500, 502, 503 and 504 that return a cached error page with an error caching TTL of 0." } }
+        - { id: d, text: { en: "Create a second distribution for the eu-central-1 bucket, and Route 53 failover records with a health check on the first one." } }
+        - { id: e, text: { en: "Set the origin group as the origin of the cache behaviors that serve the downloads." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Origin failover needs an origin group with a primary and a secondary origin and the status codes that trigger failover; 503 also covers connection failures and 504 timeouts. The cache behaviors must then use the origin group as their origin. Failover applies to GET, HEAD and OPTIONS requests, which fits downloads.
+      options:
+        a: { en: "These settings only retry the same origin; they never send the request to the replica bucket." }
+        c: { en: "Custom error responses replace the failed content with an error page; users still don't get the file." }
+        d: { en: "This is DNS-based failover, which the requirement excludes, and it doubles the distributions to manage." }
+    references:
+      - title: Optimize high availability with CloudFront origin failover - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html
+
+  # ------------------------------------------------------------------ 7
+  - id: soac03-qz-52-07
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Internal clients reach an order API through the record api.corp.internal in a Route 53 private hosted zone. The primary API runs on an Amazon EC2 instance in a private subnet and publishes a custom CloudWatch metric, QueueBacklog, every minute. A standby instance in another Availability Zone must receive the traffic whenever QueueBacklog stays above 1,000 for 5 minutes, and the primary must get the traffic back when the backlog falls. Failover records for both instances already exist.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a CloudWatch alarm on QueueBacklog that goes to ALARM when the metric is above 1,000 for 5 consecutive minutes." } }
+        - { id: b, text: { en: "Set Evaluate target health to Yes on the primary failover record, and point it to the primary instance's private IP address." } }
+        - { id: c, text: { en: "Create a Route 53 health check that monitors the CloudWatch alarm, and associate it with the primary failover record." } }
+        - { id: d, text: { en: "Create an HTTP endpoint health check on the primary instance's private IP address with a search string of QueueBacklog." } }
+        - { id: e, text: { en: "Replace the failover records with weighted records, and give the standby record a weight of 0." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A Route 53 health check can monitor the data stream of a CloudWatch alarm in the same account, so the primary becomes unhealthy when the backlog criteria are met and healthy again when they no longer are. Associated with the primary failover record, it makes the private hosted zone answer with the standby, then switch back.
+      options:
+        b: { en: "Evaluate target health applies to alias records that target AWS resources; a record that points to an IP address uses an associated health check." }
+        d: { en: "An endpoint check tests whether the instance answers, not the value of a CloudWatch metric, so it can't apply the backlog rule." }
+        e: { en: "A weighted record with weight 0 receives traffic only if all others are unhealthy, and without the alarm-based health check nothing would ever change." }
+    references:
+      - title: Types of Amazon Route 53 health checks - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-types.html
+      - title: Considerations when working with a private hosted zone - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-considerations.html
+
+  # ------------------------------------------------------------------ 8
+  - id: soac03-qz-52-08
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's data center reaches a shared-services VPC through AWS Direct Connect. On-premises DNS servers forward the domain app.internal to a Route 53 VPC Resolver inbound endpoint in the shared-services VPC. The private hosted zone app.internal is associated only with the application VPC, which is peered with the shared-services VPC. Both VPCs have DNS resolution and DNS hostnames turned on. Queries from on premises reach the endpoint but return NXDOMAIN.
+
+        Which solution will resolve the issue with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on DNS resolution support for the peering connection between the shared-services VPC and the application VPC." } }
+        - { id: b, text: { en: "Associate the private hosted zone app.internal with the shared-services VPC as well as the application VPC." } }
+        - { id: c, text: { en: "Create an outbound endpoint and a forwarding rule for app.internal in the shared-services VPC that targets the on-premises servers." } }
+        - { id: d, text: { en: "Create a second inbound endpoint in the application VPC, and keep the on-premises forwarders pointed at the first one." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An inbound endpoint hands queries to the VPC Resolver of the VPC where the endpoint lives, so it answers with that VPC's view, which includes only the private hosted zones associated with that VPC. Associating app.internal with the shared-services VPC makes its records resolvable from on premises.
+      options:
+        a: { en: "This peering option changes how public DNS hostnames of the peer resolve; it doesn't make a private hosted zone visible to another VPC." }
+        c: { en: "A rule that sends app.internal back to the on-premises servers creates a loop; the records live in the private zone, not on premises." }
+        d: { en: "The forwarders still send queries to the first endpoint, which keeps answering with the shared-services VPC's view." }
+    references:
+      - title: What is Route 53 VPC Resolver? - Amazon Route 53
+        url: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html
+
+  # ------------------------------------------------------------------ 9
+  - id: soac03-qz-52-09
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs its website behind an Application Load Balancer in eu-west-1 and hosts example.com in Route 53. It has created an Amazon CloudFront distribution with the load balancer as origin. Users must reach the site over HTTPS at both example.com and www.example.com through CloudFront, with certificates that renew automatically.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Request an ACM certificate in eu-west-1 for example.com and www.example.com, and attach it to the distribution." } }
+        - { id: b, text: { en: "Request an ACM certificate in us-east-1 for *.example.com, attach it, and add both names as alternate domain names." } }
+        - { id: c, text: { en: "Request an ACM certificate in us-east-1 for example.com and www.example.com, attach it, and add both alternate domain names." } }
+        - { id: d, text: { en: "Create alias records for example.com and www.example.com in the hosted zone that target the distribution." } }
+        - { id: e, text: { en: "Create CNAME records for example.com and www.example.com whose value is the distribution's domain name." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          CloudFront uses ACM certificates only from us-east-1, and the certificate must cover every alternate domain name in its SAN; ACM renews it automatically. In Route 53, alias records route both names to the distribution, including the zone apex, where a CNAME isn't allowed.
+      options:
+        a: { en: "eu-west-1 is the right Region for a certificate on the load balancer itself, but CloudFront doesn't list certificates from that Region." }
+        b: { en: "A wildcard covers one level of subdomain, such as www.example.com, but not the apex example.com." }
+        e: { en: "The www CNAME would work, but a CNAME can't be created at the zone apex example.com." }
+    references:
+      - title: Requirements for using SSL/TLS certificates with CloudFront - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html
+      - title: Use custom URLs by adding alternate domain names (CNAMEs) - Amazon CloudFront
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/CNAMEs.html
+
+  # ------------------------------------------------------------------ 10
+  - id: soac03-qz-52-10
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Global Accelerator standard accelerator has endpoint groups in us-east-1 and eu-west-1, each with one Application Load Balancer as endpoint. To fail over when a Region's database breaks, an engineer set the health check path of both endpoint groups to /deep-health, which returns HTTP 503 when the application can't reach its database. During a database outage in eu-west-1, Global Accelerator kept sending European users to eu-west-1. The load balancer's target group checks the path /, which always returns 200.
+
+        Which change will make Global Accelerator move traffic away from a Region whose database is unavailable?
+    body:
+      options:
+        - { id: a, text: { en: "Lower the endpoint groups' health check interval to 10 seconds and their threshold count to 2." } }
+        - { id: b, text: { en: "Change the health check path of the load balancers' target groups to /deep-health." } }
+        - { id: c, text: { en: "Turn on client IP address preservation so that health checks reach the targets directly." } }
+        - { id: d, text: { en: "Add a CloudWatch alarm on HTTPCode_Target_5XX_Count that sets the traffic dial of the Region to 0." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For load balancer endpoints, Global Accelerator ignores the endpoint group's health check settings and relies on Elastic Load Balancing health: an ALB is healthy if every target group has at least one healthy target. With the target groups checking /deep-health, the targets in eu-west-1 become unhealthy during the outage, and Global Accelerator sends users to us-east-1.
+      options:
+        a: { en: "The endpoint group's health check options apply to EC2 instance and Elastic IP endpoints only; faster settings change nothing for an ALB." }
+        c: { en: "Client IP preservation keeps the user's source address for the application; it has no effect on how endpoint health is determined." }
+        d: { en: "Alarms can't change a traffic dial by themselves, and building that automation is far more effort than fixing the health check that Global Accelerator already uses." }
+    references:
+      - title: Ensure health check access for your accelerator - AWS Global Accelerator
+        url: https://docs.aws.amazon.com/global-accelerator/latest/dg/about-endpoint-groups-health-check-options.html

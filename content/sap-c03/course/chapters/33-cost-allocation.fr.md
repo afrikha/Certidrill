@@ -145,7 +145,7 @@ aws bedrock create-inference-profile --inference-profile-name claims-assistant \
 <!-- section: budgets-anomalies | objectives: 3.3.5 -->
 ## Budgets, seuils et détection des anomalies
 
-**AWS Budgets** suit six types : coût, utilisation, utilisation des RI, couverture des RI, utilisation des Savings Plans et couverture des Savings Plans. Les alertes se déclenchent sur des valeurs réelles ou prévues (coût et utilisation au-dessus du seuil, utilisation ou couverture en dessous) vers l'e-mail et SNS, et de SNS vers des canaux de discussion. Les budgets peuvent filtrer sur les comptes, les services, les balises activées et les catégories de coûts, et mesurer le coût non combiné (unblended), net non combiné, amorti ou net amorti. Les données sont actualisées jusqu'à trois fois par jour. **Les actions de budget** réagissent automatiquement : appliquer une politique IAM ou une SCP, ou arrêter des instances EC2 ou RDS, automatiquement ou après approbation. Les comptes membres peuvent créer leurs propres budgets.
+**AWS Budgets** suit six types : coût, utilisation, utilisation des RI, couverture des RI, utilisation des Savings Plans et couverture des Savings Plans. Les alertes se déclenchent sur des valeurs réelles ou prévues (coût et utilisation au-dessus du seuil, utilisation ou couverture en dessous) vers l'e-mail et SNS, et de SNS vers des canaux de discussion. Les budgets peuvent filtrer sur les comptes, les services, les balises activées et les catégories de coûts, et mesurer le coût non combiné (unblended), net non combiné, amorti ou net amorti. Les données sont actualisées jusqu'à trois fois par jour. **Les actions de budget** réagissent automatiquement : appliquer une politique IAM ou une SCP, ou arrêter des instances EC2 ou RDS, automatiquement ou après approbation. Depuis le compte de gestion, une action de budget peut appliquer une SCP à un autre compte, mais ne peut pas cibler des instances EC2 ou RDS d'un autre compte. Les comptes membres peuvent créer leurs propres budgets.
 
 **AWS Cost Anomaly Detection** applique l'apprentissage automatique au coût net non combiné, environ trois fois par jour (jusqu'à 24 heures après l'utilisation, car il s'appuie sur les données de Cost Explorer).
 
@@ -153,7 +153,7 @@ aws bedrock create-inference-profile --inference-profile-name claims-assistant \
 | --- | --- |
 | Dimension du moniteur | Services AWS, compte lié, balise de répartition des coûts, catégorie de coûts (les trois dernières uniquement dans le compte de gestion) |
 | Moniteur géré par AWS | Suit automatiquement toutes les valeurs de la dimension, y compris les nouveaux comptes ou valeurs de balise, jusqu'à 5 000 valeurs, un seul seuil pour toutes |
-| Moniteur géré par le client | Jusqu'à 10 comptes ou valeurs choisis, évalués ensemble ; non disponible pour la dimension services AWS |
+| Moniteur géré par le client | Jusqu'à 10 comptes liés ou valeurs de balise choisis (une seule valeur pour la dimension catégorie de coûts), évalués ensemble ; non disponible pour la dimension services AWS |
 | Fréquence des alertes | Alertes individuelles (rubrique SNS obligatoire), résumé quotidien ou hebdomadaire (e-mail) |
 | Seuil | Impact absolu en dollars, impact en pourcentage, ou les deux combinés par AND ou OR |
 

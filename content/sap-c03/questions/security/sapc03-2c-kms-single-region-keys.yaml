@@ -5,11 +5,11 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A German bank runs all its workloads in eu-central-1. An SCP attached to the workload OU denies all actions, except those of global services, when aws:RequestedRegion is not eu-central-1. During an audit, the bank discovered that an engineer had created a multi-Region AWS KMS primary key in eu-central-1 and called ReplicateKey in eu-central-1 to create a replica key in us-east-1, and the SCP did not block the call. The bank's policy states that encryption key material must never exist outside eu-central-1. The bank needs a preventive control for the whole OU that does not affect single-Region keys.
+    A German bank runs all its workloads in eu-central-1. An SCP attached to the workload OU denies all actions, except those of global services, when aws:RequestedRegion is not eu-central-1. During an audit, the bank discovered that an engineer had created a multi-Region AWS KMS primary key in eu-central-1. The bank's new policy states that no multi-Region key may exist in the OU's accounts, so that key material can never be replicated, even if more Regions are approved later. The bank needs a preventive control for the whole OU that does not affect single-Region keys.
 
     Which solution will meet these requirements?
   fr: |
-    Une banque allemande exécute toutes ses charges de travail dans eu-central-1. Une SCP attachée à l'OU des charges de travail refuse toutes les actions, sauf celles des services globaux, lorsque aws:RequestedRegion n'est pas eu-central-1. Lors d'un audit, la banque a découvert qu'un ingénieur avait créé une clé primaire AWS KMS multi-Régions dans eu-central-1 et appelé ReplicateKey dans eu-central-1 pour créer une clé réplique dans us-east-1, et que la SCP n'avait pas bloqué l'appel. La politique de la banque stipule que le matériel des clés de chiffrement ne doit jamais exister hors d'eu-central-1. La banque a besoin d'un contrôle préventif pour toute l'OU qui n'affecte pas les clés à Région unique.
+    Une banque allemande exécute toutes ses charges de travail dans eu-central-1. Une SCP attachée à l'OU des charges de travail refuse toutes les actions, sauf celles des services globaux, lorsque aws:RequestedRegion n'est pas eu-central-1. Lors d'un audit, la banque a découvert qu'un ingénieur avait créé une clé primaire AWS KMS multi-Régions dans eu-central-1. La nouvelle politique de la banque stipule qu'aucune clé multi-Régions ne doit exister dans les comptes de l'OU, afin que le matériel de clé ne puisse jamais être répliqué, même si d'autres Régions sont approuvées plus tard. La banque a besoin d'un contrôle préventif pour toute l'OU qui n'affecte pas les clés à Région unique.
 
     Quelle solution répond à ces exigences ?
 body:
@@ -33,18 +33,20 @@ body:
 answer: { optionId: a }
 explanation:
   correct:
-    en: "ReplicateKey is called in the Region of the primary key, so a Region deny SCP based on aws:RequestedRegion does not stop a replica from being created in another Region. The kms:MultiRegion condition key controls CreateKey based on whether the key is multi-Region, and denying ReplicateKey removes the replication path, while single-Region keys remain unaffected."
-    fr: "ReplicateKey est appelé dans la Région de la clé primaire : une SCP de refus de Région fondée sur aws:RequestedRegion n'empêche donc pas la création d'une réplique dans une autre Région. La clé de condition kms:MultiRegion contrôle CreateKey selon que la clé est multi-Régions ou non, et refuser ReplicateKey supprime le chemin de réplication, sans affecter les clés à Région unique."
+    en: "The kms:MultiRegion condition key lets the SCP deny CreateKey only when the requested key is multi-Region, and denying ReplicateKey removes the replication path of any existing primary key. Single-Region keys remain unaffected, and the control does not depend on which Regions the Region-deny SCP approves."
+    fr: "La clé de condition kms:MultiRegion permet à la SCP de refuser CreateKey uniquement lorsque la clé demandée est multi-Régions, et refuser ReplicateKey supprime le chemin de réplication de toute clé primaire existante. Les clés à Région unique ne sont pas affectées, et le contrôle ne dépend pas des Régions que la SCP de refus de Régions approuve."
   options:
     b:
       en: "Rotation changes key material over time but does not remove replicas, and multi-Region keys share their key material with their replicas."
       fr: "La rotation change le matériel de clé au fil du temps mais ne supprime pas les répliques, et les clés multi-Régions partagent leur matériel de clé avec leurs répliques."
     c:
-      en: "The ReplicateKey request is already made in eu-central-1, so a statement based on aws:RequestedRegion still allows it."
-      fr: "La requête ReplicateKey est déjà faite dans eu-central-1 : une instruction fondée sur aws:RequestedRegion l'autorise donc toujours."
+      en: "A statement based on aws:RequestedRegion still allows kms:CreateKey in eu-central-1, so engineers can keep creating multi-Region primary keys there, which the new policy forbids."
+      fr: "Une instruction fondée sur aws:RequestedRegion autorise toujours kms:CreateKey dans eu-central-1 : les ingénieurs peuvent donc continuer à y créer des clés primaires multi-Régions, ce que la nouvelle politique interdit."
     d:
       en: "A detective rule acts after the replica exists outside eu-central-1, and scheduling key deletion can make encrypted data unrecoverable."
       fr: "Une règle de détection agit après l'existence de la réplique hors d'eu-central-1, et planifier la suppression d'une clé peut rendre des données chiffrées irrécupérables."
 references:
   - title: AWS KMS condition keys
     url: https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html
+  - title: Control access to multi-Region keys - AWS Key Management Service
+    url: https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-auth.html

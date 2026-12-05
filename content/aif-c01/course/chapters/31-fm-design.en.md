@@ -11,7 +11,7 @@ Designing an application on a foundation model means choosing the model, its inf
 | **Multilingual** | The languages the model handles well, for both input and output |
 | **Model size** | Number of parameters: larger models are usually more capable, slower and more expensive |
 | **Model complexity** | Reasoning ability needed: simple extraction versus multistep analysis |
-| **Customization** | Whether the model supports fine-tuning, continued pre-training or distillation in Amazon Bedrock |
+| **Customization** | Whether the model supports supervised fine-tuning, reinforcement fine-tuning or distillation in Amazon Bedrock (continued pre-training is done in SageMaker AI) |
 | **Input/output length** | Context window size for long documents or history; maximum output tokens for long answers |
 | **Prompt caching** | Whether the model supports caching of repeated prompt prefixes, which lowers the cost and latency of long, reused context |
 

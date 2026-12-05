@@ -1,0 +1,309 @@
+chapter: 33-cicd
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-33-01
+    objective: "3.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function deployed as a .zip file archive already uses five layers. A developer publishes a new layer with a PDF library and tries to add it to the function, but the update fails. The package, layers included, is far below the size quotas.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Convert the function to a container image and attach the six layers to the image function." } }
+        - { id: b, text: { en: "Upload the function package from Amazon S3 so that the function can reference more layers." } }
+        - { id: c, text: { en: "Put the PDF library into one of the existing layers or into the package, because five is the limit." } }
+        - { id: d, text: { en: "Publish the layer again with both compatible architectures so that Lambda accepts it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Lambda function can use at most five layers. Since the size quotas are not the issue, the library must go into an existing layer (publishing a new layer version) or into the deployment package itself.
+      options:
+        a: { en: "Functions defined as container images don't use layers at all: every dependency is built into the image." }
+        b: { en: "Uploading through Amazon S3 raises the zipped upload size, not the number of layers a function can use." }
+        d: { en: "Compatible architectures describe which functions can use the layer; they don't change the five-layer quota." }
+    references:
+      - title: "Lambda quotas - AWS Lambda"
+        url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-33-02
+    objective: "3.3.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team keeps an application in an AWS CodeCommit repository. Version 2.0 must be stabilized for two weeks of QA and receive only bug fixes, while developers keep merging new features for version 2.1 into `main`.
+
+        What should the team use to isolate the work on version 2.0?
+    body:
+      options:
+        - { id: a, text: { en: "A Git tag v2.0 on the current commit of main, to which the fixes are pushed" } }
+        - { id: b, text: { en: "A release/2.0 branch created from main, on which the fixes are committed" } }
+        - { id: c, text: { en: "A second CodeCommit repository that copies main for the duration of QA" } }
+        - { id: d, text: { en: "A pull request approval rule that blocks every feature merge into main" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A branch separates work on one version of the files from the work in other branches. A release branch created from main receives only the 2.0 fixes, while main keeps moving with 2.1 features; the release commit can be tagged when QA ends.
+      options:
+        a: { en: "A tag marks one commit; it can't receive new commits, so it doesn't isolate ongoing fixes." }
+        c: { en: "A second repository duplicates history and permissions and makes merging the fixes back harder; a branch does this in one repository." }
+        d: { en: "Blocking merges stops the 2.1 work, which the team must keep doing." }
+    references:
+      - title: "Working with branches in AWS CodeCommit repositories - AWS CodeCommit"
+        url: https://docs.aws.amazon.com/codecommit/latest/userguide/branches.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-33-03
+    objective: "3.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AWS CodeDeploy deploys a web application in place to Amazon EC2 instances. A script, `check_health.sh`, calls `http://localhost:8080/health` once the application has started. If the check fails, the deployment to that instance must be reported as failed.
+
+        In which lifecycle event hook of the AppSpec file should the script run?
+    body:
+      options:
+        - { id: a, text: "ApplicationStart" }
+        - { id: b, text: "AfterInstall" }
+        - { id: c, text: "BeforeAllowTraffic" }
+        - { id: d, text: "ValidateService" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ValidateService is the last lifecycle event of an EC2/On-Premises deployment and is meant to verify that the deployment completed successfully. It runs after ApplicationStart, so the application is up, and a failing script fails the deployment on that instance.
+      options:
+        a: { en: "ApplicationStart is where the application is started; the check belongs to the event that follows, once the start has completed." }
+        b: { en: "AfterInstall runs before the application is started, so the health endpoint isn't available yet." }
+        c: { en: "BeforeAllowTraffic is a traffic hook for load-balanced and Lambda or ECS deployments, not the validation step after the start." }
+    references:
+      - title: "AppSpec 'hooks' section - AWS CodeDeploy"
+        url: https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-33-04
+    objective: "3.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team deploys an AWS CDK app that contains a Lambda function whose code is a local asset. It works in the team's usual account. The first `cdk deploy` to a new account and Region fails because the deployment can't find the resources it uses to stage assets.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Run cdk synth with the new account and Region before running cdk deploy again." } }
+        - { id: b, text: { en: "Run cdk bootstrap for the new account and Region, then run cdk deploy again." } }
+        - { id: c, text: { en: "Run cdk diff against the new environment to create the missing staging resources." } }
+        - { id: d, text: { en: "Create an S3 bucket by hand in the new Region and name it in the cdk.json file." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Every environment must be bootstrapped before CDK stacks are deployed to it. `cdk bootstrap` deploys the CDKToolkit stack, with an S3 bucket for assets such as Lambda code, an ECR repository for images, and the IAM roles the deployment uses.
+      options:
+        a: { en: "cdk synth only produces the CloudFormation template and assets locally; it creates nothing in the account." }
+        c: { en: "cdk diff compares the app with the deployed stack; it doesn't create any resource." }
+        d: { en: "A hand-made bucket lacks the roles and settings of the bootstrap stack; bootstrapping is the supported way to provision them." }
+    references:
+      - title: "AWS CDK bootstrapping - AWS Cloud Development Kit (AWS CDK) v2"
+        url: https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-33-05
+    objective: "3.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CodePipeline pipeline stops at a manual approval action before production, and the action notifies an Amazon SNS topic. The only approver was away for eight days. When the approver opened the console, the approval action showed the Failed status, although nobody had rejected it.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "The SNS topic had no confirmed subscription, so the action failed when it could not notify anyone." } }
+        - { id: b, text: { en: "The approver's role lacked codepipeline:PutApprovalResult, so the action failed when the approver signed in." } }
+        - { id: c, text: { en: "Nobody approved or rejected the action within seven days, so it failed like a failed action." } }
+        - { id: d, text: { en: "The pipeline uses the SUPERSEDED mode, which marks a waiting approval as failed after a few days." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A manual approval waits for a response for up to seven days after the pipeline reaches it. With no approval or rejection in that time, the action is marked Failed and the execution doesn't continue; a new run is needed.
+      options:
+        a: { en: "Notifications are optional; the action waits whether or not the SNS message reaches someone." }
+        b: { en: "A missing permission makes the approver's call fail; it doesn't change the action's status by itself." }
+        d: { en: "In SUPERSEDED mode a newer execution can replace a waiting one, which shows as superseded, not failed; there is no such timer." }
+    references:
+      - title: "Add a manual approval action to a stage - AWS CodePipeline"
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-33-06
+    objective: "3.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application runs in an AWS Elastic Beanstalk environment. The next release requires a new platform version that is incompatible with the platform version of the environment. The release must cause no downtime, and the team must be able to return to the old version instantly if problems appear. The database is not managed by Elastic Beanstalk.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Update the platform in the environment with the Immutable deployment policy, then deploy the release." } }
+        - { id: b, text: { en: "Launch a new environment on the new platform version, deploy and test the release, then swap the environment URLs." } }
+        - { id: c, text: { en: "Update the platform in the environment with the Rolling with additional batch policy, then deploy the release." } }
+        - { id: d, text: { en: "Deploy the release with the Traffic splitting policy, sending 10 percent of traffic to the new platform version." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A blue/green deployment is required to move to an incompatible platform version: launch (or clone) a second environment on the new platform, deploy and test there, then swap the environment URLs, which redirects traffic at once. The old environment keeps running, so swapping the URLs back is an instant return.
+      options:
+        a: { en: "Deployment policies apply within the same environment; an incompatible platform version can't be reached by an in-place update." }
+        c: { en: "Rolling with additional batch keeps capacity for application versions in the same environment; it doesn't allow an incompatible platform change." }
+        d: { en: "Traffic splitting tests a new application version on new instances of the same environment, still on the environment's platform." }
+    references:
+      - title: "Blue/Green deployments with Elastic Beanstalk - AWS Elastic Beanstalk"
+        url: https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-33-07
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A developer creates an Amazon ECS service on AWS Fargate. The container definition injects `DB_PASSWORD` from an AWS Secrets Manager secret encrypted with the AWS managed key, and the application writes items to the DynamoDB table `orders`. The task execution role has only the AmazonECSTaskExecutionRolePolicy managed policy, and the task role has no policy. Tasks stop before the container starts with an error about retrieving the secret. The fix must follow least privilege.
+
+        Which combination of changes will make the service work? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Allow secretsmanager:GetSecretValue on the secret in a policy of the task execution role." } }
+        - { id: b, text: { en: "Allow secretsmanager:GetSecretValue on the secret in a policy of the task role." } }
+        - { id: c, text: { en: "Allow dynamodb:PutItem on the orders table in a policy of the task execution role." } }
+        - { id: d, text: { en: "Allow dynamodb:PutItem on the orders table in a policy of the task role." } }
+        - { id: e, text: { en: "Allow kms:Decrypt on the AWS managed key of Secrets Manager in the task execution role." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          The ECS and Fargate agents use the task execution role to pull the image, send logs and fetch the secrets named in the task definition, so GetSecretValue on the secret belongs there. The application code calls DynamoDB with the task role, so PutItem on the table belongs to the task role.
+      options:
+        b: { en: "The secret is injected before the container starts, by the agent with the execution role; a task role permission doesn't fix the start error." }
+        c: { en: "Execution role credentials aren't available to the containers, so the application can't use them to call DynamoDB." }
+        e: { en: "kms:Decrypt in the execution role is needed only when the secret uses a customer managed key, not the default key." }
+    references:
+      - title: "Amazon ECS task execution IAM role - Amazon Elastic Container Service"
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-33-08
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS CodePipeline deploy action uses AWS CloudFormation to create a new stack named `payments-dev`. The first creation failed because a resource property had an invalid value, and CloudFormation rolled the creation back. The stack is now in the ROLLBACK_COMPLETE status. Nothing has been changed since, and every new pipeline run fails at once on this stack.
+
+        Which combination of steps will get the stack created? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Correct the invalid property value in the template and commit the change to the source repository." } }
+        - { id: b, text: { en: "Run continue-update-rollback on payments-dev so that the stack returns to a state that can be updated." } }
+        - { id: c, text: { en: "Delete the payments-dev stack so that the next pipeline run creates it again from the template." } }
+        - { id: d, text: { en: "Run update-stack on payments-dev with --disable-rollback so that the failed resources are created in place." } }
+        - { id: e, text: { en: "Run cancel-update-stack on payments-dev so that CloudFormation releases the stack for the next run." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          ROLLBACK_COMPLETE exists only after a failed stack creation, and in that state the only possible operation is a delete. The stack must be deleted so that the action can create it again, and the template error must be fixed first, or the new creation fails the same way.
+      options:
+        b: { en: "continue-update-rollback is for a stack in UPDATE_ROLLBACK_FAILED after a failed update, not for a failed creation." }
+        d: { en: "A stack in ROLLBACK_COMPLETE can't be updated at all, with or without rollback disabled." }
+        e: { en: "cancel-update-stack cancels an update in progress; nothing is in progress, and it can't make the stack updatable." }
+    references:
+      - title: "View CloudFormation stack events - AWS CloudFormation"
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/view-stack-events.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-33-09
+    objective: "3.3.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon ECS service uses native ECS blue/green deployments with a production listener and a test listener. For each release, a Lambda function must check the green revision while it receives test traffic: it compares the error rate with a fixed threshold and asks an Amazon Bedrock model to summarize anomalies in the logs for the team. If the threshold is exceeded, production traffic must never reach the green revision and the deployment must return to blue automatically.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Register the function as a lifecycle hook for the BAKE_TIME stage, and make it return FAILED when the threshold is exceeded." } }
+        - { id: b, text: { en: "Register the function as a lifecycle hook for POST_PRODUCTION_TRAFFIC_SHIFT, and make it return FAILED in that case." } }
+        - { id: c, text: { en: "Register the function as a lifecycle hook for POST_TEST_TRAFFIC_SHIFT, and make it return FAILED when the threshold is exceeded." } }
+        - { id: d, text: { en: "Start the function from an EventBridge rule on the deployment, and make it update the service to the previous revision." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          POST_TEST_TRAFFIC_SHIFT runs after test traffic reaches the green revision and before production traffic shifts. A Lambda hook returns a hookStatus; FAILED makes ECS roll back to the last successful service revision. The decision rests on the fixed threshold, and the model's summary only informs the team.
+      options:
+        a: { en: "BAKE_TIME doesn't support lifecycle hooks, and it comes after production traffic has shifted to green." }
+        b: { en: "At POST_PRODUCTION_TRAFFIC_SHIFT production traffic already reaches green, which the requirements forbid." }
+        d: { en: "An event-driven function runs outside the deployment's stages, so production traffic can shift before it acts, and the rollback isn't managed by ECS." }
+    references:
+      - title: "Lambda hooks for Amazon ECS service deployments - Amazon Elastic Container Service"
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/lambda-lifecycle-hooks.html
+      - title: "Amazon ECS blue/green service deployments workflow - Amazon Elastic Container Service"
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/blue-green-deployment-how-it-works.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-33-10
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS SAM template deploys a Lambda function with `AutoPublishAlias: live` and a `DeploymentPreference` of type `Linear10PercentEvery1Minute` with a `PreTraffic` hook. The hook function runs integration tests against the new version and returns `{"status": "Succeeded"}` when they pass. The tests pass, but every deployment stays in progress for an hour without shifting traffic, then fails and is rolled back.
+
+        Which combination of changes will fix the deployments? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Make the hook call PutLifecycleEventHookExecutionStatus with the deployment ID and hook execution ID from its event and the Succeeded status." } }
+        - { id: b, text: { en: "Raise the timeout of the hook function to 15 minutes so that CodeDeploy receives its return value before the deadline." } }
+        - { id: c, text: { en: "Allow codedeploy:PutLifecycleEventHookExecutionStatus in the execution role of the hook function." } }
+        - { id: d, text: { en: "Return {\"hookStatus\": \"SUCCEEDED\"} from the hook function so that CodeDeploy reads the result in the format it expects." } }
+        - { id: e, text: { en: "Move the tests to a PostTraffic hook so that CodeDeploy runs them after the traffic has shifted to the new version." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          A CodeDeploy Lambda hook reports its result by calling PutLifecycleEventHookExecutionStatus with the deployment ID and lifecycle event hook execution ID it receives, and the status Succeeded or Failed. Without that call, CodeDeploy waits and fails the deployment after one hour. The hook function's role must allow the call.
+      options:
+        b: { en: "CodeDeploy ignores the function's return value, so a longer timeout changes nothing; only the API call reports the result." }
+        d: { en: "hookStatus is the response format of Amazon ECS lifecycle hooks; CodeDeploy hooks report through the API call, not a return value." }
+        e: { en: "A PostTraffic hook must report its status the same way, and running the tests after the shift defeats the pre-traffic check." }
+    references:
+      - title: "AppSpec 'hooks' section - AWS CodeDeploy"
+        url: https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html

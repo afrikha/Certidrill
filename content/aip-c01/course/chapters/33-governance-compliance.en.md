@@ -54,7 +54,7 @@ The attributes are returned in the `metadata` of each `retrievedReferences` entr
 | Event type | Amazon Bedrock operations | Default |
 | --- | --- | --- |
 | Management events | `InvokeModel`, `InvokeModelWithResponseStream`, `Converse`, `ConverseStream`, all control plane calls (`CreateGuardrail`, `PutModelInvocationLoggingConfiguration`...) | Logged |
-| Data events | `Retrieve` and `RetrieveAndGenerate` (`AWS::Bedrock::KnowledgeBase`), `InvokeFlow` (`AWS::Bedrock::FlowAlias`), `ApplyGuardrail` including guardrail evaluations during inference (`AWS::Bedrock::Guardrail`), `InvokeAgent`, `InvokeInlineAgent` | Not logged; enable with advanced event selectors, extra charge |
+| Data events | `Retrieve` and `RetrieveAndGenerate` (`AWS::Bedrock::KnowledgeBase`), `InvokeFlow` (`AWS::Bedrock::FlowAlias`), `ApplyGuardrail` including guardrail evaluations during inference (`AWS::Bedrock::Guardrail`), `InvokeAgent` (`AWS::Bedrock::AgentAlias`), `InvokeInlineAgent` (`AWS::Bedrock::InlineAgent`), `RenderPrompt` (`AWS::Bedrock::Prompt`) | Not logged; enable with advanced event selectors, extra charge |
 
 ```bash
 aws cloudtrail put-event-selectors --trail-name genai-audit \
@@ -91,7 +91,8 @@ An organizational framework maps each policy to an owner, a technical control an
 - **Organization level**: an **Amazon Bedrock policy** (`BEDROCK_POLICY`), a declarative policy type of AWS Organizations, attached to the root, OUs or accounts. It names a guardrail version per Region, can include or exclude models (for example, exclude embedding models), and chooses selective or comprehensive evaluation of system prompts and messages. Enable the policy type from the management account.
 - **Account level**: `PutEnforcedGuardrailConfiguration`, configured in each Region.
 - Requirements: a **numeric** guardrail version (immutable, so member accounts cannot alter it) and a resource-based policy that lets member accounts call `bedrock:ApplyGuardrail` on the shared guardrail. Automated Reasoning policies are not supported in enforced guardrails.
-- At run time, organization, account and request guardrails all apply; the most restrictive control wins.
+- At run time, organization, account and request guardrails all apply; the most restrictive control wins. Bedrock policies attached at several levels of the hierarchy (root, OU, account) are resolved into one effective policy: don't assume they add up, and check the result with `DescribeEffectivePolicy`.
+- A guardrail used in an enforcement configuration can't be deleted by default (`DeleteGuardrail` is blocked).
 
 ```json
 {

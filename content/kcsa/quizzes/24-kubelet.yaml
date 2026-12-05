@@ -1,0 +1,298 @@
+chapter: 24-kubelet
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which statement describes the kubelet read-only port (10255) when it is enabled?
+    body:
+      options:
+        - { id: a, text: { en: "It serves data without any authentication or authorization" } }
+        - { id: b, text: { en: "It accepts only clients that present a certificate signed by the cluster CA" } }
+        - { id: c, text: { en: "It checks every caller's bearer token through the TokenReview API" } }
+        - { id: d, text: { en: "It answers only requests that come from the loopback interface" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The read-only port has no authentication and no authorization: anyone who reaches it can read Pod specs and metrics of the node. Hardened kubelets disable it with `readOnlyPort: 0` (flag `--read-only-port=0`) and keep only the authenticated HTTPS port 10250.
+      options:
+        b: { en: "Client certificate checks (`clientCAFile`) apply to the authenticated port 10250, not to the read-only port." }
+        c: { en: "Webhook token authentication protects port 10250; the read-only port performs no authentication at all." }
+        d: { en: "The read-only port is not limited to loopback; this is exactly why it leaks data to anyone who can reach the node." }
+    references:
+      - title: Kubelet authentication/authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-24-02
+    objective: "2.4.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        During TLS bootstrapping, how does a new kubelet ask for its client certificate?
+    body:
+      options:
+        - { id: a, text: { en: "It signs its own certificate with a copy of the cluster CA key stored on the node" } }
+        - { id: b, text: { en: "It creates a CertificateSigningRequest with the signer `kubernetes.io/kube-apiserver-client-kubelet`" } }
+        - { id: c, text: { en: "It reads a certificate from a Secret in `kube-system` that matches its node name" } }
+        - { id: d, text: { en: "It requests a bound ServiceAccount token for the `kubelet` ServiceAccount in `kube-system`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With its low-privilege bootstrap token, the kubelet creates a CertificateSigningRequest for itself with the signer `kubernetes.io/kube-apiserver-client-kubelet`. Once the CSR is approved and signed, the kubelet writes a kubeconfig that uses the new certificate and stops using the bootstrap credential.
+      options:
+        a: { en: "Nodes never receive the CA key: the certificate is signed in the control plane after the CSR is approved." }
+        c: { en: "The Secrets in `kube-system` that bootstrapping uses hold bootstrap tokens, not node certificates." }
+        d: { en: "Kubelets authenticate as `system:node:<nodeName>` users with certificates, not as a ServiceAccount." }
+    references:
+      - title: TLS bootstrapping
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-24-03
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring agent sends its ServiceAccount bearer token to each kubelet on port 10250. The kubelets reject the token as unknown, although they already use `authorization.mode: Webhook`. Which KubeletConfiguration setting lets them identify the agent from its token?
+    body:
+      options:
+        - { id: a, text: { en: "`authentication.x509.clientCAFile`" } }
+        - { id: b, text: { en: "`authentication.anonymous.enabled: true`" } }
+        - { id: c, text: { en: "`authentication.webhook.enabled: true`" } }
+        - { id: d, text: { en: "`authorization.webhook.cacheAuthorizedTTL`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Webhook authentication makes the kubelet send bearer tokens, including ServiceAccount tokens, to the API server through the TokenReview API to learn who the caller is. Webhook authorization is a separate step: it asks whether that identity may make the request, so it cannot work for the agent until the token is authenticated.
+      options:
+        a: { en: "A client CA authenticates callers that present client certificates; it does nothing for bearer tokens." }
+        b: { en: "Anonymous access would treat the agent as `system:anonymous` instead of identifying it, and weakens the kubelet." }
+        d: { en: "This setting only caches authorization decisions; it doesn't validate tokens, which is an authentication step." }
+    references:
+      - title: Kubelet authentication/authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-24-04
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The kubelets use Webhook authorization. A logging tool's ServiceAccount is bound to a ClusterRole that grants only `get` on `nodes/proxy`. What can a user of this ServiceAccount do through the kubelet API?
+    body:
+      options:
+        - { id: a, text: { en: "Read node metrics and statistics, but nothing that changes the node" } }
+        - { id: b, text: { en: "Read the logs of the node, but not the Pod specs of the node" } }
+        - { id: c, text: { en: "Nothing, because the kubelet API accepts only kube-apiserver" } }
+        - { id: d, text: { en: "Run commands in any container that runs on the node" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Every kubelet path without a dedicated subresource, including the exec and attach endpoints, maps to `nodes/proxy`. Some of these endpoints use WebSocket over HTTP `GET`, which is authorized with the `get` verb, so `get` on `nodes/proxy` authorizes running commands in any container on the node. It is not a read-only permission.
+      options:
+        a: { en: "The `get` verb looks read-only, but on `nodes/proxy` it also covers command execution; metrics alone would be `nodes/metrics` or `nodes/stats`." }
+        b: { en: "Node logs map to `nodes/log`; `nodes/proxy` covers every other kubelet endpoint, which is far wider." }
+        c: { en: "With Webhook authorization, any authenticated caller whose RBAC rights allow the request is accepted, not only kube-apiserver." }
+    references:
+      - title: Kubelet authentication/authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-24-05
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The kubelets of a cluster have no `serverTLSBootstrap` setting, and no serving certificate or key file is provided to them. Which certificate does each kubelet present on port 10250?
+    body:
+      options:
+        - { id: a, text: { en: "A certificate that the kubelet generates and signs itself" } }
+        - { id: b, text: { en: "The client certificate that it obtained through TLS bootstrapping" } }
+        - { id: c, text: { en: "A serving certificate signed by the cluster CA and auto-approved" } }
+        - { id: d, text: { en: "The serving certificate of kube-apiserver, shared with the nodes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Without a provided key and certificate and without `serverTLSBootstrap`, the kubelet creates a self-signed serving certificate. The API server then cannot verify that it talks to the real kubelet. Setting `serverTLSBootstrap: true` makes the kubelet request a CA-signed serving certificate through the CSR API and rotate it.
+      options:
+        b: { en: "The client certificate authenticates the kubelet to the API server; it is not used as the server certificate of port 10250." }
+        c: { en: "A CA-signed serving certificate is requested only with `serverTLSBootstrap`, and the built-in approvers never approve such requests." }
+        d: { en: "Nodes never receive the API server's certificate and key; each kubelet has its own serving certificate." }
+    references:
+      - title: TLS bootstrapping
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-24-06
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The API server runs with `--authorization-mode=Node,RBAC`, but the NodeRestriction admission plugin is not enabled. An attacker steals the kubelet credential of `worker-3` (`system:node:worker-3`). Which action can the attacker still perform that NodeRestriction would have blocked?
+    body:
+      options:
+        - { id: a, text: { en: "Read a Secret used only by Pods bound to other nodes" } }
+        - { id: b, text: { en: "Update the Node object of `worker-5` with new labels" } }
+        - { id: c, text: { en: "Create a ClusterRoleBinding to the `cluster-admin` role" } }
+        - { id: d, text: { en: "List the Pods that are bound to `worker-3`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Node authorizer allows kubelets to write nodes and node status and pods and pod status, but it does not check which object the write targets. NodeRestriction is the control that limits a kubelet to modifying its own Node object and the Pods bound to it. Without it, the `worker-3` credential can relabel other nodes, for example to attract or divert workloads.
+      options:
+        a: { en: "The Node authorizer already limits Secret reads to those referenced by Pods bound to the kubelet's node; NodeRestriction is not needed for that." }
+        c: { en: "Neither the Node authorizer nor the RBAC rights of nodes allow creating RBAC bindings, with or without NodeRestriction." }
+        d: { en: "Reading Pods bound to its own node is allowed in every case; it is not something NodeRestriction would block." }
+    references:
+      - title: Using Node Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/node/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-24-07
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A kubelet runs with this configuration, and no RBAC binding refers to `system:anonymous` or `system:unauthenticated`:
+
+        ```yaml
+        apiVersion: kubelet.config.k8s.io/v1beta1
+        kind: KubeletConfiguration
+        authentication:
+          anonymous:
+            enabled: true
+          webhook:
+            enabled: true
+        authorization:
+          mode: Webhook
+        readOnlyPort: 0
+        ```
+
+        A client calls `https://<node-ip>:10250/pods` without any credential. What does it receive?
+    body:
+      options:
+        - { id: a, text: { en: "`200 OK` with the Pod list, because anonymous access is enabled" } }
+        - { id: b, text: { en: "`401 Unauthorized`, because the request has no credential" } }
+        - { id: c, text: { en: "`403 Forbidden`, because the anonymous user is not authorized" } }
+        - { id: d, text: { en: "No response, because the API is disabled with `readOnlyPort: 0`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With anonymous access enabled, the request is authenticated as `system:anonymous` in the group `system:unauthenticated`. It then goes through Webhook authorization: the kubelet asks the API server with a SubjectAccessReview, and since no RBAC rule grants anything to that user or group, the request is forbidden. The configuration is still a weakness, because a single careless binding to `system:unauthenticated` would open the kubelet.
+      options:
+        a: { en: "Anonymous requests are still authorized; with Webhook authorization they succeed only if RBAC grants them access." }
+        b: { en: "`401 Unauthorized` is returned only when anonymous authentication is disabled; here the request passes authentication as anonymous." }
+        d: { en: "`readOnlyPort: 0` disables port 10255 only; the authenticated API on port 10250 keeps running." }
+    references:
+      - title: Kubelet authentication/authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-24-08
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a Kubernetes v1.37 cluster, the kubelets use Webhook authorization. A troubleshooting tool needs to read the list of Pods from each kubelet's `/pods` endpoint and nothing else. Which RBAC rule follows least privilege?
+    body:
+      options:
+        - { id: a, text: { en: "`get` on `nodes/proxy`" } }
+        - { id: b, text: { en: "`get` on `nodes/pods`" } }
+        - { id: c, text: { en: "`list` on `pods` in all namespaces" } }
+        - { id: d, text: { en: "`get` on `nodes/stats`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Fine-grained kubelet authorization, stable since v1.36 and enabled by default, checks the `nodes/pods` subresource for `/pods` and `/runningPods` before falling back to `nodes/proxy`. Granting `get` on `nodes/pods` therefore lets the tool read the Pod list without the exec power that `nodes/proxy` carries.
+      options:
+        a: { en: "`nodes/proxy` would work, but it also authorizes command execution in every container on the node." }
+        c: { en: "This RBAC rule applies to the API server's `pods` resource; the kubelet authorizes `/pods` as a subresource of `nodes`." }
+        d: { en: "`nodes/stats` covers the `/stats/` endpoints only; it doesn't authorize `/pods`." }
+    references:
+      - title: Kubelet authentication/authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-authn-authz/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-24-09
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp writes a custom approver for kubelet serving certificate requests (`serverTLSBootstrap: true`). Which pending CertificateSigningRequest should the approver accept?
+    body:
+      options:
+        - { id: a, text: { en: "From `system:node:worker-2` in `system:nodes`, for `server auth`, with the IP of `worker-7`" } }
+        - { id: b, text: { en: "From `system:node:worker-2` in `system:nodes`, for `client auth`, with the IP of `worker-2`" } }
+        - { id: c, text: { en: "From a token in `system:bootstrappers`, for `server auth`, with the IP of `worker-2`" } }
+        - { id: d, text: { en: "From `system:node:worker-2` in `system:nodes`, for `server auth`, with the IP of `worker-2`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A serving certificate approver should accept only CSRs made by a node identity (`system:node:<nodeName>` in `system:nodes`), whose usages are those of a serving certificate (`server auth`, optionally digital signature and key encipherment), and whose IP and DNS names belong to the requesting node. This request meets all three conditions.
+      options:
+        a: { en: "The node asks for another node's address: approving it would let `worker-2` impersonate `worker-7` on port 10250." }
+        b: { en: "`client auth` is not a serving usage; a serving certificate must request `server auth` and no other usage beyond signing and key encipherment." }
+        c: { en: "Bootstrap tokens may request a node client certificate, not a serving certificate; the requester must be an established node identity." }
+    references:
+      - title: TLS bootstrapping
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-24-10
+    objective: "2.4.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        To join nodes automatically, an administrator binds the group `system:bootstrappers` to the ClusterRole `system:certificates.k8s.io:certificatesigningrequests:nodeclient`. A bootstrap token that never expires later leaks in a CI log. The API server uses `--authorization-mode=Node,RBAC` and NodeRestriction. What is the main risk?
+    body:
+      options:
+        - { id: a, text: { en: "None, because a bootstrap token stops working once the first node has joined" } }
+        - { id: b, text: { en: "The attacker gets `cluster-admin` rights, because bootstrappers are trusted like nodes" } }
+        - { id: c, text: { en: "The attacker gets an auto-approved node client certificate and acts as a node" } }
+        - { id: d, text: { en: "The attacker can approve the pending serving certificate requests of every kubelet" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Anyone who presents the bootstrap token is treated as a member of `system:bootstrappers`, and the binding to the `nodeclient` ClusterRole makes the controller manager approve their node client CSR automatically. The attacker thus obtains a certificate in `system:nodes` and can register a rogue node, limited by the Node authorizer and NodeRestriction but able to receive Pods and their Secrets. Bootstrap tokens should be short-lived and deleted after use.
+      options:
+        a: { en: "Expired bootstrap tokens are rejected, but this token has no expiration: it keeps authenticating until its Secret is deleted, however many nodes have already used it." }
+        b: { en: "Bootstrap rights are limited to requesting a node certificate; a node identity is then restricted by the Node authorizer." }
+        d: { en: "The `nodeclient` ClusterRole allows creating node client CSRs, not approving CSRs, and serving CSRs are never auto-approved." }
+    references:
+      - title: TLS bootstrapping
+        url: https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/
+      - title: Using Node Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/node/

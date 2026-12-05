@@ -129,7 +129,7 @@ DMS Schema Conversion converts schemas, views, procedures and functions only, no
 | Option | Covers | Key facts |
 | --- | --- | --- |
 | RDS and Aurora reserved DB instances | One instance class in one Region and engine | 1 or 3 years; No Upfront (1 year only), Partial Upfront or All Upfront; size flexibility for MySQL, MariaDB, PostgreSQL, Db2 and Oracle BYOL, not for SQL Server or Oracle License Included; applies to Single-AZ and Multi-AZ |
-| Database Savings Plans | Aurora, RDS, DynamoDB, ElastiCache, DocumentDB, Neptune, Keyspaces, Timestream, DMS, OpenSearch Service | Up to 35 %; 1 year, No Upfront; any engine, family, size, AZ, Region, including serverless usage; cannot be combined with RIs or DynamoDB reserved capacity on the same usage |
+| Database Savings Plans | Aurora, RDS, DynamoDB, ElastiCache, DocumentDB, Neptune, Keyspaces, Timestream, DMS, OpenSearch Service | Up to 35 %; 1 year, No Upfront; generation 7 and newer instances (ElastiCache: Valkey only; Timestream: InfluxDB only) of any engine, family, size, AZ, Region, including serverless usage; cannot be combined with RIs or DynamoDB reserved capacity on the same usage |
 | DynamoDB reserved capacity | Provisioned RCUs and WCUs, Standard table class | 1 year (3 years in some Regions), cannot be cancelled or moved |
 | ElastiCache and Redshift reserved nodes, OpenSearch Service Reserved Instances | Nodes or instances of a type | 1 or 3 years |
 

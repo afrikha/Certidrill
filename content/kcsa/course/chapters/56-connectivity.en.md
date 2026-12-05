@@ -145,7 +145,7 @@ Mesh mTLS also authenticates workloads; an encrypted CNI encrypts traffic betwee
 | No SSH to nodes by default | Node access is an exception, audited and time-limited |
 | Strong authentication | OIDC with MFA for `kubectl`, short-lived credentials, no shared admin kubeconfig |
 
-The Konnectivity service (beta) can carry control-plane-to-node traffic through agents that connect outward from the node network, so nodes do not need to accept inbound connections from the control plane network.
+The Konnectivity service (beta since v1.18) replaces the deprecated SSH tunnels and can carry control-plane-to-node traffic through agents that connect outward from the node network, so nodes do not need to accept inbound connections from the control plane network.
 
 > **Exam trap.** Kubernetes encrypts control plane connections with TLS but not Pod-to-Pod traffic. "Encrypt all east-west traffic between workloads" needs a service mesh or an encrypted CNI; a NetworkPolicy does not encrypt anything.
 

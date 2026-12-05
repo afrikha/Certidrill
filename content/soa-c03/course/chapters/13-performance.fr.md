@@ -8,7 +8,7 @@ Les questions de performance montrent une ressource trop lente, trop grosse ou t
 - Rien n'est analysé tant que vous n'avez pas **choisi d'y adhérer** (opt in), pour un compte ou, depuis le compte de gestion, pour toute l'organisation.
 - Il examine **14 jours** de métriques par défaut ; l'option payante **enhanced infrastructure metrics** porte cette durée à **93 jours** (utile pour les cycles mensuels).
 - Résultats EC2 : **Under-provisioned** (au moins un élément parmi CPU, mémoire, réseau, EBS ou disque ne couvre pas le besoin), **Over-provisioned** (peut être réduit, rien n'est sous-dimensionné), **Optimized**. Chaque option affiche un **risque de performance** de très faible à très élevé et l'écart de prix ; une préférence peut inclure les types Graviton (arm64).
-- La **mémoire** n'est analysée que sur les instances qui exécutent l'agent CloudWatch ; sans lui, une instance limitée par la mémoire peut être déclarée surdimensionnée.
+- La **mémoire** n'est analysée que si l'instance la publie : par l'agent CloudWatch (la métrique doit garder la dimension `InstanceId` ; sous Windows, `Available MBytes` est préféré) ou par l'ingestion de métriques externes d'un produit d'observabilité (Datadog, Dynatrace, Instana, New Relic). Sans données de mémoire, une instance limitée par la mémoire peut être déclarée surdimensionnée.
 
 ```bash
 aws compute-optimizer update-enrollment-status --status Active --include-member-accounts
@@ -177,7 +177,7 @@ Les systèmes de fichiers FSx se dimensionnent explicitement : augmentez le stoc
 **RDS Proxy** maintient un pool de connexions à la base et les réutilise, met en file d'attente ou limite les connexions clientes qu'il ne peut pas servir, et conserve les connexions des applications pendant un basculement Multi-AZ. Les faits que l'examen utilise :
 
 - Même VPC que la base, **jamais accessible publiquement** ; point de terminaison par défaut dans deux AZ.
-- L'authentification IAM peut être imposée aux clients ; le proxy utilise des secrets Secrets Manager ou l'authentification de base de données IAM.
+- L'authentification IAM peut être imposée aux clients ; le proxy utilise des secrets Secrets Manager ou l'authentification de base de données IAM (l'authentification IAM de bout en bout est aussi disponible). Activer l'authentification de base de données IAM sur l'instance de base de données n'oblige pas les clients du proxy à utiliser IAM : le paramètre d'authentification des clients se trouve sur le proxy.
 - Sur des instances de base de données RDS, il sert l'instance d'écriture, pas un réplica en lecture.
 - L'**épinglage** (pinning : état de session, instructions de plus de 16 Ko) lie un client à une connexion : surveillez `DatabaseConnectionsCurrentlySessionPinned`.
 
@@ -198,7 +198,7 @@ aws rds register-db-proxy-targets --db-proxy-name orders-proxy \
 | Groupe de placement | Disposition | Usage et limites |
 | --- | --- | --- |
 | **Cluster** | Instances regroupées au plus près dans une AZ | Latence minimale et débit par flux maximal pour le HPC et les tâches fortement couplées ; une panne matérielle peut toutes les toucher |
-| **Partition** | Groupes d'instances sur des racks distincts, jusqu'à 7 partitions par AZ | Grands systèmes distribués (HDFS, Cassandra, Kafka) qui placent leurs réplicas par partition |
+| **Partition** | Groupes d'instances sur des racks distincts, jusqu'à 7 partitions par AZ | Grands systèmes distribués (HDFS, HBase, Cassandra) qui placent leurs réplicas par partition |
 | **Spread** (répartition) | Chaque instance sur du matériel distinct, jusqu'à 7 instances en cours d'exécution par AZ et par groupe | Quelques instances critiques qui ne doivent pas tomber ensemble |
 
 - **Capacité insuffisante** dans un groupe de placement cluster : lancez toutes les instances en une seule requête avec un seul type, ou arrêtez puis démarrez toutes les instances du groupe.
@@ -215,6 +215,8 @@ Quand le réseau est suspect, lisez les compteurs du pilote ENA avec `ethtool -S
 | `conntrack_allowance_exceeded` | Trop de connexions suivies (suivi des groupes de sécurité) : les nouvelles connexions échouent |
 | `linklocal_allowance_exceeded` | Trop de paquets vers Amazon DNS, le service de métadonnées d'instance ou Time Sync |
 
+Un flux TCP ou UDP n'échappe au **suivi** que si une règle l'autorise depuis (ou vers) 0.0.0.0/0 et qu'une règle dans l'autre sens autorise tout le trafic de réponse vers 0.0.0.0/0 sur tous les ports ; l'ICMP est toujours suivi. Les connexions via un Network Load Balancer, une passerelle NAT, une passerelle Internet de sortie uniquement, Global Accelerator, Network Firewall, un point de terminaison PrivateLink, les interfaces réseau Lambda ou les points de terminaison de passerelle DynamoDB sont suivies automatiquement. Sur les instances Nitro, les délais d'inactivité du suivi sont configurables par interface réseau : pour les charges à fort trafic UDP (DNS, syslog, SIP), AWS conseille d'abaisser le délai UDP stream de 180 secondes par défaut à 60 secondes.
+
 ```bash
 aws ec2 create-placement-group --group-name hpc-cluster --strategy cluster
 aws ec2 stop-instances --instance-ids i-0abc1234def567890
@@ -228,7 +230,7 @@ ethtool -S eth0 | grep allowance
 <!-- section: key-points -->
 ## Points clés
 
-- Compute Optimizer : adhésion préalable, 14 jours (93 avec enhanced infrastructure metrics), la mémoire exige l'agent CloudWatch ; appliquez par arrêt-modification-démarrage ou par actualisation d'instances.
+- Compute Optimizer : adhésion préalable, 14 jours (93 avec enhanced infrastructure metrics), la mémoire exige l'agent CloudWatch ou l'ingestion de métriques externes ; appliquez par arrêt-modification-démarrage ou par actualisation d'instances.
 - EBS : IOPS à partir de `VolumeReadOps` + `VolumeWriteOps` ; `BurstBalance` à 0 sur gp2 mène à gp3 ; les vérifications de dépassement distinguent la limite du volume de celle de l'instance ; Elastic Volumes jusqu'à quatre modifications par 24 heures, jamais plus petit.
 - S3 : 3 500 écritures / 5 500 lectures par seconde et par préfixe ; chargement partitionné dès 100 Mo ; Transfer Acceleration exige un nom sans point ; DataSync pour les migrations ; abandon des chargements incomplets.
 - Stockage partagé : EFS, FSx for Windows, FSx for Lustre, FSx for ONTAP, S3 Files ; débit Elastic d'EFS, cycle de vie vers IA et Archive.

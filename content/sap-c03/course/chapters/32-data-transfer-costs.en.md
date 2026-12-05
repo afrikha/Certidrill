@@ -21,7 +21,7 @@ Amazon CloudFront lowers cost in two ways: origin fetches from AWS origins (S3, 
 - Charged per request that reaches Origin Shield as an extra layer; dynamic requests (PUT, POST, PATCH, DELETE, or TTL under 3,600 seconds) always pay; requests from the regional edge cache in the same Region as Origin Shield skip it at no charge.
 - Good fit: viewers spread across geographies, live streaming or image processing origins, on-premises origins, multi-CDN setups. Poor fit: dynamic, low-cacheability or rarely requested content.
 
-**Origin failover.** An origin group has a primary and a secondary origin. CloudFront fails over on configured status codes (400, 403, 404, 416, 429, 500, 502, 503, 504), on connection failure or on timeout, and only for GET, HEAD and OPTIONS requests. By default it tries the primary for up to 30 seconds (3 attempts of 10 seconds) before failing over; lower the connection timeout or attempts for faster failover. Every new request still tries the primary first. Each origin in a group can have its own Origin Shield.
+**Origin failover.** An origin group has a primary and a secondary origin. CloudFront fails over on configured status codes (400, 403, 404, 416, 429, 500, 502, 503, 504), on connection failure or on timeout, and only for GET, HEAD and OPTIONS requests (OPTIONS only when it is a cached method). By default it tries the primary for up to 30 seconds (3 attempts of 10 seconds) before failing over; lower the connection timeout or attempts for faster failover. Every new request still tries the primary first. Each origin in a group can have its own Origin Shield.
 
 ```yaml
 Origins:
@@ -104,7 +104,7 @@ Cost levers: filter rules by prefix or tag, replicate DR copies straight into a 
 }
 ```
 
-**Amazon DynamoDB global tables.** Each replica bills its own reads and storage, plus replicated writes: replicated write request units (on-demand) or replicated WCUs (provisioned). Cross-Region data transfer is charged. Reserved capacity can cover RCUs and WCUs of a global table but not replicated WCUs. Adding a replica bills a restore charge per GB. A replica with large, rarely read data can use the Standard-IA table class to cut storage (example: $0.10 instead of $0.25 per GB-month). Every additional Region multiplies the write bill, so a third Region should be justified by latency or a requirement, not added by default.
+**Amazon DynamoDB global tables.** Each replica bills its own reads and storage, plus replicated writes: replicated write request units (on-demand) or replicated WCUs (provisioned). Cross-Region data transfer is charged. Reserved capacity can cover the provisioned reads of a global table, but not its replicated writes (rWCUs). Adding a replica bills a restore charge per GB. A replica with large, rarely read data can use the Standard-IA table class to cut storage (example: $0.10 instead of $0.25 per GB-month). Every additional Region multiplies the write bill, so a third Region should be justified by latency or a requirement, not added by default.
 
 **Amazon Aurora Global Database.** Secondary Regions pay for their instances and storage, replicated write I/O operations (equal to the primary's writes) and data transfer. A secondary cluster sized small for DR is cheaper than a full-size one but lengthens the time to absorb production load after failover.
 

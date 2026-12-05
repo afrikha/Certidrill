@@ -159,16 +159,16 @@ Avec l'agrégation entre Régions, les règles d'automatisation du nouveau Secur
 | Rapports de logiciels d'éditeurs (ISV) achetés via AWS Marketplace | Rapports tiers, pour les clients qui ont reçu l'accès dans AWS Marketplace Vendor Insights |
 | Un avenant d'associé commercial (BAA) pour des charges de travail HIPAA dans un compte | Accord de compte (account agreement) |
 | Le même accord pour tous les comptes actuels et futurs | Accord d'organisation, accepté ou résilié uniquement depuis le compte de gestion, toutes fonctionnalités activées |
-| Un e-mail à la publication de nouveaux rapports SOC | Notifications d'Artifact (filtre par catégorie et série, jusqu'à 20 adresses vérifiées) |
+| Un e-mail à la publication de nouveaux rapports SOC | Notifications d'Artifact, livrées par AWS User Notifications (sélectionnez d'abord les hubs de notification) |
 
-Donnez à chaque auditeur des informations d'identification distinctes, limitées aux rapports dont il a besoin :
+Donnez à chaque auditeur des informations d'identification distinctes qui permettent de lire les rapports et rien d'autre, sans action sur les accords (la politique gérée par AWS `AWSArtifactReportsReadOnlyAccess` fait de même) :
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AuditorReadSocPciIsoReports",
+      "Sid": "AuditorReadReportsOnly",
       "Effect": "Allow",
       "Action": [
         "artifact:ListReports",
@@ -176,13 +176,7 @@ Donnez à chaque auditeur des informations d'identification distinctes, limitée
         "artifact:GetReport",
         "artifact:GetTermForReport"
       ],
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "artifact:ReportSeries": ["SOC", "PCI", "ISO"],
-          "artifact:ReportCategory": ["Certifications and Attestations"]
-        }
-      }
+      "Resource": "*"
     }
   ]
 }

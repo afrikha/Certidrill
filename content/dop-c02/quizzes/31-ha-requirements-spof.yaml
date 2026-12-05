@@ -1,0 +1,310 @@
+chapter: 31-ha-requirements-spof
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-31-01
+    objective: "3.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The business owner of an online shop states: "If our order system fails, we can afford to lose at most the last 5 minutes of orders."
+
+        Which resiliency target does this statement define?
+    body:
+      options:
+        - { id: a, text: { en: "A recovery time objective (RTO) of 5 minutes" } }
+        - { id: b, text: { en: "A recovery point objective (RPO) of 5 minutes" } }
+        - { id: c, text: { en: "An availability target of about 99.999 % per year" } }
+        - { id: d, text: { en: "A health check interval of 5 minutes for failover" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The RPO is the maximum acceptable time since the last data recovery point, which is the amount of data the business accepts to lose. It drives the data path: synchronous or asynchronous replication, or how often backups run.
+      options:
+        a: { en: "The RTO is the maximum acceptable delay before the service is restored; the statement is about lost data, not downtime." }
+        c: { en: "An availability target limits total downtime over a period; it says nothing about how much data may be lost." }
+        d: { en: "A health check interval is a design parameter chosen to meet a target, not a target stated by the business." }
+    references:
+      - title: REL13-BP01 Define recovery objectives for downtime and data loss
+        url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_planning_for_recovery_objective_defined_recovery.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-31-02
+    objective: "3.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs EC2 instances across three Availability Zones in eu-west-1. Last month, Amazon EC2 in that Region missed the 99.99 % Monthly Uptime Percentage of the Region-level commitment in the Amazon Compute Service Level Agreement.
+
+        What does the SLA provide to the company?
+    body:
+      options:
+        - { id: a, text: { en: "A refund of the month's EC2 charges, paid automatically to the account's payment method" } }
+        - { id: b, text: { en: "Compensation for the revenue that the company lost during the unavailability" } }
+        - { id: c, text: { en: "A service credit, if the company submits a claim in an AWS Support case in time" } }
+        - { id: d, text: { en: "A service credit that AWS always applies to the next bill without any request" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An SLA is a commercial commitment: when AWS misses it, the remedy is a service credit, a percentage of the monthly bill applied to future charges. The customer must open a case in the AWS Support Center, and the claim must arrive by the end of the second billing cycle after the incident.
+      options:
+        a: { en: "Service credits are applied to future bills; the SLA states that they don't entitle the customer to a refund." }
+        b: { en: "The SLA is the sole and exclusive remedy for unavailability; it doesn't cover the customer's business losses." }
+        d: { en: "Credits for a missed Region-level commitment must be claimed through AWS Support; they aren't applied without a request." }
+    references:
+      - title: Amazon Compute Service Level Agreement
+        url: https://aws.amazon.com/compute/sla/
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-31-03
+    objective: "3.1.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Network Load Balancer with default settings has two enabled Availability Zones. After a partial outage, the target group has 2 healthy targets in zone A and 8 healthy targets in zone B. Clients resolve the load balancer's DNS name evenly across the two zones.
+
+        Which share of the traffic does each target in zone A receive?
+    body:
+      options:
+        - { id: a, text: { en: "6.25 %" } }
+        - { id: b, text: { en: "10 %" } }
+        - { id: c, text: { en: "25 %" } }
+        - { id: d, text: { en: "50 %" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cross-zone load balancing is off by default on a Network Load Balancer, so each node sends its 50 % of the traffic only to the targets in its own zone. The two zone A targets share 50 %, which is 25 % each, while each zone B target gets 6.25 %.
+      options:
+        a: { en: "6.25 % is the share of each zone B target, whose node splits its 50 % among 8 targets." }
+        b: { en: "10 % per target would require cross-zone load balancing, which is off by default on a Network Load Balancer." }
+        d: { en: "50 % is the share of each load balancer node, which it splits among the targets of its zone." }
+    references:
+      - title: How Elastic Load Balancing works
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-31-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Auto Scaling group spans three Availability Zones behind an Application Load Balancer. Sometimes the application on an instance hangs: the load balancer marks the target unhealthy and stops sending it requests, but the instance passes its EC2 status checks and stays in the group, so the group runs with less capacity until someone terminates it.
+
+        What should the DevOps engineer do so that such instances are replaced automatically?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Elastic Load Balancing health checks for the Auto Scaling group." } }
+        - { id: b, text: { en: "Raise the unhealthy threshold count of the target group health check." } }
+        - { id: c, text: { en: "Create a CloudWatch alarm with the EC2 recover action for each instance." } }
+        - { id: d, text: { en: "Shorten the health check grace period of the Auto Scaling group." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, Amazon EC2 Auto Scaling uses EC2 status checks only. When Elastic Load Balancing health checks are turned on for the group, a target that fails the load balancer's health check is considered unhealthy, and the group replaces it with a new instance.
+      options:
+        b: { en: "A higher threshold only delays the moment the load balancer marks the target unhealthy; the group still ignores that result." }
+        c: { en: "The recover action reacts to failed system status checks, which these instances pass, so a hung application isn't detected." }
+        d: { en: "The grace period only delays the first health checks of a new instance; the group still uses EC2 status checks only." }
+    references:
+      - title: Health checks for instances in an Auto Scaling group
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-health-checks.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-31-05
+    objective: "3.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A failure review found that several Auto Scaling groups had been created with subnets in a single Availability Zone. The company wants AWS Config to evaluate every group whenever its configuration changes and to report as noncompliant any group that doesn't span at least three Availability Zones.
+
+        Which AWS Config managed rule should the company deploy?
+    body:
+      options:
+        - { id: a, text: { en: "autoscaling-group-elb-healthcheck-required" } }
+        - { id: b, text: { en: "elb-cross-zone-load-balancing-enabled" } }
+        - { id: c, text: { en: "rds-multi-az-support" } }
+        - { id: d, text: { en: "autoscaling-multiple-az" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          autoscaling-multiple-az checks whether an Auto Scaling group spans multiple Availability Zones and runs on configuration changes. Its optional minAvailabilityZones parameter, set to 3 here, sets the minimum number of zones that the group must span.
+      options:
+        a: { en: "This rule checks that groups attached to a load balancer use ELB health checks; it doesn't check how many zones a group spans." }
+        b: { en: "This rule checks a load balancer attribute, not the subnets of Auto Scaling groups." }
+        c: { en: "This rule checks Amazon RDS DB instances for Multi-AZ, not Auto Scaling groups." }
+    references:
+      - title: autoscaling-multiple-az
+        url: https://docs.aws.amazon.com/config/latest/developerguide/autoscaling-multiple-az.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-31-06
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retail company has promised its partners 99.95 % availability per month for its ordering API, which allows about 22 minutes of downtime a month. The API runs on two standalone EC2 instances, one in each of two Availability Zones, behind two Route 53 weighted records that have no health checks. The database is an Amazon RDS Multi-AZ DB instance. Last quarter, an Availability Zone impairment caused 35 minutes of errors until the on-call engineer was paged and removed the record of the impaired zone. In addition, every second week a deployment updates both instances at the same time, which causes about 8 minutes of downtime.
+
+        Which combination of changes will meet the availability target? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Replace the two instances with an Auto Scaling group across the zones behind an Application Load Balancer that uses ELB health checks, and point an alias record to the load balancer." } }
+        - { id: b, text: { en: "Lower the TTL of the weighted records to 60 seconds, and give the on-call engineer a runbook that removes the record of an impaired zone." } }
+        - { id: c, text: { en: "Deploy new versions with a rolling or blue/green strategy that keeps serving capacity, and roll back automatically when a CloudWatch alarm fires." } }
+        - { id: d, text: { en: "Add a second on-call engineer to the rotation so that pages are acknowledged faster when an Availability Zone is impaired." } }
+        - { id: e, text: { en: "Move every deployment to a weekly window at night, when traffic is lowest, and announce each window to the partners in advance." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A 22-minute monthly budget can't absorb a human in the loop, so detection and failover must be automatic: health checks remove a failed target and the group replaces it in another zone. Deployments count as downtime too, so they must keep capacity in service and roll back automatically, as high availability goals require for every operational change.
+      options:
+        b: { en: "A shorter TTL helps only after someone acts; paging and a manual record change still take longer than the monthly budget." }
+        d: { en: "A faster response still keeps a person in the failover path, which can't fit a 22-minute monthly budget." }
+        e: { en: "A deployment that stops the API at night is still downtime and counts against the availability target." }
+    references:
+      - title: Availability - Reliability Pillar
+        url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-31-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's web tier runs in an Auto Scaling group across three Availability Zones. When a customer submits an order, the web tier calls a fulfillment service synchronously over HTTP and waits for the result. The fulfillment service runs on one EC2 instance in us-east-1a and can process each order a few minutes later without affecting customers. When that instance stops or its zone is impaired, order submissions fail. The company must accept orders even while fulfillment is unavailable, and fulfillment must survive the loss of an Availability Zone without manual action. The company wants the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Have the web tier send each order to an Amazon SQS queue and confirm it to the customer, and have the fulfillment service poll the queue." } }
+        - { id: b, text: { en: "Create a CloudWatch alarm on the fulfillment instance's status check that runs the EC2 recover action when the check fails." } }
+        - { id: c, text: { en: "Raise the web tier's HTTP timeout for the fulfillment call to 60 seconds, and retry each failed call up to five times." } }
+        - { id: d, text: { en: "Run the fulfillment service in an Auto Scaling group with subnets in three Availability Zones and a minimum capacity of two." } }
+        - { id: e, text: { en: "Move the fulfillment service to a larger instance type in us-east-1a, and take hourly EBS snapshots of its volume." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A queue makes the interaction asynchronous: the web tier only needs the order to be stored durably in SQS, which keeps messages redundantly, so orders are accepted while fulfillment is down. Consumers in an Auto Scaling group across three zones keep processing the queue if an instance or a zone fails, with no load balancer needed for polling workers.
+      options:
+        b: { en: "The recover action restarts the instance on new hardware in the same zone; it doesn't help when the zone is impaired, and orders still fail meanwhile." }
+        c: { en: "Longer timeouts and retries keep the synchronous dependency, so orders still fail when fulfillment is down." }
+        e: { en: "A larger instance in one zone is still a single point of failure, and snapshots only help to recover later." }
+    references:
+      - title: REL04-BP02 Implement loosely coupled dependencies
+        url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_prevent_interaction_failure_loosely_coupled_system.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-31-08
+    objective: "3.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architecture review of a document portal in eu-west-1 found the following. Clients connect to the Elastic IP address of one reverse-proxy EC2 instance in zone a, which forwards requests to an Auto Scaling group across zones a and b. The application instances store uploaded files on an NFS server that runs on one EC2 instance in zone a. The group launches only one instance type, and scale-out in zone b often fails with insufficient capacity errors. The company needs the portal to keep working without manual action if either zone fails, with the LEAST operational overhead.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Move the files to an Amazon EFS Regional file system, and mount it on the instances through a mount target in each zone." } }
+        - { id: b, text: { en: "Move the files to an Amazon EFS One Zone file system in zone a, and mount it on the instances in both zones." } }
+        - { id: c, text: { en: "Replace the reverse proxy with an Application Load Balancer in both zones, and give clients an alias record for it." } }
+        - { id: d, text: { en: "Add a standby proxy in zone b and a Lambda function that moves the Elastic IP address to it when the first proxy fails." } }
+        - { id: e, text: { en: "Configure a mixed instances policy for the group with several instance types of similar size." } }
+        - { id: f, text: { en: "Schedule hourly EBS snapshots of the NFS server's volume, and copy each snapshot to zone b." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A Regional EFS file system stores data across multiple zones and stays available if one zone is lost. An Application Load Balancer has a node in each enabled zone and is reached by DNS name, so it removes both the proxy instance and its Elastic IP address as single points of failure. Several instance types let the group launch capacity in a zone where one type is short.
+      options:
+        b: { en: "A One Zone file system stores data in a single zone and isn't resilient to the loss of that zone." }
+        d: { en: "A custom failover function is code to build, test and maintain, which is more overhead than a managed load balancer." }
+        f: { en: "Snapshots are backups that need a manual restore; snapshots are also stored regionally, not copied to a zone." }
+    references:
+      - title: Features of Amazon EFS
+        url: https://docs.aws.amazon.com/efs/latest/ug/features.html
+      - title: How Elastic Load Balancing works
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-31-09
+    objective: "3.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trading company runs a latency-sensitive internal service behind a Network Load Balancer in three Availability Zones, with four targets in each zone. The clients run in the same three zones and resolve the load balancer's DNS name through the VPC's Route 53 Resolver. To cut latency and cross-zone data transfer, every client must connect to the load balancer node in its own zone whenever that zone is healthy, and each node must forward connections only to targets in its own zone.
+
+        Which configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set dns_record.client_routing_policy to partial_availability_zone_affinity, and keep cross-zone load balancing off." } }
+        - { id: b, text: { en: "Set dns_record.client_routing_policy to availability_zone_affinity, and keep cross-zone load balancing off." } }
+        - { id: c, text: { en: "Set dns_record.client_routing_policy to availability_zone_affinity, and turn cross-zone load balancing on." } }
+        - { id: d, text: { en: "Set dns_record.client_routing_policy to any_availability_zone, and keep cross-zone load balancing off." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          availability_zone_affinity gives 100 % zonal affinity, so clients resolve to the node of their own zone. With cross-zone load balancing off, which is the default on a Network Load Balancer, each node distributes connections only to the registered targets in its zone.
+      options:
+        a: { en: "Partial affinity is 85 %, so some clients still resolve to nodes in other zones." }
+        c: { en: "Cross-zone load balancing lets each node send connections to targets in every enabled zone, which creates cross-zone traffic." }
+        d: { en: "any_availability_zone means 0 % zonal affinity: clients can resolve to any node." }
+    references:
+      - title: Network Load Balancers
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-31-10
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS company serves 2,000 tenants from one API stack in us-east-1: an Application Load Balancer, an Auto Scaling group across three Availability Zones, and Amazon DynamoDB. Last month, a malformed request from one tenant, retried by its client, crashed the application on instance after instance in all three zones, and the API was down for 40 minutes for every tenant. A week later, a bad configuration change also reached all tenants at once. The company requires that a failure of this kind affect only a small fraction of tenants, and clients must keep using a single API endpoint.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy a passive copy of the stack in us-west-2 with Route 53 failover records, and fail over the API when the primary Region becomes unhealthy." } }
+        - { id: b, text: { en: "Turn on Application Recovery Controller zonal autoshift for the load balancer and the group, and prescale the group so two zones carry the load." } }
+        - { id: c, text: { en: "Raise the group's minimum capacity by 50 % in each zone so that the remaining instances absorb the load while crashed instances are replaced." } }
+        - { id: d, text: { en: "Run several independent copies of the stack that each serve a subset of tenants, routed by tenant ID behind one endpoint, and deploy them one at a time." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A cell-based (bulkhead) architecture runs isolated cells that share no state and each handle a subset of requests, selected by a partition key such as the tenant ID; a routing layer presents a single endpoint. A poison request or a bad change then reaches only one cell, so most tenants are unaffected.
+      options:
+        a: { en: "A passive Region runs the same code and receives the same requests, so the poison request crashes it too, and every tenant is still affected." }
+        b: { en: "Zonal shift helps when one zone is impaired; here every zone failed because of the request itself." }
+        c: { en: "Extra instances run the same code and crash on the same retried request, so the outage still reaches every tenant." }
+    references:
+      - title: REL10-BP03 Use bulkhead architectures to limit scope of impact
+        url: https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_fault_isolation_use_bulkhead.html

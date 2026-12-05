@@ -5,42 +5,42 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A trading-support company sends time-sensitive requests to a model that supports Amazon Bedrock latency-optimized inference, with the latency parameter of performanceConfig set to optimized. Most responses are fast, but during the busiest hour some responses take as long as standard requests. The API responses for those requests show the standard latency configuration, and no errors are returned.
+    A trading-support company's chat assistant streams answers from an Amazon Bedrock model with the ConverseStream API. Users say that most answers start quickly but that some take far too long. The team is considering a smaller candidate model and must decide, with evidence, whether the switch improves the experience of all users, including the slowest requests, at an acceptable cost per request.
 
-    What is the cause of this behavior?
+    Which approach will meet these requirements?
 body:
   options:
     - id: a
       text:
         en: |-
-          The model's latency optimization usage quota was reached, so Amazon Bedrock served those requests at standard latency and standard rates.
+          Send one typical prompt ten times to each model, and compare the average InvocationLatency of the two models.
     - id: b
       text:
         en: |-
-          The requests were throttled, and the SDK retried them automatically with the standard latency configuration after a backoff delay.
+          Replay the same set of representative production prompts to both models, record time to first token, output tokens per second and p50, p90 and p99 latency, and compare the cost per request.
     - id: c
       text:
         en: |-
-          Latency-optimized inference applies only to the first request of each conversation, and later requests use the standard configuration.
+          Compare the average InvocationLatency of the current model in production with the average InvocationLatency of the candidate model during last week's internal tests with short prompts.
     - id: d
       text:
         en: |-
-          The responses reached the maximum response length, so the model stopped early and returned the response with the standard configuration.
-answer: { optionId: a }
+          Choose the candidate model because a model with fewer parameters always generates tokens faster, and monitor the number of user complaints after the switch.
+answer: { optionId: b }
 explanation:
   correct:
     en: |-
-      When the latency optimization usage quota for a model is reached, Bedrock attempts to serve requests at standard latency, and those requests are charged at standard latency rates. The latency configuration used for each request appears in the API response and in CloudTrail, which matches what the company observed.
+      A benchmark on representative prompts compares the models on the same workload. Time to first token is what streaming users perceive, output tokens per second shows the generation speed, and p90 and p99 latency reveal the slow requests that an average hides. Cost per request completes the tradeoff.
   options:
-    b:
+    a:
       en: |-
-        A throttled request returns a ThrottlingException and is counted as a throttle, and SDK retries do not change the latency configuration of the request.
+        One prompt is not representative of production, and an average hides the slow requests that users complain about.
     c:
       en: |-
-        There is no per-conversation limit: the latency configuration is set on each request.
+        The two measurements come from different workloads, so short test prompts can make the candidate look faster than it would be in production.
     d:
       en: |-
-        Reaching the maximum length ends a response with the max_tokens stop reason; it does not change the latency configuration.
+        It replaces measurement with an assumption and exposes all users to the change before any evidence exists.
 references:
-  - title: "Optimize model inference for latency - Amazon Bedrock"
-    url: https://docs.aws.amazon.com/bedrock/latest/userguide/latency-optimized-inference.html
+  - title: "Monitor bedrock-runtime inference using CloudWatch metrics - Amazon Bedrock"
+    url: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html

@@ -79,7 +79,7 @@ fields @timestamp, srcAddr, dstAddr, dstPort, action
 | --- | --- | --- |
 | ALB access logs | Off by default; S3 bucket in the same Region whose bucket policy lets Elastic Load Balancing write; one file per node every 5 minutes | Client and target IP, the three processing times, `elb_status_code`, `target_status_code`, `error_reason` |
 | NLB access logs | S3, only for TLS listeners | TLS connection details |
-| AWS WAF logs | CloudWatch Logs, S3 or Firehose; the log group, bucket or stream name must start with `aws-waf-logs-`; one destination per web ACL | `action`, `terminatingRuleId`, matched rules and labels, `httpRequest` (client IP, country, URI, headers); filters keep or drop records, redaction hides fields |
+| AWS WAF logs | CloudWatch Logs, S3 or Firehose; the log group, bucket or stream name must start with `aws-waf-logs-`; one destination per web ACL | `action`, `terminatingRuleId` (the rule group's ID when a rule group terminated the request; the rule itself is in `ruleGroupList` → `terminatingRule`), matched rules and labels, `httpRequest` (client IP, country, URI, headers); filters keep or drop records, redaction hides fields |
 | CloudFront standard logs | v2: CloudWatch Logs, S3 or Firehose (stream in us-east-1); legacy: S3 | One line per request: `sc-status`, `x-edge-result-type`, `x-edge-detailed-result-type`, `time-taken`, URI and query string |
 | CloudFront real-time logs | Kinesis Data Streams, sampling rate 1 to 100 %, delivered within seconds | Selected fields, including origin first-byte latency |
 | ECS containers | `awslogs` log driver to CloudWatch Logs (the task execution role needs `logs:CreateLogStream` and `logs:PutLogEvents`), or FireLens with Fluent Bit | Container `stdout` and `stderr` |
@@ -110,7 +110,7 @@ Metrics separate the two sides: `HTTPCode_ELB_5XX_Count` versus `HTTPCode_Target
 }
 ```
 
-> **Exam trap.** Legitimate users get HTTP 403 after AWS WAF is attached: read the WAF logs for `terminatingRuleId`, then override that one managed rule to Count (or add a scope-down statement) instead of removing the whole rule group. Flow logs and ALB access logs can't show which WAF rule matched.
+> **Exam trap.** Legitimate users get HTTP 403 after AWS WAF is attached: read `terminatingRuleId` in the WAF logs and, when it names a managed rule group, `ruleGroupList` → `terminatingRule` → `ruleId`, then override that one managed rule to Count (or add a scope-down statement) instead of removing the whole rule group. Flow logs and ALB access logs can't show which WAF rule matched.
 
 <!-- section: cloudfront-caching | objectives: 5.3.3 -->
 ## Identifying and fixing CloudFront caching issues
@@ -165,7 +165,7 @@ Route selection: the most specific prefix wins, the VPC `local` route always win
 
 **AWS Direct Connect**: check `ConnectionState` (1 up, 0 down), the light levels (`ConnectionLightLevelTx`, `ConnectionLightLevelRx`) and `ConnectionErrorCount` for the physical link, then BGP on the virtual interface. Advertising more than **100 prefixes** per BGP session on a private or transit virtual interface (default limit) puts the session DOWN: summarize routes.
 
-**AWS Client VPN**: a client reaches a network only with an **authorization rule** for its CIDR and a **route** in the endpoint route table through an associated subnet; internet access needs an authorization rule for `0.0.0.0/0` and a default route in the associated subnet (internet or NAT gateway). The client CIDR (between `/22` and `/12`) can't overlap the VPC CIDR and can't be changed after creation.
+**AWS Client VPN**: a client reaches a network only with an **authorization rule** for its CIDR and a **route** in the endpoint route table through an associated subnet; internet access needs an authorization rule for `0.0.0.0/0` and a default route in the associated subnet (internet or NAT gateway). The client CIDR (between `/22` and `/12`) can't overlap the VPC CIDR and can't be changed after creation. Authorization rules are evaluated by longest prefix match, with `0.0.0.0/0` last: a group-restricted rule for the VPC CIDR overrides an all-users `0.0.0.0/0` rule for that range.
 
 **Private connectivity**:
 

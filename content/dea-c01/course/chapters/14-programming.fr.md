@@ -32,7 +32,7 @@ df.repartition("dt").write.mode("append").partitionBy("dt").parquet(
 job.commit()
 ```
 
-Capacité Glue : une DPU vaut 4 vCPU et 16 Go. Les types de nœuds de travail (workers) vont de G.025X (0,25 DPU) à G.1X, G.2X, G.4X et G.8X, puis G.12X, G.16X et les types R optimisés pour la mémoire (Glue 4.0 ou ultérieur). La mise à l'échelle automatique (`--enable-auto-scaling`) ajuste le nombre de workers pendant l'exécution. La classe d'exécution **Flex** exécute les tâches non urgentes (tests, chargements ponctuels) à moindre prix sur des workers G.1X ou G.2X. Les nouvelles tâches utilisent par défaut Glue 6.0 et, à partir de Glue 5.0, un délai d'expiration de 480 minutes.
+Capacité Glue : une DPU vaut 4 vCPU et 16 Go. Les types de nœuds de travail (workers) vont de G.025X (0,25 DPU) à G.1X, G.2X, G.4X et G.8X, puis G.12X, G.16X et les types R optimisés pour la mémoire (Glue 4.0 ou ultérieur). La mise à l'échelle automatique ajuste le nombre de workers pendant l'exécution : `--enable-auto-scaling` (mise à l'échelle automatique héritée, Glue 3.0 et ultérieur) ou, recommandé pour les tâches Spark ETL sur Glue 6.0 et ultérieur, le profil de mise à l'échelle géré `--scaling-profile balanced`, prioritaire quand les deux sont définis. La classe d'exécution **Flex** exécute les tâches non urgentes (tests, chargements ponctuels) à moindre prix sur des workers G.1X ou G.2X. Les nouvelles tâches utilisent par défaut Glue 6.0 et, à partir de Glue 5.0, un délai d'expiration de 480 minutes.
 
 > **Piège d'examen.** Ajouter des workers ne corrige pas une tâche ralentie par l'asymétrie ou par de minuscules fichiers : les workers supplémentaires attendent. Corrigez d'abord l'organisation des données (salage des clés, regroupement des fichiers, compactage).
 
@@ -44,7 +44,7 @@ Simultanéité = requêtes par seconde × durée moyenne en secondes (100 par se
 | Paramètre | Effet |
 | --- | --- |
 | Mémoire, de 128 Mo à 10 240 Mo | Le processeur croît avec la mémoire : une analyse limitée par le processeur devient souvent plus rapide et moins chère avec plus de mémoire |
-| Délai d'expiration, 3 s par défaut, 1 800 s au maximum sur la page actuelle des quotas | Les traitements par lots plus longs relèvent de Glue, AWS Batch, ECS ou d'une boucle Step Functions |
+| Délai d'expiration, 3 s par défaut, 1 800 s (30 minutes) au maximum pour les Event Functions à la demande ; les Web Functions restent à 900 s | Les traitements par lots plus longs relèvent de Glue, AWS Batch, ECS ou d'une boucle Step Functions |
 | Simultanéité réservée | Garantit et plafonne la simultanéité de la fonction, gratuite ; 100 unités restent toujours non réservées ; 0 arrête la fonction |
 | Simultanéité provisionnée | Environnements pré-initialisés sur une version ou un alias, facturée en plus, planifiable avec Application Auto Scaling : pas de démarrage à froid |
 | SnapStart | Restaure un instantané mis en cache de l'environnement initialisé pour réduire les démarrages à froid (Java, entre autres) ; non combinable avec la simultanéité provisionnée sur une même version |
@@ -104,7 +104,7 @@ Types de tâches Glue : **Spark** (`glueetl`) pour l'ETL distribué, **Spark Str
 | Contrôle de version | Scripts, DAG, SQL et modèles dans Git, revus par demandes de tirage (pull requests) |
 | Configuration | Arguments de tâche, Parameter Store, Secrets Manager : rien en dur dans le code |
 | Tests | `pytest` sur les fonctions de transformation ; scripts Glue dans l'image Docker Glue (`public.ecr.aws/glue/aws-glue-libs:6.0`) ; exécutions sur données d'échantillon dans un compte de test ; règles Glue Data Quality |
-| Journalisation | Glue 5.0 et ultérieur : journaux en temps réel dans `/aws-glue/jobs/error` et `/aws-glue/jobs/output` ; journaux JSON de Lambda ; journaux Step Functions dans CloudWatch Logs |
+| Journalisation | Glue 5.0 et ultérieur : journaux en temps réel dans `/aws-glue/jobs/error` et `/aws-glue/jobs/output` ; format de journal JSON de Lambda, nécessaire au filtrage par niveau de journal (niveaux de journal applicatif et système définis sans modifier le code) ; journaux Step Functions dans CloudWatch Logs |
 | Surveillance | Alarmes CloudWatch sur les métriques des tâches Glue et sur `Errors`, `Throttles`, `IteratorAge` de Lambda ; règle EventBridge sur les changements d'état des tâches Glue vers SNS |
 | Idempotence | Remplacer des partitions ou faire un `MERGE` sur des clés pour qu'une nouvelle tentative ne duplique pas les lignes |
 

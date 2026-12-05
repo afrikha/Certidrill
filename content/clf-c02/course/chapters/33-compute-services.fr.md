@@ -41,7 +41,7 @@ Format du nom : dans `c7g.xlarge`, `c` est la famille, `7` la génération, `g` 
 | **Amazon Elastic Container Registry (Amazon ECR)** | Registre géré qui stocke les images de conteneurs | Stocker et partager des images Docker ou OCI en privé |
 | **AWS Fargate** | Moteur de calcul sans serveur pour ECS et EKS : aucune instance EC2 à gérer | Des conteneurs sans serveurs ni clusters d'instances à corriger et à mettre à l'échelle |
 
-ECS et EKS exécutent les conteneurs soit sur des instances EC2 que vous gérez (contrôle complet, types d'instance spécifiques, GPU), soit sur Fargate (AWS gère les serveurs).
+ECS et EKS exécutent les conteneurs soit sur des instances EC2 que vous gérez (contrôle complet, types d'instance spécifiques, GPU), soit sur Fargate (AWS gère les serveurs, mais Fargate ne propose pas de GPU).
 
 > **Conseil d'examen.** « Kubernetes » dans l'énoncé mène à EKS. « Exécuter des conteneurs sans gérer de serveurs » mène à Fargate. ECR stocke les images ; il ne les exécute pas.
 
@@ -54,7 +54,7 @@ ECS et EKS exécutent les conteneurs soit sur des instances EC2 que vous gérez 
 | --- | --- | --- |
 | Unité | Une fonction (votre code) | Un conteneur (tâche ou pod) |
 | Déclenché par | Des événements : chargements S3, requêtes API Gateway, messages SQS, planifications, flux DynamoDB | ECS ou EKS, qui démarrent les tâches et les maintiennent en fonctionnement |
-| Durée | Jusqu'à 30 minutes sur la page actuelle des quotas Lambda (des pages plus anciennes et la FAQ indiquent encore 15 minutes ; 90 minutes pour certains appels de Lambda Managed Instances) | Services ou tâches de longue durée |
+| Durée | Jusqu'à 30 minutes par invocation pour une Event Function à la demande (depuis novembre 2026) ; les Web Functions restent à 15 minutes ; sur Lambda Managed Instances, 30 minutes en synchrone et 90 minutes en asynchrone | Services ou tâches de longue durée |
 | Facturation | Par requête et par milliseconde de durée, selon la mémoire allouée | Pour les vCPU et la mémoire demandés par les tâches, pendant leur exécution |
 | Usage typique | Redimensionner une image après chargement, traiter un message, back-end d'une API | Services web et API empaquetés en conteneurs |
 

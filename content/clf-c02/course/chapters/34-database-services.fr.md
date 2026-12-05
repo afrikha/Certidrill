@@ -66,7 +66,7 @@ Autres services NoSQL : Amazon DocumentDB pour les documents JSON avec compatibi
 - Placez-le devant une base de données pour servir les lectures répétées depuis la mémoire, bien plus vite que depuis le disque, et réduire la charge de la base.
 - Stockez-y les sessions utilisateur, les classements et d'autres données qui exigent un accès très rapide.
 
-> **Piège d'examen.** Un cache accélère les lectures répétées ; ce n'est pas le système de référence. « Améliorer les performances de lecture d'une base relationnelle pour des données souvent demandées », c'est ElastiCache (ou des réplicas en lecture), pas une deuxième base RDS.
+> **Piège d'examen.** Un cache accélère les lectures répétées ; ce n'est pas le système de référence (seul un cluster ElastiCache for Valkey 9.0 ou version ultérieure basé sur des nœuds, avec la durabilité activée, peut aussi servir de magasin principal durable). « Améliorer les performances de lecture d'une base relationnelle pour des données souvent demandées », c'est ElastiCache (ou des réplicas en lecture), pas une deuxième base RDS.
 
 <!-- section: migration | objectives: 3.4.2, 3.4.7 -->
 ## Outils de migration de bases de données

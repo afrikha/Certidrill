@@ -1,0 +1,311 @@
+chapter: 42-authorization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The IAM role of an AWS Glue job has two policies. The first allows `s3:GetObject` on `arn:aws:s3:::example-lake/*`. The second, a customer managed policy, denies `s3:GetObject` on `arn:aws:s3:::example-lake/hr/*`. No other policy applies.
+
+        What happens when the job tries to read the object `hr/2026/salaries.parquet` in the bucket?
+    body:
+      options:
+        - { id: a, text: { en: "The request is allowed, because the allow statement covers the whole bucket, including hr/." } }
+        - { id: b, text: { en: "The request is denied, because an explicit deny overrides any allow that applies to it." } }
+        - { id: c, text: { en: "The request is allowed, because the policy that was attached first to the role is used." } }
+        - { id: d, text: { en: "The request is denied only if the bucket policy also contains a deny for the hr/ prefix." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          IAM evaluates all applicable policies together, and an explicit deny in any of them overrides every allow. The object matches the deny statement, so the read fails even though the first policy allows the whole bucket.
+      options:
+        a: { en: "An allow never wins over an explicit deny that matches the same request." }
+        c: { en: "Policy evaluation does not depend on the order in which policies were attached." }
+        d: { en: "A deny in the role's identity policy is enough; the bucket policy does not have to deny as well." }
+    references:
+      - title: Policy evaluation logic
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data pipeline reads about 40 configuration values at run time, such as endpoint URLs, environment names and batch sizes. The values are not sensitive, change a few times a year, are smaller than 1 KB each, and must be read by name from AWS Lambda functions and AWS Glue jobs. The company wants the MOST cost-effective store.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Store each value as a secret in AWS Secrets Manager, and read it with GetSecretValue." } }
+        - { id: b, text: { en: "Store each value as an advanced SecureString parameter in Parameter Store." } }
+        - { id: c, text: { en: "Store each value as a standard String parameter in Parameter Store." } }
+        - { id: d, text: { en: "Store each value as an advanced String parameter with a parameter policy." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Parameter Store `String` parameters hold plain-text values such as endpoint URLs and environment names, and standard parameters have no additional charge. Values under 4 KB fit the standard tier, and no rotation or encryption is required.
+      options:
+        a: { en: "Secrets Manager charges per secret and per call and is built for credentials that need rotation, which these values do not." }
+        b: { en: "The values are not sensitive, and advanced parameters are charged, so this costs more than needed." }
+        d: { en: "Advanced parameters are charged, and parameter policies are not needed for these values." }
+    references:
+      - title: AWS Systems Manager Parameter Store
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security administrator creates the row-level security (RLS) policy `region_filter` in Amazon Redshift, attaches it to the role `analyst` on the table `sales.orders`, and turns on row-level security for the table. To test it, a data engineer grants the role `analyst` to the database user `admin_dev`, which is a superuser. Queries run as `admin_dev` return the rows of every Region.
+
+        What explains the result?
+    body:
+      options:
+        - { id: a, text: { en: "RLS policies attached to roles are ignored; the policy must be attached to each database user." } }
+        - { id: b, text: { en: "RLS policies apply only through views; analysts must query a view built on top of sales.orders." } }
+        - { id: c, text: { en: "RLS policies take effect only after the table is vacuumed; VACUUM must run before the test." } }
+        - { id: d, text: { en: "RLS policies are ignored for superusers; the test must use a regular user that has the analyst role." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Amazon Redshift ignores RLS policies attached to superusers and to users with the `sys:secadmin` permission, so `admin_dev` sees every row whatever role it holds. The policy must be tested with a non-superuser that receives the `analyst` role.
+      options:
+        a: { en: "RLS policies can be attached to roles, as in ATTACH RLS POLICY ... TO ROLE analyst; attaching to users is not required." }
+        b: { en: "RLS policies can be attached directly to tables, as well as to views and materialized views." }
+        c: { en: "VACUUM reclaims space and sorts rows; it has nothing to do with when a security policy applies." }
+    references:
+      - title: ATTACH RLS POLICY
+        url: https://docs.aws.amazon.com/redshift/latest/dg/r_ATTACH_RLS_POLICY.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-42-04
+    objective: "4.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The table `sales.orders` in the AWS Glue Data Catalog is governed by AWS Lake Formation. Analysts in the role `EmeaAnalysts` query it with Amazon Athena. They must see only the rows whose `region` column is `EMEA`, and never the `customer_email` column. The company does not want to copy data or create views.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a data filter with the row expression region = 'EMEA' that excludes customer_email, and grant SELECT with it." } }
+        - { id: b, text: { en: "Grant SELECT on the table with customer_email excluded, and require analysts to add WHERE region = 'EMEA'." } }
+        - { id: c, text: { en: "Assign the LF-Tag region=EMEA to the region column, and grant SELECT to the role on that LF-Tag expression." } }
+        - { id: d, text: { en: "Attach an IAM policy that allows s3:GetObject only under the EMEA prefix and denies the customer_email column." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Lake Formation data filter combines a row filter (a PartiQL `WHERE`-style expression) and column filtering, which is cell-level security. The filter is selected when SELECT is granted, and Athena enforces it, so no copy or view is needed.
+      options:
+        b: { en: "Column exclusion works, but a WHERE clause that analysts must remember to write is not enforced." }
+        c: { en: "LF-Tags are assigned to databases, tables and columns, not to row values, so a tag cannot select EMEA rows." }
+        d: { en: "IAM policies on S3 objects cannot hide a column inside the files, and the data may not be laid out by Region." }
+    references:
+      - title: Data filtering and cell-level security in Lake Formation
+        url: https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-42-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In AWS Lake Formation, the database `finance_db` has the LF-Tag `sensitivity=public`. Its table `payments` has no LF-Tag of its own. The column `payments.card_number` is assigned `sensitivity=restricted`. A data lake administrator grants SELECT on tables matching the expression `sensitivity=public` to the role `FinanceAnalysts`.
+
+        What can `FinanceAnalysts` query in `payments`?
+    body:
+      options:
+        - { id: a, text: { en: "Every column, because the table inherits sensitivity=public from the database." } }
+        - { id: b, text: { en: "No column, because the table has no LF-Tag assigned directly to it." } }
+        - { id: c, text: { en: "Every column except card_number, whose own value overrides the inherited one." } }
+        - { id: d, text: { en: "Only card_number, because column tags take precedence over database tags." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Tables inherit LF-Tags from databases and columns inherit them from tables, and an inherited value can be overridden. The table and its other columns carry `sensitivity=public`, while `card_number` carries `restricted`, so the grant covers every column except `card_number`.
+      options:
+        a: { en: "The explicit value on card_number overrides the inherited one, so that column does not match the expression." }
+        b: { en: "Inherited LF-Tags count: the table matches sensitivity=public through its database." }
+        d: { en: "card_number is restricted, so it is the one column that the public expression does not cover." }
+    references:
+      - title: Lake Formation tag-based access control
+        url: https://docs.aws.amazon.com/lake-formation/latest/dg/tag-based-access-control.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-42-06
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The IAM role of an AWS Glue job has had the AmazonS3FullAccess and AWSGlueServiceRole managed policies for two months. The account has an AWS CloudTrail trail that logs management events only. The security team wants a least-privilege custom policy for the role, based on what the job actually did, with the LEAST effort.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Generate a policy with IAM Access Analyzer from the trail over 60 days, then add the S3 object actions and prefixes the job uses." } }
+        - { id: b, text: { en: "Generate a policy with IAM Access Analyzer from the trail over 12 months, then attach it in place of the managed policies." } }
+        - { id: c, text: { en: "Review the role's last accessed information, remove the unused services, and keep AmazonS3FullAccess for the S3 access." } }
+        - { id: d, text: { en: "Create a CloudTrail Lake event data store, and generate the policy with IAM Access Analyzer from that event data store." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          IAM Access Analyzer generates a policy from a CloudTrail trail over a range of up to 90 days. It does not identify action-level activity for data events such as S3 object reads and writes, so the engineer adds the S3 object actions, scoped to the job's prefixes, before attaching the policy.
+      options:
+        b: { en: "Policy generation accepts at most 90 days, and the draft would still miss the S3 object actions." }
+        c: { en: "AmazonS3FullAccess grants every S3 action on every bucket, so the result is not least privilege." }
+        d: { en: "Policy generation reads a CloudTrail trail, and CloudTrail Lake has been closed to new customers since May 31, 2026." }
+    references:
+      - title: IAM Access Analyzer policy generation
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-42-07
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        BI users at AnyCompany sign in through SAML federation and receive the IAM role `BIReader`. They connect with a JDBC client to the Amazon Redshift provisioned cluster `analytics`. No database password may exist for them, each person's database user must be created automatically at the first connection, and every such user must join the database group `bi_readers`, which holds the grants. The company follows the principle of least privilege.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Store one shared database user and password in Secrets Manager, and allow BIReader to read the secret." } }
+        - { id: b, text: { en: "Configure the JDBC IAM connection so that GetClusterCredentials is called with AutoCreate and DbGroups bi_readers." } }
+        - { id: c, text: { en: "Allow BIReader GetClusterCredentials on dbuser:analytics/* and JoinGroup on dbgroup:analytics/* without conditions." } }
+        - { id: d, text: { en: "Allow BIReader GetClusterCredentials and CreateClusterUser on its own dbuser ARN, and JoinGroup on bi_readers only." } }
+        - { id: e, text: { en: "Create each person's database user in advance with PASSWORD DISABLE, and add the users to bi_readers." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `GetClusterCredentials` returns a temporary password for a database user; its `AutoCreate` option needs `redshift:CreateClusterUser` on the `dbuser` resource and `DbGroups` needs `redshift:JoinGroup` on the `dbgroup` resource. Scoping the actions to `${redshift:DbUser}`, with a condition that ties it to the caller, and to the single group keeps least privilege.
+      options:
+        a: { en: "A shared password still exists, and every person would use the same database user." }
+        c: { en: "Wildcards on dbuser and dbgroup let a caller obtain credentials for any user and join any group." }
+        e: { en: "Creating users in advance fails the automatic creation requirement and adds work for each new person." }
+    references:
+      - title: Using identity-based policies (IAM policies) for Amazon Redshift
+        url: https://docs.aws.amazon.com/redshift/latest/mgmt/redshift-iam-access-control-identity-based.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-42-08
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A producer account governs the table `sales.orders` with AWS Lake Formation, and its data lake administrator grants SELECT on the table to the consumer account 444455556666. The two accounts are not in the same organization. In the consumer account, analysts with the role `Analysts` must query the table with Amazon Athena. The producer does not want to manage permissions for individual consumer roles.
+
+        Which combination of steps must the consumer account's data lake administrator take? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Accept the AWS RAM resource share invitation that the producer's grant created." } }
+        - { id: b, text: { en: "Create a resource link to the shared table in a database of the local Data Catalog." } }
+        - { id: c, text: { en: "Grant the Analysts role SELECT on the shared table and DESCRIBE on the resource link." } }
+        - { id: d, text: { en: "Ask the producer to add a bucket policy that lets the Analysts role read the table's S3 objects." } }
+        - { id: e, text: { en: "Run an AWS Glue crawler on the producer's S3 location to create a local copy of the table." } }
+        - { id: f, text: { en: "Ask the producer to grant SELECT on the table directly to the Analysts role in the consumer." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          Lake Formation shares cross-account grants through AWS RAM; outside an organization, the consumer's data lake administrator must accept the invitation. Athena needs a resource link to include a shared table in queries, and the administrator re-grants the shared permissions locally to the analysts' role.
+      options:
+        d: { en: "Lake Formation vends credentials for the registered location, so no bucket policy for consumer roles is needed." }
+        e: { en: "A crawler creates an ungoverned table and would need direct S3 access, which bypasses Lake Formation." }
+        f: { en: "Granting to individual consumer roles is what the producer wants to avoid; the account-level grant is re-granted locally." }
+    references:
+      - title: Cross-account data sharing in Lake Formation
+        url: https://docs.aws.amazon.com/lake-formation/latest/dg/cross-account-permissions.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-42-09
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Data engineers at AnyCompany sign in with a session tag `project` that identifies their project, and every AWS Glue job carries a `project` tag. Engineers must start and monitor only the jobs of their own project, new projects must not require any policy change, and no engineer may gain access to another project's job by changing or removing the job's `project` tag.
+
+        Which combination of policy statements will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Allow the Glue job run actions on job/* when aws:ResourceTag/project equals ${aws:PrincipalTag/project}." } }
+        - { id: b, text: { en: "Allow the Glue job run actions on job/* when aws:RequestTag/project equals ${aws:PrincipalTag/project}." } }
+        - { id: c, text: { en: "Deny glue:TagResource and glue:UntagResource when the aws:TagKeys condition key includes project." } }
+        - { id: d, text: { en: "Create one customer managed policy per project that allows the job run actions on its job ARNs." } }
+        - { id: e, text: { en: "Assign an LF-Tag project to each job in Lake Formation, and grant each project on its LF-Tag value." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          ABAC compares the job's tag with the caller's tag, so a new project only needs tagged principals and jobs, not policy edits. Because tags control access, a deny on tagging and untagging the `project` key stops engineers from moving a job into their own project.
+      options:
+        b: { en: "aws:RequestTag checks tags passed in a request, such as at creation; starting a job run does not compare the job's existing tag." }
+        d: { en: "Per-project policies must be written and updated for every new project and job." }
+        e: { en: "LF-Tags govern Data Catalog resources in Lake Formation; they are not IAM tags and do not control Glue job runs." }
+    references:
+      - title: "IAM tutorial: Define permissions to access AWS resources based on tags"
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/tutorial_attribute-based-access-control.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-42-10
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Data engineers must be able to create IAM roles for their own AWS Glue jobs without waiting for the security team. Every role that an engineer creates must be capped by the managed policy `GlueJobBoundary`, and engineers must never be able to create a role that exceeds it, directly or by changing the cap later. The security team's own administration must not be limited.
+
+        Which combination of statements should be added to the engineers' policy? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Allow iam:CreateRole and the role policy actions only when iam:PermissionsBoundary is the GlueJobBoundary ARN." } }
+        - { id: b, text: { en: "Deny iam:DeleteRolePermissionsBoundary, so that the boundary cannot be removed from a role." } }
+        - { id: c, text: { en: "Deny iam:CreatePolicyVersion, iam:SetDefaultPolicyVersion, and the policy delete actions on GlueJobBoundary." } }
+        - { id: d, text: { en: "Attach GlueJobBoundary to the account as a service control policy, so that every role is capped by it." } }
+        - { id: e, text: { en: "Allow iam:CreateRole only when the iam:PassedToService condition key is glue.amazonaws.com." } }
+        - { id: f, text: { en: "Set GlueJobBoundary as the permissions boundary of the engineers' own roles instead of the new roles." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          The `iam:PermissionsBoundary` condition lets engineers create and change roles only with `GlueJobBoundary` as their boundary. Denying the removal of the boundary and any new version or deletion of the boundary policy stops them from raising the cap later; effective permissions stay the intersection of the role's policies and the boundary.
+      options:
+        d: { en: "An SCP would cap every principal of the account, including the security team, and is not the per-role boundary required." }
+        e: { en: "iam:PassedToService applies to iam:PassRole, not to iam:CreateRole, so it does not cap the new role." }
+        f: { en: "A boundary on the engineers' roles does not apply to the roles they create, which could be given broader permissions." }
+    references:
+      - title: Permissions boundaries for IAM entities
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html

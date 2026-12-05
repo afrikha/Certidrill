@@ -1,0 +1,317 @@
+chapter: 32-compute-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scsc03-qz-32-01
+    objective: "3.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        An administrator at AnyCompany connects to an Amazon EC2 Linux instance with EC2 Instance Connect from the AWS CLI. Before the SSH session opens, the CLI pushes a one-time SSH public key to the instance.
+
+        How long does the pushed public key remain available in the instance metadata?
+    body:
+      options:
+        - { id: a, text: { en: "60 seconds" } }
+        - { id: b, text: { en: "5 minutes" } }
+        - { id: c, text: { en: "1 hour" } }
+        - { id: d, text: { en: "12 hours" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          EC2 Instance Connect pushes the public key to the instance metadata, where it stays for 60 seconds. The SSH client must authenticate with the matching private key within that window, so no long-lived key is left on the instance.
+      options:
+        b: { en: "The key is not kept for minutes: after 60 seconds it is gone, and a new key must be pushed for the next connection." }
+        c: { en: "An hour-long key would defeat the one-time design; the documented lifetime is 60 seconds." }
+        d: { en: "Twelve hours is a role session maximum, not the lifetime of an Instance Connect key, which is 60 seconds." }
+    references:
+      - title: Connect to your Linux instance using a public IP address and EC2 Instance Connect - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-linux-inst-eic.html
+
+  # ------------------------------------------------------------------ 2
+  - id: scsc03-qz-32-02
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's security team plans to turn on Amazon GuardDuty Runtime Monitoring for four kinds of workloads. For one of them, the team must plan another runtime threat detection approach because Runtime Monitoring does not support it.
+
+        Which workload is it?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon EKS clusters that run on managed node groups of Amazon EC2 instances" } }
+        - { id: b, text: { en: "Amazon ECS tasks that run on AWS Fargate" } }
+        - { id: c, text: { en: "Amazon EKS clusters that run their pods on AWS Fargate" } }
+        - { id: d, text: { en: "Standalone Amazon EC2 Linux instances" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Runtime Monitoring covers Amazon EKS, Amazon ECS on AWS Fargate and Amazon EC2, but GuardDuty does not support Amazon EKS clusters that run on AWS Fargate. Those pods need another runtime detection approach.
+      options:
+        a: { en: "EKS clusters on EC2 nodes are supported; the GuardDuty security agent runs on the nodes." }
+        b: { en: "Amazon ECS on Fargate is supported; it is the case where GuardDuty manages the agent for you." }
+        d: { en: "Amazon EC2 instances are one of the three supported resource types." }
+    references:
+      - title: GuardDuty Runtime Monitoring - Amazon GuardDuty
+        url: https://docs.aws.amazon.com/guardduty/latest/ug/runtime-monitoring.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scsc03-qz-32-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's platform team pushes hardened base images to the Amazon ECR repository base/al2023. Each release receives a version tag such as v3.4.0, and the same image is also tagged latest. The security team requires that no one can push a different image under a version tag that already exists, while the latest tag must keep moving to each new release.
+
+        Which repository configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the image tag mutability of the repository to IMMUTABLE." } }
+        - { id: b, text: { en: "Set the image tag mutability to IMMUTABLE_WITH_EXCLUSION, with an exclusion filter for latest." } }
+        - { id: c, text: { en: "Keep the image tag mutability MUTABLE, and add a mutable tag exclusion filter for latest." } }
+        - { id: d, text: { en: "Add a repository policy that denies ecr:PutImage to every principal except the build role." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          IMMUTABLE_WITH_EXCLUSION makes every tag immutable except the tags that match an immutable tag exclusion filter. Version tags can no longer be overwritten (a push gets ImageTagAlreadyExistsException), while latest, which matches the filter, can still move to each new release.
+      options:
+        a: { en: "IMMUTABLE protects every tag, so the next push of latest would be rejected and the tag could not move." }
+        c: { en: "A mutable tag exclusion blocks updates of the matching tags: latest would be frozen and the version tags would stay overwritable." }
+        d: { en: "The policy limits who can push, but the build role could still push a different image under an existing version tag." }
+    references:
+      - title: Preventing image tags from being overwritten in Amazon ECR - Amazon ECR
+        url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html
+
+  # ------------------------------------------------------------------ 4
+  - id: scsc03-qz-32-04
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has 35 accounts in AWS Organizations and runs Amazon EC2 instances managed by AWS Systems Manager in us-east-1, us-west-2, eu-west-1 and ap-northeast-1. Today, each account team patches its own instances with scripts. The security team must scan every managed instance for missing patches daily and install approved patches weekly, from one configuration that it manages centrally, with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a maintenance window in each account and Region that runs AWS-RunPatchBaseline with Operation set to Install every day." } }
+        - { id: b, text: { en: "Run Patch now from the management account every week, selecting the instances of all accounts and Regions." } }
+        - { id: c, text: { en: "Create a patch policy in Quick Setup for the organization, with a daily scan schedule and a weekly install schedule." } }
+        - { id: d, text: { en: "Deploy the AWS Config rule ec2-managedinstance-patch-compliance-status-check to every account and Region." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AWS recommends patch policies, configured with Quick Setup, to patch an organization. One policy can target all accounts and Regions, or selected OUs, and it has separate schedules for scanning and installing, such as a daily scan and a weekly install.
+      options:
+        a: { en: "Per-account maintenance windows are not managed centrally, and a daily Install operation ignores the weekly install requirement." }
+        b: { en: "Patch now is an on-demand operation limited to one account and Region at a time; it is neither scheduled nor organization-wide." }
+        d: { en: "The Config rule reports patch compliance; it neither scans on a schedule nor installs patches." }
+    references:
+      - title: Patch policy configurations in Quick Setup - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-policies.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scsc03-qz-32-05
+    objective: "3.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany builds container images on self-managed GitLab runners in its data center and pushes them to a third-party registry. For each release, auditors require a CycloneDX software bill of materials (SBOM) of the image, kept with the build artifacts. The job must stop before the push when Amazon Inspector reports a critical vulnerability in the image.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Push each image to Amazon ECR with basic scanning on push, keep the scan results as the SBOM, and block critical findings." } }
+        - { id: b, text: { en: "Connect the GitLab project to Amazon Inspector code security, and fail the job when a repository scan finds critical issues." } }
+        - { id: c, text: { en: "Add Amazon CodeGuru Security to the GitLab pipeline, and fail the job when it reports a critical security finding." } }
+        - { id: d, text: { en: "Run the Inspector SBOM Generator on the image, send the SBOM to the Inspector Scan API, and fail the job on critical findings." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Amazon Inspector SBOM Generator inventories a container image and writes a CycloneDX SBOM that the job can keep. With --scan-sbom it sends the SBOM to the Inspector Scan API and returns the vulnerabilities, so the job can fail before the image is pushed anywhere.
+      options:
+        a: { en: "The scan happens only after a push to Amazon ECR, basic scanning is not the Inspector engine, and its findings are not a CycloneDX SBOM of the image." }
+        b: { en: "Inspector code security scans the source repository; it does not inventory the packages of the built image or produce its SBOM." }
+        c: { en: "Amazon CodeGuru Security was discontinued on November 20, 2025, so it cannot be added to a pipeline." }
+    references:
+      - title: Amazon Inspector SBOM Generator - Amazon Inspector
+        url: https://docs.aws.amazon.com/inspector/latest/user/sbom-generator.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scsc03-qz-32-06
+    objective: "3.2.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany hosts an open-weight large language model on an Amazon SageMaker AI real-time endpoint because the model is not available in Amazon Bedrock. The company's other generative AI applications already use an Amazon Bedrock guardrail that denies investment advice and masks personally identifiable information (PII). The security team requires the same guardrail to evaluate the user prompts and the model responses of the SageMaker AI application. The model must stay on SageMaker AI, and the team wants the LEAST development effort.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add the guardrail identifier and version to each InvokeEndpoint request so that SageMaker AI applies the guardrail to prompts and responses." } }
+        - { id: b, text: { en: "Attach a policy with the bedrock:GuardrailIdentifier condition key to the IAM role that the application uses to call the endpoint." } }
+        - { id: c, text: { en: "Call the ApplyGuardrail API with source INPUT on each prompt before invoking the endpoint, and with source OUTPUT on each response." } }
+        - { id: d, text: { en: "Turn on account-level guardrail enforcement in Amazon Bedrock so that the guardrail applies to every model invocation in the account." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          ApplyGuardrail evaluates any text against an existing guardrail without invoking a foundation model, so it works with a model hosted outside Amazon Bedrock. Calling it with source INPUT on prompts and OUTPUT on responses applies the same denied topics and PII masking, and the response says whether the guardrail intervened.
+      options:
+        a: { en: "InvokeEndpoint has no guardrail parameter; Amazon Bedrock guardrails are applied by Bedrock APIs, not by SageMaker AI." }
+        b: { en: "The bedrock:GuardrailIdentifier key is evaluated on Amazon Bedrock inference calls; it has no effect on SageMaker AI endpoint invocations." }
+        d: { en: "Guardrail enforcement applies to Amazon Bedrock model invocations; calls to a SageMaker AI endpoint never pass through it." }
+    references:
+      - title: Use the ApplyGuardrail API in your application - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scsc03-qz-32-07
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's database team and web operations team administer the same Amazon EC2 Linux instances with AWS Systems Manager Session Manager. Each team works with its own IAM role, DbaRole or WebOpsRole. Every instance already has the operating system accounts dbadmin and webops, whose sudo rules differ. The security team requires every session started with DbaRole to run as dbadmin and every session started with WebOpsRole to run as webops, instead of ssm-user. No SSH keys may be used, and the team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Run As support in the Session Manager preferences, and enter dbadmin as the operating system user name for the account." } }
+        - { id: b, text: { en: "Turn on Run As support in the Session Manager preferences, and tag DbaRole and WebOpsRole with SSMSessionRunAs set to dbadmin and webops." } }
+        - { id: c, text: { en: "Turn on Run As support in the Session Manager preferences, and tag each instance with SSMSessionRunAs set to the user of the team that owns it." } }
+        - { id: d, text: { en: "Have each team start sessions with the AWS-StartSSHSession document and sign in with the team's operating system account." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With Run As support turned on, Session Manager first looks for the SSMSessionRunAs tag on the IAM user or role that starts the session and runs the session as that operating system user, if it exists on the node. Tagging each team role with its own user gives each team its own account on the same instances.
+      options:
+        a: { en: "The user name in the preferences applies to everyone in the account, so the web operations team would also run as dbadmin." }
+        c: { en: "Session Manager reads the SSMSessionRunAs tag from the IAM user or role that starts the session, not from the instance." }
+        d: { en: "AWS-StartSSHSession tunnels an SSH connection, which needs SSH keys or passwords that the requirement forbids." }
+    references:
+      - title: Turn on Run As support for Linux and macOS managed nodes - AWS Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/session-preferences-run-as.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scsc03-qz-32-08
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs a web application on Amazon EC2 instances in an Auto Scaling group that launches instances from the default version of a launch template. The change policy forbids any change to a running instance: every change must come from a new AMI. An EC2 Image Builder pipeline builds the golden AMI with a component that installs all available operating system updates. Amazon Inspector reports a critical vulnerability with a fix available in an operating system package on every instance. The security team must replace all the instances with patched instances today, while most of the capacity stays in service.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run the Image Builder pipeline with distribution settings that create a launch template version with the new AMI and set it as the default." } }
+        - { id: b, text: { en: "Create a patch policy in Quick Setup that installs the missing package on the instances of the Auto Scaling group tonight." } }
+        - { id: c, text: { en: "Run Patch now with the Install operation on one instance, create an AMI from that instance, and add it to the launch template." } }
+        - { id: d, text: { en: "Start an instance refresh on the Auto Scaling group, with a minimum healthy percentage that keeps most capacity in service." } }
+        - { id: e, text: { en: "Set a maximum instance lifetime on the Auto Scaling group so that instances launched before the new AMI are replaced as they age." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Image Builder can update a launch template when it distributes an AMI: it creates a new template version with the new AMI ID and, by default, sets it as the default version. Image Builder does not replace instances itself, so an instance refresh on the Auto Scaling group then replaces the running instances in batches while the minimum healthy percentage keeps capacity in service.
+      options:
+        b: { en: "A patch policy installs the package on the running instances, which the change policy forbids." }
+        c: { en: "Patching one running instance is an in-place change, and an AMI captured from it bypasses the tested Image Builder pipeline." }
+        e: { en: "A maximum instance lifetime replaces instances only when they reach the configured age, so the fleet would not be replaced today." }
+    references:
+      - title: Configure AMI distribution with an EC2 launch template - EC2 Image Builder
+        url: https://docs.aws.amazon.com/imagebuilder/latest/userguide/dist-using-launch-template.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scsc03-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        In its production account in eu-west-1, AnyCompany must allow instances to be launched only from the hardened AMIs that the security team shares from account 444455556666 and from Amazon-published AMIs that AWS managed services need. Several launch templates still reference community AMIs. The rollout must not break any launch before the application teams have updated their templates.
+
+        Which four actions should the security team perform in sequence? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: bpa, text: { en: "Turn on block public access for AMIs in the production account." } }
+        - { id: audit, text: { en: "Turn on Allowed AMIs in audit mode, with image criteria for account 444455556666 and the amazon provider." } }
+        - { id: none, text: { en: "Turn on Allowed AMIs in the enabled state, with the image provider set to none." } }
+        - { id: check, text: { en: "Find the instances that use AMIs outside the criteria with the ec2-instance-launched-with-allowed-ami AWS Config rule." } }
+        - { id: update, text: { en: "Update the launch templates that reference non-allowed AMIs so that they use approved AMIs." } }
+        - { id: dereg, text: { en: "Deregister the community AMIs that the launch templates reference." } }
+        - { id: enable, text: { en: "Change the Allowed AMIs state from audit mode to enabled." } }
+    answer:
+      sequence: [audit, check, update, enable]
+    explanation:
+      correct:
+        en: |
+          AWS recommends starting Allowed AMIs in audit mode, which evaluates the criteria without restricting anything. The ec2-instance-launched-with-allowed-ami rule only evaluates while the setting is in audit mode or enabled, so it comes next and shows which workloads use non-allowed AMIs. After the launch templates point to approved AMIs, switching to enabled hides and blocks every other public or shared AMI.
+      options:
+        bpa: { en: "Block public access for AMIs stops the account from sharing its own AMIs publicly; it does not restrict which AMIs can be launched." }
+        none: { en: "The provider none allows only AMIs owned by the account and would block the shared and Amazon AMIs at once, breaking launches." }
+        dereg: { en: "Only the owner of an AMI can deregister it; community AMIs belong to other accounts." }
+    references:
+      - title: Control the discovery and use of AMIs in Amazon EC2 with Allowed AMIs - Amazon Elastic Compute Cloud
+        url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-allowed-amis.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scsc03-qz-32-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        AnyCompany is reviewing how its compute workloads are authorized. For each requirement, the security team must place the permission in the identity or policy that AWS evaluates for that call.
+
+        Match each requirement with the identity or policy that must grant the permission. Each identity or policy can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: exec, text: { en: "Amazon ECS task execution role" } }
+        - { id: task, text: { en: "Amazon ECS task role" } }
+        - { id: lexec, text: { en: "Lambda execution role" } }
+        - { id: lres, text: { en: "Lambda function resource-based policy" } }
+        - { id: ip, text: { en: "Role in the EC2 instance profile" } }
+        - { id: slr, text: { en: "Service-linked role of the service" } }
+      targets:
+        - { id: t1, text: { en: "An ECS task on AWS Fargate pulls its image from a private Docker Hub repository with credentials stored in AWS Secrets Manager." } }
+        - { id: t2, text: { en: "The application code of an ECS task sends messages to an Amazon SQS queue." } }
+        - { id: t3, text: { en: "An Amazon API Gateway REST API in another account invokes a Lambda function." } }
+        - { id: t4, text: { en: "The code of a Lambda function reads items from an Amazon DynamoDB table." } }
+        - { id: t5, text: { en: "A Java application on an Amazon EC2 instance reads a parameter from AWS Systems Manager Parameter Store." } }
+    answer:
+      mapping: { t1: exec, t2: task, t3: lres, t4: lexec, t5: ip }
+    explanation:
+      correct:
+        en: |
+          The task execution role is used by the ECS and Fargate agents for image pulls, including private registry credentials read from Secrets Manager, while the task role is the one the application code uses. Who may invoke a Lambda function is controlled by its resource-based policy, and what the function's code can call is controlled by its execution role. An application on EC2 receives the credentials of the role in the instance profile.
+      options:
+        slr: { en: "A service-linked role is predefined by a service for its own actions; its permissions cannot be edited to authorize workload calls." }
+    references:
+      - title: Amazon ECS task execution IAM role - Amazon Elastic Container Service
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html

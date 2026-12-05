@@ -75,7 +75,7 @@ Decision rules:
 
 | Service | Billing | Best fit | Limits to remember |
 | --- | --- | --- | --- |
-| AWS Lambda | Requests plus GB-seconds of duration; nothing when idle | Event-driven, spiky or low-volume work; glue code | Maximum timeout of 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations), 128 MB–10,240 MB memory |
+| AWS Lambda | Requests plus GB-seconds of duration; nothing when idle | Event-driven, spiky or low-volume work; glue code | Maximum timeout of 30 minutes for on-demand Event Functions since November 19, 2026, for synchronous, asynchronous and event source mapping invocations (Web Functions keep 15 minutes; on Lambda Managed Instances, 30 minutes synchronous and 90 minutes asynchronous or through an event source mapping), 128 MB–10,240 MB memory |
 | AWS Fargate (ECS, EKS) | vCPU and memory per second (1-minute minimum) | Containers without managing servers, variable load | You pay for task size even if underused; Fargate Spot for interruptible tasks |
 | Amazon EC2 | Per instance-second, with all purchasing options | Steady, high utilization; special hardware (GPU, local NVMe); OS control; licensing | You manage patching and capacity |
 | ECS or EKS on EC2 | EC2 instances that host the containers | Large, steady container fleets packed densely | Pay for idle capacity in the cluster |
@@ -126,7 +126,7 @@ Global infrastructure affects cost:
 - Edge processing cuts cost by answering requests near the user (less origin load and less data transfer from the origin) and by reducing the amount of data sent back to the Region.
 - Outposts is ordered with a term commitment and payment option; AWS delivers, maintains and patches it. It is not the answer when the only goal is to reduce cost: it is chosen for latency, local processing or residency.
 
-> **Exam trap.** CloudFront Functions cannot call the network or read the request body. If the edge code must call an external API or a DynamoDB table, choose Lambda@Edge.
+> **Exam trap.** CloudFront Functions can't read the request body, and its only network access is one call per invocation to an origin configured on the same distribution. If the edge code must call an external API or a DynamoDB table, choose Lambda@Edge.
 
 <!-- section: cost-tools | objectives: 4.2.1, 4.2.2 -->
 ## Cost management features and tools for compute

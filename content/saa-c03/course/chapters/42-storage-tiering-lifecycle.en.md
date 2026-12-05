@@ -81,7 +81,7 @@ A bucket has one lifecycle configuration with up to 1,000 rules. Each rule has a
 | `NoncurrentVersionTransition` | Moves previous versions N days after they become noncurrent |
 | `NoncurrentVersionExpiration` | Permanently deletes previous versions; `NewerNoncurrentVersions` keeps the newest 1 to 100 |
 | `AbortIncompleteMultipartUpload` | Deletes the parts of uploads not completed after N days |
-| `ExpiredObjectDeleteMarker` | Removes delete markers that no longer have any version behind them |
+| `ExpiredObjectDeleteMarker` | Removes delete markers that no longer have any version behind them; can't be set with `Days` in the same rule, and with `Days` S3 removes expired delete markers automatically once they meet the age criteria |
 
 Transitions only go "down" the waterfall: Standard → Standard-IA → Intelligent-Tiering → One Zone-IA → Glacier Instant Retrieval → Glacier Flexible Retrieval → Deep Archive (skipping steps is allowed; One Zone-IA can only go to Glacier Flexible Retrieval or Deep Archive). A lifecycle rule never moves an object back to S3 Standard: that requires a restore and copy.
 

@@ -69,7 +69,7 @@ ECR **basic scanning** is billed by ECR and scans on push or manually. **Enhance
 
 - **ECR managed signing** (recommended): a registry signing configuration holds up to 10 rules, each pairing a Signer signing profile with repository filters. ECR signs every matching image at push, with the identity of the pusher, which needs `signer:SignPayload` on the profile. The profile must be in the registry's Region; a central account can own profiles used by other accounts.
 - **Manual signing**: the Notation CLI with the AWS Signer plugin signs client-side before the push. Verification at deployment also uses Notation-based tooling (for example an admission controller on EKS).
-- **Lambda code signing**: a code signing configuration lists the allowed signing profiles and an untrusted-artifact policy, `Warn` (default: deploy and emit the `SignatureValidationErrors` metric) or `Enforce` (block). Lambda checks integrity, expiry, mismatch and revocation of .zip packages and layers at deployment time; running code is not rechecked.
+- **Lambda code signing**: a code signing configuration lists the allowed signing profiles and an untrusted-artifact policy, `Warn` (default: deploy and emit the `SignatureValidationErrors` metric) or `Enforce` (block). Lambda checks integrity, expiry, mismatch and revocation of .zip packages and layers at deployment time; running code is not rechecked. Code signing applies to functions deployed as .zip archives (Event Functions), not to Lambda Web Functions.
 
 ```bash
 aws ecr put-signing-configuration \
@@ -131,7 +131,7 @@ For a **CloudFormation deploy action**, the cross-account role passes a second r
 }
 ```
 
-**Artifact promotion**: build once, then promote the same immutable artifact. Reference container images by digest (or immutable tags), replicate them with ECR cross-account and cross-Region replication rules (only images pushed after the rule is created are replicated), and move from one environment to the next only after tests, an approval action or an alarm-based stage condition. Rebuilding per environment breaks the guarantee that production runs what was tested. For infrastructure in many accounts, the pipeline can call CloudFormation StackSets actions or CDK Pipelines (target accounts bootstrapped with `cdk bootstrap --trust` for the tooling account).
+**Artifact promotion**: build once, then promote the same immutable artifact. Reference container images by digest (or immutable tags), replicate them with ECR cross-account and cross-Region replication rules (rules replicate images pushed after they are created; a replication backfill copies the images that already existed), and move from one environment to the next only after tests, an approval action or an alarm-based stage condition. Rebuilding per environment breaks the guarantee that production runs what was tested. For infrastructure in many accounts, the pipeline can call CloudFormation StackSets actions or CDK Pipelines (target accounts bootstrapped with `cdk bootstrap --trust` for the tooling account).
 
 > **Exam tip.** "The deploy action in the production account fails with access denied on the artifact" almost always means the artifacts are encrypted with the default AWS managed key, or the customer managed key policy does not include the production account. Switch the artifact store to a customer managed key and grant the target role.
 

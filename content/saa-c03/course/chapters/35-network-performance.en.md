@@ -97,7 +97,7 @@ Choosing the strategy:
 
 | Option | Path | Bandwidth | Setup | Use |
 | --- | --- | --- | --- | --- |
-| AWS Site-to-Site VPN | IPsec over the internet, two tunnels per connection | Up to 1.25 Gbps per standard tunnel, up to 5 Gbps per large bandwidth tunnel | Minutes; needs a customer gateway device | Quick, encrypted hybrid link; backup for Direct Connect |
+| AWS Site-to-Site VPN | IPsec over the internet, two tunnels per connection | Up to 1.25 Gbps per standard tunnel, up to 5 Gbps per large bandwidth tunnel (transit gateway or Cloud WAN attachment only, not a virtual private gateway) | Minutes; needs a customer gateway device | Quick, encrypted hybrid link; backup for Direct Connect |
 | AWS Direct Connect, dedicated | Private fiber from a Direct Connect location | 1, 10, 100 or 400 Gbps | Physical cross-connect; longest lead time | Consistent latency, high throughput, lower data transfer out rates |
 | AWS Direct Connect, hosted | Through a Direct Connect Partner | 50 Mbps to 25 Gbps | Ordered from the partner | Smaller or intermediate capacities |
 | AWS Client VPN | TLS from user devices | Per user | Managed endpoint | Remote employees reaching VPCs |

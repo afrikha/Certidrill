@@ -40,7 +40,7 @@ Start from the error code and the HTTP status: they split client mistakes from c
 | `ModelErrorException` (424) | The model failed while processing | Retry; inspect `originalStatusCode` |
 | `ThrottlingException` (429) | Account quotas (requests or tokens per minute) exceeded | Exponential backoff with jitter, cross-Region inference, quota increase, Reserved Tier or Provisioned Throughput for steady load |
 | `ModelNotReadyException` (429) | Model not ready to serve | The SDK retries automatically (up to 5 times) |
-| `ServiceUnavailableException` (503) | Temporary capacity issue, not your quota | Backoff with jitter, cross-Region inference, other Region |
+| `ServiceUnavailableException` (503) | Temporary capacity issue, not your quota | Backoff with jitter, cross-Region inference, other Region; Reserved tier or Provisioned Throughput when capacity must be guaranteed |
 | `InternalServerException` (500) | Server-side failure | Backoff with jitter; contact Support if persistent |
 
 Other integration failures with a GenAI signature:
@@ -169,7 +169,7 @@ fields @timestamp, requestMetadata.promptVersion, output.outputTokenCount
 
 | Option | Behavior |
 | --- | --- |
-| Structured outputs (`outputConfig.textFormat` with `json_schema` in Converse) | Constrained decoding: the response conforms to the JSON schema; every object needs `"additionalProperties": false`; unsupported keywords (`minimum`, `maxLength`, recursive schemas) return `ValidationException` |
+| Structured outputs (`outputConfig.textFormat` with `json_schema` in Converse) | Constrained decoding: the response conforms to the JSON schema; every object needs `"additionalProperties": false`; unsupported keywords (`minimum`, `maxLength`, `multipleOf`, recursive schemas, external `$ref`) and limits (`minItems` only 0 or 1, at most 12 optional and 16 union-typed properties) return `ValidationException`; for Anthropic models, structured outputs can't be combined with citations |
 | Strict tool use (`"strict": true` in `toolSpec`) | Tool names and inputs follow the tool's input schema |
 | Validation after the call (Lambda with a JSON Schema validator) | Detects drift in models or prompts without structured output support; failures go to a dead-letter queue and a CloudWatch metric |
 

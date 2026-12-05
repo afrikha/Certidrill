@@ -1,0 +1,320 @@
+chapter: 31-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-31-01
+    objective: "3.1.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer runs ad hoc queries in an Amazon Athena workgroup that uses per-query pricing. During a test, one query fails with an error partway through its run, and the engineer cancels another query after it has scanned 400 GB.
+
+        How are these two queries charged?
+    body:
+      options:
+        - { id: a, text: { en: "Neither query is charged, because Athena bills only the queries that complete successfully." } }
+        - { id: b, text: { en: "The failed query is not charged, and the canceled query is charged for the 400 GB it scanned." } }
+        - { id: c, text: { en: "Both queries are charged for the full size of the tables that they reference in the catalog." } }
+        - { id: d, text: { en: "The failed query is charged for the data it scanned, and the canceled query is not charged." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With per-query pricing, Athena charges for the data scanned by each query. Failed queries are not charged, but a canceled query is charged for the data it scanned up to the moment it was canceled, here 400 GB.
+      options:
+        a: { en: "Canceling a query does not make it free: the data scanned before the cancellation is billed." }
+        c: { en: "Athena bills the data that a query actually scans, not the size of the tables that it references; partitions and columnar formats reduce that amount." }
+        d: { en: "It is the other way round: failed queries are not charged, and canceled queries are charged for what they scanned." }
+    references:
+      - title: "Amazon Athena FAQs – Serverless Interactive Query Service – Amazon Web Services"
+        url: https://aws.amazon.com/athena/faqs/
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-31-02
+    objective: "3.1.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer wants an AWS Lambda function to process the records of an Amazon Kinesis data stream in batches.
+
+        Which Lambda resource reads the records from the stream and invokes the function with each batch?
+    body:
+      options:
+        - { id: a, text: { en: "A resource-based policy that lets Kinesis push each new record to the function" } }
+        - { id: b, text: { en: "A function URL that the stream calls when new records arrive in a shard" } }
+        - { id: c, text: { en: "An event source mapping whose pollers read the stream and invoke the function" } }
+        - { id: d, text: { en: "An on-success destination that delivers the stream records to the function" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An event source mapping is a Lambda resource that reads items from stream and queue-based services, such as Kinesis, DynamoDB Streams, Amazon MSK and Amazon SQS, and invokes the function with batches of records. Its event pollers actively poll the source; the stream does not push records to the function.
+      options:
+        a: { en: "Kinesis does not push records to Lambda. Services such as Amazon S3 push events with triggers, but stream sources are polled by an event source mapping." }
+        b: { en: "A function URL is an HTTPS endpoint for clients; a Kinesis stream never calls URLs when records arrive." }
+        d: { en: "Destinations receive the result of asynchronous invocations or of failed batches; they do not read a stream and deliver its records." }
+    references:
+      - title: How Lambda processes records from stream and queue-based event sources
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-eventsourcemapping.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-31-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script uses the low-level Boto3 client to count the objects under an Amazon S3 prefix that holds about 25,000 objects. The script calls `list_objects_v2` once and counts the entries of the `Contents` list. It always reports 1,000 objects.
+
+        Which change will make the count correct?
+    body:
+      options:
+        - { id: a, text: { en: "Set MaxKeys to 100000 in the call so that a single response returns every key under the prefix." } }
+        - { id: b, text: { en: "Read every page with the list_objects_v2 paginator, which follows the continuation tokens." } }
+        - { id: c, text: { en: "Call the version 1 list_objects operation instead, which returns all the keys under a prefix." } }
+        - { id: d, text: { en: "Configure the client with the adaptive retry mode so that throttled list requests are retried." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          ListObjectsV2 returns up to 1,000 objects per request. When more keys exist, the response has IsTruncated set to true and a NextContinuationToken that the next request must send. A Boto3 paginator repeats the call with each token until every page has been read.
+      options:
+        a: { en: "MaxKeys can only lower the page size: a response never contains more than 1,000 keys." }
+        c: { en: "The version 1 operation also returns at most 1,000 keys per request and needs its own pagination marker." }
+        d: { en: "The call is not throttled; it succeeds and returns the first page. Retries do not fetch the other pages." }
+    references:
+      - title: ListObjectsV2
+        url: https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-31-04
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany serves daily sales aggregates through an Amazon API Gateway REST API. The method GET /sales takes the query string parameters `store_id` and `day`, and its Lambda integration runs an Amazon Athena query for each request. The aggregates change once a day, and thousands of identical requests arrive every hour. The company wants lower latency and lower Athena cost without changing the clients, and each client must receive the data of the store and day it asked for.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Enable API caching on the stage with the default cache settings, and raise the TTL to 3,600 seconds." } }
+        - { id: b, text: { en: "Add a usage plan with throttling limits so that each client sends fewer requests per second." } }
+        - { id: c, text: { en: "Turn on request validation for the store_id and day query string parameters of the method." } }
+        - { id: d, text: { en: "Enable API caching on the stage, and declare store_id and day as cache key parameters." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          API caching stores the endpoint's responses for the TTL (up to 3,600 seconds), so repeated requests no longer invoke the function or run a query. Declaring `store_id` and `day` as cache key parameters indexes the cached responses by these values, so each client gets the response for its own store and day.
+      options:
+        a: { en: "Query strings that are not cache keys are ignored when a cached response is looked up, so a client could receive another store's cached aggregates." }
+        b: { en: "Throttling limits the request rate of clients; requests that pass still run a query each, and rejected clients get errors instead of data." }
+        c: { en: "Request validation rejects requests that miss a parameter; valid identical requests still run the query every time." }
+    references:
+      - title: Cache settings for REST APIs in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-31-05
+    objective: "3.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        At a retail company, data engineers build Spark ETL, analysts write SQL on Amazon Athena and Amazon Redshift, and data scientists work in notebooks. Each team uses its own tool, and the teams exchange prepared datasets by copying files. The company wants one governed environment in which the members of each business use case create and share data, compute work and other resources.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an AWS Glue DataBrew project for each team, and share the recipes between the projects." } }
+        - { id: b, text: { en: "Create an Amazon Athena workgroup for each team, and save the team queries as named queries." } }
+        - { id: c, text: { en: "Set up Amazon SageMaker Unified Studio, and create a project in a domain for each use case." } }
+        - { id: d, text: { en: "Create an Amazon EMR Studio workspace for each user, and keep shared datasets in one bucket." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SageMaker Unified Studio brings AWS data, analytics and AI services into a single interface. Administrators manage users and resources in a domain, and within a project the members of a use case create and share data, computation work and other resources, which covers ETL, SQL and notebooks in one governed place.
+      options:
+        a: { en: "DataBrew projects are for visual preparation of one dataset; they do not give engineers, analysts and data scientists a shared workspace for SQL, Spark and notebooks." }
+        b: { en: "Workgroups separate Athena query settings and costs; they do not cover Spark ETL, Redshift or notebooks, and named queries are not shared data." }
+        d: { en: "Per-user EMR Studio workspaces plus a common bucket keep the file-copy pattern and give no governed sharing of data between teams." }
+    references:
+      - title: What is Amazon SageMaker Unified Studio?
+        url: https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/what-is-sagemaker-unified-studio.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-31-06
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany loads sales data into an Amazon Redshift provisioned cluster every night. A stored procedure, `refresh_daily_sales`, rebuilds the reporting tables and must run every day at 01:00 UTC, after the loads. Today an administrator runs `CALL refresh_daily_sales();` by hand. The company wants to automate the call with the LEAST operational overhead, without writing code and without managing servers.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run the CALL statement with psql from a cron job on a small Amazon EC2 instance in the cluster's VPC." } }
+        - { id: b, text: { en: "Create a schedule for the CALL statement in Amazon Redshift query editor v2 that runs every day at 01:00 UTC." } }
+        - { id: c, text: { en: "Write a Lambda function that calls the Redshift Data API, and start it with an EventBridge Scheduler schedule." } }
+        - { id: d, text: { en: "Create a materialized view with AUTO REFRESH YES whose definition calls the stored procedure." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Query editor v2 can run SQL statements on a schedule, at set times or intervals, for ETL steps and report refreshes. Scheduling the CALL statement there automates the nightly run with no code to write and no server to manage.
+      options:
+        a: { en: "An EC2 instance with a cron job is a server to patch, secure and monitor, which adds operational overhead." }
+        c: { en: "This works, but it requires writing, deploying and maintaining function code, which the company wants to avoid." }
+        d: { en: "A materialized view stores the result of a query; its definition cannot call a stored procedure, and auto refresh runs when Redshift decides, not at 01:00." }
+    references:
+      - title: Scheduled queries with query editor v2
+        url: https://docs.aws.amazon.com/redshift/latest/mgmt/query-editor-v2-schedule-query.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-31-07
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs an Amazon MWAA environment (Apache Airflow v2.10) with the Private network web server access mode, in private subnets that have no route to the internet. The VPC endpoints that the environment needs are in place. A data engineer adds a PyPI package to `requirements.txt` for a new DAG, and the environment update fails because the package cannot be downloaded. Security rules forbid any NAT gateway or other internet route.
+
+        Which combination of actions will allow the package to be installed? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change the web server access mode to Public network so that the workers can download packages from PyPI." } }
+        - { id: b, text: { en: "Package the library and its dependencies as .whl files, and upload them to the environment in plugins.zip." } }
+        - { id: c, text: { en: "Upload the .whl files to an S3 bucket, and list their HTTPS object URLs in requirements.txt." } }
+        - { id: d, text: { en: "Start requirements.txt with --find-links /usr/local/airflow/plugins and --no-index, then list the library." } }
+        - { id: e, text: { en: "Add a --constraint line that points to the public Apache Airflow constraints file for the Airflow version." } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          When a Private network environment cannot reach external repositories, MWAA documents an offline method: download the wheels of the requirements, deliver them in `plugins.zip`, and make pip install from the plugins folder only with `--find-links /usr/local/airflow/plugins` and `--no-index`, without a `--constraint` line.
+      options:
+        a: { en: "The access mode controls who can reach the Airflow web server; it does not give the schedulers and workers in private subnets a route to PyPI." }
+        c: { en: "URLs are not accessible to private web servers that install requirements in MWAA v2.2.2 and later, so the wheels must come from plugins.zip." }
+        e: { en: "The constraints file is downloaded from the internet, which the environment cannot reach; the offline method says not to add --constraint." }
+    references:
+      - title: Managing Python dependencies in requirements.txt
+        url: https://docs.aws.amazon.com/mwaa/latest/userguide/best-practices-dependencies.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-31-08
+    objective: "3.1.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Amazon EventBridge is turned on for the Amazon S3 bucket `example-landing`. A rule on the default event bus must start an AWS Step Functions workflow only for new objects whose key ends with `.parquet` and whose size is greater than 1 GiB (1,073,741,824 bytes). Smaller files and other formats are processed elsewhere. The rule uses this pattern, in which the value of `object` is missing:
+
+        ```json
+        {
+          "source": ["aws.s3"],
+          "detail-type": ["Object Created"],
+          "detail": {
+            "bucket": { "name": ["example-landing"] },
+            "object": "<value>"
+          }
+        }
+        ```
+
+        Which value of `object` will meet these requirements?
+    body:
+      options:
+        - { id: a, text: '`{ "key": [{ "prefix": ".parquet" }], "size": [{ "numeric": [">", 1073741824] }] }`' }
+        - { id: b, text: '`{ "key": [{ "suffix": ".parquet" }], "size": [{ "numeric": [">", 1073741824] }] }`' }
+        - { id: c, text: '`{ "key": [{ "suffix": ".parquet" }], "size": [{ "anything-but": [1073741824] }] }`' }
+        - { id: d, text: '`{ "key": [".parquet"], "size": [">1073741824"] }`' }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Suffix matching selects string values that end with the given text, so `.parquet` keys match in any folder. Numeric matching compares numbers with operators, and `[">", 1073741824]` keeps only objects larger than 1 GiB.
+      options:
+        a: { en: "Prefix matching tests the start of the key; object keys start with a folder or name, not with .parquet, so nothing would match." }
+        c: { en: "anything-but excludes only the exact size 1,073,741,824; every other size, including small files, would start the workflow." }
+        d: { en: "Plain values are exact matches: the key would have to be exactly .parquet and the size the string >1073741824, so nothing would match." }
+    references:
+      - title: Comparison operators for use in event patterns in Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-create-pattern-operators.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-31-09
+    objective: "3.1.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS Lambda function consumes an Amazon SQS standard queue through an event source mapping with a batch size of 10. The function timeout is 5 minutes, and the queue's visibility timeout is 30 seconds. Engineers see two problems. First, long-running messages are processed by a second invocation while the first invocation is still working on them. Second, when one message of a batch fails, the messages of that batch that were already processed successfully are processed again.
+
+        Which combination of changes will solve both problems? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise the visibility timeout of the queue well above the function timeout, for example to 30 minutes." } }
+        - { id: b, text: { en: "Set the batching window of the event source mapping to 0 seconds so that batches are sent at once." } }
+        - { id: c, text: { en: "Add a dead-letter queue to the source queue with a maxReceiveCount of 1 for failed messages." } }
+        - { id: d, text: { en: "Turn on ReportBatchItemFailures, and return the IDs of the failed messages in batchItemFailures." } }
+        - { id: e, text: { en: "Lower the function timeout to 30 seconds so that it matches the visibility timeout of the queue." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          Messages of a batch stay in the queue but are hidden only for the visibility timeout, so a 30-second timeout lets them reappear while a 5-minute invocation still runs; the timeout must be longer than the processing time. By default, when a batch fails, all its messages become visible again; with ReportBatchItemFailures, the function returns only the failed message IDs, and the others are deleted.
+      options:
+        b: { en: "The batching window controls how long Lambda gathers records before invoking; it does not change visibility or which messages are retried." }
+        c: { en: "A dead-letter queue moves messages that keep failing; the successful messages of a failed batch would still be retried, and one failure would discard a message." }
+        e: { en: "Messages that need several minutes would then time out and fail every time, so the function could never process them." }
+    references:
+      - title: Using Lambda with Amazon SQS
+        url: https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
+      - title: Handling errors for an SQS event source in Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Each night, AnyCompany must validate 2 million small JSON objects whose keys are listed in a CSV manifest in Amazon S3. A Lambda function validates one object in less than 10 seconds, and validating an object twice has no side effect. The whole run takes about 3 hours, and an AWS Glue job must start only after every object has been validated. The company wants to orchestrate the run with AWS Step Functions at the LOWEST cost, without hitting the payload size and execution history limits.
+
+        Which combination of choices will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run the pipeline in an Express parent workflow so that the whole night is billed by duration." } }
+        - { id: b, text: { en: "Use a Standard parent workflow with a Distributed Map state that reads the CSV manifest." } }
+        - { id: c, text: { en: "Use an Inline Map state, and pass the 2 million object keys to it in the state input." } }
+        - { id: d, text: { en: "Set the ExecutionType of the Distributed Map child workflows to STANDARD." } }
+        - { id: e, text: { en: "Set the ExecutionType of the Distributed Map child workflows to EXPRESS." } }
+    answer: { optionIds: [ b, e ] }
+    explanation:
+      correct:
+        en: |
+          A Distributed Map reads a large S3 dataset such as a CSV file and runs each item in a child workflow execution with its own history, so the parent's payload and history limits are not reached; it is supported in Standard workflows, which can run for 3 hours and start the Glue job after the map. Short, idempotent items suit EXPRESS child workflows, which are billed by executions and duration instead of state transitions.
+      options:
+        a: { en: "Express workflows run for at most five minutes, and Distributed Map is not supported in Express workflows." }
+        c: { en: "Two million keys far exceed the 256 KiB payload limit, and the iterations would exceed the 25,000-event history of the parent." }
+        d: { en: "STANDARD children also work, but each state transition of 2 million executions is billed; exactly-once execution is not needed for idempotent validation." }
+    references:
+      - title: Using Map state in Distributed mode for large-scale parallel workloads in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html

@@ -1,0 +1,299 @@
+chapter: 28-etcd
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-28-01
+    objective: "2.8.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On which etcd port does the kube-apiserver connect as a client in a standard setup?
+    body:
+      options:
+        - { id: a, text: { en: "2380" } }
+        - { id: b, text: { en: "6443" } }
+        - { id: c, text: { en: "2379" } }
+        - { id: d, text: { en: "10250" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          etcd serves clients, such as the API server and `etcdctl`, on port 2379. This is the port to protect with server TLS and client certificate authentication, and to open only to the API servers.
+      options:
+        a: { en: "Port 2380 carries peer traffic between etcd members (replication), not client requests." }
+        b: { en: "6443 is the usual port of the kube-apiserver itself, which clients of the Kubernetes API use." }
+        d: { en: "10250 is the kubelet API port on each node." }
+    references:
+      - title: Transport security model
+        url: https://etcd.io/docs/v3.6/op-guide/security/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-28-02
+    objective: "2.8.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A kube-apiserver runs without any EncryptionConfiguration. Which encryption provider is in effect for Secrets written to etcd?
+    body:
+      options:
+        - { id: a, text: { en: "`identity`, which writes the data without encryption" } }
+        - { id: b, text: { en: "`aescbc`, with a key generated at startup" } }
+        - { id: c, text: { en: "`secretbox`, with a key stored in etcd" } }
+        - { id: d, text: { en: "`kms` v2, with the cloud provider's key" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default the API server uses the `identity` provider: resources are written as they are, and Secret values are only base64-encoded. Encryption at rest requires an EncryptionConfiguration passed to the API server with a real provider listed first.
+      options:
+        b: { en: "`aescbc` is used only when an EncryptionConfiguration lists it with a key you provide; it is also rated weak." }
+        c: { en: "`secretbox` needs a key in the EncryptionConfiguration; keys are never stored in etcd next to the data." }
+        d: { en: "The `kms` provider must be configured explicitly with a KMS plugin endpoint; it is never a default." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-28-03
+    objective: "2.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A backup job needs an etcd client certificate to take snapshots. Its ServiceAccount has only `get` on `configmaps` in one namespace. What level of access does the etcd client certificate give the job?
+    body:
+      options:
+        - { id: a, text: { en: "Read access to snapshots only, because etcd limits backup clients" } }
+        - { id: b, text: { en: "Access equivalent to root in the cluster, outside RBAC" } }
+        - { id: c, text: { en: "The same rights as its ServiceAccount, because etcd applies RBAC" } }
+        - { id: d, text: { en: "Access to the `kube-system` keys only, where control plane data lives" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Access to etcd is equivalent to root permission in the cluster: a client with a trusted certificate can read and write every key, including all Secrets and RBAC objects. RBAC is enforced by the API server, so the job's ServiceAccount rights don't limit what it can do in etcd. Treat such a certificate as a cluster-admin credential.
+      options:
+        a: { en: "A trusted etcd client isn't restricted to snapshots: the same certificate can read and change any key." }
+        c: { en: "etcd never evaluates Kubernetes RBAC; only the API server does." }
+        d: { en: "etcd stores objects of every namespace under the same keyspace, and the certificate isn't limited to one prefix." }
+    references:
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-28-04
+    objective: "2.8.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        etcd now requires client certificates signed by its own CA. Which kube-apiserver flags let the API server keep connecting to etcd?
+    body:
+      options:
+        - { id: a, text: { en: "`--client-ca-file`, `--tls-cert-file` and `--tls-private-key-file`" } }
+        - { id: b, text: { en: "`--peer-cert-file`, `--peer-key-file` and `--peer-trusted-ca-file`" } }
+        - { id: c, text: { en: "`--kubelet-client-certificate`, `--kubelet-client-key` and `--kubelet-certificate-authority`" } }
+        - { id: d, text: { en: "`--etcd-certfile`, `--etcd-keyfile` and `--etcd-cafile`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The API server presents its etcd client certificate and key with `--etcd-certfile` and `--etcd-keyfile`, and verifies the etcd server certificate with `--etcd-cafile`. etcd then accepts it because the certificate is signed by the CA set in its `--trusted-ca-file`.
+      options:
+        a: { en: "These flags configure the API server's own HTTPS endpoint and how it verifies its clients, not its connection to etcd." }
+        b: { en: "These are etcd server flags for member-to-member TLS; the API server doesn't have them." }
+        c: { en: "These flags configure the API server's connections to kubelets, not to etcd." }
+    references:
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-28-05
+    objective: "2.8.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The kube-apiserver loads this EncryptionConfiguration (excerpt). How are new Secrets stored in etcd?
+
+        ```yaml
+        resources:
+          - resources:
+              - secrets
+            providers:
+              - identity: {}
+              - aesgcm:
+                  keys:
+                    - name: key1
+                      secret: <base64-encoded key>
+        ```
+    body:
+      options:
+        - { id: a, text: { en: "Encrypted with `aesgcm`, because `identity` is only a fallback" } }
+        - { id: b, text: { en: "Without encryption, because the first provider writes new data" } }
+        - { id: c, text: { en: "Encrypted with `aesgcm`, then wrapped again by `identity`" } }
+        - { id: d, text: { en: "Rejected, because `identity` can't be listed with other providers" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The first provider in the list encrypts what is written; the others are tried in order only for reads. With `identity` first, new Secrets are stored without encryption, and the `aesgcm` key serves only to read data that was encrypted with it earlier.
+      options:
+        a: { en: "Order decides: `identity` first means no at-rest encryption for new writes." }
+        c: { en: "Only one provider encrypts each write; `identity` adds no protection at all." }
+        d: { en: "Listing `identity` with other providers is valid and common, for example at the end of the list to read old plaintext data." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-28-06
+    objective: "2.8.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp runs a three-member etcd cluster on dedicated hosts, with two kube-apiserver hosts and a backup host that runs `etcdctl snapshot save`. Client and peer TLS with certificate authentication is already enabled. You must add host firewall rules on the etcd hosts with the least network exposure. Which rules should you use?
+    body:
+      options:
+        - { id: a, text: { en: "Port 2379 from the API servers and the backup host; port 2380 from the other etcd members only" } }
+        - { id: b, text: { en: "Port 2379 from the API servers only; port 2380 from the backup host and the other etcd members" } }
+        - { id: c, text: { en: "Ports 2379 and 2380 from all control plane and worker nodes, as certificates already authenticate" } }
+        - { id: d, text: { en: "Port 2380 from the API servers and the backup host; port 2379 from the other etcd members only" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Port 2379 serves clients: the API servers, and the backup host because `etcdctl` is an etcd client. Port 2380 carries replication between members only. Firewalling these ports in addition to mutual TLS means a leaked certificate is useless from any other host.
+      options:
+        b: { en: "Snapshots are taken through the client port 2379; with this rule the backup job fails, and it opens the peer port to a non-member." }
+        c: { en: "Certificates alone aren't enough: worker nodes run untrusted workloads and must not reach etcd at all." }
+        d: { en: "The ports are swapped: clients use 2379 and peers use 2380, so the API servers could no longer connect." }
+    references:
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+      - title: Transport security model
+        url: https://etcd.io/docs/v3.6/op-guide/security/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-28-07
+    objective: "2.8.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        You must encrypt Secrets at rest. A security review requires that someone who copies both the etcd data and every file of a control plane host still can't decrypt the Secrets. Which provider should be first in the EncryptionConfiguration?
+    body:
+      options:
+        - { id: a, text: { en: "`secretbox`, with a 32-byte key in the configuration file" } }
+        - { id: b, text: { en: "`kms` with `apiVersion: v1`, with a key held in an external KMS" } }
+        - { id: c, text: { en: "`kms` with `apiVersion: v2`, with a key held in an external KMS" } }
+        - { id: d, text: { en: "`aesgcm`, with keys rotated before every 200,000 writes" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With the `kms` provider, data keys are protected by a key held outside the cluster, so files stolen from the host don't contain what is needed to decrypt. KMS v2 is stable since v1.29 and is the version to use.
+      options:
+        a: { en: "`secretbox` is strong, but its key sits in the configuration file on the control plane host, which the scenario assumes is copied." }
+        b: { en: "KMS v1 is deprecated (since v1.28) and slower than v2; it must not be chosen for a new configuration." }
+        d: { en: "Even with rotation, `aesgcm` keys are stored on the control plane host, so the copied files would contain them." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-28-08
+    objective: "2.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Secrets are encrypted at rest with the `kms` v2 provider; the EncryptionConfiguration lists only `secrets`. An attacker obtains a trusted etcd client certificate and network access to etcd, but no access to the external KMS. Which action remains possible for the attacker?
+    body:
+      options:
+        - { id: a, text: { en: "None: KMS encryption makes the whole etcd keyspace read-only to clients" } }
+        - { id: b, text: { en: "Reading the plaintext Secret values, because etcd decrypts them for its clients" } }
+        - { id: c, text: { en: "Writing a ClusterRoleBinding that grants `cluster-admin` to an identity they control" } }
+        - { id: d, text: { en: "Nothing until an API server restarts, because writes outside the API are queued" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Encryption at rest protects the confidentiality of the encrypted resources only. Write access to etcd still allows adding or changing other objects, such as RBAC bindings or workloads, without authentication, authorization, admission or audit by the API server. That is why etcd access is equivalent to root even with KMS.
+      options:
+        a: { en: "Encryption at rest doesn't restrict etcd clients; a trusted client can still write any key." }
+        b: { en: "etcd stores the ciphertext and doesn't decrypt it; only the API server, with access to the KMS, can." }
+        d: { en: "There is no queue: the API server reads the changed state from etcd as it is." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-28-09
+    objective: "2.8.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Secrets are encrypted at rest with `kms` v2; no other resource is listed in the EncryptionConfiguration. An unencrypted etcd snapshot file leaks from a backup bucket, but the external KMS is not compromised. What does the attacker learn from the snapshot?
+    body:
+      options:
+        - { id: a, text: { en: "All other objects, such as ConfigMaps and RBAC rules, in plain text, but not Secret values" } }
+        - { id: b, text: { en: "Nothing, because `etcdctl` encrypts every snapshot with the KMS key as well" } }
+        - { id: c, text: { en: "The Secret values, because snapshots store the data before the API server encrypts it" } }
+        - { id: d, text: { en: "Only object names and keys, because snapshots don't contain object contents" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A snapshot contains the complete cluster state. Encryption at rest covers only the listed resources, so ConfigMaps, RBAC objects, workload definitions and everything else are readable, while Secrets stay as ciphertext as long as the KMS is safe. This is why the snapshot files themselves must be encrypted and access to them restricted.
+      options:
+        b: { en: "`etcdctl snapshot save` copies the stored data; it applies no encryption of its own, so you must encrypt the files." }
+        c: { en: "The API server encrypts before writing, so etcd and its snapshots only ever contain the ciphertext of Secrets." }
+        d: { en: "A snapshot is a full copy of the keyspace, values included." }
+    references:
+      - title: Operating etcd clusters for Kubernetes
+        url: https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-28-10
+    objective: "2.8.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three kube-apiserver instances encrypt Secrets with `secretbox` and the key `key1`. You rotate to a new key `key2` without downtime. Why must `key2` first be added as the second key, with all API servers restarted, before it is moved to the first position?
+    body:
+      options:
+        - { id: a, text: { en: "Because a key in second position re-encrypts all the existing Secrets in the background" } }
+        - { id: b, text: { en: "Because etcd must register the new key with its members before an API server uses it" } }
+        - { id: c, text: { en: "Because `secretbox` accepts a new first key only after one restart with both keys listed" } }
+        - { id: d, text: { en: "So that every API server can read `key2` data before any server writes with it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The first key encrypts new writes and every listed key can decrypt. If one API server started writing with `key2` while another didn't know it, the second server couldn't read those objects. So you add `key2` for decryption everywhere, restart all servers, then make it first, restart again, rewrite the Secrets and finally remove `key1`.
+      options:
+        a: { en: "Nothing re-encrypts existing data automatically; you rewrite the Secrets yourself after `key2` is first." }
+        b: { en: "etcd knows nothing about encryption keys: the API server encrypts and decrypts." }
+        c: { en: "There is no such provider rule; the two-step order exists because several API servers must stay consistent." }
+    references:
+      - title: Encrypting Confidential Data at Rest
+        url: https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/

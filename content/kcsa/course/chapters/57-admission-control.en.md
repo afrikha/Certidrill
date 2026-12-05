@@ -87,7 +87,7 @@ Policy engines run as admission webhooks and let teams manage policies as code, 
 | --- | --- | --- |
 | Policy language | **Rego** (Open Policy Agent, CNCF graduated) | **YAML** and **CEL**, as Kubernetes resources |
 | Building blocks | `ConstraintTemplate` (Rego logic and parameter schema, which creates a constraint kind) + **Constraint** (where it applies and with which parameters) | Policies with validate, mutate, generate and image verification rules; newer CEL-based kinds such as `ValidatingPolicy` and `ImageValidatingPolicy` |
-| Enforcement modes | `enforcementAction`: `deny` (default), `dryrun`, `warn` | Enforce or audit |
+| Enforcement modes | `enforcementAction`: `deny` (default), `dryrun`, `warn` | Enforce or audit (`validationFailureAction` in the older `ClusterPolicy` rules; `validationActions: [Deny]`, `[Audit]` or `[Warn]` in the CEL-based kinds) |
 | Existing resources | **Audit** reports violations by objects already in the cluster | Background scans and policy reports |
 | Extras | Mutation, external data | Generate resources (for example a default NetworkPolicy per new namespace), verify image signatures and attestations, clean up resources |
 

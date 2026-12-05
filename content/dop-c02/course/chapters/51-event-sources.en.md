@@ -13,6 +13,8 @@ Incident response starts with an event: AWS announces a scheduled maintenance, s
 | Developer tools | Pipeline and deployment state | `CodePipeline Pipeline Execution State Change`, `CodeBuild Build State Change`, `CodeDeploy Deployment State-change Notification` |
 | Compute and storage | Resource state | `EC2 Instance State-change Notification`, `EC2 Instance Launch Successful` (Auto Scaling), S3 `Object Created` (when EventBridge is enabled on the bucket), `CloudWatch Alarm State Change` |
 
+EventBridge now names the rule-based buses you create **Custom Event Bus - Classic** (rules and targets written by the bus owner, as in this chapter) and offers a newer **Custom Event Bus**, where consumers create their own subscribers and events are retained for replay; AWS recommends the newer bus for new applications. Exam scenarios that say "custom event bus" with rules and targets describe the Classic bus.
+
 Every event has the same envelope: `version`, `id`, `detail-type`, `source`, `account`, `time`, `region`, `resources` and a service-specific `detail`. Patterns match on these fields.
 
 ```json

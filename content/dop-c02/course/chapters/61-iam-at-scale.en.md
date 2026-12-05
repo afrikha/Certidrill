@@ -103,7 +103,7 @@ SCPs set the maximum permissions of principals in member accounts. Facts the exa
 - They affect all IAM users and roles of member accounts, **including the member account's root user**.
 - They do **not** affect the management account or **service-linked roles**, and they do not grant anything.
 - An account has only the permissions allowed by **every** SCP from the root down to the account.
-- Up to 10 SCPs per root, OU or account; maximum size 10,240 characters. `Principal` and `NotPrincipal` are not supported, and an `Allow` statement can only use `"Resource": "*"`.
+- Up to 10 SCPs per root, OU or account; maximum size 10,240 characters. `Principal` and `NotPrincipal` are not supported, and an `Allow` statement can only use `"Resource": "*"`; `Condition` is supported in both `Allow` and `Deny` statements.
 - **Resource control policies** (RCPs) are the resource-side counterpart: maximum permissions on resources of member accounts, whoever calls (up to 5 per target, 5,120 characters).
 
 Strategies: **deny list** (keep `FullAWSAccess`, add deny statements; the usual choice) or **allow list** (replace `FullAWSAccess` with explicit allows).

@@ -1,0 +1,349 @@
+chapter: 32-data-transfer-costs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany serves downloads and an order API through one Amazon CloudFront distribution. The cache behavior uses an origin group with a primary and a secondary origin, and 500, 502, 503 and 504 are configured as failover status codes. The primary origin becomes unavailable.
+
+        For which viewer requests can CloudFront fail over to the secondary origin?
+    body:
+      options:
+        - { id: a, text: { en: "Requests of every HTTP method, including POST and PUT, after the connection attempts fail" } }
+        - { id: b, text: { en: "GET and HEAD requests only, because OPTIONS requests always stay on the primary origin" } }
+        - { id: c, text: { en: "GET, HEAD and OPTIONS requests, when the request is not served from the cache" } }
+        - { id: d, text: { en: "Only requests for objects that were already cached at the edge location before the outage" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CloudFront fails over to the secondary origin only when the viewer request uses GET, HEAD or OPTIONS (OPTIONS must be a cached method of the behavior). Failover happens on a cache miss, when the primary returns a configured status code, cannot be reached or times out.
+      options:
+        a: { en: "CloudFront never fails over POST, PUT or other write methods; they fail with the primary origin." }
+        b: { en: "OPTIONS requests can fail over too, provided OPTIONS is set as a cached HTTP method in the cache behavior." }
+        d: { en: "Cached objects are served from the edge without contacting any origin; failover concerns requests that must go to the origin." }
+    references:
+      - title: Optimize high availability with CloudFront origin failover
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's workloads in private subnets exchange large volumes of data with Amazon S3 and Amazon DynamoDB in the same Region, and all of it flows through a NAT gateway. The company wants to stop paying NAT gateway data processing for this traffic without adding any hourly or per-GB endpoint charge.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create interface VPC endpoints for S3 and DynamoDB in each Availability Zone, with private DNS enabled." } }
+        - { id: b, text: { en: "Create gateway VPC endpoints for S3 and DynamoDB, and associate them with the private route tables." } }
+        - { id: c, text: { en: "Replace the NAT gateway with a NAT instance in each Availability Zone, and keep the current routes." } }
+        - { id: d, text: { en: "Create an egress-only internet gateway, and route the S3 and DynamoDB prefix lists to it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Gateway endpoints exist for S3 and DynamoDB only, and there is no additional charge for using them. Associated with the private route tables, they send that traffic directly to the services instead of through the NAT gateway, which removes its per-GB processing charge.
+      options:
+        a: { en: "Interface endpoints use AWS PrivateLink and bill an hourly charge per endpoint per Availability Zone plus a per-GB processing charge." }
+        c: { en: "NAT instances replace the processing charge with EC2 instance hours that the company must also operate and scale." }
+        d: { en: "An egress-only internet gateway carries outbound IPv6 traffic only, and it sends traffic to the public service endpoints rather than through a private endpoint." }
+    references:
+      - title: Gateway endpoints
+        url: https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+      - title: Pricing for NAT gateways
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-32-03
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has one AWS Transit Gateway in us-east-1 and another in us-west-2, connected by an inter-Region peering attachment. An application in a VPC attached to the us-east-1 transit gateway sends about 100 TB each month to a VPC attached to the us-west-2 transit gateway. Return traffic is negligible.
+
+        Apart from attachment hours, which charges does this flow generate?
+    body:
+      options:
+        - { id: a, text: { en: "Data processing on both transit gateways, plus inter-Region data transfer out of us-east-1" } }
+        - { id: b, text: { en: "Data processing on the us-east-1 transit gateway, plus inter-Region data transfer out of us-east-1" } }
+        - { id: c, text: { en: "Data processing on the us-west-2 transit gateway only, plus inter-Region data transfer into us-west-2" } }
+        - { id: d, text: { en: "Inter-Region data transfer out of us-east-1 only, because peered transit gateways process data for free" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Transit Gateway bills data processing per GB sent into it from a VPC, Direct Connect, VPN or Network Firewall, so the us-east-1 transit gateway charges processing for the bytes the VPC sends. The bytes then leave us-east-1, which adds inter-Region data transfer out. Data that the us-west-2 transit gateway receives from a peering attachment is not charged processing, and inbound transfer is free.
+      options:
+        a: { en: "Processing does not apply to data sent from a peering attachment to a transit gateway, so the us-west-2 side adds nothing." }
+        c: { en: "The sending side pays: processing applies where the VPC sends its data, and inter-Region transfer is charged out of the source Region, not into the destination." }
+        d: { en: "Only the receiving transit gateway is exempt; the us-east-1 transit gateway still charges processing for data sent from the VPC attachment." }
+    references:
+      - title: AWS Transit Gateway pricing
+        url: https://aws.amazon.com/transit-gateway/pricing/
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-32-04
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs an Amazon DynamoDB global table in provisioned capacity mode with replicas in eu-west-1 and us-east-1. Both replicas have a steady read and write load that will not change for the next three years. The finance team wants to buy DynamoDB reserved capacity to lower the cost of the table.
+
+        Which statement about this purchase is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Reserved capacity can cover the read capacity of each replica, but not its replicated write capacity units." } }
+        - { id: b, text: { en: "Reserved capacity can cover replicated write capacity units only in the Region where the writes originate." } }
+        - { id: c, text: { en: "Reserved capacity bought in one Region covers the provisioned capacity of every replica of the table." } }
+        - { id: d, text: { en: "Reserved capacity is not available for any table that belongs to a global table, so only on-demand applies." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Writes to a global table are metered as replicated write capacity units (rWCUs) in provisioned mode, and DynamoDB pricing states that reserved capacity cannot be purchased for rWCUs. The steady read capacity of each replica can still be covered by reserved capacity in that replica's Region.
+      options:
+        b: { en: "No Region is an exception: reserved capacity is never available for rWCUs." }
+        c: { en: "Reserved capacity applies to capacity in the Region where it is bought; each replica is billed in its own Region." }
+        d: { en: "Global table replicas can use reserved capacity for their read capacity; only replicated writes are excluded." }
+    references:
+      - title: Amazon DynamoDB Pricing
+        url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-32-05
+    objective: "3.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's application in eu-west-1 invokes a foundation model in Amazon Bedrock through the EU geographic cross-Region inference profile. For a compliance review, an auditor must show, for each request, the AWS Region in which it was actually processed. The company uses AWS CloudTrail in all Regions.
+
+        Where will the auditor find this information?
+    body:
+      options:
+        - { id: a, text: { en: "In the CloudTrail events of each destination Region of the profile, where each request is recorded" } }
+        - { id: b, text: { en: "In the CUR 2.0 export, where each request is a line item with the Region that processed it" } }
+        - { id: c, text: { en: "In the VPC flow logs of the Bedrock interface endpoint, which show the IP address of the processing Region" } }
+        - { id: d, text: { en: "In the CloudTrail events of eu-west-1, in the additionalEventData.inferenceRegion field of each request" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CloudTrail records all cross-Region inference requests in the source Region, here eu-west-1. The additionalEventData.inferenceRegion field of each event identifies the Region where the request was processed.
+      options:
+        a: { en: "The events are logged in the source Region from which the profile is called, not in the destination Regions." }
+        b: { en: "CUR aggregates usage into line items by usage type and period; it does not record individual requests." }
+        c: { en: "The interface endpoint is in eu-west-1; flow logs show traffic to the endpoint's network interfaces, not where AWS routed the inference." }
+    references:
+      - title: Route model inference requests across AWS Regions with cross-Region inference
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany runs an order-entry application in us-east-1 and keeps a warm standby copy in us-west-2. Each Region has its own Application Load Balancer, and the database layer already fails over to us-west-2 within minutes.
+
+        An Amazon CloudFront distribution sends all /api/* requests to the us-east-1 load balancer. The API serves catalog reads with GET requests and accepts orders with POST requests. The business requires that both catalog reads and new orders reach us-west-2 automatically within a few minutes if the us-east-1 API becomes unhealthy. The company wants the lowest additional cost and does not want to run code at the edge.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "Create an origin group for the /api/* behavior with the us-east-1 load balancer as primary and the us-west-2 load balancer as secondary, failing over on 502, 503 and 504." }
+        - id: b
+          text: { en: "Create Amazon Route 53 failover records with health checks on both load balancers, and use the failover record's domain name as the origin of the /api/* behavior." }
+        - id: c
+          text: { en: "Add a Lambda@Edge origin request function to the /api/* behavior that reads a health flag from a DynamoDB global table and switches the request to the healthy Region." }
+        - id: d
+          text: { en: "Create an AWS Global Accelerator standard accelerator with both load balancers as endpoints, and use the accelerator's DNS name as the origin of the /api/* behavior." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Route 53 failover record with health checks changes the IP addresses behind the origin domain name when the primary is unhealthy, so every request method, including POST, follows the failover. Health checks cost a few dollars a month and no code runs at the edge.
+      options:
+        a: { en: "An origin group fails over only GET, HEAD and OPTIONS requests; POST orders would keep failing against the unhealthy us-east-1 origin." }
+        c: { en: "The requirement excludes code at the edge, and Lambda@Edge adds a charge per request and per duration, plus the global table." }
+        d: { en: "Global Accelerator would redirect all methods, but it adds a fixed hourly fee and a per-GB premium, so it is not the lowest additional cost." }
+    references:
+      - title: Optimize high availability with CloudFront origin failover
+        url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/high_availability_origin_failover.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-32-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs build workers on Amazon EC2 in private subnets across three Availability Zones of eu-west-1. All private route tables send 0.0.0.0/0 to a single NAT gateway in the first Availability Zone. The VPC is IPv4-only today.
+
+        Each month, the workers download about 300 TB of packages and container base images from public internet repositories that support both IPv4 and IPv6, and the build software works over IPv6. The workers also call license servers that are reachable only over IPv4. The cost review shows NAT gateway data processing and cross-AZ data transfer as the largest network charges.
+
+        Security requires that the workers have no public IPv4 addresses and that the internet can never initiate a connection to them. The reliability team requires that the failure of one Availability Zone not stop internet egress from the other two.
+
+        Which combination of actions will meet these requirements MOST cost-effectively? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Add IPv6 CIDR blocks to the VPC and its subnets, create an egress-only internet gateway, and route ::/0 from the private route tables to it." }
+        - id: b
+          text: { en: "Move the NAT gateway into a central egress VPC that other VPCs share through AWS Transit Gateway, and route 0.0.0.0/0 to the transit gateway." }
+        - id: c
+          text: { en: "Move the workers to public subnets with public IPv4 addresses, route 0.0.0.0/0 to the internet gateway, and deny inbound traffic in the security groups." }
+        - id: d
+          text: { en: "Create a NAT gateway in each Availability Zone, and point the 0.0.0.0/0 route of each private route table to the NAT gateway in its own zone." }
+        - id: e
+          text: { en: "Create a gateway VPC endpoint for the repositories, and associate it with the private route tables so that downloads bypass the NAT gateway." }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An egress-only internet gateway allows outbound IPv6 traffic, prevents the internet from initiating IPv6 connections, and has no charge of its own, so the 300 TB of downloads no longer pay NAT processing or cross-AZ transfer. The remaining IPv4 traffic needs a NAT gateway in each zone, with each route table pointing to its own zone: this removes cross-AZ charges and the dependency on a single zone.
+      options:
+        b: { en: "Centralizing NAT adds $0.02 per GB of Transit Gateway processing, and the 300 TB of downloads would still pay NAT processing." }
+        c: { en: "Security forbids public IPv4 addresses on the workers, and public IPv4 addresses are also billed per hour." }
+        e: { en: "Gateway endpoints exist only for Amazon S3 and Amazon DynamoDB; they cannot reach third-party repositories on the internet." }
+    references:
+      - title: Enable outbound IPv6 traffic using an egress-only internet gateway
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/egress-only-internet-gateway.html
+      - title: Pricing for NAT gateways
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-32-08
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany has 80 VPCs in us-east-1 that belong to many accounts. Every VPC is already attached to a shared AWS Transit Gateway for east-west traffic, and every VPC has its own NAT gateway in each of three Availability Zones.
+
+        Each VPC sends only 10 GB to 20 GB per month to SaaS APIs on the internet over IPv4. NAT gateway hourly charges have become the largest networking cost. Internet egress must keep working if one Availability Zone fails, and no connection may be initiated from the internet into the VPCs.
+
+        Which solution will meet these requirements MOST cost-effectively?
+    body:
+      options:
+        - id: a
+          text: { en: "Keep one NAT gateway in every VPC, in a single Availability Zone, and point all private route tables of that VPC to this NAT gateway." }
+        - id: b
+          text: { en: "Create an egress VPC with a NAT gateway in each of three zones, connect every VPC to it with VPC peering, and route 0.0.0.0/0 to the peering connection." }
+        - id: c
+          text: { en: "Create an egress VPC with a NAT gateway in each of three zones, attach it to the transit gateway, and route 0.0.0.0/0 from every VPC to the transit gateway." }
+        - id: d
+          text: { en: "Create an AWS Cloud WAN core network with an edge in us-east-1, attach all VPCs and a new egress VPC to it, and route internet traffic through a shared egress segment." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With so little traffic, the hourly charges of 240 NAT gateways dominate the bill. A central egress VPC lets the company delete the 240 VPC NAT gateways and run only three, and because the VPCs are already attached to the transit gateway, the only new charges are one attachment and $0.02 per GB of processing on a few TB a month. NAT gateways in three zones keep egress available if one zone fails.
+      options:
+        a: { en: "A single NAT gateway per VPC fails the Availability Zone requirement and still leaves 80 NAT gateways billed every hour." }
+        b: { en: "VPC peering does not support edge-to-edge routing: a VPC cannot send internet traffic through the NAT gateway of a peered VPC." }
+        d: { en: "Cloud WAN adds core network edge hours and new attachment charges while a transit gateway that already connects the VPCs can do the job." }
+    references:
+      - title: AWS Transit Gateway pricing
+        url: https://aws.amazon.com/transit-gateway/pricing/
+      - title: Pricing for NAT gateways
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-32-09
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany runs a game backend active-active in us-east-1 and eu-west-1. Player profiles are stored in an Amazon DynamoDB global table in on-demand capacity mode with replicas in us-east-1, eu-west-1 and ap-northeast-1. The ap-northeast-1 replica was created for an Asian launch that was later cancelled, and no application uses it.
+
+        Game assets (400 TB, growing by 20 TB each month) are stored in an S3 bucket in us-east-1 and replicated with S3 Cross-Region Replication to the S3 Standard storage class in eu-west-1, with S3 Replication Time Control enabled. Game servers in eu-west-1 read the assets from the replica bucket every day.
+
+        The disaster recovery policy requires profile writes in both us-east-1 and eu-west-1 and a copy of every asset in eu-west-1. It sets no replication time objective for the assets. The company wants to reduce its replication costs.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Purchase DynamoDB reserved capacity in each replica Region to cover the replicated writes of the global table." }
+        - id: b
+          text: { en: "Remove the ap-northeast-1 replica from the global table, and keep the replicas in us-east-1 and eu-west-1." }
+        - id: c
+          text: { en: "Replace the Cross-Region Replication rule with Same-Region Replication to a second bucket in us-east-1." }
+        - id: d
+          text: { en: "Turn off S3 Replication Time Control on the replication rule, and keep Cross-Region Replication to eu-west-1." }
+        - id: e
+          text: { en: "Change the replica storage class in the replication rule to S3 Glacier Deep Archive for all new assets." }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Every replica of a global table pays replicated writes, storage and cross-Region transfer for each write, so removing the unused third replica cuts those charges without affecting the two active Regions. S3 RTC adds a Replication Time Control data transfer charge and replication metrics charges; with no replication time objective, standard Cross-Region Replication still keeps a copy of every asset in eu-west-1.
+      options:
+        a: { en: "Reserved capacity cannot be purchased for replicated writes, and the table uses on-demand mode, which reserved capacity does not cover." }
+        c: { en: "Same-Region Replication keeps the copy in us-east-1, so it does not survive a Regional failure and breaks the eu-west-1 copy requirement." }
+        e: { en: "Deep Archive objects must be restored before they can be read, so the game servers could no longer read the assets every day." }
+    references:
+      - title: Amazon DynamoDB Pricing
+        url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+      - title: S3 Pricing
+        url: https://aws.amazon.com/s3/pricing/
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-32-10
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's machine learning team stores a 600 TB training dataset in an S3 bucket in us-east-1 that contains only this dataset. Ingestion pipelines in us-east-1 add about 2 TB of new objects each week, and objects are never modified.
+
+        Because of GPU capacity reservations, all Amazon SageMaker AI training jobs run in us-west-2. Each month, about 15 jobs read the full dataset directly from the us-east-1 bucket, and inter-Region data transfer is now the largest cost of the platform. The pipelines must stay in us-east-1, the dataset has no residency constraint, and every job must see all objects added up to the previous day.
+
+        Which solution will meet these requirements MOST cost-effectively with the LEAST operational overhead?
+    body:
+      options:
+        - id: a
+          text: { en: "Enable S3 Transfer Acceleration on the us-east-1 bucket, and change the training jobs to read the dataset through the bucket's accelerated endpoint." }
+        - id: b
+          text: { en: "Configure Cross-Region Replication to a new bucket in us-west-2, and switch the training jobs to the new bucket as soon as the rule is enabled." }
+        - id: c
+          text: { en: "Schedule an AWS DataSync task that copies the bucket to a bucket in us-west-2 every night, and point the training jobs to the copy." }
+        - id: d
+          text: { en: "Configure Cross-Region Replication to a new bucket in us-west-2, run S3 Batch Replication once, and point the training jobs to the new bucket." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Copying the dataset once to the Region where it is used replaces 15 full inter-Region reads a month with one transfer of each object. Live replication copies only new objects, so a one-time S3 Batch Replication job copies the 600 TB that already exist; after that, CRR keeps the replica current without scheduled jobs.
+      options:
+        a: { en: "Transfer Acceleration adds a per-GB charge on top of data transfer, and each job would still pull the whole dataset across Regions." }
+        b: { en: "Live replication does not copy objects that existed before the rule, so the jobs would miss most of the dataset." }
+        c: { en: "DataSync works, but it adds a per-GB copy charge and a scheduled task to operate, which CRR avoids." }
+    references:
+      - title: Replicating objects within and across Regions
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html

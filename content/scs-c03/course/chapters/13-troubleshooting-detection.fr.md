@@ -22,7 +22,7 @@ Les **API REST d'API Gateway** ont deux types de journaux indépendants :
 | --- | --- | --- |
 | Contenu | Comment API Gateway a traité chaque requête : résultat de l'autorisateur, erreurs d'intégration, traces | Qui a appelé et comment, dans un format que vous composez avec les variables `$context` |
 | Niveaux | `ERROR` ou `INFO` ; le suivi des données (data tracing), facultatif, journalise les requêtes et réponses complètes (données sensibles, à proscrire en production) | Une ligne par requête |
-| Destination | Groupe de journaux `API-Gateway-Execution-Logs_{rest-api-id}/{stage_name}`, géré par API Gateway ; ou une livraison CloudWatch Logs vers vos propres groupes de journaux, compartiments S3 ou flux Firehose | Un groupe de journaux que vous créez, ou un flux Firehose dont le nom commence par `amazon-apigateway-` |
+| Destination | Groupe de journaux `API-Gateway-Execution-Logs_{rest-api-id}/{stage_name}`, géré par API Gateway ; ou une livraison CloudWatch Logs vers vos propres groupes de journaux, compartiments S3 ou flux Firehose (plusieurs à la fois), qui remplace le groupe de journaux géré : les deux voies ne fonctionnent pas ensemble, déplacez donc d'abord les alarmes et les filtres de métriques | Un groupe de journaux que vous créez, ou un flux Firehose dont le nom commence par `amazon-apigateway-` |
 | API HTTP | Non disponibles | Disponibles |
 
 Pour écrire dans CloudWatch Logs, API Gateway a besoin d'un rôle IAM qui approuve `apigateway.amazonaws.com`, doté de la politique `AmazonAPIGatewayPushToCloudWatchLogs` et défini comme `cloudWatchRoleArn` dans les **paramètres du compte** API Gateway, séparément dans **chaque Région**.
@@ -53,7 +53,7 @@ aws apigateway update-stage --rest-api-id a1b2c3d4e5 --stage-name prod --patch-o
 **Vérifications de l'état Route 53** :
 
 - Une vérification publique d'un point de terminaison dont le groupe de sécurité ou la liste ACL réseau bloque les plages des vérificateurs Route 53 indique toujours un état défaillant.
-- Une IP privée ne peut pas être vérifiée par les vérificateurs publics : utilisez une vérification de point de terminaison privé (sa source de vérification et les groupes de sécurité du point de terminaison doivent autoriser le trafic ; même compte et même Région que la source) ou une vérification fondée sur une alarme CloudWatch.
+- Une IP privée ne peut pas être vérifiée par les vérificateurs publics : utilisez une vérification de point de terminaison privé (sa source de vérification et les groupes de sécurité du point de terminaison doivent autoriser le trafic ; point de terminaison dans le même compte ; la vérification s'exécute uniquement depuis la Région de la source ; les noms DNS ne sont résolus que par le Route 53 Resolver du VPC, pas par les serveurs DNS des options DHCP) ou une vérification fondée sur une alarme CloudWatch.
 - Avec la correspondance de chaîne, la chaîne doit figurer dans les 5 120 premiers octets du corps de la réponse, en respectant la casse.
 - Les notifications d'alarme des vérifications publiques utilisent une rubrique SNS dans US East (N. Virginia).
 
@@ -93,7 +93,7 @@ curl -v https://logs.eu-west-1.amazonaws.com
 | --- | --- |
 | L'agent ne démarre plus après une modification | JSON rejeté : lisez le journal de validation |
 | Les métriques arrivent mais pas le fichier journal | `file_path` erroné, ou l'utilisateur de l'agent (`run_as_user`) ne peut pas lire le fichier |
-| Un agent dans un conteneur reçoit 401 des métadonnées d'instance | Limite de sauts IMDSv2 à 1 : passez-la à 2 |
+| Un agent dans un conteneur démarre lentement, n'obtient pas les métadonnées EC2 ou journalise `Please increase hop limit to 2` | Limite de sauts IMDSv2 à 1 : passez-la à 2 |
 | Les anciennes lignes ne sont jamais renvoyées après un redémarrage | Normal : le fichier d'état de `logs/state/` garde la position de lecture ; seul un changement d'inode fait relire un fichier depuis le début |
 | `Received signal from OS: terminated` | Quelque chose a arrêté l'agent (Systems Manager, `systemctl`, une fenêtre de maintenance) |
 | `append_dimensions` absentes derrière un proxy | L'agent doit joindre le point de terminaison EC2 pour lire les métadonnées de l'instance |

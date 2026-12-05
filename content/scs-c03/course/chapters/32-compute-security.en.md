@@ -18,7 +18,7 @@ Hardening content: remove unneeded packages and services, no credentials or keys
 
 **Enforce approved images.**
 
-- **Allowed AMIs** (EC2 account setting per Region, or an Organizations **declarative policy** for many accounts and Regions): criteria on image providers (`amazon`, `aws-marketplace`, `aws-backup-vault`, account IDs), image names, creation age, deprecation and Inspector scan results. Use **audit mode** first, then **enabled**, which hides and blocks non-matching AMIs; AMIs owned by the account are always allowed. The Config rule `ec2-instance-launched-with-allowed-ami` finds existing instances that do not comply.
+- **Allowed AMIs** (EC2 account setting per Region, or an Organizations **declarative policy** for many accounts and Regions): criteria on image providers (`amazon`, `aws-marketplace`, `aws-backup-vault`, account IDs), image names, creation age, deprecation and Inspector scan results. Use **audit mode** first, then **enabled**, which hides and blocks non-matching AMIs; AMIs owned by the account are always allowed. The Config rule `ec2-instance-launched-with-allowed-ami` finds existing instances that do not comply; it evaluates only while the setting is in audit mode or enabled, which is one more reason to start in audit mode.
 - Block public sharing of AMIs with the account-level **block public access for AMIs** setting.
 
 ```json
@@ -30,7 +30,7 @@ Hardening content: remove unneeded packages and services, no credentials or keys
 }
 ```
 
-**Container images**: minimal base images, a non-root user, no secrets in layers, ECR tag immutability, image signing, enhanced scanning in ECR before deployment, rebuild on base image updates.
+**Container images**: minimal base images, a non-root user, no secrets in layers, ECR tag immutability (`IMMUTABLE`, or `IMMUTABLE_WITH_EXCLUSION` / `MUTABLE_WITH_EXCLUSION` with tag filters, for example to freeze version tags while `latest` keeps moving), image signing, enhanced scanning in ECR before deployment, rebuild on base image updates.
 
 > **Exam trap.** A launch template with an approved AMI does not stop someone from launching another image. "Prevent any instance from being launched from a non-approved AMI across the organization" is Allowed AMIs through a declarative policy (or SCPs on `ec2:RunInstances`), not a Config rule, which only detects.
 

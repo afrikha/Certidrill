@@ -50,7 +50,7 @@ Une **balise** (tag) est une étiquette clé-valeur sur une ressource (par exemp
 
 - Les deux types doivent être **activés** dans la console Billing and Cost Management avant d'apparaître dans les outils de facturation ; dans une organisation, c'est le **compte de gestion** qui les active.
 - Une balise activée peut mettre **jusqu'à 24 heures** à apparaître.
-- Les balises activées apparaissent comme **filtres et regroupements dans AWS Cost Explorer et AWS Budgets**, et comme **colonnes dans l'AWS Cost and Usage Report**, ce qui permet de voir les coûts de chaque service ou projet.
+- Les balises activées apparaissent comme **filtres et regroupements dans AWS Cost Explorer**, dans le rapport de répartition des coûts et comme **colonnes dans l'AWS Cost and Usage Report**, ce qui permet de voir les coûts de chaque service ou projet.
 - Les **politiques de balises** (tag policies) d'AWS Organizations normalisent les clés et valeurs de balises entre les comptes.
 
 <!-- section: budgets-cost-explorer | objectives: 4.2.5 -->
@@ -93,5 +93,5 @@ L'**AWS Cost and Usage Report (CUR)** fournit les données de facturation les pl
 - Le support compte et facturation est gratuit dans tous les plans, via le Support Center.
 - Pages de tarification et Price List API : les prix. Pricing Calculator : les estimations avant déploiement.
 - Organizations : compte de gestion, comptes membres, UO, SCP. Facturation consolidée : une facture, paliers de volume combinés, remises RI et Savings Plans partagées, sans coût supplémentaire.
-- Balises de répartition des coûts : générées par AWS (`aws:`) ou définies par l'utilisateur (`user:`), activées par le compte de gestion, visibles dans Cost Explorer, Budgets et le CUR.
+- Balises de répartition des coûts : générées par AWS (`aws:`) ou définies par l'utilisateur (`user:`), activées par le compte de gestion, visibles dans Cost Explorer et le CUR.
 - Cost Explorer analyse et prévoit ; Budgets alerte et peut agir ; le CUR donne les données les plus détaillées dans S3.

@@ -1,0 +1,308 @@
+chapter: 57-admission-control
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-57-01
+    objective: "5.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A request to create a Deployment has been authenticated and authorized. In which order do the two admission phases run before the object is stored?
+    body:
+      options:
+        - { id: a, text: { en: "Validating admission first, then mutating admission" } }
+        - { id: b, text: { en: "Mutating admission first, then validating admission" } }
+        - { id: c, text: { en: "Both phases run at the same time, in parallel" } }
+        - { id: d, text: { en: "Only one phase runs, chosen by the object kind" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Admission control runs in two phases: mutating controllers first, which may change the object, then validating controllers, which only accept or reject it. Validating controllers therefore see the object after every mutation.
+      options:
+        a: { en: "Validating first would let a later mutation change an object that had already been checked; Kubernetes runs mutation first for that reason." }
+        c: { en: "The phases are sequential; only the validating webhooks among themselves may be called in parallel." }
+        d: { en: "Every write request goes through both phases; individual controllers decide which kinds they act on." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-57-02
+    objective: "5.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a multi-tenant cluster, a tenant's Pod runs a private image that another tenant pulled earlier onto the same node, without having pull credentials for it. Which built-in admission plugin closes this gap?
+    body:
+      options:
+        - { id: a, text: { en: "`AlwaysPullImages`" } }
+        - { id: b, text: { en: "`ImagePolicyWebhook`" } }
+        - { id: c, text: { en: "`PodSecurity`" } }
+        - { id: d, text: { en: "`ServiceAccount`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `AlwaysPullImages` sets the pull policy of every new Pod to `Always`. The image is then pulled with the Pod's own credentials before each container starts, so a private image cached on the node cannot be used by a Pod that lacks credentials.
+      options:
+        b: { en: "`ImagePolicyWebhook` asks an external back end whether an image is allowed; it doesn't force a pull with the Pod's credentials." }
+        c: { en: "`PodSecurity` enforces the Pod Security Standards (privileges, host access); it doesn't look at image pull credentials." }
+        d: { en: "`ServiceAccount` assigns the ServiceAccount and its token to Pods; it has nothing to do with cached images." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-57-03
+    objective: "5.7.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new ValidatingAdmissionPolicy requires a `cost-center` label on Deployments. For the first two weeks, users must see a message when their Deployment breaks the rule, and the violations must appear in the audit log, but no request may be rejected. Which `validationActions` should the binding use?
+    body:
+      options:
+        - { id: a, text: { en: "`[Deny, Warn]`" } }
+        - { id: b, text: { en: "`[Deny, Audit]`" } }
+        - { id: c, text: { en: "`[Warn, Audit]`" } }
+        - { id: d, text: { en: "`[Audit]`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `Warn` returns the validation failure to the client as a warning, and `Audit` records it in the audit event; neither rejects the request. Together they show users and auditors the violations during the trial period.
+      options:
+        a: { en: "`Deny` rejects the request, and `Deny` cannot even be combined with `Warn`." }
+        b: { en: "`Deny` rejects non-compliant Deployments, which the trial period forbids." }
+        d: { en: "`Audit` alone records violations but shows nothing to the user who created the Deployment." }
+    references:
+      - title: Validating Admission Policy
+        url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-57-04
+    objective: "5.7.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster runs OPA Gatekeeper. The security team writes a `K8sAllowedRepos` Constraint and wants to list every existing workload that breaks it before enforcing it, without rejecting any request in the meantime. How should the Constraint be deployed?
+    body:
+      options:
+        - { id: a, text: { en: "With `enforcementAction: dryrun`, then read the violations in the Constraint's status" } }
+        - { id: b, text: { en: "With `enforcementAction: deny`, then read the rejected requests in the API server log" } }
+        - { id: c, text: { en: "Without a ConstraintTemplate, so that Gatekeeper only evaluates the Constraint" } }
+        - { id: d, text: { en: "With the `pod-security.kubernetes.io/audit` label on every namespace" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `enforcementAction: dryrun`, Gatekeeper doesn't enforce the Constraint at admission; resources that break it are reported as violations in the Constraint's `status`. The team can review them, then switch to `deny`.
+      options:
+        b: { en: "`deny` is the default and rejects non-compliant requests immediately, which the team wants to avoid." }
+        c: { en: "A Constraint is an instance of the kind that its ConstraintTemplate creates; without the template it cannot exist." }
+        d: { en: "Pod Security Admission labels audit the Pod Security Standards, not a Gatekeeper rule on image repositories." }
+    references:
+      - title: gatekeeper/website/docs/violations.md at master · open-policy-agent/gatekeeper · GitHub
+        url: https://github.com/open-policy-agent/gatekeeper/blob/master/website/docs/violations.md
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-57-05
+    objective: "5.7.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A `ValidatingWebhookConfiguration` in `admissionregistration.k8s.io/v1` sets neither `failurePolicy` nor `timeoutSeconds`. Under load, the webhook needs 15 seconds to answer. What happens to a matching Pod creation request?
+    body:
+      options:
+        - { id: a, text: { en: "The API server waits the full 15 seconds, then applies the webhook's answer" } }
+        - { id: b, text: { en: "After 10 seconds the call is ignored, and the Pod is created without the check" } }
+        - { id: c, text: { en: "After 30 seconds the call times out, and the Pod is created without the check" } }
+        - { id: d, text: { en: "After 10 seconds the call times out, and the request is rejected with an error" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A webhook call times out after 10 seconds by default, and the failure policy then decides. The default `failurePolicy` is `Fail`, so the request is rejected: the cluster fails closed.
+      options:
+        a: { en: "The API server never waits longer than `timeoutSeconds`, whose default is 10 seconds." }
+        b: { en: "The timeout is right, but ignoring the error requires `failurePolicy: Ignore`; the default is `Fail`." }
+        c: { en: "30 seconds is the maximum allowed timeout, not the default, and the default failure policy rejects the request." }
+    references:
+      - title: Dynamic Admission Control
+        url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-57-06
+    objective: "5.7.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's CI pipeline signs every image with cosign in keyless mode. The security team requires that the cluster admit only Pods whose images carry a valid signature from the CI identity, checked before the Pod is stored, and with no custom code to maintain.
+
+        Which control meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "A ValidatingAdmissionPolicy whose CEL expression checks that each image reference starts with the CI registry" } }
+        - { id: b, text: { en: "A Kyverno `ImageValidatingPolicy` with a keyless cosign attestor for the CI identity, in `Deny` mode" } }
+        - { id: c, text: { en: "A Falco rule that raises an alert when a container starts from an image that has no signature" } }
+        - { id: d, text: { en: "The `AlwaysPullImages` plugin, so that every image is pulled again from the signed registry" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Kyverno's `ImageValidatingPolicy` verifies image signatures and attestations at admission, with cosign attestors that support keyless signing tied to an OIDC identity. With the `Deny` action, Pods whose images lack a valid signature are rejected before they are stored.
+      options:
+        a: { en: "A CEL expression only sees the image string; checking the registry prefix doesn't verify any signature." }
+        c: { en: "Falco detects behaviour at runtime, after the Pod is admitted and running; it neither verifies signatures nor prevents admission." }
+        d: { en: "`AlwaysPullImages` forces a pull with the Pod's credentials; it doesn't verify who signed the image." }
+    references:
+      - title: ImageValidatingPolicy | Kyverno
+        url: https://kyverno.io/docs/policy-types/image-validating-policy/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-57-07
+    objective: "5.7.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The platform team wants one CEL rule that limits Deployment replicas: at most 3 in namespaces labeled `environment: test`, at most 100 elsewhere. The CEL expression must be written once, the limits must be changeable without editing it, and no webhook service may be deployed.
+
+        What should the team create?
+    body:
+      options:
+        - { id: a, text: { en: "Two ValidatingAdmissionPolicies with the same expression, each with its limit written into the CEL" } }
+        - { id: b, text: { en: "One policy with `paramKind`, and one binding with two `paramRef` entries, one for each limit" } }
+        - { id: c, text: { en: "One policy with `paramKind`, and two bindings, each with its own `paramRef` and `namespaceSelector`" } }
+        - { id: d, text: { en: "One `ValidatingWebhookConfiguration` with two webhooks, each selecting namespaces by label" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A ValidatingAdmissionPolicy declares the type of its parameters with `paramKind` and reads them through `params` in CEL. Each ValidatingAdmissionPolicyBinding selects its own parameter object with `paramRef` and its own scope with `matchResources.namespaceSelector`, so one policy serves both limits.
+      options:
+        a: { en: "This duplicates the expression and hard-codes the limits, so changing a limit means editing CEL." }
+        b: { en: "A binding's `paramRef` is a single reference (by name or selector); the scope per limit comes from separate bindings." }
+        d: { en: "A webhook configuration needs a webhook service, which the requirement excludes." }
+    references:
+      - title: Validating Admission Policy
+        url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-57-08
+    objective: "5.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Payment workloads are scheduled only on nodes that an administrator labeled `node-restriction.kubernetes.io/pci: "true"`, through a `nodeSelector`. An attacker who controls the kubelet credentials of an ordinary worker node tries to add that label to the node's own Node object, to attract payment Pods.
+
+        What stops the attacker, and under which condition?
+    body:
+      options:
+        - { id: a, text: { en: "The `PodSecurity` plugin, if the payments namespace enforces the `restricted` level" } }
+        - { id: b, text: { en: "The Node authorizer alone, because it forbids kubelets from updating any Node object" } }
+        - { id: c, text: { en: "The `NodeRestriction` plugin, if it is in the API server's `--enable-admission-plugins` list" } }
+        - { id: d, text: { en: "The `LimitRanger` plugin, if a LimitRange in `kube-system` restricts node labels" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `NodeRestriction` limits a kubelet to its own Node and its own Pods, and forbids kubelets from setting labels with the `node-restriction.kubernetes.io/` prefix, which is reserved for administrators to isolate workloads. It is not in the default plugin list, so it must be enabled (kubeadm does).
+      options:
+        a: { en: "`PodSecurity` checks Pod specifications against the Pod Security Standards; it doesn't control changes to Node labels." }
+        b: { en: "Kubelets are allowed to update their own Node object; restricting which labels they may set is the job of the admission plugin." }
+        d: { en: "LimitRange sets resource defaults and limits for Pods and containers; it has no effect on Node labels." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-57-09
+    objective: "5.7.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A vendor's monitoring product installs this configuration (`clientConfig` omitted). Its webhook runs in the namespace `vendor`, from an image the security team does not build.
+
+        ```yaml
+        apiVersion: admissionregistration.k8s.io/v1
+        kind: MutatingWebhookConfiguration
+        metadata:
+          name: vendor-inject
+        webhooks:
+        - name: inject.vendor.example.com
+          failurePolicy: Ignore
+          rules:
+          - apiGroups: ["*"]
+            apiVersions: ["*"]
+            operations: ["CREATE", "UPDATE"]
+            resources: ["*"]
+          sideEffects: None
+          admissionReviewVersions: ["v1"]
+        ```
+
+        What is the most serious risk?
+    body:
+      options:
+        - { id: a, text: { en: "Every `get` and `list` request of the cluster is slowed down by a call to the vendor webhook" } }
+        - { id: b, text: { en: "Pods that the webhook cannot reach are rejected, so the vendor service can block deployments" } }
+        - { id: c, text: { en: "The webhook can grant itself new RBAC permissions by rewriting its own ServiceAccount token" } }
+        - { id: d, text: { en: "The webhook receives every created or updated object, including Secret data, and can alter any of them" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The wildcard rules send each create and update request, with the full object (Secrets included), to a service the team doesn't control, and a mutating webhook can patch what is stored, such as Pod specs or RoleBindings. Scope `rules` to the resources the product needs and treat the webhook workload as trusted code.
+      options:
+        a: { en: "Admission never runs on reads: `get`, `list` and `watch` bypass admission control." }
+        b: { en: "With `failurePolicy: Ignore`, errors calling the webhook let the request through; the risk is fail-open, not blocked deployments." }
+        c: { en: "Tokens are signed by the API server's key; a webhook cannot rewrite its own token to gain permissions, and RBAC comes from bindings." }
+    references:
+      - title: Dynamic Admission Control
+        url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-57-10
+    objective: "5.7.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A validating webhook rejects privileged Pods with `failurePolicy: Fail`. To avoid a deadlock, its `namespaceSelector` skips namespaces labeled `policy: exempt`, a label set today on `kube-system` and on the webhook's namespace. Each team has a RoleBinding to a ClusterRole that allows `get`, `update` and `patch` on `namespaces`.
+
+        Which change closes the bypass while keeping the deadlock protection?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the `namespaceSelector` with an `objectSelector` that skips Pods labeled `policy: exempt`" } }
+        - { id: b, text: { en: "Set `failurePolicy: Ignore`, so that the exempt namespaces no longer need a special label" } }
+        - { id: c, text: { en: "Remove `update` and `patch` on `namespaces` from the teams, so only administrators can set the label" } }
+        - { id: d, text: { en: "Raise `timeoutSeconds` to 30, so that the webhook can also evaluate the exempt namespaces" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Anyone who can update their Namespace can add `policy: exempt` and escape the webhook, so the exemption label is only safe if teams cannot change namespace labels. Removing `update` and `patch` on namespaces from the teams keeps the exclusion for `kube-system` and the webhook's namespace under administrator control.
+      options:
+        a: { en: "An `objectSelector` is worse: any user who creates a Pod can set its labels and opt out of the check." }
+        b: { en: "`Ignore` makes the webhook fail open for everyone, and the label still lets teams skip it." }
+        d: { en: "The timeout only changes how long the API server waits; excluded namespaces are never sent to the webhook." }
+    references:
+      - title: Dynamic Admission Control
+        url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/

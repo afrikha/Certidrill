@@ -43,7 +43,7 @@ Points the exam tests:
 
 | Service | What it is | Typical use |
 | --- | --- | --- |
-| **Amazon Connect** | Cloud **contact center**: phone (voice) and chat with customers, contact flows (interactive voice response), routing to agents, recording, analytics. Pay for what you use, no hardware, no long-term commitment | Set up a customer service center in minutes; scale agents up and down with seasonal demand; route calls by skill |
+| **Amazon Connect** | Cloud **contact center**: phone (voice) and chat with customers, contact flows (interactive voice response), routing to agents, recording, analytics. Pay for what you use, no hardware, no long-term commitment. AWS now documents it as Amazon Connect Customer (the exam guide keeps the name Amazon Connect) | Set up a customer service center in minutes; scale agents up and down with seasonal demand; route calls by skill |
 | **Amazon SES** (Simple Email Service) | Cloud **email** service for applications: sending through the SES API or SMTP, receiving email, sender authentication (DKIM, SPF, DMARC), reputation dashboards | Transactional email (order confirmations, password resets), marketing and bulk email, receiving email into an application |
 
 Decision rules:
@@ -61,7 +61,7 @@ Customer enablement groups the ways AWS helps customers to use the cloud, beyond
 
 | Option | What it offers |
 | --- | --- |
-| **AWS Support** plans | Basic (included in every account), AWS Business Support+, AWS Enterprise Support, AWS Unified Operations; technical help from AWS engineers, Trusted Advisor checks, response times by severity |
+| **AWS Support** plans | Basic (included in every account), AWS Business Support+, AWS Enterprise Support, AWS Unified Operations; technical help from AWS engineers, Trusted Advisor checks (the core checks with Basic, the full set with paid plans), response times by severity |
 | **Account and billing support** | Included for every customer, at no charge, in all plans |
 | **AWS re:Post** | Community question-and-answer site, with answers from the community and AWS experts, plus the Knowledge Center articles |
 | **AWS Professional Services** | AWS consultants who work on your project (migration, modernization) with your team |
@@ -79,7 +79,7 @@ Chapter 43 details the Support plans and chapter 44 the partners and technical a
 | A service quota increase | Service quota increase case (available with Basic Support) |
 | A how-to question answered by the community, at no cost | AWS re:Post |
 | 24/7 access to cloud support engineers by phone, chat and web for production workloads, at the lowest cost | AWS Business Support+ |
-| A designated Technical Account Manager (TAM) and a 15-minute response for business-critical system down | AWS Enterprise Support |
+| A designated Technical Account Manager (TAM) and a 15-minute response for business-critical system down (Business Support+: 30 minutes) | AWS Enterprise Support |
 | A 5-minute response from an incident management engineer and a designated TAM plus domain specialist engineers | AWS Unified Operations |
 | Experts to deliver a migration project with your team | AWS Professional Services or an AWS Partner |
 

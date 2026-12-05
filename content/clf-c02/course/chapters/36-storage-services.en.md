@@ -26,7 +26,7 @@ Typical uses: static website content, images and videos (often delivered through
 | Class | For data that is | Minimum storage duration | Retrieval |
 | --- | --- | --- | --- |
 | **S3 Standard** | Accessed frequently | None | Milliseconds |
-| **S3 Intelligent-Tiering** | Accessed with unknown or changing patterns; moved automatically between tiers | None | Milliseconds (optional archive tiers need a restore) |
+| **S3 Intelligent-Tiering** | Accessed with unknown or changing patterns; moved automatically between tiers (to the Infrequent Access tier after 30 consecutive days without access), for a small monthly monitoring and automation charge per object | None | Milliseconds (optional archive tiers need a restore) |
 | **S3 Standard-IA** | Accessed infrequently but needed immediately | 30 days | Milliseconds, per-GB retrieval fee |
 | **S3 One Zone-IA** | Infrequently accessed and re-creatable; stored in **one** Availability Zone | 30 days | Milliseconds, per-GB retrieval fee |
 | **S3 Glacier Instant Retrieval** | Archive accessed about once a quarter | 90 days | Milliseconds |
@@ -73,7 +73,7 @@ EBS volumes are SSD-backed (gp3 by default, io2 for critical databases) or HDD-b
 | Gateway type | On-premises interface | Data stored in AWS as |
 | --- | --- | --- |
 | **S3 File Gateway** | NFS or SMB file shares | Objects in Amazon S3 |
-| **Volume Gateway** | iSCSI block volumes (cached or stored) | Volumes backed up as EBS snapshots |
+| **Volume Gateway** | iSCSI block volumes (cached or stored) | Point-in-time snapshots backed up to Amazon S3, recoverable on premises or to Amazon EC2 |
 | **Tape Gateway** | Virtual tape library for existing backup software | Virtual tapes in S3, archived in the S3 Glacier classes |
 
 > **Exam trap.** Amazon FSx File Gateway is no longer offered to new customers. Users who must keep accessing files from the office while the data moves to S3 point to S3 File Gateway.

@@ -109,7 +109,7 @@ An EKS cluster or an ECS cluster belongs to one Region: multi-Region resilience 
 | State | Externalized to multi-Region data services (Aurora Global Database, DynamoDB global tables, S3 replication); EBS-backed persistent volumes stay in one AZ |
 | Standby capacity | Warm standby: services or deployments at minimum size, scaled by Region switch ECS service scaling or EKS resource scaling blocks during failover |
 
-Inside a Region, multiple clusters also help: **blue/green cluster upgrades** (shift traffic to a new cluster running the next Kubernetes version) and **cells** (independent clusters that each serve a subset of tenants) limit the blast radius of a bad change.
+Inside a Region, multiple clusters also help: **blue/green cluster upgrades** (shift traffic to a new cluster running the next Kubernetes version) and **cells** (independent clusters that each serve a subset of tenants) limit the blast radius of a bad change. An in-place EKS upgrade goes one minor version at a time and can be rolled back to the previous minor version only within 7 days; after that, the fallback is a new cluster on the earlier version and a workload migration.
 
 > **Exam trap.** Stretching one Kubernetes cluster across Regions isn't an EKS option. For "the platform must survive a Regional outage with an RTO of minutes", run a second cluster in another Region with replicated images and data, kept in sync by GitOps, and shift traffic with Route 53, Global Accelerator or ARC.
 

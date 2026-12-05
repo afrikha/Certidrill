@@ -1,0 +1,427 @@
+chapter: 34-database-scaling
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: saac03-qz-34-01
+    objective: "3.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company wants to cache rendered page fragments in front of its web application. The cache stores simple objects, must run on large multi-core nodes, and must scale out and in by adding and removing nodes. If a node fails, losing its cached data is acceptable because the fragments can be rendered again.
+
+        Which solution will meet these requirements MOST cost-effectively?
+      fr: |
+        Une entreprise veut mettre en cache des fragments de pages générés devant son application web. Le cache stocke des objets simples, doit s'exécuter sur de grands nœuds multicœurs et doit pouvoir monter et descendre en charge en ajoutant et en retirant des nœuds. Si un nœud tombe en panne, la perte de ses données en cache est acceptable, car les fragments peuvent être générés de nouveau.
+
+        Quelle solution répond à ces exigences de la manière la PLUS rentable ?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon ElastiCache for Valkey cluster with cluster mode enabled and one replica per shard", fr: "Un cluster Amazon ElastiCache for Valkey avec le mode cluster activé et un réplica par partition" } }
+        - { id: b, text: { en: "An Amazon ElastiCache for Memcached cluster with several nodes", fr: "Un cluster Amazon ElastiCache for Memcached avec plusieurs nœuds" } }
+        - { id: c, text: { en: "An Amazon ElastiCache for Redis OSS cluster with Multi-AZ and automatic failover", fr: "Un cluster Amazon ElastiCache for Redis OSS avec Multi-AZ et basculement automatique" } }
+        - { id: d, text: { en: "An Amazon MemoryDB cluster with a Multi-AZ transactional log", fr: "Un cluster Amazon MemoryDB avec un journal transactionnel Multi-AZ" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Memcached is the simplest engine: it caches objects, is multithreaded so it uses large multi-core nodes well, and scales by adding and removing nodes. It has no replication, which is acceptable here because lost fragments can be regenerated, so the company pays for no replica nodes.
+        fr: |
+          Memcached est le moteur le plus simple : il met en cache des objets, il est multithread et exploite donc bien les grands nœuds multicœurs, et il évolue en ajoutant et en retirant des nœuds. Il n'a pas de réplication, ce qui est acceptable ici puisque les fragments perdus peuvent être régénérés : l'entreprise ne paie aucun nœud de réplica.
+      options:
+        a:
+          en: "Replicas add nodes to pay for to protect data that the company accepts to lose, and Valkey is not multithreaded like Memcached."
+          fr: "Les réplicas ajoutent des nœuds à payer pour protéger des données que l'entreprise accepte de perdre, et Valkey n'est pas multithread comme Memcached."
+        c:
+          en: "Multi-AZ with automatic failover requires replica nodes, which raise cost without meeting any stated requirement."
+          fr: "Multi-AZ avec basculement automatique impose des nœuds de réplica, qui augmentent le coût sans répondre à aucune exigence énoncée."
+        d:
+          en: "MemoryDB is a durable in-memory database; its durability is unnecessary for regenerable fragments and costs more than a cache."
+          fr: "MemoryDB est une base de données en mémoire durable ; sa durabilité est inutile pour des fragments régénérables et coûte plus cher qu'un cache."
+    references:
+      - title: Comparing node-based Valkey, Memcached, and Redis OSS clusters - Amazon ElastiCache
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/SelectEngine.html
+
+  # ------------------------------------------------------------------ 2
+  - id: saac03-qz-34-02
+    objective: "3.3.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A solutions architect compares Amazon Aurora Replicas with Amazon RDS read replicas. Aurora Replicas usually lag behind the writer by much less than 100 milliseconds.
+
+        What is the main reason for this low replica lag?
+      fr: |
+        Un architecte de solutions compare les réplicas Aurora aux réplicas en lecture Amazon RDS. Les réplicas Aurora ont généralement un retard bien inférieur à 100 millisecondes sur l'instance d'écriture.
+
+        Quelle est la principale raison de ce faible retard de réplica ?
+    body:
+      options:
+        - { id: a, text: { en: "The writer commits a transaction only after every Aurora Replica has acknowledged it.", fr: "L'instance d'écriture ne valide une transaction qu'après son acquittement par chaque réplica Aurora." } }
+        - { id: b, text: { en: "Aurora Replicas must run in the same Availability Zone as the writer instance.", fr: "Les réplicas Aurora doivent s'exécuter dans la même zone de disponibilité que l'instance d'écriture." } }
+        - { id: c, text: { en: "Aurora Replicas read the same shared cluster volume as the writer instance.", fr: "Les réplicas Aurora lisent le même volume de cluster partagé que l'instance d'écriture." } }
+        - { id: d, text: { en: "Aurora Replicas replay the binary log of the writer on dedicated replication nodes.", fr: "Les réplicas Aurora rejouent le journal binaire de l'instance d'écriture sur des nœuds de réplication dédiés." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Aurora Replicas share the cluster volume with the writer, so they read the same data and replication needs minimal additional work: no full copy of the data is shipped to each replica. Lag still varies with the rate of changes but is usually much less than 100 ms.
+        fr: |
+          Les réplicas Aurora partagent le volume de cluster avec l'instance d'écriture : ils lisent les mêmes données, et la réplication demande un travail supplémentaire minimal, sans copie complète des données vers chaque réplica. Le retard varie avec le rythme des modifications, mais reste généralement bien inférieur à 100 ms.
+      options:
+        a:
+          en: "Aurora does not wait for every replica before committing; replicas can briefly return slightly older data."
+          fr: "Aurora n'attend pas chaque réplica avant de valider ; les réplicas peuvent renvoyer brièvement des données légèrement plus anciennes."
+        b:
+          en: "Aurora Replicas can span the Availability Zones of the Region, and AWS recommends placing them in different zones for availability."
+          fr: "Les réplicas Aurora peuvent couvrir les zones de disponibilité de la Région, et AWS recommande de les placer dans des zones différentes pour la disponibilité."
+        d:
+          en: "Binary log replay is how engine-native replicas such as RDS for MySQL read replicas work, not how Aurora Replicas within a cluster stay current."
+          fr: "Le rejeu du journal binaire est le mode de fonctionnement des réplicas natifs du moteur, comme les réplicas en lecture RDS for MySQL, pas celui des réplicas Aurora d'un cluster."
+    references:
+      - title: Replication with Amazon Aurora - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html
+
+  # ------------------------------------------------------------------ 3
+  - id: saac03-qz-34-03
+    objective: "3.3.13"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online retailer plans to cache product details from an Amazon RDS for PostgreSQL database in Amazon ElastiCache. The catalog holds 5 million products, but customers view only about 2% of them on a given day. The cache must contain only products that customers actually request, and if a cache node is replaced, the application must keep working by reading from the database.
+
+        Which caching strategy should the company use?
+      fr: |
+        Un détaillant en ligne prévoit de mettre en cache dans Amazon ElastiCache les détails des produits issus d'une base de données Amazon RDS for PostgreSQL. Le catalogue compte 5 millions de produits, mais les clients n'en consultent qu'environ 2 % par jour. Le cache ne doit contenir que les produits réellement demandés par les clients, et si un nœud de cache est remplacé, l'application doit continuer de fonctionner en lisant la base de données.
+
+        Quelle stratégie de mise en cache l'entreprise doit-elle utiliser ?
+    body:
+      options:
+        - { id: a, text: { en: "Write-through: update the cache every time a product is written to the database.", fr: "Écriture simultanée : mettre à jour le cache chaque fois qu'un produit est écrit dans la base." } }
+        - { id: b, text: { en: "Preloading: load the full catalog into the cache every night before business hours.", fr: "Préchargement : charger tout le catalogue dans le cache chaque nuit avant les heures d'ouverture." } }
+        - { id: c, text: { en: "Write-through with a TTL: update the cache on each write and let keys expire.", fr: "Écriture simultanée avec TTL : mettre à jour le cache à chaque écriture et laisser les clés expirer." } }
+        - { id: d, text: { en: "Lazy loading: on a cache miss, read the database and then write the result to the cache.", fr: "Chargement différé : en cas d'absence dans le cache, lire la base puis écrire le résultat dans le cache." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With lazy loading, data enters the cache only when it is requested, so the cache holds only the products customers view. A replaced, empty node is not fatal: misses are served from the database and the cache fills again.
+        fr: |
+          Avec le chargement différé, les données n'entrent dans le cache que lorsqu'elles sont demandées : le cache ne contient que les produits consultés. Un nœud remplacé et vide n'est pas fatal : les absences sont servies par la base de données, et le cache se remplit de nouveau.
+      options:
+        a:
+          en: "Write-through caches every written product, most of which are never read, and a new node misses data until it is written again."
+          fr: "L'écriture simultanée met en cache chaque produit écrit, dont la plupart ne sont jamais lus, et un nouveau nœud manque de données tant qu'elles ne sont pas réécrites."
+        b:
+          en: "Preloading puts the whole catalog in the cache, although 98% of it is not requested on a given day."
+          fr: "Le préchargement place tout le catalogue dans le cache, alors que 98 % n'en sont pas demandés un jour donné."
+        c:
+          en: "The TTL limits churn, but the cache still receives products because they were written, not because customers requested them."
+          fr: "Le TTL limite l'encombrement, mais le cache reçoit toujours des produits parce qu'ils ont été écrits, pas parce que des clients les ont demandés."
+    references:
+      - title: Caching strategies for Memcached - Amazon ElastiCache
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html
+
+  # ------------------------------------------------------------------ 4
+  - id: saac03-qz-34-04
+    objective: "3.3.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon RDS for Oracle DB instance in us-east-1. It created a mounted read replica in us-west-2 so that analysts in a West Coast office can run reports, but the reporting tool cannot connect to the replica. The replica must also remain a cross-Region disaster recovery copy that keeps receiving changes from the source.
+
+        What should the company do?
+      fr: |
+        Une entreprise exécute une instance de base de données Amazon RDS for Oracle dans us-east-1. Elle a créé un réplica en lecture monté dans us-west-2 pour que les analystes d'un bureau de la côte Ouest exécutent des rapports, mais l'outil de reporting ne parvient pas à se connecter au réplica. Le réplica doit aussi rester une copie de reprise après sinistre entre Régions qui continue de recevoir les modifications de la source.
+
+        Que doit faire l'entreprise ?
+    body:
+      options:
+        - { id: a, text: { en: "Change the replica from mounted mode to read-only mode, and point the reporting tool at the replica.", fr: "Passer le réplica du mode monté au mode lecture seule, puis diriger l'outil de reporting vers le réplica." } }
+        - { id: b, text: { en: "Promote the replica to a standalone DB instance, and point the reporting tool at the new instance.", fr: "Promouvoir le réplica en instance autonome, puis diriger l'outil de reporting vers la nouvelle instance." } }
+        - { id: c, text: { en: "Modify the replica to a Multi-AZ deployment, and point the reporting tool at the replica's standby.", fr: "Passer le réplica en déploiement Multi-AZ, puis diriger l'outil de reporting vers sa base de secours." } }
+        - { id: d, text: { en: "Add an inbound rule for the Oracle listener port to the replica's security group, and keep mounted mode.", fr: "Ajouter une règle entrante pour le port de l'écouteur Oracle au groupe de sécurité du réplica, et conserver le mode monté." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          RDS for Oracle mounted replicas do not accept user connections; they exist mainly for cross-Region disaster recovery. A replica in read-only mode accepts read-only connections while it keeps replicating from the source, so it serves the reports and remains a disaster recovery copy.
+        fr: |
+          Les réplicas montés RDS for Oracle n'acceptent pas de connexions utilisateur ; ils servent surtout à la reprise après sinistre entre Régions. Un réplica en mode lecture seule accepte les connexions en lecture seule tout en continuant de répliquer depuis la source : il sert les rapports et reste une copie de reprise après sinistre.
+      options:
+        b:
+          en: "Promotion stops replication for good, so the instance would no longer receive changes from the source."
+          fr: "La promotion arrête définitivement la réplication : l'instance ne recevrait plus les modifications de la source."
+        c:
+          en: "A Multi-AZ standby never serves read traffic, and Multi-AZ does not change the mounted mode of the replica."
+          fr: "Une base de secours Multi-AZ ne sert jamais de trafic en lecture, et Multi-AZ ne change pas le mode monté du réplica."
+        d:
+          en: "The cause is the replica mode, not the network: a mounted replica refuses user connections whatever the security group allows."
+          fr: "La cause est le mode du réplica, pas le réseau : un réplica monté refuse les connexions utilisateur quoi que le groupe de sécurité autorise."
+    references:
+      - title: Working with DB instance read replicas - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html
+
+  # ------------------------------------------------------------------ 5
+  - id: saac03-qz-34-05
+    objective: "3.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon Aurora MySQL global database with its primary cluster in us-east-1 and a secondary cluster in ap-southeast-2. An application in ap-southeast-2 mostly reads data but occasionally updates user preferences. The developers want the application to connect only to the local secondary cluster and do not want to build their own mechanism to send writes to us-east-1.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+      fr: |
+        Une entreprise exécute une base de données globale Amazon Aurora MySQL dont le cluster principal est dans us-east-1 et un cluster secondaire dans ap-southeast-2. Une application dans ap-southeast-2 lit surtout des données, mais met parfois à jour les préférences des utilisateurs. Les développeurs veulent que l'application se connecte uniquement au cluster secondaire local et ne veulent pas construire leur propre mécanisme pour envoyer les écritures vers us-east-1.
+
+        Quelle solution répond à ces exigences avec le MOINS de charge opérationnelle ?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on write forwarding for the secondary cluster in ap-southeast-2.", fr: "Activer le transfert d'écriture pour le cluster secondaire dans ap-southeast-2." } }
+        - { id: b, text: { en: "Add a writer DB instance to the secondary cluster in ap-southeast-2.", fr: "Ajouter une instance d'écriture au cluster secondaire dans ap-southeast-2." } }
+        - { id: c, text: { en: "Perform a switchover that makes ap-southeast-2 the primary Region.", fr: "Effectuer une permutation (switchover) qui fait d'ap-southeast-2 la Région principale." } }
+        - { id: d, text: { en: "Move the preferences to a DynamoDB global table with a replica in each Region.", fr: "Déplacer les préférences dans une table globale DynamoDB avec un réplica dans chaque Région." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Write forwarding lets an application connected to a secondary cluster run data-modifying statements; the secondary forwards them to the primary, which applies them and replicates the changes to every secondary. Aurora handles the cross-Region networking, so the application keeps one local endpoint.
+        fr: |
+          Le transfert d'écriture permet à une application connectée à un cluster secondaire d'exécuter des instructions qui modifient les données ; le secondaire les transmet au principal, qui les applique puis réplique les modifications vers chaque secondaire. Aurora gère le réseau entre Régions : l'application conserve un seul point de terminaison local.
+      options:
+        b:
+          en: "A secondary cluster of an Aurora global database is read-only; it cannot hold its own writer while it remains a secondary."
+          fr: "Un cluster secondaire d'une base de données globale Aurora est en lecture seule ; il ne peut pas avoir sa propre instance d'écriture tant qu'il reste secondaire."
+        c:
+          en: "A switchover moves the only writer to ap-southeast-2, so applications in us-east-1 would then write across Regions; it does not add writes to the secondary."
+          fr: "Une permutation déplace l'unique instance d'écriture vers ap-southeast-2 : les applications de us-east-1 écriraient alors d'une Région à l'autre ; elle n'ajoute pas d'écritures au secondaire."
+        d:
+          en: "Moving data to DynamoDB changes the data model and the application code, which is more effort than turning on a cluster setting."
+          fr: "Déplacer des données vers DynamoDB change le modèle de données et le code de l'application, ce qui demande plus d'effort qu'activer un paramètre du cluster."
+    references:
+      - title: Using write forwarding in an Amazon Aurora global database - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database-write-forwarding.html
+
+  # ------------------------------------------------------------------ 6
+  - id: saac03-qz-34-06
+    objective: "3.3.13"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company added a DynamoDB Accelerator (DAX) cluster in front of an Amazon DynamoDB table of player profiles and switched the application to the DAX client. Profile reads still take several milliseconds, and the table's consumed read capacity has not decreased. Every profile read is a GetItem call with ConsistentRead set to true, although the business accepts profiles that are a few seconds old.
+
+        Which solution will reduce read latency and table read consumption with the LEAST effort?
+      fr: |
+        Une entreprise de jeux vidéo a ajouté un cluster DynamoDB Accelerator (DAX) devant une table Amazon DynamoDB de profils de joueurs et a fait passer l'application au client DAX. Les lectures de profils prennent toujours plusieurs millisecondes, et la capacité de lecture consommée par la table n'a pas diminué. Chaque lecture de profil est un appel GetItem avec ConsistentRead défini sur true, alors que l'entreprise accepte des profils datant de quelques secondes.
+
+        Quelle solution réduit la latence de lecture et la consommation de lecture de la table avec le MOINS d'effort ?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the DAX item cache TTL so that cached profiles stay in the cache longer.", fr: "Augmenter le TTL du cache d'éléments DAX afin que les profils restent plus longtemps en cache." } }
+        - { id: b, text: { en: "Set ConsistentRead to false on the GetItem calls so that DAX serves eventually consistent reads.", fr: "Définir ConsistentRead sur false dans les appels GetItem afin que DAX serve des lectures à cohérence éventuelle." } }
+        - { id: c, text: { en: "Add nodes to the DAX cluster and move it to a larger node type to raise its throughput.", fr: "Ajouter des nœuds au cluster DAX et passer à un type de nœud plus grand pour augmenter son débit." } }
+        - { id: d, text: { en: "Keep ConsistentRead set to true and replace GetItem with Query calls to use the query cache.", fr: "Conserver ConsistentRead sur true et remplacer GetItem par des appels Query pour utiliser le cache de requêtes." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          DAX does not cache strongly consistent reads: it passes requests with ConsistentRead set to true to DynamoDB and returns the result without storing it. Because a few seconds of staleness is acceptable, eventually consistent reads let DAX answer from its item cache, which lowers latency and stops consuming table read capacity on cache hits.
+        fr: |
+          DAX ne met pas en cache les lectures fortement cohérentes : il transmet à DynamoDB les requêtes dont ConsistentRead vaut true et renvoie le résultat sans le stocker. Puisque quelques secondes de décalage sont acceptables, des lectures à cohérence éventuelle permettent à DAX de répondre depuis son cache d'éléments, ce qui réduit la latence et ne consomme plus la capacité de lecture de la table en cas de présence dans le cache.
+      options:
+        a:
+          en: "Strongly consistent reads never enter the item cache, so a longer TTL changes nothing for them."
+          fr: "Les lectures fortement cohérentes n'entrent jamais dans le cache d'éléments : un TTL plus long ne change rien pour elles."
+        c:
+          en: "More or larger nodes do not help: every strongly consistent read is still passed through to DynamoDB, and the change adds cost."
+          fr: "Des nœuds plus nombreux ou plus grands n'aident pas : chaque lecture fortement cohérente est toujours transmise à DynamoDB, et la modification ajoute un coût."
+        d:
+          en: "Strongly consistent Query calls are passed through to DynamoDB too, and Query results do not warm the item cache."
+          fr: "Les appels Query fortement cohérents sont eux aussi transmis à DynamoDB, et les résultats de Query n'alimentent pas le cache d'éléments."
+    references:
+      - title: DAX and DynamoDB consistency models - Amazon DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html
+
+  # ------------------------------------------------------------------ 7
+  - id: saac03-qz-34-07
+    objective: "3.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a serverless API on AWS Lambda that connects to an Amazon Aurora MySQL DB cluster through Amazon RDS Proxy. The cluster has one writer and three Aurora Replicas. All functions use the proxy's default endpoint, and read-only reporting queries saturate the writer's CPU while the replicas stay idle. The reporting functions must keep connection pooling and must not suffer DNS caching delays when a replica becomes unavailable.
+
+        Which solution will meet these requirements?
+      fr: |
+        Une entreprise exécute une API sans serveur sur AWS Lambda qui se connecte à un cluster de bases de données Amazon Aurora MySQL au moyen d'Amazon RDS Proxy. Le cluster comporte une instance d'écriture et trois réplicas Aurora. Toutes les fonctions utilisent le point de terminaison par défaut du proxy, et des requêtes de reporting en lecture seule saturent le processeur de l'instance d'écriture alors que les réplicas restent inactifs. Les fonctions de reporting doivent conserver le regroupement de connexions et ne doivent pas subir de délais liés au cache DNS quand un réplica devient indisponible.
+
+        Quelle solution répond à ces exigences ?
+    body:
+      options:
+        - { id: a, text: { en: "Point the reporting functions directly at the Aurora reader endpoint of the cluster.", fr: "Diriger les fonctions de reporting directement vers le point de terminaison de lecture Aurora du cluster." } }
+        - { id: b, text: { en: "Create an Aurora custom endpoint for the three replicas and point the reporting functions at it.", fr: "Créer un point de terminaison personnalisé Aurora pour les trois réplicas et y diriger les fonctions de reporting." } }
+        - { id: c, text: { en: "Create a read-only endpoint on the proxy and point the reporting functions at it.", fr: "Créer un point de terminaison en lecture seule sur le proxy et y diriger les fonctions de reporting." } }
+        - { id: d, text: { en: "Register the three replicas as extra targets of the proxy's default endpoint.", fr: "Enregistrer les trois réplicas comme cibles supplémentaires du point de terminaison par défaut du proxy." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A reader endpoint of RDS Proxy spreads read-only connections across the Aurora Replicas while keeping the proxy's connection pooling. The proxy routes only to available readers, with no DNS caching delay when an instance becomes unavailable, and the writer is relieved of the reporting load.
+        fr: |
+          Un point de terminaison de lecture de RDS Proxy répartit les connexions en lecture seule entre les réplicas Aurora tout en conservant le regroupement de connexions du proxy. Le proxy n'achemine que vers les instances de lecture disponibles, sans délai lié au cache DNS quand une instance devient indisponible, et l'instance d'écriture est déchargée du reporting.
+      options:
+        a:
+          en: "The Aurora reader endpoint balances reads, but functions connecting directly lose the proxy's pooling and depend on DNS updates when a replica fails."
+          fr: "Le point de terminaison de lecture Aurora répartit les lectures, mais des fonctions qui s'y connectent directement perdent le regroupement du proxy et dépendent des mises à jour DNS en cas de panne d'un réplica."
+        b:
+          en: "A custom endpoint is also a DNS-based cluster endpoint outside the proxy, so the reporting functions would lose connection pooling."
+          fr: "Un point de terminaison personnalisé est lui aussi un point de terminaison de cluster basé sur le DNS, hors du proxy : les fonctions de reporting perdraient le regroupement de connexions."
+        d:
+          en: "The default proxy endpoint always routes to the writer and cannot be modified; reads must use a separate reader endpoint."
+          fr: "Le point de terminaison par défaut du proxy achemine toujours vers l'instance d'écriture et ne peut pas être modifié ; les lectures doivent utiliser un point de terminaison de lecture distinct."
+    references:
+      - title: Working with Amazon RDS Proxy endpoints - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy-endpoints.html
+
+  # ------------------------------------------------------------------ 8
+  - id: saac03-qz-34-08
+    objective: "3.3.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs an Amazon RDS for PostgreSQL DB instance in us-east-1 and keeps a cross-Region read replica in us-west-2 for disaster recovery. us-east-1 has a prolonged outage, and the company decides to run production from us-west-2. The application must be able to write to the database in us-west-2 as soon as possible.
+
+        Which combination of steps should the company take? (Choose two.)
+      fr: |
+        Une entreprise exécute une instance de base de données Amazon RDS for PostgreSQL dans us-east-1 et conserve un réplica en lecture entre Régions dans us-west-2 pour la reprise après sinistre. us-east-1 subit une panne prolongée, et l'entreprise décide d'exécuter la production depuis us-west-2. L'application doit pouvoir écrire dans la base de us-west-2 le plus tôt possible.
+
+        Quelle combinaison d'étapes l'entreprise doit-elle effectuer ? (Choisissez-en deux.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Wait for Amazon RDS to promote the replica automatically once the source is unreachable.", fr: "Attendre qu'Amazon RDS promeuve automatiquement le réplica une fois la source injoignable." } }
+        - { id: b, text: { en: "Promote the read replica in us-west-2 to a standalone DB instance.", fr: "Promouvoir le réplica en lecture de us-west-2 en instance de base de données autonome." } }
+        - { id: c, text: { en: "Start a Multi-AZ failover from the us-east-1 DB instance to the replica in us-west-2.", fr: "Lancer un basculement Multi-AZ de l'instance de us-east-1 vers le réplica de us-west-2." } }
+        - { id: d, text: { en: "Run a global database switchover so that us-west-2 becomes the primary Region.", fr: "Exécuter une permutation (switchover) de base de données globale pour faire de us-west-2 la Région principale." } }
+        - { id: e, text: { en: "Direct the application's database traffic to the endpoint of the promoted DB instance.", fr: "Diriger le trafic de base de données de l'application vers le point de terminaison de l'instance promue." } }
+    answer: { optionIds: [ b, e ] }
+    explanation:
+      correct:
+        en: |
+          Promoting a read replica stops replication and turns it into a standalone DB instance that accepts writes. The application must then be directed to the promoted instance; afterwards the company can create a new read replica from it to restore disaster recovery protection. Writes not yet replicated before the outage can be lost because replication is asynchronous.
+        fr: |
+          La promotion d'un réplica en lecture arrête la réplication et le transforme en instance autonome qui accepte les écritures. L'application doit ensuite être dirigée vers l'instance promue ; l'entreprise peut ensuite en créer un nouveau réplica en lecture pour rétablir la protection de reprise après sinistre. Les écritures non encore répliquées avant la panne peuvent être perdues, car la réplication est asynchrone.
+      options:
+        a:
+          en: "RDS does not promote a read replica automatically when its source fails; promotion is a manual action."
+          fr: "RDS ne promeut pas automatiquement un réplica en lecture quand sa source tombe en panne ; la promotion est une action manuelle."
+        c:
+          en: "Multi-AZ failover works between Availability Zones of one Region, to the Multi-AZ standby, not to a read replica in another Region."
+          fr: "Le basculement Multi-AZ fonctionne entre zones de disponibilité d'une même Région, vers la base de secours Multi-AZ, pas vers un réplica en lecture d'une autre Région."
+        d:
+          en: "Switchover is a feature of Aurora global databases; this is an RDS for PostgreSQL DB instance with a read replica."
+          fr: "La permutation est une fonctionnalité des bases de données globales Aurora ; il s'agit ici d'une instance RDS for PostgreSQL avec un réplica en lecture."
+    references:
+      - title: Promoting a read replica to be a standalone DB instance - Amazon Relational Database Service
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.Promote.html
+
+  # ------------------------------------------------------------------ 9
+  - id: saac03-qz-34-09
+    objective: "3.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payments company is building a balance service on Amazon DynamoDB in us-east-1, us-east-2 and us-west-2. The application runs in all three Regions and writes to the table in its own Region. A read in any Region must return the latest committed balance, and the loss of a Region must not lose any acknowledged write. The service uses neither transactions nor TTL.
+
+        Which solution will meet these requirements?
+      fr: |
+        Une entreprise de paiement développe un service de soldes sur Amazon DynamoDB dans us-east-1, us-east-2 et us-west-2. L'application s'exécute dans les trois Régions et écrit dans la table de sa propre Région. Une lecture dans n'importe quelle Région doit renvoyer le dernier solde validé, et la perte d'une Région ne doit faire perdre aucune écriture acquittée. Le service n'utilise ni transactions ni TTL.
+
+        Quelle solution répond à ces exigences ?
+    body:
+      options:
+        - { id: a, text: { en: "A global table in multi-Region eventual consistency (MREC) mode, with every read set to strongly consistent", fr: "Une table globale en mode de cohérence éventuelle multi-Région (MREC), avec toutes les lectures fortement cohérentes" } }
+        - { id: b, text: { en: "A global table in MREC mode at first, converted to multi-Region strong consistency (MRSC) if conflicts appear", fr: "Une table globale d'abord en mode MREC, convertie en cohérence forte multi-Région (MRSC) si des conflits apparaissent" } }
+        - { id: c, text: { en: "A global table in multi-Region strong consistency (MRSC) mode, with replicas in the three Regions", fr: "Une table globale en mode de cohérence forte multi-Région (MRSC), avec des réplicas dans les trois Régions" } }
+        - { id: d, text: { en: "A single table in us-east-1 with point-in-time recovery, and backups copied to the other two Regions", fr: "Une table unique dans us-east-1 avec restauration à un instant dans le passé, et des sauvegardes copiées dans les deux autres Régions" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In MRSC mode, a write is replicated synchronously to at least one other Region before it succeeds, so the recovery point objective is zero, and strongly consistent reads on any replica return the latest version. MRSC uses exactly three Regions; it does not support transactions or TTL, which this service does not use.
+        fr: |
+          En mode MRSC, une écriture est répliquée de façon synchrone vers au moins une autre Région avant de réussir : l'objectif de point de reprise est nul, et les lectures fortement cohérentes sur n'importe quel réplica renvoient la dernière version. MRSC utilise exactement trois Régions ; il ne prend en charge ni les transactions ni le TTL, que ce service n'utilise pas.
+      options:
+        a:
+          en: "In MREC mode, replication is asynchronous; a strongly consistent read returns the latest version only if the item was last written in the reading Region, and the RPO equals the replication delay."
+          fr: "En mode MREC, la réplication est asynchrone ; une lecture fortement cohérente ne renvoie la dernière version que si l'élément a été écrit en dernier dans la Région qui lit, et le RPO est égal au délai de réplication."
+        b:
+          en: "The consistency mode of a global table is chosen at creation and cannot be changed afterwards."
+          fr: "Le mode de cohérence d'une table globale est choisi à la création et ne peut pas être modifié ensuite."
+        d:
+          en: "Applications in the other Regions could not write locally, and restoring backups after a Regional outage loses recent writes."
+          fr: "Les applications des autres Régions ne pourraient pas écrire localement, et restaurer des sauvegardes après une panne régionale fait perdre les écritures récentes."
+    references:
+      - title: How DynamoDB global tables work - Amazon DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/V2globaltables_HowItWorks.html
+
+  # ------------------------------------------------------------------ 10
+  - id: saac03-qz-34-10
+    objective: "3.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An ecommerce company runs its storefront on an Amazon Aurora PostgreSQL DB cluster with one writer and four Aurora Replicas. To offload the writer, developers sent every SELECT statement to the cluster's reader endpoint. Now customers who save a new shipping address sometimes see the old address on the confirmation page that loads right after the save. Product browsing can show data that is slightly behind. The company must fix the issue and keep most read traffic off the writer.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+      fr: |
+        Une entreprise d'e-commerce exécute sa boutique sur un cluster de bases de données Amazon Aurora PostgreSQL comportant une instance d'écriture et quatre réplicas Aurora. Pour décharger l'instance d'écriture, les développeurs ont envoyé chaque instruction SELECT vers le point de terminaison de lecture du cluster. Désormais, des clients qui enregistrent une nouvelle adresse de livraison voient parfois l'ancienne adresse sur la page de confirmation chargée juste après l'enregistrement. La navigation dans les produits peut afficher des données légèrement en retard. L'entreprise doit corriger le problème tout en gardant la majeure partie du trafic en lecture hors de l'instance d'écriture.
+
+        Quelle combinaison d'étapes répond à ces exigences ? (Choisissez-en deux.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Send the confirmation page's queries to the cluster endpoint, which connects to the writer.", fr: "Envoyer les requêtes de la page de confirmation vers le point de terminaison du cluster, qui se connecte à l'instance d'écriture." } }
+        - { id: b, text: { en: "Send all SELECT statements through the default endpoint of a new RDS Proxy for the cluster.", fr: "Faire passer toutes les instructions SELECT par le point de terminaison par défaut d'un nouveau RDS Proxy du cluster." } }
+        - { id: c, text: { en: "Keep the product browsing queries on the reader endpoint of the Aurora cluster.", fr: "Conserver les requêtes de navigation dans les produits sur le point de terminaison de lecture du cluster Aurora." } }
+        - { id: d, text: { en: "Replace the reader endpoint with a custom endpoint that groups all four Aurora Replicas.", fr: "Remplacer le point de terminaison de lecture par un point de terminaison personnalisé qui regroupe les quatre réplicas Aurora." } }
+        - { id: e, text: { en: "Raise all four Aurora Replicas to the writer's instance class so that they never lag.", fr: "Passer les quatre réplicas Aurora à la classe d'instance de l'instance d'écriture afin qu'ils n'aient jamais de retard." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          Aurora Replicas usually lag the writer by much less than 100 ms, but a read sent to a replica right after a commit can still return the previous value. Reads that must see the user's own write go to the cluster endpoint (the writer), while browsing, which tolerates slight lag, stays on the reader endpoint, so most reads still avoid the writer.
+        fr: |
+          Les réplicas Aurora ont généralement un retard bien inférieur à 100 ms, mais une lecture envoyée à un réplica juste après une validation peut encore renvoyer l'ancienne valeur. Les lectures qui doivent voir l'écriture de l'utilisateur vont au point de terminaison du cluster (l'instance d'écriture), tandis que la navigation, qui tolère un léger retard, reste sur le point de terminaison de lecture : la plupart des lectures évitent toujours l'instance d'écriture.
+      options:
+        b:
+          en: "The default endpoint of RDS Proxy routes every request to the writer, so all reads would land on the writer again."
+          fr: "Le point de terminaison par défaut de RDS Proxy achemine chaque requête vers l'instance d'écriture : toutes les lectures reviendraient sur l'instance d'écriture."
+        d:
+          en: "A custom endpoint still targets the same replicas, which have the same replica lag; the stale confirmation page remains."
+          fr: "Un point de terminaison personnalisé cible toujours les mêmes réplicas, qui ont le même retard de réplica ; la page de confirmation obsolète demeure."
+        e:
+          en: "Matching instance classes helps replicas keep up and is recommended for failover, but it cannot make replica lag zero."
+          fr: "Aligner les classes d'instance aide les réplicas à suivre et est recommandé pour le basculement, mais ne peut pas ramener le retard de réplica à zéro."
+    references:
+      - title: Replication with Amazon Aurora - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Replication.html
+      - title: Working with Amazon RDS Proxy endpoints - Amazon Aurora
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/rds-proxy-endpoints.html

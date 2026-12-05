@@ -1,0 +1,283 @@
+chapter: 43-denial-of-service
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A compromised container starts a CPU-intensive miner and reaches the CPU limit set in its spec. What happens to the container?
+    body:
+      options:
+        - { id: a, text: { en: "The kernel kills it with an out-of-memory error" } }
+        - { id: b, text: { en: "The kubelet evicts its Pod to another node" } }
+        - { id: c, text: { en: "The kernel throttles it to the CPU limit" } }
+        - { id: d, text: { en: "The kubelet restarts it with a higher limit" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CPU limits are enforced by CPU throttling: the kernel restricts the container's access to the CPU at its limit, and it keeps running. Memory is different: a container that exceeds its memory limit can be killed by the kernel (OOM kill).
+      options:
+        a: { en: "An OOM kill is the consequence of exceeding a memory limit; CPU is compressible and is throttled instead." }
+        b: { en: "Reaching a CPU limit does not trigger eviction, and an evicted Pod is not moved: its controller creates a new Pod that the scheduler places." }
+        d: { en: "The kubelet never changes the limits of a container by itself; the limit is a hard cap." }
+    references:
+      - title: Resource Management for Pods and Containers
+        url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-43-02
+    objective: "4.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Kubernetes limits the size of each individual Secret to 1 MiB. Which threat does this limit address?
+    body:
+      options:
+        - { id: a, text: { en: "Very large Secrets exhausting API server and kubelet memory" } }
+        - { id: b, text: { en: "Secrets being read from etcd without encryption at rest" } }
+        - { id: c, text: { en: "Secrets leaking into container logs when Pods start" } }
+        - { id: d, text: { en: "Secrets being mounted by Pods of another namespace" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The 1 MiB limit discourages the creation of very large Secrets that could exhaust the memory of the API server and of the kubelets. It is one of the protections against resource exhaustion of the control plane, together with quotas on object counts.
+      options:
+        b: { en: "Protecting Secret data in etcd is the job of encryption at rest (an EncryptionConfiguration); a size limit does not encrypt anything." }
+        c: { en: "Log leaks depend on how the application handles its secrets; the size of the Secret object does not change that." }
+        d: { en: "Pods can only reference Secrets of their own namespace; this is unrelated to the size limit." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-43-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the `shop` namespace, developers often forget to set memory limits, and last week one such container used all the memory of its node. Every new container that declares no memory limit must now get a limit of 512Mi automatically. What should you create in `shop`?
+    body:
+      options:
+        - { id: a, text: { en: "A ResourceQuota with `limits.memory: 512Mi`" } }
+        - { id: b, text: { en: "A LimitRange with a `default` memory of 512Mi" } }
+        - { id: c, text: { en: "A PriorityClass with a low `value` for the Pods" } }
+        - { id: d, text: { en: "A kubelet `evictionHard` threshold of 512Mi" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A LimitRange works per container and can set default requests and limits for containers that declare none. Its `default` field applies the limit at admission, so every new container without a memory limit gets 512Mi.
+      options:
+        a: { en: "A ResourceQuota caps the total of the namespace: `limits.memory: 512Mi` would allow 512Mi for all Pods together, and it never sets values on containers." }
+        c: { en: "A PriorityClass affects scheduling and preemption order; it does not give containers a memory limit." }
+        d: { en: "Eviction thresholds are node-wide settings of the kubelet; they do not set a limit on each container." }
+    references:
+      - title: Resource Quotas
+        url: https://kubernetes.io/docs/concepts/policy/resource-quotas/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-43-04
+    objective: "4.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To reduce what attackers can reach from outside the cluster, no Service in the `dev` namespace may open a port on every node, whether the Service is of type `NodePort` or `LoadBalancer`. Which ResourceQuota entry enforces this?
+    body:
+      options:
+        - { id: a, text: { en: "`services.loadbalancers: \"0\"`" } }
+        - { id: b, text: { en: "`count/services: \"0\"`" } }
+        - { id: c, text: { en: "`services.nodeports: \"0\"`" } }
+        - { id: d, text: { en: "`services: \"1\"`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `services.nodeports` counts the node ports allocated to Services of type `NodePort` or `LoadBalancer` in the namespace. Setting it to zero rejects any Service that would allocate one, while `ClusterIP` Services stay allowed.
+      options:
+        a: { en: "This blocks only Services of type `LoadBalancer`; a `NodePort` Service would still open a port on every node." }
+        b: { en: "This blocks every Service, including internal `ClusterIP` Services that expose nothing outside the cluster." }
+        d: { en: "This limits the number of Services to one, of any type, so a single `NodePort` Service is still possible." }
+    references:
+      - title: Resource Quotas
+        url: https://kubernetes.io/docs/concepts/policy/resource-quotas/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-43-05
+    objective: "4.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A validating admission webhook for Pods sometimes responds very slowly, and API requests that create Pods hang until it answers. Which field of the webhook configuration caps how long the API server waits for each webhook call?
+    body:
+      options:
+        - { id: a, text: { en: "`failurePolicy`" } }
+        - { id: b, text: { en: "`timeoutSeconds`" } }
+        - { id: c, text: { en: "`sideEffects`" } }
+        - { id: d, text: { en: "`matchPolicy`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `timeoutSeconds` sets how long the API server waits for the webhook before treating the call as a failure. It accepts 1 to 30 seconds and defaults to 10; when it expires, `failurePolicy` decides whether the request is rejected or the call is ignored.
+      options:
+        a: { en: "`failurePolicy` (`Fail` by default, or `Ignore`) decides what happens when the call fails or times out, not how long the API server waits." }
+        c: { en: "`sideEffects` declares whether the webhook has effects outside the admission review, which matters for dry-run requests." }
+        d: { en: "`matchPolicy` decides how requests sent through other API versions are matched against the rules; it has no effect on waiting time." }
+    references:
+      - title: Dynamic Admission Control
+        url: https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-43-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `analytics` namespace has a ResourceQuota with `pods: "50"`, and 48 Pods are running. To contain a team whose jobs keep exhausting the cluster, an administrator edits the quota to `pods: "20"`. What happens next?
+    body:
+      options:
+        - { id: a, text: { en: "The quota controller evicts 28 Pods to bring usage down to the new value" } }
+        - { id: b, text: { en: "The edit is rejected because current usage already exceeds the new value" } }
+        - { id: c, text: { en: "The 48 Pods keep running, and new Pods are refused until usage drops under 20" } }
+        - { id: d, text: { en: "New Pods are accepted but stay `Pending` until usage drops under 20" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A change to a quota never affects resources that already exist, so the 48 Pods keep running. While usage is above the new hard value, any request that would create another Pod is rejected with 403 Forbidden.
+      options:
+        a: { en: "Quotas are enforced at admission time only; nothing evicts or deletes existing Pods when the hard value is lowered." }
+        b: { en: "A quota can be set below current usage; it then blocks further creations instead of rejecting the edit." }
+        d: { en: "Quota is checked when the Pod object is created: a Pod over quota is refused by the API server, not created and left `Pending`." }
+    references:
+      - title: Resource Quotas
+        url: https://kubernetes.io/docs/concepts/policy/resource-quotas/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-43-07
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user whose credentials were stolen has rights to read logs and to exec into Pods. The attacker opens hundreds of `kubectl logs -f` and `kubectl exec` sessions at once. The team expects API Priority and Fairness, with its default configuration, to contain this. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "APF does not apply to long-running requests like these, so other limits are needed" } }
+        - { id: b, text: { en: "APF places these sessions in the `exempt` level, so they are never limited at all" } }
+        - { id: c, text: { en: "APF counts these sessions like `watch` requests, for their initial burst only" } }
+        - { id: d, text: { en: "APF rejects these sessions with 403 once the user's FlowSchema quota is used" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Requests classified as long-running, such as remote command execution and log tailing, are not subject to the API Priority and Fairness filter (nor to `--max-requests-inflight`). APF does not contain this abuse: the response is to remove the stolen credentials and restrict who has these rights.
+      options:
+        b: { en: "The `exempt` level is used by the mandatory `exempt` FlowSchema for the `system:masters` group; these requests are excluded from APF because they are long-running." }
+        c: { en: "APF applies to `watch` requests, but exec and log tailing are long-running requests outside the filter." }
+        d: { en: "APF has no per-user quota and rejects excess requests with 429 Too Many Requests, not 403." }
+    references:
+      - title: API Priority and Fairness
+        url: https://kubernetes.io/docs/concepts/cluster-administration/flow-control/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-43-08
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        API Priority and Fairness is enabled. During a flood from a noisy client, controller leader election starts to fail, and an administrator doubles `--max-requests-inflight` on the API server. What does this change do?
+    body:
+      options:
+        - { id: a, text: { en: "It disables APF and returns to one global limit for all read requests" } }
+        - { id: b, text: { en: "It raises the total concurrency, which APF divides among the priority levels" } }
+        - { id: c, text: { en: "It sets a per-user concurrency limit that isolates the noisy client" } }
+        - { id: d, text: { en: "It raises only the limit for mutating requests such as leader election updates" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With APF enabled, `--max-requests-inflight` and `--max-mutating-requests-inflight` are summed into the server's total concurrency limit, which is then divided among the priority levels. Doubling the flag adds capacity, but it does not isolate the noisy client: that is the job of FlowSchemas and priority levels.
+      options:
+        a: { en: "The flag does not turn APF off; its value only feeds the total concurrency that APF shares out." }
+        c: { en: "The flag sets a server-wide total; separating users is done by flows within a priority level, not by this flag." }
+        d: { en: "This flag is the non-mutating one, and with APF enabled no distinction is made anymore between mutating and non-mutating requests." }
+    references:
+      - title: API Priority and Fairness
+        url: https://kubernetes.io/docs/concepts/cluster-administration/flow-control/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-43-09
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp's online shop faces three threats: (1) a volumetric flood that saturates the internet link in front of the load balancer, (2) a botnet that sends valid-looking HTTP requests to the `/search` page, and (3) a compromised Pod that consumes all the memory of its node. Which mapping of threats to mitigations is correct?
+    body:
+      options:
+        - { id: a, text: { en: "(1) Rate limiting at the ingress; (2) a default deny NetworkPolicy; (3) a `pods` ResourceQuota" } }
+        - { id: b, text: { en: "(1) A HorizontalPodAutoscaler; (2) provider DDoS protection; (3) API Priority and Fairness" } }
+        - { id: c, text: { en: "(1) Provider DDoS protection at the edge; (2) a WAF or rate limiting; (3) memory limits" } }
+        - { id: d, text: { en: "(1) A default deny NetworkPolicy; (2) a HorizontalPodAutoscaler; (3) a PID limit" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A volumetric flood must be absorbed before it reaches the cluster, at the provider or network edge. Abusive HTTP requests are filtered by a web application firewall or rate limiting at the ingress or gateway. A Pod that exhausts node memory is contained by a memory limit, which ends in an OOM kill of that container instead of starving the node.
+      options:
+        a: { en: "Rate limiting at the ingress cannot help when the link in front of it is saturated; NetworkPolicy cannot rate-limit; a Pod count quota does not cap memory use." }
+        b: { en: "Autoscaling cannot add network capacity in front of the load balancer; volumetric protection does not filter valid-looking HTTP requests; APF protects the API server, not node memory." }
+        d: { en: "NetworkPolicy works inside the cluster at layers 3 and 4 and cannot absorb a link flood; autoscaling only adds cost against a botnet; a PID limit stops fork bombs, not memory use." }
+    references:
+      - title: Resource Management for Pods and Containers
+        url: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+      - title: Network Policies
+        url: https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-43-10
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A FlowSchema assigns the API requests of the controllers of three tenants, each running under its own ServiceAccount, to a priority level of type `Queue`, with `distinguisherMethod: ByUser`. The controller of tenant A goes into a loop and floods the API server. What happens to the requests of this priority level?
+    body:
+      options:
+        - { id: a, text: { en: "Every tenant's requests in the level are rejected with 429 in equal proportion" } }
+        - { id: b, text: { en: "Tenant A's excess requests spill over into the `global-default` priority level" } }
+        - { id: c, text: { en: "Tenant A's requests are moved to the `catch-all` level once its queues are full" } }
+        - { id: d, text: { en: "Tenant A's excess is queued, then rejected with 429; the other tenants still progress" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With `ByUser`, each ServiceAccount forms its own flow, and fair queuing with shuffle sharding gives the flows of a level roughly equal weight. Tenant A's flood fills its own queues, and its excess requests are rejected with 429 when the queues are full or time out, while the other tenants' flows keep making progress.
+      options:
+        a: { en: "Fair queuing protects low-intensity flows from high-intensity ones; the quiet tenants are not penalised for tenant A's flood." }
+        b: { en: "A request is classified into one priority level by its FlowSchema; excess traffic does not move to another level." }
+        c: { en: "The `catch-all` level only receives requests that match no other FlowSchema; full queues lead to rejection, not reclassification." }
+    references:
+      - title: API Priority and Fairness
+        url: https://kubernetes.io/docs/concepts/cluster-administration/flow-control/

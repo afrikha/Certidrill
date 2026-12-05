@@ -151,7 +151,7 @@ aws cloudwatch put-composite-alarm --alarm-name orders-user-impact \
 | --- | --- |
 | Latence d'un modèle de fondation | `AWS/Bedrock` `InvocationLatency` (millisecondes) et, pour un chat en streaming, `TimeToFirstToken`, par `ModelId` |
 | Erreurs et limitation (throttling) | `InvocationClientErrors`, `InvocationServerErrors`, `InvocationThrottles` ; les requêtes qui échouent avant l'identification du modèle n'ont pas de dimension `ModelId`, donc créez aussi une alarme sur la métrique sans dimension |
-| Usage et facteurs de coût | `InputTokenCount`, `OutputTokenCount`, nombre de jetons lus et écrits en cache, `EstimatedTPMQuotaUsage` face au quota de jetons par minute |
+| Usage et facteurs de coût | `InputTokenCount`, `OutputTokenCount`, nombre de jetons lus et écrits en cache, `EstimatedTPMQuotaUsage`, une approximation de l'usage du quota de jetons par minute ; la limitation réserve d'avance les jetons d'entrée plus `max_tokens`, ce que cette métrique ne reflète pas : ne l'utilisez pas comme seul indicateur |
 | Prompts et réponses pour l'audit ou le débogage | Journalisation des appels de modèle (désactivée par défaut) vers CloudWatch Logs et/ou S3, avec des métriques de réussite et d'échec de livraison |
 | Contrôles de sécurité | `AWS/Bedrock/Guardrails` : `InvocationsIntervened`, latence, par `GuardrailPolicyType` et par source entrée ou sortie |
 | Performances d'un agent | AgentCore Observability : sessions, traces et spans de chaque étape, avec nombre de sessions, latence, durée, consommation de jetons et taux d'erreur dans l'espace de noms `bedrock-agentcore` et la page d'observabilité GenAI de CloudWatch ; AgentCore Evaluations en ligne pour les scores de qualité |
@@ -162,7 +162,7 @@ AgentCore Observability exige que Transaction Search soit activé une fois par c
 
 SageMaker Model Monitor (qualité des données, qualité du modèle, dérive des biais, dérive de l'attribution des caractéristiques) n'est plus ouvert aux nouveaux clients ; les utilisateurs existants le conservent. AWS oriente les nouvelles conceptions vers des solutions de surveillance open source qu'il publie (Evidently, MLflow), exécutées dans le compte, avec CloudWatch pour les métriques système et SNS pour les alertes.
 
-> **Conseil d'examen.** Une hausse d'`InvocationThrottles` à trafic stable est un problème de quota (demander un quota de jetons par minute plus élevé, utiliser l'inférence entre Régions ou le débit provisionné), pas un problème de qualité du modèle. Une baisse de la qualité des réponses avec une latence normale relève des évaluations, pas des alarmes de latence.
+> **Conseil d'examen.** Une hausse d'`InvocationThrottles` à trafic stable est un problème de quota, pas un problème de qualité du modèle : vérifiez d'abord un `max_tokens` surdimensionné, qui réserve du quota pour une sortie jamais produite, puis demandez un quota de jetons par minute plus élevé ou utilisez l'inférence entre Régions ou le débit provisionné. Une baisse de la qualité des réponses avec une latence normale relève des évaluations, pas des alarmes de latence.
 
 <!-- section: user-experience | objectives: 5.3.6 -->
 ## Surveiller l'expérience utilisateur : transactions synthétiques et RUM

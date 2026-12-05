@@ -10,7 +10,7 @@ This chapter is about the code path between an application and a model: which Am
 | `InvokeModel` | Model-specific JSON `body` | Embeddings, image models, features only available in a provider's native format |
 | `InvokeModelWithResponseStream` | Native body, streamed chunks | Streaming with a native request format |
 | Batch inference job | Records in S3, results in S3, completion notified through EventBridge | Large offline datasets |
-| `CountTokens` | Returns the token count of an `InvokeModel` or `Converse` input, free of charge | Checking a prompt against limits or estimating cost before sending it |
+| `CountTokens` | Returns the token count of an `InvokeModel` or `Converse` input, free of charge (IAM `bedrock:CountTokens`); some Anthropic Claude models offered only through cross-Region inference aren't supported on `bedrock-runtime` and use Anthropic's `count_tokens` on the `bedrock-mantle` endpoint | Checking a prompt against limits or estimating cost before sending it |
 | OpenAI-compatible APIs (Chat Completions, Responses) | Same models through OpenAI-style requests on the `bedrock-runtime` endpoint | Porting code written for the OpenAI API |
 
 `modelId` accepts a base model ID or ARN, an inference profile ID or ARN, a prompt router ARN, a Provisioned Throughput ARN, a custom model deployment ARN, a Bedrock Marketplace endpoint ARN, or a Prompt management prompt version ARN (then `promptVariables` fills the template, and `system`, `inferenceConfig`, `toolConfig` and `additionalModelRequestFields` can't be sent). Parameters outside the base set (`maxTokens`, `temperature`, `topP`, `stopSequences`) go in `additionalModelRequestFields`. `requestMetadata` (up to 16 key-value pairs) tags the call for filtering invocation logs.
@@ -87,7 +87,7 @@ Delivering the stream to the client:
 
 | Transport | Limits and behavior | Best for |
 | --- | --- | --- |
-| API Gateway REST API, response transfer mode `STREAM` | `HTTP_PROXY` or `AWS_PROXY` integrations; streams up to 15 minutes and beyond the 10 MB payload limit; idle timeout 5 minutes (Regional, private) or 30 seconds (edge-optimized); no caching, content encoding or VTL response mapping; default mode is `BUFFERED` | HTTP chunked responses and server-sent events from a managed API |
+| API Gateway REST API, response transfer mode `STREAM` | `HTTP_PROXY` or `AWS_PROXY` integrations; streams up to 15 minutes and beyond the 10 MB payload limit (after the first 10 MB, bandwidth is limited to 2 MB/s); idle timeout 5 minutes (Regional, private) or 30 seconds (edge-optimized); no caching, content encoding or VTL response mapping; default mode is `BUFFERED` | HTTP chunked responses and server-sent events from a managed API |
 | Lambda response streaming | Function URLs or `InvokeWithResponseStream`; Node.js managed runtimes (other languages through a custom runtime or the Lambda Web Adapter); up to 200 MB, first 6 MB uncapped then 2 MBps; function URLs don't stream inside a VPC | Serverless token streaming |
 | API Gateway WebSocket API | Connection up to 2 hours, idle timeout 10 minutes, message 128 KB, frame 32 KB, integration timeout 29 seconds (not adjustable) | Bidirectional chat, server push of tokens and status |
 | AWS AppSync real-time subscriptions (the Amplify AI kit builds its routes on AppSync) | GraphQL real-time updates pushed to subscribed clients | Web and mobile apps built with Amplify |
@@ -112,7 +112,7 @@ Know which Bedrock errors to retry:
 | `ModelErrorException` | 424 | Possibly, then fall back to another model |
 | `ValidationException`, `AccessDeniedException`, `ResourceNotFoundException` | 400, 403, 404 | No: fix the request, permissions or model ID |
 
-**SDK retries.** AWS SDKs retry throttling and transient errors with exponential backoff and full jitter (each delay capped at 20 seconds). `standard` mode uses a retry quota; `adaptive` adds a client-side rate limiter that can delay the first attempt after throttling; `legacy` exists only for backward compatibility. Default maximum attempts is 3 (one call plus two retries), configurable with `max_attempts` or `AWS_MAX_ATTEMPTS` (`retry_mode` or `AWS_RETRY_MODE` for the mode).
+**SDK retries.** AWS SDKs retry throttling and transient errors with exponential backoff and full jitter (each delay capped at 20 seconds). `standard` mode uses a retry quota; `adaptive` adds a client-side rate limiter that can delay the first attempt after throttling; `legacy` exists only for backward compatibility. Default maximum attempts is 3 (one call plus two retries), configurable with `max_attempts` or `AWS_MAX_ATTEMPTS` (`retry_mode` or `AWS_RETRY_MODE` for the mode). The retry behavior page describes the 2026 behavior, which requires opting in with `AWS_NEW_RETRIES_2026=true` until it becomes the default; without it, SDKs keep their pre-2026 backoff timing, retry quota costs and service-specific defaults.
 
 ```text
 # Python (boto3): retries and timeouts for long generations

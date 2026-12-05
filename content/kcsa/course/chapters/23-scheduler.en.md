@@ -15,7 +15,7 @@ Like the controller manager, the scheduler talks only to the API server, with it
 | --- | --- |
 | **Compromised** (stolen credential or code) | Sensitive Pods bound to a node the attacker controls, which then receives their Secrets and ServiceAccount tokens; an attacker's Pod co-located with a target Pod to attack it through the shared kernel; Pods never scheduled or preempted (denial of service) |
 | **Misconfigured** (wrong profile, plugin disabled, wrong weights) | Isolation rules ignored, for example untrusted Pods landing on nodes reserved for sensitive workloads; uneven placement that overloads nodes |
-| **Bypassed** | A Pod created with `spec.nodeName` already set is never seen by the scheduler: node affinity and `nodeSelector` rules are not evaluated for it |
+| **Bypassed** | A Pod created with `spec.nodeName` already set is never seen by the scheduler: node affinity and `nodeSelector` rules are not evaluated for it, and it is bound even to a node with a `NoSchedule` taint it doesn't tolerate (only a `NoExecute` taint makes the kubelet evict it) |
 
 A second scheduler can also run in the cluster: a Pod chooses it with `spec.schedulerName`. Any component that can bind Pods effectively controls placement, so `create` on `pods/binding` and the right to deploy extra schedulers must be restricted like the scheduler itself.
 
@@ -30,7 +30,7 @@ The scheduler serves HTTPS on its **secure port 10259** for health checks and me
 | --- | --- | --- |
 | Local-only endpoint | `--bind-address=127.0.0.1` (the default is `0.0.0.0`, every interface) | Only local health probes and agents can reach the port; recommended by hardening guides such as the CIS Kubernetes Benchmark |
 | Authenticated callers | `--authentication-kubeconfig` | Callers are checked with TokenReview; if empty, every token request is treated as anonymous |
-| Authorized callers | `--authorization-kubeconfig` | Requests are checked with SubjectAccessReview; only `/healthz`, `/readyz` and `/livez` skip authorization by default |
+| Authorized callers | `--authorization-kubeconfig` | Requests are checked with SubjectAccessReview; only `/healthz`, `/readyz` and `/livez` skip authorization by default; if empty, every request that is not skipped is forbidden |
 | No profiling endpoint | Profiling disabled (it is on by default) | `/debug/pprof` exposes internal state and costs resources |
 | Own, limited identity | A dedicated kubeconfig (`scheduler.conf` in kubeadm) mapped to `system:kube-scheduler` | Least privilege; never an admin credential |
 | Protected configuration | Root-only permissions on the configuration file and kubeconfig | Whoever edits them changes placement or steals the scheduler's identity |

@@ -159,16 +159,16 @@ With Region aggregation, new Security Hub automation rules are created in the ho
 | Reports of ISV software bought through AWS Marketplace | Third-party reports, for customers granted access in AWS Marketplace Vendor Insights |
 | A business associate addendum (BAA) for HIPAA workloads in one account | Account agreement |
 | The same agreement for every current and future account | Organization agreement, accepted or terminated only from the management account, all features enabled |
-| Email when new SOC reports are published | Artifact notifications (filter by category and series, up to 20 verified addresses) |
+| Email when new SOC reports are published | Artifact notifications, delivered through AWS User Notifications (select the notification hubs first) |
 
-Give each auditor separate credentials scoped to the reports they need:
+Give each auditor separate credentials that can read reports and nothing else, with no agreement actions (the AWS managed policy `AWSArtifactReportsReadOnlyAccess` does the same):
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "AuditorReadSocPciIsoReports",
+      "Sid": "AuditorReadReportsOnly",
       "Effect": "Allow",
       "Action": [
         "artifact:ListReports",
@@ -176,13 +176,7 @@ Give each auditor separate credentials scoped to the reports they need:
         "artifact:GetReport",
         "artifact:GetTermForReport"
       ],
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "artifact:ReportSeries": ["SOC", "PCI", "ISO"],
-          "artifact:ReportCategory": ["Certifications and Attestations"]
-        }
-      }
+      "Resource": "*"
     }
   ]
 }

@@ -22,7 +22,7 @@ aws lambda update-function-configuration --function-name orders-api \
 | --- | --- | --- |
 | Content | How API Gateway processed each request: authorizer result, integration errors, traces | Who called and how, in a format you build from `$context` variables |
 | Levels | `ERROR` or `INFO`; optional data tracing logs full requests and responses (sensitive data, not for production) | One line per request |
-| Destination | Log group `API-Gateway-Execution-Logs_{rest-api-id}/{stage_name}`, managed by API Gateway; or a CloudWatch Logs delivery to your own log groups, S3 buckets or Firehose streams | A log group you create, or a Firehose stream whose name starts with `amazon-apigateway-` |
+| Destination | Log group `API-Gateway-Execution-Logs_{rest-api-id}/{stage_name}`, managed by API Gateway; or a CloudWatch Logs delivery to your own log groups, S3 buckets or Firehose streams (several at once), which replaces the managed log group: the two paths can't run together, so move alarms and metric filters first | A log group you create, or a Firehose stream whose name starts with `amazon-apigateway-` |
 | HTTP APIs | Not available | Available |
 
 To write to CloudWatch Logs at all, API Gateway needs an IAM role trusting `apigateway.amazonaws.com` with the `AmazonAPIGatewayPushToCloudWatchLogs` policy, set as `cloudWatchRoleArn` in the API Gateway **account settings**, separately in **each Region**.
@@ -53,7 +53,7 @@ aws apigateway update-stage --rest-api-id a1b2c3d4e5 --stage-name prod --patch-o
 **Route 53 health checks**:
 
 - A public health check of an endpoint whose security group or network ACL blocks the Route 53 health checker ranges always reports unhealthy.
-- A private IP can't be checked by public health checkers: use a private endpoint health check (its health check source and the endpoint's security groups must allow the traffic; same account and Region as the source) or a CloudWatch alarm health check.
+- A private IP can't be checked by public health checkers: use a private endpoint health check (its health check source and the endpoint's security groups must allow the traffic; the endpoint in the same account; the check runs only from the source's Region; DNS names resolve only through the VPC's Route 53 Resolver, not DNS servers set in DHCP options) or a CloudWatch alarm health check.
 - With string matching, the string must be in the first 5,120 bytes of the response body, case-sensitive.
 - Alarm notifications for public health checks use an SNS topic in US East (N. Virginia).
 
@@ -93,7 +93,7 @@ curl -v https://logs.eu-west-1.amazonaws.com
 | --- | --- |
 | Agent fails to start after a change | JSON rejected: read the validation log |
 | Metrics arrive but no log file | Wrong `file_path`, or the agent's user (`run_as_user`) can't read the file |
-| Agent in a container gets 401 from instance metadata | IMDSv2 hop limit of 1: set it to 2 |
+| Agent in a container starts slowly, misses EC2 metadata or logs `Please increase hop limit to 2` | IMDSv2 hop limit of 1: set it to 2 |
 | Old log lines never re-sent after restart | Expected: the state file in `logs/state/` keeps the read position; only an inode change restarts a file from the beginning |
 | `Received signal from OS: terminated` | Something stopped the agent (Systems Manager, `systemctl`, a maintenance window) |
 | `append_dimensions` missing behind a proxy | The agent must reach the EC2 endpoint to read instance metadata |

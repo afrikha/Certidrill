@@ -97,7 +97,7 @@ Choisir la stratégie :
 
 | Option | Chemin | Bande passante | Mise en place | Usage |
 | --- | --- | --- | --- | --- |
-| AWS Site-to-Site VPN | IPsec sur internet, deux tunnels par connexion | Jusqu'à 1,25 Gbit/s par tunnel standard, jusqu'à 5 Gbit/s par tunnel à large bande passante | Quelques minutes ; nécessite un équipement de passerelle client | Lien hybride chiffré et rapide à créer ; secours de Direct Connect |
+| AWS Site-to-Site VPN | IPsec sur internet, deux tunnels par connexion | Jusqu'à 1,25 Gbit/s par tunnel standard, jusqu'à 5 Gbit/s par tunnel à large bande passante (attachement de passerelle de transit ou Cloud WAN uniquement, pas de passerelle réseau privé virtuel) | Quelques minutes ; nécessite un équipement de passerelle client | Lien hybride chiffré et rapide à créer ; secours de Direct Connect |
 | AWS Direct Connect, dédiée | Fibre privée depuis un emplacement Direct Connect | 1, 10, 100 ou 400 Gbit/s | Interconnexion physique ; délai le plus long | Latence constante, débit élevé, tarifs de transfert sortant plus bas |
 | AWS Direct Connect, hébergée | Par un partenaire Direct Connect | 50 Mbit/s à 25 Gbit/s | Commandée auprès du partenaire | Capacités petites ou intermédiaires |
 | AWS Client VPN | TLS depuis les appareils des utilisateurs | Par utilisateur | Point de terminaison géré | Employés distants qui accèdent aux VPC |

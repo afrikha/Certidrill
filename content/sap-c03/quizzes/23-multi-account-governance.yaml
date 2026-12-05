@@ -1,0 +1,311 @@
+chapter: 23-multi-account-governance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sapc03-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's organization uses AWS Control Tower. An existing member account sits in an unregistered OU of the same organization and has no AWS Config recorder or delivery channel. The platform team wants to enroll the account into a governed OU.
+
+        What must exist in the account before the enrollment?
+    body:
+      options:
+        - { id: a, text: { en: "An IAM role named AWSControlTowerExecution that the management account can assume with administrator permissions." } }
+        - { id: b, text: { en: "An AWS Config recorder and delivery channel that send configuration data to the log archive account." } }
+        - { id: c, text: { en: "No default VPC in any Region, because Control Tower refuses accounts that still have default VPCs." } }
+        - { id: d, text: { en: "An organization trail created in the account itself, so that Control Tower can adopt it as the landing zone trail." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Control Tower deploys its baseline into an enrolled account through the AWSControlTowerExecution role, which trusts the management account and has administrator permissions. The account must also have no existing AWS Config resources, which is already the case here.
+      options:
+        b: { en: "Existing Config resources block enrollment; Control Tower creates its own Config recording when it enrolls the account." }
+        c: { en: "Enrollment doesn't remove existing VPCs, including default VPCs, and doesn't require deleting them." }
+        d: { en: "Organization trails are created by the management account or a delegated administrator, and the landing zone sets up its own logging." }
+    references:
+      - title: About enrolling existing accounts
+        url: https://docs.aws.amazon.com/controltower/latest/userguide/enroll-account.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sapc03-qz-23-02
+    objective: "2.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company with 120 member accounts wants every account, including accounts that join later, to log API activity to one Amazon S3 bucket in its log archive account. Administrators of member accounts must not be able to stop the logging or change which events are logged.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "A trail in each member account, deployed by a CloudFormation StackSet with automatic deployment to new accounts." } }
+        - { id: b, text: { en: "An organization trail created from the management account or a CloudTrail delegated administrator account." } }
+        - { id: c, text: { en: "CloudTrail event history in each account, exported every day to the log archive bucket by a scheduled job." } }
+        - { id: d, text: { en: "An AWS Config organization aggregator in the log archive account that collects the activity of every account." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An organization trail logs events for every account of the organization and is added automatically to accounts that join. Users in member accounts can see it but can't delete it, turn logging off or change the events it logs; only the management account or the delegated administrator can.
+      options:
+        a: { en: "Trails created in member accounts belong to those accounts, so their administrators could stop or change them." }
+        c: { en: "Event history is a per-account, 90-day view; an export job adds custom code and gives no protection against tampering." }
+        d: { en: "A Config aggregator collects resource configuration and compliance data, not the record of API activity." }
+    references:
+      - title: Creating a trail for an organization
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sapc03-qz-23-03
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company attached an SCP to the organization root that denies guardduty:DeleteDetector and cloudtrail:StopLogging. A review found that an engineer stopped a trail and deleted a GuardDuty detector in the management account, where a legacy production application still runs. The security team wants these actions blocked for every account that runs workloads, following AWS recommendations.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach the same SCP directly to the management account, in addition to the attachment on the root." } }
+        - { id: b, text: { en: "Attach an RCP to the root that denies the same two actions on the trails and detectors of every account." } }
+        - { id: c, text: { en: "Move the legacy application to a member account in a workload OU, and keep the management account free of workloads." } }
+        - { id: d, text: { en: "Enable trusted access for GuardDuty and CloudTrail, so that the SCP also applies to the management account." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SCPs can't restrict any action performed by the management account, wherever they are attached. The control works only for member accounts, so workloads belong in member accounts, and the management account is kept for organization administration.
+      options:
+        a: { en: "Attaching an SCP to the management account has no effect on its principals; SCPs never restrict the management account." }
+        b: { en: "RCPs don't apply to resources in the management account either, and they cover only the services that support them." }
+        d: { en: "Trusted access lets a service work with the organization; it doesn't make SCPs apply to the management account." }
+    references:
+      - title: Service control policies (SCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sapc03-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's network account owns Amazon Route 53 Resolver forwarding rules for its on-premises domains in eu-west-1. Sharing with AWS Organizations is enabled in AWS RAM. Every account in the Workloads OU, including accounts that the company creates each week, must be able to associate these rules with its VPCs. Accounts that leave the OU must lose access. The network team wants no per-account work.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Share the rules with each workload account ID, and add new account IDs to the resource share from an account creation pipeline." } }
+        - { id: b, text: { en: "Share the rules with the Workloads OU in a resource share that allows external principals, and accept the invitations." } }
+        - { id: c, text: { en: "Create the same forwarding rules in every workload account with a CloudFormation StackSet that targets the Workloads OU." } }
+        - { id: d, text: { en: "Share the rules in a resource share whose principal is the Workloads OU, so that membership in the OU controls access." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When a resource share names an OU, accounts added to that OU automatically get access, and accounts removed from it automatically lose access. With sharing enabled for the organization, no invitations are exchanged inside the organization.
+      options:
+        a: { en: "Sharing with account IDs works but requires updating the share for every new or departing account, which is per-account work." }
+        b: { en: "Allowing external principals is not needed for an OU of the organization, and principals in the organization receive no invitations to accept." }
+        c: { en: "Copies of the rules in every account multiply the rules to maintain and don't keep one central set owned by the network team." }
+    references:
+      - title: Sharing your AWS resources
+        url: https://docs.aws.amazon.com/ram/latest/userguide/getting-started-sharing.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sapc03-qz-23-05
+    objective: "2.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Security Hub CSPM in 60 accounts, with a delegated administrator account and us-east-1 as aggregation Region for three linked Regions. The security operations team must receive an Amazon SNS notification within minutes of any new CRITICAL finding from any account and any of these Regions. The team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an EventBridge rule in every member account and Region that matches Security Hub Findings - Imported events, with an SNS target." } }
+        - { id: b, text: { en: "Create an EventBridge rule in the delegated administrator account in us-east-1 that matches CRITICAL Findings - Imported events, with an SNS target." } }
+        - { id: c, text: { en: "Create a Security Hub CSPM custom action that sends CRITICAL findings to SNS, and have analysts run it on the findings list." } }
+        - { id: d, text: { en: "Schedule an AWS Lambda function every 5 minutes in the delegated administrator account that queries CRITICAL findings and publishes them." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Security Hub CSPM sends every new or updated finding to EventBridge as a Findings - Imported event. In the administrator account, the event feed includes member account findings, and in the aggregation Region it includes linked-Region findings in near real time, so one rule with a severity filter covers everything.
+      options:
+        a: { en: "Rules in 60 accounts and four Regions work but multiply the rules to operate; the administrator's aggregated feed already has the events." }
+        c: { en: "Custom actions run only when someone selects findings and triggers the action, so notifications would not be automatic." }
+        d: { en: "Polling with a scheduled function is custom code to maintain and adds delay, while EventBridge already delivers each finding as an event." }
+    references:
+      - title: Security Hub CSPM event types in EventBridge
+        url: https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-cwe-integration-types.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sapc03-qz-23-06
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany created its AWS organization in October 2026 and now has 45 accounts. Auditors require that API activity from every account, including future accounts, be kept for 7 years in the log archive account and that member account administrators be unable to stop the logging. Security analysts must run SQL queries across all accounts and Regions, for example to list every DeleteBucket call of the last year. The company wants the LEAST operational overhead and no service that is unavailable to the company.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a CloudTrail Lake organization event data store with 7-year retention, and have the analysts query it with SQL." } }
+        - { id: b, text: { en: "Create an organization trail from a CloudTrail delegated administrator that delivers to an S3 bucket with a 7-year lifecycle policy." } }
+        - { id: c, text: { en: "Deploy a trail to every account with a CloudFormation StackSet, delivering to the S3 bucket in the log archive account." } }
+        - { id: d, text: { en: "Create an Amazon Athena table over the CloudTrail logs in the log archive bucket, and have the analysts query it with SQL." } }
+        - { id: e, text: { en: "Create an AWS Config organization aggregator, and have the analysts use advanced queries to search the API calls." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          An organization trail covers every current and future account and can't be stopped or changed from member accounts; the bucket's lifecycle policy keeps the logs for 7 years. Athena runs SQL on the CloudTrail log files in S3 across accounts and Regions without any infrastructure to manage.
+      options:
+        a: { en: "CloudTrail Lake has not been open to new customers since May 31, 2026, so an organization created in October 2026 can't adopt it." }
+        c: { en: "Trails created in member accounts can be stopped or changed by those accounts' administrators." }
+        e: { en: "Config advanced queries search current resource configuration, not the history of API calls." }
+    references:
+      - title: Working with AWS CloudTrail Lake
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-lake.html
+      - title: Creating a trail for an organization
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sapc03-qz-23-07
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        AnyCompany is giving each of its 25 application teams its own AWS account in the Workloads OU, including teams that will be created later. The network team must keep sole control of IP addressing, route tables, NAT gateways and VPC endpoints, and wants a single set of NAT gateways for all teams to reduce cost. Application teams must launch their own EC2 instances and load balancers and manage their own security groups. Sharing with AWS Organizations has never been enabled in AWS RAM.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "From the management account, enable sharing with AWS Organizations in AWS RAM." } }
+        - { id: b, text: { en: "Create a VPC in each workload account and share the NAT gateways of the network account with these VPCs through AWS RAM." } }
+        - { id: c, text: { en: "From the network account, share the route tables of a central VPC with the Workloads OU through AWS RAM." } }
+        - { id: d, text: { en: "Create a VPC in each workload account and peer it with an egress VPC in the network account that holds the NAT gateways." } }
+        - { id: e, text: { en: "From the network account, share subnets of a central VPC with the Workloads OU through AWS RAM." } }
+      choose: 2
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          VPC sharing lets participant accounts launch resources in subnets of a VPC that the network account owns and controls, so routing, NAT gateways and endpoints stay central and are shared by all teams. Subnets can be shared only within the organization, and sharing with an OU requires enabling sharing with AWS Organizations from the management account; new accounts in the OU then get access automatically.
+      options:
+        b: { en: "NAT gateways are not a resource type that AWS RAM can share." }
+        c: { en: "Route tables can't be shared through AWS RAM, and handing routes to the teams would break the network team's sole control." }
+        d: { en: "VPC peering doesn't support edge-to-edge routing, so workload VPCs can't reach the internet through the peer VPC's NAT gateways." }
+    references:
+      - title: Shareable AWS resources
+        url: https://docs.aws.amazon.com/ram/latest/userguide/shareable.html
+      - title: Sharing your AWS resources
+        url: https://docs.aws.amazon.com/ram/latest/userguide/getting-started-sharing.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sapc03-qz-23-08
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany does not use AWS Control Tower. A data residency rule requires that principals in all member accounts, including root users, create and use resources only in eu-west-1 and eu-central-1. Users must still be able to use global services such as IAM, AWS Organizations, Amazon Route 53 and Amazon CloudFront. A role named SecurityAudit, which exists in every account, must keep read access in all Regions for investigations. The control must be central and preventive.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach to the root an SCP that denies all actions when aws:RequestedRegion is not one of the two Regions, unless aws:PrincipalArn matches the SecurityAudit role." } }
+        - { id: b, text: { en: "Attach to the root an RCP that denies all actions when aws:RequestedRegion is not one of the two Regions, unless aws:PrincipalArn matches the SecurityAudit role." } }
+        - { id: c, text: { en: "Deploy to every account an IAM policy, attached to all users and roles, that denies all actions in other Regions except for the SecurityAudit role." } }
+        - { id: d, text: { en: "Attach to the root an SCP that denies, with NotAction for the global services, requests outside the two Regions unless aws:PrincipalArn matches SecurityAudit." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Deny SCP on aws:RequestedRegion applies to every principal of the member accounts, root users included. Requests to global services are processed in a fixed Region such as us-east-1, so the statement must exclude them with NotAction; an ArnNotLike condition on aws:PrincipalArn exempts the SecurityAudit role.
+      options:
+        a: { en: "Without NotAction for global services, calls to IAM, Organizations, Route 53 or CloudFront, which resolve to us-east-1, would be denied." }
+        b: { en: "RCPs restrict access to resources of the services that support them; they are not a Region guardrail for every service that principals call." }
+        c: { en: "Per-account IAM policies are not central, don't restrict root users and can be detached by account administrators." }
+    references:
+      - title: Service control policies (SCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+      - title: AWS global condition context keys
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sapc03-qz-23-09
+    objective: "2.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany patches its EC2 instances weekly with a Systems Manager Quick Setup patch policy that targets the whole organization. All instances are Systems Manager managed nodes, and Amazon Inspector scans them from a delegated administrator account. A new rule states that when Inspector reports a CRITICAL package vulnerability with an available fix on an instance, that instance must be patched within one hour, without waiting for the weekly window. The other instances must keep the weekly schedule. The company wants the LEAST custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the auto-approval delay of the patch baselines to 0 days, so that the patch policy installs critical fixes as soon as they are released." } }
+        - { id: b, text: { en: "Create a Security Hub CSPM automation rule that matches CRITICAL Inspector findings and sets their workflow status to NOTIFIED for patching." } }
+        - { id: c, text: { en: "Create an EventBridge rule on Inspector finding events for CRITICAL EC2 findings with a fix that runs AWS-RunPatchBaseline on that instance." } }
+        - { id: d, text: { en: "Create an AWS Config rule that evaluates Inspector findings and remediates noncompliant instances with an Automation runbook." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Inspector rescans when a new CVE is published and publishes each finding to EventBridge. A rule that filters CRITICAL EC2 findings with an available fix can target Systems Manager Run Command with AWS-RunPatchBaseline in Install mode on the instance ID from the event, so only affected instances are patched outside the weekly window.
+      options:
+        a: { en: "The approval delay decides when patches are approved, but installation still happens only at the patch policy's weekly schedule." }
+        b: { en: "Automation rules only update fields of findings, such as workflow status or severity; they don't run any patching." }
+        d: { en: "AWS Config evaluates resource configurations, not Inspector vulnerability findings, so it would need a custom rule and still add delay." }
+    references:
+      - title: What is Amazon Inspector?
+        url: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sapc03-qz-23-10
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany's organization root and all accounts have the FullAWSAccess SCP. On the Workloads OU, FullAWSAccess was replaced with an allow-list SCP that allows only EC2, S3, CloudWatch and CloudWatch Logs actions. The Workloads OU has two child OUs, Web and Analytics, which both keep FullAWSAccess. The Analytics accounts now need Amazon Athena and AWS Glue, and their IAM roles already allow these services. Accounts in the Web OU must not gain any new service, and the allow-list approach must remain for the Workloads OU.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach to the Analytics OU an additional SCP that allows athena:* and glue:*, and keep the Workloads allow list unchanged." } }
+        - { id: b, text: { en: "Add Athena and Glue to the Workloads allow list, and attach to the Web OU an SCP that denies athena:* and glue:*." } }
+        - { id: c, text: { en: "Attach to each Analytics account an SCP that allows athena:* and glue:*, and keep the Workloads allow list unchanged." } }
+        - { id: d, text: { en: "Add Athena and Glue to the Workloads allow list, and attach to the Analytics OU an SCP that allows athena:* and glue:*." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An action is allowed only if an SCP allows it at every level from the root through each OU to the account, so Athena and Glue must be in the Workloads allow list. Because the Web OU inherits that change and keeps FullAWSAccess, a Deny SCP on the Web OU stops it from gaining the new services.
+      options:
+        a: { en: "An Allow on the child OU can't add what the parent Workloads OU doesn't allow, so Analytics still can't use Athena or Glue." }
+        c: { en: "An Allow at the account level is filtered by the Workloads OU allow list in the path, so the services stay denied." }
+        d: { en: "Analytics would work, but the Web OU, which keeps FullAWSAccess, would also gain Athena and Glue." }
+    references:
+      - title: SCP evaluation
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html

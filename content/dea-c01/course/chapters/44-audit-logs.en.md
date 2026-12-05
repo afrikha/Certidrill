@@ -71,7 +71,7 @@ Settings that the exam tests:
 | Infrequent Access (renamed Essentials) | Logs kept for audit or occasional Logs Insights queries; lower ingestion price, same storage and query price | Subscription filters, metric filters, Live Tail, anomaly detection, embedded metric format, `GetLogEvents` and `FilterLogEvents` |
 
 - **Metric filters** turn matching log events into CloudWatch metrics for alarms (for example a count of `ERROR` lines from a Glue job).
-- **Subscription filters** stream events, gzip-compressed and at least once, usually within three minutes, to Kinesis Data Streams, Amazon Data Firehose, Lambda or OpenSearch Service. Up to five per log group (Standard class only), plus one account-level subscription filter per Region; cross-account delivery uses a destination in the receiving account.
+- **Subscription filters** stream events, gzip-compressed and at least once, usually within three minutes, to Kinesis Data Streams, Amazon Data Firehose, Lambda or OpenSearch Service. Up to five per log group (Standard class only), plus account-level subscription filter policies that cover existing and new log groups; cross-account delivery uses a destination in the receiving account.
 - **Export to S3** (`CreateExportTask`) is a one-off batch copy: data can take up to 12 hours to become exportable and a task times out after 24 hours. The bucket can use SSE-S3 or SSE-KMS (not DSSE-KMS). AWS recommends subscriptions, not repeated exports, for continuous archiving.
 
 ```bash

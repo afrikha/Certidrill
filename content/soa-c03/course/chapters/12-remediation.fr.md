@@ -51,6 +51,8 @@ Les métriques qui mènent à une correction connue :
 | Événement d'appel d'API CloudTrail | Règle EventBridge vers Lambda ou un runbook qui annule la modification | Défaire une modification interdite (un groupe de sécurité ouvert à `0.0.0.0/0`) |
 | Modification planifiée AWS Health | Règle EventBridge vers un runbook (par exemple arrêt puis démarrage avant le retrait d'une instance) | Agir avant une maintenance AWS |
 
+La correction automatique d'AWS Config s'appuie sur un instantané de conformité capturé périodiquement : une ressource corrigée à la main entre deux instantanés peut quand même être corrigée, les runbooks de correction doivent donc être idempotents. Les nouvelles tentatives n'ont lieu que si une correction échoue.
+
 ```bash
 aws cloudwatch put-metric-alarm --alarm-name web01-system-check \
   --namespace AWS/EC2 --metric-name StatusCheckFailed_System \
@@ -115,7 +117,7 @@ Ce que la cible reçoit :
 
 L'**enrichissement** se fait dans **EventBridge Pipes**, qui relient une source (SQS, Kinesis, DynamoDB Streams et d'autres flux) à une cible, avec un filtrage facultatif (seuls les événements correspondants sont facturés) et une étape d'enrichissement (Lambda, flux de travail Step Functions Express, API Gateway ou destination d'API) qui ajoute des données avant la livraison, en conservant l'ordre des lots.
 
-**Livraison ailleurs** : pour centraliser les événements, une règle cible le bus d'événements d'un autre compte ou d'une autre Région ; le bus destinataire a besoin d'une politique basée sur les ressources qui autorise `events:PutEvents` depuis l'expéditeur (ou toute l'organisation). Les **archives** conservent les événements d'un bus pendant une période de rétention pour pouvoir les **rejouer** après une correction.
+**Livraison ailleurs** : pour centraliser les événements, une règle cible le bus d'événements d'un autre compte ou d'une autre Région ; le bus destinataire a besoin d'une politique basée sur les ressources qui autorise `events:PutEvents` depuis l'expéditeur (ou toute l'organisation). Côté expéditeur, toute cible de bus d'événements d'un autre compte créée depuis le 2 mars 2023 a aussi besoin d'un rôle IAM qu'EventBridge assume pour appeler `events:PutEvents` sur le bus destinataire ; la console peut le créer, la CLI non. Les **archives** conservent les événements d'un bus pendant une période de rétention pour pouvoir les **rejouer** après une correction.
 
 <!-- section: eventbridge-troubleshooting | objectives: 1.2.2 -->
 ## Dépanner les règles des bus d'événements

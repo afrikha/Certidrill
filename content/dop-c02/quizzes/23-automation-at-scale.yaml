@@ -1,0 +1,309 @@
+chapter: 23-automation-at-scale
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-23-01
+    objective: "2.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly maintenance job creates snapshots, waits for them to complete, calls three AWS APIs in sequence, and then pauses until an operator approves the next step, which can take up to 2 hours. Each step must run exactly once, and the full run history must be kept for audits.
+
+        Which service should run this job?
+    body:
+      options:
+        - { id: a, text: { en: "An AWS Lambda function with its timeout set to the maximum value" } }
+        - { id: b, text: { en: "An AWS Step Functions Express workflow started synchronously" } }
+        - { id: c, text: { en: "An AWS Step Functions Standard workflow with a callback task" } }
+        - { id: d, text: { en: "An AWS Step Functions Express workflow started asynchronously" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Standard workflow can run for up to one year, follows an exactly-once model for its steps, keeps an execution history that the API returns for 90 days, and supports the callback pattern (.waitForTaskToken) to pause until an approver responds.
+      options:
+        a: { en: "A Lambda function has a maximum timeout measured in minutes, far below a 2-hour wait, and it is charged while it waits." }
+        b: { en: "Express workflows run for at most five minutes and don't support the callback pattern, so they can't wait for an operator." }
+        d: { en: "Asynchronous Express workflows are limited to five minutes and run at least once, so a step could run twice." }
+    references:
+      - title: Choosing workflow type in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-23-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        After a security bulletin, the operations team must run a short diagnostic shell script one time on 400 Linux instances that are already Systems Manager managed nodes, and read the output of each instance. The script must not run again later.
+
+        Which Systems Manager capability should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "State Manager, with an association that runs the script" } }
+        - { id: b, text: { en: "Run Command, with the AWS-RunShellScript document" } }
+        - { id: c, text: { en: "Maintenance Windows, with a recurring task for the script" } }
+        - { id: d, text: { en: "Distributor, with a package that contains the script" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Run Command performs one-time administrative tasks and configuration changes at scale on managed nodes, and it returns the output of each invocation. The AWS-RunShellScript document runs the script on the targeted Linux nodes immediately.
+      options:
+        a: { en: "A State Manager association keeps nodes in a desired state by reapplying its document on a schedule, which the one-time requirement excludes." }
+        c: { en: "A maintenance window runs tasks during a recurring time slot; it adds a schedule that the team doesn't need." }
+        d: { en: "Distributor packages and publishes software for installation; it isn't the tool to run an ad hoc script and collect its output." }
+    references:
+      - title: AWS Systems Manager Run Command
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-23-03
+    objective: "2.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provisioning script runs aws ec2 run-instances to launch one instance for each new customer. The script reruns the command when it gets no response within 30 seconds. After a network incident, several customers received two instances, because the first request had in fact succeeded. Retries must never launch extra instances.
+
+        What should the DevOps engineer change in the script?
+    body:
+      options:
+        - { id: a, text: { en: "Generate one unique --client-token for each customer, and reuse it on every retry of that request." } }
+        - { id: b, text: { en: "Run each attempt with --dry-run first, and launch the instance only if the dry run succeeds." } }
+        - { id: c, text: { en: "Run aws ec2 wait instance-running after each attempt before the script tries the next one." } }
+        - { id: d, text: { en: "Tag each instance with the customer ID, and terminate duplicates in a nightly cleanup job." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          RunInstances supports idempotency through the ClientToken parameter (--client-token in the AWS CLI). A retry of a request that already succeeded, with the same token and the same parameters, succeeds without launching anything more.
+      options:
+        b: { en: "A dry run only checks permissions; it can't tell whether the earlier, timed-out request already launched an instance." }
+        c: { en: "A waiter waits for instances it knows about; when the first response was lost, the script still sends a second launch request." }
+        d: { en: "A cleanup job removes duplicates after the fact; customers still receive extra instances, which the requirement forbids." }
+    references:
+      - title: Ensuring idempotency in Amazon EC2 API requests
+        url: https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-idempotency.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During a two-week change freeze, auditors want a report of the approved patches that are missing on every production instance. Nothing may be installed on the instances, and no instance may be rebooted. The instances are managed nodes with a custom patch baseline.
+
+        How should the DevOps engineer run AWS-RunPatchBaseline?
+    body:
+      options:
+        - { id: a, text: { en: "With Operation set to Install and RebootOption set to NoReboot" } }
+        - { id: b, text: { en: "With Operation set to Install and an empty InstallOverrideList" } }
+        - { id: c, text: { en: "With Operation set to Scan, and read the results in Compliance" } }
+        - { id: d, text: { en: "With Operation set to Install during a maintenance window" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Scan operation determines the patch compliance state of each node and reports the approved, applicable updates that are missing. It doesn't install updates or reboot nodes, so it fits a change freeze.
+      options:
+        a: { en: "NoReboot prevents the reboot, but Install still installs the missing approved patches, which the freeze forbids." }
+        b: { en: "Without an override list, Install applies every missing approved patch from the baseline." }
+        d: { en: "A maintenance window only controls when the task runs; Install still installs patches and reboots by default." }
+    references:
+      - title: "SSM Command document for patching: AWS-RunPatchBaseline"
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-aws-runpatchbaseline.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-23-05
+    objective: "2.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team must find known vulnerabilities (CVEs) in the software of its EC2 instances, its Amazon ECR container images, and its Lambda functions. Resources must be rescanned automatically when a new CVE that affects them is published, without any scan to schedule.
+
+        Which service should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "Systems Manager Patch Manager with a daily Scan operation" } }
+        - { id: b, text: { en: "Amazon GuardDuty with Malware Protection turned on" } }
+        - { id: c, text: { en: "Amazon Inspector with scanning turned on for each type" } }
+        - { id: d, text: { en: "AWS Config with the patch compliance status managed rule" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Amazon Inspector discovers and scans EC2 instances, ECR container images and Lambda functions automatically. It rescans a resource when something changes, for example when a package is installed or when a new CVE that affects it is published, with no assessment to schedule.
+      options:
+        a: { en: "Patch Manager reports missing approved patches on managed nodes against a baseline; it doesn't scan container images or Lambda functions for CVEs." }
+        b: { en: "GuardDuty detects threats and malware; it doesn't report software vulnerabilities by CVE." }
+        d: { en: "This Config rule reflects the patch compliance that Systems Manager reports for managed nodes; it doesn't find CVEs in images or functions." }
+    references:
+      - title: What is Amazon Inspector?
+        url: https://docs.aws.amazon.com/inspector/latest/user/what-is-inspector.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-23-06
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs about 3,000 Linux and Windows Server instances in one account and Region. All of them are Systems Manager managed nodes. Application teams launch new instances every day from their own launch templates, which the platform team can't change. The security team has written an in-house endpoint agent, with an installer and an uninstaller for each operating system, and publishes a new agent version every month. The agent must be installed on every existing and new instance, and each instance must move to the new version after a release without anyone retargeting the deployment. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Store each installer in Amazon S3, and use Run Command with AWS-RunShellScript and AWS-RunPowerShellScript to install the agent on all nodes after each release." } }
+        - { id: b, text: { en: "Package the agent in Systems Manager Distributor with a .zip file per platform, and create a State Manager association that installs the package on all nodes on a schedule." } }
+        - { id: c, text: { en: "Store the installers as AWS AppConfig hosted configurations, and deploy each new version to the instances with a linear deployment strategy." } }
+        - { id: d, text: { en: "Build a new AMI with EC2 Image Builder for each agent release, and ask each application team to reference the latest AMI in its launch template." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Distributor packages custom software as a .zip file per platform with install and uninstall scripts and a manifest. A State Manager association installs the package on a schedule, applies it to instances when they first launch, and can deploy again when the default package version changes, so new instances and new releases are covered without manual work.
+      options:
+        a: { en: "Run Command performs one-time changes; instances launched after each run don't get the agent until someone runs the command again." }
+        c: { en: "AppConfig delivers application configuration data and feature flags that the application reads; it doesn't install software packages on instances." }
+        d: { en: "The platform team can't change the launch templates, existing instances aren't updated, and a rebuild per release adds overhead." }
+    references:
+      - title: AWS Systems Manager Distributor
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/distributor.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-23-07
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon EventBridge rule invokes a Lambda function asynchronously for each instance launch event. The function creates a backup plan assignment and a set of tags for the instance through the AWS SDK. Operators have found instances with two identical backup plan assignments, although the function never returned an error for those events. They have also found instances with no assignment at all: in those cases the function failed on every attempt, and nobody could see the event or the error. The company must prevent duplicate processing of an event and must keep a record of each event that still fails after the retries, with its error details. The company wants to change as little as possible.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the maximum retry attempts of the function's asynchronous invocation to 0 so that Lambda never runs the same event twice." } }
+        - { id: b, text: { en: "Store each processed event ID with a conditional write in a DynamoDB table, and skip events whose ID is already stored." } }
+        - { id: c, text: { en: "Set the reserved concurrency of the function to 1 so that the function processes the events one at a time, in order." } }
+        - { id: d, text: { en: "Configure an on-failure destination, such as an SQS queue, for the asynchronous invocations of the function." } }
+        - { id: e, text: { en: "Raise the function timeout to its maximum so that Lambda doesn't retry events that take longer than expected." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Lambda can deliver the same asynchronous event more than once even when the function succeeds, because its internal queue is eventually consistent, so the function itself must handle duplicates; a conditional write on the event ID makes it idempotent. An on-failure destination receives a record of each invocation that fails after all attempts, including the error details.
+      options:
+        a: { en: "The duplicates came from successful invocations, which retries don't cause; turning retries off also loses more events." }
+        c: { en: "Running one event at a time doesn't stop the same event from being delivered twice, and it throttles the whole flow." }
+        e: { en: "A longer timeout doesn't stop duplicate deliveries, and it gives no record of events that keep failing." }
+    references:
+      - title: How Lambda handles errors and retries with asynchronous invocation
+        url: https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-23-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs development instances tagged Env=dev in eu-west-3. A Systems Manager Automation runbook stops the tagged instances, and a second runbook isolates one instance by replacing its security groups. The instances must stop at 20:00 Paris local time every weekday, all year, including after the clocks change for daylight saving time. When Amazon GuardDuty reports a CryptoCurrency finding for any instance, the isolation runbook must start for that instance within minutes. The company wants the LEAST custom code.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create an EventBridge Scheduler schedule with a weekday cron expression in the Europe/Paris time zone that starts the stop runbook." } }
+        - { id: b, text: { en: "Create an EventBridge scheduled rule with a weekday cron expression set to 19:00 that starts the stop runbook." } }
+        - { id: c, text: { en: "Create an EventBridge rule with an event pattern that matches GuardDuty findings of that type and starts the isolation runbook." } }
+        - { id: d, text: { en: "Create a Lambda function that lists GuardDuty findings every 5 minutes and starts the isolation runbook for new ones." } }
+        - { id: e, text: { en: "Create an AWS Config periodic rule that evaluates the instances every hour and runs the isolation runbook as remediation." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          EventBridge Scheduler accepts a cron expression in a time zone that you specify and adjusts the schedule for daylight saving time automatically, and it can start the runbook directly. An EventBridge rule with an event pattern on GuardDuty findings reacts in near real time and starts the Automation runbook as its target, with no code.
+      options:
+        b: { en: "Scheduled rules use UTC, so a fixed 19:00 UTC run matches 20:00 in Paris only during winter time; someone would have to edit it twice a year." }
+        d: { en: "A polling function is custom code to maintain, and it adds up to 5 minutes of delay that an event pattern avoids." }
+        e: { en: "A periodic Config rule evaluates resource configuration, not GuardDuty findings, and an hourly run doesn't react within minutes." }
+    references:
+      - title: Schedule types in EventBridge Scheduler
+        url: https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html
+      - title: Setting a schedule pattern for scheduled rules (legacy) in Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-scheduled-rule-pattern.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-23-09
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs Ubuntu Server instances in private subnets of a VPC that has no internet gateway route from those subnets. The VPC has interface endpoints for ssm, ssmmessages and ec2messages, and an S3 gateway endpoint. The instances appear in Fleet Manager, and Session Manager and Run Command work. When the patch policy runs AWS-RunPatchBaseline, the command output on every instance shows errors about package repositories that can't be reached. The instances use the public Ubuntu archive mirrors as their package sources, and the security team allows outbound HTTP and HTTPS to the internet. The company wants the LEAST operational overhead.
+
+        Which solution will make patching succeed?
+    body:
+      options:
+        - { id: a, text: { en: "Add an interface VPC endpoint for the ec2 service so that Patch Manager can download the packages through AWS PrivateLink." } }
+        - { id: b, text: { en: "Turn on Default Host Management Configuration so that the instances get the permissions that the Install operation needs." } }
+        - { id: c, text: { en: "Add NAT gateways in public subnets, and route the private subnets' internet traffic to the NAT gateway of their zone." } }
+        - { id: d, text: { en: "Replace the custom patch baseline with the predefined Ubuntu baseline so that patches come from an AWS repository." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On Linux, patches are downloaded from the repositories configured on the node, so the node must be able to connect to them. Systems Manager endpoints carry the agent's traffic, not package downloads; NAT gateways give the private instances the outbound path that the internet-hosted Ubuntu mirrors need.
+      options:
+        a: { en: "The ec2 endpoint carries Amazon EC2 API calls; packages still come from the Ubuntu mirrors on the internet." }
+        b: { en: "The instances are already managed nodes with working permissions, since Run Command and Session Manager work; the problem is network access to the repositories." }
+        d: { en: "A baseline only decides which patches are approved; the packages still come from the repositories configured on the node." }
+    references:
+      - title: Patch Manager prerequisites
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-prerequisites.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-23-10
+    objective: "2.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company patches 900 Amazon Linux 2023 instances with a patch policy that scans daily and installs every Sunday. The custom patch baseline has one approval rule: classification Security, severities Critical and Important, auto-approval delay of 7 days. On Monday, Amazon Inspector reports a critical CVE on all the instances, fixed by a package update released the previous Friday. Systems Manager Compliance still shows every instance as compliant. The security team now requires that Critical security updates be installed in the first Sunday run after their release. Important updates must keep the 7-day delay, and nobody must edit the baseline each week.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the compliance reporting level of the baseline's approved patches to Critical so that the missing update makes the nodes noncompliant." } }
+        - { id: b, text: { en: "Change the patch policy to scan every hour so that Compliance detects missing updates within an hour of their release." } }
+        - { id: c, text: { en: "Each Monday, add the packages that Inspector reports to the approved patches list of the baseline before the Sunday run." } }
+        - { id: d, text: { en: "Keep the rule for Important updates, and add a second approval rule for Critical security updates with no auto-approval delay." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Compliance reflects only the approved, applicable updates that are missing, and the Friday update won't be approved until 7 days after its release, so the nodes stay compliant and Sunday's run skips it. A separate rule for Critical security updates with a delay of 0 days approves them at once, while the existing rule keeps the 7-day delay for Important updates.
+      options:
+        a: { en: "The reporting level changes the severity of missing approved patches; the update still isn't approved, so it is neither reported nor installed." }
+        b: { en: "Scanning more often doesn't approve the update; Scan reports only missing approved patches." }
+        c: { en: "Editing the approved list every week is the manual step that the requirement forbids." }
+    references:
+      - title: Predefined and custom patch baselines
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-baselines.html
+      - title: "SSM Command document for patching: AWS-RunPatchBaseline"
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager-aws-runpatchbaseline.html

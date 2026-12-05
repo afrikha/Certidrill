@@ -117,7 +117,7 @@ Caching works at several layers; the exam asks which layer removes the cost desc
 - Implicit caching is automatic and best effort. Explicit caching uses cache checkpoints (`cachePoint` in `Converse`, `cache_control` for Claude in `InvokeModel`) that mark a cacheable prefix.
 - The prefix before a checkpoint needs a model-specific minimum (512 to 4,096 tokens); Claude and Nova models accept up to 4 checkpoints per request.
 - Processing order is `tools`, then `system`, then `messages`: a change in an earlier section invalidates the later ones, so put stable content first and the user question last.
-- Default TTL is 5 minutes, reset on each hit; some Claude models also accept a 1-hour TTL.
+- The TTL is 5 minutes for many models, reset on each hit; some Claude models also accept a 1-hour TTL, and some other models use a longer default (check the model's caching details).
 - Cache writes are billed at the cache-write rate, cache reads at a reduced rate, and cache reads do not count toward the TPM quota. Prompt caching does not apply to batch inference.
 - Verify hits with `cacheReadInputTokens` in the response or the `CacheReadInputTokenCount` metric.
 

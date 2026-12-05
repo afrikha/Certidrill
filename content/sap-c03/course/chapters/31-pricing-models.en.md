@@ -25,7 +25,7 @@ Savings Plans types and their reach:
 How discounts are applied and shared:
 
 - Within an organization, Reserved Instance discounts are applied first, then EC2 Instance Savings Plans, then Compute Savings Plans. The commitment is a dollar amount per hour; usage above it is billed On-Demand, and unused commitment is still billed.
-- With consolidated billing, any account's RIs and Savings Plans can benefit the others; sharing can be turned off for an account (for example a business unit that must keep its own discounts for chargeback).
+- With consolidated billing, any account's RIs and Savings Plans can benefit the others; sharing can be turned off for an account (for example a business unit that must keep its own discounts for chargeback). Savings Plans now support finer sharing: open (organization-wide), group sharing (within a defined group of accounts) and level sharing set on an individual plan, which overrides group sharing for that plan; group and level sharing can be prioritized (the group benefits first, leftovers go to the rest) or restricted (only the group benefits). An unused commitment is never carried over to a later hour.
 - Savings Plans terms cannot be changed after purchase. Standard RIs can be sold in the Reserved Instance Marketplace; Convertible RIs can be exchanged but not sold.
 - Dedicated Instance fees ($2 per hour per Region) and Amazon EKS cluster fees are not discounted by Savings Plans; the EC2 worker nodes are.
 
@@ -128,10 +128,10 @@ aws ecs create-service --cluster reporting --service-name pdf-workers \
 
 | Tier | Price | Use for |
 | --- | --- | --- |
-| Reserved | Fixed price per 1,000 tokens per minute, 1- or 3-month reservation (minimum 100,000 input and 10,000 output tokens per minute), arranged through the account team | Mission-critical traffic that needs guaranteed capacity; overflow goes to Standard |
-| Priority | 75 % premium over Standard | Customer-facing calls that need the fastest responses without a reservation |
+| Reserved | Fixed price per 1,000 tokens per minute, 1- or 3-month reservation (minimum 100,000 input and 10,000 output tokens per minute), arranged through the account team; reserved input consumption counts `InputTokenCount` plus `CacheWriteInputTokens`, so size the reservation with prompt-cache writes included | Mission-critical traffic that needs guaranteed capacity; overflow goes to Standard |
+| Priority | Premium price over Standard | Customer-facing calls that need the fastest responses without a reservation |
 | Standard | On-demand price | Everyday generation and analysis |
-| Flex | 50 % discount from Standard | Evaluations, summarization, agentic steps that tolerate longer processing |
+| Flex | Discounted price from Standard | Evaluations, summarization, agentic steps that tolerate longer processing |
 
 Other levers:
 
@@ -166,4 +166,4 @@ Steady endpoint fleets are covered by SageMaker AI Savings Plans.
 - Step Functions: Standard for long, exactly-once, callback or `.sync` work; Express for high-volume executions of five minutes or less. Lambda durable functions do not bill compute while waiting.
 - Compute Optimizer: opt in the organization, 14/32 days free, 93 days paid, memory needs the CloudWatch agent; it recommends, automation applies.
 - Fargate Spot: up to 70 % off, two-minute warning, no automatic fallback; combine with Fargate in a capacity provider strategy.
-- Bedrock: Flex 50 % off, Priority 75 % premium, Reserved for guaranteed capacity, batch 50 % off, prompt caching for repeated prefixes.
+- Bedrock: Flex at a discount, Priority at a premium, Reserved for guaranteed capacity, batch 50 % off, prompt caching for repeated prefixes.

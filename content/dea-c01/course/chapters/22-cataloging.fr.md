@@ -92,7 +92,7 @@ Les nouveaux dossiers S3 restent invisibles pour Athena et Spectrum tant que leu
 
 | Méthode | Usage |
 | --- | --- |
-| Tâche Glue avec `enableUpdateCatalog` et `partitionKeys` | La tâche qui écrit ajoute les partitions au fil de l'écriture (cibles S3 ; JSON, CSV, Avro, Parquet) |
+| Tâche Glue avec `enableUpdateCatalog` et `partitionKeys` | La tâche qui écrit ajoute les partitions au fil de l'écriture (cibles S3 ; JSON, CSV, Avro, Parquet) ; `partitionKeys` doit reprendre les clés de partition de la table dans le même ordre, et Parquet exige le rédacteur Parquet de Glue (`useGlueParquetWriter`) |
 | Robot d'analyse, incrémentiel ou en mode événements | Producteurs multiples, changements de schéma à détecter |
 | `MSCK REPAIR TABLE` dans Athena | Dossiers de style Hive (`dt=2026-11-20/`) au premier chargement ou pour resynchroniser ; ajoute seulement, peut expirer sur de grandes tables |
 | `ALTER TABLE ADD PARTITION ... LOCATION` | Ajouts quotidiens, ou dossiers qui ne sont pas au format `key=value` ; `DROP PARTITION` retire les partitions obsolètes |
@@ -112,7 +112,7 @@ ALTER TABLE raw.device_logs SET TBLPROPERTIES (
 );
 ```
 
-Quand une table compte des millions de partitions, les **index de partition** (jusqu'à 3 par table) permettent à `GetPartitions` de ne renvoyer que les partitions correspondantes. Redshift Spectrum, EMR et les DataFrames Spark de Glue les utilisent automatiquement ; Athena a besoin de la propriété de table `partition_filtering.enabled` à `true`. La première clé de l'index doit figurer dans le filtre, combinée uniquement par `AND`.
+Quand une table compte des millions de partitions, les **index de partition** (jusqu'à 3 par table) permettent à `GetPartitions` de ne renvoyer que les partitions correspondantes. Redshift Spectrum, EMR et les DataFrames Spark de Glue les utilisent automatiquement ; Athena a besoin de la propriété de table `partition_filtering.enabled` à `true`. La première clé de l'index doit figurer dans le filtre, combinée uniquement par `AND`. Dans une tâche Glue, `push_down_predicate` filtre les partitions après les avoir toutes listées, tandis que `catalogPartitionPredicate` filtre côté serveur avec les index de partition, ce qui est plus rapide sur des tables qui comptent de très nombreuses partitions.
 
 > **Piège d'examen.** La projection de partitions ne fonctionne que dans Athena : Redshift Spectrum, EMR et Athena for Spark lisent toujours les partitions dans le catalogue. Quand plusieurs moteurs partagent la table, enregistrez plutôt les partitions.
 

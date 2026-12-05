@@ -1,0 +1,312 @@
+chapter: 23-enterprise-integration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Bedrock knowledge base has an Amazon S3 data source that contains 50,000 documents. Every night, about 200 documents are added or modified in the bucket, and a scheduled job then calls `StartIngestionJob`.
+
+        Which documents does the sync process?
+    body:
+      options:
+        - { id: a, text: { en: "All 50,000 documents, which are parsed, chunked and embedded again" } }
+        - { id: b, text: { en: "Only the documents added, modified or deleted since the last sync" } }
+        - { id: c, text: { en: "Only the new documents; modified ones require direct ingestion" } }
+        - { id: d, text: { en: "Only the documents whose keys are listed in the sync request" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Syncing is incremental: Amazon Bedrock processes only the documents added, modified or deleted since the last sync. Changed documents are re-ingested, new ones are ingested, deleted ones are removed from the vector store, and unchanged ones are skipped.
+      options:
+        a: { en: "Unchanged documents are skipped, so a nightly sync does not reprocess the whole bucket." }
+        c: { en: "A sync re-ingests modified documents as well as new ones; direct ingestion is an option, not a requirement." }
+        d: { en: "StartIngestionJob scans the connected data source; it does not take a list of documents. Submitting specific documents is what direct ingestion does." }
+    references:
+      - title: Sync your data with your Amazon Bedrock knowledge base - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-23-02
+    objective: "2.3.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team exposes a generative AI gateway through an Amazon API Gateway REST API. Each internal team receives an API key in a usage plan that sets its request rate and monthly quota.
+
+        Which mechanism should the team use to control which callers may access the API?
+    body:
+      options:
+        - { id: a, text: { en: "The API keys of the usage plans, checked on every method" } }
+        - { id: b, text: { en: "The quota limits of the usage plans, set to zero for others" } }
+        - { id: c, text: { en: "IAM authorization, a Lambda authorizer or a Cognito user pool" } }
+        - { id: d, text: { en: "Stage-level throttling that rejects requests above a rate" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AWS advises against using API keys for authentication or authorization: a key valid for one API of a usage plan works for all its APIs. Access control comes from an IAM role, a Lambda authorizer or an Amazon Cognito user pool, while usage plans keep metering and throttling each team.
+      options:
+        a: { en: "API keys identify clients for usage plans; they are not an authentication or authorization mechanism." }
+        b: { en: "Quotas limit how many requests a key can make; they are applied on a best-effort basis and do not authenticate anyone." }
+        d: { en: "Throttling limits request rates for everyone; it does not decide who is allowed to call the API." }
+    references:
+      - title: Usage plans and API keys for REST APIs in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-23-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer's Amazon Bedrock knowledge base uses an Amazon S3 data source that is synced every night. To publish urgent policy corrections during the day, an application calls `IngestKnowledgeBaseDocuments` with the corrected text, and answers use the correction immediately. The next morning, answers show the old text again.
+
+        What should the insurer do?
+    body:
+      options:
+        - { id: a, text: { en: "Call StartIngestionJob right after each IngestKnowledgeBaseDocuments call." } }
+        - { id: b, text: { en: "Stop the nightly sync and publish every change with direct ingestion only." } }
+        - { id: c, text: { en: "Write each corrected document to the S3 data source as well as ingesting it." } }
+        - { id: d, text: { en: "Re-run IngestKnowledgeBaseDocuments every morning for the corrected texts." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For an S3 data source, changes indexed through direct ingestion are not written back to the bucket. The next sync reads the old object from S3 and overwrites the correction, so the same change must also be made in the S3 location.
+      options:
+        a: { en: "The sync would read the old object from S3 and revert the correction at once; AWS also warns against running direct ingestion and a sync at the same time." }
+        b: { en: "Without the sync, the documents that other teams add or change in S3 would no longer reach the knowledge base." }
+        d: { en: "Re-ingesting every morning hides the problem for part of the day and leaves S3 and the index inconsistent; the source of truth stays wrong." }
+    references:
+      - title: Ingest changes directly into a knowledge base - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-direct-ingestion.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-23-04
+    objective: "2.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An HR assistant calls the Retrieve API on an Amazon Bedrock knowledge base whose documents carry a `department` metadata attribute. Employees must retrieve only the documents of their own department. The web client sends the department in the request body, and the backend copies it into the metadata filter. A penetration test shows that changing this value returns documents of other departments. Users sign in with an Amazon Cognito user pool, where each user belongs to one department group.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Enable implicit filtering so that the model builds the department filter from each user's query." } }
+        - { id: b, text: { en: "Build the filter in the backend from the department group in the user's verified token." } }
+        - { id: c, text: { en: "Add a guardrail with a denied topic for each department's internal subjects." } }
+        - { id: d, text: { en: "Tell the model in the system prompt to ignore documents from other departments." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A metadata filter only protects data when the server builds it from the authenticated identity. The backend must take the department from the verified Cognito token (the user pool group) and ignore any value that the client sends, so a user can't change the scope of retrieval.
+      options:
+        a: { en: "Implicit filtering derives the filter from the user's query, which the user controls, so a crafted question could still target another department." }
+        c: { en: "Denied topics block subjects in prompts and responses; they do not restrict which documents the retrieval returns to a given user." }
+        d: { en: "Retrieve returns the documents before any model sees them, and a prompt instruction is not an access control." }
+    references:
+      - title: Configure and customize queries and response generation - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-23-05
+    objective: "2.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company generates marketing copy with an Anthropic Claude model on Amazon Bedrock from the US East (N. Virginia) Region. The content is public and the company has no data residency requirement. The company wants the lowest token price and the highest throughput available without buying capacity.
+
+        How should the company invoke the model?
+    body:
+      options:
+        - { id: a, text: { en: "Through the US geographic cross-Region inference profile" } }
+        - { id: b, text: { en: "Through the global cross-Region inference profile" } }
+        - { id: c, text: { en: "With the in-Region model ID and a quota increase" } }
+        - { id: d, text: { en: "With Provisioned Throughput bought for the model" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A global inference profile routes requests to supported commercial Regions worldwide, which gives the most capacity, and costs about 10 % less than geographic cross-Region inference. Because requests may be processed in any of those Regions, it fits only when there is no residency constraint, as here.
+      options:
+        a: { en: "A US geographic profile keeps processing in the US, which the company does not need, at a higher price and with less capacity than the global profile." }
+        c: { en: "An in-Region model ID uses the capacity of one Region only, and a quota increase does not lower the token price." }
+        d: { en: "Provisioned Throughput is purchased capacity, which the company wants to avoid, and it is not priced per token." }
+    references:
+      - title: Global cross-Region inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-23-06
+    objective: "2.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer's order system publishes `OrderReturned` events to an Amazon EventBridge event bus. A rule invokes an AWS Lambda function directly, and the function calls Amazon Bedrock to analyze the return reason. During sales, bursts of 5,000 events per minute cause throttling exceptions from Bedrock, and some analyses are never produced after the retries are exhausted. No event may be lost, Bedrock calls must stay within the account's on-demand quota without buying capacity, and the order system must not change.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change the rule's target to an Amazon SQS queue with a dead-letter queue, and have the function consume the queue." } }
+        - { id: b, text: { en: "Have the order system invoke the function synchronously and retry each event until the analysis succeeds." } }
+        - { id: c, text: { en: "Replace the rule's target with a Step Functions Express workflow that calls Bedrock with the optimized integration." } }
+        - { id: d, text: { en: "Set the maximum concurrency of the function's SQS event source mapping to a value that keeps calls within the quota." } }
+        - { id: e, text: { en: "Add a second rule on the same pattern that invokes a copy of the function, so that the load is split between two functions." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A queue between the event and the model call absorbs the bursts and keeps unprocessed messages, with a dead-letter queue for those that keep failing, so no event is lost. Maximum concurrency on the SQS event source mapping caps how many function instances the queue invokes, which bounds the rate of Bedrock calls; the backlog drains after the peak.
+      options:
+        b: { en: "This changes the order system, which is not allowed, and couples it to the speed of the model." }
+        c: { en: "An Express workflow per event still starts as fast as events arrive, so Bedrock is throttled the same way; nothing buffers the burst." }
+        e: { en: "Two functions double the concurrency against the same Bedrock quota, which increases throttling, and each event would be analyzed twice." }
+    references:
+      - title: Configuring scaling behavior for SQS event source mappings - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-23-07
+    objective: "2.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's support team invokes an Anthropic Claude model through application inference profiles in eu-west-1 that are tagged `team=support` and built on the EU geographic cross-Region inference profile. A security review requires that the team's IAM role can invoke the model only through these profiles, never directly by model ID, and that every call use version 3 of the approved guardrail. Streaming and non-streaming calls must both work.
+
+        Which combination of policy statements will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Allow both invoke actions on application-inference-profile/* with conditions on aws:ResourceTag/team equal to support and on bedrock:GuardrailIdentifier equal to the guardrail ARN ending in :3." } }
+        - { id: b, text: { en: "Allow both invoke actions on the foundation model in every Region of the EU profile, with no condition, so that the profile can route requests to each Region." } }
+        - { id: c, text: { en: "Allow both invoke actions on the foundation model in every Region of the EU profile, with a StringLike condition on bedrock:InferenceProfileArn matching the team's profiles." } }
+        - { id: d, text: { en: "Deny both invoke actions on the foundation model ARNs in every Region so that the model can only be reached through the team's application inference profiles." } }
+        - { id: e, text: { en: "Allow both invoke actions on application-inference-profile/* with a condition on aws:RequestedRegion equal to eu-west-1, so that the calls stay in the profile's Region." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Using an inference profile requires two grants: one on the profile and one on the foundation model in each Region that the profile routes to. The profile statement scopes access to the team's tagged profiles and requires the approved guardrail version. The `bedrock:InferenceProfileArn` condition on the model statement makes the model reachable only through those profiles, so direct calls by model ID are denied.
+      options:
+        b: { en: "An unconditional grant on the model ARNs also allows direct calls by model ID, which the review forbids." }
+        d: { en: "Invoking through a profile is also authorized against the foundation model ARNs, so this deny would block the profile calls as well." }
+        e: { en: "A Region condition does not enforce the guardrail, and the EU profile processes requests in other EU Regions, so the statement misses the requirements." }
+    references:
+      - title: Prerequisites for inference profiles - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-prereq.html
+      - title: Enforce the use of specific guardrails in model inference requests - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-23-08
+    objective: "2.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hospital group's records system runs on premises. Regulations forbid identifiable patient data from leaving the hospital site, but de-identified text may be processed in the AWS Region. The group wants to summarize discharge notes with a large managed model on Amazon Bedrock and wants the lowest latency between the records system and the de-identification step. An AWS Outposts rack is installed on site and connected to its parent Region.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run the de-identification service in containers on Amazon ECS on the Outpost, reach it through the local gateway, and send only the de-identified text to Bedrock in the parent Region." } }
+        - { id: b, text: { en: "Deploy the managed model to Amazon Bedrock on the Outpost, and have the records system send the identifiable notes to it through the local gateway for summarization." } }
+        - { id: c, text: { en: "Send the notes over a private VPC endpoint to a Lambda function in the parent Region that de-identifies them before it calls Bedrock in the same Region." } }
+        - { id: d, text: { en: "Run the de-identification service on Amazon EC2 in a Wavelength Zone of the hospital's mobile carrier, and send the de-identified text to Bedrock in the parent Region." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Outposts runs ECS and other AWS compute on premises, close to on-premises data, and the local gateway connects it to the hospital network. De-identifying on the Outpost keeps identifiable data on site, and only the de-identified text reaches the managed model in the parent Region.
+      options:
+        b: { en: "Amazon Bedrock does not run on Outposts; managed models stay in the Region, and only self-hosted models can run on the Outpost." }
+        c: { en: "A private endpoint keeps traffic off the internet, but the identifiable notes would still leave the site before de-identification." }
+        d: { en: "Wavelength Zones are in a carrier's network for mobile devices, not on the hospital site, so identifiable data would leave the site." }
+    references:
+      - title: What is AWS Outposts? - AWS Outposts
+        url: https://docs.aws.amazon.com/outposts/latest/userguide/what-is-outposts.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-23-09
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application invokes an Amazon Bedrock flow through the alias `prod`, which points to version 7. A pipeline creates version 8 from the working draft and points `prod` to it. An hour later, online quality metrics drop. The company must restore the previous behavior within minutes, without changing or redeploying the application, and must keep version 8 for analysis.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Edit the working draft back to the earlier prompts, and point the application to the draft." } }
+        - { id: b, text: { en: "Delete version 8 so that the prod alias falls back to the latest remaining version." } }
+        - { id: c, text: { en: "Point the application to the test alias, which follows the working draft of the flow." } }
+        - { id: d, text: { en: "Update the prod alias so that it points to version 7, the previous immutable version." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Flow versions are immutable snapshots, and the application calls an alias. Changing the `prod` alias back to version 7 reverts the behavior at once, with no change to the application, and version 8 stays available for analysis.
+      options:
+        a: { en: "The working draft is mutable and untested, and calling it requires changing the application; rollback should target an immutable version." }
+        b: { en: "Deleting version 8 contradicts the requirement to keep it, and an alias does not fall back by itself to another version." }
+        c: { en: "The test alias TSTALIASID points to the working draft, which contains the latest edits, and switching to it changes the application." }
+    references:
+      - title: Deploy a flow to your application using versions and aliases - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/flows-deploy.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-23-10
+    objective: "2.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A platform team runs a generative AI gateway: an Amazon API Gateway REST API with a Lambda integration that calls Amazon Bedrock under its execution role. Today the teams' IAM roles also allow `bedrock:*`, and some teams call Bedrock directly. New rules require that teams reach models only through the gateway, that every model call use the approved guardrail even if a gateway code change forgets to pass it, and that the monthly model spend of each team appear in the company's cost reports.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Remove the Bedrock permissions from the teams' roles, and allow them only execute-api:Invoke on the gateway's API." } }
+        - { id: b, text: { en: "Give each team an API key in a usage plan so that only callers holding a key can reach the Bedrock models." } }
+        - { id: c, text: { en: "Add a bedrock:GuardrailIdentifier condition for the approved guardrail to the gateway role's invoke permissions." } }
+        - { id: d, text: { en: "Attach an SCP that denies bedrock:InvokeModel to every principal except the gateway's execution role." } }
+        - { id: e, text: { en: "Create an application inference profile per team with a cost allocation tag, and have the gateway call it." } }
+        - { id: f, text: { en: "Pass the team name in requestMetadata on every call so that the billing reports group the spend by team." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Removing Bedrock permissions from the team roles closes the direct path, and `execute-api:Invoke` lets them use the gateway. A `bedrock:GuardrailIdentifier` condition on the gateway role denies any inference request without the approved guardrail, whatever the code does. Tagged application inference profiles track on-demand costs per team through cost allocation tags.
+      options:
+        b: { en: "API keys meter and throttle clients of the gateway; they are not authorization, and they do nothing about roles that call Bedrock directly." }
+        d: { en: "Denying only InvokeModel leaves InvokeModelWithResponseStream open, so streaming calls could still bypass the gateway." }
+        f: { en: "requestMetadata is written to model invocation logs for filtering; it does not appear in billing data or cost reports." }
+    references:
+      - title: Enforce the use of specific guardrails in model inference requests - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html
+      - title: Set up a model invocation resource using inference profiles - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles.html

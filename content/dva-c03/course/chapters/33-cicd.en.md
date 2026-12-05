@@ -59,7 +59,7 @@ ECS deployment types are **rolling update**, **blue/green** and **external**; th
 | `minimumHealthyPercent` | Lower limit of running, healthy tasks during the deployment (rounded up) | 50: two old tasks can stop before new ones start |
 | `maximumPercent` | Upper limit of running tasks (rounded down) | 200: four new tasks can start before old ones stop |
 
-The **deployment circuit breaker** (tasks never reach a steady state) and **CloudWatch alarms** (metrics breach) stop a deployment and can roll back to the last successful revision. ECS blue/green runs the green revision beside the blue one, runs Lambda or pause **lifecycle hooks**, and keeps blue during a **bake time** for an instant rollback.
+The **deployment circuit breaker** (tasks never reach a steady state) and **CloudWatch alarms** (metrics breach) stop a deployment and can roll back to the last successful revision. ECS blue/green runs the green revision beside the blue one, runs Lambda or pause **lifecycle hooks**, and keeps blue during a **bake time** for an instant rollback. Hooks attach to stages that run in this order: `PRE_SCALE_UP`, `POST_SCALE_UP`, `TEST_TRAFFIC_SHIFT`, `POST_TEST_TRAFFIC_SHIFT` (green receives test traffic only), `PRODUCTION_TRAFFIC_SHIFT`, `POST_PRODUCTION_TRAFFIC_SHIFT`; `BAKE_TIME` takes no hook. A Lambda hook returns `hookStatus` `SUCCEEDED`, `IN_PROGRESS` (called again later) or `FAILED`, which rolls back to the last successful service revision.
 
 On **Amazon EKS**, a Kubernetes `Deployment` manifest declares the image and the rolling update; `kubectl apply -f` deploys it, `kubectl rollout status` follows it and `kubectl rollout undo` returns to the previous ReplicaSet.
 
@@ -242,7 +242,7 @@ AWS CodeCommit, closed to new customers in 2024, **reopened to new customers on 
 
 Where each one is configured:
 
-- **Elastic Beanstalk** deployment policies: All at once, Rolling, Rolling with additional batch, Immutable, Traffic splitting (canary-style testing on new instances). Blue/green: clone the environment, deploy to it, then **swap environment URLs**.
+- **Elastic Beanstalk** deployment policies: All at once, Rolling, Rolling with additional batch, Immutable, Traffic splitting (canary-style testing on new instances). Blue/green: clone the environment, deploy to it, then **swap environment URLs**; this is required to move to a platform version that is incompatible with the current one.
 - **CodeDeploy**: in-place or blue/green for EC2; canary, linear or all-at-once traffic shifting for Lambda and ECS.
 - **Lambda with SAM**: `AutoPublishAlias` plus `DeploymentPreference` (see the next section).
 - **API Gateway**: a **canary release** on a REST API stage sends a percentage of requests (`percentTraffic`) to a new deployment, with its own logs and metrics, until you promote it.
@@ -293,7 +293,7 @@ Where each one is configured:
 | Environment provisioning | Kiro generates CDK, SAM or CloudFormation code from a spec; the pipeline still validates it (cfn-lint, `cdk diff`, change set) before deployment |
 | Automated review and approval support | Kiro CLI headless (`kiro-cli chat --no-interactive`) in a CodeBuild step reviews the change or summarizes the change set and test reports for approvers; a Lambda function can call a model in Amazon Bedrock to do the same |
 | Post-deployment validation | A CodeDeploy `AfterAllowTraffic` / SAM `PostTraffic` hook, an ECS lifecycle hook or a CloudWatch Synthetics canary checks the release; AI summarizes the results |
-| Linking incidents to releases | AWS DevOps Agent (generally available since March 31, 2026) correlates telemetry, code and deployment data to find the change that caused an incident |
+| Linking incidents to releases | AWS Ops Agent (formerly AWS DevOps Agent) correlates telemetry, code and deployment data to find the change that caused an incident |
 
 Rules the exam applies:
 
@@ -318,4 +318,4 @@ aws codepipeline put-approval-result --pipeline-name orders-release \
 - CloudFormation `Resources` required, change sets, exports; SAM transform, `sam build` and `sam deploy --guided`; CDK `bootstrap`, `synth`, `diff`, `deploy`.
 - CodeDeploy appspec hooks per platform; agent on EC2; predefined canary, linear and all-at-once configurations; rollback is a new deployment.
 - CodePipeline V2: trigger filters on tags, branches, paths and pull requests; QUEUED and PARALLEL modes; stage rollback; manual approval through SNS and `PutApprovalResult`.
-- AI tools (Kiro, Bedrock, AWS DevOps Agent) assist provisioning, review and validation; deterministic gates and least privilege stay.
+- AI tools (Kiro, Bedrock, AWS Ops Agent) assist provisioning, review and validation; deterministic gates and least privilege stay.

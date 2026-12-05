@@ -1,0 +1,327 @@
+chapter: 22-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-22-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which RBAC object grants the permissions of a ClusterRole in every namespace of the cluster and on cluster-scoped resources?
+    body:
+      options:
+        - { id: a, text: { en: "RoleBinding" } }
+        - { id: b, text: { en: "ClusterRoleBinding" } }
+        - { id: c, text: { en: "Role" } }
+        - { id: d, text: { en: "ServiceAccount" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A ClusterRoleBinding binds a ClusterRole to its subjects across the whole cluster: in all namespaces and on cluster-scoped resources such as nodes. A ClusterRole on its own only defines rules; a binding is what grants them.
+      options:
+        a: { en: "A RoleBinding grants a Role or a ClusterRole only inside its own namespace." }
+        c: { en: "A Role only lists permissions inside one namespace and grants nothing until it is bound." }
+        d: { en: "A ServiceAccount is an identity for workloads; it can be the subject of a binding but grants no permissions itself." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-22-02
+    objective: "2.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which Pod Security Standards profile is entirely unrestricted and is meant for trusted system and infrastructure workloads, such as a network plugin?
+    body:
+      options:
+        - { id: a, text: { en: "Baseline" } }
+        - { id: b, text: { en: "Restricted" } }
+        - { id: c, text: { en: "Privileged" } }
+        - { id: d, text: { en: "Unconfined" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Privileged profile is purposely open and applies no restrictions, so its Pods can bypass the usual container isolation, for example by using the node's network. It is intended for system-level workloads managed by trusted users.
+      options:
+        a: { en: "Baseline blocks known privilege escalations such as privileged containers and host namespaces, so it is not unrestricted." }
+        b: { en: "Restricted is the most hardened profile: non-root, no privilege escalation, dropped capabilities, seccomp." }
+        d: { en: "`Unconfined` is a seccomp profile type, not one of the three Pod Security Standards profiles." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The Kubernetes documentation groups security controls into the lifecycle phases Develop, Distribute, Deploy and Runtime. A team enables encryption at rest for API objects and enforces the Pod Security Standards in its namespaces. To which phase do these two controls belong?
+    body:
+      options:
+        - { id: a, text: { en: "Develop" } }
+        - { id: b, text: { en: "Distribute" } }
+        - { id: c, text: { en: "Deploy" } }
+        - { id: d, text: { en: "Runtime" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Runtime phase protects the running cluster: access to the API, compute (Pod Security Standards, resource quotas, seccomp) and storage (encryption at rest for volumes and API objects), plus networking and observability.
+      options:
+        a: { en: "Develop is about the integrity of code and development environments: code review, threat modeling." }
+        b: { en: "Distribute covers the supply chain: scanning artifacts, private registries, trusted sources." }
+        c: { en: "Deploy restricts what is deployed, by whom and where, for example by verifying the identity of image artifacts." }
+    references:
+      - title: Cloud Native Security and Kubernetes
+        url: https://kubernetes.io/docs/concepts/security/cloud-native-security/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-22-04
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker copied the ServiceAccount token mounted in Pod `report-5f7b` before the Pod was deleted. The token had not yet reached its expiry time. What happens when the attacker presents it to the kube-apiserver after the deletion?
+    body:
+      options:
+        - { id: a, text: { en: "It works until the ServiceAccount itself is deleted" } }
+        - { id: b, text: { en: "It works until its expiry time, then the kubelet renews it" } }
+        - { id: c, text: { en: "It works only from the node where the Pod used to run" } }
+        - { id: d, text: { en: "It is rejected, because the token was bound to the deleted Pod" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The kubelet gets Pod tokens from the TokenRequest API, which issues bound tokens tied to the lifetime of the Pod. When the Pod is deleted, the API server invalidates the token immediately, even if its expiry time has not passed.
+      options:
+        a: { en: "That was the behavior of legacy Secret-based tokens; a projected token is bound to the Pod, not only to the ServiceAccount." }
+        b: { en: "The kubelet rotates tokens only for running Pods; a deleted Pod's token is already invalid and is never renewed." }
+        c: { en: "Tokens aren't tied to a source node; the binding to the Pod object is what makes it invalid." }
+    references:
+      - title: Service Accounts
+        url: https://kubernetes.io/docs/concepts/security/service-accounts/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-22-05
+    objective: "2.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The application `billing` in namespace `shop` reads one Secret, `db-cred`, by name. Namespace `shop` holds many other Secrets. Following least privilege, which rule should the application's Role contain?
+    body:
+      options:
+        - { id: a, text: { en: "`resources: [\"secrets\"]`, `verbs: [\"get\", \"list\"]`" } }
+        - { id: b, text: { en: "`resources: [\"secrets\"]`, `resourceNames: [\"db-cred\"]`, `verbs: [\"get\"]`" } }
+        - { id: c, text: { en: "`resources: [\"secrets\"]`, `verbs: [\"watch\"]`" } }
+        - { id: d, text: { en: "`resources: [\"*\"]`, `resourceNames: [\"db-cred\"]`, `verbs: [\"get\"]`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `resourceNames` restricts a rule to named objects, so `get` on `db-cred` only lets the application read that one Secret. Reading Secrets is sensitive because their values are only base64-encoded: access should be granted per Secret when possible.
+      options:
+        a: { en: "`list` returns the contents of every Secret of the namespace, which goes far beyond the single Secret the application needs." }
+        c: { en: "`watch` streams every Secret of the namespace with its data, and doesn't give the `get` the application uses." }
+        d: { en: "The wildcard covers every resource type; any object named `db-cred`, of any kind, would be readable." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `payments` has the label `pod-security.kubernetes.io/enforce: baseline`. User `lee` has a RoleBinding to the ClusterRole `edit` in `payments`. When `lee` creates a Pod with `hostNetwork: true` there, the request is denied. An administrator suggests binding `cluster-admin` to `lee` to fix it. What is the result of that change?
+    body:
+      options:
+        - { id: a, text: { en: "The Pod is created, because `cluster-admin` skips admission control" } }
+        - { id: b, text: { en: "Still denied: the request passed authorization and fails at admission" } }
+        - { id: c, text: { en: "The Pod is created, because the request failed at authorization" } }
+        - { id: d, text: { en: "Still denied: the request failed authentication with `401`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `lee` is already authorized to create Pods through `edit`; Pod Security Admission rejects the Pod at the admission stage because the Baseline profile forbids host namespaces. Admission control runs after authorization for every authorized write, whatever the caller's roles. The fix is to change the Pod or the namespace's level, or to configure an explicit exemption in the admission controller.
+      options:
+        a: { en: "RBAC roles don't bypass admission: Pod Security Admission only skips requests that match an explicit exemption in its configuration." }
+        c: { en: "Authorization would answer `403 Forbidden` about missing permissions; `edit` already allows creating Pods, so the denial comes from admission." }
+        d: { en: "`401` means the caller couldn't be identified; `lee` was authenticated and authorized, and the Pod was refused by admission." }
+    references:
+      - title: Pod Security Admission
+        url: https://kubernetes.io/docs/concepts/security/pod-security-admission/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-22-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cluster administrator applies these objects. No Role named `pod-reader` exists in `payments`.
+
+        ```yaml
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: Role
+        metadata: { name: pod-reader, namespace: shop }
+        rules:
+        - { apiGroups: [""], resources: ["pods"], verbs: ["get", "list"] }
+        ---
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata: { name: read-pods, namespace: payments }
+        subjects:
+        - { kind: User, name: dana@example.com, apiGroup: rbac.authorization.k8s.io }
+        roleRef: { kind: Role, name: pod-reader, apiGroup: rbac.authorization.k8s.io }
+        ```
+
+        Which Pods can `dana@example.com` list through this binding?
+    body:
+      options:
+        - { id: a, text: { en: "The Pods of `shop`, where the Role is defined" } }
+        - { id: b, text: { en: "The Pods of `payments`, where the binding is defined" } }
+        - { id: c, text: { en: "None, because the binding refers to a Role of its own namespace" } }
+        - { id: d, text: { en: "The Pods of both `shop` and `payments`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A RoleBinding can only reference a Role in its own namespace (or a ClusterRole). This binding in `payments` therefore points to a `pod-reader` Role in `payments`, which doesn't exist, so it grants nothing; the Role in `shop` is not bound to anyone. RBAC has no implicit grants, so `dana` gets no access.
+      options:
+        a: { en: "The Role in `shop` would need a RoleBinding in `shop`; a binding in another namespace cannot reach it." }
+        b: { en: "The binding works in `payments`, but its `roleRef` resolves to a Role of `payments`, and there is none." }
+        d: { en: "Roles and RoleBindings never span namespaces; reaching several namespaces needs a binding in each or a ClusterRoleBinding." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-22-08
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Namespace `payments` enforces the Restricted profile. This container is rejected. The Pod has no Pod-level `securityContext` and no volumes.
+
+        ```yaml
+        containers:
+        - name: api
+          image: registry.example.com/payments/api:3.1
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+        ```
+
+        Which setting must be added for the Pod to be admitted?
+    body:
+      options:
+        - { id: a, text: { en: "`readOnlyRootFilesystem: true`" } }
+        - { id: b, text: { en: "`allowPrivilegeEscalation: false`" } }
+        - { id: c, text: { en: "`runAsGroup: 10001`" } }
+        - { id: d, text: { en: "`privileged: false`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Restricted profile requires `allowPrivilegeEscalation` to be explicitly `false`; leaving it unset is a violation. The container already meets the other Restricted controls: non-root user, `ALL` capabilities dropped and a `RuntimeDefault` seccomp profile.
+      options:
+        a: { en: "A read-only root file system is good hardening, but neither the Baseline nor the Restricted profile requires it." }
+        c: { en: "The Restricted profile checks that the user isn't root; it has no requirement on the group ID." }
+        d: { en: "An unset `privileged` field already means a non-privileged container, which meets both Baseline and Restricted." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-22-09
+    objective: "2.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company scans each image in CI, signs it with cosign, and a Kyverno policy admits only signed images. In March, a critical CVE is published for a library inside an image that has been running since January. The image is unchanged. Which control will reveal that the running workloads are affected?
+    body:
+      options:
+        - { id: a, text: { en: "The Kyverno signature check, which flags the image at its next restart" } }
+        - { id: b, text: { en: "Pod Security Admission, set to `warn` with the Restricted profile" } }
+        - { id: c, text: { en: "Rescanning the stored and deployed images against current vulnerability data" } }
+        - { id: d, text: { en: "Signing the image again with a new key and rotating the old one" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A scan only reports the vulnerabilities known when it runs. Scanning the images again, in the registry or in the cluster, with an up-to-date vulnerability database finds the new CVE in the unchanged image, so the team can rebuild and update it.
+      options:
+        a: { en: "A signature proves who built the image and that it wasn't modified; the image is unchanged, so its signature stays valid and nothing is flagged." }
+        b: { en: "Pod Security Admission checks Pod settings such as privileges and capabilities; it never inspects the packages of an image." }
+        d: { en: "A new signature still says nothing about the vulnerabilities of the content it signs." }
+    references:
+      - title: Cloud Native Security and Kubernetes
+        url: https://kubernetes.io/docs/concepts/security/cloud-native-security/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-22-10
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Pods in namespace `ci` run as the ServiceAccount `build-bot`. This binding exists, and `build-bot` has no other binding.
+
+        ```yaml
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: RoleBinding
+        metadata: { name: build-bot-edit, namespace: shop }
+        subjects:
+        - { kind: ServiceAccount, name: build-bot, namespace: ci }
+        roleRef: { kind: ClusterRole, name: edit, apiGroup: rbac.authorization.k8s.io }
+        ```
+
+        What can the `build-bot` Pods do with their mounted token?
+    body:
+      options:
+        - { id: a, text: { en: "Update Deployments and read Secrets in `shop`, with no such rights in `ci`" } }
+        - { id: b, text: { en: "Nothing, because a subject must live in the namespace of its RoleBinding" } }
+        - { id: c, text: { en: "Update Deployments in `shop`, but not read Secrets, which `edit` excludes" } }
+        - { id: d, text: { en: "Update Deployments and read Secrets in both `ci` and `shop`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Pods authenticate as `system:serviceaccount:ci:build-bot`, and a RoleBinding can name a ServiceAccount of another namespace. The binding grants the ClusterRole `edit` only in `shop`, and `edit` includes access to Secrets and to running Pods as any ServiceAccount of that namespace, so it is far from least privilege.
+      options:
+        b: { en: "A RoleBinding's subject can be a ServiceAccount from any namespace, identified by its `namespace` field." }
+        c: { en: "Unlike `view`, the `edit` ClusterRole does allow reading and changing Secrets in the namespace where it is bound." }
+        d: { en: "The permissions apply where the RoleBinding is, `shop`; the ServiceAccount's own namespace `ci` gets nothing from it." }
+    references:
+      - title: Using RBAC Authorization
+        url: https://kubernetes.io/docs/reference/access-authn-authz/rbac/
+      - title: Service Accounts
+        url: https://kubernetes.io/docs/concepts/security/service-accounts/

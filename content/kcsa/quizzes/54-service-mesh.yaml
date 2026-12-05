@@ -1,0 +1,330 @@
+chapter: 54-service-mesh
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-54-01
+    objective: "5.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A service mesh secures traffic between workloads with mutual TLS (mTLS). What does mTLS add compared with ordinary TLS, where only the server presents a certificate?
+    body:
+      options:
+        - { id: a, text: { en: "The client also presents a certificate, so both ends are authenticated" } }
+        - { id: b, text: { en: "The traffic is encrypted twice, once by each end of the connection" } }
+        - { id: c, text: { en: "The server's certificate is checked against a public certificate authority" } }
+        - { id: d, text: { en: "The HTTP method and path of each request are checked against a policy" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With mTLS, client and server each present a certificate and verify the other's, so the connection is encrypted and both identities are authenticated. A mesh then uses the authenticated peer identity, tied to the workload's ServiceAccount, in its authorization policies.
+      options:
+        b: { en: "mTLS establishes one encrypted session, like TLS; the difference is the client authentication, not a second layer of encryption." }
+        c: { en: "Mesh certificates are issued by the mesh's own certificate authority, not a public one, and this concerns the server side only." }
+        d: { en: "Checking methods and paths is the job of authorization policies; mTLS itself only encrypts and authenticates." }
+    references:
+      - title: Istio / Security
+        url: https://istio.io/latest/docs/concepts/security/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-54-02
+    objective: "5.4.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In SPIFFE, what is an SVID?
+    body:
+      options:
+        - { id: a, text: { en: "The URI that names a workload inside a trust domain" } }
+        - { id: b, text: { en: "The set of root certificates used to verify a trust domain" } }
+        - { id: c, text: { en: "The document with which a workload proves its identity" } }
+        - { id: d, text: { en: "The local API that hands identities to the workloads" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A SPIFFE Verifiable Identity Document (SVID) is the document a workload presents to prove its SPIFFE ID to a resource or caller. It is an X.509 certificate (X.509-SVID) or a signed token (JWT-SVID).
+      options:
+        a: { en: "This is the SPIFFE ID, the name; the SVID is the signed document that proves it." }
+        b: { en: "This is the trust bundle, used to verify SVIDs rather than to present an identity." }
+        d: { en: "This is the Workload API, which delivers SVIDs and trust bundles to workloads." }
+    references:
+      - title: SPIFFE Concepts | SPIFFE
+        url: https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-54-03
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an Istio mesh, a `PeerAuthentication` named `default` in the root namespace `istio-system` sets `mtls.mode: STRICT`. The `legacy` namespace has its own `PeerAuthentication` with `mtls.mode: PERMISSIVE`. A Pod outside the mesh sends plaintext requests to meshed workloads in `legacy` and in `payments`.
+
+        Which requests are accepted?
+    body:
+      options:
+        - { id: a, text: { en: "Neither, because the mesh-wide `STRICT` policy overrides the namespace policy" } }
+        - { id: b, text: { en: "Both, because a `PERMISSIVE` policy anywhere relaxes the whole mesh" } }
+        - { id: c, text: { en: "Only those to `legacy`, because the narrowest matching policy applies" } }
+        - { id: d, text: { en: "Only those to `payments`, because `legacy` workloads require a sidecar" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Istio applies the narrowest matching peer authentication policy to each workload: workload-specific, then namespace-wide, then mesh-wide. Workloads in `legacy` use their namespace policy, `PERMISSIVE`, and accept plaintext; workloads in `payments` fall back to the mesh-wide `STRICT` policy and reject it.
+      options:
+        a: { en: "It works the other way round: the namespace policy is more specific, so it wins over the mesh-wide one for `legacy`." }
+        b: { en: "A namespace policy applies only to its namespace; `payments` still uses the mesh-wide `STRICT` mode." }
+        d: { en: "`payments` is under `STRICT` mode and rejects plaintext; `legacy` workloads are meshed and accept it in `PERMISSIVE` mode." }
+    references:
+      - title: Istio / Security
+        url: https://istio.io/latest/docs/concepts/security/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-54-04
+    objective: "5.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To bring the `orders` namespace into an Istio sidecar mesh, an administrator labels it `istio-injection=enabled`. An hour later, the Pods that were already running still have a single container and send plaintext traffic.
+
+        Why, and what should be done?
+    body:
+      options:
+        - { id: a, text: { en: "The label needs a waypoint proxy; deploy a waypoint for the namespace" } }
+        - { id: b, text: { en: "Injection happens when a Pod is created; restart the namespace's workloads" } }
+        - { id: c, text: { en: "Injection waits for a `STRICT` policy; create a `PeerAuthentication` first" } }
+        - { id: d, text: { en: "The label applies only to new namespaces; recreate the `orders` namespace" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Automatic sidecar injection is done by a mutating admission webhook, so it occurs at Pod creation time. Pods that already existed are not changed; restarting or rolling out their Deployments creates new Pods, which receive the sidecar.
+      options:
+        a: { en: "Waypoints belong to ambient mode and handle layer 7; sidecar injection doesn't depend on them." }
+        c: { en: "Peer authentication sets which traffic sidecars accept; it doesn't trigger injection." }
+        d: { en: "The label works on existing namespaces; it affects the Pods created in them after it is set." }
+    references:
+      - title: Installing the Sidecar
+        url: https://istio.io/latest/docs/setup/additional-setup/sidecar-injection/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-54-05
+    objective: "5.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every Pod of the cluster has an Istio sidecar, and a mesh-wide `PeerAuthentication` enforces `STRICT` mTLS. No `AuthorizationPolicy` exists. A meshed Pod in the `sandbox` namespace, running under an unrelated ServiceAccount, calls `payments-api`.
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The call is rejected, because `STRICT` mode accepts only callers of the same namespace" } }
+        - { id: b, text: { en: "The call is rejected, because the caller's ServiceAccount isn't named in any policy" } }
+        - { id: c, text: { en: "The call is accepted only if a NetworkPolicy allows it, since Istio grants nothing by default" } }
+        - { id: d, text: { en: "The call is accepted, because mTLS authenticates the caller but doesn't authorize it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `STRICT` mode requires every connection to use mTLS, which encrypts it and authenticates the caller's identity. Deciding which identities may call is the role of authorization policies, and Istio allows all requests to a workload that has no authorization policy. An `ALLOW` policy on `payments-api` is needed to restrict callers.
+      options:
+        a: { en: "`STRICT` is about accepting only mTLS traffic; it has no notion of namespaces of callers." }
+        b: { en: "Without any `AuthorizationPolicy`, nothing requires the caller to be named: all authenticated requests are allowed." }
+        c: { en: "With no NetworkPolicy, Kubernetes allows the traffic, and Istio allows requests to workloads without authorization policies." }
+    references:
+      - title: Istio / Security
+        url: https://istio.io/latest/docs/concepts/security/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-54-06
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp runs one SPIRE deployment for its staging and production clusters, with the single trust domain `example.com`. Staging entries issue `spiffe://example.com/staging/payments` and production entries `spiffe://example.com/prod/payments`. Production services verify callers with the trust bundle of `example.com` and check that the path starts with `/prod/`. A staging administrator can create registration entries.
+
+        What is the main weakness, and what fixes it?
+    body:
+      options:
+        - { id: a, text: { en: "Staging could be issued `/prod/` IDs that production trusts; use separate trust domains" } }
+        - { id: b, text: { en: "Path-based IDs can't be verified over TLS; switch every service to JWT-SVIDs" } }
+        - { id: c, text: { en: "The trust bundle exposes private keys to staging; rotate the keys of the bundle" } }
+        - { id: d, text: { en: "Shared agents attest all workloads alike; disable workload attestation in staging" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A trust domain is the root of trust: every SVID signed for `example.com` verifies against the same bundle, whatever its path. Someone who can register staging workloads can therefore obtain an SVID under `/prod/` that production accepts. SPIFFE recommends separate trust domains for environments such as staging and production, so that production trusts only its own bundle.
+      options:
+        b: { en: "X.509-SVIDs carry their SPIFFE ID and are verified during the TLS handshake; JWT-SVIDs add replay risk and don't fix the shared root." }
+        c: { en: "A trust bundle contains CA certificates, not private keys; rotating it keeps one root of trust for both environments." }
+        d: { en: "Without workload attestation no workload could receive an SVID, and the shared root of trust would remain." }
+    references:
+      - title: SPIFFE Concepts | SPIFFE
+        url: https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-54-07
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every Pod has an Istio sidecar with `STRICT` mTLS. Only these two policies exist. The `frontend` Pod in `shop` sends `GET /admin/stats` to `payments-api`.
+
+        ```yaml
+        kind: AuthorizationPolicy        # payments/deny-shop-admin
+        spec:
+          selector: { matchLabels: { app: payments-api } }
+          action: DENY
+          rules:
+          - from: [{ source: { namespaces: ["shop"] } }]
+            to: [{ operation: { paths: ["/admin/*"] } }]
+        ---
+        kind: AuthorizationPolicy        # payments/allow-frontend
+        spec:
+          selector: { matchLabels: { app: payments-api } }
+          action: ALLOW
+          rules:
+          - from: [{ source: { principals: ["cluster.local/ns/shop/sa/frontend"] } }]
+        ```
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "Allowed, because a rule naming the exact principal beats a namespace rule" } }
+        - { id: b, text: { en: "Denied, because `DENY` policies are evaluated before `ALLOW` policies" } }
+        - { id: c, text: { en: "Allowed, because `ALLOW` policies are evaluated before `DENY` policies" } }
+        - { id: d, text: { en: "Denied, because the `ALLOW` rule doesn't list any permitted path" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Istio checks policies in layers: `CUSTOM`, then `DENY`, then `ALLOW`. The request comes from the `shop` namespace and targets `/admin/stats`, so the `DENY` rule matches and the request is rejected before the `ALLOW` policy is considered.
+      options:
+        a: { en: "Istio doesn't rank rules by specificity; the action layers decide, and `DENY` comes first." }
+        c: { en: "The order is the opposite: a matching `DENY` wins whatever the `ALLOW` policies say." }
+        d: { en: "A rule without `to` matches every operation, so the `ALLOW` policy would allow any path; the denial comes from the `DENY` policy." }
+    references:
+      - title: Istio / Security
+        url: https://istio.io/latest/docs/concepts/security/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-54-08
+    objective: "5.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `payments` namespace runs in Istio ambient mode with ztunnel only; no waypoint proxy is deployed. An `AuthorizationPolicy` with `action: ALLOW` selects `payments-api` and allows only the principal `cluster.local/ns/shop/sa/frontend`, with no HTTP conditions. A meshed Pod running as `shop/reports` opens a connection to `payments-api`.
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "Allowed, because authorization policies need a waypoint proxy in ambient mode" } }
+        - { id: b, text: { en: "Denied, because ztunnel enforces layer 4 authorization based on identity" } }
+        - { id: c, text: { en: "Allowed, because ztunnel enforces only `DENY` policies, never `ALLOW` ones" } }
+        - { id: d, text: { en: "Denied, because ambient mode blocks all traffic until a waypoint is deployed" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The per-node ztunnel handles layer 3 and 4 functions: mTLS, authentication, L4 authorization and telemetry. A policy that only checks the caller's principal is a layer 4 rule, so ztunnel enforces it and refuses the connection from `shop/reports`. A waypoint is needed only for layer 7 conditions such as HTTP methods or paths.
+      options:
+        a: { en: "Only layer 7 policies need a waypoint; identity-based layer 4 policies are enforced by ztunnel." }
+        c: { en: "ztunnel enforces L4 authorization policies of both kinds; an `ALLOW` policy denies callers it doesn't match." }
+        d: { en: "Waypoints are optional: without one, ambient workloads communicate over ztunnel with mTLS and L4 policy." }
+    references:
+      - title: Istio / Overview
+        url: https://istio.io/latest/docs/ambient/overview/
+      - title: Istio / Security
+        url: https://istio.io/latest/docs/concepts/security/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-54-09
+    objective: "5.4.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An attacker installs a SPIRE Agent on a machine they control and points it at Example Corp's SPIRE Server, hoping to obtain SVIDs for the `payments` workloads. On their own machine, they can make any process look like it runs in namespace `payments` with ServiceAccount `api`.
+
+        Which SPIRE mechanism stops them?
+    body:
+      options:
+        - { id: a, text: { en: "Workload attestation, which checks the process's namespace and ServiceAccount" } }
+        - { id: b, text: { en: "The trust bundle, which the agent must present before it can request any SVID" } }
+        - { id: c, text: { en: "Node attestation, in which the agent must prove its node's identity to the server" } }
+        - { id: d, text: { en: "The JWT-SVID format, which binds every identity to the audience of the request" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When an agent first connects, it must prove the identity of its node to the server, for example with a cloud instance identity document, a join token or a Kubernetes ServiceAccount token. Only an attested agent receives its own SPIFFE ID and can serve the registration entries whose parent is that node, so a rogue machine gets nothing.
+      options:
+        a: { en: "Workload attestation runs on the agent's own node and queries its kernel and kubelet, which the attacker controls on that machine." }
+        b: { en: "A trust bundle holds public CA certificates used to verify SVIDs; it is not a secret that authenticates an agent." }
+        d: { en: "The SVID format matters only after issuance; the question is whether the rogue agent is trusted to obtain SVIDs at all." }
+    references:
+      - title: SPIRE Concepts | SPIFFE
+        url: https://spiffe.io/docs/latest/spire-about/spire-concepts/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-54-10
+    objective: "5.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every Pod of `payments` has an Istio sidecar, and no `PeerAuthentication` exists in the mesh. To block the untrusted `legacy` namespace, whose Pods have no sidecar, the team applies this policy:
+
+        ```yaml
+        apiVersion: security.istio.io/v1
+        kind: AuthorizationPolicy
+        metadata:
+          name: deny-legacy
+          namespace: payments
+        spec:
+          action: DENY
+          rules:
+          - from:
+            - source:
+                namespaces: ["legacy"]
+        ```
+
+        A Pod in `legacy` sends a plaintext HTTP request to `payments-api`. What happens?
+    body:
+      options:
+        - { id: a, text: { en: "Denied, because the sidecar reads the namespace from the caller's Pod labels" } }
+        - { id: b, text: { en: "Denied, because `DENY` policies apply to all traffic before mTLS is checked" } }
+        - { id: c, text: { en: "Rejected, because sidecars accept only mTLS when no mode is configured" } }
+        - { id: d, text: { en: "Allowed, because plaintext carries no identity, so the namespace rule can't match" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The source namespace comes from the peer identity that mTLS provides, so Istio requires mTLS for `namespaces` and `principals` rules. With no `PeerAuthentication`, the effective mode is `PERMISSIVE`: the plaintext request is accepted, has no identity, doesn't match the `DENY` rule, and goes through. Enforcing `STRICT` mTLS for `payments` closes this bypass.
+      options:
+        a: { en: "The sidecar doesn't look up the caller's Pod; the namespace is derived from the mTLS peer identity, which plaintext lacks." }
+        b: { en: "The `DENY` rule can only match the namespace through the mTLS identity; for plaintext the source namespace is unknown." }
+        c: { en: "Without a `PeerAuthentication`, the default mode is `PERMISSIVE`, which accepts plaintext." }
+    references:
+      - title: Istio / Security
+        url: https://istio.io/latest/docs/concepts/security/

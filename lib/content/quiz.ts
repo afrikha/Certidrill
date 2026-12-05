@@ -55,7 +55,8 @@ export interface QuizContext {
   /**
    * The exam formats other than `single` that the blueprint's typeMix offers.
    * With only one (Google Cloud: `multi`), positions 6-10 need two questions
-   * of it instead of two formats (docs/SPECS-QUIZ-CHAPITRE.md §4.3).
+   * of it instead of two formats; with none (`single` only: KCNA, KCSA), no
+   * format rule (docs/SPECS-QUIZ-CHAPITRE.md §4.3). Undefined: the general rule.
    */
   examFormats?: readonly string[];
 }
@@ -189,7 +190,7 @@ export function checkQuizFile(raw: unknown, file: string, ctx: QuizContext, bank
     if (ctx.terms) warnings.push(...terminologyWarnings(frenchTexts(item).join("\n"), ctx.terms).map((w) => `${where} ${w}`));
     questions.push({ ...q, position });
   });
-  for (const o of objectives) if (!tested.has(o)) problems.push(`objective ${o} of the chapter is not tested`);
+  problems.push(...untestedObjectives(objectives, tested));
   if (list.length > QUIZ_RULES.easy) {
     const problem = hardFormatProblem(hardFormats, hardOthers, ctx.examFormats);
     if (problem) problems.push(problem);
@@ -198,11 +199,26 @@ export function checkQuizFile(raw: unknown, file: string, ctx: QuizContext, bank
 }
 
 /**
+ * Every objective of the chapter tested, or, when the chapter has more
+ * objectives than a quiz has questions, ten different ones (§4.3).
+ */
+function untestedObjectives(objectives: ReadonlySet<string>, tested: ReadonlySet<string>): string[] {
+  if (objectives.size <= QUIZ_RULES.length) return [...objectives].filter((o) => !tested.has(o)).map((o) => `objective ${o} of the chapter is not tested`);
+  // More objectives than questions: every question tests a different objective.
+  return tested.size < QUIZ_RULES.length
+    ? [`the chapter has ${objectives.size} objectives: the ${QUIZ_RULES.length} questions must test ${QUIZ_RULES.length} different ones (have ${tested.size})`]
+    : [];
+}
+
+/**
  * Positions 6-10: two formats other than single, or, when the exam offers only
- * one such format, two questions of it (docs/SPECS-QUIZ-CHAPITRE.md §4.3).
+ * one such format, two questions of it, and no rule when the exam is single-answer
+ * only (docs/SPECS-QUIZ-CHAPITRE.md §4.3).
  */
 function hardFormatProblem(formats: ReadonlySet<string>, others: number, examFormats?: readonly string[]): string | undefined {
   const hard = `positions ${QUIZ_RULES.easy + 1}-${QUIZ_RULES.length}`;
+  // Single-answer exams (KCNA, KCSA): no format rule.
+  if (examFormats?.length === 0) return undefined;
   if (examFormats?.length === 1) {
     return others < 2 ? `${hard} need at least two ${examFormats[0]} questions (the only exam format other than single; have ${others})` : undefined;
   }
@@ -271,11 +287,16 @@ export async function checkQuizzes(dir: string, ctx: QuizContext): Promise<Quizz
   return result;
 }
 
-/** The formats other than `single` that a typeMix offers (a share above 0). */
-export function examFormats(typeMix: Readonly<Record<string, { max: number } | undefined>>): string[] {
-  return Object.entries(typeMix)
-    .filter(([type, share]) => type !== "single" && (share?.max ?? 0) > 0)
+/**
+ * The formats other than `single` that a typeMix offers (a share above 0):
+ * empty when it offers `single` only (KCNA, KCSA), undefined when it offers
+ * nothing (empty or mistyped), so that the general rule applies.
+ */
+export function examFormats(typeMix: Readonly<Record<string, { max: number } | undefined>>): string[] | undefined {
+  const offered = Object.entries(typeMix)
+    .filter(([, share]) => (share?.max ?? 0) > 0)
     .map(([type]) => type);
+  return offered.length === 0 ? undefined : offered.filter((type) => type !== "single");
 }
 
 /** The context of the checks from the loaded content, course and bank. */

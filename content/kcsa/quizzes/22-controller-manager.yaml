@@ -1,0 +1,301 @@
+chapter: 22-controller-manager
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcsa-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every new namespace automatically gets a ServiceAccount named `default`. Which component creates it?
+    body:
+      options:
+        - { id: a, text: { en: "The ServiceAccount admission plugin of kube-apiserver" } }
+        - { id: b, text: { en: "The kubelet of the node that runs the first Pod" } }
+        - { id: c, text: { en: "The ServiceAccount controller of kube-controller-manager" } }
+        - { id: d, text: { en: "The node controller of the cloud-controller-manager" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The ServiceAccount controller runs in kube-controller-manager. It manages the ServiceAccounts inside namespaces and makes sure that a ServiceAccount named `default` exists in every active namespace.
+      options:
+        a: { en: "The ServiceAccount admission plugin acts on Pods (for example it sets their ServiceAccount and adds the token volume); it doesn't create ServiceAccounts." }
+        b: { en: "Kubelets run Pods and report node status; they don't create API objects such as ServiceAccounts in namespaces." }
+        d: { en: "The CCM node controller updates Node objects with cloud information; it has nothing to do with ServiceAccounts." }
+    references:
+      - title: Managing Service Accounts
+        url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcsa-qz-22-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Which kube-controller-manager feature is enabled by default and should be turned off on production control planes that don't need it?
+    body:
+      options:
+        - { id: a, text: { en: "Profiling at `/debug/pprof/`, with `--profiling=false`" } }
+        - { id: b, text: { en: "Leader election, with `--leader-elect=false`" } }
+        - { id: c, text: { en: "The secure port 10257, with `--secure-port=0`" } }
+        - { id: d, text: { en: "Unauthorized health paths, with an empty `--authorization-always-allow-paths`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `--profiling` defaults to `true` and exposes profiling data through `host:port/debug/pprof/`. It is a debugging aid that reveals internal details of the process, so hardening guides turn it off when it isn't needed.
+      options:
+        b: { en: "Leader election ensures that only one replica runs the control loops; disabling it in a replicated control plane would break it, and it isn't a security exposure." }
+        c: { en: "The secure port serves health and metrics over HTTPS with authentication and authorization; you restrict it (bind address), you don't remove it." }
+        d: { en: "Only `/healthz`, `/readyz` and `/livez` skip authorization by default; probes rely on them, and they expose no sensitive data." }
+    references:
+      - title: kube-controller-manager
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcsa-qz-22-03
+    objective: "2.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        You replace the `cluster-admin` binding of a cloud-controller-manager with narrower rules. One of its controllers configures cloud routes so that Pods on different nodes can reach each other.
+
+        Which controller is it, and what access to Node objects does it need?
+    body:
+      options:
+        - { id: a, text: { en: "The node controller, which needs full access to Nodes, including `delete`" } }
+        - { id: b, text: { en: "The service controller, which needs `list` and `watch` on Nodes only" } }
+        - { id: c, text: { en: "The route controller, which needs `patch` and `update` on Nodes" } }
+        - { id: d, text: { en: "The route controller, which needs only `get` access on Nodes" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The route controller configures routes in the cloud so that containers on different nodes can communicate. It only reads Node objects, so the documentation lists `get` on Nodes as its access.
+      options:
+        a: { en: "The node controller updates and deletes Node objects; it doesn't configure routes." }
+        b: { en: "The service controller manages cloud load balancers for Services; its access is on Services and their status." }
+        c: { en: "The route controller doesn't modify Node objects; `get` is all it needs." }
+    references:
+      - title: Cloud Controller Manager
+        url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcsa-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator removes `--service-account-private-key-file` from kube-controller-manager to stop legacy Secret-based tokens. Pods keep receiving short-lived projected ServiceAccount tokens.
+
+        Which component issues these tokens?
+    body:
+      options:
+        - { id: a, text: { en: "The token controller of kube-controller-manager, with a key it generates" } }
+        - { id: b, text: { en: "kube-apiserver, through the TokenRequest API that the kubelet calls" } }
+        - { id: c, text: { en: "The kubelet, which signs them with its own client certificate key" } }
+        - { id: d, text: { en: "The ServiceAccount admission plugin, when it admits each new Pod" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The kubelet fetches time-bound tokens with the TokenRequest API, which kube-apiserver serves and signs. The controller manager's `--service-account-private-key-file` only enables and signs legacy Secret-based tokens, so removing it doesn't affect projected tokens.
+      options:
+        a: { en: "The token controller fills legacy token Secrets; it doesn't generate keys, and it is not involved in projected tokens." }
+        c: { en: "The kubelet requests tokens from the API server; it can't issue ServiceAccount tokens that the API server would trust." }
+        d: { en: "The admission plugin adds the projected volume to the Pod spec; the token itself is obtained later through TokenRequest." }
+    references:
+      - title: Managing Service Accounts
+        url: https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/
+      - title: kube-controller-manager
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcsa-qz-22-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A review finds that kube-controller-manager authenticates to the API server with a client certificate whose organization is `system:masters`, long after the cluster was bootstrapped.
+
+        What is the recommended change?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the certificate but set `--bind-address=127.0.0.1` so that only local clients reach the process." } }
+        - { id: b, text: { en: "Keep the certificate but rotate it every month so that a stolen copy expires quickly." } }
+        - { id: c, text: { en: "Use a dedicated controller-manager identity, and enable `--use-service-account-credentials`." } }
+        - { id: d, text: { en: "Keep the certificate but set `--profiling=false` to reduce what the process exposes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          After bootstrapping, neither users nor components should authenticate as `system:masters`, which is meant only for break-glass access, and the security checklist warns against running kube-controller-manager as `system:masters`. It should use its own identity authorized by RBAC, with `--use-service-account-credentials` so that each controller gets its own narrow role.
+      options:
+        a: { en: "The bind address limits who can reach the controller manager's own port; the credential would still carry unrestricted cluster access." }
+        b: { en: "Rotation shortens the life of a stolen copy, but the identity itself stays all-powerful." }
+        d: { en: "Disabling profiling is good hygiene but leaves the `system:masters` credential in place." }
+    references:
+      - title: Security Checklist
+        url: https://kubernetes.io/docs/concepts/security/security-checklist/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcsa-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform engineer can create CertificateSigningRequests and approve them for the signer `kubernetes.io/kube-apiserver-client`. A colleague claims that kube-controller-manager will sign whatever the engineer approves, because it holds the cluster signing key.
+
+        Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Approved requests are signed by kube-controller-manager with the cluster signing key, so approval rights must be tightly limited." } }
+        - { id: b, text: { en: "Approved requests are signed by kube-apiserver with its serving key, so they can't be used as client certificates." } }
+        - { id: c, text: { en: "Approved requests are signed by the kubelet of the requester's node, so they only work against that kubelet." } }
+        - { id: d, text: { en: "Approved requests are never signed automatically; an administrator must sign them offline with the CA key." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The CSR signing controller of kube-controller-manager signs approved requests with the key given by `--cluster-signing-key-file`, the cluster CA in kubeadm, which kube-apiserver trusts for client certificates. Whoever can create and approve such requests can obtain client certificates for many identities, so these rights are as sensitive as the key itself.
+      options:
+        b: { en: "The API server doesn't sign CSRs with its serving key; signing is done by the controller manager's signing controller." }
+        c: { en: "Kubelets request certificates; they don't sign certificates for other identities." }
+        d: { en: "kube-controller-manager signs approved requests automatically for the built-in signers; no offline step is required." }
+    references:
+      - title: kube-controller-manager
+        url: https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcsa-qz-22-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On the control plane nodes, the cluster CA key and the ServiceAccount signing key are in `/etc/kubernetes/pki`, owned by root with mode `600`. Developers can create Pods in the namespace `tools`, which has no Pod Security Admission label, and nothing else restricts their Pod specs. A review shows that they could still read these key files.
+
+        Which change closes this path?
+    body:
+      options:
+        - { id: a, text: { en: "Set `--bind-address=127.0.0.1` on kube-controller-manager so that other hosts can't reach it." } }
+        - { id: b, text: { en: "Enforce the Baseline Pod Security Standard on `tools`, which forbids `hostPath` volumes." } }
+        - { id: c, text: { en: "Change the key files' mode from `600` to `400` so that root can no longer modify them." } }
+        - { id: d, text: { en: "Enable `--use-service-account-credentials` so that each controller gets its own identity." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A developer can create a Pod that runs as root, tolerates the control plane taint and mounts `/etc/kubernetes/pki` from the host with a `hostPath` volume; file permissions don't stop root in such a container. The Baseline (and Restricted) Pod Security Standard forbids `hostPath` volumes, so enforcing it on `tools` closes this path.
+      options:
+        a: { en: "The bind address protects the controller manager's network port, not files that a Pod mounts from the host." }
+        c: { en: "`400` still lets root read the files, and a container running as root with a `hostPath` mount reads them as root." }
+        d: { en: "Per-controller identities narrow API permissions; they don't change who can mount the key files from the host." }
+    references:
+      - title: Pod Security Standards
+        url: https://kubernetes.io/docs/concepts/security/pod-security-standards/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcsa-qz-22-08
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a self-managed cluster, an attacker steals the cloud API credential of the cloud-controller-manager. The credential is scoped to the actions that the CCM's node, route and service controllers perform for this cluster. The attacker has no Kubernetes credential.
+
+        What can the attacker do with it?
+    body:
+      options:
+        - { id: a, text: { en: "Read every Secret of the cluster, because the CCM's RBAC role comes with its cloud credential." } }
+        - { id: b, text: { en: "Issue client certificates for any user, because the CCM signs node certificates for the cluster." } }
+        - { id: c, text: { en: "Change the cluster's cloud routes and load balancers to redirect or disrupt its traffic." } }
+        - { id: d, text: { en: "Exec into any Pod, because the CCM's cloud identity is mapped to the `system:nodes` group." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The CCM uses two separate credentials: RBAC permissions toward the API server and a cloud credential toward the provider's API. The cloud credential lets its holder do what the route and service controllers do in the cloud, such as changing routes or load balancers, which is enough to disrupt or redirect cluster traffic, even without any Kubernetes access.
+      options:
+        a: { en: "The cloud credential doesn't authenticate to the Kubernetes API; the CCM's RBAC role belongs to its separate Kubernetes identity." }
+        b: { en: "The CCM doesn't sign certificates; CSR signing is done by kube-controller-manager with the cluster signing key." }
+        d: { en: "A cloud credential isn't a Kubernetes identity and isn't mapped to any Kubernetes group such as `system:nodes`." }
+    references:
+      - title: Cloud Controller Manager
+        url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcsa-qz-22-09
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        You replace the `cluster-admin` binding of a cloud-controller-manager with a dedicated ClusterRole. The service controller must keep creating cloud load balancers for `type: LoadBalancer` Services and publishing their addresses in the Services, with nothing more than it needs.
+
+        Which rules match the documented needs of the service controller?
+    body:
+      options:
+        - { id: a, text: { en: "`list` and `watch` on `services`, `patch` and `update` on `services/status`" } }
+        - { id: b, text: { en: "`create` and `delete` on `services`, `get` on `services/status`" } }
+        - { id: c, text: { en: "`get` on `nodes`, `create` on `endpointslices` in every namespace" } }
+        - { id: d, text: { en: "every verb on `nodes`, `patch` on `nodes/status` in every namespace" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The service controller watches Services to know which load balancers to build, and writes the resulting address into the Service status. The documentation therefore lists `list` and `watch` on Services and `patch` and `update` on their `status` subresource.
+      options:
+        b: { en: "The service controller doesn't create or delete Service objects (users do), and it must write the status, not only read it." }
+        c: { en: "`get` on Nodes is what the route controller needs; EndpointSlices are maintained by kube-controller-manager." }
+        d: { en: "Full access to Nodes is the node controller's need; granting it to the service controller would exceed least privilege." }
+    references:
+      - title: Cloud Controller Manager
+        url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcsa-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user may create and approve CertificateSigningRequests for the signer `kubernetes.io/kube-apiserver-client`. The cluster runs kube-apiserver v1.37 with the default admission plugins. The user submits a CSR whose subject has the common name `breakglass` and the organization `system:masters`.
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The CSR is created and, once approved, signed by kube-controller-manager, giving the user unrestricted access." } }
+        - { id: b, text: { en: "The CSR is created, but kube-controller-manager signs only CSRs whose approver is a member of `system:nodes`." } }
+        - { id: c, text: { en: "The CSR is created and signed, but RBAC denies the certificate's requests until a binding names `system:masters`." } }
+        - { id: d, text: { en: "The CSR is rejected at creation by the CertificateSubjectRestriction admission plugin, enabled by default." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CertificateSubjectRestriction is enabled by default. It rejects any new CSR for the `kubernetes.io/kube-apiserver-client` signer that asks for the group (organization) `system:masters`. The user's rights remain dangerous, though: approved CSRs are signed with the cluster signing key, so certificates for other privileged identities can still be obtained.
+      options:
+        a: { en: "This is exactly what the default admission plugin prevents: the CSR never gets created, so it can't be approved or signed." }
+        b: { en: "There is no such rule; the approval rights themselves are checked by the CertificateApproval admission plugin." }
+        c: { en: "`system:masters` is a superuser group that doesn't need RBAC bindings; the protection is the admission check on the CSR." }
+    references:
+      - title: Admission Control in Kubernetes
+        url: https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/

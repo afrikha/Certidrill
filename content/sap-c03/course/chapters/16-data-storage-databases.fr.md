@@ -52,7 +52,7 @@ Une conception combinée type : les producteurs écrivent dans Kinesis Data Stre
 | Documents compatibles MongoDB | Amazon DocumentDB |
 | Données fortement connectées, parcours de graphes | Amazon Neptune |
 | Charges de travail Cassandra (CQL) | Amazon Keyspaces |
-| Séries temporelles à fort débit d'ingestion | Amazon Timestream |
+| Séries temporelles à fort débit d'ingestion | Amazon Timestream for InfluxDB (Timestream for LiveAnalytics est fermé aux nouveaux clients depuis le 20 juin 2025) |
 | Base de données principale en mémoire durable, compatible Redis OSS ou Valkey | Amazon MemoryDB |
 
 Critères de sélection que l'examen combine :

@@ -1,0 +1,315 @@
+chapter: 13-data-stores
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dvac03-qz-13-01
+    objective: "1.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer must let an application query an existing Amazon DynamoDB table in production by an attribute that isn't part of the table's primary key. The table must stay in place.
+
+        Which type of index can the developer add to the existing table?
+    body:
+      options:
+        - { id: a, text: { en: "A local secondary index" } }
+        - { id: b, text: { en: "A global secondary index" } }
+        - { id: c, text: { en: "A second partition key" } }
+        - { id: d, text: { en: "A replacement sort key" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A global secondary index can be created with the table or added to an existing table later, and its partition key (and optional sort key) can be any attribute. It has its own throughput settings and supports eventually consistent reads only.
+      options:
+        a: { en: "Local secondary indexes are created only at the same time as the table; one can't be added to an existing table." }
+        c: { en: "A table has exactly one primary key, with one partition key; it can't receive a second one." }
+        d: { en: "The key schema of a table can't be changed after creation; alternate keys are provided by indexes." }
+    references:
+      - title: Improving data access with secondary indexes in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dvac03-qz-13-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer enables time to live (TTL) on an Amazon DynamoDB table that stores temporary access codes, with an attribute that holds each code's expiration time.
+
+        Which statement about the items that TTL deletes is true?
+    body:
+      options:
+        - { id: a, text: { en: "They are deleted without consuming write throughput." } }
+        - { id: b, text: { en: "They are deleted in the second when they expire." } }
+        - { id: c, text: { en: "Their TTL attribute holds an ISO 8601 date string." } }
+        - { id: d, text: { en: "Their deletion never appears in DynamoDB Streams." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          DynamoDB deletes expired items automatically, typically within a few days of their expiration time, and these deletions don't consume write throughput. The TTL attribute must be a Number holding a Unix epoch time in seconds.
+      options:
+        b: { en: "TTL isn't a timer: expired items are deleted within a few days, and until then they can still be returned by reads." }
+        c: { en: "The attribute must be a Number in epoch seconds; items whose TTL attribute isn't a Number are ignored by TTL." }
+        d: { en: "TTL deletions go to DynamoDB Streams as service deletions, which lets a function archive expired items." }
+    references:
+      - title: Using time to live (TTL) in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dvac03-qz-13-03
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A web application runs on Amazon EC2 instances in an Auto Scaling group and keeps user session data in instance memory, so users lose their session when an instance is terminated. The company wants a shared key-value store for the sessions with submillisecond read latency. A lost session is acceptable because users can sign in again.
+
+        Which data store should the developer use?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon DynamoDB table in on-demand capacity mode" } }
+        - { id: b, text: { en: "An Amazon EFS file system mounted on every instance" } }
+        - { id: c, text: { en: "An Amazon ElastiCache cache that uses the Valkey engine" } }
+        - { id: d, text: { en: "An Amazon S3 bucket with one object for each session" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An in-memory key-value store such as ElastiCache gives submillisecond access to data that all the instances share. Durability isn't required here, since a lost session only means signing in again, so an in-memory cache fits the access pattern.
+      options:
+        a: { en: "DynamoDB is a durable key-value store with single-digit millisecond latency, not submillisecond reads, unless a DAX cache is added." }
+        b: { en: "A shared file system works, but file operations over the network don't give submillisecond key-value access." }
+        d: { en: "S3 stores objects durably, with request latencies far above a millisecond, so it can't meet the latency requirement." }
+    references:
+      - title: Common ElastiCache Use Cases and How ElastiCache Can Help
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/elasticache-use-cases.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dvac03-qz-13-04
+    objective: "1.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon DynamoDB table in provisioned capacity mode receives 25 PutItem requests each second. Each item is 3.5 KB. The writes don't use transactions.
+
+        How many write capacity units (WCUs) does this workload need?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "25" } }
+        - { id: b, text: { en: "50" } }
+        - { id: c, text: { en: "88" } }
+        - { id: d, text: { en: "100" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          One WCU is one write per second of an item up to 1 KB. The item size is divided by 1 KB and rounded up for each item: 3.5 KB needs 4 WCUs, so 25 writes per second need 4 x 25 = 100 WCUs.
+      options:
+        a: { en: "25 WCUs would cover items of up to 1 KB only; each 3.5 KB write needs 4 WCUs." }
+        b: { en: "50 WCUs applies the 4 KB read unit size to writes, but write capacity units are sized per 1 KB." }
+        c: { en: "88 multiplies the total size (25 x 3.5 KB) before rounding; DynamoDB rounds up the size of each item first." }
+    references:
+      - title: DynamoDB provisioned capacity mode
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/provisioned-capacity-mode.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dvac03-qz-13-05
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team adds a cache with the Valkey engine in front of an Amazon RDS for PostgreSQL database. Traffic is unpredictable. The team doesn't want to choose node types or a number of nodes, or to plan the cache's capacity.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon ElastiCache node-based cluster with cluster mode enabled" } }
+        - { id: b, text: { en: "An Amazon ElastiCache serverless cache that uses Valkey" } }
+        - { id: c, text: { en: "A DynamoDB Accelerator (DAX) cluster in front of the database" } }
+        - { id: d, text: { en: "An Amazon ElastiCache node-based cluster of the largest node type" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          ElastiCache Serverless removes capacity planning: it monitors the memory, compute and network bandwidth that the application uses and scales to meet its needs. It supports Valkey 7.2 and later, and the application still uses it as a cache for the RDS data.
+      options:
+        a: { en: "Cluster mode allows horizontal scaling, but with a node-based cluster the team still chooses the node type and the number of nodes." }
+        c: { en: "DAX caches Amazon DynamoDB tables only; it can't sit in front of an RDS database." }
+        d: { en: "Choosing the largest node type is still capacity planning, and it pays for capacity that unpredictable traffic may not use." }
+    references:
+      - title: What is Amazon ElastiCache?
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dvac03-qz-13-06
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pricing application reads product items with GetItem through a DynamoDB Accelerator (DAX) cluster. A nightly batch job updates the prices by calling the DynamoDB API directly with the standard SDK client. After each run, the pricing application keeps returning old prices for several minutes. New prices must be returned as soon as the batch job writes them, and the pricing application's reads must still be served from the DAX cache.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Change the batch job to write through the DAX client so that DAX updates its item cache after each successful write." } }
+        - { id: b, text: { en: "Set ConsistentRead to true on the GetItem calls of the pricing application so that DAX refreshes the cached items." } }
+        - { id: c, text: { en: "Enable DynamoDB Streams on the table so that DAX receives each price change and updates the cached items." } }
+        - { id: d, text: { en: "Apply a custom parameter group with a shorter query cache TTL to the DAX cluster used by the application." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          DAX is a write-through cache: a write sent through DAX goes to DynamoDB and then updates the item cache, regardless of the item's TTL. Writes that bypass DAX leave the cached item and the table inconsistent until the item's TTL expires, which is what the application sees now.
+      options:
+        b: { en: "DAX passes strongly consistent reads to DynamoDB and doesn't cache their results, so the reads would no longer benefit from the cache." }
+        c: { en: "DAX doesn't consume DynamoDB Streams; it updates its item cache only for writes made through DAX." }
+        d: { en: "GetItem results live in the item cache, not the query cache, and a shorter TTL would only shorten the stale period, not remove it." }
+    references:
+      - title: DAX and DynamoDB consistency models
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.consistency.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dvac03-qz-13-07
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company stores signed contracts as objects in a new Amazon S3 bucket. Each contract version must be protected against overwrite and deletion for 5 years after upload, without application code that sets the retention of each object. When a court orders it, a legal operations IAM role must be able to delete a specific contract version before its retention period ends. No other principal may delete protected versions.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enable S3 Object Lock on the bucket with a default retention of 5 years in governance mode." } }
+        - { id: b, text: { en: "Enable S3 Object Lock on the bucket with a default retention of 5 years in compliance mode." } }
+        - { id: c, text: { en: "Grant s3:BypassGovernanceRetention only to the legal operations role, which sends the bypass header when it deletes." } }
+        - { id: d, text: { en: "Place a legal hold on each new contract version, and grant s3:PutObjectLegalHold to the legal operations role." } }
+        - { id: e, text: { en: "Enable MFA delete on the bucket, and give the legal operations role a virtual MFA device for its deletions." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Object Lock requires versioning, and a default retention protects every new object version for the set duration without per-object code. In governance mode, only principals with s3:BypassGovernanceRetention that send x-amz-bypass-governance-retention:true can delete a protected version early, so granting that permission to the legal role alone meets the court-order requirement.
+      options:
+        b: { en: "In compliance mode no user, not even the root user, can delete a protected version or shorten its retention, so the legal role couldn't delete it." }
+        d: { en: "A legal hold has no retention period, must be placed on each version, and can be removed by anyone with s3:PutObjectLegalHold; it doesn't give a 5-year protection." }
+        e: { en: "MFA delete only requires the bucket owner's MFA code to delete object versions; it sets no retention period, so versions aren't protected for 5 years." }
+    references:
+      - title: Locking objects with Object Lock
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dvac03-qz-13-08
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An Amazon DynamoDB table named Orders has the partition key CustomerId and the sort key OrderDate. Customer C-501 has 40,000 orders dated in 2026, and only a few of them have the status RETURNED. A developer reviews the following Boto3 call:
+
+        ```python
+        resp = table.query(
+            KeyConditionExpression=Key("CustomerId").eq("C-501") & Key("OrderDate").begins_with("2026-"),
+            FilterExpression=Attr("OrderStatus").eq("RETURNED"),
+        )
+        ```
+
+        Which two statements about this call are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The call consumes the same read capacity as the same query without the filter expression." } }
+        - { id: b, text: { en: "A response can hold few or no items and still return a LastEvaluatedKey, because the 1 MB limit applies before the filter." } }
+        - { id: c, text: { en: "Moving the OrderDate condition into the filter expression would lower the read capacity that the call consumes." } }
+        - { id: d, text: { en: "DynamoDB evaluates the filter expression first, so only the orders with the RETURNED status are read." } }
+        - { id: e, text: { en: "Replacing the CustomerId key condition with a filter on CustomerId would return the same items at a lower cost." } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          A filter expression is applied after the Query finishes reading, before the results are returned, so the Query consumes the same read capacity with or without it. The 1 MB limit of each Query call applies before the filter too: a page can contain few or no RETURNED orders while LastEvaluatedKey shows that more items remain.
+      options:
+        c: { en: "A filter expression can't contain partition key or sort key attributes, and filtering never reduces the capacity consumed; the key condition is what limits the items read." }
+        d: { en: "The filter runs after the items that match the key condition are read, not before." }
+        e: { en: "Key attributes can't be used in a filter expression, and a Query must give one partition key value in its key condition." }
+    references:
+      - title: Filter expressions for the Query operation in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.FilterExpression.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dvac03-qz-13-09
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A loyalty application stores point balances in an Amazon DynamoDB table, with one item per member. A transfer moves points from one member to another. Both balances must change together or not at all, the transfer must fail if the source member has fewer points than the amount, and a client that retries after a network timeout must not apply the same transfer twice.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Send one TransactWriteItems request with an Update for each member, the source Update having a condition on its balance." } }
+        - { id: b, text: { en: "Send one BatchWriteItem request that puts the items of both members with their new balances." } }
+        - { id: c, text: { en: "Send the same ClientRequestToken, with identical parameters, when the client retries the TransactWriteItems request." } }
+        - { id: d, text: { en: "Send two UpdateItem requests, and add a condition expression to the second that checks the result of the first." } }
+        - { id: e, text: { en: "Add a ConditionCheck on the source member's balance to the transaction, next to the Update of that member." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          TransactWriteItems applies all its actions or none, and a condition expression on the source Update cancels the whole transaction if the balance is too low. A ClientRequestToken makes the call idempotent: a retry with the same token and parameters within 10 minutes returns success without applying the changes again.
+      options:
+        b: { en: "BatchWriteItem isn't atomic as a whole, doesn't support condition expressions, and only puts or deletes items." }
+        d: { en: "Two separate requests aren't atomic: the first can succeed while the second fails, and a condition can only check the item it writes." }
+        e: { en: "A transaction can't target the same item with two actions; a ConditionCheck and an Update on the source member make the request fail validation." }
+    references:
+      - title: "Amazon DynamoDB Transactions: How it works"
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dvac03-qz-13-10
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon DynamoDB table named Tickets is in production with the partition key EventId and the sort key TicketId. Each event has at most 2 GB of tickets. A new feature must list the tickets of an event in SeatNumber order, 50 tickets per page, without reading all the tickets of the event for each page. Every page must reflect all the writes that succeeded before the read.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a global secondary index with the partition key EventId and the sort key SeatNumber, and query it with ConsistentRead set to true." } }
+        - { id: b, text: { en: "Add a local secondary index with the sort key SeatNumber to the Tickets table, and query it with ConsistentRead set to true." } }
+        - { id: c, text: { en: "Create a table with the same key and a local secondary index on SeatNumber, migrate the data, and query the index with ConsistentRead set to true." } }
+        - { id: d, text: { en: "Query the Tickets table by EventId with ConsistentRead set to true and ScanIndexForward set to true, with a page size of 50." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The pages need an index sorted by SeatNumber within an event and strongly consistent reads. Only a local secondary index supports strong consistency, and it can be created only with the table, so a new table with the index must be created and the data migrated. Each event stays below the 10 GB limit per partition key value of a table with an LSI.
+      options:
+        a: { en: "Queries on a global secondary index support eventual consistency only, so ConsistentRead set to true isn't accepted on it." }
+        b: { en: "A local secondary index can't be added to an existing table." }
+        d: { en: "ScanIndexForward orders results by the table's sort key, TicketId, not by SeatNumber; sorting by seat would mean reading every ticket of the event." }
+    references:
+      - title: Improving data access with secondary indexes in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/SecondaryIndexes.html

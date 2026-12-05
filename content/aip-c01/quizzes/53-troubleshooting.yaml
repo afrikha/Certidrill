@@ -1,0 +1,355 @@
+chapter: 53-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-53-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A contract-analysis service sends whole contracts to a model in Amazon Bedrock through the Converse API. Requests for the longest contracts fail immediately with a ValidationException (HTTP 400) whose message refers to the input length. Shorter contracts succeed.
+
+        What is the MOST likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "The account's tokens-per-minute quota for the model is exceeded." } }
+        - { id: b, text: { en: "The maxTokens value is too small for the expected summary." } }
+        - { id: c, text: { en: "The input is larger than the model's context window accepts." } }
+        - { id: d, text: { en: "The model is not yet ready to serve inference requests." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A ValidationException means the input fails the constraints of the request; an input longer than the model accepts is rejected this way before any generation. The fix is to reduce or split the input (fewer chunks, summarization in parts) or to use a model with a larger context window.
+      options:
+        a: { en: "Exceeding account quotas returns ThrottlingException (HTTP 429), not a validation error." }
+        b: { en: "A small maxTokens doesn't reject the request; the response is cut and ends with the max_tokens stop reason." }
+        d: { en: "A model that is not ready returns ModelNotReadyException (HTTP 429), which the AWS SDK retries automatically." }
+    references:
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-53-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A marketing application calls a model in Amazon Bedrock with on-demand inference. During campaign launches, some requests fail with ThrottlingException (HTTP 429), and the team's dashboards show that request and token usage reach the account quotas for the model.
+
+        Which solution will address this error?
+    body:
+      options:
+        - id: a
+          text: { en: "Retry with exponential backoff and jitter, and request a quota increase for the sustained traffic." }
+        - id: b
+          text: { en: "Add the missing bedrock:InvokeModel permission to the role, and refresh its credentials." }
+        - id: c
+          text: { en: "Validate the request body against the model's schema, and remove the unsupported fields." }
+        - id: d
+          text: { en: "Check the model ID with ListFoundationModels, and switch to the identifier that is listed." }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          ThrottlingException means the request exceeded the account quotas for Amazon Bedrock. AWS recommends retrying with exponential backoff and random jitter, requesting a quota increase when traffic exceeds the quotas, and considering Reserved Tier or Provisioned Throughput for sustained throughput.
+      options:
+        b: { en: "Missing permissions return AccessDeniedException (HTTP 403), not throttling." }
+        c: { en: "A malformed body returns ValidationException (HTTP 400); the requests here are valid but too many." }
+        d: { en: "A wrong model ID returns ResourceNotFoundException (HTTP 404); the model is found but the quota is reached." }
+    references:
+      - title: Troubleshooting Amazon Bedrock API Error Codes - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-53-03
+    objective: "5.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticket-triage service uses structured outputs in the Amazon Bedrock Converse API with a JSON schema whose category field is an enum of five values. Every response now parses and passes schema validation, and the stopReason is end_turn. However, the support team reports that after the last prompt edit many tickets get the wrong category.
+
+        What should the team add to its prompt maintenance process to catch this kind of regression before release?
+    body:
+      options:
+        - id: a
+          text: { en: "Enable strict tool use on a triage tool so that the category is also checked against the tool's input schema." }
+        - id: b
+          text: { en: "Add field-level accuracy checks against a labeled ticket set to the template tests that run for each prompt version." }
+        - id: c
+          text: { en: "Add the minLength and maxLength keywords to the category field so that the schema is more restrictive." }
+        - id: d
+          text: { en: "Raise maxTokens in the request so that the model has room to reason before it selects the category." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Structured outputs guarantee that the response conforms to the schema, not that the values are right: a valid enum value can still be the wrong category. Comparing the fields with labeled examples in the test suite of each prompt version detects content regressions that schema validation cannot see.
+      options:
+        a: { en: "Strict tool use also validates the shape of the inputs against a schema; a wrong but valid category still passes." }
+        c: { en: "String length constraints such as minLength and maxLength are not supported by structured outputs and return a ValidationException." }
+        d: { en: "The responses are not truncated (stopReason end_turn), so a larger output budget doesn't address wrong values." }
+    references:
+      - title: Get validated JSON results from models - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-53-04
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deployed its document assistant, unchanged, to a second AWS Region. In the new Region, every call to Amazon Bedrock fails with ResourceNotFoundException (HTTP 404). The IAM role and quotas were set up the same way as in the first Region.
+
+        What should the team do first?
+    body:
+      options:
+        - id: a
+          text: { en: "Request a higher tokens-per-minute quota for the model in the new Region, and retry with backoff." }
+        - id: b
+          text: { en: "Add an explicit Allow for bedrock:InvokeModel on all resources to the role in the new Region." }
+        - id: c
+          text: { en: "Raise the client read timeout so that the model has more time to load in the new Region." }
+        - id: d
+          text: { en: "List the models of the new Region with ListFoundationModels, and correct the model identifier." }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ResourceNotFoundException means the requested resource, here the model ID or ARN, could not be found. AWS recommends verifying the identifiers, using ListFoundationModels to see the available models, and implementing a fallback model for this case.
+      options:
+        a: { en: "Quotas produce ThrottlingException (HTTP 429), not 404." }
+        b: { en: "Permission problems produce AccessDeniedException (HTTP 403); the role is already configured as in the working Region." }
+        c: { en: "Timeouts appear as ModelTimeoutException or client read timeouts; a 404 means the identifier was not found." }
+    references:
+      - title: Troubleshooting Amazon Bedrock API Error Codes - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/troubleshooting-api-error-codes.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-53-05
+    objective: "5.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer's Amazon Bedrock knowledge base uses an Amazon S3 data source. Last week, the compliance team deleted an obsolete claims policy from the bucket and uploaded its replacement, but the assistant still quotes the obsolete policy. The last ingestion job ran before the change, and it completed successfully.
+
+        Which solution will resolve the issue and prevent it from recurring?
+    body:
+      options:
+        - id: a
+          text: { en: "Create a new knowledge base on the bucket, ingest all documents, and switch the application to it after each policy change." }
+        - id: b
+          text: { en: "Start an ingestion job for the data source now, and start one automatically whenever documents in the bucket change." }
+        - id: c
+          text: { en: "Enable versioning on the bucket so that the knowledge base reads only the latest version of each policy document." }
+        - id: d
+          text: { en: "Lower numberOfResults in the retrieval configuration so that the obsolete policy is less likely to be returned." }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each time files are added, modified or removed, the data source must be synced. A sync is incremental: a deleted document is removed from the vector store and a new one is ingested. Starting a sync now fixes the answers, and triggering StartIngestionJob on changes (for example from S3 events or a schedule) prevents stale content.
+      options:
+        a: { en: "A new knowledge base per change is unnecessary; an incremental sync of the existing data source removes and adds the changed documents." }
+        c: { en: "The knowledge base doesn't watch the bucket; without a sync, its index keeps the vectors of the deleted document whatever the bucket's versioning." }
+        d: { en: "The obsolete chunks are still indexed, so fewer results only lowers the odds of returning them and also hurts other answers." }
+    references:
+      - title: Sync your data with your Amazon Bedrock knowledge base - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-data-source-sync-ingest.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-53-06
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank's multi-turn RAG assistant retrieves policy passages and sends them with the conversation to a model through the Amazon Bedrock Converse API. In some conversations, the assistant adds fee amounts that appear in none of the retrieved passages. The prompt asks the model to be helpful but gives no rule about sources. The bank wants to stop these answers from reaching customers, and its Region supports cross-Region guardrail profiles.
+
+        Which actions should the bank take? (Choose two.)
+    body:
+      options:
+        - id: a
+          text: { en: "Instruct the model to answer only from the provided passages, and to say that it doesn't know when the passages lack the answer." }
+        - id: b
+          text: { en: "Attach a guardrail with a contextual grounding check in the Classic tier, with the passages as the grounding source and the question as the query." }
+        - id: c
+          text: { en: "Attach a guardrail with a contextual grounding check in the Standard tier, with the passages as the grounding source and the question as the query." }
+        - id: d
+          text: { en: "Raise the temperature of the requests so that the model explores more wording options before it settles on an answer." }
+        - id: e
+          text: { en: "Attach a guardrail with every content filter category set to HIGH, and block the responses that the filters flag." }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The prompt gives the model no grounding rule and no way out, so an explicit instruction to use only the passages and to admit missing information fixes the cause. A contextual grounding check blocks responses whose grounding or relevance score is below the threshold; the Standard tier supports conversational content and requires cross-Region inference for the guardrail.
+      options:
+        b: { en: "The Classic tier evaluates strict grounding and doesn't support conversational use cases, which this multi-turn assistant is." }
+        d: { en: "A higher temperature makes the output more random, which tends to increase unsupported content." }
+        e: { en: "Content filters detect categories of harmful content such as hate or violence; an invented fee amount is not harmful content." }
+    references:
+      - title: Use contextual grounding check to filter hallucinations in responses - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-53-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An operations agent calls a model in Amazon Bedrock through the Converse API. Every request includes the definitions of all 80 tools of the platform in toolConfig, although each workflow uses at most eight of them, and the application prepends a 1,500-token block of operating rules to every user message. Input tokens are high from the first turn, and requests that include long incident reports fail because the input exceeds the model's limit. The model can't be changed.
+
+        Which changes will reduce the input size? (Choose two.)
+    body:
+      options:
+        - id: a
+          text: { en: "Send in toolConfig only the definitions of the tools that the current workflow can use." }
+        - id: b
+          text: { en: "Raise maxTokens in inferenceConfig so that the model has more room for the incident reports." }
+        - id: c
+          text: { en: "Put the operating rules once in the system field instead of repeating them in every user message." }
+        - id: d
+          text: { en: "Move the model to Provisioned Throughput so that larger requests are processed with dedicated capacity." }
+        - id: e
+          text: { en: "Keep more earlier messages in the conversation history so that the model needs fewer repeated rules." }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Tool definitions and every message in the history count as input on each call. Sending only the tools that the workflow can use removes dozens of unused definitions, and stating the rules once in the system prompt stops the same 1,500 tokens from being repeated in every user turn of the history.
+      options:
+        b: { en: "maxTokens is the output budget; raising it doesn't shrink the input and leaves less room in the context for it." }
+        d: { en: "Provisioned Throughput buys capacity, not a larger context window; the input limit of the model is unchanged." }
+        e: { en: "A longer history adds input tokens, and the repeated rules are inside those messages." }
+    references:
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-53-08
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function with a 5-minute timeout extracts data from forms by calling the Amazon Bedrock Converse API with structured outputs. Each form type has its own JSON schema, and new form types are added weekly. The first request for each new form type fails with a client read timeout after 60 seconds, the botocore default; later requests for the same form type succeed in a few seconds. Account usage is far below the quotas.
+
+        Which solution will resolve the failures?
+    body:
+      options:
+        - id: a
+          text: { en: "Enable TCP keep-alive in the botocore client configuration, and set the operating system keep-alive time below 350 seconds." }
+        - id: b
+          text: { en: "Request a higher tokens-per-minute quota for the model so that the first request of each schema is processed sooner." }
+        - id: c
+          text: { en: "Set the read timeout of the botocore client configuration to at least 120 seconds for the structured output calls." }
+        - id: d
+          text: { en: "Invoke the model through a cross-Region inference profile so that the first request is routed to a less busy Region." }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The first request with a new schema compiles a grammar, which can take up to about 90 seconds; compiled grammars are then cached, so later requests have normal latency. AWS recommends a client read timeout of at least 120 seconds so that the first request doesn't time out during compilation.
+      options:
+        a: { en: "Keep-alive prevents idle connections from being dropped; the failure here is a long first response, not an idle connection." }
+        b: { en: "Usage is far below the quotas, and grammar compilation time doesn't depend on the quota." }
+        d: { en: "Cross-Region inference spreads load across Regions; the compilation of a new schema still takes the same time." }
+    references:
+      - title: Get validated JSON results from models - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-53-09
+    objective: "5.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A software vendor's support assistant uses an Amazon Bedrock knowledge base. Over six months, the thumbs-down rate rose slowly. Knowledge base logs show no ingestion failures and every sync completes. Reviewers note that recent questions mention product features and terms that were introduced after launch. The team wants to measure this drift continuously and be alerted before customers notice it.
+
+        Which actions should the team take? (Choose two.)
+    body:
+      options:
+        - id: a
+          text: { en: "Each week, run a retrieve-only RAG evaluation on a sample of recent production questions, and track the context relevance score over time." }
+        - id: b
+          text: { en: "Query the knowledge base logs every day for EMBEDDING_FAILED and INDEXING_FAILED events, and alarm when any event appears." }
+        - id: c
+          text: { en: "Publish the score of the top Retrieve result of each production question as a CloudWatch metric, and alarm on a sustained decline." }
+        - id: d
+          text: { en: "Create a CloudWatch alarm on the InvocationLatency metric of the generator model, compared with its baseline from launch." }
+        - id: e
+          text: { en: "Call UpdateDataSource with a larger chunk size, and run a new ingestion job so that more context is returned." }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Drift appears when new questions no longer match the indexed content well, so the signal is a slow fall in retrieval relevance on real traffic. A recurring retrieve-only evaluation on sampled recent questions tracks judged relevance, and the score that Retrieve returns with each result, published as a metric, gives a continuous signal to alarm on.
+      options:
+        b: { en: "The logs already show no ingestion failures; drift comes from new questions and content gaps, not from failed documents." }
+        d: { en: "Generator latency doesn't measure whether retrieval still finds relevant passages." }
+        e: { en: "This is a fix, not a measurement, and the chunking configuration of an existing data source can't be changed; a new data source is needed." }
+    references:
+      - title: Create a prompt dataset for retrieve-only RAG evaluation jobs - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-evaluation-prompt-retrieve.html
+      - title: Configure and customize queries and response generation - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-53-10
+    objective: "5.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's HR assistant invokes version 7 of a prompt from Amazon Bedrock Prompt Management by passing its ARN as the modelId of the Converse API. Invocation logs, user ratings and a schema validator report recurring failures. Past fixes were edited directly by developers and often broke other cases. The company wants a systematic refinement workflow that improves the prompt without regressions and allows a fast rollback.
+
+        Which actions should the workflow include? (Choose three.)
+    body:
+      options:
+        - id: a
+          text: { en: "Add the failing production cases, selected from the logs, ratings and validator, to the prompt's test suite." }
+        - id: b
+          text: { en: "Edit the prompt's draft in place, and have the application invoke the draft so that fixes reach users at once." }
+        - id: c
+          text: { en: "Create version 8 from the edited draft, and score versions 7 and 8 on the whole suite with the same judge." }
+        - id: d
+          text: { en: "Pass a lower temperature in the inferenceConfig of the Converse request that uses the version 7 ARN." }
+        - id: e
+          text: { en: "Switch the application to the version 8 ARN only if it wins, and keep the version 7 ARN for rollback." }
+        - id: f
+          text: { en: "Score version 8 only on the newly added failing cases, because the other cases passed with version 7." }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Production signals select the failing cases, which join the test suite. A version is a snapshot of the draft, so the candidate becomes version 8 and is compared with version 7 on the whole suite with the same judge. The application moves to the new version only when it wins, and the previous version stays available to switch back.
+      options:
+        b: { en: "Editing the draft that production uses skips evaluation and leaves no fixed snapshot to roll back to, which is how past fixes broke other cases." }
+        d: { en: "With a Prompt Management prompt in modelId, the request can't include inferenceConfig; the temperature must be set in a new prompt version." }
+        f: { en: "Scoring only the new cases can't detect regressions on the cases that version 7 already handled." }
+    references:
+      - title: Deploy a prompt to your application using versions in Prompt management - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html

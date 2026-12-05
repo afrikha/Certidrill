@@ -12,7 +12,7 @@ Les questions sur les données en transit combinent trois exigences : chaque con
 | API HTTP et WebSocket API Gateway | `TLS_1_2` uniquement |
 | Amazon S3, SQS, SNS | Politique de ressource qui refuse les requêtes où `aws:SecureTransport` vaut `false` ; pour S3, `s3:TlsVersion` pour une version minimale |
 | RDS for PostgreSQL | `rds.force_ssl` = 1 dans un groupe de paramètres personnalisé (1 par défaut à partir de PostgreSQL 15), `ssl_min_protocol_version` |
-| RDS for MySQL | `require_secure_transport` = ON |
+| RDS for MySQL | `require_secure_transport` = ON (valeur par défaut à partir de MySQL 9.7 ; OFF par défaut en 8.4 et versions antérieures ; aucun redémarrage nécessaire) |
 | OpenSearch Service | Exiger HTTPS sur le point de terminaison du domaine, avec une politique de sécurité TLS |
 | Amazon MSK | Chiffrement client-courtier `TLS` (par défaut), pas `TLS_PLAINTEXT` ni `PLAINTEXT` |
 
@@ -52,11 +52,16 @@ Une politique de compartiment qui refuse les requêtes en clair et les anciennes
       "Principal": "*",
       "Action": "s3:*",
       "Resource": ["arn:aws:s3:::example-claims", "arn:aws:s3:::example-claims/*"],
-      "Condition": { "NumericLessThan": { "s3:TlsVersion": "1.2" } }
+      "Condition": {
+        "NumericLessThan": { "s3:TlsVersion": "1.2" },
+        "Bool": { "aws:PrincipalIsAWSService": "false" }
+      }
     }
   ]
 }
 ```
+
+La condition `aws:PrincipalIsAWSService` évite que le refus sur la version TLS ne touche les principaux de service AWS : `s3:TlsVersion` est masqué dans les appels de service à service, et un refus fondé sur cette seule clé peut donc les bloquer.
 
 Contrôles de détection : règles AWS Config comme `s3-bucket-ssl-requests-only` et `alb-http-to-https-redirection-check`, et enregistrements CloudTrail sans `tlsDetails` pour repérer les tentatives en HTTP.
 
@@ -75,7 +80,7 @@ Contrôles de détection : règles AWS Config comme `s3-bucket-ssl-requests-only
 | Point de terminaison de ressource | Accès privé à une seule ressource (base de données, adresse IP, nom de domaine) dans un autre VPC ou sur site, sans équilibreur de charge | Configuration de ressource attachée à une passerelle de ressources, partagée avec AWS RAM ; TCP uniquement |
 | AWS Client VPN | Utilisateurs distants vers les réseaux VPC et sur site | Point de terminaison géré basé sur OpenVPN, règles d'autorisation par CIDR de destination |
 | AWS Verified Access | Utilisateurs distants vers des applications précises, sans VPN | Politiques Cedar par requête sur l'identité et l'appareil (voir le chapitre 33) |
-| Systems Manager Session Manager | Shell ou redirection de port vers les instances | Aucun port entrant, autorisation IAM, TLS 1.2, sessions journalisées |
+| Systems Manager Session Manager | Shell ou redirection de port vers les instances | Aucun port entrant, autorisation IAM, TLS 1.2, sessions journalisées (la journalisation n'est pas disponible pour la redirection de port ni les sessions SSH) |
 
 Les **politiques de point de terminaison** accordent par défaut un accès complet. Restreignez-les aux principaux et ressources de l'organisation (`aws:PrincipalOrgID`, `aws:ResourceOrgID`) et associez-les à des politiques de ressources qui exigent le point de terminaison (`aws:SourceVpce`) ou le VPC (`aws:SourceVpc`).
 

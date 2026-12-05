@@ -1,0 +1,295 @@
+chapter: 11-core-concepts
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: kcna-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a cluster that runs on a public cloud, you create a Service of type `LoadBalancer`. Which control plane component calls the cloud provider's API to set up the external load balancer?
+    body:
+      options:
+        - { id: a, text: { en: "kube-proxy" } }
+        - { id: b, text: { en: "kube-controller-manager" } }
+        - { id: c, text: { en: "cloud-controller-manager" } }
+        - { id: d, text: { en: "kube-scheduler" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The cloud-controller-manager embeds the cloud-specific control logic. Its service controller talks to the provider's API to create load balancers and related infrastructure when a Service needs them; its node and route controllers handle the other cloud integrations.
+      options:
+        a: { en: "kube-proxy is a node component that programs Service rules on each node; it doesn't call any cloud API." }
+        b: { en: "kube-controller-manager runs the built-in, cloud-independent controllers; cloud integrations live in the cloud-controller-manager." }
+        d: { en: "kube-scheduler only chooses nodes for Pods; it creates no infrastructure." }
+    references:
+      - title: Cloud Controller Manager
+        url: https://kubernetes.io/docs/concepts/architecture/cloud-controller/
+
+  # ------------------------------------------------------------------ 2
+  - id: kcna-qz-11-02
+    objective: "1.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The namespace `dev` already contains a Deployment named `web`. A colleague creates a Deployment named `web` in the namespace `prod`, then tries to create a second Deployment named `web` in `prod`. What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "Both creations fail, because a Deployment name must be unique in the whole cluster." } }
+        - { id: b, text: { en: "The first creation succeeds and the second fails, because names are unique within a namespace." } }
+        - { id: c, text: { en: "Both creations succeed, and Kubernetes adds a random suffix to the duplicate names." } }
+        - { id: d, text: { en: "Both creations succeed, and the second Deployment replaces the first one in `prod`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Names of namespaced resources must be unique within a namespace, but not across namespaces. `web` can exist once in `dev` and once in `prod`; a second `web` Deployment in `prod` is refused because the name is already taken there.
+      options:
+        a: { en: "Deployments are namespaced, so the same name can be reused in another namespace." }
+        c: { en: "Kubernetes doesn't rename objects you create with a fixed name; it rejects the duplicate." }
+        d: { en: "Creating an object with an existing name fails; replacing an object is an explicit update, not a side effect of a create." }
+    references:
+      - title: Namespaces
+        url: https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/
+
+  # ------------------------------------------------------------------ 3
+  - id: kcna-qz-11-03
+    objective: "1.1.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer runs `kubectl get secret db-secret -o yaml` and sees the password as a base64 string under `data`. A colleague says the value is therefore protected. Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The value is encrypted with a key held by the kubelet, so only Pods can read it." } }
+        - { id: b, text: { en: "The value is hashed, so nobody can recover the original password from it." } }
+        - { id: c, text: { en: "The value is encrypted in etcd by default, and base64 is added only for display." } }
+        - { id: d, text: { en: "The value is only encoded; anyone who can read the Secret can decode it." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          base64 obscures the value but gives no confidentiality: anyone who can read the Secret decodes it in one command. By default, Secrets are also stored unencrypted in etcd; protecting them takes encryption at rest and RBAC that limits who can read Secrets or create Pods in the namespace.
+      options:
+        a: { en: "Secret values aren't encrypted by the kubelet; any client allowed to read the Secret through the API sees them." }
+        b: { en: "base64 is reversible encoding, not a hash; the original value is recovered exactly." }
+        c: { en: "Encryption at rest is not on by default: Secrets are stored unencrypted in etcd unless the cluster is configured to encrypt them." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 4
+  - id: kcna-qz-11-04
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A batch task must process 10 work items, one per Pod, and each Pod exits when its item is done. To protect a shared database, no more than 3 Pods may run at the same time. Which Job settings meet this need?
+    body:
+      options:
+        - { id: a, text: { en: "`completions: 10` and `parallelism: 3`" } }
+        - { id: b, text: { en: "`completions: 3` and `parallelism: 10`" } }
+        - { id: c, text: { en: "`parallelism: 3` and `backoffLimit: 10`" } }
+        - { id: d, text: { en: "`completions: 10` and `backoffLimit: 3`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For a fixed completion count Job, `completions` is the number of successful Pods required (10), and `parallelism` is the maximum number of Pods running at once (3). The Job is complete when 10 Pods have succeeded.
+      options:
+        b: { en: "This asks for only 3 successful Pods; and the Pods running in parallel never exceed the remaining completions, so 10 is never reached." }
+        c: { en: "Without `completions`, a Job with `parallelism: 3` doesn't run 10 items; `backoffLimit` only caps retries after failures." }
+        d: { en: "`parallelism` stays at its default of 1, so items run one at a time; `backoffLimit` limits retries, not concurrency." }
+    references:
+      - title: Jobs
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/job/
+
+  # ------------------------------------------------------------------ 5
+  - id: kcna-qz-11-05
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ReplicaSet with `replicas: 3` and the selector `app: web` runs three Pods. To debug one Pod, you change its label from `app: web` to `app: web-debug`. What happens next?
+    body:
+      options:
+        - { id: a, text: { en: "The ReplicaSet deletes the relabeled Pod because its labels no longer match the template." } }
+        - { id: b, text: { en: "The ReplicaSet creates a new Pod, and the relabeled Pod keeps running outside its control." } }
+        - { id: c, text: { en: "Nothing changes, because the ReplicaSet still owns the Pod through its owner reference." } }
+        - { id: d, text: { en: "The API server rejects the label change on a Pod that a ReplicaSet manages." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The ReplicaSet counts the Pods that match its selector. After the change it observes two matching Pods for a desired state of three, so it creates a replacement. Removing Pods from a ReplicaSet by relabeling them is a documented debugging technique: the relabeled Pod keeps running.
+      options:
+        a: { en: "A ReplicaSet only creates or deletes Pods that match its selector; a Pod that no longer matches is left alone." }
+        c: { en: "Membership is decided by the selector, not frozen by ownership: once the labels stop matching, the Pod no longer counts toward `replicas`." }
+        d: { en: "Labels of a running Pod can be changed; the API server accepts the update." }
+    references:
+      - title: ReplicaSet
+        url: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/
+
+  # ------------------------------------------------------------------ 6
+  - id: kcna-qz-11-06
+    objective: "1.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team requires every new Deployment to carry a `team` label. Non-compliant Deployments must be refused when they are submitted, so that they are never stored, and the team doesn't want to build or run any extra service for this. What should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A CustomResourceDefinition whose OpenAPI schema marks `metadata.labels.team` as required" } }
+        - { id: b, text: { en: "A custom controller that watches Deployments and deletes the ones without the label" } }
+        - { id: c, text: { en: "A ValidatingAdmissionPolicy with a CEL rule, bound with a ValidatingAdmissionPolicyBinding" } }
+        - { id: d, text: { en: "An operator that copies a default `team` label into each new Deployment it finds" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Admission policies check objects while the API server handles the request, before the object is stored. A ValidatingAdmissionPolicy (stable since v1.30) is a declarative, in-process alternative to a validating admission webhook: a CEL expression plus a binding, with no webhook server to build or run.
+      options:
+        a: { en: "A CRD defines a new kind and validates objects of that kind only; it can't add rules to the built-in Deployment kind." }
+        b: { en: "A controller acts after the object has been stored, and it is an extra service to build and run." }
+        d: { en: "An operator also acts after the object is stored and needs its own controller; it changes Deployments instead of refusing them." }
+    references:
+      - title: Validating Admission Policy
+        url: https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/
+
+  # ------------------------------------------------------------------ 7
+  - id: kcna-qz-11-07
+    objective: "1.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod mounts the Secret `api-token` as a volume. The Secret has not been created yet, and the volume doesn't set `optional`. What happens to the Pod?
+    body:
+      options:
+        - { id: a, text: { en: "Its containers start with an empty directory, which is filled when the Secret is created." } }
+        - { id: b, text: { en: "The kube-apiserver rejects the Pod, which must be applied again after the Secret exists." } }
+        - { id: c, text: { en: "The containers start without the volume, and the kubelet adds it when the Secret appears." } }
+        - { id: d, text: { en: "None of its containers starts; the kubelet retries and reports an Event until the Secret exists." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Secrets are required by default: none of a Pod's containers starts until all non-optional Secrets are available. If the Secret can't be fetched, the kubelet periodically retries and records an Event with the problem. Setting `optional: true` lets the Pod start without it.
+      options:
+        a: { en: "That is closer to the `optional: true` behavior; a required Secret blocks every container of the Pod." }
+        b: { en: "The Pod object is accepted; the missing Secret is detected by the kubelet when it prepares the Pod's volumes." }
+        c: { en: "A required volume isn't skipped: the kubelet doesn't start the containers without it." }
+    references:
+      - title: Secrets
+        url: https://kubernetes.io/docs/concepts/configuration/secret/
+
+  # ------------------------------------------------------------------ 8
+  - id: kcna-qz-11-08
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network fault cuts `worker-2` off from the control plane for a few minutes, while the node itself keeps running. During that time, a container on `worker-2` fails its liveness probe more times than its threshold allows. Its Pod uses `restartPolicy: Always`. What happens to the container?
+    body:
+      options:
+        - { id: a, text: { en: "The kubelet on `worker-2` restarts it, because probes and restarts are handled locally on the node." } }
+        - { id: b, text: { en: "Nothing until the link returns, because kube-controller-manager must approve the restart." } }
+        - { id: c, text: { en: "The scheduler moves the same Pod, with its UID, to another node that it can reach." } }
+        - { id: d, text: { en: "Nothing until the link returns, because the API server runs the liveness probes for each Pod." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Probes are run periodically by the kubelet on the container's own node, and when a liveness probe keeps failing the kubelet restarts that container according to the restart policy. Container restarts happen inside the same Pod on the same node, so they don't depend on the control plane.
+      options:
+        b: { en: "No controller approves container restarts; the kubelet decides them on the node." }
+        c: { en: "A Pod is never rescheduled to another node: a controller may create a new, near-identical Pod, but a container restart doesn't involve the scheduler." }
+        d: { en: "The API server doesn't run probes; the kubelet executes them in or against the container." }
+    references:
+      - title: Pod Lifecycle
+        url: https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/
+
+  # ------------------------------------------------------------------ 9
+  - id: kcna-qz-11-09
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Pod spec declares the following containers:
+
+        ```yaml
+        initContainers:
+        - name: db-proxy
+          image: registry.example.com/tools/db-proxy:3.0
+          restartPolicy: Always
+        - name: migrate
+          image: registry.example.com/shop/migrate:1.8
+        containers:
+        - name: app
+          image: registry.example.com/shop/app:1.8
+        ```
+
+        `migrate` connects to the database through `db-proxy`. Which sequence does the kubelet follow?
+    body:
+      options:
+        - { id: a, text: { en: "`migrate` runs first, then `db-proxy` and `app` start together, because sidecars wait for regular init containers" } }
+        - { id: b, text: { en: "`db-proxy` must exit successfully, then `migrate` runs to completion, then `app` starts" } }
+        - { id: c, text: { en: "`db-proxy` starts and keeps running, then `migrate` runs to completion, then `app` starts" } }
+        - { id: d, text: { en: "`db-proxy`, `migrate` and `app` all start at the same time, in parallel" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `db-proxy` is a sidecar (an init container with `restartPolicy: Always`). Init containers keep their order: once the sidecar has started, the kubelet starts the next one, `migrate`, while the sidecar keeps running, so `migrate` can use the proxy. When `migrate` has completed, the app container starts, with `db-proxy` still beside it.
+      options:
+        a: { en: "Init containers, sidecars included, start in the order of the list; `db-proxy` is first." }
+        b: { en: "A sidecar doesn't have to exit: it starts and remains running for the life of the Pod." }
+        d: { en: "Init containers start one after the other, and the app container starts only after them." }
+    references:
+      - title: Sidecar Containers
+        url: https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
+
+  # ------------------------------------------------------------------ 10
+  - id: kcna-qz-11-10
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a test cluster, kube-scheduler is stopped by mistake; the other components work. You apply a Deployment with `replicas: 3` and a Pod named `debug` whose spec sets `nodeName: worker-1`. `worker-1` has free capacity. What do you observe a minute later?
+    body:
+      options:
+        - { id: a, text: { en: "The Deployment exists but has no ReplicaSet, and `debug` stays `Pending` with no node" } }
+        - { id: b, text: { en: "The three Deployment Pods are `Pending` with no node, and `debug` runs on `worker-1`" } }
+        - { id: c, text: { en: "All four Pods stay `Pending`, because every Pod must be bound by the scheduler" } }
+        - { id: d, text: { en: "The API server rejects both objects until a kube-scheduler instance is running" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          kube-controller-manager still runs, so the Deployment and ReplicaSet controllers create the ReplicaSet and its three Pods, but nobody assigns them a node: they stay `Pending`. When `nodeName` is set, the scheduler ignores the Pod and the kubelet of the named node runs it, so `debug` starts on `worker-1`.
+      options:
+        a: { en: "Creating the ReplicaSet is the job of kube-controller-manager, which is running; only node assignment is missing." }
+        c: { en: "A Pod with `nodeName` set bypasses the scheduler: the kubelet of that node picks it up directly." }
+        d: { en: "The API server stores objects whether or not a scheduler runs; scheduling happens later, through the API." }
+    references:
+      - title: Assigning Pods to Nodes
+        url: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/
