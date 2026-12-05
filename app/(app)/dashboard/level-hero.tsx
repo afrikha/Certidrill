@@ -11,6 +11,12 @@ const VERDICT: Record<Verdict, string> = {
   ready: "bg-emerald-400/25 text-emerald-100 ring-emerald-300/40",
 };
 
+/** Share of the way to the next level, 0–1 (1 at the top level). */
+function xpShare(xp: number, level: { from: number; next: number | null }): number {
+  if (level.next === null) return 1;
+  return Math.min(1, Math.max(0, (xp - level.from) / (level.next - level.from)));
+}
+
 /** Ring of the XP toward the next level, around the level number. Decorative: the level is written next to it. */
 function LevelRing({ n, share }: Readonly<{ n: number; share: number }>) {
   const r = 30;
@@ -54,7 +60,7 @@ export function LevelHero({ name, certification, progression, readiness, last, e
   const tp = useTranslations("progression");
   const tr = useTranslations("readiness");
   const p = progression;
-  const share = p ? (p.level.next === null ? 1 : Math.min(1, Math.max(0, (p.xp - p.level.from) / (p.level.next - p.level.from)))) : 0;
+  const share = p ? xpShare(p.xp, p.level) : 0;
   const format = certification?.format === "performance" ? "performance" : "other";
   return (
     <section aria-labelledby="dashboard-title" className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-indigo-700 to-indigo-900 p-5 text-white shadow-lg shadow-indigo-950/20 sm:p-8" data-testid="level-hero">

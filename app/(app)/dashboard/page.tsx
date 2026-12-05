@@ -3,7 +3,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { expireOverdue } from "@/lib/exam/session";
-import { DEFAULT_RECENT, getProgress, startingProgression } from "@/lib/exam/results";
+import { DEFAULT_RECENT, getProgress, startingProgression, type Progress } from "@/lib/exam/results";
+import type { Prisma } from "@prisma/client";
+import type { Locale } from "@/lib/i18n/config";
 import { ScoreLine } from "@/components/charts/score-line";
 import { DomainBars } from "@/components/charts/domain-bars";
 import { ReadinessCard } from "@/components/progress/readiness";
@@ -28,6 +30,13 @@ import { Icon } from "@/components/icon";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
+
+/** Level of a certification: from its exams, else its starting level (chapter quizzes only). */
+async function levelOf(progress: Progress, userId: string, code: string, structure: Prisma.JsonValue | undefined, locale: Locale) {
+  const found = progress.progression.find((p) => p.certification === code);
+  if (found) return found;
+  return structure === undefined ? null : startingProgression(prisma, userId, code, structure, locale);
+}
 
 /**
  * The dashboard: the global indicator across certifications, then the
@@ -77,14 +86,11 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
   // The banner: the level of the certification shown, from the first visit.
   const current = shown[0] ?? null;
   const currentBp = current?.blueprints[0];
-  const currentHistory = current ? progress.attempts.filter((a) => a.certification === current.code) : [];
-  const currentProgression = current
-    ? (progress.progression.find((p) => p.certification === current.code) ??
-      (currentBp ? await startingProgression(prisma, user.id, current.code, currentBp.structure, courseLocale) : null))
-    : null;
-  const currentReadiness = current ? progress.readiness.find((r) => r.certification === current.code) : undefined;
+  const currentHistory = progress.attempts.filter((a) => a.certification === current?.code);
+  const currentProgression = current ? await levelOf(progress, user.id, current.code, currentBp?.structure, courseLocale) : null;
+  const currentReadiness = progress.readiness.find((r) => r.certification === current?.code);
   const currentLast = currentHistory.at(-1);
-  const currentBusy = current ? inProgress.find((a) => a.certificationId === current.id) : undefined;
+  const currentBusy = inProgress.find((a) => a.certificationId === current?.id);
   const canStart = current && !currentBusy && access.get(current.code)?.examsLeft !== 0;
   const currentCourse = courses[0]?.outline;
 
