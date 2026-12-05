@@ -1,0 +1,319 @@
+chapter: 52-config-changes-events
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company launches Amazon EC2 instances from an Amazon Linux AMI that includes SSM Agent. The instances run in private subnets that have no NAT gateway and no other route to the internet, and their instance profile includes the AmazonSSMManagedInstanceCore policy. The instances don't appear as managed nodes in Fleet Manager.
+
+        What should a DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Attach the AmazonSSMFullAccess policy to the instance profile of the instances." } }
+        - { id: b, text: { en: "Turn on Default Host Management Configuration for the account and Region." } }
+        - { id: c, text: { en: "Create interface VPC endpoints for ssm, ssmmessages and ec2messages in the VPC." } }
+        - { id: d, text: { en: "Add a command that installs SSM Agent to the user data of the instances." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A managed node needs SSM Agent, permissions and a network path to the Systems Manager endpoints. The agent and the permissions are already in place, so the missing piece is the network path: interface VPC endpoints for ssm, ssmmessages and ec2messages let the agent reach Systems Manager without internet access.
+      options:
+        a: { en: "AmazonSSMManagedInstanceCore already grants what the agent needs; a broader policy doesn't give the instances a route to the endpoints." }
+        b: { en: "Default Host Management Configuration replaces the instance profile permissions, which are already correct; the instances still can't reach the endpoints." }
+        d: { en: "The AMI already includes SSM Agent, so installing it again doesn't solve the missing network path." }
+    references:
+      - title: Improve the security of EC2 instances by using VPC endpoints for Systems Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-create-vpc.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-52-02
+    objective: "5.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security team needs an AWS Config rule that checks a resource property for which no AWS managed rule exists. The team wants to write the check as a policy in a declarative language and doesn't want to write or maintain an AWS Lambda function.
+
+        Which type of rule should the team create?
+    body:
+      options:
+        - { id: a, text: { en: "A custom Lambda rule whose function evaluates each configuration item" } }
+        - { id: b, text: { en: "A custom policy rule written in AWS CloudFormation Guard" } }
+        - { id: c, text: { en: "An advanced query that runs against an AWS Config aggregator" } }
+        - { id: d, text: { en: "A conformance pack that bundles several AWS managed rules" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AWS Config custom policy rules evaluate resource configurations with the Guard domain-specific language, so the check is a policy text, not code in a Lambda function. They are initiated by configuration changes for detective evaluation and can also be used for proactive evaluation.
+      options:
+        a: { en: "A custom Lambda rule needs a Lambda function that the team must write and maintain, which it wants to avoid." }
+        c: { en: "An advanced query lists resources on demand; it isn't a rule and doesn't record compliance over time." }
+        d: { en: "No AWS managed rule covers the property, so bundling managed rules in a pack can't perform the check." }
+    references:
+      - title: Creating AWS Config Custom Policy Rules
+        url: https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_cfn-guard.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-52-03
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's application reads a feature flag that turns on a new checkout flow. The team wants to turn on the flag at runtime without redeploying the application, expose the change gradually across the application's hosts, and undo the change automatically if an Amazon CloudWatch alarm on checkout errors enters the ALARM state shortly after the rollout.
+
+        Which solution should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "Store the flag in a Systems Manager Parameter Store parameter, and update its value so that each host reads it at its next refresh." } }
+        - { id: b, text: { en: "Store the flag in the launch template user data, and start an instance refresh with auto rollback on the checkout error alarm." } }
+        - { id: c, text: { en: "Store the flag in an S3 object, and deploy it with a CodeDeploy canary configuration that rolls back on the checkout error alarm." } }
+        - { id: d, text: { en: "Store the flag in AWS AppConfig, and deploy it with a gradual deployment strategy, a bake time and the checkout error alarm as a monitor." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          AWS AppConfig deploys configuration data, such as feature flags, to running applications with a deployment strategy that controls how fast targets receive it. During the bake time, AppConfig monitors the CloudWatch alarms of the environment and rolls the deployment back if one goes into ALARM, provided that AppConfig has permission to roll back based on alarms.
+      options:
+        a: { en: "Parameter Store stores values but has no gradual deployment or automatic rollback; every host would get the new value at once." }
+        b: { en: "User data runs at launch, so this replaces every instance; it isn't a runtime change of a running application." }
+        c: { en: "CodeDeploy deploys application revisions to the hosts, which is a redeployment, not a runtime configuration change." }
+    references:
+      - title: Working with deployment strategies
+        url: https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-52-04
+    objective: "5.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has an AWS CloudTrail trail that logs management events in its account. Security policy requires that any security group rule that opens TCP port 22 to 0.0.0.0/0 be removed within about a minute of its creation, and every removal must be recorded in AWS Systems Manager. The company wants the LEAST custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an Amazon EventBridge rule for AuthorizeSecurityGroupIngress API calls that targets an AWS Lambda function, which calls RevokeSecurityGroupIngress." } }
+        - { id: b, text: { en: "Create an Amazon EventBridge rule for AuthorizeSecurityGroupIngress API calls that starts an Automation runbook, which removes the rule, with an IAM role." } }
+        - { id: c, text: { en: "Create a metric filter on the trail's log group and an alarm that notifies the security team, which removes each rule from the console." } }
+        - { id: d, text: { en: "Turn on the AWS Trusted Advisor check for unrestricted security group access, and have the security team review its results every day." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Because the trail logs management events, the AuthorizeSecurityGroupIngress call reaches EventBridge as an AWS API Call via CloudTrail event within seconds. A rule can start a Systems Manager Automation runbook as its target, with a role that EventBridge assumes, so the removal runs without custom code and every execution is recorded in Systems Manager Automation.
+      options:
+        a: { en: "A Lambda function is custom code to maintain, and its actions aren't recorded as Systems Manager executions." }
+        c: { en: "A person removes the rule, so the response isn't automatic and can't be guaranteed within a minute." }
+        d: { en: "A daily review is manual and far slower than the one-minute requirement." }
+    references:
+      - title: Run automations based on EventBridge events
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/running-automations-event-bridge.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-52-05
+    objective: "5.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company requires an endpoint protection agent to be installed and running on 300 Amazon EC2 managed nodes tagged Env=prod. Administrators sometimes stop or uninstall the agent while troubleshooting, and the agent then stays missing for weeks. The company wants the agent to be restored automatically within an hour, including on instances launched later with the tag.
+
+        Which solution should a DevOps engineer use?
+    body:
+      options:
+        - { id: a, text: { en: "A State Manager association that targets the tag Env=prod and installs and starts the agent every 30 minutes" } }
+        - { id: b, text: { en: "A Run Command execution that targets the tag Env=prod and installs and starts the agent on every node once" } }
+        - { id: c, text: { en: "A command in the launch template user data that installs and starts the agent when each instance boots" } }
+        - { id: d, text: { en: "An AWS Config rule that reports the nodes on which the agent is missing, without a remediation action" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A State Manager association defines the state to keep on its targets and reapplies it on a schedule: if the agent isn't installed, it installs it, and if the service isn't running, it starts it. Targeting the tag covers every node that carries it, and the 30-minute schedule restores the agent within the hour.
+      options:
+        b: { en: "Run Command performs a one-time change; an agent removed afterward stays missing until someone runs the command again." }
+        c: { en: "User data runs at launch only, so an agent removed from a running instance isn't restored." }
+        d: { en: "A rule without remediation only reports the drift; nothing restores the agent." }
+    references:
+      - title: AWS Systems Manager State Manager
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-state.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-52-06
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs its web tier in an Amazon EC2 Auto Scaling group whose launch template version setting is $Latest. For each new AMI, the pipeline creates a new launch template version and then starts an instance refresh without a desired configuration, with auto rollback turned on and an Amazon CloudWatch alarm on HTTP 5xx errors.
+
+        The pipeline step fails because the instance refresh can't be started with the rollback option. The company wants the group to return automatically to the previous AMI if the alarm enters the ALARM state during a refresh.
+
+        Which change should a DevOps engineer make?
+    body:
+      options:
+        - { id: a, text: { en: "Set the group to the $Default version, and make the pipeline set the new version as the launch template's default before each refresh." } }
+        - { id: b, text: { en: "Turn off auto rollback and keep the alarm, so that the refresh rolls back by itself when the alarm enters the ALARM state." } }
+        - { id: c, text: { en: "Reference the AMI through a Systems Manager parameter in the launch template, so that a rollback restores the previous parameter value." } }
+        - { id: d, text: { en: "Set the group to numbered versions, and make the pipeline start each refresh with a desired configuration that names the new version number." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Rollback is available only when the instance refresh specifies a desired configuration, and only to a specific numbered launch template version. It isn't available when the group uses $Latest or $Default. With numbered versions, the refresh records the previous configuration and can return to it when the alarm fires.
+      options:
+        a: { en: "$Default is not supported for rollback either, exactly like $Latest." }
+        b: { en: "With an alarm but without auto rollback, the refresh fails when the alarm goes into ALARM and doesn't roll back." }
+        c: { en: "A launch template that uses an AMI alias from Parameter Store can't be rolled back to." }
+    references:
+      - title: Undo changes with a manual or auto rollback
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/instance-refresh-rollback.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-52-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 60 accounts in AWS Organizations and runs Amazon EC2 managed nodes in four Regions. Each account team patches with its own maintenance windows, and an audit found accounts that haven't installed patches for months. A Security account is the delegated administrator for AWS Systems Manager.
+
+        The security team wants every managed node in every account and Region to be scanned for missing patches daily and to have patches installed weekly, with the predefined baseline of each operating system. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Sign in to the Security account, and create a Quick Setup patch policy that targets the entire organization with a daily scan and a weekly install." } }
+        - { id: b, text: { en: "Sign in to the management account, and create a Quick Setup Host Management configuration that targets the entire organization." } }
+        - { id: c, text: { en: "Sign in to the management account, and create a Quick Setup patch policy that targets the entire organization with a daily scan and a weekly install." } }
+        - { id: d, text: { en: "Use a service-managed StackSet to create maintenance windows with daily scan and weekly install tasks of AWS-RunPatchBaseline in every account and Region." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A single Quick Setup patch policy defines the scan and install schedules and the baselines for all accounts and Regions of the organization, with separate scan and install operations. The policy must be set up from the organization's management account; it can't be created from the delegated administrator account or a member account.
+      options:
+        a: { en: "Patch policies can't be set up from the delegated administrator account; only the management account can create one for the organization." }
+        b: { en: "The Host Management configuration only scans for missing patches; it doesn't install them on a schedule." }
+        d: { en: "This works but leaves the team to maintain maintenance windows and tasks in every account and Region, which is more overhead than one patch policy." }
+    references:
+      - title: Configure patching for instances in an organization using a Quick Setup patch policy
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/quick-setup-patch-manager.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-52-08
+    objective: "5.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's production Amazon EC2 instances in one account must keep running, but operators sometimes stop an instance by mistake. Instances that carry the tag Maintenance=true may be stopped on purpose and must stay stopped.
+
+        Any other instance that enters the stopped state must be started again automatically within minutes, and every restart must be recorded in AWS Systems Manager. The company wants the LEAST custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create an Amazon EventBridge rule for EC2 Instance State-change Notification events with the stopped state that starts an Automation runbook for the instance in the event." } }
+        - { id: b, text: { en: "Add a condition on the Maintenance tag to the rule's event pattern so that events for tagged instances don't match the rule." } }
+        - { id: c, text: { en: "Write a custom Automation runbook that reads the instance's tags with an aws:executeAwsApi step and starts the instance only if Maintenance isn't true." } }
+        - { id: d, text: { en: "Create an alarm on the StatusCheckFailed_System metric of each instance with the EC2 recover action, so that stopped instances return to service." } }
+        - { id: e, text: { en: "Create a periodic AWS Config rule with a 24-hour frequency that flags stopped instances, with AWS-StartEC2Instance as automatic remediation." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          EC2 sends a state-change event to the default event bus each time an instance changes state, and a rule can start an Automation runbook as its target, so each restart is a recorded Automation execution. The event carries the instance ID and the new state but not the instance's tags, so the tag test must happen in the runbook, which reads the tags through the EC2 API and branches before it starts the instance.
+      options:
+        b: { en: "The state-change event doesn't contain the instance's tags, so a pattern on the tag would match nothing." }
+        d: { en: "The recover action responds to a failed system status check on a running instance; it doesn't start an instance that an operator stopped." }
+        e: { en: "A 24-hour periodic evaluation can leave an instance stopped for up to a day, not minutes, and it doesn't exclude the tagged instances." }
+    references:
+      - title: Run automations based on EventBridge events
+        url: https://docs.aws.amazon.com/systems-manager/latest/userguide/running-automations-event-bridge.html
+      - title: Amazon EventBridge event bus (default and Classic)
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-52-09
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has 200 accounts in AWS Organizations, and AWS Config records in every account and Region. A Security account is the delegated administrator for AWS Config. The security team must deploy 15 rules with their automatic remediation actions to every account, including accounts that join the organization later, and member account administrators must not be able to modify these rules or remediation actions.
+
+        The team also needs a single read-only view, in the Security account, of the compliance of all accounts and Regions. The company wants the LEAST operational overhead.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "From the Security account, deploy an organization conformance pack that contains the 15 rules and their remediation actions." } }
+        - { id: b, text: { en: "In the Security account, create an aggregator and attach the 15 rules to it so that it evaluates the resources of every account." } }
+        - { id: c, text: { en: "Deploy the rules with a self-managed StackSet, and update the StackSet's accounts each time an account joins the organization." } }
+        - { id: d, text: { en: "In the Security account, create an AWS Config aggregator that collects data from every account and Region of the organization." } }
+        - { id: e, text: { en: "Attach an SCP that denies config:PutConfigRule to member accounts, and ask each account team to create the 15 rules." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An organization conformance pack, deployed from the management account or the delegated administrator, creates its rules and remediation actions in every member account, deploys to accounts that join later, and can't be modified by member accounts. An aggregator then collects configuration and compliance data from all accounts and Regions into the Security account for a read-only view.
+      options:
+        b: { en: "An aggregator only collects data; it doesn't deploy or evaluate rules." }
+        c: { en: "A self-managed StackSet needs manual updates for new accounts, and the rules it creates can be changed by member account administrators." }
+        e: { en: "This relies on each team creating the rules by hand, and the SCP would block those same teams from creating them." }
+    references:
+      - title: Managing Conformance Packs for AWS Config Across all Accounts in Your Organization
+        url: https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-organization-apis.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-52-10
+    objective: "5.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a web application on Amazon EC2 instances in an Auto Scaling group behind an Application Load Balancer. The group was created with the AWS CLI, uses the default EC2 health checks, and has a health check grace period of 0 seconds. When the application hangs, the target group marks the instance unhealthy, but the instance stays in the group.
+
+        Each new instance runs a Systems Manager document for about 6 minutes to configure itself. The company wants hung instances to be replaced automatically. A new instance must not be registered with the load balancer or be terminated as unhealthy before its configuration succeeds, and an instance whose configuration fails must be replaced.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the health check grace period to 600 seconds, and run the configuration document from the launch template user data." } }
+        - { id: b, text: { en: "Turn on Elastic Load Balancing health checks for the Auto Scaling group, in addition to the EC2 health checks." } }
+        - { id: c, text: { en: "Suspend the HealthCheck process of the group while instances run the configuration document, and resume it afterward." } }
+        - { id: d, text: { en: "Add a launch lifecycle hook whose event starts a runbook that runs the document and completes the action with CONTINUE, or ABANDON on failure." } }
+        - { id: e, text: { en: "Create an alarm on the target group's UnHealthyHostCount metric with an EC2 reboot action for the instances of the group." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With only EC2 health checks, Auto Scaling ignores the load balancer's verdict, so a hung application is never replaced; turning on ELB health checks makes the group replace instances that fail them. A launch lifecycle hook keeps the instance in Pending:Wait, out of service and not registered with the load balancer, until the runbook completes the action: CONTINUE puts it in service and ABANDON terminates and replaces it. With a launch hook, a grace period of 0 is acceptable because instances are initialized before they enter InService.
+      options:
+        a: { en: "The instance enters service and is registered with the load balancer at once, before its configuration succeeds, and a failed configuration is only caught after the grace period." }
+        c: { en: "Suspending HealthCheck stops all health-based replacements in the group, including hung instances, and doesn't keep new instances away from the load balancer." }
+        e: { en: "A reboot doesn't replace the instance, and an alarm on a target group metric can't act on the one instance that is unhealthy." }
+    references:
+      - title: Set the health check grace period for an Auto Scaling group
+        url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/health-check-grace-period.html

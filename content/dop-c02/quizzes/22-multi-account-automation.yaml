@@ -1,0 +1,308 @@
+chapter: 22-multi-account-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is designing its AWS Organizations structure. The security team plans to attach service control policies (SCPs) to the organization root to restrict risky actions. An architect recommends that no workloads run in the management account.
+
+        Which fact about SCPs supports this recommendation?
+    body:
+      options:
+        - { id: a, text: { en: "SCPs don't restrict the users and roles of the management account." } }
+        - { id: b, text: { en: "SCPs attached to the root apply only to accounts created after the attachment." } }
+        - { id: c, text: { en: "SCPs restrict the management account only after a delegated administrator is set." } }
+        - { id: d, text: { en: "SCPs restrict only IAM users of member accounts, not the IAM roles in them." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          SCPs affect only member accounts: users and roles of the management account are never restricted by them. Anything that runs in the management account escapes the organization's guardrails, so workloads belong in member accounts.
+      options:
+        b: { en: "An SCP applies to every account under the root, OU or account it is attached to, including accounts that already exist." }
+        c: { en: "Delegated administrators are member accounts and are restricted by SCPs; registering one never brings the management account under SCPs." }
+        d: { en: "SCPs limit both IAM users and IAM roles of member accounts, including their root user; only service-linked roles are not affected." }
+    references:
+      - title: Service control policies (SCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-22-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has six standalone AWS accounts, each with its own payment method and its own bill. Finance wants one bill for all six accounts and wants the usage of every account to count together for volume pricing discounts, Reserved Instances and Savings Plans.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Create a cost category in each account, and group the six accounts under the same category." } }
+        - { id: b, text: { en: "Create an organization in AWS Organizations from one account, and invite the other five accounts to join it." } }
+        - { id: c, text: { en: "Share the Reserved Instances and Savings Plans of one account with the others through AWS RAM." } }
+        - { id: d, text: { en: "Activate the same cost allocation tags in every account, and filter Cost Explorer by those tags." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Consolidated billing is a feature of AWS Organizations, at no additional cost: the management account pays the charges of all member accounts on one bill. Usage is combined across the organization, so volume pricing discounts, Reserved Instance discounts and Savings Plans are shared.
+      options:
+        a: { en: "Cost categories group costs for reporting; they don't merge bills or combine usage across separate payer accounts." }
+        c: { en: "AWS RAM shares resources such as subnets and transit gateways; billing discounts are shared through consolidated billing, not RAM." }
+        d: { en: "Cost allocation tags help analyze costs; each standalone account would still receive and pay its own bill." }
+    references:
+      - title: Consolidating billing for AWS Organizations
+        url: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/consolidated-billing.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-22-03
+    objective: "2.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's organization root has the FullAWSAccess SCP. The Prod OU has an allow-list SCP that allows only Amazon EC2, Amazon S3 and Amazon CloudWatch, and FullAWSAccess is no longer attached to that OU. Every account keeps FullAWSAccess attached directly. A team now needs Amazon DynamoDB in one account of the Prod OU, and no other Prod account may get it. An administrator attached an additional SCP that allows dynamodb:* to that account, but the team's role, which has the AdministratorAccess policy, still receives access denied errors for DynamoDB.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Attach the AmazonDynamoDBFullAccess IAM policy to the team's role in the account in addition to AdministratorAccess." } }
+        - { id: b, text: { en: "Add dynamodb:* to the allow-list SCP of the Prod OU, and keep the SCP that allows dynamodb:* on the account." } }
+        - { id: c, text: { en: "Create an OU under the root whose allow-list SCP allows EC2, S3, CloudWatch and DynamoDB, and move the account into it." } }
+        - { id: d, text: { en: "Attach a resource control policy that allows dynamodb:* to the account so that the tables accept the team's requests." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For an action to be allowed in an account, an SCP must allow it at every level from the root through each OU on the path, including the account itself. The Prod OU's allow list doesn't include DynamoDB, so nothing attached below it can open the service. A new OU whose allow list adds DynamoDB to the Prod services, with the account moved into it, gives DynamoDB to that account only and keeps its other limits.
+      options:
+        a: { en: "AdministratorAccess already allows DynamoDB; IAM policies can't exceed what the SCPs on the path allow." }
+        b: { en: "Every Prod account has FullAWSAccess at the account level, so adding DynamoDB to the OU's allow list opens it to all of them." }
+        d: { en: "Resource control policies set maximum permissions on resources; they never grant access, and they can't lift the OU's SCP limit." }
+    references:
+      - title: SCP evaluation
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-22-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company that doesn't use AWS Control Tower automates account creation with a script in the management account. The script calls CreateAccount and then immediately tries to assume OrganizationAccountAccessRole in the new account to deploy a baseline. The assume-role step fails intermittently because the script has no valid account ID or the account isn't ready yet.
+
+        How should the script be changed?
+    body:
+      options:
+        - { id: a, text: { en: "Pass a custom RoleName to CreateAccount, and assume that role immediately with the account ID from the CreateAccount response." } }
+        - { id: b, text: { en: "Call InviteAccountToOrganization after CreateAccount, and assume the role once the handshake is accepted." } }
+        - { id: c, text: { en: "Poll DescribeCreateAccountStatus with the request ID until the state is SUCCEEDED, then read the AccountId and assume the role." } }
+        - { id: d, text: { en: "Call MoveAccount to place the account in an OU right after CreateAccount, and assume the role from the OU's account list." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          CreateAccount is asynchronous: it returns a CreateAccountStatus with a request ID and a state such as IN_PROGRESS. The script must poll DescribeCreateAccountStatus with that ID until the creation succeeds, which also gives the new account ID, before it uses OrganizationAccountAccessRole.
+      options:
+        a: { en: "A custom role name doesn't make the creation synchronous; the account ID and the role may still not exist when the script tries to use them." }
+        b: { en: "An account created with CreateAccount is already a member of the organization; invitations are for existing standalone accounts." }
+        d: { en: "MoveAccount needs the account ID too, and it doesn't wait for the account creation to finish." }
+    references:
+      - title: CreateAccount
+        url: https://docs.aws.amazon.com/organizations/latest/APIReference/API_CreateAccount.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-22-05
+    objective: "2.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Security Hub CSPM in us-east-1 and eu-west-1, with a Security Tooling account as the administrator account for all member accounts. The security team wants every finding with the severity label INFORMATIONAL that comes from the three Sandbox accounts to receive the SUPPRESSED workflow status automatically, in both Regions, without writing code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In each Sandbox account, create an automation rule in both Regions that suppresses INFORMATIONAL findings of that account." } }
+        - { id: b, text: { en: "In the Security Tooling account, create one automation rule in us-east-1 that matches the three accounts and INFORMATIONAL severity." } }
+        - { id: c, text: { en: "In the Security Tooling account, create an EventBridge rule for the findings that invokes a function that calls BatchUpdateFindings." } }
+        - { id: d, text: { en: "In the Security Tooling account, create an automation rule in each Region that matches the three accounts and INFORMATIONAL severity." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Automation rules are created from the Security Hub CSPM administrator account and apply to matching findings of the administrator and all member accounts. A rule applies only in the Region where it is created, so the administrator creates it in each Region, with criteria on the account IDs and severity and a Workflow action that sets SUPPRESSED.
+      options:
+        a: { en: "Only the administrator account can create and manage automation rules; member accounts can't." }
+        b: { en: "A rule created in us-east-1 doesn't apply in eu-west-1, so eu-west-1 findings would stay unsuppressed." }
+        c: { en: "An EventBridge rule and a Lambda function require code, which the team wants to avoid when automation rules do the job natively." }
+    references:
+      - title: Understanding automation rules in Security Hub CSPM
+        url: https://docs.aws.amazon.com/securityhub/latest/userguide/automation-rules.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-22-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company governs its organization with AWS Control Tower. The platform team keeps CloudFormation templates, SCPs and resource control policies in a Git repository and wants them deployed to OUs and individual accounts from that source. Accounts created later with Account Factory must receive the resources automatically. The team doesn't use Terraform. One target, the Research OU, exists in the organization but has never been registered with Control Tower. The team wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Deploy Customizations for AWS Control Tower (CfCT), and register the Research OU so that AWSControlTowerBaseline is enabled on it." } }
+        - { id: b, text: { en: "Deploy Customizations for AWS Control Tower (CfCT), and list the Research OU in the manifest without registering it." } }
+        - { id: c, text: { en: "Deploy Account Factory for Terraform (AFT), and convert the templates and policies into global customizations in its repositories." } }
+        - { id: d, text: { en: "Publish the templates as an Account Factory Customization blueprint, and attach the SCPs and RCPs to the OUs in Organizations." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          CfCT deploys CloudFormation templates, SCPs and RCPs to accounts and OUs, and it is integrated with Control Tower lifecycle events, so accounts created through Account Factory get the resources automatically. A target OU configured in CfCT must have AWSControlTowerBaseline enabled, which registering the Research OU provides.
+      options:
+        b: { en: "CfCT requires AWSControlTowerBaseline on every target OU, so deployments to the unregistered Research OU don't work." }
+        c: { en: "AFT is built on Terraform, which the team doesn't use; converting everything adds work instead of reducing it." }
+        d: { en: "A blueprint applies one template when an account is created or updated; attaching policies by hand in Organizations bypasses Control Tower and the Git source." }
+    references:
+      - title: Customizations for AWS Control Tower (CfCT) overview
+        url: https://docs.aws.amazon.com/controltower/latest/userguide/cfct-overview.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has a Network account that owns a VPC in eu-west-1 with private subnets in three Availability Zones. Twelve application accounts in the same organization must launch Amazon EC2 instances, Amazon RDS databases and Lambda functions directly in these subnets. The network team must keep sole control of the VPC, the subnets and the routing, and no application team may see or change another team's resources. The company wants no additional VPCs, no peering connections and the LEAST cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a VPC in each application account, and attach all 13 VPCs to a transit gateway owned by the Network account." } }
+        - { id: b, text: { en: "Share the VPC's private subnets from the Network account with the application accounts by using AWS Resource Access Manager." } }
+        - { id: c, text: { en: "Create a cross-account role in the Network account that the application teams assume to launch their resources there." } }
+        - { id: d, text: { en: "Create a VPC in each application account, and peer each of them with the Network account's VPC." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With VPC subnet sharing, the account that owns the VPC shares subnets with participant accounts of the same organization. Participants create, modify and delete their own application resources in the shared subnets but can't view or change resources of other participants or of the owner, so the network team keeps the VPC and routing, and no extra VPCs or connections are needed.
+      options:
+        a: { en: "A transit gateway adds 12 VPCs, attachments and data processing charges, which breaks the requirements for no additional VPCs and least cost." }
+        c: { en: "All resources would live in the Network account, so teams working through one role could see and change each other's resources." }
+        d: { en: "Peering requires additional VPCs and peering connections, which the company excludes." }
+    references:
+      - title: Share your VPC subnets with other accounts
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-22-08
+    objective: "2.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company registered its Audit account as the delegated administrator for AWS Config. From that account, an engineer ran PutOrganizationConfigRule in us-east-1 to deploy a managed rule that every member account must evaluate in us-east-1 and eu-west-1, without member accounts being able to change it. One week later, no account shows evaluations of the rule in eu-west-1. In us-east-1, three accounts that joined the organization after the deployment show no evaluations either, and those accounts have no configuration recorder.
+
+        Which combination of actions will meet the requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create an AWS Config aggregator in the Audit account with the organization as its source and both Regions selected." } }
+        - { id: b, text: { en: "Run PutOrganizationConfigRule for the same rule from the Audit account with eu-west-1 as the Region." } }
+        - { id: c, text: { en: "Have the administrators of the three new accounts create the managed rule themselves in us-east-1 and eu-west-1." } }
+        - { id: d, text: { en: "Turn on the AWS Config configuration recorder in the three new accounts in both Regions." } }
+        - { id: e, text: { en: "Change the Audit account's deployment to a conformance pack in us-east-1 that lists the rule for both Regions." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Deploying organization rules is Region specific, so the delegated administrator must call PutOrganizationConfigRule in eu-west-1 as well. Organization rules also need AWS Config recording in each account: for an account that joins without a recorder, deployment is retried only for 7 hours, so the three accounts need a recorder before the rule can evaluate there.
+      options:
+        a: { en: "An aggregator collects configuration and compliance data from accounts and Regions; it doesn't deploy rules or make accounts evaluate them." }
+        c: { en: "Rules created by member accounts can be changed or deleted by those accounts, which breaks the requirement; organization rules can't be modified by members." }
+        e: { en: "Organization conformance packs are Region specific too, and the new accounts would still have no recorder to run the evaluations." }
+    references:
+      - title: Managing AWS Config Rules Across All Accounts in Your Organization
+        url: https://docs.aws.amazon.com/config/latest/developerguide/config-rule-multi-account-deployment.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-22-09
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company governs 300 accounts in a Prod OU with AWS Control Tower. To block a risky API quickly, a security engineer added a Deny statement to an SCP that Control Tower created for the Prod OU, by editing the policy in the AWS Organizations console. Control Tower now reports drift of type SCP_UPDATED for the OU. The company must restore Control Tower's managed state for the OU and keep blocking the risky API, with the LEAST effort.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Update the landing zone, and then add the Deny statement for the risky API back to the Control Tower SCP of the Prod OU." } }
+        - { id: b, text: { en: "Detach the Control Tower SCP from the Prod OU, and attach a customer managed copy of it that includes the Deny statement." } }
+        - { id: c, text: { en: "Re-register the Prod OU in Control Tower, and attach a separate customer managed SCP with the Deny statement to the OU." } }
+        - { id: d, text: { en: "Move the 300 accounts to a new registered OU, and update each account's provisioned product in Account Factory." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For an unplanned update to a managed SCP, Re-register OU is the fastest resolution for OUs with up to 1,000 accounts: it restores the SCP that Control Tower manages. The extra restriction belongs in a separate SCP that the company owns, so Control Tower's policies are never edited again.
+      options:
+        a: { en: "Updating the landing zone fixes the drift, but editing the managed SCP again recreates the same drift." }
+        b: { en: "Detaching a Control Tower SCP from a managed OU is another type of drift, and the copy isn't managed by Control Tower." }
+        d: { en: "Moving and updating 300 accounts one by one is far more effort than re-registering the OU, and it doesn't keep the risky API blocked." }
+    references:
+      - title: Types of governance drift
+        url: https://docs.aws.amazon.com/controltower/latest/userguide/governance-drift.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-22-10
+    objective: "2.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has 80 workload accounts in a Workloads OU. A service-managed stack set deploys a managed policy named DevBoundary to every account. Developers sign in through IAM Identity Center with a permission set that lets them create IAM roles for their Lambda functions. Every role that developers create must have DevBoundary as its permissions boundary, developers must not be able to remove or weaken that boundary, and administrators of the workload accounts must not be able to lift these restrictions. A PlatformAdmin role used by the stack set pipeline must stay exempt. The company wants the LEAST operational overhead.
+
+        Which combination of controls will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "An SCP on the Workloads OU that denies iam:CreateRole unless the iam:PermissionsBoundary key matches the DevBoundary ARN, except for PlatformAdmin." } }
+        - { id: b, text: { en: "An SCP on the Workloads OU that denies iam:DeleteRolePermissionsBoundary, and denies iam:PutRolePermissionsBoundary unless the boundary is DevBoundary, except for PlatformAdmin." } }
+        - { id: c, text: { en: "DevBoundary set as the permissions boundary of the developers' permission set, so that the developers' own sessions are limited by it." } }
+        - { id: d, text: { en: "An SCP on the Workloads OU that denies iam:CreatePolicyVersion, iam:DeletePolicy, iam:DeletePolicyVersion and iam:SetDefaultPolicyVersion on DevBoundary, except for PlatformAdmin." } }
+        - { id: e, text: { en: "An AWS Config rule in each account with automatic remediation that deletes IAM roles created without the DevBoundary permissions boundary." } }
+        - { id: f, text: { en: "An IAM policy in each workload account, deployed by the stack set, that adds the same boundary conditions to the developers' role." } }
+      choose: 3
+    answer: { optionIds: [a, b, d] }
+    explanation:
+      correct:
+        en: |
+          The iam:PermissionsBoundary condition key lets a policy allow or deny role creation and boundary changes depending on the boundary used, and denying the policy-version and delete actions keeps the boundary policy itself from being weakened. Placing these Deny statements in SCPs on the OU makes them permission ceilings that no IAM policy in a member account, including an administrator's, can override, while an aws:PrincipalArn exception keeps PlatformAdmin exempt.
+      options:
+        c: { en: "A boundary on the developers' sessions limits what they do themselves, but not the roles they create, which could still receive broader permissions without DevBoundary." }
+        e: { en: "A Config rule acts after the role exists and deletes it after the fact; it is detective, adds remediation work, and doesn't stop the boundary from being removed or edited." }
+        f: { en: "Policies inside the workload accounts can be changed or removed by the accounts' administrators, which breaks the requirement." }
+    references:
+      - title: Permissions boundaries for IAM entities
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html
+      - title: Service control policies (SCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html

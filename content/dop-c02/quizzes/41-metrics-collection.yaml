@@ -1,0 +1,315 @@
+chapter: 41-metrics-collection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-41-01
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application has published a custom metric with standard resolution, one data point every minute, for the last six months. A DevOps engineer investigates an incident that happened 3 weeks ago and opens the metric in CloudWatch.
+
+        What is the finest granularity of data that CloudWatch still has for the time of the incident?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "1 minute, because 1-minute data points are kept for 63 days" } }
+        - { id: b, text: { en: "5 minutes, because 1-minute data points are kept for 15 days" } }
+        - { id: c, text: { en: "1 hour, because 5-minute data points are kept for 15 days" } }
+        - { id: d, text: { en: "None, because custom metric data points are kept for 14 days" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudWatch rolls data up as it ages: 60-second data points are available for 15 days, 300-second data points for 63 days and 3,600-second data points for 455 days (15 months). Three weeks after the incident, the 1-minute points have been aggregated, so the finest view left is 5 minutes.
+      options:
+        a: { en: "63 days is the retention of 5-minute data points; 1-minute data points are kept for only 15 days." }
+        c: { en: "5-minute data points are kept for 63 days, so they still cover an incident from 3 weeks ago." }
+        d: { en: "Custom metrics follow the same retention schedule as AWS metrics; aggregated data stays available for up to 15 months." }
+    references:
+      - title: Metrics concepts
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-41-02
+    objective: "4.1.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A log group in the Standard log class holds 60 days of application events. Today, a DevOps engineer creates a metric filter on the log group that counts events containing the term PaymentDeclined. The finance team asks for a graph of the daily number of declined payments over the last 60 days, and for the same count to keep being available as a metric from now on.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Wait up to 24 hours, because the metric filter processes the events that the log group already stores." } }
+        - { id: b, text: { en: "Set a default value of 0 on the metric filter so that CloudWatch fills the past days with data points." } }
+        - { id: c, text: { en: "Query the last 60 days with CloudWatch Logs Insights, and keep the metric filter for new events." } }
+        - { id: d, text: { en: "Add a subscription filter on the log group so that its stored events are sent again to the metric filter." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Metric filters are not retroactive: they publish data points only for events ingested after the filter was created. The history must come from a CloudWatch Logs Insights query over the 60 days, while the metric filter produces the metric for the future.
+      options:
+        a: { en: "A metric filter never processes events that were ingested before it existed, however long you wait." }
+        b: { en: "The default value is published only for future periods in which events are ingested without a match; it doesn't create past data points." }
+        d: { en: "A subscription filter forwards newly ingested events to a destination; it doesn't replay stored events, and it doesn't feed metric filters." }
+    references:
+      - title: Creating metrics from log events using filters
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-41-03
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon ECS service on AWS Fargate. The task definition uses the awslogs log driver with an existing log group. The task role has a policy that allows logs:CreateLogStream and logs:PutLogEvents on that log group. The task execution role has only a custom policy that allows image pulls from Amazon ECR. The tasks start and serve traffic, but no log stream ever appears in the log group.
+
+        Which change will fix the issue?
+    body:
+      options:
+        - { id: a, text: { en: "Add logs:CreateLogStream and logs:PutLogEvents on the log group to the task execution role." } }
+        - { id: b, text: { en: "Add logs:CreateLogGroup and logs:DescribeLogGroups on the log group to the task role." } }
+        - { id: c, text: { en: "Add a resource policy to the log group that allows the ecs-tasks.amazonaws.com service principal." } }
+        - { id: d, text: { en: "Attach the CloudWatchAgentServerPolicy managed policy to the task role of the task definition." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With the awslogs log driver, the ECS and Fargate agents send container logs to CloudWatch Logs with the task execution role, which is the role that AmazonECSTaskExecutionRolePolicy is meant for. The task role is only for the application's own AWS API calls, so its logs permissions are never used by the log driver.
+      options:
+        b: { en: "The log group already exists, and the log driver doesn't use the task role at all; more permissions on the task role change nothing." }
+        c: { en: "CloudWatch Logs delivery for awslogs is authorized by the identity-based policy of the task execution role, not by a log group resource policy for a service principal." }
+        d: { en: "CloudWatchAgentServerPolicy is for the CloudWatch agent, and it would again be attached to the task role, which the awslogs driver doesn't use." }
+    references:
+      - title: Amazon ECS task execution IAM role
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-41-04
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs 40 AWS Lambda functions on a Python runtime based on Amazon Linux 2023. After several slow releases, the operations team wants system-level metrics for each function, such as CPU time, memory and network usage, along with diagnostic information about cold starts. The team must not change the function code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on X-Ray active tracing for each function, and view the trace map of each function." } }
+        - { id: b, text: { en: "Turn on CloudWatch Container Insights for the account, and view the performance dashboards." } }
+        - { id: c, text: { en: "Create a CloudWatch Synthetics canary that invokes each function, and graph the canary metrics." } }
+        - { id: d, text: { en: "Turn on CloudWatch Lambda Insights, which adds its extension layer to each function." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Lambda Insights adds a CloudWatch Lambda extension, provided as a layer, that collects system-level metrics (CPU time, memory, disk, network) and diagnostic information such as cold starts. It emits one performance log event per invocation, from which CloudWatch extracts metrics with the embedded metric format, so no code change is needed.
+      options:
+        a: { en: "Active tracing records the invocation and its timing in X-Ray; it doesn't collect CPU, memory or network metrics of the function's environment." }
+        b: { en: "Container Insights collects metrics for Amazon ECS, Amazon EKS and Kubernetes workloads, not for Lambda functions." }
+        c: { en: "A canary measures availability and latency from outside; it can't see the CPU, memory or cold starts inside each function." }
+    references:
+      - title: Lambda Insights
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Lambda-Insights.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-41-05
+    objective: "4.1.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs nginx on Amazon EC2 Linux instances that have the CloudWatch agent installed. Last week, the nginx processes stopped on two instances while the operating system kept running, and no alarm fired. The operations team wants a CloudWatch alarm whenever nginx is no longer running on an instance, without writing a custom script.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an alarm on the StatusCheckFailed_Instance metric of each instance, with a threshold of 1." } }
+        - { id: b, text: { en: "Add the procstat plugin with exe set to nginx to the agent configuration, and alarm when pid_count is below 1." } }
+        - { id: c, text: { en: "Add mem_used_percent to the agent configuration, and alarm when the memory of the instance drops suddenly." } }
+        - { id: d, text: { en: "Add a statsd section to the agent configuration, and alarm when no StatsD metric arrives from nginx." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The procstat plugin of the CloudWatch agent selects processes by executable name (exe), command line (pattern) or PID file, and publishes per-process metrics. Its pid_count metric (procstat_lookup_pid_count on Linux) is the number of process IDs that match, so an alarm when it falls below 1 detects a stopped nginx.
+      options:
+        a: { en: "The instance status check tests the reachability of the operating system; it stays OK when only an application process stops." }
+        c: { en: "A memory drop has many causes and doesn't reliably mean that nginx stopped; it is an indirect, noisy signal." }
+        d: { en: "nginx doesn't send StatsD metrics by itself, and the StatsD listener only receives metrics that an application chooses to send." }
+    references:
+      - title: Collect process metrics with the procstat plugin
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Agent-procstat-process-metrics.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-41-06
+    objective: "4.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is building a metrics data lake in Amazon S3 through an Amazon Data Firehose stream. It needs every CloudWatch metric of its production account, including the metrics of namespaces that teams will create in the future. Two namespaces must be left out: AWS/Usage, which the data lake doesn't need, and AnyCompany/Debug, a high-volume custom namespace. The company wants to pay only for the metric updates it keeps, and no one should have to update the configuration when a team adds a namespace.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create a metric stream to the Firehose stream with include filters that list each namespace of the account except the two to leave out." } }
+        - { id: b, text: { en: "Create a metric stream of all metrics, and add a Firehose transformation function that drops the records of the two namespaces." } }
+        - { id: c, text: { en: "Create a metric stream to the Firehose stream with exclude filters for the AWS/Usage and AnyCompany/Debug namespaces." } }
+        - { id: d, text: { en: "Create a metric stream of all metrics, and add an S3 lifecycle rule that expires the objects of the two namespaces after one day." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A metric stream can stream most namespaces by excluding a few: with exclude filters, every namespace that isn't listed is streamed, so namespaces created later are included without any change. The two excluded namespaces are never streamed, so they generate no metric update charges.
+      options:
+        a: { en: "Include filters stream only the namespaces listed; each new namespace would have to be added to the stream by hand." }
+        b: { en: "The metric updates of the two namespaces are still streamed and billed before the function drops them, and the function is extra code to run." }
+        d: { en: "The updates are streamed, billed and delivered before the lifecycle rule deletes them, so the company pays for data it doesn't want." }
+    references:
+      - title: Custom setup with Firehose
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-metric-streams-setup-datalake.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-41-07
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs nightly billing jobs on Amazon EC2 instances. The jobs publish custom metrics with the PutMetricData API, and they don't use the CloudWatch agent. Today the instance role has the CloudWatchAgentServerPolicy managed policy attached so that the jobs can publish metrics. A security review found that the jobs could publish data points into any namespace, including namespaces that other teams alarm on. The security team requires that the role can publish metrics only in the AnyCompany/Billing namespace and has no other CloudWatch, CloudWatch Logs or Systems Manager permissions.
+
+        Which policy should replace the current permissions of the role?
+    body:
+      options:
+        - { id: a, text: { en: "Allow cloudwatch:PutMetricData on the resource arn:aws:cloudwatch:*:111122223333:metric/AnyCompany/Billing/* with no condition." } }
+        - { id: b, text: { en: "Allow cloudwatch:PutMetricData on all resources (*), with a StringEquals condition on cloudwatch:namespace set to AnyCompany/Billing." } }
+        - { id: c, text: { en: "Keep CloudWatchAgentServerPolicy, and add a Deny on cloudwatch:PutMetricData with a StringNotEquals condition on cloudwatch:namespace." } }
+        - { id: d, text: { en: "Allow cloudwatch:PutMetricData on all resources (*), with a StringEquals condition on aws:ResourceTag/Team set to billing." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudWatch limits publishing to a namespace with the cloudwatch:namespace condition key: the documented policy allows cloudwatch:PutMetricData on Resource "*" with a StringEquals condition on the namespace. With only this statement, the role can publish in AnyCompany/Billing and has no other permission.
+      options:
+        a: { en: "PutMetricData isn't authorized on metric ARNs; the namespace restriction is applied with the cloudwatch:namespace condition key and Resource \"*\"." }
+        c: { en: "The Deny would restrict the namespace, but CloudWatchAgentServerPolicy still grants CloudWatch Logs, EC2 describe and Parameter Store permissions, which the security team forbids." }
+        d: { en: "Metrics aren't tagged resources, so a resource tag condition can't select a namespace; the documented key for this is cloudwatch:namespace." }
+    references:
+      - title: Using condition keys to limit access to CloudWatch namespaces
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/iam-cw-condition-keys-namespace.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-41-08
+    objective: "4.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        To reduce costs, a company created the log group /app/orders in the Infrequent Access log class (now named Essentials) six months ago. The CloudWatch agent on the order servers writes the application log to this log group. The operations team now needs a CloudWatch metric that counts log events containing OrderFailed, with an alarm when more than 10 failures occur in 5 minutes. The company wants a managed feature with no custom code, and the existing log events can stay where they are.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Change the log class of /app/orders to Standard, then create a metric filter for OrderFailed on the log group." } }
+        - { id: b, text: { en: "Create a new log group in the Standard log class, and update the agent configuration to write the log to it." } }
+        - { id: c, text: { en: "Create a subscription filter on /app/orders that invokes a Lambda function that calls the PutMetricData API." } }
+        - { id: d, text: { en: "Create a metric filter for OrderFailed on the new log group, and create the alarm on the metric it publishes." } }
+        - { id: e, text: { en: "Schedule a CloudWatch Logs Insights query that counts OrderFailed every 5 minutes, and add it to a dashboard." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Metric filters are supported only for log groups in the Standard log class, and a log group's class can't be changed after creation. The company must create a Standard log group, point the agent at it, and create the metric filter and the alarm on that new log group.
+      options:
+        a: { en: "A log group's log class is fixed when the log group is created; /app/orders can't be switched to Standard." }
+        c: { en: "Subscription filters aren't supported in the Infrequent Access (Essentials) class either, and a Lambda function is custom code." }
+        e: { en: "A Logs Insights query on a dashboard doesn't publish a CloudWatch metric, so no alarm can be created on its result." }
+    references:
+      - title: Log classes
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch_Logs_Log_Classes.html
+      - title: Creating metrics from log events using filters
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-41-09
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a service on AWS Fargate. In the task definition, the application container uses the awsfirelens log driver to send its logs to an Amazon Data Firehose stream through a Fluent Bit log router container. The log router container itself uses the awslogs log driver, and its logs appear in CloudWatch Logs. The task definition has a task execution role with the AmazonECSTaskExecutionRolePolicy managed policy and has no task role. No record reaches the Firehose stream, and the Fluent Bit logs show access denied errors on the stream. The security team requires least privilege.
+
+        Which combination of steps will resolve the issue? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create an IAM role that ecs-tasks.amazonaws.com can assume and that allows firehose:PutRecordBatch on the stream." } }
+        - { id: b, text: { en: "Add firehose:PutRecordBatch on the stream to the task execution role that the task definition already uses." } }
+        - { id: c, text: { en: "Set the taskRoleArn parameter of the task definition to the new role, and deploy a new task definition revision." } }
+        - { id: d, text: { en: "Attach the AmazonKinesisFirehoseFullAccess managed policy to the task execution role of the task definition." } }
+        - { id: e, text: { en: "Add logs:CreateLogStream and logs:PutLogEvents to the task execution role for the log router's log group." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          With FireLens, the log router container sends the logs itself, so it calls the destination with the task IAM role (taskRoleArn), not with the task execution role. The task needs a role that ECS tasks can assume with permission to write to the stream, and the task definition must reference it as its task role.
+      options:
+        b: { en: "The task execution role is used by the ECS and Fargate agents (image pulls, awslogs, secrets), not by the Fluent Bit container that calls Firehose." }
+        d: { en: "The task execution role isn't the role that Fluent Bit uses, and full access to every Firehose stream breaks least privilege." }
+        e: { en: "The log router's own awslogs logs already reach CloudWatch Logs, so the execution role isn't missing these permissions." }
+    references:
+      - title: "Example Amazon ECS task definition: Route logs to FireLens"
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/firelens-taskdef.html
+      - title: Amazon ECS task execution IAM role
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-41-10
+    objective: "4.1.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A trading company runs an in-memory cache on Amazon EC2 Linux instances. Memory can go from normal to exhausted in less than a minute. The CloudWatch agent, configured from a Parameter Store parameter, publishes mem_used_percent with the default collection and buffering settings. The SRE team requires that memory is sampled every 10 seconds, that each sample reaches CloudWatch no more than about 10 seconds after it is collected, and that an alarm evaluates the metric in 10-second periods. The company accepts the higher cost.
+
+        Which combination of changes will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Set metrics_collection_interval to 10 in the mem section of the agent configuration." } }
+        - { id: b, text: { en: "Turn on detailed monitoring for the instances so that they publish their metrics more often." } }
+        - { id: c, text: { en: "Set force_flush_interval to 10 in the metrics section of the agent configuration." } }
+        - { id: d, text: { en: "Set force_flush_interval to 10 in the logs section of the agent configuration." } }
+        - { id: e, text: { en: "Create the alarm on mem_used_percent with a period of 10 seconds, and choose a high-resolution alarm." } }
+        - { id: f, text: { en: "Create the alarm on mem_used_percent with a period of 60 seconds and 6 evaluation periods." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A collection interval below 60 seconds makes the agent collect the metric as a high-resolution metric. The metrics section's force_flush_interval (60 seconds by default) is the longest time that metrics wait in the agent's buffer before they are sent, so it must drop to 10 seconds. A high-resolution metric supports high-resolution alarms with a 10-second or 30-second period.
+      options:
+        b: { en: "Detailed monitoring changes only the AWS/EC2 metrics to 1-minute data; it doesn't affect agent metrics and never gives 10-second data." }
+        d: { en: "The logs section's force_flush_interval controls how often log events are sent; metrics are buffered according to the metrics section." }
+        f: { en: "A 60-second period evaluates 1-minute aggregates, so a spike that lasts less than a minute can be averaged away; the requirement is 10-second periods." }
+    references:
+      - title: Manually create or edit the CloudWatch agent configuration file
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Agent-Configuration-File-Details.html
+      - title: Publish custom metrics (PutMetricData / EMF)
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html

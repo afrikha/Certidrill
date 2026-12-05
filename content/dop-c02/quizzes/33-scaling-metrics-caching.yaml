@@ -1,0 +1,313 @@
+chapter: 33-scaling-metrics-caching
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-33-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company processes clickstream records from an Amazon Kinesis Data Streams stream with a fleet of consumer applications. The DevOps team wants to add consumer capacity whenever the consumers fall behind the data that producers write to the stream.
+
+        Which Amazon CloudWatch metric shows how far behind the consumers are?
+    body:
+      options:
+        - { id: a, text: { en: "IncomingRecords" } }
+        - { id: b, text: { en: "WriteProvisionedThroughputExceeded" } }
+        - { id: c, text: { en: "GetRecords.IteratorAgeMilliseconds" } }
+        - { id: d, text: { en: "ReadProvisionedThroughputExceeded" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          GetRecords.IteratorAgeMilliseconds is the age of the last record that GetRecords calls returned: the time between now and when that record was written. A value near zero means the consumers are caught up; a growing value means they are falling behind, so it is the consumer-lag signal to scale on.
+      options:
+        a: { en: "IncomingRecords counts the records that producers successfully put; it measures the write rate, not how far the consumers lag." }
+        b: { en: "WriteProvisionedThroughputExceeded counts producer writes rejected by throttling; it signals too few shards for writes, not consumer lag." }
+        d: { en: "ReadProvisionedThroughputExceeded counts throttled GetRecords calls; it can contribute to lag but doesn't measure how far behind the consumers are." }
+    references:
+      - title: Monitor the Amazon Kinesis Data Streams service with Amazon CloudWatch
+        url: https://docs.aws.amazon.com/streams/latest/dev/monitoring-with-cloudwatch.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-33-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company replaces a synchronous HTTPS call between its web tier and its billing tier with an Amazon SQS standard queue, so that the billing tier can scale on its own backlog.
+
+        Which delivery behavior must the billing consumers be designed to handle?
+    body:
+      options:
+        - { id: a, text: { en: "Each message is delivered exactly once, in the order in which the web tier sent it." } }
+        - { id: b, text: { en: "A message can be delivered more than once, and messages can arrive out of order." } }
+        - { id: c, text: { en: "Each message is delivered exactly once, but messages can arrive out of order." } }
+        - { id: d, text: { en: "Messages arrive in the order sent, but a message can be delivered more than once." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Standard queues give at-least-once delivery: because of their distributed design, more than one copy of a message can be delivered, and messages occasionally arrive out of order (ordering is best effort only). The consumers must therefore tolerate duplicates and out-of-order messages, typically by making processing idempotent.
+      options:
+        a: { en: "Exactly-once processing and strict ordering (within a message group) are properties of FIFO queues, not of standard queues." }
+        c: { en: "A standard queue doesn't guarantee a single delivery; duplicates are possible." }
+        d: { en: "Ordering in a standard queue is only best effort, so messages can arrive out of order." }
+    references:
+      - title: Amazon SQS standard queues
+        url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-33-03
+    objective: "3.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company runs a personalized storefront behind an Application Load Balancer (ALB). Responses can't be cached. A product launch next week will take traffic from near zero to many times the normal peak within seconds of the announcement. The Auto Scaling group already has a scheduled action that adds instances before the launch, but during the previous launch the load balancer itself returned errors for the first minutes. The company has the ALB's CloudWatch metrics from that previous launch.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on slow start mode for the target group so that the load balancer ramps up the traffic share of each new instance gradually." } }
+        - { id: b, text: { en: "Create an LCU reservation on the ALB before the launch, sized from the per-minute Sum of ConsumedLCUs during the previous launch." } }
+        - { id: c, text: { en: "Raise the minimum capacity of the scheduled action further so that more targets are registered when the announcement starts." } }
+        - { id: d, text: { en: "Create an LCU reservation on the ALB before the launch, sized from the per-minute Sum of PeakLCUs during the previous launch." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An LCU reservation gives the ALB a static minimum capacity (at least 100 LCUs) while it keeps scaling above it, which suits a planned event with a sudden spike. AWS recommends sizing it from the per-minute Sum of PeakLCUs, which reflects the peak across every dimension the load balancer must handle.
+      options:
+        a: { en: "Slow start protects new targets from a burst of requests; it adds no capacity to the load balancer, which is what failed." }
+        b: { en: "ConsumedLCUs aggregates only the billing dimensions, so a reservation sized from it can be too small; AWS recommends PeakLCUs." }
+        c: { en: "The targets are already scaled ahead of time; more instances don't make the load balancer scale faster." }
+    references:
+      - title: Capacity reservations for your Application Load Balancer
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/capacity-unit-reservation.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-33-04
+    objective: "3.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company loads millions of telemetry messages into an Amazon SQS standard queue within a few minutes several times a day. An AWS Lambda function consumes the queue through an event source mapping with default scaling. The account concurrency quota has been raised to 5,000, and the function has no reserved concurrency. During bursts, the function's concurrency climbs slowly and levels off near 1,250 while the backlog keeps growing.
+
+        Which change will let the consumer scale faster and higher?
+    body:
+      options:
+        - { id: a, text: { en: "Set maximum concurrency on the event source mapping to 5,000 so that the queue can use the whole account quota." } }
+        - { id: b, text: { en: "Turn on provisioned mode on the event source mapping, and set a maximum number of event pollers sized for the bursts." } }
+        - { id: c, text: { en: "Set reserved concurrency of 5,000 on the function so that the event source mapping can scale up to that value." } }
+        - { id: d, text: { en: "Raise the visibility timeout of the queue so that Lambda keeps more messages in flight during each burst." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A default SQS event source mapping adds up to 300 concurrent invokes per minute and stops at 1,250. Provisioned mode uses dedicated event pollers: it scales about three times faster (up to 1,000 concurrent invokes per minute) and up to 100,000 concurrent invokes, with the maximum set through MaximumPollers.
+      options:
+        a: { en: "Maximum concurrency accepts 2 to 1,000 and only caps an event source; it can't raise the 1,250 limit of the default mapping." }
+        c: { en: "Reserved concurrency sets capacity aside for the function; the default event source mapping still stops at 1,250 concurrent invokes." }
+        d: { en: "The visibility timeout controls when unprocessed messages reappear; it doesn't change how fast the event source mapping scales." }
+    references:
+      - title: Configuring scaling behavior for SQS event source mappings
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+      - title: Using Lambda with Amazon SQS
+        url: https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-33-05
+    objective: "3.2.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company keeps user uploads in Amazon S3 buckets in us-east-1, eu-west-1 and ap-southeast-1, kept in sync with S3 Cross-Region Replication. Its mobile app, used worldwide, reads and writes objects directly in S3, and each app build contains a list of Regional bucket names. The company wants the app to use one endpoint that sends each request to the closest bucket over the AWS global network, and wants to be able to move traffic away from a Region during a disruption.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an S3 Multi-Region Access Point over the three buckets, keep two-way replication, and use its failover controls to shift traffic." } }
+        - { id: b, text: { en: "Turn on S3 Transfer Acceleration on the us-east-1 bucket, and point every app build at the bucket's accelerate endpoint." } }
+        - { id: c, text: { en: "Create an Amazon CloudFront distribution with an origin group of the three buckets, and point the app at the distribution." } }
+        - { id: d, text: { en: "Create Route 53 latency records that point to the three buckets' website endpoints, and point the app at the record name." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Multi-Region Access Point gives one global endpoint that routes each request over the AWS global network (through AWS Global Accelerator) to the closest bucket with an active routing status. Replication rules keep the buckets in sync, and failover controls shift traffic between Regions within minutes, in active-active or active-passive mode.
+      options:
+        b: { en: "Transfer Acceleration speeds transfers to a single bucket; every request would still go to us-east-1, not to the closest bucket." }
+        c: { en: "A CloudFront origin group fails over from a primary origin to a secondary one; it doesn't send each request to the closest of three buckets." }
+        d: { en: "S3 website endpoints serve only anonymous reads over HTTP, so the app couldn't write objects through them." }
+    references:
+      - title: Managing multi-Region traffic with Multi-Region Access Points
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/MultiRegionAccessPoints.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-33-06
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company stores shipment events in an Amazon DynamoDB table in provisioned capacity mode. Application Auto Scaling manages the table's write capacity with a target tracking policy at 70% utilization. Last month the team added a global secondary index on the shipment status for a new dashboard, with a fixed provisioned write capacity of 100 units. Since then, PutItem calls on the table fail with ProvisionedThroughputExceededException during each afternoon peak, while the table's consumed write capacity stays well below its provisioned value. The partition key is a random shipment ID. The company must keep provisioned mode and wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the maximum write capacity of the table's scaling policy so that the table can absorb the afternoon peak." } }
+        - { id: b, text: { en: "Add a random suffix to the partition key of new items so that the writes spread across more table partitions." } }
+        - { id: c, text: { en: "Register the index's write capacity with Application Auto Scaling, with a target tracking policy and a maximum at least equal to the table's." } }
+        - { id: d, text: { en: "Create a DynamoDB Accelerator (DAX) cluster, and send the PutItem calls through it so that it absorbs the afternoon writes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A global secondary index has its own provisioned throughput, and each table write that changes the index consumes the index's write capacity. When the index lacks write capacity, the writes to the table are throttled even though the table has capacity left. Scaling the index as its own scalable target, with capacity that can reach the table's write capacity, removes the bottleneck without manual tuning.
+      options:
+        a: { en: "The table isn't the bottleneck: its consumed capacity is far below its provisioned capacity, so a higher maximum changes nothing." }
+        b: { en: "A random shipment ID already spreads writes evenly; the throttling comes from the index's fixed capacity, not from a hot partition." }
+        d: { en: "DAX is a write-through cache: every write still goes to the table and updates the index, so the index stays throttled." }
+    references:
+      - title: Using Global Secondary Indexes in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html
+      - title: How target tracking scaling for Application Auto Scaling works
+        url: https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-33-07
+    objective: "3.2.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company exposes a product catalog through an Amazon API Gateway REST API. The GET /products method takes a category query string parameter. The team turned on stage caching and declared the category parameter as a cache key, which cut the load on the backend. A back-office application, which runs with its own IAM role, must be able to refresh the cached response of one category right after a price change. Flushing the whole cache isn't acceptable because a cold cache overloads the backend. Other clients must not be able to force the API to bypass the cache.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Have the back-office application call the flush-stage-cache operation after every price change." } }
+        - { id: b, text: { en: "Have the back-office application send Cache-Control: max-age=0 from its own IAM role, and leave Require authorization cleared." } }
+        - { id: c, text: { en: "Have the back-office application send Cache-Control: max-age=0 with a role allowed execute-api:InvalidateCache, and select Require authorization." } }
+        - { id: d, text: { en: "Set a cache TTL of 0 on the PUT method that the back-office application calls to change the price of a product." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With a cache key per category, each category has its own cache entry. A client invalidates a single entry by sending Cache-Control: max-age=0; with Require authorization selected, only callers whose IAM policy allows execute-api:InvalidateCache can do so, and other requests are handled by the unauthorized-request strategy (for example FAIL_WITH_403).
+      options:
+        a: { en: "Flushing the stage cache empties every entry, which the company rejects because a cold cache overloads the backend." }
+        b: { en: "Without the InvalidateCache policy (Require authorization cleared), any client can invalidate the cache, which the requirement forbids." }
+        d: { en: "Only GET methods are cached by default; a TTL on the PUT method doesn't refresh the cached GET response of the category." }
+    references:
+      - title: Cache settings for REST APIs in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-33-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a document-rendering service as an Amazon ECS service on AWS Fargate. The service has a target tracking policy on ECSServiceAverageCPUUtilization with a target of 60%. Some documents use little CPU but much memory, and tasks then fail with out-of-memory errors while CPU stays near 25%. The company wants the service to scale out when either CPU or memory is under pressure, and it must never scale in while either metric is above its target. The solution must use the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the CPU policy, and add a target tracking policy on ECSServiceAverageMemoryUtilization with scale-in disabled on the memory policy." } }
+        - { id: b, text: { en: "Replace the CPU policy with a target tracking policy on ECSServiceAverageMemoryUtilization with a target of 70%." } }
+        - { id: c, text: { en: "Keep the CPU policy, and add a target tracking policy on ECSServiceAverageMemoryUtilization with scale-in left enabled on both policies." } }
+        - { id: d, text: { en: "Lower the target of the CPU policy to 20% so that the service scales out before memory runs out on the tasks." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With several target tracking policies on one scalable target, Application Auto Scaling scales out if any policy is ready to scale out, and scales in only if all policies with scale-in enabled are ready to scale in. Two policies, each on its own metric and both with scale-in enabled, give exactly the required behavior with no custom alarm or code.
+      options:
+        a: { en: "With scale-in disabled on the memory policy, only the CPU policy decides scale-in, so the service could scale in while memory is above its target." }
+        b: { en: "Removing the CPU policy stops scale-out for CPU-heavy documents, which the company still requires." }
+        d: { en: "CPU doesn't track memory use, so a lower CPU target wastes capacity on most documents and still misses memory-heavy ones." }
+    references:
+      - title: How target tracking scaling for Application Auto Scaling works
+        url: https://docs.aws.amazon.com/autoscaling/application/userguide/target-tracking-scaling-policy-overview.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-33-09
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An IoT company ingests readings from 50,000 devices. Today the devices post readings to an Amazon SQS standard queue that three applications (billing, anomaly detection and archiving) poll, and each reading reaches only one of the applications. Each application must receive every reading and must process the readings of a device in the order in which they were produced. Each application must read at its own pace without reducing the read throughput of the others. After fixing a bug, the anomaly team must be able to read again the readings that are still retained.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Have the devices write the readings to an Amazon Kinesis Data Streams stream, with the device ID as the partition key." } }
+        - { id: b, text: { en: "Have the devices write the readings to an Amazon Kinesis Data Streams stream, with a random partition key for each reading." } }
+        - { id: c, text: { en: "Replace the queue with an SQS FIFO queue that uses the device ID as the message group ID, and keep the three applications polling it." } }
+        - { id: d, text: { en: "Register each of the three applications as an enhanced fan-out consumer of the stream." } }
+        - { id: e, text: { en: "Publish the readings to an Amazon SNS standard topic, and subscribe one SQS standard queue for each application." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          In Kinesis Data Streams, the partition key decides the shard, and each shard is read in order, so the device ID keeps each device's readings ordered. Every consumer reads the whole stream, and records stay in the stream for its retention period, so a consumer can read them again. Enhanced fan-out gives each registered consumer its own 2 MB per second per shard instead of sharing 2 MB per second per shard with the others.
+      options:
+        b: { en: "A random partition key spreads one device's readings across shards, so their order is no longer preserved." }
+        c: { en: "Consumers of one queue compete: each message still reaches only one application, and it is deleted once processed, so it can't be read again." }
+        e: { en: "Standard topics and queues give best-effort ordering only, and consumed messages are deleted, so the anomaly team can't read them again." }
+    references:
+      - title: Amazon Kinesis Data Streams terminology and concepts
+        url: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html
+      - title: Develop enhanced fan-out consumers with dedicated throughput
+        url: https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-33-10
+    objective: "3.2.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs a serverless orders API in us-east-1 and is deploying the same stack in eu-west-1 for European customers. Orders are stored in an Amazon DynamoDB global table with a replica in each Region. Sensitive attributes are encrypted on the client with the AWS Database Encryption SDK under a single-Region AWS KMS customer managed key in us-east-1. The functions read a partner API credential from an AWS Secrets Manager secret in us-east-1, which is rotated automatically. The eu-west-1 stack must keep working if us-east-1 is unavailable and must make no cross-Region calls at runtime. Rotation must stay configured in one place.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Convert the existing customer managed key to a multi-Region key, replicate it to eu-west-1, and use the replica in eu-west-1." } }
+        - { id: b, text: { en: "Replicate the secret to eu-west-1, and have the eu-west-1 functions read the replica secret in their own Region." } }
+        - { id: c, text: { en: "Create a multi-Region primary key, replicate it to eu-west-1, re-encrypt the attributes with it, and use the replica in eu-west-1." } }
+        - { id: d, text: { en: "Create a separate secret in eu-west-1 with its own rotation function, and have the eu-west-1 functions read that secret." } }
+        - { id: e, text: { en: "Allow the eu-west-1 function roles to call kms:Decrypt on the us-east-1 key in its key policy, and keep a single key." } }
+      choose: 2
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          Related multi-Region keys share key ID and key material, so data encrypted under the primary can be decrypted with the replica in eu-west-1 without a cross-Region call. An existing single-Region key can't be converted, so the attributes must be re-encrypted under a new multi-Region key. A Secrets Manager replica secret receives each rotated value from the primary, so rotation stays configured once.
+      options:
+        a: { en: "AWS KMS can't convert an existing single-Region key into a multi-Region key; a new multi-Region key and re-encryption are required." }
+        d: { en: "A second secret with its own rotation means rotation is managed in two places and the two Regions may hold different credentials." }
+        e: { en: "Decrypting with the us-east-1 key is a cross-Region call at runtime and fails when us-east-1 is unavailable." }
+    references:
+      - title: Multi-Region keys in AWS KMS
+        url: https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html
+      - title: Replicate AWS Secrets Manager secrets across Regions
+        url: https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html

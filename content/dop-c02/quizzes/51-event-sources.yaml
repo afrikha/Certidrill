@@ -1,0 +1,322 @@
+chapter: 51-event-sources
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DevOps team wants to be told automatically when AWS plans maintenance that affects the team's own Amazon EC2 instances, such as an instance retirement, so that it can act before the scheduled date.
+
+        Which AWS service generates these events?
+    body:
+      options:
+        - { id: a, text: { en: "AWS CloudTrail" } }
+        - { id: b, text: { en: "AWS Config" } }
+        - { id: c, text: { en: "AWS Trusted Advisor" } }
+        - { id: d, text: { en: "AWS Health" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          AWS Health generates events about AWS itself as it affects your account. Its scheduled change category announces upcoming changes to your resources, and every event in that category is account-specific, with the affected entities (for example, the instance IDs). These events reach Amazon EventBridge with the source aws.health, where a rule can notify the team or start a runbook.
+      options:
+        a: { en: "CloudTrail records the API calls made in the account; it doesn't announce maintenance that AWS plans on your resources." }
+        b: { en: "AWS Config records configuration changes of your resources and evaluates rules; it doesn't generate AWS maintenance notices." }
+        c: { en: "Trusted Advisor runs best-practice checks on cost, security and limits; it doesn't publish scheduled maintenance events for specific instances." }
+    references:
+      - title: Concepts for AWS Health
+        url: https://docs.aws.amazon.com/health/latest/ug/aws-health-concepts-and-terms.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-51-02
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A ticketing company's website receives bursts of thousands of purchase requests per second when sales open. Each request is handled by an AWS Lambda function that calls a payment provider, which accepts at most 50 concurrent calls. Customers can receive their confirmation a few minutes after the purchase.
+
+        Which design absorbs the bursts and protects the payment provider?
+    body:
+      options:
+        - { id: a, text: { en: "Have the website invoke the function synchronously through Amazon API Gateway, and retry each rejected call." } }
+        - { id: b, text: { en: "Send each request to an Amazon EventBridge custom event bus, with a rule that targets the function." } }
+        - { id: c, text: { en: "Send each request to an Amazon SQS queue whose event source mapping has a maximum concurrency of 50." } }
+        - { id: d, text: { en: "Publish each request to an Amazon SNS topic that has the function as its subscriber." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          This is the queuing pattern: the queue buffers the burst until a consumer is ready, so no request is lost. The maximum concurrency setting of an SQS event source mapping limits how many function instances the queue can invoke at the same time, so no more than 50 calls reach the provider at once while the backlog drains.
+      options:
+        a: { en: "Synchronous calls push every burst straight to the function and the provider; retries from the website add load instead of leveling it." }
+        b: { en: "EventBridge pushes each event to the function as it arrives; nothing in this design limits the function to 50 concurrent calls." }
+        d: { en: "SNS pushes every message to the subscribed function as soon as it is published, which is fan-out, not buffering; the provider would still receive the burst." }
+    references:
+      - title: Configuring scaling behavior for SQS event source mappings
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-51-03
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Config with the managed rule s3-bucket-versioning-enabled in one account and Region. The security team wants an email each time a bucket becomes NON_COMPLIANT with this rule, and no email for any other AWS Config notification. The team doesn't want to write code.
+
+        What should a DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Create an Amazon EventBridge rule for Config Rules Compliance Change events of this rule with a NON_COMPLIANT result, and target an Amazon SNS topic with the team's email subscription." } }
+        - { id: b, text: { en: "Set an Amazon SNS topic with the team's email subscription as the notification topic of the AWS Config delivery channel in the account." } }
+        - { id: c, text: { en: "Create an AWS Config aggregator in the account, and subscribe the team's email address to the compliance summary of the aggregator." } }
+        - { id: d, text: { en: "Create an Amazon CloudWatch alarm on the AWS Config ConfigurationItemsRecorded metric, and send its notifications to an Amazon SNS topic." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          AWS Config sends a Config Rules Compliance Change event (message type ComplianceChangeNotification) to EventBridge when the compliance type of an evaluated resource changes. An event pattern on the rule name and the new NON_COMPLIANT result selects exactly these events, and an SNS target delivers the email without code.
+      options:
+        b: { en: "The delivery channel topic receives every AWS Config notification, such as configuration item changes and delivery status, so the team would get many unwanted emails." }
+        c: { en: "An aggregator collects configuration and compliance data for a read-only view; it has no email subscription." }
+        d: { en: "ConfigurationItemsRecorded counts recorded configuration items; it says nothing about which bucket became noncompliant with the rule." }
+    references:
+      - title: Monitoring AWS Config with Amazon EventBridge
+        url: https://docs.aws.amazon.com/config/latest/developerguide/monitor-config-with-cloudwatchevents.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-51-04
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses a SaaS customer support platform that is an Amazon EventBridge partner. The operations team wants ticket escalation events from the platform to start an AWS Step Functions workflow in the company's AWS account in us-east-1. The team doesn't want to build or host any integration code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an EventBridge Scheduler schedule that invokes an AWS Lambda function every minute to read new escalations from the platform's API and start the workflow." } }
+        - { id: b, text: { en: "In the platform, create a partner event source for the account ID and Region; associate it with a partner event bus, and add a rule on that bus that targets the workflow." } }
+        - { id: c, text: { en: "Create an EventBridge connection and an API destination for the platform's API, and add a rule on the default event bus that targets the API destination." } }
+        - { id: d, text: { en: "In the platform, create a partner event source for the account ID and Region, and add a rule on the default event bus that matches the source and targets the workflow." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A SaaS partner sends events through a partner event source that it creates for your account. You associate that source with a partner event bus in EventBridge, and once the source is active, rules on that bus can match the escalation events and start the state machine, with no code to build or host.
+      options:
+        a: { en: "Polling the platform requires a Lambda function to write and maintain, which the team wants to avoid." }
+        c: { en: "API destinations send events from EventBridge to an HTTPS endpoint; they don't receive events from the platform." }
+        d: { en: "Events sent to a partner event source that isn't associated with an event bus are dropped immediately, so a rule on the default bus never sees them." }
+    references:
+      - title: Receiving events from a SaaS partner with Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-saas.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-51-05
+    objective: "5.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's release process is an AWS Step Functions workflow. After the staging deployment step, a release manager must approve or reject the release in an internal web portal, which can take up to 3 days. The workflow must then continue to the production step or stop. The company doesn't want to pay for compute while the workflow waits.
+
+        Which design will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Use an Express workflow with a task that sends a task token to the portal with .waitForTaskToken, and have the portal call SendTaskSuccess or SendTaskFailure." } }
+        - { id: b, text: { en: "Use a Standard workflow with an AWS Lambda task that polls the portal in a loop until the release manager records a decision." } }
+        - { id: c, text: { en: "Use a Standard workflow with a task that sends a task token to the portal with .waitForTaskToken, and have the portal call SendTaskSuccess or SendTaskFailure." } }
+        - { id: d, text: { en: "Use a Standard workflow with a task that calls the portal with the .sync pattern, so that the state waits until the approval job completes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The wait for callback pattern pauses the task until the task token comes back with SendTaskSuccess or SendTaskFailure, which lets the workflow continue or fail. A Standard workflow can wait up to the one-year execution quota, and nothing runs while it waits, so there is no idle compute to pay for.
+      options:
+        a: { en: "Express workflows run for at most 5 minutes and support only the request response integration pattern, so they can't wait 3 days for a callback." }
+        b: { en: "A polling Lambda function is billed while it runs and stops after its 15-minute maximum timeout; it also adds code that the callback pattern makes unnecessary." }
+        d: { en: "The .sync pattern waits for a job of an integrated service, such as a CodeBuild build or an ECS task; an internal portal isn't such a job." }
+    references:
+      - title: Discover service integration patterns in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-51-06
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company streams payment events into an Amazon Kinesis data stream that has 4 shards and a retention period of 7 days. An AWS Lambda function reads the stream through an event source mapping with the default error handling settings and processes the records of each shard in order. Last night, one malformed record made the function throw an exception on every attempt, and the IteratorAge metric of that shard grew for hours while the other shards were unaffected.
+
+        The company wants a failing batch to be split until the bad records are isolated, wants the shard to move on after no more than two retries, and wants a record of what was discarded so that an engineer can read those records from the stream later. The function code must not change.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure an Amazon SQS dead-letter queue in the function's asynchronous invocation settings, and set the asynchronous retry attempts to 2." } }
+        - { id: b, text: { en: "Turn on ReportBatchItemFailures for the event source mapping, set its maximum retry attempts to 2, and add an SNS topic as its on-failure destination." } }
+        - { id: c, text: { en: "Set the parallelization factor of the event source mapping to 10, and set its maximum record age to 7 days." } }
+        - { id: d, text: { en: "Turn on bisect batch on function error for the event source mapping, set its maximum retry attempts to 2, and add an SQS queue as its on-failure destination." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Bisect batch on function error splits a failed batch in two, again and again, to isolate the bad records, and the splits don't consume the retry quota. Maximum retry attempts set to 2 ends the retries, and the event source mapping then sends an invocation record to the on-failure destination. For an SQS destination this record holds the shard ID and the start and end sequence numbers, which the engineer uses to read the records from the stream before they expire.
+      options:
+        a: { en: "Lambda reads a stream synchronously through the event source mapping; asynchronous invocation settings and their dead-letter queue don't apply." }
+        b: { en: "ReportBatchItemFailures works only if the function returns the failed sequence number in its response, which requires a code change." }
+        c: { en: "More concurrent batches per shard don't skip a record that always fails, and with a 7-day maximum age the shard can stay blocked for up to a week." }
+    references:
+      - title: Retain discarded batch records for a Kinesis Data Streams event source in Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/kinesis-on-failure-destination.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-51-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank sends account transactions to an Amazon SQS FIFO queue, and an AWS Lambda function processes them through an event source mapping. The producer sets the same message group ID, transactions, on every message. Transactions of the same account must be processed in the order in which they were sent, but transactions of different accounts are independent.
+
+        During month-end peaks the backlog grows for hours, and the function never runs more than one invocation at a time, although no reserved concurrency or maximum concurrency is configured.
+
+        Which change will increase throughput while keeping the required order?
+    body:
+      options:
+        - { id: a, text: { en: "Set the maximum concurrency of the event source mapping to 100, and give the function a reserved concurrency of 100." } }
+        - { id: b, text: { en: "Have the producer set the message group ID of each message to the account ID of its transaction." } }
+        - { id: c, text: { en: "Move the messages to an SQS standard queue, and turn on partial batch responses for the event source mapping." } }
+        - { id: d, text: { en: "Have the producer set a unique message deduplication ID on each message, so that Lambda can read more messages at once." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          SQS delivers the messages of one message group strictly one at a time, and Lambda's concurrency for a FIFO queue is capped by the number of message group IDs or the maximum concurrency, whichever is lower. With a single group, only one invocation can run. Using the account ID as the message group ID keeps each account's transactions in order while different accounts are processed in parallel.
+      options:
+        a: { en: "The cap is the number of message group IDs: with one group, concurrency stays at 1 whatever the maximum or reserved concurrency." }
+        c: { en: "A standard queue offers only best-effort ordering, so transactions of the same account could be processed out of order." }
+        d: { en: "The deduplication ID only prevents duplicates within the deduplication interval; it doesn't change how many messages of a group can be processed at once." }
+    references:
+      - title: Configuring scaling behavior for SQS event source mappings
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+      - title: Using the message group ID with Amazon SQS FIFO Queues
+        url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/using-messagegroupid-property.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-51-08
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has 80 accounts in AWS Organizations. AWS Security Hub CSPM is enabled in every account in us-east-1, eu-west-1 and ap-southeast-2. A Security account is the delegated administrator, and cross-Region aggregation is configured with us-east-1 as the aggregation Region and the two other Regions as linked Regions.
+
+        The security team wants every finding with a CRITICAL severity label, from any account and any of the three Regions, to open exactly one ticket through an existing AWS Lambda function in the Security account within minutes. The company wants the LEAST operational overhead and doesn't want to deploy anything in the member accounts.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In the Security account, create an Amazon EventBridge rule for CRITICAL Security Hub Findings - Imported events in each of the three Regions, each targeting the function." } }
+        - { id: b, text: { en: "Deploy a rule with a service-managed StackSet to every account and Region that forwards CRITICAL findings to the default event bus of the Security account." } }
+        - { id: c, text: { en: "In the Security account, create one Amazon EventBridge rule in us-east-1 for CRITICAL Security Hub Findings - Imported events, and target the function." } }
+        - { id: d, text: { en: "In the Security account, create a Security Hub CSPM automation rule in us-east-1 that matches CRITICAL findings and invokes the function." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Security Hub CSPM sends every new or updated finding to EventBridge as a Security Hub Findings - Imported event. For the administrator account, the feed includes the findings of the member accounts, and in the aggregation Region it also includes the findings of the linked Regions in near real time. One rule in us-east-1 in the Security account therefore sees every finding once.
+      options:
+        a: { en: "The us-east-1 feed already contains the findings of the linked Regions, so the rules in eu-west-1 and ap-southeast-2 would open a second ticket for those findings." }
+        b: { en: "This deploys resources in every member account, which the company doesn't want, and the administrator feed already receives the member findings." }
+        d: { en: "Automation rules update finding fields, such as severity or workflow status; they don't invoke a Lambda function." }
+    references:
+      - title: Security Hub CSPM event types in EventBridge
+        url: https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-cwe-integration-types.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-51-09
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company processes invoices from an Amazon SQS standard queue with an AWS Lambda function through an event source mapping that has a batch size of 10. The function timeout is 5 minutes, and the queue has a visibility timeout of 5 minutes and a redrive policy with a maxReceiveCount of 5. Most batches take 4 to 5 minutes, and the function is often throttled during peaks.
+
+        The team sees two problems. Many invoices are processed twice, although the function succeeded for them. When one invoice in a batch is invalid, the nine other invoices of the batch are processed again as well. The team can change the function code but must keep the batch size.
+
+        Which combination of actions will solve both problems? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the maximum retry attempts of the event source mapping to 0." } }
+        - { id: b, text: { en: "Increase the visibility timeout of the queue to at least 30 minutes." } }
+        - { id: c, text: { en: "Turn on bisect batch on function error for the event source mapping." } }
+        - { id: d, text: { en: "Turn on ReportBatchItemFailures, and return the IDs of the failed messages in batchItemFailures." } }
+        - { id: e, text: { en: "Lower the maxReceiveCount of the queue's redrive policy to 1." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          AWS recommends a visibility timeout of at least six times the function timeout, which leaves Lambda time to retry when it is throttled before the messages become visible again; with 5 minutes, messages reappear while their batch is still being handled. With ReportBatchItemFailures turned on, the function returns only the IDs of the failed messages, so the successful invoices are deleted and only the invalid one returns to the queue.
+      options:
+        a: { en: "Maximum retry attempts is a setting of stream sources (Kinesis, DynamoDB Streams); for SQS, retries are governed by the visibility timeout and the redrive policy." }
+        c: { en: "Bisect batch on function error is available only for stream sources, not for SQS queues." }
+        e: { en: "A count of 1 sends the whole failed batch, valid invoices included, to the dead-letter queue after one failure, and it doesn't stop duplicate processing." }
+    references:
+      - title: Creating and configuring an Amazon SQS event source mapping
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html
+      - title: Handling errors for an SQS event source in Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-51-10
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company has 150 workload accounts in AWS Organizations, and new accounts are created every month. The workloads run in eu-west-1 and ap-southeast-2. The operations team owns an event bus named ops-central in its Operations account in eu-west-1, and rules on that bus route events to the on-call teams.
+
+        Every EC2 Instance State-change Notification event with a stopped or terminated state, from every workload account and both Regions, must reach ops-central. The company wants the LEAST operational overhead, must not allow principals outside the organization to send events to ops-central, and doesn't want any intermediate event bus between the workload accounts and ops-central.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Add a resource-based policy to ops-central that allows events:PutEvents for all principals when aws:PrincipalOrgID equals the organization ID." } }
+        - { id: b, text: { en: "Create an organization trail that logs management events, so that the state-change events reach EventBridge in every workload account." } }
+        - { id: c, text: { en: "Deploy, with a service-managed StackSet that deploys automatically to the workload OUs in both Regions, a default-bus rule for these events that targets the ops-central ARN." } }
+        - { id: d, text: { en: "In each ap-southeast-2 account, forward the events to the account's default event bus in eu-west-1, and forward them from there to ops-central." } }
+        - { id: e, text: { en: "Include in the same StackSet an IAM role that EventBridge can assume and that allows events:PutEvents on ops-central, and set it on each rule's target." } }
+        - { id: f, text: { en: "In the management account, create one rule per Region on the default event bus that matches these events for all accounts and targets ops-central." } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          EC2 sends state-change events to the default event bus of each account and Region, so each account needs a rule there. A rule can target an event bus in another account and, when the destination Region is supported, in another Region, which avoids any intermediate bus. A service-managed StackSet with automatic deployment covers both Regions and every new account. Cross-account event bus targets created after March 2, 2023 need an IAM role, and the bus policy with aws:PrincipalOrgID admits only the organization's accounts.
+      options:
+        b: { en: "EC2 state-change events are AWS service events that reach the default bus without a trail; only API call events through CloudTrail need one." }
+        d: { en: "EventBridge doesn't forward an event that a bus received from another bus on to a third bus, and this design adds the intermediate bus the company wants to avoid." }
+        f: { en: "A rule only sees the events of its own account and Region; the management account doesn't receive member accounts' EC2 events." }
+    references:
+      - title: Sending and receiving events between AWS accounts in Amazon EventBridge
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-cross-account.html
+      - title: Amazon EventBridge event bus (default and Classic)
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-bus.html

@@ -1,0 +1,51 @@
+- usage 70% at 14:39 (2026-12-05); limit 80%. Budget ~42 more agents. Priority: clf saa kcna dva soa scs dea, then aip dop sap kcsa
+- 14:43 limit raised to 85%. Whole queue (~80 agents, est ~84%) -> check usage around 78%
+- review: aip ch14-15 + bank aipc01-1d-vs-aurora-kb-prereqs say RDS Data API required, not on current prereqs page; aif 2 governance bank refs whitepaper URL now ML Lens; aif ch51 'prompts not used for training' unverified
+- review: aif ~11 bank questions cite whitepaper URL now redirecting to marketing page; Model Monitor closure date unverified
+- review: aip ch12 wrongly says DynamoDB TTL reopens circuit breaker; aip ch22 gaps (custom model deployment, CMI list, prompt cache quota)
+- review: aif 'Amazon Quick' should be 'AWS Quick'; some aif bank questions keep Microsoft 'complete solution' sentence
+- review: aif ch23 AgentCore list missing Harness/Payments/Optimization/Registry; fine-tuned models without Provisioned Throughput (ch23 + aifc01-2c-svc-order-customize); objectives.yaml 'peaufinage'
+- review: aif ch31 still lists continued pre-training among Bedrock customization methods; ch33 lacks model-as-judge rewards; 2 bank questions use rejected French RAG term
+- review: clf ch12 sustainability + operational excellence design principle lists outdated
+- review: clf ch33 Lambda 30-min limit vs FAQ 15 min (check); ch34 ElastiCache 'not system of record' outdated (Valkey 9.0+ durable)
+- review: clf ch35 Direct Connect 'not encrypted by default' unverified; ch36 Volume Gateway EBS snapshots vs S3; ch37 Kinesis Data Streams direct to S3, Textract PII
+- review: clf ch24 Security Hub vs Security Hub CSPM split; ch31 Elastic Beanstalk as PaaS; ch23 'IAM policies can't limit root'
+- review: clf ch39 Amplify Gen 3 dates chapter; ch41 EBS rule broken by gp3a/io2a; Amazon Connect renamed
+- review: clf ch43 old Support plans end 1 Jan 2027 not dated; ch44 'Professional Services not managed service' partly contradicted; ch42 Budgets showing tags unsourced
+- check-quiz: chapters with >10 objectives need 10 distinct objectives (saa 11,13,22,23,41; dea 11,14)
+- review: saa ch31 S3 5,500 GET/HEAD per prefix vs docs 11,000; io2a missing
+- review: saa ch11 SCP Allow-statement line maybe outdated; regional NAT gateway + CloudFront VPC origins stage to confirm
+- review: saa quiz 34 Q4 (RDS Oracle replica mounted->read-only) unconfirmed; ch33-35 updates: ElastiCache Valkey 9.0 durability, DynamoDB strong-consistency global tables exactly 3 Regions, 5 Gbps VPN tunnel via TGW only
+- review: saa Data Transfer Terminal Enterprise Support only; gp3a/io2a billed on stored data; Firehose max record 1,024 KB not 1,000 KB
+- review: kcna ch14 CRI-O also CNCF graduated; CPU throttling vs OOM-kill missing
+- review: saa ch43 'CloudFront Functions cannot call network' outdated; ch43 Lambda 30-min timeout + ch42 July 2026 day-0 Standard-IA transition unconfirmed
+- review: saa ch45 Database Savings Plans omits gen 7+ limit; ch47 CloudFront price-class/free-tier figures unverified
+- review: dva 5 bank questions may rely on Bedrock Agents classic (closed to new customers per chapter, unverified)
+- review: dva SDK retries need AWS_NEW_RETRIES_2026 opt-in, DynamoDB 4 attempts default; SQS visibility 'six times timeout' omits batching window
+- review: dva 'AWS DevOps Agent' now 'AWS Ops Agent'; SQS 256 KB vs ch43 1 MiB; EKS readiness probes shouldn't check external deps; CodeGuru Profiler Python preview
+- review: soa Aurora ACU maximum, DAX TTL, NAT gateway row
+- review: soa ch11 AT_LEAST not found in AWS docs; composite alarms 'no investigation action' wrong
+- review: soa/dva 'DevOps Agent' vs 'AWS Ops Agent' naming (3 soa bank questions)
+- review: soa ch52 private hosted zone public DNS fallback + AZ-affinity routing; ch42 Security Hub CSPM own Config recorder. PAUSED launches at ~47 (est ~80%) awaiting user reading
+- review: scs ch62 Service Catalog + StackSets claims unconfirmed
+- review: soa ch53 WAF terminatingRuleId naming rule group only; scs ch11 one-year Security Hub Trends unconfirmed; scs ch12 'transformers only in Standard' doubtful
+- review: dea quiz 21 Q6 S3 Vectors GA not confirmed; ch21 lacks Kinesis On-demand Advantage + S3 Tables retention trap
+- review: dea ch12 Lambda 30-min timeout, Fargate 32 vCPU/244 GB, Bedrock batch -50%; scs ch63 Artifact condition keys + notifications via AWS User Notifications
+- review: scs ch42 IAM user ARN sentence + Identity Center role path Region; ch51 no Session Manager logging for SSH/port-forward, MySQL 9.7 TLS default; ch52 KMS key condition operator
+- CONFLICT Lambda max timeout: some reports say docs now 30 min, others FAQ 15 min -> human check across clf/saa/dea/scs chapters. scs ch22 forensic order contradicts bank scsc03-2a-memory-before-isolation
+- review: scs Cognito redirect_mismatch undocumented; s3:authType unconfirmed; Network Firewall 'Next Generation' policies unverified
+- review: dea ch24 S3 5,500 reads/prefix vs 11,000
+- usage 79% at 15:48. Plan: finish dea + aip + dop (~15 agents, ~82%), stop. Commit authorized (branch quiz-aws-kubernetes).
+- review: dea ch45 SageMaker Catalog managed Glue fulfillment 'no cross-Region' outdated
+- review: dop ch12 CodePipeline Commands action VPC support missing; Inspector Code Security barely covered
+- review: aip ch32-34 Glue enforcing LF grants unconfirmed; bedrock-mantle calls not in invocation logging; Bedrock policies merge; Automated Reasoning English(US)+7 Regions; 'immutable' versions; BOLD claims
+- review: aip ch52 Bedrock human evaluation jobs need SageMaker flow definition (A2I closed?) -> quiz 52 Q7 depends; ch52 AgentCore evaluation modes; ch53 structured-output/grounding limits
+- review: aip bank aipc01-4a-latency-optimized-fallback makes a preview feature the answer; ch42 cross-Region inference throughput benefit no longer stated
+- review: dop ch14 restart CodeDeploy agent tip unsourced; ch21 nested-stack change sets + StackSets AccountFilterType; ch22 Re-register OU 1,000-account limit + Config recorder for org rules
+- review: aip SDK retry opt-in AWS_NEW_RETRIES_2026 vs 'default 3 attempts'; CountTokens limits; 'UpdateGuardrail without tierConfig resets to CLASSIC' unconfirmed
+- review: dea Glue auto scaling managed scaling profile (2 bank questions); Data Catalog dynamic rules docs conflict; 'Fail job after loading data to target' unclear
+- review: dop ch42 omits CloudWatch Logs account-level retention policies (tested by a bank question)
+- review: dop high-resolution alarm periods now include 20 s
+- review: dop Systems Manager Explorer deprecated 2026-12-31; custom event buses now 'Classic' + new Custom Event Bus; Quick Setup patch policies only from management account; CodePipeline onSuccess ROLLBACK wording
+- review: dop Pod Identity unsupported on Fargate; DRS RPO/RTO figures not found
+- review: dop ch23 Lambda max timeout now 30 min (Managed Instances 90 min async/ESM); 4 bank questions wording (see QZ-dop-c02-23 report)

@@ -1,0 +1,318 @@
+chapter: 53-troubleshooting
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-53-01
+    objective: "5.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An online store's request count follows a strong daily and weekly pattern: night traffic is a tenth of the afternoon peak, and weekends differ from weekdays. A static threshold alarm on the metric either fires every night or misses drops during the day. The team wants an alarm that fires when the request count leaves its normal range for that time of day and week.
+
+        What should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A composite alarm that combines a daytime and a nighttime static threshold alarm" } }
+        - { id: b, text: { en: "A CloudWatch Contributor Insights rule on the load balancer's access logs" } }
+        - { id: c, text: { en: "A CloudWatch alarm based on an anomaly detection model of the metric" } }
+        - { id: d, text: { en: "A metric filter on the access logs with a static threshold alarm on its count" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Anomaly detection trains a model on up to two weeks of the metric, taking hourly, daily and weekly patterns and trends into account, and produces a band of expected values. An anomaly detection alarm compares the metric with that band instead of a static threshold, and can fire when the value is above it, below it or both.
+      options:
+        a: { en: "Both alarms still use fixed thresholds, so they don't follow the weekday and weekend differences or a change in trend." }
+        b: { en: "Contributor Insights shows the top contributors, such as callers or URLs; it doesn't model the normal range of a metric over time." }
+        d: { en: "A metric filter creates another metric, but the alarm on it is still a static threshold." }
+    references:
+      - title: Using CloudWatch anomaly detection
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Anomaly_Detection.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-53-02
+    objective: "5.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon EventBridge rule sends AWS Health events to the on-call team. The team wants to receive only events about unexpected problems that affect AWS services or its own resources, such as service degradation, and not planned changes or administrative notices.
+
+        Which value of the AWS Health event type category should the rule match?
+    body:
+      options:
+        - { id: a, text: "scheduledChange" }
+        - { id: b, text: "accountNotification" }
+        - { id: c, text: "public" }
+        - { id: d, text: "issue" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The issue category covers unexpected events that affect AWS services or resources, such as operational issues that degrade a service or localized resource-level problems. Matching eventTypeCategory issue in the rule keeps the planned changes and the account notices away from the on-call team.
+      options:
+        a: { en: "Scheduled changes announce upcoming planned changes, such as maintenance or end of support, which the team doesn't want." }
+        b: { en: "Account notifications cover the administration or security of the account, not service problems." }
+        c: { en: "Public versus account-specific is the scope of an event, not a category; filtering on it wouldn't remove planned changes and would drop the account-specific issues." }
+    references:
+      - title: Concepts for AWS Health
+        url: https://docs.aws.amazon.com/health/latest/ug/aws-health-concepts-and-terms.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-53-03
+    objective: "5.3.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application runs as an Amazon ECS task on AWS Fargate. The task starts correctly: its image is pulled, its logs reach Amazon CloudWatch Logs, and the secrets referenced in the task definition are injected. However, the application's calls to an Amazon DynamoDB table fail with AccessDeniedException.
+
+        Which IAM role should receive the DynamoDB permissions?
+    body:
+      options:
+        - { id: a, text: { en: "The task execution role of the task definition" } }
+        - { id: b, text: { en: "The service-linked role of Amazon ECS" } }
+        - { id: c, text: { en: "The task role of the task definition" } }
+        - { id: d, text: { en: "The role of the pipeline that registers the task definition" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The task role is the role that the application code in the containers uses to call AWS APIs, so the DynamoDB permissions belong there. The task execution role is used by the ECS and Fargate agents to set up the task (pull the image, send logs, retrieve secrets), and the containers can't use its permissions.
+      options:
+        a: { en: "The execution role serves the agents that start the task; that part already works, and the application can't use this role's permissions." }
+        b: { en: "The service-linked role lets ECS manage resources such as network interfaces and load balancer targets on your behalf; it isn't used by the application." }
+        d: { en: "The pipeline's role is used only when the task definition is registered; the running application never uses it." }
+    references:
+      - title: Amazon ECS task execution IAM role
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-53-04
+    objective: "5.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Yesterday, someone set the backup retention period of an Amazon RDS DB instance in eu-west-1 to 0. An engineer signed in to the console in us-east-1 opens AWS CloudTrail Event history, filters on the ModifyDBInstance event name, and finds no event. The account has no trail and no event data store.
+
+        What should the engineer do to find who made the change?
+    body:
+      options:
+        - { id: a, text: { en: "Create a trail that logs management events, and read yesterday's events in its Amazon S3 bucket." } }
+        - { id: b, text: { en: "Switch the console to eu-west-1, and search Event history in that Region for the ModifyDBInstance call." } }
+        - { id: c, text: { en: "Run an AWS Config advanced query in us-east-1 for configuration items of the DB instance." } }
+        - { id: d, text: { en: "Run a CloudWatch Logs Insights query on the CloudTrail log group for the ModifyDBInstance event." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Event history keeps the last 90 days of management events in each Region without any trail, and it records each event in the Region where it happened. The call that modified the eu-west-1 DB instance is therefore in the eu-west-1 event history, with the identity of the caller.
+      options:
+        a: { en: "A trail records events from its creation onward, for an ongoing record; it doesn't bring back the events of yesterday." }
+        c: { en: "AWS Config shows what changed on a resource, not who called the API, and a query in us-east-1 doesn't cover the eu-west-1 instance." }
+        d: { en: "Without a trail that sends events to CloudWatch Logs, there is no CloudTrail log group to query." }
+    references:
+      - title: Working with CloudTrail event history
+        url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-53-05
+    objective: "5.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new AWS CodeBuild project uses a curated Amazon Linux image to build a Docker image and push it to Amazon ECR. The build fails in the BUILD phase, and the log shows: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running? The service role already has the ECR push permissions.
+
+        What should a DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add ecr:GetAuthorizationToken and the ECR layer upload actions to the project's service role." } }
+        - { id: b, text: { en: "Turn on the local Docker layer cache mode in the project's cache settings." } }
+        - { id: c, text: { en: "Turn on privileged mode in the environment settings of the build project." } }
+        - { id: d, text: { en: "Run the project in a VPC with private subnets that route through a NAT gateway." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AWS documents this error as the result of running the build without privileged mode, which Docker builds need. Turning on the Privileged flag in the project's environment settings lets the build use the Docker daemon; with a custom image, the buildspec must also start the daemon in the install phase.
+      options:
+        a: { en: "The error happens before any call to ECR: the build can't reach a Docker daemon, which no IAM permission fixes." }
+        b: { en: "Layer caching speeds up builds that already work; it doesn't give the build access to a Docker daemon." }
+        d: { en: "The failure is local to the build container, not a network path to the internet or to ECR." }
+    references:
+      - title: Troubleshooting AWS CodeBuild
+        url: https://docs.aws.amazon.com/codebuild/latest/userguide/troubleshooting.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-53-06
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company deploys a Java service to Amazon EC2 instances with AWS CodeDeploy. Revision 41 deployed successfully; its ApplicationStop hook runs stop_server.sh, which calls a script in a directory that a cleanup job has since removed from every instance. Revision 42 failed at ApplicationStop on all instances.
+
+        The team fixed stop_server.sh in revision 43, but the deployment of revision 43 fails at ApplicationStop in the same way. The company wants revision 43 deployed with no manual change on the instances.
+
+        What should a DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Increase the timeout of the ApplicationStop hook in the AppSpec file of revision 43, and deploy revision 43 again." } }
+        - { id: b, text: { en: "Deploy revision 41 again to restore a known good state, and then deploy revision 43 as a separate deployment." } }
+        - { id: c, text: { en: "Move the stop logic of revision 43 from the ApplicationStop hook to the BeforeInstall hook, and deploy it again." } }
+        - { id: d, text: { en: "Create a deployment of revision 43 that ignores ApplicationStop failures, for example with --ignore-application-stop-failures." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          CodeDeploy runs the ApplicationStop, BeforeBlockTraffic and AfterBlockTraffic scripts from the AppSpec file of the last successful deployment, here revision 41, whose script now always fails. A deployment that ignores ApplicationStop failures, set in the console or with --ignore-application-stop-failures, continues past that event; once revision 43 succeeds, its fixed script is the one used by later deployments.
+      options:
+        a: { en: "ApplicationStop uses the AppSpec file of revision 41, not 43, and the script fails rather than timing out." }
+        b: { en: "Redeploying revision 41 also runs revision 41's broken ApplicationStop script first, so it fails the same way." }
+        c: { en: "Revision 41's ApplicationStop script still runs before any hook of revision 43, so the deployment still fails." }
+    references:
+      - title: Troubleshoot EC2/On-Premises deployment issues
+        url: https://docs.aws.amazon.com/codedeploy/latest/userguide/troubleshooting-deployments.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-53-07
+    objective: "5.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon ECS service on AWS Fargate in private subnets that route through a NAT gateway. The task definition injects a database password from AWS Secrets Manager through its secrets parameter. Last night, the security team re-encrypted the secret with a customer managed AWS KMS key instead of the AWS managed key.
+
+        Since then, new tasks stop with a ResourceInitializationError that says the secret can't be retrieved, while running tasks are unaffected. The task execution role allows secretsmanager:GetSecretValue on the secret, and the task role allows kms:Decrypt on the new key. The key policy lets IAM policies in the account grant access to the key. The application code must not change.
+
+        What should a DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add secretsmanager:GetSecretValue on the secret to the task role, so that the role that can decrypt also reads the secret." } }
+        - { id: b, text: { en: "Create an interface VPC endpoint for Secrets Manager in the private subnets, so that tasks reach the service privately." } }
+        - { id: c, text: { en: "Change the application to read the secret at startup with the task role's credentials, and remove the secrets parameter." } }
+        - { id: d, text: { en: "Add kms:Decrypt on the customer managed key to the task execution role, which retrieves the secrets for the task." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Secrets referenced in the task definition are retrieved by the task execution role, not by the application. When the secret uses a customer managed KMS key instead of the default key, that role also needs kms:Decrypt on the key. The permission on the task role doesn't help, because the task role is used only by the application code.
+      options:
+        a: { en: "The task role isn't used to inject secrets at task startup; the execution role still can't decrypt the secret." }
+        b: { en: "The NAT gateway already gives a path to Secrets Manager, and the failure started with the key change, not a network change." }
+        c: { en: "This changes the application code, which isn't allowed, and the task role doesn't have GetSecretValue on the secret." }
+    references:
+      - title: Amazon ECS task execution IAM role
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-53-08
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS CloudFormation stack named orders-prod manages an Amazon SQS queue named OrdersDLQ and an AWS Lambda function. During an update, CloudFormation updated OrdersDLQ successfully, then failed on the function, and started to roll back. While the update was in progress, an operator deleted OrdersDLQ outside CloudFormation by mistake.
+
+        The stack is now in UPDATE_ROLLBACK_FAILED, and OrdersDLQ went to UPDATE_FAILED during the rollback. The company must make the stack updatable again without deleting the stack or its other resources, and it will recreate the queue through the stack afterward.
+
+        What should a DevOps engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Run update-stack with the template of the last successful update, so that CloudFormation recreates OrdersDLQ." } }
+        - { id: b, text: { en: "Run continue-update-rollback with --resources-to-skip OrdersDLQ, and then bring the template and the stack back in line." } }
+        - { id: c, text: { en: "Delete the stack with --retain-resources for the function, and create it again from the last successful template." } }
+        - { id: d, text: { en: "Run drift detection on the stack, and then import a new OrdersDLQ queue into the stack with a resource import." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A stack in UPDATE_ROLLBACK_FAILED can't be updated, but continue-update-rollback can bring it to UPDATE_ROLLBACK_COMPLETE. A resource that failed during the rollback, such as the deleted queue, can be skipped with --resources-to-skip; it is marked UPDATE_COMPLETE but no longer matches the template, so the next update must make the template and the resources consistent.
+      options:
+        a: { en: "CloudFormation doesn't accept an update while the stack is in UPDATE_ROLLBACK_FAILED." }
+        c: { en: "Deleting the stack is what the company must avoid, and it would also delete the resources that aren't retained." }
+        d: { en: "Drift detection only reports differences, and a resource import is an update operation that isn't possible until the rollback completes." }
+    references:
+      - title: Continue rolling back an update
+        url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-continueupdaterollback.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-53-09
+    objective: "5.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's pipeline in AWS CodePipeline has a Deploy stage that updates an Amazon ECS service with the standard ECS deploy action. Last week, a release passed the stage, but the checkout page then broke for real users, and the engineers needed an hour to notice and to run the previous release again.
+
+        The company wants the search, add to cart and checkout journey to be checked from outside every minute. If that check fails shortly after a release, the Deploy stage must be rolled back automatically to the artifacts of the last execution that succeeded in it, without writing deployment or rollback code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a CloudWatch Synthetics canary that runs the journey every minute, and a CloudWatch alarm on the canary's success metric." } }
+        - { id: b, text: { en: "Configure automatic retry on stage failure for the Deploy stage, so that it retries the failed actions once." } }
+        - { id: c, text: { en: "Add an onSuccess condition to the Deploy stage with a CloudWatchAlarm rule for the canary alarm and the ROLLBACK result." } }
+        - { id: d, text: { en: "Add a beforeEntry condition to the Deploy stage with a DeploymentWindow rule that allows releases only during business hours." } }
+        - { id: e, text: { en: "Add an onFailure condition to the Deploy stage with the ROLLBACK result, so that it rolls back when the stage fails." } }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          A Synthetics canary runs a scripted user journey on a schedule as often as once a minute and publishes metrics that an alarm can watch. An onSuccess condition evaluates its rules after the stage's actions succeed; with a CloudWatchAlarm rule on the canary alarm and the ROLLBACK result, the stage is rolled back to the artifacts of the last successful execution when the alarm fires.
+      options:
+        b: { en: "Automatic retry acts only when the stage fails, and in this incident the deployment action succeeded." }
+        d: { en: "A deployment window controls when a stage may start; it doesn't detect a broken journey after the release." }
+        e: { en: "onFailure acts only when an action of the stage fails; the ECS deployment succeeded, so it never triggers." }
+    references:
+      - title: Configure conditions for a stage
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/stage-conditions.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-53-10
+    objective: "5.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs an Amazon ECS service on AWS Fargate behind an Application Load Balancer, with the rolling update (ECS) deployment controller. The application needs about 120 seconds to warm up before it answers on the health check path.
+
+        Three problems happened during recent deployments. New tasks were stopped for failing the load balancer health checks before their warm-up ended. A release whose containers crashed at startup kept launching replacement tasks for hours. A release whose tasks were healthy produced a high rate of HTTP 5xx errors, which an existing CloudWatch alarm detected, and it stayed in production.
+
+        The company wants each problem handled automatically, with a return to the last completed deployment in the last two cases, and it wants to keep the ECS deployment controller.
+
+        Which combination of changes will meet these requirements? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Set the health check grace period of the service to 150 seconds." } }
+        - { id: b, text: { en: "Turn on the deployment circuit breaker of the service with rollback." } }
+        - { id: c, text: { en: "Set the minimum healthy percent to 100 and the maximum percent to 200." } }
+        - { id: d, text: { en: "Add the 5xx alarm to the service's deployment configuration with rollback." } }
+        - { id: e, text: { en: "Increase the deregistration delay of the target group to 300 seconds." } }
+        - { id: f, text: { en: "Move the service to CodeDeploy blue/green deployments with the 5xx alarm." } }
+      choose: 3
+    answer: { optionIds: [a, b, d] }
+    explanation:
+      correct:
+        en: |
+          The service's health check grace period makes the ECS scheduler ignore load balancer health checks for that long after a task starts, which covers the warm-up. The deployment circuit breaker fails a rolling deployment whose tasks keep failing to start and, with rollback, returns to the last completed deployment. CloudWatch alarms in the deployment configuration fail a deployment whose alarm goes into ALARM and can roll it back; both methods can be used together, and whichever triggers first fails the deployment.
+      options:
+        c: { en: "These values keep full capacity during a deployment but neither stop a failing release nor roll it back." }
+        e: { en: "The deregistration delay controls how long a deregistering target keeps draining connections; it doesn't protect new tasks during warm-up." }
+        f: { en: "The company wants to keep the ECS deployment controller, and alarm-based rollback is available with it." }
+    references:
+      - title: How CloudWatch alarms detect Amazon ECS deployment failures
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html

@@ -1,0 +1,306 @@
+chapter: 61-iam-at-scale
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-61-01
+    objective: "6.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores shared reports in an Amazon SQS queue in its analytics account. A partner team works in another AWS account of the same company. The analytics team must decide, from the analytics account, which principals of the partner account may receive messages from the queue.
+
+        Which type of policy lets the analytics team name the partner account's principals directly?
+    body:
+      options:
+        - { id: a, text: { en: "A customer managed policy attached to an IAM role in the analytics account" } }
+        - { id: b, text: { en: "A resource-based policy attached to the SQS queue" } }
+        - { id: c, text: { en: "A permissions boundary attached to the queue's owner role" } }
+        - { id: d, text: { en: "A session policy passed when the analytics team assumes a role" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A resource-based policy is attached to the resource itself and states who can access it, including principals of other accounts. For a cross-account request to succeed, the partner principals also need an identity-based policy in their own account that allows the SQS actions on the queue.
+      options:
+        a: { en: "An identity-based policy, managed or inline, says what the identity it is attached to can do; it cannot name principals of another account." }
+        c: { en: "A permissions boundary only sets the maximum permissions of the user or role that carries it; it never grants access to anyone." }
+        d: { en: "A session policy limits the permissions of one role session; it doesn't grant access and doesn't name other principals." }
+    references:
+      - title: Identity-based policies and resource-based policies
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_identity-vs-resource.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-61-02
+    objective: "6.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses AWS Organizations with all features enabled. The FullAWSAccess SCP is attached to the root, to every OU, and to every member account, and no other SCP exists. An administrator creates a new IAM user in a member account and attaches no IAM policy to it. The user signs in and tries to list the S3 buckets of the account.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The request succeeds, because FullAWSAccess allows every action for every principal in the account." } }
+        - { id: b, text: { en: "The request succeeds, because SCPs grant permissions to IAM users that have no IAM policy." } }
+        - { id: c, text: { en: "The request is denied, because the user has no IAM policy and an SCP never grants permissions." } }
+        - { id: d, text: { en: "The request is denied, because FullAWSAccess applies only to IAM roles and not to IAM users." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          SCPs only set the maximum permissions available in member accounts; they grant nothing. A user without any IAM permission policy has no access, even when every applicable SCP allows all services and actions. The user needs an identity-based policy that allows s3:ListAllMyBuckets.
+      options:
+        a: { en: "FullAWSAccess only keeps every action available as a maximum; the permission itself must still come from an IAM policy." }
+        b: { en: "No SCP grants permissions, whether or not the user has IAM policies." }
+        d: { en: "SCPs, including FullAWSAccess, apply to all IAM users and roles of the member account, including its root user." }
+    references:
+      - title: Service control policies (SCPs)
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-61-03
+    objective: "6.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A DevOps engineer writes a custom AWS Secrets Manager rotation function for an API key of a third-party payment service. The function must confirm that the new key really works with the payment service before applications start to receive it. If the check fails, applications must keep receiving the old key.
+
+        In which step should the function perform the check, and which staging label does the new secret version carry at that point?
+    body:
+      options:
+        - { id: a, text: { en: "In the setSecret step, while the new version carries the AWSCURRENT label" } }
+        - { id: b, text: { en: "In the finishSecret step, while the new version carries the AWSPREVIOUS label" } }
+        - { id: c, text: { en: "In the createSecret step, while the new version carries the AWSCURRENT label" } }
+        - { id: d, text: { en: "In the testSecret step, while the new version carries the AWSPENDING label" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The testSecret step uses the AWSPENDING version to access the service. AWSCURRENT still points to the old version until finishSecret moves it, so applications that read AWSCURRENT keep receiving the old key if the test fails.
+      options:
+        a: { en: "setSecret changes the credential in the target service; during that step the new version still carries AWSPENDING, not AWSCURRENT." }
+        b: { en: "finishSecret moves AWSCURRENT to the new version, so a check there would come after the decision; AWSPREVIOUS is added to the old version, not the new one." }
+        c: { en: "createSecret only generates and stores the new value as AWSPENDING; the service doesn't know the new key yet, so nothing can be tested." }
+    references:
+      - title: Lambda rotation functions
+        url: https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotate-secrets_lambda-functions.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-61-04
+    objective: "6.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is defining job-function roles in IAM Identity Center. External auditors need a permission set that lets them list the resources of every service in the audited accounts and see their basic metadata. Several S3 buckets and DynamoDB tables hold customer data, and the auditors must not be able to read that data. The company prefers an AWS managed policy for this job function.
+
+        Which AWS managed policy should the permission set use?
+    body:
+      options:
+        - { id: a, text: { en: "ReadOnlyAccess" } }
+        - { id: b, text: { en: "SecurityAudit" } }
+        - { id: c, text: { en: "ViewOnlyAccess" } }
+        - { id: d, text: { en: "SystemAdministrator" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          ViewOnlyAccess is the job-function policy for viewing a list of resources and their basic metadata across services. It doesn't allow reading resource content, such as objects in S3 buckets or items in DynamoDB tables.
+      options:
+        a: { en: "ReadOnlyAccess reads every resource, and AWS warns that it also reads data in storage services such as S3 buckets and DynamoDB tables." }
+        b: { en: "SecurityAudit is for monitoring compliance with security requirements: configuration data and logs. It isn't the policy for listing the resources of every service." }
+        d: { en: "SystemAdministrator lets the user set up and maintain resources, which goes far beyond read access." }
+    references:
+      - title: AWS managed policies for job functions
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_job-functions.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-61-05
+    objective: "6.1.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Data engineers sign in with IAM user credentials and MFA, then call `aws sts assume-role` for a role named DataLoad in the same account to run a migration script that lasts about four hours. The script passes `--duration-seconds 14400`. The call fails, and the error says that the requested duration exceeds the maximum allowed for the role. The engineers do not chain roles.
+
+        What should a DevOps engineer do so that the script gets a four-hour session?
+    body:
+      options:
+        - { id: a, text: { en: "Set the maximum session duration of the DataLoad role to at least 4 hours." } }
+        - { id: b, text: { en: "Remove the MFA requirement so that the session isn't limited to one hour." } }
+        - { id: c, text: { en: "Call sts get-session-token with --duration-seconds 14400 instead of assuming the role." } }
+        - { id: d, text: { en: "Pass a session policy with the call that allows a duration of 14,400 seconds." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          DurationSeconds can't exceed the role's maximum session duration, which is one hour by default and can be set from 1 to 12 hours. Raising DataLoad's maximum session duration to 4 hours or more lets the existing call succeed.
+      options:
+        b: { en: "MFA doesn't cap an AssumeRole session at one hour; the cap here is the role's maximum session duration setting." }
+        c: { en: "GetSessionToken returns credentials of the IAM user itself, not of the DataLoad role, so the script would lose the role's permissions." }
+        d: { en: "A session policy only limits the permissions of the session; it has no effect on the session duration." }
+    references:
+      - title: AssumeRole
+        url: https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-61-06
+    objective: "6.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's deployment pipeline runs in a tooling account and uses a role named Deployer to register Amazon ECS task definitions in the same account. Each task definition references a task role. All application task roles are created under the IAM path /app/, and the account also contains administrative roles under other paths. Today, Deployer's policy allows iam:PassRole on all roles. A security review found that a compromised pipeline could pass an administrative role to an Amazon EC2 instance or to an AWS Lambda function. The company wants least privilege without breaking deployments.
+
+        Which policy statement should replace the current iam:PassRole permission of Deployer?
+    body:
+      options:
+        - { id: a, text: { en: "Allow iam:PassRole on arn:aws:iam::*:role/app/* with a condition that aws:CalledVia equals ecs.amazonaws.com" } }
+        - { id: b, text: { en: "Allow iam:PassRole on arn:aws:iam::*:role/app/* with a condition that iam:PassedToService equals ecs-tasks.amazonaws.com" } }
+        - { id: c, text: { en: "Allow iam:PassRole on all roles with a condition that iam:PassedToService equals ecs-tasks.amazonaws.com" } }
+        - { id: d, text: { en: "Allow sts:AssumeRole on arn:aws:iam::*:role/app/* and deny iam:PassRole on all roles" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Scoping the Resource to the /app/ path stops Deployer from passing administrative roles, and the iam:PassedToService condition limits the service that may receive the role to ECS tasks. Both risks found by the review are closed, and task definitions can still reference the application task roles.
+      options:
+        a: { en: "aws:CalledVia describes requests that a service makes on the principal's behalf; it doesn't identify the service that receives a passed role, so the condition doesn't express the requirement." }
+        c: { en: "Limiting the receiving service to ECS tasks is right, but on all roles Deployer could still give an administrative role to a task." }
+        d: { en: "Registering a task definition with a task role needs iam:PassRole; assuming the role doesn't replace it, and denying PassRole breaks every deployment." }
+    references:
+      - title: Grant a user permissions to pass a role to an AWS service
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-61-07
+    objective: "6.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company uses an organization instance of IAM Identity Center and has delegated its administration to a member account named Identity. Employees are in a self-managed Active Directory in the company's data center, which is connected to a VPC in the Identity account through AWS Site-to-Site VPN. The security team requires that employees sign in to the AWS access portal with their Active Directory credentials, that no password is stored or synchronized in AWS, and that Active Directory groups are used for permission set assignments. The company wants the LEAST operational overhead and does not want to run additional domain controllers.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create an AD Connector in a shared network account that has the VPN, share it with the Identity account, and select it as the identity source." } }
+        - { id: b, text: { en: "Create AWS Managed Microsoft AD in the Identity account, add a trust with the on-premises domain, and select it as the identity source." } }
+        - { id: c, text: { en: "Keep the Identity Center directory, and export users and groups from Active Directory to it every night with a scheduled script." } }
+        - { id: d, text: { en: "Create an AD Connector in the Identity account that points to the on-premises domain controllers, and select it as the identity source." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          IAM Identity Center supports AD Connector as an identity source. Authentication passes through to the on-premises Active Directory, and only users, groups and memberships are synchronized, never passwords. With delegated administration, the directory must reside in the delegated administrator account, which is the Identity account here.
+      options:
+        a: { en: "The directory used as the identity source must be in the management account or in the delegated administrator account; a directory in another account can't be selected." }
+        b: { en: "AWS Managed Microsoft AD with a trust would work, but it runs additional domain controllers and adds the trust to manage, against the stated constraints." }
+        c: { en: "The Identity Center directory stores its own user passwords, so employees wouldn't sign in with their Active Directory credentials, and the script is custom work." }
+    references:
+      - title: Microsoft AD directory
+        url: https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source-ad.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-61-08
+    objective: "6.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a data account, a role named IngestRole has an identity-based policy that allows s3:GetObject on all resources. Its permissions boundary allows only s3:GetObject and s3:ListBucket. An application team added a statement to the policy of the landing bucket, in the same account, that allows s3:PutObject for the principal arn:aws:iam::111122223333:role/IngestRole. The ingestion job that runs with IngestRole gets AccessDenied when it writes to the bucket. No policy contains a Deny statement, and no SCP or session policy restricts the account.
+
+        What explains the AccessDenied error?
+    body:
+      options:
+        - { id: a, text: { en: "A bucket policy can grant access to IAM users of the same account only, so the role ARN is ignored and the request is denied." } }
+        - { id: b, text: { en: "Permissions that a resource-based policy grants to a role ARN are limited by an implicit deny in the role's permissions boundary." } }
+        - { id: c, text: { en: "The identity-based policy must also allow s3:PutObject, because within one account both policies must always allow the request." } }
+        - { id: d, text: { en: "Bucket policies are evaluated after permissions boundaries only for requests that come from another account, so the bucket statement is skipped." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A resource-based policy that grants permissions to an IAM role ARN is limited by an implicit deny in the role's permissions boundary. The boundary doesn't allow s3:PutObject, so the request is denied. This differs from grants to an IAM user ARN or to a role session ARN in the same account, which an implicit deny in a boundary doesn't limit.
+      options:
+        a: { en: "Bucket policies can name IAM roles, including roles of the same account; the role ARN is valid here." }
+        c: { en: "Within one account, an allow in a resource-based policy can be enough without an identity-based allow; what blocks this request is the boundary." }
+        d: { en: "No such ordering exists; the bucket policy is evaluated, and its grant to the role ARN is still capped by the boundary." }
+    references:
+      - title: Permissions boundaries for IAM entities
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-61-09
+    objective: "6.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's organization has the FullAWSAccess SCP attached to the root. On the Production OU, the platform team detached FullAWSAccess and attached an SCP named ProdAllow that allows ec2:*, s3:*, and cloudwatch:* on all resources. The account named Payments sits directly under the Production OU and has two SCPs attached: FullAWSAccess, and an SCP that denies s3:DeleteBucket. A role in the Payments account has the AdministratorAccess policy, and nothing else restricts it.
+
+        Which actions can this role perform? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "ec2:RunInstances" } }
+        - { id: b, text: { en: "lambda:CreateFunction" } }
+        - { id: c, text: { en: "s3:DeleteBucket" } }
+        - { id: d, text: { en: "s3:PutObject" } }
+        - { id: e, text: { en: "iam:CreateRole" } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An action is available in an account only if an SCP allows it at every level from the root to the account, and no SCP on that path denies it. ec2:RunInstances and s3:PutObject are allowed by FullAWSAccess at the root, by ProdAllow on the OU and by FullAWSAccess on the account, and the role's IAM policy allows them.
+      options:
+        b: { en: "ProdAllow doesn't allow Lambda actions, and FullAWSAccess on the Payments account can't add back what the OU level doesn't allow." }
+        c: { en: "ProdAllow allows s3:*, but the explicit deny attached to the Payments account wins over every allow." }
+        e: { en: "IAM actions aren't in ProdAllow, so they are unavailable in every account under the Production OU, whatever the role's IAM policy says." }
+    references:
+      - title: SCP evaluation
+        url: https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-61-10
+    objective: "6.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs batch jobs in a member account of its organization. Each job assumes a role named JobRunner, whose identity-based policy allows s3:GetObject, s3:PutObject, dynamodb:GetItem, dynamodb:PutItem, and sqs:SendMessage on all resources. An SCP attached to the account's OU denies dynamodb:PutItem. When a job starts, the scheduler calls AssumeRole for JobRunner and passes an inline session policy that allows s3:* and dynamodb:* on all resources. No permissions boundary or resource-based policy applies, and the account's other SCPs allow all actions.
+
+        Which actions can a job perform with its role session? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "s3:GetObject" } }
+        - { id: b, text: { en: "s3:DeleteObject" } }
+        - { id: c, text: { en: "s3:PutObject" } }
+        - { id: d, text: { en: "dynamodb:PutItem" } }
+        - { id: e, text: { en: "dynamodb:GetItem" } }
+        - { id: f, text: { en: "sqs:SendMessage" } }
+      choose: 3
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A session's permissions are the intersection of the role's identity-based policies and the session policy, within the maximum that the SCPs allow. s3:GetObject, s3:PutObject and dynamodb:GetItem are allowed by the role's policy and by the session policy, and no SCP denies them.
+      options:
+        b: { en: "The session policy allows s3:*, but session policies never grant permissions: the role's policy doesn't allow s3:DeleteObject." }
+        d: { en: "Both the role's policy and the session policy allow dynamodb:PutItem, but the SCP on the OU denies it, and an explicit deny wins." }
+        f: { en: "The role's policy allows sqs:SendMessage, but the session policy doesn't, so the session doesn't get it." }
+    references:
+      - title: Policies and permissions in AWS Identity and Access Management
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies.html

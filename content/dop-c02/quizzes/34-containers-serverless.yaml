@@ -1,0 +1,314 @@
+chapter: 34-containers-serverless
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dopc02-qz-34-01
+    objective: "3.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon EKS cluster with managed node groups. The team wants the pods of the batch namespace that carry the label tier=burst to run on AWS Fargate, while every other pod keeps running on the node groups.
+
+        What decides which pods Amazon EKS schedules on Fargate?
+    body:
+      options:
+        - { id: a, text: { en: "A Fargate profile whose selector names the batch namespace and the tier=burst label." } }
+        - { id: b, text: { en: "A node selector in each pod spec that targets the label of the Fargate node group." } }
+        - { id: c, text: { en: "A capacity provider strategy on the cluster that sends the batch namespace to FARGATE." } }
+        - { id: d, text: { en: "An EKS Pod Identity association between the namespace and the Fargate pod execution role." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A Fargate profile holds up to five selectors; each selector names a namespace and can add labels. A pod that matches a selector (its namespace and all of the selector's labels) is scheduled on Fargate; other pods go to the cluster's nodes.
+      options:
+        b: { en: "Fargate pods don't run on a node group, so there is no Fargate node group label to target; selection is done by Fargate profiles." }
+        c: { en: "Capacity provider strategies belong to Amazon ECS services, not to Amazon EKS clusters." }
+        d: { en: "Pod Identity associations give pods AWS permissions; they don't choose where pods run, and Pod Identity isn't supported on Fargate." }
+    references:
+      - title: Define which Pods use AWS Fargate when launched
+        url: https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dopc02-qz-34-02
+    objective: "3.2.9"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an image-thumbnail AWS Lambda function with 256 MB of memory. Profiling shows that the function uses about 120 MB of memory but spends most of its duration on CPU-bound image processing. The team wants each invocation to finish faster.
+
+        Which configuration change should the team make?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the ephemeral storage of the function so that more of the image is processed in /tmp." } }
+        - { id: b, text: { en: "Raise the memory setting of the function, which also raises the CPU power allocated to it." } }
+        - { id: c, text: { en: "Configure provisioned concurrency on an alias so that the function runs on dedicated CPUs." } }
+        - { id: d, text: { en: "Configure reserved concurrency on the function so that it gets a larger share of the CPU." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Lambda allocates CPU power in proportion to the configured memory (about one vCPU at 1,769 MB). A CPU-bound function therefore runs faster with more memory, even if it doesn't use the memory; AWS Compute Optimizer or Lambda Power Tuning can find the best setting.
+      options:
+        a: { en: "Ephemeral storage size adds disk space in /tmp; it doesn't add CPU power." }
+        c: { en: "Provisioned concurrency pre-initializes execution environments to remove cold starts; each environment keeps the CPU of its memory setting." }
+        d: { en: "Reserved concurrency sets aside and caps concurrent executions; it doesn't change the CPU of each execution." }
+    references:
+      - title: Configure Lambda Event Function memory
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-memory.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dopc02-qz-34-03
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company receives raw video files in an Amazon S3 bucket. Each file must be transcoded by a containerized tool, which takes up to 2 hours per file. Uploads are irregular: none for days, then hundreds at once. The company wants no servers to manage and no capacity running between uploads, with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Package the tool as a Lambda container image with a 1,800-second timeout, and invoke it from S3 event notifications." } }
+        - { id: b, text: { en: "Run a fleet of EC2 instances in an Auto Scaling group that polls the bucket for new objects and scales on the object count." } }
+        - { id: c, text: { en: "Send the bucket's events to Amazon EventBridge, and add a rule that runs an Amazon ECS task on AWS Fargate for each new object." } }
+        - { id: d, text: { en: "Run an Amazon ECS service on AWS Fargate with a desired count of two tasks that list the bucket every minute for new objects." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A 2-hour job exceeds the Lambda maximum timeout (1,800 seconds), so it needs a container that can run as long as required. An EventBridge rule on S3 Object Created events can run one Fargate task per file: no hosts to manage, and nothing runs between uploads.
+      options:
+        a: { en: "Lambda functions can run for at most 1,800 seconds (30 minutes), far less than the 2 hours a file can take." }
+        b: { en: "An EC2 fleet means servers to patch and manage, and polling logic to build, which the company wants to avoid." }
+        d: { en: "A service with a fixed desired count keeps tasks running between uploads, and the polling tasks don't scale with bursts of hundreds of files." }
+    references:
+      - title: Lambda quotas
+        url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dopc02-qz-34-04
+    objective: "3.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs an Amazon ECS service of eight tasks on an EC2 Auto Scaling group capacity provider. The container instances have no room for extra tasks, and the company doesn't want to add instances during deployments. At least half of the tasks must keep serving during a deployment. The current deployment configuration of the rolling update can't start any new task.
+
+        Which deployment configuration should the company use?
+    shuffle: false
+    body:
+      options:
+        - { id: a, text: { en: "minimumHealthyPercent 100 and maximumPercent 200" } }
+        - { id: b, text: { en: "minimumHealthyPercent 100 and maximumPercent 100" } }
+        - { id: c, text: { en: "minimumHealthyPercent 50 and maximumPercent 100" } }
+        - { id: d, text: { en: "minimumHealthyPercent 0 and maximumPercent 100" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          maximumPercent 100 never runs more than the desired eight tasks, so no extra capacity is needed; minimumHealthyPercent 50 lets the scheduler stop four old tasks first, start four new ones in the freed space, then repeat. Capacity never drops below half, which meets the requirement.
+      options:
+        a: { en: "maximumPercent 200 starts new tasks before stopping old ones, which needs room for up to 16 tasks that the instances don't have." }
+        b: { en: "With both values at 100, the scheduler can neither stop a task first nor start an extra one, so the deployment gets stuck." }
+        d: { en: "minimumHealthyPercent 0 lets the scheduler stop all eight tasks at once, which breaks the requirement that half of them keep serving." }
+    references:
+      - title: Deploy Amazon ECS services by replacing tasks
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dopc02-qz-34-05
+    objective: "3.2.9"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company exposes a reporting service through a Regional Amazon API Gateway REST API with a Lambda proxy integration. The function timeout is 120 seconds. Some reports take about 40 seconds to generate, and clients then receive HTTP 504 errors after about 29 seconds, although the function finishes successfully. The company wants these synchronous requests to succeed without redesigning the API.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Raise the Lambda function timeout to 900 seconds so that the integration waits for the whole report." } }
+        - { id: b, text: { en: "Change the endpoint type of the API to edge-optimized so that requests reach the function through CloudFront." } }
+        - { id: c, text: { en: "Raise the stage's throttling rate and burst limits so that long requests don't count against the account limit." } }
+        - { id: d, text: { en: "Raise the integration timeout of the method above 29 seconds, accepting a possible reduction of the account throttle quota." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          REST API integrations time out between 50 milliseconds and 29 seconds by default. For Regional and private REST APIs, the timeout can be raised above 29 seconds, which may require a reduction of the account's Region-level throttle quota.
+      options:
+        a: { en: "The function already has 120 seconds; the 504 comes from the API Gateway integration timeout, not from Lambda." }
+        b: { en: "The integration timeout of edge-optimized APIs can't be raised above 29 seconds, so the change makes it impossible." }
+        c: { en: "Throttling limits control request rates and cause HTTP 429, not 504; they don't change how long API Gateway waits." }
+    references:
+      - title: Quotas for configuring and running a REST API in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-execution-service-limits-table.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dopc02-qz-34-06
+    objective: "3.2.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs a checkout API as an Amazon ECS service on AWS Fargate behind an Application Load Balancer, with the ECS deployment controller and the rolling strategy with the deployment circuit breaker. A recent release started correctly but raised the error rate, and the circuit breaker didn't roll it back. The company now wants each release to receive 10% of production traffic for 15 minutes and then all of it, and to return all traffic to the previous revision automatically if a CloudWatch alarm on the 5xx rate goes off. The company doesn't want to introduce AWS CodeDeploy.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the rolling strategy, set minimumHealthyPercent to 100 and maximumPercent to 110, and add the 5xx alarm to the circuit breaker." } }
+        - { id: b, text: { en: "Change the strategy to LINEAR with 10% steps and a 15-minute bake time between steps, and attach the 5xx alarm with rollback." } }
+        - { id: c, text: { en: "Change the strategy to BLUE_GREEN with a 15-minute bake time, and attach the 5xx alarm to the deployment with rollback." } }
+        - { id: d, text: { en: "Change the strategy to CANARY with 10% and a 15-minute canary bake time, and attach the 5xx alarm to the deployment with rollback." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An ECS canary deployment shifts a set percentage of production traffic to the new revision, waits for the canary bake time, then shifts the rest. CloudWatch alarms attached to the deployment trigger a rollback to the previous revision when the canary degrades. The circuit breaker only detects tasks that fail to start, which is why it missed this release.
+      options:
+        a: { en: "The circuit breaker reacts to tasks that can't start or become healthy, and a rolling update shifts traffic by task count, not as a 10% step followed by the rest." }
+        b: { en: "LINEAR moves traffic in equal increments (ten steps of 10%), not one 10% step followed by all of the traffic." }
+        c: { en: "BLUE_GREEN moves all production traffic at once; the bake time comes after the full shift, so 10% of traffic is never tested first." }
+    references:
+      - title: Amazon ECS canary deployments
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/canary-deployment.html
+      - title: Deploy Amazon ECS services by replacing tasks
+        url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-ecs.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dopc02-qz-34-07
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs the pods of its payments namespace on AWS Fargate in an Amazon EKS cluster, through a Fargate profile. Other namespaces of the cluster run on managed node groups. A new payments service must write objects to one Amazon S3 bucket. The security team requires that only the pods of this service get that permission, and that no long-term credentials are stored in the cluster. An engineer created an EKS Pod Identity association for the service account, but the pods receive no AWS credentials.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add s3:PutObject on the bucket to the Fargate profile's pod execution role, which the payments pods use for AWS calls." } }
+        - { id: b, text: { en: "Install the EKS Pod Identity Agent add-on on the cluster so that it serves credentials to the payments pods." } }
+        - { id: c, text: { en: "Create an IAM OIDC provider for the cluster and a role that trusts the service account, and annotate the service account with it." } }
+        - { id: d, text: { en: "Add s3:PutObject on the bucket to the node IAM role of the managed node groups, and keep the pods on Fargate." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          EKS Pod Identity doesn't support pods that run on Fargate, so these pods need IAM roles for service accounts (IRSA): an IAM OIDC provider for the cluster, a role whose trust policy names the service account, and the role annotation on the service account. Only pods using that service account get temporary credentials for the role.
+      options:
+        a: { en: "The pod execution role is for the EKS components on the Fargate infrastructure (kubelet registration, image pulls), not for the application's AWS calls, and it covers every pod of the profile." }
+        b: { en: "The Pod Identity Agent runs as a DaemonSet on nodes; Pod Identity isn't supported for Fargate pods, so the agent changes nothing for them." }
+        d: { en: "Fargate pods don't run on the managed nodes, and the node role would give the permission to every pod on those nodes." }
+    references:
+      - title: Learn how EKS Pod Identity grants pods access to AWS services
+        url: https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html
+      - title: Define which Pods use AWS Fargate when launched
+        url: https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dopc02-qz-34-08
+    objective: "3.2.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company attaches an AWS Lambda function to two private subnets of a VPC so that it can query an Amazon RDS database in that VPC. Since the change, the function times out when it reads an Amazon DynamoDB table and when it calls a partner's public HTTPS API. The VPC has an internet gateway and public subnets. The company wants the DynamoDB traffic to stay off the internet and off any NAT device, to keep data processing charges low, and the database must stay private.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Move the function to the public subnets, whose route tables already send 0.0.0.0/0 to the internet gateway." } }
+        - { id: b, text: { en: "Create a NAT gateway in a public subnet, and add a 0.0.0.0/0 route to it in the private subnets' route tables." } }
+        - { id: c, text: { en: "Create a gateway VPC endpoint for DynamoDB, and associate it with the route tables of the private subnets." } }
+        - { id: d, text: { en: "Create an interface VPC endpoint in the private subnets for the partner's API domain name, with private DNS turned on." } }
+        - { id: e, text: { en: "Remove the VPC configuration from the function, and reach the database through its public endpoint over TLS." } }
+      choose: 2
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          A VPC-connected function can reach only what the VPC can reach. From private subnets, a route to a NAT gateway in a public subnet gives it outbound internet access for the partner API. A gateway endpoint for DynamoDB adds a route in the private subnets' route tables so that DynamoDB traffic stays on the AWS network without going through the NAT gateway.
+      options:
+        a: { en: "Connecting a function to a public subnet doesn't give it internet access; its network interfaces have no public IP address." }
+        d: { en: "Interface endpoints are for AWS services and PrivateLink endpoint services, not for an arbitrary public partner domain." }
+        e: { en: "Reaching the database through a public endpoint means making it publicly accessible, which breaks the requirement that it stays private." }
+    references:
+      - title: Enable internet access for VPC-connected Lambda Event Functions
+        url: https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-internet.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dopc02-qz-34-09
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company receives payment webhooks through an Amazon API Gateway HTTP API whose route has a Lambda proxy integration. The function validates each webhook and writes it to a database that can sustain about 200 concurrent writers. During settlement runs, the provider sends up to 6,000 webhooks per second for several minutes, Lambda throttles at the account concurrency quota, and the provider receives errors. The provider needs only a success response; processing can lag by a few minutes. The company wants to accept every webhook, protect the database, and keep the LEAST operational overhead with no servers.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Request a higher Lambda concurrency quota, and keep the route's Lambda proxy integration so that the function absorbs each settlement run." } }
+        - { id: b, text: { en: "Replace the integration with an SQS-SendMessage integration, and consume the queue with a function capped at 200 by maximum concurrency." } }
+        - { id: c, text: { en: "Configure provisioned concurrency of 1,000 on an alias of the function, and point the route's Lambda proxy integration to that alias." } }
+        - { id: d, text: { en: "Keep the Lambda proxy integration, and set reserved concurrency of 200 on the function so that it never opens more than 200 database writers." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An HTTP API first-class integration (SQS-SendMessage, with an IAM role that lets API Gateway send messages) puts each webhook in a queue without running any function, so bursts are accepted at API speed. A function consumes the queue through an event source mapping whose maximum concurrency of 200 matches what the database sustains; the backlog drains within minutes.
+      options:
+        a: { en: "More concurrency lets the function open thousands of database connections during bursts, which the database can't sustain." }
+        c: { en: "Provisioned concurrency removes cold starts but doesn't add capacity beyond the quota, and the database still receives every burst directly." }
+        d: { en: "With reserved concurrency of 200 on a synchronous path, requests above 200 concurrent executions are throttled, so the provider still receives errors." }
+    references:
+      - title: Create AWS service integrations for HTTP APIs in API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services.html
+      - title: Configuring scaling behavior for SQS event source mappings
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dopc02-qz-34-10
+    objective: "3.2.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company deploys Helm charts to an Amazon EKS cluster from an AWS CodeBuild project in the same account. The cluster's authentication mode is API, so access is managed only through access entries. The CodeBuild service role has eks:DescribeCluster, and the buildspec runs aws eks update-kubeconfig and then helm upgrade. The helm command fails with an authorization error. The project must deploy only to the orders and orders-canary namespaces, with least privilege.
+
+        Which combination of actions will resolve the issue? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create an access entry in the cluster for the CodeBuild service role." } }
+        - { id: b, text: { en: "Add the CodeBuild service role to the mapRoles section of the aws-auth ConfigMap in the kube-system namespace." } }
+        - { id: c, text: { en: "Associate the AmazonEKSClusterAdminPolicy access policy with the role's access entry, with a cluster access scope." } }
+        - { id: d, text: { en: "Associate the AmazonEKSEditPolicy access policy with the role's access entry, with a namespace scope for orders and orders-canary." } }
+        - { id: e, text: { en: "Attach the AmazonEKSClusterPolicy managed IAM policy to the CodeBuild service role." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An access entry associates Kubernetes permissions with an IAM principal; the CodeBuild role needs one. An access policy then grants those permissions: AmazonEKSEditPolicy with a namespace access scope limited to orders and orders-canary lets Helm create and update resources only there.
+      options:
+        b: { en: "In API authentication mode the cluster takes IAM principals only from access entries, so an aws-auth ConfigMap entry is ignored." }
+        c: { en: "AmazonEKSClusterAdminPolicy with a cluster scope grants every namespace (and escalate and bind), far beyond least privilege." }
+        e: { en: "AmazonEKSClusterPolicy is the IAM policy for the cluster role used by the EKS service; IAM policies on the caller don't grant Kubernetes permissions." }
+    references:
+      - title: Grant IAM users access to Kubernetes with EKS access entries
+        url: https://docs.aws.amazon.com/eks/latest/userguide/access-entries.html
+      - title: Associate access policies with access entries
+        url: https://docs.aws.amazon.com/eks/latest/userguide/access-policies.html
