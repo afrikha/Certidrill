@@ -1,0 +1,309 @@
+chapter: 24-data-modeling
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-24-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer is choosing the distribution style of tables in a provisioned Amazon Redshift cluster.
+
+        Which distribution style stores a full copy of the table on every node, and is appropriate only for tables that are not updated frequently or extensively?
+    body:
+      options:
+        - { id: a, text: "ALL" }
+        - { id: b, text: "EVEN" }
+        - { id: c, text: "KEY" }
+        - { id: d, text: "AUTO" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          ALL distribution places a copy of the whole table on every node, so every row is collocated for every join. Because it multiplies storage by the number of nodes and makes loads and updates slower, it suits only slow-moving tables.
+      options:
+        b: { en: "EVEN spreads rows round-robin across slices; each node holds only part of the table." }
+        c: { en: "KEY places rows on slices according to the values of one column; each node holds only part of the table." }
+        d: { en: "AUTO lets Redshift choose and change the style from the table size; it is the default, not a fixed full copy." }
+    references:
+      - title: Distribution styles
+        url: https://docs.aws.amazon.com/redshift/latest/dg/c_choosing_dist_sort.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-24-02
+    objective: "2.4.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team is building an Amazon Bedrock knowledge base over product manuals. A team member asks what the embedding model produces for each chunk of text during ingestion.
+
+        What should the data engineer answer?
+    body:
+      options:
+        - { id: a, text: { en: "A list of keywords that a full-text index uses to match the words of user questions" } }
+        - { id: b, text: { en: "A series of numbers that represents the meaning of the chunk so that chunks can be compared" } }
+        - { id: c, text: { en: "A short summary of the chunk that a foundation model writes to replace the original text" } }
+        - { id: d, text: { en: "A hash of the chunk text that detects duplicate chunks before they are written to storage" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An embedding is a vector: a series of numbers that represents a chunk so that texts can be compared mathematically for semantic similarity. At query time, the question is converted with the same model, and the vector index returns the chunks whose vectors are closest.
+      options:
+        a: { en: "Keyword matching is full-text search; embeddings capture meaning, so similar texts match even with different words." }
+        c: { en: "Embedding models produce vectors, not text; the original chunk text is kept and mapped to its vector." }
+        d: { en: "A hash identifies identical content only; it carries no meaning and cannot measure similarity." }
+    references:
+      - title: How Amazon Bedrock knowledge bases work
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-it-works.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-24-03
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer is designing a new Amazon DynamoDB table with `account_id` as the partition key and `transaction_time` as the sort key. A fraud service must also list an account's transactions ordered by `amount`, and these queries must return the latest written values with strongly consistent reads. Each account holds less than 1 MB of items.
+
+        Which design will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create the table, and later add a global secondary index with account_id and amount as its keys." } }
+        - { id: b, text: { en: "Create the table, and run Scan operations with a filter on account_id, sorting by amount in the service." } }
+        - { id: c, text: { en: "Create the table with a local secondary index whose sort key is amount, defined at table creation." } }
+        - { id: d, text: { en: "Create the table with a global secondary index whose partition key is amount, defined at table creation." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A local secondary index keeps the table's partition key and adds another sort key, here `amount`, and it can be queried with strongly consistent reads. Local secondary indexes are created with the table, so it must be defined now; the small item collections stay well below the 10 GB limit.
+      options:
+        a: { en: "Global secondary indexes support eventually consistent reads, so the strong consistency requirement is not met." }
+        b: { en: "A Scan reads the whole table for every request, which is slow and costly; it is not a design for an access pattern." }
+        d: { en: "A partition key on amount does not group an account's transactions, and the index would still offer only eventually consistent reads." }
+    references:
+      - title: Local secondary indexes
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/LSI.html
+      - title: Using Global Secondary Indexes in DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/GSI.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-24-04
+    objective: "2.4.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fleet of ingestion workers writes tens of thousands of small objects per second to one Amazon S3 prefix, `incoming/`. During peaks, many PUT requests fail with HTTP 503 Slow Down errors. The downstream jobs can read from any number of prefixes.
+
+        Which change will reduce the errors?
+    body:
+      options:
+        - { id: a, text: { en: "Spread the object keys across many prefixes, for example by adding a hash-based character after incoming/." } }
+        - { id: b, text: { en: "Enable S3 Transfer Acceleration on the bucket, and send the PUT requests to the accelerate endpoint." } }
+        - { id: c, text: { en: "Write the objects to the S3 One Zone-IA storage class, which accepts more requests on each prefix." } }
+        - { id: d, text: { en: "Enable S3 Versioning on the bucket so that concurrent writes create versions instead of being rejected." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          S3 supports at least 3,500 PUT/COPY/POST/DELETE requests per second per partitioned prefix and scales as traffic grows, returning 503 Slow Down errors while it scales. Distributing requests across many prefixes, for example with a hash-derived character in the key, lets S3 serve them in parallel.
+      options:
+        b: { en: "Transfer Acceleration speeds up long-distance transfers through edge locations; it does not raise the request rate of a prefix." }
+        c: { en: "Request rates apply per prefix whatever the storage class, so changing the class does not let one prefix accept more requests." }
+        d: { en: "Versioning keeps old versions of overwritten objects; it does not change how many requests a prefix accepts." }
+    references:
+      - title: "Best practices design patterns: optimizing Amazon S3 performance"
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-24-05
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company catalogs its curated tables as assets in Amazon SageMaker Catalog. Before changing a source table, data stewards want to see, in the catalog, where each curated asset comes from, which transformations produced it and which projects consume it. Some producers are OpenLineage-enabled tools outside AWS.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Use Amazon SageMaker ML Lineage Tracking, and query the lineage graph of each curated asset." } }
+        - { id: b, text: { en: "Use AWS CloudTrail Lake, and query the API events that wrote each curated asset." } }
+        - { id: c, text: { en: "Use AWS Glue Data Quality, and attach a ruleset to each table that records its sources." } }
+        - { id: d, text: { en: "Use data lineage in SageMaker Unified Studio, and send lineage events from the other tools." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Data lineage in Amazon SageMaker Unified Studio is OpenLineage-compatible: it traces the origins of catalog assets, their transformations and their consumption, from automatic capture and from lineage events sent through its APIs by other OpenLineage-enabled systems.
+      options:
+        a: { en: "ML Lineage Tracking records machine learning workflow entities (processing and training jobs, models, endpoints), not the lineage of catalog data assets." }
+        b: { en: "CloudTrail Lake is closed to new customers, and API events do not build a source-to-consumer lineage graph in the catalog." }
+        c: { en: "Data Quality rulesets evaluate data against rules; they do not record where data comes from or who consumes it." }
+    references:
+      - title: Data lineage in Amazon SageMaker Unified Studio
+        url: https://docs.aws.amazon.com/sagemaker-unified-studio/latest/userguide/datazone-data-lineage.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-24-06
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company publishes Avro records to Amazon Kinesis Data Streams with a 7-day retention period, and its schemas are versioned in the AWS Glue Schema Registry. Consumer applications are always upgraded to the newest schema first. Producers then remove fields or add optional fields, often registering several versions in one week. After an incident, consumers on the newest schema must be able to replay the whole week, which can contain records written with any earlier version.
+
+        Which compatibility mode should the data engineer set on the schema?
+    body:
+      options:
+        - { id: a, text: "BACKWARD" }
+        - { id: b, text: "BACKWARD_ALL" }
+        - { id: c, text: "FORWARD_ALL" }
+        - { id: d, text: "FULL" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          BACKWARD_ALL checks each new version against all previous versions, so consumers that use the current schema can read data written with any earlier version. It fits consumers upgraded first and changes that delete fields or add optional fields.
+      options:
+        a: { en: "BACKWARD checks only against the previous version, so records written two or more versions ago may not be readable during a replay." }
+        c: { en: "FORWARD_ALL lets consumers on older schemas read data from newer producers; it fits producers that upgrade first." }
+        d: { en: "FULL checks only the previous and next versions, so older records in the replay are not guaranteed to be readable." }
+    references:
+      - title: AWS Glue Schema registry
+        url: https://docs.aws.amazon.com/glue/latest/dg/schema-registry.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-24-07
+    objective: "2.4.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company is moving an Oracle data mart that runs on Amazon RDS for Oracle to Amazon Redshift. The tables, views and PL/SQL procedures must be converted, and a security policy forbids installing software on servers or workstations. After the conversion, the historical data must be loaded and changes must keep flowing to Redshift until cutover.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Create a DMS Schema Conversion migration project with Oracle and Redshift data providers, then convert and apply the schema." } }
+        - { id: b, text: { en: "Install the AWS Schema Conversion Tool on a workstation, then convert the schema and apply it to the Redshift cluster." } }
+        - { id: c, text: { en: "Run an AWS Glue crawler on the Oracle database, then create the Redshift tables and procedures from the catalog tables." } }
+        - { id: d, text: { en: "Run an AWS DMS task with full load and ongoing replication (CDC) from the Oracle endpoint to a Redshift target endpoint." } }
+        - { id: e, text: { en: "Run an AWS DMS full-load task with DROP_AND_CREATE target table preparation so that DMS converts the procedures." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          DMS Schema Conversion is a fully managed, web-based feature that supports the Oracle to Amazon Redshift path and converts tables, views and procedures, so nothing is installed. It converts schemas, not data: an AWS DMS task with full load and CDC then loads the history and replicates changes until cutover.
+      options:
+        b: { en: "AWS SCT is an application installed on a computer, which the security policy forbids." }
+        c: { en: "A crawler records table metadata only; it converts neither views nor PL/SQL procedures to Redshift." }
+        e: { en: "AWS DMS migrates data; it does not convert stored procedures, and a full-load task alone does not replicate changes." }
+    references:
+      - title: Converting database schemas using DMS Schema Conversion
+        url: https://docs.aws.amazon.com/dms/latest/userguide/CHAP_SchemaConversion.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-24-08
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company is designing the curated zone of its data lake. Customer tables need row-level updates and deletes for privacy requests, ACID transactions and time travel, and they are queried by Amazon Athena, Amazon Redshift and Spark on Amazon EMR. Access is governed by AWS Lake Formation through the AWS Glue Data Catalog. The team does not want to build or schedule compaction or snapshot cleanup jobs.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Create Lake Formation governed tables in the curated database, and let Lake Formation compact their files." } }
+        - { id: b, text: { en: "Store Iceberg tables in an S3 table bucket that is integrated with the Data Catalog and Lake Formation." } }
+        - { id: c, text: { en: "Store Iceberg tables in a general purpose bucket, and schedule Glue jobs for compaction and snapshot expiry." } }
+        - { id: d, text: { en: "Store Hive-style Parquet tables, and have Glue jobs rewrite the affected partitions for each update or delete." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          S3 Tables store Apache Iceberg tables, which provide row-level changes, ACID transactions and time travel, and S3 performs automatic maintenance such as compaction, snapshot management and unreferenced file removal. Integrated with the Data Catalog, the tables are available to Athena, Redshift and Spark, with Lake Formation permissions.
+      options:
+        a: { en: "Lake Formation governed tables have been shut down and cannot be used for new designs." }
+        c: { en: "Iceberg in a general purpose bucket meets the functional needs, but the team would build and schedule the maintenance jobs it wants to avoid." }
+        d: { en: "Plain Parquet tables have no ACID transactions or time travel, and rewriting partitions for each change is heavy custom work." }
+    references:
+      - title: Working with Amazon S3 Tables and table buckets
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-24-09
+    objective: "2.4.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company stores events as Parquet files of about 1 GB in an Amazon Athena table partitioned by `dt` (one partition per day). Most queries read a 15-minute window of `event_time` within one day, yet Athena scans almost the whole partition, because the records of each file are in arrival order from many sources. The team wants to scan less data without creating many small files.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add hour and minute partition columns so that each query reads only the partitions of its 15-minute window." } }
+        - { id: b, text: { en: "Bucket the table by event_time so that each query reads only the bucket files of its 15-minute window." } }
+        - { id: c, text: { en: "Reduce the Parquet row group size to 1 MB so that Athena can skip smaller blocks of each file." } }
+        - { id: d, text: { en: "Sort the records by event_time when writing the files so that Parquet statistics let Athena skip data." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Parquet files keep minimum and maximum values for blocks of data, and Athena skips blocks whose range excludes the filter. When records are sorted by `event_time`, each block covers a narrow time range, so a short time window reads few blocks; for short windows this is almost as efficient as finer partitions.
+      options:
+        a: { en: "Minute-level partitions create a very large number of partitions and small files, which slows queries." }
+        b: { en: "Bucketing helps lookups of single values of a high-cardinality key, not range filters on a timestamp." }
+        c: { en: "Row groups smaller than the 128 MB default are not recommended; unsorted data would still match the filter in almost every block." }
+    references:
+      - title: Optimize data
+        url: https://docs.aws.amazon.com/athena/latest/ug/performance-tuning-data-optimization-techniques.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-24-10
+    objective: "2.4.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A data engineer is preparing an Amazon Aurora PostgreSQL table, `bedrock_integration.bedrock_kb`, as the vector store of a new Amazon Bedrock knowledge base. The knowledge base will use Amazon Titan Text Embeddings V2 with 1,024-dimension float vectors and cosine similarity. Documents are added every day, and queries need high recall with low latency.
+
+        Which combination of actions should the engineer take for the embedding column? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Define the embedding column as vector(1024)." } }
+        - { id: b, text: { en: "Define the embedding column as vector(1536)." } }
+        - { id: c, text: { en: "Index it with USING ivfflat (embedding vector_l2_ops)." } }
+        - { id: d, text: { en: "Index it with USING hnsw (embedding vector_cosine_ops)." } }
+        - { id: e, text: { en: "Index it with USING gin (to_tsvector('simple', embedding))." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The vector column must have the dimension of the embedding model's output, here 1,024 for Titan Text Embeddings V2. Bedrock requires an HNSW index on the embedding column with the cosine operator class; HNSW gives high recall and low latency without a training step, so daily additions need no rebuild.
+      options:
+        b: { en: "1,536 is the dimension of Titan Embeddings G1 - Text (v1.2); vectors of 1,024 dimensions would not fit the column." }
+        c: { en: "Bedrock requires an HNSW index for the embedding column, and the L2 operator class does not match the cosine similarity of the design." }
+        e: { en: "A GIN full-text index is used on the chunks column for text search, not on the vector column." }
+    references:
+      - title: Using Aurora PostgreSQL as a Knowledge Base for Amazon Bedrock
+        url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.VectorDB.html
+      - title: Prerequisites for using a vector store you created for a knowledge base
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup-rds.html

@@ -1,0 +1,316 @@
+chapter: 43-monitoring
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurance company's customer assistant runs on Amazon Bedrock. Managers want a CloudWatch dashboard that shows, next to latency and token metrics, the share of conversations that end without a hand-off to a human agent.
+
+        Which source should provide this deflection data?
+    body:
+      options:
+        - { id: a, text: { en: "The Invocations metric of the model in the AWS/Bedrock namespace" } }
+        - { id: b, text: { en: "A custom metric that the application publishes when each conversation ends" } }
+        - { id: c, text: { en: "The CloudTrail management events recorded for each Converse call" } }
+        - { id: d, text: { en: "An anomaly detection band on the OutputTokenCount metric of the model" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Whether a conversation was resolved without a human is a business outcome that only the application knows. The application publishes it as a custom metric, for example with PutMetricData or OpenTelemetry, and the dashboard shows it beside the operational metrics.
+      options:
+        a: { en: "Invocations counts accepted model requests; it says nothing about how a conversation ended." }
+        c: { en: "CloudTrail records who called which API and when, not the outcome of a conversation." }
+        d: { en: "An anomaly band on output tokens detects unusual token volumes, not resolved conversations." }
+    references:
+      - title: Publish custom metrics (PutMetricData / EMF) - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-43-02
+    objective: "4.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company in Frankfurt calls an Amazon Bedrock model through the EU geographic cross-Region inference profile from eu-central-1. Auditors must be able to show, for each request, the Region where inference actually ran.
+
+        Where can the company find this information?
+    body:
+      options:
+        - { id: a, text: { en: "In the awsRegion field of the CloudTrail events recorded for the requests" } }
+        - { id: b, text: { en: "In the inferenceRegion field of the CloudTrail events in the source Region" } }
+        - { id: c, text: { en: "In the ModelId dimension of the InvocationLatency metric in CloudWatch" } }
+        - { id: d, text: { en: "In the identity.arn field of the model invocation log records" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CloudTrail logs cross-Region inference requests in the source Region, and the inferenceRegion entry reports the Region where inference ran. It can differ from awsRegion, the Region that recorded the event.
+      options:
+        a: { en: "awsRegion is the Region that recorded the event, here the source Region, not necessarily the Region that processed the request." }
+        c: { en: "The ModelId dimension identifies the model or profile called, not the Region that served each request." }
+        d: { en: "identity.arn identifies the principal that made the request, not where it was processed." }
+    references:
+      - title: Route model inference requests across AWS Regions with cross-Region inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+      - title: Monitor Amazon Bedrock API calls using CloudTrail - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-43-03
+    objective: "4.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company delivers Amazon Bedrock model invocation logs to a CloudWatch Logs log group and has no Amazon S3 destination configured. Its contract-analysis requests often have JSON bodies larger than 100 KB. Analysts need the complete request and response bodies of every invocation, including the large ones, and the company wants to keep CloudWatch Logs as the main destination.
+
+        What should the company do?
+    body:
+      options:
+        - { id: a, text: { en: "Add a large data delivery S3 location to the CloudWatch Logs configuration of invocation logging." } }
+        - { id: b, text: { en: "Enable CloudTrail data events for the model so that the full request bodies are recorded." } }
+        - { id: c, text: { en: "Add a subscription filter that streams the log group to Amazon Data Firehose and Amazon S3." } }
+        - { id: d, text: { en: "Apply a CloudWatch Logs data protection policy to the log group so that large bodies are retained." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Invocation logs keep JSON bodies inline only up to 100 KB. When an S3 location for large data delivery is configured with CloudWatch Logs, larger bodies and binary data are uploaded to that bucket, and the log entry references the S3 object, so every body is available.
+      options:
+        b: { en: "Converse and InvokeModel are CloudTrail management events, and CloudTrail records API activity, not prompt and response content." }
+        c: { en: "A subscription filter copies the log events as they are; bodies that are not inline in the events are not added by streaming them." }
+        d: { en: "Data protection policies mask sensitive data in log events; they do not change what is delivered or how large an event can be." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-43-04
+    objective: "4.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Bedrock knowledge base syncs an Amazon S3 data source every night, and each ingestion job ends in the COMPLETE status. Users still get no answers from some files that exist in the bucket. The team needs to list which files were skipped during ingestion and the reason for each one.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Graph the SearchableDocuments metric of the vector collection after each nightly sync." } }
+        - { id: b, text: { en: "Enable CloudTrail data events for the Retrieve API of the knowledge base and filter them by file." } }
+        - { id: c, text: { en: "Enable APPLICATION_LOGS delivery for the knowledge base and query events whose status is RESOURCE_IGNORED." } }
+        - { id: d, text: { en: "Enable model invocation logging for the embeddings model and search the logs for each file name." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Knowledge base log delivery (log type APPLICATION_LOGS) records the status of each file during an ingestion job. A resource-level event with the status RESOURCE_IGNORED marks a skipped file, its document_location identifies it, and status_reasons explains why.
+      options:
+        a: { en: "A document count can reveal that fewer documents are searchable, but not which files were skipped or why." }
+        b: { en: "Retrieve data events record queries against the knowledge base, not the outcome of each file during ingestion." }
+        d: { en: "Invocation logging covers Converse and InvokeModel calls on bedrock-runtime; it does not report the ingestion status of source files." }
+    references:
+      - title: Monitor knowledge bases using CloudWatch Logs - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-bases-logging.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-43-05
+    objective: "4.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A supervisor agent on Amazon Bedrock AgentCore Runtime delegates work to two sub-agents, which it invokes for each user request. All three agents are instrumented with AWS Distro for OpenTelemetry (ADOT), and CloudWatch Transaction Search is enabled. In CloudWatch, one user request appears as three unrelated sessions, so the team cannot follow the coordination between the agents.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the DISABLE_ADOT_OBSERVABILITY environment variable to true on the two sub-agent runtimes." } }
+        - { id: b, text: { en: "Raise the Transaction Search indexing rule to 100% so that every span of the sub-agents is indexed." } }
+        - { id: c, text: { en: "Enable CloudWatch Transaction Search again from each sub-agent so that their spans are linked." } }
+        - { id: d, text: { en: "Send the supervisor's session ID in the X-Amzn-Bedrock-AgentCore-Runtime-Session-Id header to the sub-agents." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With ADOT, the session ID propagates when the X-Amzn-Bedrock-AgentCore-Runtime-Session-Id request header is set; ADOT then sets the session ID in the downstream headers. Passing the supervisor's session ID when invoking the sub-agents groups the work of all three agents under one session.
+      options:
+        a: { en: "This variable removes AgentCore's default ADOT configuration, typically to export to another platform; it would not link the sessions." }
+        b: { en: "The indexing rule controls how many spans become searchable trace summaries; it does not change their session IDs." }
+        c: { en: "Transaction Search is a one-time setup per account; enabling it again changes nothing about session correlation." }
+    references:
+      - title: Add observability to your Amazon Bedrock AgentCore resources - Amazon Bedrock AgentCore
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-43-06
+    objective: "4.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's HR assistant answers employees' questions with the Retrieve and RetrieveAndGenerate APIs of an Amazon Bedrock knowledge base, and other applications call models directly with the Converse API. A CloudTrail trail with the default management event settings delivers events to Amazon S3. Auditors find the Converse calls in the trail but no record of the knowledge base queries. Compliance requires a record of every principal that queries the knowledge base, at the lowest additional cost.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add an advanced event selector to the trail for data events whose resources.type is AWS::Bedrock::Model." } }
+        - { id: b, text: { en: "Enable model invocation logging in the Region, and deliver the logs to the same S3 bucket as the trail." } }
+        - { id: c, text: { en: "Add an advanced event selector to the trail for data events whose resources.type is AWS::Bedrock::KnowledgeBase." } }
+        - { id: d, text: { en: "Configure APPLICATION_LOGS delivery for the knowledge base to the S3 bucket of the trail." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Retrieve and RetrieveAndGenerate are CloudTrail data events on the AWS::Bedrock::KnowledgeBase resource type. Data events are not logged by default and are charged, so a selector limited to that resource type records every caller of the knowledge base without logging other data events.
+      options:
+        a: { en: "The Model resource type covers data events such as asynchronous invocations, not knowledge base queries; Converse calls are already management events." }
+        b: { en: "Invocation logging covers Converse, ConverseStream, InvokeModel and InvokeModelWithResponseStream, not the knowledge base APIs." }
+        d: { en: "Knowledge base application logs report the status of files during ingestion jobs, not who queried the knowledge base." }
+    references:
+      - title: Monitor Amazon Bedrock API calls using CloudTrail - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-43-07
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company is testing three versions of its assistant's prompt, all sent to the same Amazon Bedrock model through the Converse API. Model invocation logging to CloudWatch Logs is enabled. Product managers want CloudWatch dashboards that show, for each prompt version, the average input and output tokens per request and the share of answers that users rate as unhelpful. Users rate answers in the application.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Graph InputTokenCount and OutputTokenCount by the ModelId dimension, one widget per prompt version." } }
+        - { id: b, text: { en: "Pass the prompt version in requestMetadata on each Converse call, and aggregate token counts by it with Logs Insights." } }
+        - { id: c, text: { en: "Enable CloudTrail data events for RenderPrompt, and count the tokens of each prompt version from those events." } }
+        - { id: d, text: { en: "Create an AWS Cost Anomaly Detection monitor, and group its root causes by prompt version." } }
+        - { id: e, text: { en: "Publish each user rating as a custom CloudWatch metric that has a PromptVersion dimension." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          requestMetadata is the only caller-supplied field of an invocation log record, so tagging each call with its prompt version lets Logs Insights group input and output token counts by version. Ratings exist only in the application, which publishes them as a custom metric with a PromptVersion dimension that the dashboard can split.
+      options:
+        a: { en: "All versions call the same model, so the ModelId dimension cannot separate them." }
+        c: { en: "RenderPrompt data events record that a managed prompt was rendered and by whom; they contain no token counts or ratings." }
+        d: { en: "Cost Anomaly Detection groups spend by service, account, Region and usage type; it has no notion of prompt versions or user ratings." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+      - title: Publish custom metrics (PutMetricData / EMF) - Amazon CloudWatch
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/publishingMetrics.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-43-08
+    objective: "4.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A pension fund plans to move its policy assistant on Amazon Bedrock to a newer model version. Experts have written reference answers for 400 representative questions. Before the switch, the fund must find the questions whose answers become wrong with the new version although they were right with the current one, with the LEAST custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Run judge-based evaluation jobs with Builtin.Faithfulness on the 400 questions and references for both versions, and compare the scores." } }
+        - { id: b, text: { en: "Enable a guardrail contextual grounding check on the new version, and watch its interventions after the switch." } }
+        - { id: c, text: { en: "Run the 400 questions on both versions, and compare InvocationLatency and OutputTokenCount for each question." } }
+        - { id: d, text: { en: "Run judge-based evaluation jobs with Builtin.Correctness on the 400 questions and references for both versions, and compare the scores." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The 400 questions with reference answers form a golden dataset. Builtin.Correctness measures whether each response is correct, and the evaluator considers a supplied reference response when it scores; running the same dataset on both versions and diffing the per-question scores shows regressions before the switch.
+      options:
+        a: { en: "Faithfulness checks whether the response adds information not found in the prompt's context; references are considered by Correctness and Completeness, so Faithfulness does not tell whether an answer is right." }
+        b: { en: "A grounding check works on live traffic after the switch, and it measures support by a source, not correctness against reference answers." }
+        c: { en: "Latency and token counts describe performance and length, not whether an answer is right." }
+    references:
+      - title: Use metrics to understand model performance - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-evaluation-metrics.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-43-09
+    objective: "4.3.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank syncs an Amazon S3 bucket of internal procedures into an Amazon Bedrock knowledge base every night. The bank has two requirements: documents in the bucket that contain credentials or payment card numbers must be detected before the sync makes them retrievable, and the operations team must be alerted when a sync leaves documents with the EMBEDDING_FAILED or INDEXING_FAILED status.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run a recurring Amazon Macie sensitive data discovery job on the bucket before the sync, and act on its findings in EventBridge." } }
+        - { id: b, text: { en: "Add a guardrail sensitive information filter to the generation step so that card numbers are masked in answers." } }
+        - { id: c, text: { en: "Create a CloudWatch alarm on the SearchRequestErrors metric of the OpenSearch Serverless collection." } }
+        - { id: d, text: { en: "Deliver the knowledge base APPLICATION_LOGS to CloudWatch Logs, and alarm on a metric filter for the failed statuses." } }
+        - { id: e, text: { en: "Enable CloudTrail data events for the Retrieve API of the knowledge base, and alarm on failed calls." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Macie discovers sensitive data such as credentials and financial information in S3 with managed data identifiers, and a discovery job can run on a recurring basis; its findings are published to EventBridge so the pipeline can hold or clean the documents before the sync. Knowledge base log delivery records document-level statuses such as EMBEDDING_FAILED and INDEXING_FAILED, which a metric filter and an alarm turn into alerts.
+      options:
+        b: { en: "Masking in answers does not detect the documents in the bucket; the sensitive chunks would still be indexed and retrievable." }
+        c: { en: "SearchRequestErrors reports failed search queries, not documents that failed to be embedded or indexed during a sync." }
+        e: { en: "Retrieve data events describe queries made after ingestion; they do not report document statuses of a sync." }
+    references:
+      - title: What is Amazon Macie? - Amazon Macie
+        url: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html
+      - title: Monitor knowledge bases using CloudWatch Logs - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-bases-logging.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-43-10
+    objective: "4.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        After a model upgrade, a RAG assistant on Amazon Bedrock shows three problems while error, throttle and latency metrics stay normal: some answers stop in the middle of a sentence, the same question asked twice sometimes gets contradictory answers, and some answers ignore a policy that the knowledge base contains. Model invocation logs are delivered to Amazon S3, ADOT traces record the IDs of the retrieved chunks, and the team has a golden dataset of questions with their expected source documents. The team must find the cause of each problem.
+
+        Which combination of steps will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Count the responses whose stopReason is max_tokens in the invocation logs, before and after the upgrade." } }
+        - { id: b, text: { en: "Send each golden question several times, and flag answer pairs whose embedding similarity is below a threshold." } }
+        - { id: c, text: { en: "Compare the chunk IDs retrieved for the golden questions in the traces with their expected source documents." } }
+        - { id: d, text: { en: "Enable CloudTrail data events for the model so that the content of each answer is recorded for review." } }
+        - { id: e, text: { en: "Create an alarm on the p99 InvocationLatency metric to find the requests whose answers were cut off." } }
+        - { id: f, text: { en: "Create an Amazon SageMaker AI Model Monitor schedule that checks data quality in the invocation logs." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          Truncated answers end with the max_tokens stop reason, which the invocation logs record for each response. Output diffing, repeating a prompt and comparing the responses by embedding similarity, measures inconsistency. Comparing the retrieved chunk IDs with the expected sources separates a retrieval miss from a generation error for the ignored policy.
+      options:
+        d: { en: "CloudTrail records API activity, not prompt and response content; Converse and InvokeModel are management events anyway." }
+        e: { en: "Latency does not identify truncation: a response cut off at maxTokens returns successfully, and only its stop reason shows that it was cut off." }
+        f: { en: "SageMaker AI Model Monitor is closed to new customers since July 30, 2026, and it targets SageMaker endpoints, not Bedrock invocation logs." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+      - title: Add observability to your Amazon Bedrock AgentCore resources - Amazon Bedrock AgentCore
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html

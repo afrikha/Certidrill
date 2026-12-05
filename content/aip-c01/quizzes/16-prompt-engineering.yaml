@@ -1,0 +1,309 @@
+chapter: 16-prompt-engineering
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-16-01
+    objective: "1.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer writes a prompt in Amazon Bedrock Prompt Management. The customer's loyalty tier must be filled in by the application each time the prompt is run.
+
+        How should the developer write the placeholder for the tier in the prompt text?
+    body:
+      options:
+        - { id: a, text: "`$customer_tier$`" }
+        - { id: b, text: "`{{customer_tier}}`" }
+        - { id: c, text: "`${customer_tier}`" }
+        - { id: d, text: "`<customer_tier/>`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Prompt Management variables are written between double curly braces, such as {{customer_tier}}. The application supplies the value at run time, for example in the promptVariables field of a Converse request that uses the prompt version ARN.
+      options:
+        a: { en: "Dollar-sign placeholders such as $search_results$ belong to knowledge base prompt templates, not to Prompt Management variables." }
+        c: { en: "${...} is shell and template-literal syntax; Prompt Management does not treat it as a variable." }
+        d: { en: "XML-style tags help structure prompt content, but Prompt Management does not fill them as variables." }
+    references:
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-16-02
+    objective: "1.6.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A production application calls version 3 of a prompt in Amazon Bedrock Prompt Management by its version ARN. A prompt author then edits the prompt text in the console and saves the working draft, without creating a new version.
+
+        What happens to the production application?
+    body:
+      options:
+        - { id: a, text: { en: "It starts using the edited text on its next call, because a saved draft replaces the latest version." } }
+        - { id: b, text: { en: "Its calls fail until a new version is created, because the draft and version 3 no longer match." } }
+        - { id: c, text: { en: "It keeps using the version 3 text, because a version is a snapshot taken when it was created." } }
+        - { id: d, text: { en: "It uses the edited text only for new conversations, while existing conversations keep the version 3 text." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Saving a prompt updates its working draft. A version is a snapshot of the draft taken at a point in time, so an application that calls the version 3 ARN keeps receiving the version 3 configuration until it is pointed to another version.
+      options:
+        a: { en: "Saving changes only the draft; existing versions are not replaced." }
+        b: { en: "Editing the draft has no effect on calls to an existing version; nothing has to match." }
+        d: { en: "Prompt Management has no per-conversation behavior; the version ARN alone decides which configuration is used." }
+    references:
+      - title: Deploy a prompt to your application using versions in Prompt management - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management-deploy.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-16-03
+    objective: "1.6.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank already has an Amazon Lex V2 bot whose intents classify customer requests. The bank is building a flow in Amazon Bedrock Flows that must send each incoming message to this bot, read the predicted intent, and route the message to a different prompt for each intent. The bank wants no custom code in the flow.
+
+        Which flow design will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "A Lambda function node that calls the Lex bot, followed by a condition node on the function response" } }
+        - { id: b, text: { en: "A Lex node that receives the message, followed by a condition node on its predicted intent" } }
+        - { id: c, text: { en: "An inline code node that calls the Lex bot, followed by a condition node on its result" } }
+        - { id: d, text: { en: "An agent node whose agent calls the Lex bot, followed by a condition node on the agent response" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A Lex node calls an Amazon Lex bot alias to process one utterance and returns the predictedIntent, which a condition node can route on. No code is written.
+      options:
+        a: { en: "This works, but the bank would write and maintain a Lambda function, which the requirement rules out." }
+        c: { en: "An inline code node is custom Python code, is in preview, and runs without internet access." }
+        d: { en: "The agent node calls Bedrock Agents (now Agents Classic, closed to new customers) and adds an agent without need." }
+    references:
+      - title: Node types for your flow - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-16-04
+    objective: "1.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A support chatbot runs on AWS Lambda and calls the Amazon Bedrock Converse API. Every turn is written to an Amazon DynamoDB table keyed by session ID, but each Converse request contains only the user's latest message. Users report that the chatbot does not remember what they said two messages earlier.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Pass the session ID in requestMetadata so that Amazon Bedrock links each request to the earlier turns." } }
+        - { id: b, text: { en: "Load the recent turns of the session from DynamoDB and send them before the new message in messages." } }
+        - { id: c, text: { en: "Switch to a model with a larger context window so that it keeps more of the conversation." } }
+        - { id: d, text: { en: "Raise maxTokens in inferenceConfig so that the model can refer to more of the conversation." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Each Converse request is self-contained: the model sees only the messages sent in that request. The application must load the earlier turns it stored and send them, with the new message, in the messages array.
+      options:
+        a: { en: "requestMetadata only adds key-value pairs used to filter invocation logs; it does not retrieve earlier turns." }
+        c: { en: "A larger context window does not help when the earlier turns are not sent in the request." }
+        d: { en: "maxTokens limits the length of the response; it does not add earlier turns to the input." }
+    references:
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-16-05
+    objective: "1.6.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A prompt engineer has three candidate wordings of a product-description prompt and wants to try one of them on a second model. Before saving a version, the engineer wants to run all candidates on the same inputs and compare their outputs side by side in Amazon Bedrock, then keep the best one in the same managed prompt, without writing test code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create three separate prompts in Prompt Management, and compare their CloudTrail events in Amazon CloudWatch." } }
+        - { id: b, text: { en: "Create a flow with three prompt nodes in Amazon Bedrock Flows, and read the outputs in the flow trace." } }
+        - { id: c, text: { en: "Create variants of the prompt in Prompt Management, with the second model on one of them, and compare outputs." } }
+        - { id: d, text: { en: "Create three versions of the prompt in Prompt Management, and call each version ARN from a test script." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A variant is an alternative configuration of a prompt, including its message, model or inference settings. Prompt Management lets the engineer run variants and compare their outputs to choose the best one before creating a version.
+      options:
+        a: { en: "CloudTrail records API activity, not model outputs, so it cannot be used to compare the wordings." }
+        b: { en: "A flow runs prompts as a workflow; building one adds work, and its prompt nodes are not alternative configurations of the same managed prompt." }
+        d: { en: "Versions are snapshots for deployment, and calling them from a script is the test code the engineer wants to avoid." }
+    references:
+      - title: Construct and store reusable prompts with Prompt management in Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-16-06
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A central AI team publishes a claims-triage prompt in Amazon Bedrock Prompt Management, and application teams call Converse with its version 4 ARN and promptVariables. One application team needs deterministic output and adds inferenceConfig with temperature set to 0 to its Converse requests; the requests are now rejected. The central team must remain the only owner of the system prompt and inference settings, and the other applications must not be affected.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Have the application team move temperature 0 from inferenceConfig to additionalModelRequestFields in its Converse requests." } }
+        - { id: b, text: { en: "Have the central team set temperature 0 in version 4 of the prompt, so that the application can drop inferenceConfig." } }
+        - { id: c, text: { en: "Have the application team call Converse with the model ID, and copy the system prompt of version 4 into its own requests." } }
+        - { id: d, text: { en: "Have the central team create a copy of the prompt with temperature 0, version it, and give that version ARN to the team." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When Converse uses a Prompt Management prompt, the request cannot include inferenceConfig, system, toolConfig or additionalModelRequestFields: these come from the prompt. The central team therefore publishes the temperature 0 configuration as its own prompt version for that team, while the other applications keep calling version 4.
+      options:
+        a: { en: "additionalModelRequestFields is also forbidden in a Converse request that uses a Prompt Management prompt." }
+        b: { en: "Version 4 is a snapshot shared by every application that calls it, so its settings cannot be changed for one team without affecting the others." }
+        c: { en: "Copying the system prompt bypasses the central team's ownership of the prompt and inference settings." }
+    references:
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+      - title: Construct and store reusable prompts with Prompt management in Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-management.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-16-07
+    objective: "1.6.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A healthcare company's auditors require two records for its Amazon Bedrock prompts. First, for every prompt version, they need who created it and when. Second, for every model call made with the Converse API, they need the exact input sent to the model and the response, kept in Amazon S3 in the same account and Region. Today, no logging is configured for Amazon Bedrock.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an AWS CloudTrail trail that logs management events, including Prompt Management API calls, to Amazon S3." } }
+        - { id: b, text: { en: "Turn on Amazon Bedrock model invocation logging with Amazon S3 as the destination." } }
+        - { id: c, text: { en: "Turn on CloudTrail data events for Amazon Bedrock so that each event records the prompt text and response." } }
+        - { id: d, text: { en: "Add the author name and date as metadata on each prompt variant so that auditors read them in the console." } }
+        - { id: e, text: { en: "Send the author and the prompt text in requestMetadata on each Converse call so that CloudTrail records them." } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          CloudTrail management events record who called Prompt Management operations such as CreatePromptVersion, and when. Model invocation logging, which is disabled by default, collects the full request data, response data and metadata of Converse calls and can deliver them to an S3 bucket in the same account and Region.
+      options:
+        c: { en: "CloudTrail records API activity, not the content sent to the model; model invocation logging is the feature that captures inputs and outputs." }
+        d: { en: "Metadata typed by authors is not an audit record: it can be wrong or edited, and it says nothing about model inputs and outputs." }
+        e: { en: "requestMetadata holds short key-value pairs used to filter invocation logs; it does not make CloudTrail record prompts or responses." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-16-08
+    objective: "1.6.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In December 2026, a logistics company designs a new flow in Amazon Bedrock Flows. A prompt node classifies each customer message. For delivery changes, the flow must hand the message to a new agent that the company will build to call its booking APIs, then format the agent's reply with a second prompt node. The company wants every component to be one that new customers can use, and the agent must be hosted on AWS without the company managing servers.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Build the agent in Amazon Bedrock Agents, and call its alias from an agent node in the flow." } }
+        - { id: b, text: { en: "Host the agent on Amazon Bedrock AgentCore Runtime, and call it from a Lambda function node in the flow." } }
+        - { id: c, text: { en: "Host the agent on Amazon Bedrock AgentCore Runtime, and call it from an inline code node in the flow." } }
+        - { id: d, text: { en: "Build the agent as an Amazon Lex bot, and call it from a Lex node in the flow for each delivery change." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AgentCore Runtime hosts agents serverlessly, and a Lambda function node can call any AWS service from the flow and return the agent's reply as its functionResponse. This keeps the flow on generally available components.
+      options:
+        a: { en: "The agent node calls Bedrock Agents, which became Agents Classic and has been closed to new customers since July 30, 2026." }
+        c: { en: "The inline code node is in preview and runs without internet access, so it is not a suitable production integration." }
+        d: { en: "A Lex node returns only the predicted intent of one utterance and does not support multi-turn conversations, so it cannot act as the agent." }
+    references:
+      - title: Node types for your flow - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-16-09
+    objective: "1.6.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A travel company's assistant runs on AWS Lambda and calls the Amazon Bedrock Converse API. Customers write in about 20 languages and may switch between the mobile app and the website in the middle of a conversation. The assistant must choose the managed prompt written for the customer's language and must keep the conversation context across devices. The company has no labeled training data and wants the LEAST custom machine learning work.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Train an Amazon Comprehend custom classifier that labels each message with its language, and route on the label." } }
+        - { id: b, text: { en: "Store the turns in Amazon DynamoDB keyed by conversation ID, and send the recent turns in each Converse request." } }
+        - { id: c, text: { en: "Call Amazon Comprehend DetectDominantLanguage on each message, and select the prompt by the returned language code." } }
+        - { id: d, text: { en: "Keep the turns in the Lambda function's /tmp storage, keyed by conversation ID, and reuse them in later invocations." } }
+        - { id: e, text: { en: "Pass the conversation ID in each Converse request so that Amazon Bedrock restores the earlier turns of the conversation." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          DetectDominantLanguage is a built-in Comprehend operation that returns the language code and a confidence score, with no training, so the assistant can select the prompt for that language. Because Converse keeps no state, the turns are stored in DynamoDB under the conversation ID and sent with each request, whatever the device.
+      options:
+        a: { en: "A custom classifier needs labeled training data, which the company lacks, and language detection is already built into Comprehend." }
+        d: { en: "Lambda /tmp storage is local to one execution environment and is lost when it is recycled, so other devices and instances cannot see it." }
+        e: { en: "Converse has no conversation ID that restores turns; each request must carry the messages the model needs." }
+    references:
+      - title: Dominant language - Amazon Comprehend
+        url: https://docs.aws.amazon.com/comprehend/latest/dg/how-languages.html
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-16-10
+    objective: "1.6.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's release pipeline starts an AWS Step Functions workflow that runs 400 prompt test cases through an Inline Map state. For each case, a Lambda task runs the new prompt version on Amazon Bedrock and a second Lambda task validates the output; each case takes about 20 seconds. MaxConcurrency is not set, and some runs fail because Bedrock returns throttling errors for a few cases. The suite must finish in under 30 minutes, must not fail on transient throttling, and must not run again the cases that already passed.
+
+        Which change will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set MaxConcurrency to 1 so that only one case calls Bedrock at a time, and keep the tasks unchanged." } }
+        - { id: b, text: { en: "Set MaxConcurrency to 20, and add a Retry with exponential backoff on throttling errors to the Map state itself." } }
+        - { id: c, text: { en: "Set MaxConcurrency to 20, and add a Retry with exponential backoff on throttling errors to the Bedrock Lambda task." } }
+        - { id: d, text: { en: "Set MaxConcurrency to 0, and raise the reserved concurrency of the Bedrock Lambda function to 400." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          MaxConcurrency 20 caps parallel calls to Bedrock and still finishes 400 cases of 20 seconds in about 7 minutes, plus retries. A Retry on the task inside the item processor retries only the throttled case, whereas a retrier on an Inline Map state applies to all iterations.
+      options:
+        a: { en: "One case at a time takes about 400 × 20 seconds, more than 2 hours, which misses the 30-minute limit." }
+        b: { en: "A retrier defined on the Inline Map state applies to all iterations, so the cases that already passed would run again." }
+        d: { en: "MaxConcurrency 0 places no limit on concurrency, and more Lambda concurrency only increases the request rate that Bedrock throttles." }
+    references:
+      - title: Using Map state in Inline mode in Step Functions workflows - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html

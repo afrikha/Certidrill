@@ -1,0 +1,305 @@
+chapter: 41-authentication
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer adds an inbound rule for port 5432 to the security group of an Amazon RDS for PostgreSQL DB instance. The source of the rule is the security group of an AWS Glue connection. To follow a hardening standard, all outbound rules were removed from the DB instance's security group.
+
+        What happens to the responses that the DB instance sends back to the Glue job?
+    body:
+      options:
+        - { id: a, text: { en: "They are dropped until an outbound rule allows the ephemeral ports of the Glue security group." } }
+        - { id: b, text: { en: "They are allowed, because a security group automatically allows responses to allowed inbound traffic." } }
+        - { id: c, text: { en: "They are dropped until an outbound rule allows port 5432 to the Glue security group." } }
+        - { id: d, text: { en: "They are allowed only if the network ACL of the subnet also has an inbound rule for port 5432." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Security groups are stateful: responses to traffic that an inbound rule allows are allowed to leave the instance whatever the outbound rules say. Removing the outbound rules affects only connections that the DB instance itself starts.
+      options:
+        a: { en: "Opening return ports is needed for stateless network ACLs, not for security groups, which track the connection." }
+        c: { en: "No outbound rule is needed for responses; and the responses go to the client's port, not to port 5432." }
+        d: { en: "A network ACL is evaluated separately at the subnet; it does not decide whether the security group lets responses out." }
+    references:
+      - title: Control traffic to your AWS resources using security groups
+        url: https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-41-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer wants all members of the IAM user group `analysts` to read objects in the bucket `example-curated`, which is in the same account. Analysts join and leave the group every month. The engineer tries to save a bucket policy whose `Principal` element is the ARN of the `analysts` group, and the policy is rejected.
+
+        What should the engineer do with the LEAST ongoing effort?
+    body:
+      options:
+        - { id: a, text: { en: "Put the group inside a parent group, and name the parent group's ARN as the principal of the bucket policy." } }
+        - { id: b, text: { en: "List the ARN of each analyst's IAM user as a principal, and update the bucket policy when members change." } }
+        - { id: c, text: { en: "Attach an identity-based policy that allows reading the bucket to the group, so that every member receives it." } }
+        - { id: d, text: { en: "Add each analyst to the default group of the account, and name that default group as the principal." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A user group cannot be the `Principal` of a resource-based policy, because groups relate to permissions, not authentication. Attaching an identity-based policy to the group gives its permissions to every user in the group, which is enough for a bucket in the same account.
+      options:
+        a: { en: "User groups cannot be nested, and a group of any level still cannot be a principal." }
+        b: { en: "Listing users works, but the bucket policy must be edited every month, while group membership changes need no policy edit." }
+        d: { en: "IAM has no default group that contains all users; such a group would also not be a valid principal." }
+    references:
+      - title: IAM user groups
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-41-03
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Shell scripts on an Amazon EC2 instance call the AWS CLI with its instance profile. The scripts must now run their commands as the role `LakeLoader` in the data lake account, whose trust policy already allows the instance profile's role. No long-term access keys may be stored on the instance, and the scripts must only add `--profile lake` to their commands.
+
+        Which configuration will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "A lake profile in ~/.aws/config with the role_arn of LakeLoader and credential_source set to Ec2InstanceMetadata" } }
+        - { id: b, text: { en: "A lake profile in ~/.aws/config with the role_arn of LakeLoader and source_profile set to a profile with access keys" } }
+        - { id: c, text: { en: "A lake profile in ~/.aws/credentials with the access keys of an IAM user that is created in the data lake account" } }
+        - { id: d, text: { en: "A lake profile that the scripts fill by calling aws sts assume-role and exporting the keys as environment variables" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A role profile with `role_arn` makes the CLI call `sts:AssumeRole` in the background and cache the temporary credentials. `credential_source = Ec2InstanceMetadata` takes the source credentials from the instance profile, so no access keys are stored and the scripts only name the profile.
+      options:
+        b: { en: "source_profile needs a profile with user credentials, which means storing long-term access keys on the instance." }
+        c: { en: "Access keys of an IAM user are long-term credentials stored on the instance, which the requirements forbid." }
+        d: { en: "The scripts would have to be rewritten to call assume-role and handle expiry, instead of only adding --profile." }
+    references:
+      - title: Using an IAM role in the AWS CLI
+        url: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-role.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-41-04
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer turns on SASL/SCRAM authentication for an Amazon MSK provisioned cluster. The engineer stores a producer's user name and password in an AWS Secrets Manager secret named `kafka-producer`, encrypted with the default key that Secrets Manager chooses. Associating the secret with the cluster fails.
+
+        Which secret can be associated with the cluster?
+    body:
+      options:
+        - { id: a, text: { en: "A secret named kafka-producer that is encrypted with a customer managed AWS KMS key" } }
+        - { id: b, text: { en: "A secret named AmazonMSK_producer that is encrypted with the default Secrets Manager key" } }
+        - { id: c, text: { en: "A secret named AmazonMSK_producer that is encrypted with a customer managed AWS KMS key" } }
+        - { id: d, text: { en: "A SecureString parameter named AmazonMSK_producer in AWS Systems Manager Parameter Store" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Amazon MSK accepts only SCRAM secrets whose name begins with `AmazonMSK_` and that are encrypted with a customer managed KMS key; a secret created with the default key cannot be used. The secret is then associated with the cluster in the console or with `BatchAssociateScramSecret`.
+      options:
+        a: { en: "The key is right, but the secret name lacks the required AmazonMSK_ prefix." }
+        b: { en: "The name is right, but a secret encrypted with the default Secrets Manager key cannot be used with MSK." }
+        d: { en: "MSK reads SCRAM credentials from Secrets Manager secrets only, not from Parameter Store." }
+    references:
+      - title: Set up SASL/SCRAM authentication for an Amazon MSK cluster
+        url: https://docs.aws.amazon.com/msk/latest/developerguide/msk-password-tutorial.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-41-05
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        AWS Glue jobs in a VPC reach the bucket `example-raw` through the S3 gateway endpoint `vpce-0abc1234`. Several IAM roles in the account have broad Amazon S3 permissions. The security team requires that requests to `example-raw` be refused unless they come through that endpoint, whatever the caller's identity policies allow.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Attach an endpoint policy to vpce-0abc1234 that allows S3 actions on example-raw only." } }
+        - { id: b, text: { en: "Add a bucket policy statement that allows S3 actions when aws:SourceVpce equals vpce-0abc1234." } }
+        - { id: c, text: { en: "Turn on S3 Block Public Access on example-raw, and keep the gateway endpoint for the Glue jobs." } }
+        - { id: d, text: { en: "Add a bucket policy statement that denies S3 actions when aws:SourceVpce is not vpce-0abc1234." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A `Deny` statement in the bucket policy with `StringNotEquals` on `aws:SourceVpce` refuses every request that does not arrive through the named endpoint, and an explicit deny overrides any allow in identity policies. The condition takes the endpoint ID, not an ARN; console access to the bucket is blocked too.
+      options:
+        a: { en: "The endpoint policy limits what can be done through the endpoint; requests that reach the bucket by another path are not affected." }
+        b: { en: "An Allow does not restrict anything: roles whose identity policies allow S3 still reach the bucket from anywhere." }
+        c: { en: "Block Public Access stops public grants; authenticated IAM principals can still use the bucket from outside the VPC." }
+    references:
+      - title: Controlling access from VPC endpoints with bucket policies
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-bucket-policies-vpc-endpoint.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-41-06
+    objective: "4.1.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs Apache Kafka on Amazon EC2 instances for a new event pipeline. The team spends time sizing brokers and rebalancing partitions, and stores Kafka user passwords in configuration files. Producers and consumers are new AWS Lambda functions and Amazon ECS tasks that the team can still modify. The company wants no cluster capacity to size or scale, no Kafka passwords to store, and the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Move to an Amazon MSK provisioned cluster with IAM access control, and give the functions and tasks IAM roles." } }
+        - { id: b, text: { en: "Move to an Amazon MSK Serverless cluster, and give the functions and tasks IAM roles allowed on its topics." } }
+        - { id: c, text: { en: "Move to an Amazon MSK provisioned cluster with SASL/SCRAM, and keep the passwords in Secrets Manager." } }
+        - { id: d, text: { en: "Keep Kafka on EC2 in an Auto Scaling group, and move the passwords to Secrets Manager with rotation." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          MSK Serverless provisions and scales capacity and manages partitions, so nobody sizes brokers. It requires IAM access control for all clusters, so clients authenticate with their IAM roles and no Kafka password exists to store.
+      options:
+        a: { en: "IAM access control removes the passwords, but a provisioned cluster still needs broker sizes and counts chosen and scaled." }
+        c: { en: "SCRAM keeps user passwords to manage, and a provisioned cluster still needs capacity sizing." }
+        d: { en: "Kafka on EC2 stays unmanaged: the team keeps patching, scaling and rebalancing brokers, and passwords remain." }
+    references:
+      - title: What is MSK Serverless?
+        url: https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-41-07
+    objective: "4.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Amazon SageMaker Unified Studio domain has a Finance domain unit that contains a dozen projects. The finance data stewards work in the project `fin-governance`, and the members of the other Finance projects change often. The company requires that business glossaries in the Finance domain unit be created only from `fin-governance`, without depending on who belongs to which project.
+
+        Which change should the owner of the Finance domain unit make?
+    body:
+      options:
+        - { id: a, text: { en: "In the Finance domain unit, grant the glossary creation policy to the data stewards' group only." } }
+        - { id: b, text: { en: "In the Finance domain unit, grant the project creation policy to the data stewards' group only." } }
+        - { id: c, text: { en: "In the Finance domain unit, grant the glossary creation policy to the fin-governance project only." } }
+        - { id: d, text: { en: "In every Finance project, give the data stewards the Owner designation in the project members." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In SageMaker Unified Studio, the glossary creation policy of a domain unit is one of the authorization policies granted to projects, with the metadata forms and custom asset type creation policies. Granting it only to `fin-governance` lets that project create glossaries in Finance, whoever its members are.
+      options:
+        a: { en: "Glossary creation is granted to projects, not to users and groups; the user and group policies cover domain units, projects and ownership." }
+        b: { en: "The project creation policy controls who creates projects; it does not limit which project can create glossaries." }
+        d: { en: "The Owner designation lets members manage a project and its membership; it does not control glossary creation in the domain unit." }
+    references:
+      - title: Domain units and authorization policies in Amazon SageMaker Unified Studio
+        url: https://docs.aws.amazon.com/sagemaker-unified-studio/latest/adminguide/domain-units.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon Redshift provisioned cluster was created with its admin password managed by Amazon Redshift in AWS Secrets Manager. To save costs, the cluster is paused every weekend. An audit finds that the admin secret has not been rotated for four months, although the cluster has been running normally on weekdays. The company wants automatic rotation to work again with the LEAST operational effort.
+
+        What should the data engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Reboot the cluster on a weekday, so that Amazon Redshift schedules the rotation of its attached secret again." } }
+        - { id: b, text: { en: "Copy the password to a new secret, and configure a rotation Lambda function and a 30-day schedule for it." } }
+        - { id: c, text: { en: "Do nothing more: Amazon Redshift retries the failed rotation automatically at the next scheduled date." } }
+        - { id: d, text: { en: "With the cluster running, call the RotateSecret operation on the admin secret to restart automatic rotation." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When the cluster is paused at the time Amazon Redshift tries to rotate the attached secret, rotation fails and auto-rotation stops, even after the cluster is resumed. Calling `secretsmanager:RotateSecret` restarts the automatic rotation schedule of the managed secret.
+      options:
+        a: { en: "Rebooting does not restart a stopped rotation; only a RotateSecret call does." }
+        b: { en: "A second secret with custom rotation code adds work and leaves the cluster's managed secret unrotated." }
+        c: { en: "After a failed rotation, Amazon Redshift does not try again, even when the cluster runs; that is why four months passed." }
+    references:
+      - title: Managing Amazon Redshift admin passwords using AWS Secrets Manager
+        url: https://docs.aws.amazon.com/redshift/latest/mgmt/redshift-secrets-manager-integration.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A REST API in Amazon API Gateway in account A (111111111111) accepts records on `POST /records`, and the method uses IAM authorization. An ingestion service in account B (222222222222) runs with the IAM role `IngestRole` and signs its requests with Signature Version 4, but every call is refused. Only `IngestRole` must be able to call the method from outside account A.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In account B, attach a policy to IngestRole that allows execute-api:Invoke on the ARN of the POST /records method." } }
+        - { id: b, text: { en: "In account A, add IngestRole to the trust policy of the role that the method's integration uses as its credentials." } }
+        - { id: c, text: { en: "In account A, create an API key and a usage plan for the API, and give the key to the team of account B." } }
+        - { id: d, text: { en: "In account A, attach a resource policy to the API that allows IngestRole to call execute-api:Invoke on the method." } }
+        - { id: e, text: { en: "In account A, add a Lambda authorizer to the method that accepts requests signed with the keys of IngestRole." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          When the caller and the API are in different accounts, both the caller's IAM policy and the API's resource policy must explicitly allow `execute-api:Invoke`; if either is silent, the call is denied. The identity policy in account B and a resource policy naming `IngestRole` in account A together allow only that role.
+      options:
+        b: { en: "The integration credentials role is what API Gateway uses to call the backend; it does not authorize callers of the method." }
+        c: { en: "API keys and usage plans meter and throttle clients; they do not authorize a cross-account IAM caller." }
+        e: { en: "A Lambda authorizer replaces IAM authorization with custom logic and adds code; SigV4 callers need the two IAM policies." }
+    references:
+      - title: How API Gateway resource policies affect authorization workflow
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-authorization-flow.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-41-10
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company in AWS Organizations stores its data lake in one Amazon S3 bucket used by several teams in different accounts. Each team's permissions must live in a policy that the team's data owner manages, separately from the bucket policy. Requests to the data must come only from the company's VPCs, and no account in the organization may ever create an S3 access point that can be used from the internet.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn on S3 Block Public Access for every account, so that new access points cannot be reached from the internet." } }
+        - { id: b, text: { en: "Create an access point for each team with a VPC network origin and its own policy, and delegate the bucket policy to access points." } }
+        - { id: c, text: { en: "Apply an SCP that denies s3:CreateAccessPoint when the s3:AccessPointNetworkOrigin condition key is not VPC." } }
+        - { id: d, text: { en: "Apply an SCP that denies s3:CreateAccessPoint when the aws:SourceVpc condition key is not one of the company VPCs." } }
+        - { id: e, text: { en: "Add one statement for each team to the bucket policy with an aws:SourceVpce condition on the team's endpoint." } }
+    answer: { optionIds: [b, c] }
+    explanation:
+      correct:
+        en: |
+          An access point per team gives each team its own policy, and a VPC network origin makes it usable only from the VPC; with the bucket policy delegating to the account's access points, both policies permit the request. An SCP that denies `s3:CreateAccessPoint` unless `s3:AccessPointNetworkOrigin` is `VPC` stops every account from creating internet-origin access points.
+      options:
+        a: { en: "Block Public Access blocks public policies and grants; an internet-origin access point can still be used by authorized principals." }
+        d: { en: "aws:SourceVpc describes where the API call comes from, not the network origin of the access point being created." }
+        e: { en: "Per-team statements stay in the single bucket policy, so team permissions are not managed separately." }
+    references:
+      - title: Configuring IAM policies for using access points
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-points-policies.html

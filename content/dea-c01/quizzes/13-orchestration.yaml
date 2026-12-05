@@ -1,0 +1,309 @@
+chapter: 13-orchestration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-13-01
+    objective: "1.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data team wants each on-call engineer to receive an email message when the nightly ETL pipeline reports a failure. The engineers do not want to run any program to read the alerts.
+
+        Which AWS resource should the pipeline send its failure alerts to?
+    body:
+      options:
+        - { id: a, text: { en: "An Amazon SQS standard queue that each engineer's mailbox reads from" } }
+        - { id: b, text: { en: "An Amazon SNS standard topic with one email subscription per engineer" } }
+        - { id: c, text: { en: "An Amazon Kinesis data stream with each engineer registered as a consumer" } }
+        - { id: d, text: { en: "An Amazon SQS dead-letter queue attached to the pipeline's last step" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Amazon SNS pushes each published message to all the subscriptions of the topic, and email is a supported subscription protocol on standard topics. Each engineer confirms the subscription once, then receives every alert without running any code.
+      options:
+        a: { en: "SQS keeps messages until a program polls and deletes them. It has no email subscriptions and does not notify people by itself." }
+        c: { en: "Kinesis consumers are applications that read shards through the API. A person's mailbox cannot be a stream consumer." }
+        d: { en: "A dead-letter queue keeps messages that could not be processed so that a program can inspect them later. Nobody is notified when a message arrives in it." }
+    references:
+      - title: Amazon SNS email subscription setup and management
+        url: https://docs.aws.amazon.com/sns/latest/dg/sns-email-notifications.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-13-02
+    objective: "1.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data engineer is creating an AWS Step Functions state machine for a nightly pipeline. The state machine starts three AWS Glue jobs one after the other and waits for each job to finish. The whole run takes about 3 hours.
+
+        Which workflow type must the data engineer choose?
+    body:
+      options:
+        - { id: a, text: { en: "An Express workflow that is started asynchronously" } }
+        - { id: b, text: { en: "An Express workflow that is started synchronously" } }
+        - { id: c, text: { en: "A Standard workflow" } }
+        - { id: d, text: { en: "An Express workflow with a Retry field on each Glue task" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Standard workflow can run for up to one year and supports the Run a Job (.sync) pattern, which waits for each Glue job to complete. Both properties are needed for a 3-hour pipeline that waits on jobs.
+      options:
+        a: { en: "An Express workflow stops after five minutes, whatever the way it is started, and it does not support the .sync pattern." }
+        b: { en: "Starting an Express workflow synchronously changes its execution semantics, not its five-minute maximum duration." }
+        d: { en: "Retries restart a failed state; they do not extend the five-minute limit of an Express workflow." }
+    references:
+      - title: Choosing workflow type in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-13-03
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Glue workflow starts on a schedule. Its first trigger starts two ETL jobs in parallel: clean_orders and clean_customers. A third job, build_sales_mart, must start only when both jobs have finished successfully, and it must not start if either job fails.
+
+        Which trigger should start build_sales_mart?
+    body:
+      options:
+        - { id: a, text: { en: "A conditional trigger that watches both jobs for SUCCEEDED and fires when any watched event occurs" } }
+        - { id: b, text: { en: "A conditional trigger that watches both jobs for SUCCEEDED and fires when all watched events occur" } }
+        - { id: c, text: { en: "A scheduled trigger that runs two hours after the workflow's first trigger" } }
+        - { id: d, text: { en: "An event trigger with a batch size of 2 that receives the job state change events" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A conditional trigger watches a list of jobs and crawlers for a completion state and can fire when all of the watched events have occurred. Watching both jobs for SUCCEEDED with the "all" logic starts build_sales_mart only after both succeed, and never after a failure.
+      options:
+        a: { en: "With the \"any\" logic, the trigger fires as soon as the first job succeeds, while the other job may still be running or may fail." }
+        c: { en: "A fixed delay does not check the outcome of the jobs: build_sales_mart would start after a failure or before a slow job ends." }
+        d: { en: "An event trigger starts a workflow from Amazon EventBridge events; it does not evaluate the completion states of jobs inside the workflow." }
+    references:
+      - title: AWS Glue triggers
+        url: https://docs.aws.amazon.com/glue/latest/dg/about-triggers.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-13-04
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Step Functions task runs a Lambda function that loads the day's order files into an Amazon Redshift table named orders with a COPY command. The task has a Retry field. Last night the first attempt timed out after the COPY had committed, the retry ran the COPY again, and the day's rows now appear twice in orders.
+
+        Which change will make the load safe to retry?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the Retry field from the task so that the load never runs twice." } }
+        - { id: b, text: { en: "Add a jitter strategy and a longer interval to the Retry field of the task." } }
+        - { id: c, text: { en: "COPY the files into a staging table, then MERGE the staging rows into orders in one transaction." } }
+        - { id: d, text: { en: "Raise the timeout of the Lambda function so that the first attempt always completes." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A retry must not change the result of a load that already succeeded. Loading into a staging table and merging on the key in a single transaction updates rows that already exist instead of inserting them again, so a second run leaves the same data in orders.
+      options:
+        a: { en: "Without retries, transient failures would stop the pipeline, and the load would still duplicate rows the next time someone reruns it." }
+        b: { en: "Jitter and longer waits change when the retry runs, not what it does: the second COPY still appends the same rows." }
+        d: { en: "A longer timeout makes this failure less likely, but any retry or manual rerun of the step would still insert the rows twice." }
+    references:
+      - title: Performing a merge operation by replacing existing rows
+        url: https://docs.aws.amazon.com/redshift/latest/dg/merge-replacing-existing-rows.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-13-05
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Lambda function orchestrates a nightly pipeline: it starts three AWS Glue jobs in sequence and polls each job until it finishes. The jobs now take about 2 hours in total, and the function times out before the last job ends. The company wants a serverless solution that waits for each job, stops at the first failed job, and requires the LEAST custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the function timeout to its maximum value and keep the polling loop in the function code." } }
+        - { id: b, text: { en: "Create a Step Functions Express workflow that starts each Glue job and waits with Wait states." } }
+        - { id: c, text: { en: "Create an AWS Data Pipeline definition that runs the three Glue jobs as consecutive activities." } }
+        - { id: d, text: { en: "Create a Step Functions Standard workflow with a startJobRun.sync task for each Glue job." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Standard workflow can run for up to one year, and the .sync integration pattern starts each Glue job and waits for it to complete without polling code. A failed job fails its task, which stops the workflow unless a Catch routes it elsewhere.
+      options:
+        a: { en: "The maximum Lambda timeout is 1,800 seconds, far less than the 2-hour pipeline, and the function would keep paying for idle polling time." }
+        b: { en: "An Express workflow stops after five minutes and does not support the .sync pattern, so it cannot wait 2 hours for the jobs." }
+        c: { en: "AWS Data Pipeline is closed to new customers, so it is not an option for a new orchestration." }
+    references:
+      - title: Choosing workflow type in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+      - title: Lambda quotas
+        url: https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-13-06
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AnyCompany ingests partner files with an AWS Step Functions workflow. When an AWS Glue Data Quality check flags a file, a data steward must approve or reject the file from a link in an email message before the workflow loads or discards it. Stewards can take up to 3 days to answer. The workflow must not run or pay for any compute while it waits for the decision.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In an Express workflow, invoke a Lambda function with .waitForTaskToken that emails the task token in a link to an API that calls SendTaskSuccess or SendTaskFailure." } }
+        - { id: b, text: { en: "In a Standard workflow, invoke a Lambda function with .waitForTaskToken that emails the task token in a link to an API that calls SendTaskSuccess or SendTaskFailure." } }
+        - { id: c, text: { en: "In a Standard workflow, email a link that records the decision in DynamoDB, then loop through a Wait state and a Lambda function that reads the decision every 5 minutes." } }
+        - { id: d, text: { en: "In a Standard workflow, invoke a Lambda function that emails the link and then queries DynamoDB in a loop until the steward's decision is recorded there." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Wait for Callback pattern pauses the task until a SendTaskSuccess or SendTaskFailure call returns its task token, and nothing runs in the meantime. Only Standard workflows support .waitForTaskToken, and they can stay open for up to one year, which covers a 3-day wait.
+      options:
+        a: { en: "Express workflows do not support the .waitForTaskToken pattern, and they stop after five minutes, far less than 3 days." }
+        c: { en: "The polling loop invokes a Lambda function about 860 times over 3 days and pays for those invocations and state transitions while waiting." }
+        d: { en: "A Lambda function cannot wait 3 days: its maximum timeout is 1,800 seconds, and it would be billed for the whole wait." }
+    references:
+      - title: Choosing workflow type in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-13-07
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Standard Step Functions workflow runs nine steps every night. Steps 1–6 are AWS Glue jobs that take 3 hours in total. Step 7 is a Lambda task that calls a partner API, which sometimes rejects calls with a throttling error for a few minutes. Last night the execution failed at step 7 because of this error. The partner API is available again.
+
+        The company must complete last night's execution today without running steps 1–6 again. In the future, throttling errors at step 7 must be retried automatically with increasing waits.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Redrive last night's failed execution so that it restarts from step 7." } }
+        - { id: b, text: { en: "Start a new execution of the workflow with the input of last night's execution." } }
+        - { id: c, text: { en: "Add a Retry field to step 7 that matches the error, with a BackoffRate of 2." } }
+        - { id: d, text: { en: "Add a Catch field to step 7 that matches the error and moves on to step 8." } }
+        - { id: e, text: { en: "Change the workflow type to Express so that failed executions restart on their own." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          Redrive restarts a failed Standard execution from the failed step with the same input, within 14 days, and keeps the results of the steps that succeeded, so the Glue jobs do not run again. A Retry field with a BackoffRate greater than 1 retries the matching error with waits that grow after each attempt.
+      options:
+        b: { en: "A new execution starts from step 1 and runs the 3 hours of Glue jobs again." }
+        d: { en: "A Catch skips the failed call: step 8 would run without the result of the partner API instead of retrying it." }
+        e: { en: "Express workflows support neither redrive nor executions longer than five minutes, so the 3-hour pipeline could not run at all." }
+    references:
+      - title: Restarting state machine executions with redrive in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/redrive-executions.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-13-08
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An Amazon EventBridge rule matches Glue Job State Change events with a FAILED state and targets an Amazon SNS topic that has email subscriptions. The topic's access policy allows events.amazonaws.com to publish. A new security standard requires server-side encryption on every topic, so the team turned on encryption with the AWS managed key for Amazon SNS. Since then, the rule still matches events, but no email arrives.
+
+        Which solution will restore the alerts and keep the topic encrypted?
+    body:
+      options:
+        - { id: a, text: { en: "Add a statement to the AWS managed SNS key's policy that lets events.amazonaws.com use the key." } }
+        - { id: b, text: { en: "Encrypt the topic with a customer managed key whose policy lets events.amazonaws.com use the key." } }
+        - { id: c, text: { en: "Add aws:SourceArn and aws:SourceAccount conditions for the rule to the topic's access policy." } }
+        - { id: d, text: { en: "Give the rule target an IAM role that allows kms:Decrypt on the AWS managed SNS key." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          To publish to an encrypted topic, an AWS service event source such as EventBridge needs kms:GenerateDataKey* and kms:Decrypt on the topic's key, granted to its service principal in the key policy. Only a customer managed key lets you add that statement, so the topic must use one.
+      options:
+        a: { en: "The key policy of an AWS managed key cannot be edited, so the EventBridge service principal cannot be granted access to it." }
+        c: { en: "Conditions in the topic policy only restrict who can publish; they do not give EventBridge access to the KMS key that encrypts the messages." }
+        d: { en: "EventBridge publishes to SNS as its service principal, which needs access through the key policy; an AWS managed key cannot grant it." }
+    references:
+      - title: Managing Amazon SNS encryption keys and costs
+        url: https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-13-09
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Standard Step Functions workflow uses a Distributed Map state to process 400,000 Amazon S3 objects. Each child workflow invokes a Lambda function that writes to an Aurora PostgreSQL database through RDS Proxy, and the database can serve at most 200 concurrent connections from this workload. During the run, the function scales to thousands of concurrent executions, the database refuses connections, and child workflows fail. The company wants the run to finish as fast as the database allows, without Lambda throttling errors.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the reserved concurrency of the Lambda function to 200 and keep the Map state unchanged." } }
+        - { id: b, text: { en: "Set MaxConcurrency to 200 on the Distributed Map state and keep the Lambda function unchanged." } }
+        - { id: c, text: { en: "Switch the Map state to Inline mode so that its iterations run with lower parallelism." } }
+        - { id: d, text: { en: "Set ToleratedFailurePercentage on the Map state so that refused connections do not fail the run." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          MaxConcurrency caps the number of child workflow executions that run in parallel; without it, a Distributed Map runs up to 10,000 children at once. A value of 200 keeps the calls within what the database can serve while running as many items in parallel as it allows.
+      options:
+        a: { en: "Reserved concurrency caps the function, but the Map state still starts thousands of children, so the extra invocations are rejected with throttling errors." }
+        c: { en: "Inline mode runs at most 40 iterations at a time, far below the 200 connections available, and it is meant for small inputs, not 400,000 objects." }
+        d: { en: "Tolerating failures hides the refused connections: the items would not be written, and the run would still overload the database." }
+    references:
+      - title: Using Map state in Distributed mode for large-scale parallel workloads in Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-map-distributed.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-13-10
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company captures changes to an Amazon DynamoDB table named orders with DynamoDB Streams. Each new order, and only new orders, must be enriched by a two-step workflow that calls a pricing API and then a customer API, which takes less than 10 seconds. The enriched order must then be delivered to an Amazon Data Firehose stream that writes to Amazon S3. The company does not want to write code to read the stream, filter the records, or deliver the results.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create a Step Functions Express workflow that calls the two APIs." } }
+        - { id: b, text: { en: "Create a Step Functions Standard workflow that calls the two APIs." } }
+        - { id: c, text: { en: "Create an EventBridge pipe with the stream as source, a filter on INSERT events, the workflow as enrichment, and the Firehose stream as target." } }
+        - { id: d, text: { en: "Create an EventBridge rule on the default event bus that matches INSERT records from the stream and targets the workflow and the Firehose stream." } }
+        - { id: e, text: { en: "Create a Lambda event source mapping on the stream with a filter on INSERT events that starts the workflow and sends its output to Firehose." } }
+    answer: { optionIds: [ a, c ] }
+    explanation:
+      correct:
+        en: |
+          EventBridge Pipes reads the DynamoDB stream, filters the records, calls the enrichment synchronously, and sends the result to the target, all without code. A Step Functions enrichment must be an Express workflow, which fits a two-step call that ends in under 10 seconds.
+      options:
+        b: { en: "EventBridge Pipes supports only Express workflows as enrichments, because it must wait for the enrichment's response before it calls the target." }
+        d: { en: "DynamoDB stream records are not delivered to the default event bus, so a rule cannot match them; reading a stream requires a pipe or a poller." }
+        e: { en: "The Lambda function needs custom code to start the workflow, wait for its output, and write to Firehose, which the company wants to avoid." }
+    references:
+      - title: Event enrichment in Amazon EventBridge Pipes
+        url: https://docs.aws.amazon.com/eventbridge/latest/userguide/pipes-enrichment.html

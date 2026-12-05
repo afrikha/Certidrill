@@ -1,0 +1,309 @@
+chapter: 31-input-output-safety
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-31-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer enables structured outputs with a JSON Schema on Amazon Bedrock `Converse` requests that extract data from contracts, and sets `maxTokens` high enough for every response.
+
+        What does this setting guarantee?
+    body:
+      options:
+        - { id: a, text: { en: "Each value in the response is supported by the contract text." } }
+        - { id: b, text: { en: "Each response is valid JSON that conforms to the schema." } }
+        - { id: c, text: { en: "Each response is checked for prompt attacks before it returns." } }
+        - { id: d, text: { en: "Each value falls within the ranges defined by the schema." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Structured outputs constrain decoding so that the response is valid, parseable JSON that conforms to the supplied schema, as long as the output isn't cut by the token limit. It guarantees the shape of the answer, not the truth of its values.
+      options:
+        a: { en: "Schema compliance says nothing about whether a value is correct; grounding checks or a lookup against the source verify content." }
+        c: { en: "Prompt attack detection is a guardrail policy on input; structured outputs don't inspect prompts." }
+        d: { en: "Range keywords such as minimum and maximum are not supported in structured output schemas, so ranges must be checked separately." }
+    references:
+      - title: Get validated JSON results from models - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-31-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A support assistant's prompts and guardrail are tuned for English and Spanish only. A Lambda pre-processing function must reject messages written in any other language with a fixed reply before Amazon Bedrock is called, by using a low-cost managed API.
+
+        Which API should the function call?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon Comprehend `DetectToxicContent`" } }
+        - { id: b, text: { en: "Amazon Comprehend `DetectPiiEntities`" } }
+        - { id: c, text: { en: "Amazon Comprehend `DetectDominantLanguage`" } }
+        - { id: d, text: { en: "Amazon Bedrock `ApplyGuardrail` with a denied topic" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `DetectDominantLanguage` returns the dominant language of a text as a language code with a confidence score. The function can reject messages that are not `en` or `es` before any model or guardrail cost, a cheap deterministic layer in front of the model-based controls.
+      options:
+        a: { en: "DetectToxicContent scores toxicity categories of English text; it doesn't identify the language of a message." }
+        b: { en: "DetectPiiEntities finds personal data such as names and account numbers, not the language." }
+        d: { en: "Denied topics block subjects by meaning; a guardrail is not a language detector, and it is a model-based check rather than a cheap pre-filter." }
+    references:
+      - title: Dominant language - Amazon Comprehend
+        url: https://docs.aws.amazon.com/comprehend/latest/dg/how-languages.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-31-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A fiction-writing app streams stories with `InvokeModelWithResponseStream` and an Amazon Bedrock guardrail that has only content filters. Users complain about the delay before text appears. The product team accepts that the first words of a violating story may be shown before the rest of the story is blocked, but it wants no added latency from the guardrail.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the default stream processing mode, and lower the filter strengths to `LOW`." } }
+        - { id: b, text: { en: "Set the guardrail's stream processing mode to `ASYNCHRONOUS` in the request." } }
+        - { id: c, text: { en: "Switch to `InvokeModel` so that the guardrail checks the full story only once." } }
+        - { id: d, text: { en: "Remove the guardrail, and scan finished stories with a Lambda function." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In asynchronous mode, chunks are sent to the user as soon as they are available while the guardrail applies its policies in the background, so there is no latency impact. Once a violation is found, the following chunks are blocked, which is the trade-off the team accepted; masking of sensitive information isn't supported in this mode, but this guardrail doesn't use it.
+      options:
+        a: { en: "Synchronous mode, the default, buffers chunks until the scan completes whatever the strength, so the delay stays and detection gets weaker." }
+        c: { en: "A non-streaming call shows nothing until the whole story is generated and checked, which increases the wait." }
+        d: { en: "Scanning after the fact lets the whole violating story reach the user, which is more exposure than the team accepted." }
+    references:
+      - title: Configure streaming response behavior to filter content - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-streaming.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An invoice-extraction service uses structured outputs on Amazon Bedrock. To reject impossible values, a developer adds `"minimum": 0` and `"maximum": 50000` to the `amount` property of the JSON Schema, and every request now fails with HTTP 400. Amounts outside this range must still never reach the ERP system.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the keywords, and set `additionalProperties` to `true` on the object." } }
+        - { id: b, text: { en: "Remove the keywords, and check the range in a Lambda validation step." } }
+        - { id: c, text: { en: "Type `amount` as a string with `maxLength` set to 5 in the schema." } }
+        - { id: d, text: { en: "Keep the keywords, and also state the range in the system prompt." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `minimum` and `maximum` are not supported in structured output schemas, and an unsupported keyword makes Bedrock return 400 before inference. The schema keeps guaranteeing the shape, and a post-processing step in Lambda rejects or routes amounts outside the business range.
+      options:
+        a: { en: "additionalProperties must be false on every object; any other value also returns a 400 ValidationException." }
+        c: { en: "maxLength is not supported either, and a string length doesn't express a numeric range." }
+        d: { en: "The request still contains unsupported keywords and keeps failing; a prompt instruction would not be a guarantee anyway." }
+    references:
+      - title: Get validated JSON results from models - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/structured-output.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A community forum moderates each new post before publication. An AWS Step Functions workflow calls the Amazon Bedrock `ApplyGuardrail` API, then Amazon Comprehend `DetectToxicContent`, then applies a stricter rule for new accounts. Thousands of posts arrive per minute, each check finishes in about 2 seconds, and the forum's API must return the verdict in the same HTTP response.
+
+        Which workflow type and start method should the API use?
+    body:
+      options:
+        - { id: a, text: { en: "A Standard workflow started with `StartExecution`" } }
+        - { id: b, text: { en: "An Express workflow started asynchronously" } }
+        - { id: c, text: { en: "An Express workflow started synchronously" } }
+        - { id: d, text: { en: "A Standard workflow with a `.waitForTaskToken` task" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Express workflows suit high-volume, short executions (up to five minutes) and are priced per execution and duration. Started synchronously, the execution returns its result to the caller, so the API can answer with the verdict.
+      options:
+        a: { en: "StartExecution returns immediately with an execution ARN, not the result, and Standard workflows are priced per state transition, which is costly at this volume." }
+        b: { en: "An asynchronous start doesn't wait for the result, so the API can't return the verdict." }
+        d: { en: "A callback task waits for an external system to return a token; nothing here needs a human or external callback, and the API still wouldn't get the result." }
+    references:
+      - title: Choosing workflow type in Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer platform lets users paste source code into an assistant built on Amazon Bedrock. Its guardrail uses Classic-tier content filters and denied topics at HIGH strength. A red team showed that hateful text and instructions for misconduct hidden in code comments, variable names and string literals pass the guardrail, while the same text written as prose is blocked. The company wants managed detection with the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add the red team's phrases as custom words to a word filter on input, and update the list after each new test." } }
+        - { id: b, text: { en: "Strip comments and string literals from the code in a Lambda function before the guardrail evaluates the prompt." } }
+        - { id: c, text: { en: "Move the content filters and denied topics to the Standard tier, which uses cross-Region inference." } }
+        - { id: d, text: { en: "Add a denied topic named Malicious code whose definition describes harmful text that is placed inside source code." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Standard tier, used with content filters and denied topics, protects against harmful content introduced in code elements such as comments, variable and function names, and string literals. Classic offers no such code support. Standard-tier guardrails also use cross-Region inference.
+      options:
+        a: { en: "Word filters match exact words or phrases, so any paraphrase of the red team's text passes, and maintaining the list is ongoing work." }
+        b: { en: "Removing comments and literals changes the code the user wants help with, and harmful text in variable names would still pass." }
+        d: { en: "Another Classic-tier denied topic keeps the same weakness on code elements; the tier, not the topic definition, adds code support." }
+    references:
+      - title: Safeguard tiers for guardrails policies - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tiers.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-31-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A retailer's order assistant calls the Amazon Bedrock `Converse` API. Harmful requests and harmful answers must be blocked by meaning, and email addresses in answers must be masked. A red team also made the model cite order IDs that don't exist; every order ID in an answer must exist in the order database, which holds 40 million orders, before the answer is shown.
+
+        Which combination of controls will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A guardrail in the Converse call with input and output content filters and an email filter that anonymizes output" } }
+        - { id: b, text: { en: "A Lambda post-processing step that looks up each order ID of the answer in the order database before display" } }
+        - { id: c, text: { en: "A contextual grounding check in the guardrail that confirms each order ID exists in the order database" } }
+        - { id: d, text: { en: "An Amazon Comprehend DetectToxicContent call on each answer that masks the email addresses it finds" } }
+        - { id: e, text: { en: "A guardrail word filter that lists the valid order IDs so that any other identifier is blocked" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          The guardrail is the model-based layer: content filters on input and output block harmful content by meaning, and a sensitive information filter with the ANONYMIZE action masks email addresses. Whether an order exists is a business rule that no probabilistic filter can know, so a deterministic Lambda check against the system of record validates each ID before display.
+      options:
+        c: { en: "Grounding compares the answer with the grounding source supplied in the request; it doesn't query a database of 40 million orders." }
+        d: { en: "DetectToxicContent scores toxicity; it doesn't detect or mask email addresses." }
+        e: { en: "A word filter blocks the words it lists; it can't allow only the listed values, and it is limited to 10,000 items." }
+    references:
+      - title: Use contextual grounding check to filter hallucinations in responses - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+      - title: Trust and safety - Amazon Comprehend
+        url: https://docs.aws.amazon.com/comprehend/latest/dg/trust-safety.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-31-08
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In December 2026, a startup serves a fine-tuned open-weight model from an Amazon SageMaker AI endpoint in a new AWS account. Before each prompt reaches the endpoint, it must be screened for jailbreaks and prompt injection by a managed classifier, and blocked prompts must never reach the model. A red team also showed that jailbreaks encoded in Base64 inside a prompt are not detected. The startup wants the LEAST operational overhead.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Call Amazon Comprehend prompt safety classification on each prompt, and block the prompts that it flags as unsafe." } }
+        - { id: b, text: { en: "Call the Amazon Bedrock ApplyGuardrail API with the INPUT source and a guardrail that has a prompt attack filter." } }
+        - { id: c, text: { en: "Call Amazon Comprehend DetectToxicContent on each prompt, and block prompts whose Toxicity score exceeds a threshold." } }
+        - { id: d, text: { en: "Pass the guardrail identifier and version in each SageMaker InvokeEndpoint request so that the endpoint filters it." } }
+        - { id: e, text: { en: "Decode Base64 and other encodings and normalize the text in a Lambda function before the prompt is screened." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `ApplyGuardrail` evaluates text against a guardrail without invoking a model, so it works in front of a model hosted outside Amazon Bedrock; with the `INPUT` source and a prompt attack filter, it detects jailbreak and injection attempts, and the application calls the endpoint only when the guardrail does not intervene. A classifier can only judge what it can read, so encoded payloads are decoded and normalized first (or rejected when unexpected).
+      options:
+        a: { en: "Comprehend prompt safety classification is no longer available to new customers, so a new account can't use it." }
+        c: { en: "Toxicity scoring detects harmful language, not instructions that try to override the model's rules, which are often written politely." }
+        d: { en: "Guardrail parameters belong to Amazon Bedrock inference calls; a SageMaker AI endpoint doesn't apply Bedrock guardrails." }
+    references:
+      - title: Trust and safety - Amazon Comprehend
+        url: https://docs.aws.amazon.com/comprehend/latest/dg/trust-safety.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-31-09
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel site's assistant answers questions from retrieved guest reviews by calling the Amazon Bedrock `Converse` API with a guardrail that has content filters and a contextual grounding check. The reviews are sent in `guardContent` blocks with the `grounding_source` qualifier, and the question with the `query` qualifier. An audit found that hateful reviews reach the model without any intervention. The reviews must remain the grounding source, and hateful text in them must be detected by the content filters.
+
+        Which change will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the qualifiers from the review blocks so that the guardrail evaluates them as ordinary guard content." } }
+        - { id: b, text: { en: "Set the qualifiers of the review blocks to both `grounding_source` and `guard_content`." } }
+        - { id: c, text: { en: "Move the reviews to the system prompt, and keep the question in a block with the `query` qualifier." } }
+        - { id: d, text: { en: "Set the qualifier of the review blocks to `query`, and keep `grounding_source` for the question." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Content marked only `grounding_source` serves as the reference for the grounding check and is not evaluated by other policies. Adding `guard_content` keeps the reviews in their grounding role and also submits them to the content filters.
+      options:
+        a: { en: "Without a qualifier the reviews are evaluated by all policies, but they are no longer the grounding source, so the grounding check loses its reference." }
+        c: { en: "Content outside guardContent blocks isn't evaluated once guardContent is used, and the reviews would no longer be the grounding source." }
+        d: { en: "Content marked as query is not evaluated by other policies either, and swapping the roles breaks the grounding check." }
+    references:
+      - title: Use contextual grounding check to filter hallucinations in responses - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-31-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's assistant answers from retrieved policy passages. It uses a Standard-tier guardrail with content filters, a sensitive information filter that anonymizes account numbers, and a contextual grounding check with grounding and relevance thresholds. Compliance requires that customers never see an unmasked account number and never see an answer that the relevance check would flag as unrelated to their question. The team would like text to appear progressively if that is possible without breaking these rules.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Call `ConverseStream` with the guardrail in asynchronous stream processing mode." } }
+        - { id: b, text: { en: "Call `ConverseStream` with the guardrail in synchronous stream processing mode." } }
+        - { id: c, text: { en: "Call `ConverseStream` in synchronous mode, and set the relevance threshold to 0." } }
+        - { id: d, text: { en: "Call `Converse` with the guardrail, and display the answer after the checks." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          When streaming, the relevance check runs per chunk and a response is considered relevant as soon as one chunk is, so an irrelevant answer can be streamed to the user before it is flagged. A non-streaming `Converse` call returns only after the guardrail has evaluated the whole answer, including masking, so both rules hold at the cost of progressive display.
+      options:
+        a: { en: "Masking of sensitive information isn't supported in asynchronous mode, and chunks reach the user before they are scanned." }
+        b: { en: "Synchronous mode protects masking, but relevance is still judged chunk by chunk, so an unrelated answer can reach the user before it is flagged." }
+        c: { en: "A threshold of 0 effectively turns the relevance check off, which breaks the compliance rule instead of meeting it." }
+    references:
+      - title: Use contextual grounding check to filter hallucinations in responses - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-contextual-grounding-check.html
+      - title: Configure streaming response behavior to filter content - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-streaming.html

@@ -1,0 +1,312 @@
+chapter: 11-ingestion
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: deac01-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A data engineer reads item-level changes from an Amazon DynamoDB table through DynamoDB Streams.
+
+        How long does DynamoDB Streams keep each stream record available to consumers?
+    body:
+      options:
+        - { id: a, text: { en: "24 hours" } }
+        - { id: b, text: { en: "7 days" } }
+        - { id: c, text: { en: "35 days" } }
+        - { id: d, text: { en: "Up to 1 year" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          DynamoDB Streams keeps stream records for 24 hours. A pipeline that needs a longer replay window, or more than two consumers per shard, uses Kinesis Data Streams for DynamoDB instead.
+      options:
+        b: { en: "Seven days is not a DynamoDB Streams retention value; records expire after 24 hours." }
+        c: { en: "35 days is the maximum point-in-time recovery window of the table, not the stream retention." }
+        d: { en: "Retention of up to one year applies to Kinesis Data Streams for DynamoDB, not to DynamoDB Streams." }
+    references:
+      - title: Change data capture with Amazon DynamoDB
+        url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/streamsmain.html
+
+  # ------------------------------------------------------------------ 2
+  - id: deac01-qz-11-02
+    objective: "1.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company in France must start an ingestion workflow every day at 02:30 Paris local time, both in winter and in summer, with an Amazon EventBridge Scheduler schedule.
+
+        Which schedule configuration will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`cron(30 1 * * ? *)` with the UTC time zone" } }
+        - { id: b, text: { en: "`rate(1 days)` with a start date of 02:30 in the Europe/Paris time zone" } }
+        - { id: c, text: { en: "`cron(30 2 * * ? *)` with the Europe/Paris time zone" } }
+        - { id: d, text: { en: "`cron(30 2 * * * *)` with the Europe/Paris time zone" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          EventBridge Scheduler evaluates cron-based schedules in the IANA time zone you specify, so `cron(30 2 * * ? *)` in Europe/Paris runs at 02:30 local time all year. The expression uses six fields, with `?` in the day-of-week field because day of month is `*`.
+      options:
+        a: { en: "01:30 UTC is 02:30 in Paris only in winter; in summer the run happens at 03:30 local time." }
+        b: { en: "A rate in days is a fixed 24-hour duration, so the local run time shifts by one hour when daylight saving time changes." }
+        d: { en: "Day of month and day of week cannot both be `*`; one of them must be `?`, so this expression is invalid." }
+    references:
+      - title: Schedule types in EventBridge Scheduler
+        url: https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html
+
+  # ------------------------------------------------------------------ 3
+  - id: deac01-qz-11-03
+    objective: "1.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company must send an event for each object created under the `orders/` prefix of an Amazon S3 bucket to an Amazon SQS FIFO queue, which a consumer processes in order. When the data engineer adds the FIFO queue as a destination in the bucket's event notification configuration, the configuration is rejected. The company does not want to write code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Amazon EventBridge for the bucket, and create a rule for Object Created events with the `orders/` prefix that targets the FIFO queue." } }
+        - { id: b, text: { en: "Create an Amazon SNS FIFO topic as the bucket's notification destination, and subscribe the FIFO queue to the topic." } }
+        - { id: c, text: { en: "Turn on content-based deduplication on the FIFO queue, and add the queue again as the bucket's notification destination." } }
+        - { id: d, text: { en: "Send the notifications to an SQS standard queue, and configure the FIFO queue as the dead-letter queue of the standard queue." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          SQS FIFO queues are not supported as S3 event notification destinations. With EventBridge turned on for the bucket, every event reaches the default event bus, and a rule filtered on Object Created events and the key prefix can target the FIFO queue without code.
+      options:
+        b: { en: "SNS FIFO topics are not allowed as S3 event notification destinations either; only standard SNS topics are." }
+        c: { en: "Deduplication settings do not change the restriction: a FIFO queue is rejected as a notification destination whatever its settings." }
+        d: { en: "A dead-letter queue receives only messages that failed processing, and a FIFO queue cannot be the dead-letter queue of a standard queue." }
+    references:
+      - title: Event notification types and destinations
+        url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html
+
+  # ------------------------------------------------------------------ 4
+  - id: deac01-qz-11-04
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, a company loads one 24 GB GZIP-compressed CSV file from Amazon S3 into an Amazon Redshift provisioned cluster with a single COPY command. The cluster has 16 slices, and the load takes much longer than the time the cluster needs for other work of the same size.
+
+        Which change will make the load faster?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the single compressed file, and add nodes to the cluster so that more slices are available for the COPY command." } }
+        - { id: b, text: { en: "Split the data into 16 compressed files of about 1.5 GB each with a common prefix, and load the prefix with one COPY command." } }
+        - { id: c, text: { en: "Split the data into 16 compressed files, and run 16 COPY commands into the table at the same time, one for each file." } }
+        - { id: d, text: { en: "Split the data into 32 compressed files of about 750 MB each with a common prefix, and load the prefix with one COPY command." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          COPY loads multiple files in parallel, but a single compressed file is read by one slice. AWS recommends a number of files that is a multiple of the slices, of roughly equal size between 1 MB and 1 GB after compression, loaded with one COPY command on a common prefix; 32 files of about 750 MB meet all three conditions.
+      options:
+        a: { en: "A single GZIP file is still loaded by one slice, so more nodes add cost without parallelizing the load." }
+        b: { en: "Files of 1.5 GB exceed the recommended 1 GB per compressed file." }
+        c: { en: "Concurrent COPY commands into the same table are serialized; one COPY over all the files is the recommended way to load in parallel." }
+    references:
+      - title: Loading data from compressed and uncompressed files
+        url: https://docs.aws.amazon.com/redshift/latest/dg/t_splitting-data-files.html
+
+  # ------------------------------------------------------------------ 5
+  - id: deac01-qz-11-05
+    objective: "1.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Lambda function processes an Amazon Kinesis data stream with 4 shards through an event source mapping. Since traffic increased, the `IteratorAge` metric keeps growing. The function returns no errors, its duration per batch is unchanged, and its concurrency is not limited. Every record must still be processed, and the producers cannot change.
+
+        Which change will reduce the lag?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on BisectBatchOnFunctionError on the event source mapping." } }
+        - { id: b, text: { en: "Set the ParallelizationFactor of the event source mapping to 5." } }
+        - { id: c, text: { en: "Set MaximumRecordAgeInSeconds of the event source mapping to 3600." } }
+        - { id: d, text: { en: "Recreate the event source mapping with the LATEST starting position." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A growing iterator age with healthy, error-free invocations means the consumer is too slow. ParallelizationFactor, from 1 to 10, lets Lambda process several batches of each shard concurrently while keeping the order per partition key, which raises throughput without touching the producers.
+      options:
+        a: { en: "Bisecting batches only helps isolate records that make the function fail; here no invocation fails." }
+        c: { en: "A maximum record age makes Lambda skip records older than one hour, which loses data that must be processed." }
+        d: { en: "Starting at LATEST skips the records already waiting in the stream, so they would never be processed." }
+    references:
+      - title: Using Lambda to process records from Amazon Kinesis Data Streams
+        url: https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html
+
+  # ------------------------------------------------------------------ 6
+  - id: deac01-qz-11-06
+    objective: "1.1.10"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's Amazon Kinesis data stream in provisioned mode has 10 shards and two standard consumers. The company is adding three latency-sensitive applications that must each read every record: two Kinesis Client Library (KCL) 2.x applications and one AWS Lambda function with an event source mapping. Since a test with all five readers, consumers report `ReadProvisionedThroughputExceeded` errors and growing latency. Each new application must get its own read throughput without affecting the others, and the producers must not change.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure the two KCL 2.x applications to use enhanced fan-out so that they subscribe to the shards through SubscribeToShard." } }
+        - { id: b, text: { en: "Increase the retention period of the stream to 7 days so that slower consumers can catch up later." } }
+        - { id: c, text: { en: "Register a stream consumer for the Lambda function, and create its event source mapping with the ARN of that consumer." } }
+        - { id: d, text: { en: "Make every application call GetRecords five times per second on each shard so that it reads data sooner." } }
+        - { id: e, text: { en: "Create an Amazon Data Firehose stream for each new application that reads the Kinesis stream and delivers to it." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Standard consumers share 2 MB/s and 5 read transactions per second per shard, so five readers throttle each other. An enhanced fan-out consumer gets a dedicated 2 MB/s per shard pushed over HTTP/2: KCL 2.x applications subscribe to all shards when configured for it, and a Lambda event source mapping uses a registered consumer's ARN instead of the stream ARN.
+      options:
+        b: { en: "Longer retention lets consumers read older data, but it does not add read throughput or reduce latency." }
+        d: { en: "The five calls per second per shard are shared by all standard consumers; more calls make the throttling worse." }
+        e: { en: "Firehose delivers to storage and analytics destinations after buffering, not to applications in real time." }
+    references:
+      - title: Develop enhanced fan-out consumers with dedicated throughput
+        url: https://docs.aws.amazon.com/streams/latest/dev/enhanced-consumers.html
+      - title: Using Lambda to process records from Amazon Kinesis Data Streams
+        url: https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html
+
+  # ------------------------------------------------------------------ 7
+  - id: deac01-qz-11-07
+    objective: "1.1.9"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company sends 8,000 sensor records per second, about 4 MB per second in total, from 50,000 devices in four store regions to an Amazon Kinesis data stream in provisioned mode with 20 shards. Producers use the store region as the partition key. Four shards return `WriteProvisionedThroughputExceeded` errors while the other shards are almost idle. Consumers need the records of each device in order.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Double the number of shards in the stream to 40 and keep the store region as the partition key." } }
+        - { id: b, text: { en: "Use the device ID as the partition key so that records spread over all shards and each device keeps one shard." } }
+        - { id: c, text: { en: "Switch the producers to PutRecords calls of 500 records each and keep the store region as the partition key." } }
+        - { id: d, text: { en: "Switch the stream to on-demand capacity mode and keep the store region as the partition key." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Kinesis hashes the partition key to choose the shard, so four region values can use at most four shards, each limited to 1,000 records or 1 MB per second for writes. With the device ID, a high-cardinality key, the load spreads across all shards, and all records of one device still go to the same shard in order.
+      options:
+        a: { en: "With four partition key values, the records still map to only four shards, whatever the number of shards." }
+        c: { en: "Batching reduces API calls, but each shard keeps the same write limit, and all records of a region still go to one shard." }
+        d: { en: "On-demand mode adds capacity, but each region still sends about 2,000 records per second through the shard of its single key." }
+    references:
+      - title: Amazon Kinesis Data Streams terminology and concepts
+        url: https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html
+
+  # ------------------------------------------------------------------ 8
+  - id: deac01-qz-11-08
+    objective: "1.1.11"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AWS Lambda function reads an Amazon Kinesis data stream that has the default retention period and adds each event's amount to daily totals in an Amazon DynamoDB table by incrementing a counter. Defects in the function are sometimes found up to 5 days after deployment. After a fix, the company must be able to reprocess the events of the last 7 days from the stream, and the totals must then be correct.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Turn on ReportBatchItemFailures on the event source mapping so that failed records can be read again later." } }
+        - { id: b, text: { en: "Add an Amazon SQS on-failure destination to the event source mapping to keep the records that must be reprocessed." } }
+        - { id: c, text: { en: "Increase the retention period of the stream to 168 hours, and reprocess by reading from a timestamp." } }
+        - { id: d, text: { en: "Write a result item keyed by event ID that a replay overwrites, and compute the totals from those items." } }
+        - { id: e, text: { en: "Register an enhanced fan-out consumer so that a replay does not slow down the current processing." } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          A stream keeps records for 24 hours by default; raising the retention to 168 hours keeps 7 days that a consumer can read again from a chosen timestamp. Replaying into counters that are incremented adds the amounts twice, so the writes must become idempotent: one item per event ID that a replay overwrites, from which the totals are computed.
+      options:
+        a: { en: "ReportBatchItemFailures only makes Lambda retry from the first failed record of a batch; a function with a logic defect returns no error, and nothing is kept for later." }
+        b: { en: "An on-failure destination receives information only about batches that failed, not the records that a defective but successful function processed." }
+        e: { en: "Enhanced fan-out adds read throughput, but it does not extend retention or prevent double counting." }
+    references:
+      - title: Change the data retention period
+        url: https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html
+      - title: Using Lambda to process records from Amazon Kinesis Data Streams
+        url: https://docs.aws.amazon.com/lambda/latest/dg/with-kinesis.html
+
+  # ------------------------------------------------------------------ 9
+  - id: deac01-qz-11-09
+    objective: "1.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Glue ETL job uses a JDBC connection to read an Amazon RDS for MySQL database in a private subnet and writes the results to Amazon S3 through the VPC's S3 gateway endpoint. The connection's security group has a self-referencing inbound rule for all TCP ports. To meet a new policy, the security team replaced the group's outbound rules with a single self-referencing rule for all TCP ports. The job now reads the database but times out when it writes to Amazon S3. Outbound traffic to the internet must stay blocked.
+
+        Which change will fix the job?
+    body:
+      options:
+        - { id: a, text: { en: "Add an outbound rule for all traffic to 0.0.0.0/0 in the security group of the connection." } }
+        - { id: b, text: { en: "Add an inbound rule for HTTPS from the S3 managed prefix list in the security group of the connection." } }
+        - { id: c, text: { en: "Add an outbound rule for HTTPS to the S3 managed prefix list in the security group of the connection." } }
+        - { id: d, text: { en: "Create an S3 interface endpoint in the subnet and keep the security group of the connection unchanged." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When outbound traffic is restricted, the Glue connection's security group needs an outbound HTTPS rule (TCP 443) whose destination is the managed prefix list of the S3 gateway endpoint. This allows the S3 traffic without opening the group to the internet.
+      options:
+        a: { en: "Allowing all outbound traffic to 0.0.0.0/0 would fix S3 access but breaks the rule that outbound traffic to the internet stays blocked." }
+        b: { en: "Security groups are stateful: the job opens the connection to S3, so an outbound rule is needed; an inbound rule does not allow it." }
+        d: { en: "Traffic to an interface endpoint also leaves the job's security group on port 443, which the self-referencing outbound rule still blocks." }
+    references:
+      - title: Setting up Amazon VPC for JDBC connections to Amazon RDS data stores from AWS Glue
+        url: https://docs.aws.amazon.com/glue/latest/dg/setup-vpc-for-glue-access.html
+
+  # ------------------------------------------------------------------ 10
+  - id: deac01-qz-11-10
+    objective: "1.1.12"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company counts the distinct error codes reported by each of 2 million devices over 10-minute windows. An AWS Lambda function reads the Amazon Kinesis data stream through an event source mapping with tumbling windows and returns the counts as state. As the fleet grew, windows started to close early, and audits found counts that included duplicate records. The results must be complete and exactly once, and the state must survive application updates. The company wants a managed service.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add shards to the stream so that the window state of each shard stays small, and keep the tumbling windows on the event source mapping." } }
+        - { id: b, text: { en: "Keep the counts in a variable declared outside the Lambda handler so that they persist between invocations of the same window." } }
+        - { id: c, text: { en: "Run an AWS Glue streaming job that keeps the per-device counts between micro-batches by using job bookmarks." } }
+        - { id: d, text: { en: "Run an Amazon Managed Service for Apache Flink application with windows keyed by device, checkpoints, and snapshots for updates." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Lambda limits tumbling-window state to 1 MB per shard and ends the window early when it is exceeded, and event source mappings process records at least once, so duplicates can enter the counts. Managed Service for Apache Flink keeps keyed state, takes automatic checkpoints, and with snapshots restored on update provides exactly-once processing across application updates.
+      options:
+        a: { en: "Smaller state per shard avoids early window closes, but Lambda still processes records at least once, so duplicates remain possible." }
+        b: { en: "Execution environment variables are not shared between concurrent environments and disappear when an environment is recycled, so counts are lost." }
+        c: { en: "Job bookmarks track processed input for batch jobs; streaming jobs use checkpoints, and bookmarks do not store aggregation state." }
+    references:
+      - title: Implementing stateful Kinesis Data Streams processing in Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/services-kinesis-windows.html
+      - title: Implement fault tolerance in Managed Service for Apache Flink
+        url: https://docs.aws.amazon.com/managed-flink/latest/java/how-fault.html

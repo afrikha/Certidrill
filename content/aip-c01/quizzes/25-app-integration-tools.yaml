@@ -1,0 +1,313 @@
+chapter: 25-app-integration-tools
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-25-01
+    objective: "2.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A summarization API calls the Amazon Bedrock `Converse` API. For some requests, the response has the `stopReason` value `model_context_window_exceeded`.
+
+        What does this value indicate?
+    body:
+      options:
+        - { id: a, text: { en: "The answer reached the `maxTokens` value set in `inferenceConfig`." } }
+        - { id: b, text: { en: "The request and answer no longer fit in the model's context window." } }
+        - { id: c, text: { en: "A guardrail blocked the answer because it was too long to evaluate." } }
+        - { id: d, text: { en: "The account's tokens-per-minute quota was exceeded during the call." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `model_context_window_exceeded` means the model ran out of context window: the input is too large for the model. The fix is to shrink the input (fewer chunks, summarized history, a split document) or to use a model with a larger window; raising `maxTokens` doesn't help.
+      options:
+        a: { en: "Reaching maxTokens returns the stopReason max_tokens, which signals a truncated answer, not an oversized input." }
+        c: { en: "A guardrail intervention returns the stopReason guardrail_intervened." }
+        d: { en: "Exceeding a quota returns a ThrottlingException (HTTP 429), not a stopReason in a successful response." }
+    references:
+      - title: Converse - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-25-02
+    objective: "2.5.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application calls models on Amazon Bedrock with in-Region model IDs from both us-east-1 and eu-west-1. An engineer enabled model invocation logging to a CloudWatch Logs log group in the us-east-1 console. Only the us-east-1 calls appear in the logs.
+
+        What should the engineer do to capture the eu-west-1 calls?
+    body:
+      options:
+        - { id: a, text: { en: "Add a eu-west-1 log group as a second destination of the us-east-1 logging configuration." } }
+        - { id: b, text: { en: "Add the Region name to the `requestMetadata` of every call made from eu-west-1." } }
+        - { id: c, text: { en: "Enable model invocation logging in eu-west-1 with a destination in eu-west-1." } }
+        - { id: d, text: { en: "Create an AWS CloudTrail trail that applies to all Regions of the account." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Model invocation logging covers the invocations of an account in one Region, and its destinations must be in the same account and Region. Each Region where the application calls models needs its own logging configuration.
+      options:
+        a: { en: "Only destinations in the same account and Region as the logging configuration are supported." }
+        b: { en: "requestMetadata only tags calls that are already logged; it doesn't enable logging in another Region." }
+        d: { en: "CloudTrail records API activity, not the prompts, responses and token counts that invocation logging delivers." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-25-03
+    objective: "2.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An AWS Step Functions workflow extracts data from scanned loan documents with a model on Amazon Bedrock. When an extraction has low confidence, the workflow must pause until a loan officer reviews it in an internal web form, which can take up to 3 days, and then continue with the officer's corrections.
+
+        Which design should the company use?
+    body:
+      options:
+        - { id: a, text: { en: "An Express workflow that sends the review request with `.waitForTaskToken` and resumes on `SendTaskSuccess`" } }
+        - { id: b, text: { en: "A Standard workflow that sends the review request with `.waitForTaskToken` and resumes on `SendTaskSuccess`" } }
+        - { id: c, text: { en: "An Express workflow with a loop of `Wait` and `Choice` states that polls a table for the officer's decision" } }
+        - { id: d, text: { en: "A Standard workflow with a Lambda task that waits in its code until the officer submits the form" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Standard workflows can run for up to one year and support the callback pattern: the task sends a token with the review request and waits until the form calls `SendTaskSuccess` with the token and the corrections.
+      options:
+        a: { en: "Express workflows don't support the .waitForTaskToken callback pattern, and they run for at most five minutes." }
+        c: { en: "An Express workflow stops after five minutes, far less than a 3-day review." }
+        d: { en: "A Lambda function runs for at most 15 minutes, and paying for a function that waits is wasteful." }
+    references:
+      - title: Choosing workflow type in Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-25-04
+    objective: "2.5.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team develops its text-generation API API-first: the OpenAPI definition in the repository is the source of truth, and the pipeline updates the existing API Gateway REST API from it. The team removed the deprecated `/v1/summarize` resource from the file. After the pipeline imported the definition without a `mode` parameter and deployed the stage, `/v1/summarize` still answers.
+
+        What should the team change?
+    body:
+      options:
+        - { id: a, text: { en: "Import the definition with `mode=overwrite`, then deploy the stage again." } }
+        - { id: b, text: { en: "Import the definition with `mode=merge`, then deploy the stage again." } }
+        - { id: c, text: { en: "Create a new stage for each import so that removed resources disappear." } }
+        - { id: d, text: { en: "Convert the definition from OpenAPI 3.0 to OpenAPI 2.0 before the import." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Without a `mode`, an update merges the definition: items of the existing API that the file doesn't define are left alone, so the removed resource stays. In overwrite mode, items absent from the file are deleted. Overwrite also resets configuration that the file doesn't include, so the file must contain everything the API needs.
+      options:
+        b: { en: "Merge is the default mode that the pipeline already uses; it keeps resources that the file no longer defines." }
+        c: { en: "A stage deploys the API's current resources; the resource still exists in the API, so every new stage would expose it too." }
+        d: { en: "API Gateway imports both OpenAPI 2.0 and 3.0; the version doesn't decide whether missing resources are deleted." }
+    references:
+      - title: Import an OpenAPI file to update an existing API definition - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-import-api-update.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-25-05
+    objective: "2.5.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A research assistant uses AWS Step Functions to implement the orchestrator-workers pattern. A planning task asks a model on Amazon Bedrock to split a question into subtasks and returns them as a JSON array whose length varies from 2 to 15. Each subtask must be handled by the same worker steps, in parallel, before a final task merges the results.
+
+        Which state should run the workers?
+    body:
+      options:
+        - { id: a, text: { en: "A `Parallel` state with one branch for each possible subtask" } }
+        - { id: b, text: { en: "A `Choice` state that sends each subtask to the worker steps" } }
+        - { id: c, text: { en: "A `Map` state that runs the worker steps for each array item" } }
+        - { id: d, text: { en: "A `Wait` state that pauses until every worker has reported back" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A `Map` state runs a set of steps for each item of a dataset, such as a JSON array, and its iterations run in parallel. It adapts to however many subtasks the planner returns, and its output, an array of results, feeds the synthesis task.
+      options:
+        a: { en: "A Parallel state has a fixed set of branches defined in the state machine, so it can't follow a list whose length changes at run time." }
+        b: { en: "A Choice state picks one next state; it doesn't fan out over the items of an array." }
+        d: { en: "A Wait state only delays the execution; it doesn't start any worker." }
+    references:
+      - title: Map workflow state - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-map.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-25-06
+    objective: "2.5.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In December 2026, a team starts using Kiro to build a GenAI application. Its code calls the company's internal model gateway API, whose operations change every week and are documented in an internal documentation service. The agent's suggestions often use operations that no longer exist. The team also wants its prompt regression tests to run automatically every time a developer saves a prompt template file, without anyone starting them.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Connect an MCP server that gives the agent access to the internal documentation service." } }
+        - { id: b, text: { en: "Copy the current gateway documentation into a steering file that the agent always reads." } }
+        - { id: c, text: { en: "Create an agent hook that runs the regression tests when a prompt template file is saved." } }
+        - { id: d, text: { en: "Write a spec whose task list ends with a task that runs the prompt regression tests." } }
+        - { id: e, text: { en: "Buy Amazon Q Developer Pro subscriptions so that its IDE plugin suggests the gateway operations." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Kiro supports MCP, so an MCP server connected to the internal documentation service gives the agent the current operations whenever it needs them. Hooks are automated triggers that run on file save, commit or other events, so a hook on prompt template files runs the regression tests without anyone starting them.
+      options:
+        b: { en: "Steering files give persistent context, but a copy of weekly-changing documentation is stale within days unless someone updates it." }
+        d: { en: "Spec tasks run when the agent implements that spec, not every time a developer saves a template." }
+        e: { en: "New Amazon Q Developer subscriptions have been blocked since May 15, 2026, and Kiro is the successor." }
+    references:
+      - title: Amazon Q Developer end-of-support announcement | AWS DevOps & Developer Productivity Blog
+        url: https://aws.amazon.com/blogs/devops/amazon-q-developer-end-of-support-announcement/
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-25-07
+    objective: "2.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software company's CRM calls a webhook URL each time a support case is created. The CRM requires an HTTP 2xx response within 10 seconds, otherwise it resends the webhook. The company wants a model on Amazon Bedrock to summarize the case history, which takes 30 to 60 seconds, and to write the summary to a field of the case through the CRM's REST API within 5 minutes. No webhook may be lost during traffic spikes.
+
+        Which solution will meet these requirements with the LEAST operational overhead?
+    body:
+      options:
+        - { id: a, text: { en: "Expose an API Gateway endpoint with a Lambda proxy integration that calls Bedrock and returns the summary in the webhook response." } }
+        - { id: b, text: { en: "Run an Amazon AppFlow flow every hour that exports new cases to Amazon S3, summarize them with a batch inference job, and import the results." } }
+        - { id: c, text: { en: "Have API Gateway write each webhook to an Amazon SQS queue and return 200, and have a Lambda consumer summarize and update the case." } }
+        - { id: d, text: { en: "Have the CRM call the Bedrock Runtime endpoint directly with an IAM user's access keys, and store the model's answer in the case." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The API Gateway integration with Amazon SQS acknowledges the webhook immediately and the queue keeps every request during spikes. Lambda polls the queue, calls Bedrock, writes the summary back through the CRM API and deletes the message only on success, so failed work is retried; the function must be idempotent because delivery is at least once.
+      options:
+        a: { en: "A 30 to 60-second generation exceeds the CRM's 10-second limit, so the CRM resends the webhook and the case gets duplicate work." }
+        b: { en: "An hourly export and a batch job can't deliver a summary within 5 minutes." }
+        d: { en: "The CRM would wait for the model beyond 10 seconds, the summary isn't written back by the call itself, and long-term access keys in a third-party system are a security risk." }
+    references:
+      - title: Using Lambda with Amazon SQS - AWS Lambda
+        url: https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-25-08
+    objective: "2.5.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A marketing company writes product emails with an AWS Step Functions Standard workflow. A Task state generates a draft with a model on Amazon Bedrock, and a second Task state asks a judge model for a score from 1 to 10 and written feedback. A draft that scores below 8 must be rewritten with the judge's feedback. After three rewrites without reaching 8, the draft must go to a human editor instead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add a Retry block with MaxAttempts set to 3 to the generation task so that drafts with a low score are generated again." } }
+        - { id: b, text: { en: "After the judge task, add a Choice state that ends on a passing score, goes to the editor after three rewrites, or loops back with feedback." } }
+        - { id: c, text: { en: "Replace the generation task with a Map state that generates three drafts in parallel, and keep the draft with the highest score." } }
+        - { id: d, text: { en: "Put the generation task and the judge task in two branches of a Parallel state so that each draft is scored as it is written." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          This is the evaluator-optimizer pattern: a generator, an evaluator whose structured feedback prompts the revision, and a stopping condition. A Choice state on the score and on an iteration counter implements both exits (passing score, or human review after three rewrites) and the loop back to the generation task with the feedback.
+      options:
+        a: { en: "A Retrier only reacts to errors that a state raises; a low score is a normal result, and a retry would not pass the judge's feedback to the model." }
+        c: { en: "Parallel drafts are never revised with feedback, and the best of three may still score below 8 with no route to the editor." }
+        d: { en: "Parallel branches receive the same input at the same time, so the judge can't score a draft that hasn't been written yet." }
+    references:
+      - title: Workflow for evaluators and reflect-refine loops - AWS Prescriptive Guidance
+        url: https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-patterns/workflow-for-evaluators-and-reflect-refine-loops.html
+      - title: Choice workflow state - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-choice.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-25-09
+    objective: "2.5.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's RAG assistant runs behind API Gateway on Lambda, retrieves passages from a vector store, and calls the Amazon Bedrock `Converse` API on the `bedrock-runtime` endpoint. Model invocation logging is not enabled. The p99 latency has risen to 12 seconds, and engineers must find whether retrieval, the model, or retries cause it. Reviewers also need the exact prompts, including the retrieved passages, behind answers that users rated as wrong.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Instrument the API, function and downstream calls with AWS Distro for OpenTelemetry, and analyze the traces in X-Ray." } }
+        - { id: b, text: { en: "Enable X-Ray active tracing on the function, and read the prompts from the Bedrock subsegments of each trace." } }
+        - { id: c, text: { en: "Enable CloudWatch Lambda Insights on the function, and read the prompts from its performance log events." } }
+        - { id: d, text: { en: "Enable model invocation logging to CloudWatch Logs, and query the prompts with CloudWatch Logs Insights." } }
+        - { id: e, text: { en: "Sign up for Amazon Q Developer, and ask it to recognize the error patterns of the assistant." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Traces show the duration of each segment of one request (API Gateway, Lambda, retrieval, Bedrock, retries), which locates the latency; new instrumentation uses OpenTelemetry (ADOT) with traces viewed in X-Ray. Model invocation logging, off by default, records the input and output bodies of `Converse` calls on `bedrock-runtime`, which Logs Insights can then query.
+      options:
+        b: { en: "Traces record timing and errors of the calls, not the prompt and response bodies." }
+        c: { en: "Lambda Insights collects system metrics such as CPU, memory and duration; it doesn't capture model prompts." }
+        e: { en: "New Amazon Q Developer sign-ups closed on May 15, 2026; it isn't an option for a new setup." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+      - title: Amazon Q Developer end-of-support announcement | AWS DevOps & Developer Productivity Blog
+        url: https://aws.amazon.com/blogs/devops/amazon-q-developer-end-of-support-announcement/
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-25-10
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An audit firm summarizes annual reports of up to 600 pages with one model on Amazon Bedrock, the only model that its compliance team has approved. Long reports end with the `stopReason` `model_context_window_exceeded`. Every request must be guaranteed to fit in the model's context window, the summary must cover the whole report, and the firm wants the MOST cost-effective solution.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Raise `maxTokens` to the model's maximum value so that the whole report fits in a single request." } }
+        - { id: b, text: { en: "Measure each section with `CountTokens`, and group sections into parts that stay under a token budget." } }
+        - { id: c, text: { en: "Enable prompt caching on the report text so that the model can read past the end of its context window." } }
+        - { id: d, text: { en: "Summarize the parts in a Step Functions `Map` state, then merge the partial summaries in a final call." } }
+        - { id: e, text: { en: "Send long reports to another model with a larger context window that the firm uses for other tasks." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `CountTokens` returns the exact token count that a request would use, at no charge, so each part can be sized to fit the model's window with certainty. Summarizing every part and then merging the partial summaries covers the whole report with the approved model, in parallel through a `Map` state.
+      options:
+        a: { en: "maxTokens limits the output; it doesn't enlarge the context window, and a larger output budget leaves even less room for input." }
+        c: { en: "Prompt caching reduces the cost and latency of repeated prefixes; cached tokens still count against the context window." }
+        e: { en: "Compliance has approved only one model for these reports." }
+    references:
+      - title: Monitor your token usage by counting tokens before running inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/count-tokens.html
+      - title: Map workflow state - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/state-map.html

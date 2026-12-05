@@ -1,0 +1,307 @@
+chapter: 32-data-security-privacy
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A platform team runs an automation pipeline in private subnets that have no route to the internet. The pipeline creates Amazon Bedrock guardrails and starts model customization jobs, and it does not call any model for inference.
+
+        Which interface VPC endpoint service must the team create for these calls?
+    body:
+      options:
+        - { id: a, text: { en: "com.amazonaws.region.bedrock-runtime" } }
+        - { id: b, text: { en: "com.amazonaws.region.bedrock-agent" } }
+        - { id: c, text: { en: "com.amazonaws.region.bedrock" } }
+        - { id: d, text: { en: "com.amazonaws.region.bedrock-agent-runtime" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Creating guardrails and starting customization jobs are control plane API actions, which Amazon Bedrock serves through the `com.amazonaws.region.bedrock` endpoint service. Each Bedrock API family has its own endpoint service, so an endpoint for another family does not carry these calls.
+      options:
+        b: { en: "bedrock-agent serves the build-time APIs of Knowledge Bases, agents, Prompt management and Flows, not guardrails or customization jobs." }
+        a: { en: "bedrock-runtime serves inference calls such as InvokeModel, Converse and ApplyGuardrail, not the creation of guardrails or jobs." }
+        d: { en: "bedrock-agent-runtime serves runtime calls such as Retrieve, RetrieveAndGenerate, InvokeFlow and InvokeAgent." }
+    references:
+      - title: Use interface VPC endpoints (AWS PrivateLink) to create a private connection between your VPC and Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company started calling Amazon Bedrock models with the Converse API last month and has never changed any Amazon Bedrock logging setting. The privacy officer asks where, in the company's own AWS account, the text of the prompts and responses is now stored.
+
+        What is the correct answer?
+    body:
+      options:
+        - { id: a, text: { en: "Nowhere, because model invocation logging is disabled until it is configured" } }
+        - { id: b, text: { en: "In the CloudTrail management events that record each Converse call" } }
+        - { id: c, text: { en: "In a CloudWatch Logs log group that Amazon Bedrock creates on first use" } }
+        - { id: d, text: { en: "In an S3 bucket that Amazon Bedrock creates in each Region of the account" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Model invocation logging is disabled by default. Until the company configures it with a CloudWatch Logs or Amazon S3 destination, Amazon Bedrock writes no prompt or response text to the company's account, so the privacy design work starts when logging is turned on.
+      options:
+        b: { en: "CloudTrail records that a principal called Converse, with request metadata, but not the prompt or response text." }
+        c: { en: "No log group is created automatically; the destination exists only after you configure invocation logging." }
+        d: { en: "Amazon Bedrock does not create buckets for you; an S3 destination must be a bucket you specify in the same account and Region." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-32-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank configures Amazon Bedrock model invocation logging with an Amazon S3 bucket in the same account and Region as the destination. The bank's policy requires the bucket to use SSE-KMS with a customer managed key. After the change, no log objects are delivered to the bucket.
+
+        Which change will fix the delivery while keeping the encryption policy?
+    body:
+      options:
+        - { id: a, text: { en: "Add kms:Encrypt on the key to the IAM role that the application uses to call Converse" } }
+        - { id: b, text: { en: "Change the bucket's default encryption to SSE-S3 and keep the key for other data" } }
+        - { id: c, text: { en: "Add kms:Decrypt on the key to the IAM role of the team that reads the log objects" } }
+        - { id: d, text: { en: "Allow the bedrock.amazonaws.com service principal kms:GenerateDataKey in the key policy" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Amazon Bedrock writes the log objects itself, so the key policy must let the `bedrock.amazonaws.com` service principal call `kms:GenerateDataKey`, scoped with `aws:SourceAccount` and `aws:SourceArn` conditions. The bucket keeps SSE-KMS with the customer managed key.
+      options:
+        a: { en: "The application role does not write the logs; Amazon Bedrock delivers them, so the application's permissions do not matter here." }
+        b: { en: "SSE-S3 would let delivery work, but it breaks the policy that requires the customer managed key." }
+        c: { en: "Readers need kms:Decrypt to read objects later, but delivery fails because the writer, Amazon Bedrock, cannot generate a data key." }
+    references:
+      - title: Monitor model invocation using CloudWatch Logs and Amazon S3 - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/model-invocation-logging.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-32-04
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before a fine-tuning run planned for next week, a privacy team must check three specific Amazon S3 buckets for personal data. Every object in the three buckets must be analyzed, not a representative sample, and the check needs to run only once. The team wants a managed service and no custom code.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Turn on Amazon Macie automated sensitive data discovery for the account" } }
+        - { id: b, text: { en: "Run a one-time Amazon Macie sensitive data discovery job on the three buckets" } }
+        - { id: c, text: { en: "Send each object to ApplyGuardrail with a sensitive information filter" } }
+        - { id: d, text: { en: "Apply a CloudWatch Logs data protection policy to the three buckets" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A sensitive data discovery job lets the team choose the buckets, set the sampling depth so that every object is analyzed, and run the job once for an on-demand assessment. Macie reports sensitive data findings for the objects that contain personal data.
+      options:
+        a: { en: "Automated sensitive data discovery runs continuously across the estate, and Macie chooses which objects to sample, so it does not guarantee that every object is analyzed." }
+        c: { en: "ApplyGuardrail evaluates the text you pass it; reading every object and calling the API would be custom code, not a managed scan of buckets." }
+        d: { en: "CloudWatch Logs data protection policies apply to log groups, not to S3 buckets." }
+    references:
+      - title: What is Amazon Macie? - Amazon Macie
+        url: https://docs.aws.amazon.com/macie/latest/user/what-is-macie.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-32-05
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hotel chain's booking assistant uses the Converse API with an Amazon Bedrock guardrail. Guests type their email address in the chat, and the model must receive it to fill the `contact_email` argument of a booking tool call. The text responses shown to guests must never display an email address, but they must still be returned with the rest of the answer.
+
+        How should the team configure the EMAIL entity of the sensitive information filter?
+    body:
+      options:
+        - { id: a, text: { en: "Set the action to ANONYMIZE for both the input and the output" } }
+        - { id: b, text: { en: "Set the input action to BLOCK and the output action to ANONYMIZE" } }
+        - { id: c, text: { en: "Disable input evaluation and set the output action to ANONYMIZE" } }
+        - { id: d, text: { en: "Disable input evaluation and set the output action to BLOCK" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Sensitive information filters accept separate settings for prompts and responses (`inputEnabled`/`inputAction` and `outputEnabled`/`outputAction`). With input evaluation off, the model receives the guest's address; with ANONYMIZE on output, any address in the response text is replaced with `{EMAIL}` while the rest of the answer is returned.
+      options:
+        a: { en: "Anonymizing the input replaces the address with {EMAIL} before the model sees it, so the tool call cannot receive the real address." }
+        b: { en: "Blocking the input rejects every message that contains an address, so guests could not book." }
+        d: { en: "BLOCK on output replaces the whole response with the blocked message instead of returning the answer without the address." }
+    references:
+      - title: Remove PII from conversations by using sensitive information filters - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company builds the RAG corpus of its European support assistant from a support_tickets table that is registered in the AWS Glue Data Catalog and governed by AWS Lake Formation. A corpus job queries the table through Amazon Athena with its own IAM role. The table mixes tickets from all regions in the same files and has a region column and a customer_email column. The job must read only rows where region is EU and must never read customer_email, while analysts keep their full access to the table. The company wants the LEAST operational overhead.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Create a Lake Formation data filter with the row filter region='EU' that excludes customer_email, and grant SELECT with this filter to the job's role." } }
+        - { id: b, text: { en: "Grant the job's role SELECT on every column of the table except customer_email, and add a WHERE region='EU' clause to the job's Athena query." } }
+        - { id: c, text: { en: "Run a nightly AWS Glue job that copies the EU rows without customer_email to a new table, and grant the job's role SELECT on the new table." } }
+        - { id: d, text: { en: "Add an IAM policy to the job's role that allows s3:GetObject only on the table's location, and remove customer_email in the corpus job's code." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A data filter that combines a row filter expression with excluded columns gives cell-level security: Athena returns only EU rows and never the customer_email column to the job's role. The grant is made once in Lake Formation, and the analysts' existing permissions on the table are unchanged.
+      options:
+        b: { en: "Column-level permissions hide customer_email, but the WHERE clause is only the job's own choice; the role could still read rows from other regions." }
+        c: { en: "A copied table meets the access rules but adds a nightly job, a second dataset to govern and stale data, which is more overhead than a data filter." }
+        d: { en: "S3 permissions cannot separate rows that share the same files, and removing the column in code means the role can still read it." }
+    references:
+      - title: Data filtering and cell-level security in Lake Formation - AWS Lake Formation
+        url: https://docs.aws.amazon.com/lake-formation/latest/dg/data-filtering.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-32-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurance company delivers Amazon Bedrock model invocation logs to an Amazon S3 bucket. The prompts are short English texts that often contain customers' email addresses and phone numbers. A new privacy rule applies to every log record written from now on: these values must be hidden from everyone except the security team's IAM role, and each record must be deleted automatically 180 days after it is written. The company wants managed controls and no custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the S3 destination and add an S3 Lifecycle rule that expires the log objects 180 days after creation." } }
+        - { id: b, text: { en: "Change the logging destination to a CloudWatch Logs log group with a data protection policy, and grant logs:Unmask only to the security role." } }
+        - { id: c, text: { en: "Turn on Amazon Macie automated sensitive data discovery for the log bucket, and share the findings with the security team." } }
+        - { id: d, text: { en: "Set the retention period of the CloudWatch Logs log group that receives the invocation logs to 180 days." } }
+        - { id: e, text: { en: "Add EMAIL and PHONE with the ANONYMIZE action to the guardrail that the application passes in its Converse requests." } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          A CloudWatch Logs data protection policy masks matching values at ingestion, at every egress point including Logs Insights, and only principals with `logs:Unmask` see the originals; S3 has no equivalent masking. The log group's retention setting then deletes each event automatically after 180 days.
+      options:
+        a: { en: "Log objects in S3 stay readable in clear text by anyone with access to the bucket, so the masking rule is not met." }
+        c: { en: "Macie finds personal data in S3 objects, but it does not mask or hide it from readers." }
+        e: { en: "The invocation log keeps the original, unmodified request regardless of what the guardrail does, so the logs still contain the values." }
+    references:
+      - title: Help protect sensitive log data with masking - Amazon CloudWatch Logs
+        url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html
+      - title: Remove PII from conversations by using sensitive information filters - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-32-08
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An online retailer's support assistant calls the Converse API. For each request, the backend builds the prompt from the customer's full profile (name, email address, postal address and order history) and the customer's free-text message. The model needs only order numbers and order statuses to answer. A privacy review requires that the model never receive customers' names or email addresses, including those that customers type into their messages, and the assistant must still answer messages that contain them. The retailer wants the LEAST custom code.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Change the backend so that it puts only the order numbers and order statuses from the profile into the prompt." } }
+        - { id: b, text: { en: "Add a guardrail whose sensitive information filter uses the BLOCK action on input for NAME and EMAIL." } }
+        - { id: c, text: { en: "Start an Amazon Comprehend PII entities detection job with redaction on each message before the model call." } }
+        - { id: d, text: { en: "Add a system prompt instruction that tells the model to ignore any name or email address in the conversation." } }
+        - { id: e, text: { en: "Add a guardrail whose sensitive information filter uses the ANONYMIZE action on input for NAME and EMAIL." } }
+    answer: { optionIds: [ a, e ] }
+    explanation:
+      correct:
+        en: |
+          Data minimization removes the profile fields the task does not need, so names and email addresses from the profile never enter the prompt. A guardrail that anonymizes NAME and EMAIL on input then replaces the values that customers type with `{NAME}` or `{EMAIL}` before the content reaches the model, and the request still gets an answer.
+      options:
+        b: { en: "BLOCK rejects every message that contains a name or email address, so the assistant would stop answering those customers." }
+        c: { en: "Comprehend redaction runs only as an asynchronous job on documents in S3, which does not fit a synchronous chat request." }
+        d: { en: "An instruction does not stop the model from receiving the values; it only asks the model not to use them." }
+    references:
+      - title: Remove PII from conversations by using sensitive information filters - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-32-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software company creates an Amazon Bedrock knowledge base that uses an existing Pinecone index as its vector store. Users query it through an application role that calls RetrieveAndGenerate. The security team requires that the Pinecone API key never appear in code, environment variables or prompts, that it be encrypted with a customer managed AWS KMS key, and that ingestion and queries keep working after the key policy is tightened to least privilege.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Store the API key as an encrypted environment variable of a Lambda function that passes it to Amazon Bedrock before each ingestion job and query." } }
+        - { id: b, text: { en: "Store the API key as a Systems Manager Parameter Store SecureString encrypted with the KMS key, and enter the parameter ARN as the knowledge base's credentials." } }
+        - { id: c, text: { en: "Store the API key in Secrets Manager encrypted with the KMS key, enter the secret ARN in the knowledge base, and grant the application role kms:Decrypt on the key." } }
+        - { id: d, text: { en: "Store the API key in Secrets Manager encrypted with the KMS key, enter the secret ARN in the knowledge base, and grant the knowledge base service role kms:Decrypt on the key." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Amazon Bedrock Knowledge Bases reads third-party vector store credentials from an AWS Secrets Manager secret whose ARN you give when you create the knowledge base. When the secret is encrypted with a customer managed key, the knowledge base's service role, which Amazon Bedrock uses to reach the vector store, needs permission to decrypt it.
+      options:
+        a: { en: "Knowledge Bases does not accept credentials per call; it uses the credentials secret configured on the knowledge base, and the requirement forbids environment variables." }
+        b: { en: "The knowledge base expects a Secrets Manager secret ARN for vector store credentials, not a Parameter Store parameter." }
+        c: { en: "The application role calls RetrieveAndGenerate but does not read the secret; the knowledge base's service role does, so ingestion and queries fail without its permission." }
+    references:
+      - title: Prerequisites for using a vector store you created for a knowledge base - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-32-10
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An insurer's policyholder assistant answers from an Amazon Bedrock knowledge base that holds one record per policy, including the policyholder's email address and phone number. Retrieval is filtered on the signed-in customer's policy ID, and the guardrail anonymizes EMAIL and PHONE in responses. Customers now complain that the assistant cannot tell them which contact details are on file for their own policy. The privacy team requires that the model never receive any contact details, and customers must see only their own details.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set the output action for EMAIL and PHONE to NONE, and rely on the retrieval filter on the policy ID to keep other customers' details out of the context." } }
+        - { id: b, text: { en: "Replace the contact details in the indexed records with fixed tokens, and have the backend swap the tokens in each response for the signed-in customer's values from a protected table." } }
+        - { id: c, text: { en: "Redact the indexed records with an Amazon Comprehend job that uses REPLACE_WITH_PII_ENTITY_TYPE, and keep the guardrail's ANONYMIZE action for EMAIL and PHONE." } }
+        - { id: d, text: { en: "Add a denied topic about other customers' contact details, and set the output action for EMAIL and PHONE to NONE so that customers see their own details." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Tokens keep the information that a contact detail exists while the model, the index and the logs never see the real values. The backend re-identifies the tokens after the model call, only for the authenticated customer, which restores the utility that output masking had removed.
+      options:
+        a: { en: "Customers would see their own details, but the model would still receive contact details in the retrieved records, which the privacy team forbids." }
+        c: { en: "The model no longer receives the values, but customers still cannot see the details on file, so the complaint is not solved." }
+        d: { en: "The model still receives contact details, and a denied topic is a classifier, not a guarantee about whose data appears in a response." }
+    references:
+      - title: Remove PII from conversations by using sensitive information filters - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html

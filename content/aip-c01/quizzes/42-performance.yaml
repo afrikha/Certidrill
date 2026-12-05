@@ -1,0 +1,316 @@
+chapter: 42-performance
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A chat application streams answers from an Amazon Bedrock model with the ConverseStream API. The team wants to understand what its TimeToFirstToken metric mainly depends on.
+
+        Which stage of the request mainly determines the time to first token?
+    body:
+      options:
+        - { id: a, text: { en: "Decode, which generates the output one token at a time and grows with the output length" } }
+        - { id: b, text: { en: "Prefill, which processes the whole input and grows mainly with the input length" } }
+        - { id: c, text: { en: "Delivery, which sends the complete response back to the client after generation ends" } }
+        - { id: d, text: { en: "Quota settlement, which returns the unused part of maxTokens to the TPM quota" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Before the first token can be produced, the model must process the entire input (prefill), so time to first token grows mainly with the input length: long prompts and many retrieved chunks raise it. TimeToFirstToken measures the time from the request to the first token for streaming operations.
+      options:
+        a: { en: "Decode happens after the first token; it drives the rest of the generation time and grows with the output length." }
+        c: { en: "With streaming, tokens are sent as they are generated; the first token does not wait for the end of generation." }
+        d: { en: "Returning unused reserved tokens is quota accounting at the end of the request; it does not delay the first token." }
+    references:
+      - title: Monitor bedrock-runtime inference using CloudWatch metrics - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-42-02
+    objective: "4.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer sets topP to 0.9 in the inferenceConfig of a Converse request to an Amazon Bedrock model.
+
+        How does this setting affect the choice of each next token?
+    body:
+      options:
+        - { id: a, text: { en: "The model chooses among the 90 most likely candidate tokens." } }
+        - { id: b, text: { en: "The model picks the most likely token in 90% of its choices." } }
+        - { id: c, text: { en: "The model chooses among the tokens in the top 90% of the probability distribution." } }
+        - { id: d, text: { en: "The model flattens the probability distribution to favor less likely tokens." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Top P limits the candidates to the most likely tokens whose cumulative probability reaches the chosen share, here 90% of the distribution; the number of candidates varies from one token to the next. A lower value narrows the choice, a higher value allows less likely outputs.
+      options:
+        a: { en: "A fixed number of most likely candidates is Top K, which Converse passes in additionalModelRequestFields." }
+        b: { en: "Top P is not a probability of choosing the best token; it defines a share of the cumulative distribution to sample from." }
+        d: { en: "Changing the shape of the distribution is the effect of temperature, not of Top P." }
+    references:
+      - title: Influence response generation with inference parameters - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-42-03
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A RAG assistant calls the Retrieve API of an Amazon Bedrock knowledge base with the user's latest message only, then calls the Converse API with the retrieved chunks and the conversation history. First questions retrieve relevant chunks, but follow-ups such as "And for the 2024 plan?" retrieve unrelated chunks. The company wants follow-up questions to retrieve relevant chunks.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Set overrideSearchType to HYBRID so that keyword matching finds the chunks that contain \"2024\"." } }
+        - { id: b, text: { en: "Raise numberOfResults from 5 to 50 so that the relevant chunks are more likely to be returned." } }
+        - { id: c, text: { en: "Set the query transformation type to QUERY_DECOMPOSITION so that the follow-up is split into sub-queries." } }
+        - { id: d, text: { en: "Rewrite each follow-up into a standalone question with a small model and the history, then call Retrieve." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A follow-up depends on earlier turns that the retrieval query does not contain. Rewriting it into a standalone question, for example "What are the benefits of the 2024 premium plan?", with a small, fast model gives retrieval the full intent before the search runs.
+      options:
+        a: { en: "Hybrid search adds keyword matching, but the query still lacks the subject of the conversation, so it matches any chunk that mentions 2024." }
+        b: { en: "More results add context tokens and latency without giving the query the missing context." }
+        c: { en: "Query decomposition splits a complex question into sub-queries; it cannot add the context of earlier turns that the message lacks." }
+    references:
+      - title: Configure and customize queries and response generation - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-42-04
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly Python job uses a single boto3 client to send requests to one Amazon Bedrock model as fast as it can. With the SDK standard retry mode, many requests still fail with ThrottlingException once retries are exhausted. The job may run more slowly, and nothing else uses this client. The team wants the SDK itself to lower the rate at which the job sends requests, including first attempts, when throttling occurs, with the smallest change.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Set retry_mode to adaptive in the client configuration." } }
+        - { id: b, text: { en: "Raise max_attempts to 10 and keep the standard retry mode." } }
+        - { id: c, text: { en: "Set retry_mode to legacy in the client configuration." } }
+        - { id: d, text: { en: "Send the requests with service_tier set to priority." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Adaptive mode adds a client-side rate limiter to standard retries: when throttling is detected, it can delay or block initial requests, not only retries. AWS recommends it for a client that targets a single resource, expects frequent throttling and can tolerate latency, which matches this job.
+      options:
+        b: { en: "More attempts retry harder at the same sending rate; standard mode never delays initial requests, so the job keeps hitting the quota." }
+        c: { en: "Legacy mode exists only for backward compatibility, differs across SDKs and has no client-side rate limiter." }
+        d: { en: "The Priority tier shares the same on-demand quota and costs more; it does not slow the client down." }
+    references:
+      - title: Retry behavior - AWS SDKs and Tools
+        url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-42-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team's applications call several Amazon Bedrock models with maxTokens set to 16,000, and they reach their tokens-per-minute quotas earlier than expected. The team suspects that completions are much shorter than 16,000 tokens and wants to compare the peak input and output tokens of each model before it lowers maxTokens. It wants to use data that Amazon Bedrock already publishes, with the LEAST effort.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Open the Token Counts by Model automatic dashboard for Amazon Bedrock in CloudWatch." } }
+        - { id: b, text: { en: "Graph the EstimatedTPMQuotaUsage metric as the output tokens of each model." } }
+        - { id: c, text: { en: "Enable model invocation logging, and sum the token counts with a Logs Insights query." } }
+        - { id: d, text: { en: "Create an AWS Cost Anomaly Detection monitor for the Amazon Bedrock service." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The CloudWatch automatic dashboard for Amazon Bedrock includes Token Counts by Model, built from the InputTokenCount and OutputTokenCount metrics that Bedrock already publishes. AWS suggests checking these at peak usage to set max_tokens close to the real completion size.
+      options:
+        b: { en: "EstimatedTPMQuotaUsage approximates quota consumption, which includes input tokens and burndown; it is not the output token count." }
+        c: { en: "Invocation logging is disabled by default, so this needs a new configuration and a query, more effort than a dashboard that already exists." }
+        d: { en: "Cost Anomaly Detection reports unusual spend from billing data; it does not show tokens per model." }
+    references:
+      - title: How tokens are counted in Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-42-06
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A telecom company's support assistant uses an Amazon Bedrock knowledge base whose Amazon OpenSearch Serverless index has a filterable text field. Two kinds of questions retrieve poor chunks: questions that quote error codes such as E-4471 return chunks about other codes with similar descriptions, and questions such as "Compare roaming fees of the Basic and Premium plans in Mexico" return chunks about only one plan. Questions about a single topic work well. The company must fix both problems without re-ingesting the documents.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set overrideSearchType to HYBRID in the retrieval configuration of every query." } }
+        - { id: b, text: { en: "Raise numberOfResults from 5 to 50 in the retrieval configuration of every query." } }
+        - { id: c, text: { en: "Configure implicit filtering with an Amazon Nova model to build filters from questions." } }
+        - { id: d, text: { en: "Set the query transformation type to QUERY_DECOMPOSITION for the orchestration." } }
+        - { id: e, text: { en: "Re-embed the documents with a larger embeddings model to sharpen the similarity scores." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Hybrid search queries both the vector embeddings and the raw text, so exact identifiers such as error codes match; it works here because the OpenSearch Serverless index has a filterable text field. Query decomposition breaks a comparison into sub-queries, one per plan, so chunks for both plans are retrieved. Both are query-time settings.
+      options:
+        b: { en: "More results add tokens and latency; semantic search still ranks similar codes, and the single comparison query still favors one plan." }
+        c: { en: "Implicit filtering is supported with Anthropic Claude models, and it filters on metadata; it neither matches exact codes in text nor splits comparisons." }
+        e: { en: "Re-embedding requires re-ingesting the documents, which is not allowed, and embeddings still do not match exact identifiers reliably." }
+    references:
+      - title: Configure and customize queries and response generation - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-42-07
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company moves a summarization feature from an Anthropic Claude model to Amazon Nova Lite on Amazon Bedrock and keeps its Converse request unchanged: inferenceConfig sets temperature to 0.3, topP to 0.9 and maxTokens to 500, and additionalModelRequestFields contains {"top_k": 40}. The team must make sure that Nova applies the top-k setting.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Move the setting into inferenceConfig as topK: 40, next to temperature and topP." } }
+        - { id: b, text: { en: "Replace additionalModelRequestFields with {\"inferenceConfig\": {\"topK\": 40}}." } }
+        - { id: c, text: { en: "Keep {\"top_k\": 40}, and remove topP because Nova applies only one sampling setting." } }
+        - { id: d, text: { en: "Switch to InvokeModel, and put \"top_k\": 40 at the top level of the request body." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Converse inferenceConfig carries only the common parameters (maxTokens, stopSequences, temperature, topP); top-k is model-specific and goes in additionalModelRequestFields with the model's native structure. For Amazon Nova, that structure is an inferenceConfig object containing topK, whereas Claude uses top_k.
+      options:
+        a: { en: "The Converse inferenceConfig field does not accept a top-k parameter; model-specific parameters go in additionalModelRequestFields." }
+        c: { en: "The problem is the key name and structure that Nova expects, not a conflict between topP and top-k." }
+        d: { en: "Changing the API does not help: Nova's native request also nests topK in an inferenceConfig object, not a top-level top_k key." }
+    references:
+      - title: Using the Converse API - Amazon Nova
+        url: https://docs.aws.amazon.com/nova/latest/userguide/using-converse-api.html
+      - title: Influence response generation with inference parameters - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-parameters.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-42-08
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's AWS Lambda functions run in private subnets, and their only route to AWS services is a NAT gateway. The functions call the Converse API of Amazon Bedrock and the Retrieve API of a Bedrock knowledge base. The security team requires this traffic to stay off the NAT gateway and the internet path, finance wants NAT data processing charges to drop, and the application code must not change.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create an interface VPC endpoint for com.amazonaws.region.bedrock with private DNS enabled." } }
+        - { id: b, text: { en: "Create an interface VPC endpoint for com.amazonaws.region.bedrock-runtime with private DNS enabled." } }
+        - { id: c, text: { en: "Create an interface VPC endpoint for com.amazonaws.region.bedrock-agent with private DNS enabled." } }
+        - { id: d, text: { en: "Create an interface VPC endpoint for com.amazonaws.region.bedrock-agent-runtime with private DNS enabled." } }
+        - { id: e, text: { en: "Remove the functions from the VPC so that they reach Amazon Bedrock without the NAT gateway." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Converse is a runtime operation served by bedrock-runtime, and Retrieve is a knowledge base runtime operation served by bedrock-agent-runtime. Interface endpoints (AWS PrivateLink) for these two services keep the traffic inside the VPC, and with private DNS enabled the default SDK host names resolve to the endpoints, so no code changes.
+      options:
+        a: { en: "com.amazonaws.region.bedrock is the control plane endpoint (model management, logging configuration), not the endpoint that serves Converse." }
+        c: { en: "bedrock-agent serves build-time operations such as creating knowledge bases; Retrieve is served by bedrock-agent-runtime." }
+        e: { en: "A function outside a VPC reaches Bedrock over public endpoints, which the security team does not allow." }
+    references:
+      - title: Use interface VPC endpoints (AWS PrivateLink) to create a private connection between your VPC and Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-42-09
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company's pipeline asks an Amazon Bedrock model for a JSON routing plan, which a downstream system reads only when it is complete. The prompt has 400 tokens. CloudWatch shows a TimeToFirstToken of 0.4 seconds and an InvocationLatency of 14 seconds, and responses average 1,800 output tokens, mostly explanations around the 15 JSON fields that the downstream system uses. The company must cut the end-to-end latency, and every routing plan must stay complete and valid.
+
+        Which combination of changes will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Call ConverseStream so that the downstream system receives tokens as soon as they are generated." } }
+        - { id: b, text: { en: "Instruct the model to return only the JSON object of the schema, and set maxTokens slightly above its size." } }
+        - { id: c, text: { en: "Add a cache checkpoint after the prompt instructions so that later requests reuse the processed prefix." } }
+        - { id: d, text: { en: "Benchmark a smaller model on representative prompts, and switch to it if its plans meet the quality bar." } }
+        - { id: e, text: { en: "Set maxTokens to 300 so that the model stops generating after the most important fields." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With a 0.4-second time to first token, almost all of the 14 seconds is decode, which grows with the number of output tokens. Dropping the explanations cuts most of the 1,800 tokens, and a maxTokens close to the JSON size only caps runaway output; a smaller model, validated by a benchmark on representative prompts, generates tokens faster.
+      options:
+        a: { en: "Streaming improves perceived latency for a reader; the downstream system waits for the complete JSON, and total generation time is unchanged." }
+        c: { en: "Prefill is already fast, and a 400-token prompt is below the minimum prefix (512 to 4,096 tokens depending on the model) that prompt caching needs." }
+        e: { en: "A cap below the JSON size truncates the plan, with a max_tokens stop reason, so plans would no longer be complete." }
+    references:
+      - title: Monitor bedrock-runtime inference using CloudWatch metrics - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html
+      - title: Prompt caching for faster model inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-42-10
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A RAG assistant on Amazon ECS handles each user message in sequence: a small model rewrites it into a standalone question (0.8 seconds), the ApplyGuardrail API checks the user input (0.5 seconds), the Retrieve API returns chunks (1.2 seconds), and a large model streams the answer with ConverseStream (TimeToFirstToken 3.5 seconds). The prompt to the large model starts with 6,000 tokens of instructions that never change. First messages of a conversation are already standalone questions. No answer may be generated for an input that the guardrail blocks. The company wants users to see the first words sooner without lowering answer quality.
+
+        Which combination of changes will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Run the input guardrail check in parallel with the rewrite and retrieval, and start generation when both finish." } }
+        - { id: b, text: { en: "Call the rewrite model only for follow-up messages, and send first messages directly to retrieval." } }
+        - { id: c, text: { en: "Add a cache checkpoint after the 6,000 tokens of instructions in the prompt to the large model." } }
+        - { id: d, text: { en: "Start the large model call in parallel with retrieval, and add the chunks when retrieval finishes." } }
+        - { id: e, text: { en: "Call Converse instead of ConverseStream so that the whole answer arrives in a single response." } }
+        - { id: f, text: { en: "Remove the input guardrail check, and rely on a guardrail check of the generated answer instead." } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          The guardrail check does not depend on the rewrite or retrieval, so running it in parallel removes its 0.5 seconds from the critical path while generation still waits for its verdict. Skipping the rewrite for standalone first messages removes 0.8 seconds where it adds nothing. Caching the stable 6,000-token prefix lowers the prefill time and therefore TimeToFirstToken.
+      options:
+        d: { en: "Generation depends on the retrieved chunks, which are part of the prompt; a request cannot receive them after it has started." }
+        e: { en: "Without streaming, users see nothing until the whole answer is generated, which delays the first words." }
+        f: { en: "An answer would then be generated for blocked inputs, which the requirements forbid." }
+    references:
+      - title: Prompt caching for faster model inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+      - title: Monitor bedrock-runtime inference using CloudWatch metrics - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html

@@ -1,0 +1,316 @@
+chapter: 41-cost-optimization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A software company runs three internal applications, a sales assistant, a contract summarizer and a code reviewer, that all call the same Amazon Bedrock foundation model with on-demand inference. The finance team wants the Bedrock charges of each application to appear separately in the company's cost reports, grouped by a cost allocation tag.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Pass the application name in requestMetadata on each Converse call, and group the cost reports by that key." } }
+        - { id: b, text: { en: "Tag the AWS Lambda function of each application, and activate that tag as a cost allocation tag." } }
+        - { id: c, text: { en: "Create a tagged application inference profile for each application, and have each application call its profile ARN." } }
+        - { id: d, text: { en: "Graph InputTokenCount by the ModelId dimension for each application on a CloudWatch dashboard." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An application inference profile wraps the foundation model, and tags attached to it track the costs of the on-demand requests sent through it. Each application passes its profile ARN as the model ID, so its Bedrock charges carry its own tag in the cost reports.
+      options:
+        a: { en: "requestMetadata is a caller-supplied field recorded in model invocation logs, useful for log analysis; it is not a resource tag that billing data can be grouped by." }
+        b: { en: "Tags on a Lambda function allocate that function's own charges; the model invocation charges are Bedrock charges and do not inherit the function's tags." }
+        d: { en: "All three applications call the same model, so they share one ModelId value; a CloudWatch graph also shows token counts, not the charges in the cost reports." }
+    references:
+      - title: Set up a model invocation resource using inference profiles - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-41-02
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer adds a cache checkpoint after a 10,000-token system prompt that every request of a chat assistant on Amazon Bedrock shares. Users ask different questions within a few minutes of each other, and the model supports prompt caching.
+
+        What happens when a request gets a cache hit?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon Bedrock returns the response stored for an earlier request, without invoking the model." } }
+        - { id: b, text: { en: "The model is invoked, and the cached prefix is billed at the cache-read rate instead of being reprocessed." } }
+        - { id: c, text: { en: "The model is invoked, and the cached prefix is billed at the cache-write rate on every request." } }
+        - { id: d, text: { en: "The model is invoked, and the cached prefix is counted in inputTokens at the standard input rate." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Prompt caching stores the processed prompt prefix, not the answer: the model still runs and generates a new response, but it does not reprocess the cached prefix. Tokens read from the cache are reported as cached tokens and billed at the model's cache-read rate, which lowers input cost and time to first token.
+      options:
+        a: { en: "Avoiding the model call requires a response cache (hash-based or semantic); prompt caching always runs inference." }
+        c: { en: "The cache-write rate applies when the prefix is written to the cache, not on each later hit, which is billed at the cache-read rate." }
+        d: { en: "inputTokens excludes cached tokens; reads are reported in cacheReadInputTokens and billed at the cache-read rate." }
+    references:
+      - title: Prompt caching for faster model inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-41-03
+    objective: "4.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company computes the cost of each Converse request of its assistant from the usage object of the response: it multiplies inputTokens by the model's input price and outputTokens by its output price. After the team added a cache checkpoint after a long, stable prefix, the computed cost per request dropped much more than the Amazon Bedrock bill did. The company needs per-request costs that match the bill.
+
+        What should the team change in its calculation?
+    body:
+      options:
+        - { id: a, text: { en: "Replace inputTokens with totalTokens, and price all of those tokens at the model's standard input rate." } }
+        - { id: b, text: { en: "Subtract cacheReadInputTokens from inputTokens, because tokens read from the cache are not billed." } }
+        - { id: c, text: { en: "Divide the EstimatedTPMQuotaUsage metric by the Invocations metric to get the billed input tokens." } }
+        - { id: d, text: { en: "Add cacheReadInputTokens and cacheWriteInputTokens, each priced at its own cache rate, to inputTokens." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With prompt caching, inputTokens excludes cached tokens: total input is inputTokens plus cacheReadInputTokens plus cacheWriteInputTokens. Cache writes are billed at the model's cache-write rate, which can be higher than the standard input rate, and cache reads at the reduced cache-read rate, so each count needs its own price.
+      options:
+        a: { en: "totalTokens also includes output tokens, and pricing cache reads and writes at the standard input rate ignores their own rates." }
+        b: { en: "Cache reads are billed at a reduced rate, not free, and they are already excluded from inputTokens." }
+        c: { en: "EstimatedTPMQuotaUsage estimates quota consumption, not billing, and AWS warns against using it as the sole basis even for quota planning." }
+    references:
+      - title: Prompt caching for faster model inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-41-04
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs autonomous research agents overnight on Amazon Bedrock. Each agent calls the Converse API synchronously, uses several tools defined in toolConfig, and can wait longer for each response because no user is waiting. The company wants to lower the inference cost of these agents without reserving capacity and without changing the model.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Send the agents' requests with the service_tier parameter set to flex." } }
+        - { id: b, text: { en: "Send the agents' requests in batch inference jobs that use the Converse invocation type." } }
+        - { id: c, text: { en: "Send the agents' requests with the service_tier parameter set to priority." } }
+        - { id: d, text: { en: "Reserve tokens per minute for the agents in the Reserved tier for one month." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Flex tier targets workloads that tolerate longer processing times, such as evaluations, summarization and agentic workflows, at a discount to the Standard tier. It is set per request with service_tier, so the agents keep their synchronous Converse calls and tools.
+      options:
+        b: { en: "Batch inference does not support tool calling for jobs that use the Converse invocation type, and an agent needs each response before it can choose its next step." }
+        c: { en: "The Priority tier gives the fastest responses for a price premium over Standard, the opposite of the cost goal." }
+        d: { en: "The Reserved tier is a capacity reservation at a fixed monthly price, which the company does not want." }
+    references:
+      - title: Service tiers for optimizing performance and cost - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html
+      - title: Process multiple prompts with batch inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/batch-inference.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-41-05
+    objective: "4.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An accounting platform sends the text of invoice line items to an Amazon Bedrock model that returns a JSON expense classification, with a temperature of 0. Many customers upload exactly the same line items. A line item that differs by a single character, such as a different amount, must never receive the classification of another line item. The company wants to avoid invoking the model for repeated requests.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Cache each classification in Amazon ElastiCache for Valkey with the line item's embedding, and reuse it above a 0.75 similarity." } }
+        - { id: b, text: { en: "Cache each classification in Amazon DynamoDB under a hash of the normalized line item, model ID and parameters, and reuse it on an exact match." } }
+        - { id: c, text: { en: "Add a cache checkpoint after the classification instructions so that repeated line items are answered from the prompt cache." } }
+        - { id: d, text: { en: "Use a semantic cache with a 0.95 similarity threshold so that only near-identical line items reuse a stored classification." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Deterministic request hashing returns a stored response only when the normalized request, model and inference parameters are identical, so a line item with a different amount gets a new key and a new model call. With temperature 0 the same answer is expected for the same input, and a TTL can expire the items.
+      options:
+        a: { en: "A semantic cache returns the answer of a similar question; at 0.75 two line items that differ only by their amount would almost certainly share a classification." }
+        c: { en: "Prompt caching reuses a processed prefix but still invokes the model for every request." }
+        d: { en: "A higher threshold reduces wrong matches but still matches similar, not identical, inputs, so a one-character difference can still reuse another item's answer." }
+    references:
+      - title: Best practices - Amazon ElastiCache
+        url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching-best-practices.html
+      - title: Prompt caching for faster model inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company's IT support agent on Amazon Bedrock runs conversations of up to 30 turns through the Converse API. Each request sends 4,000 tokens of tool definitions, a 3,000-token system prompt that never changes, and the full message history. Invocation logs show that 70% of input tokens are raw JSON results of earlier tool calls, such as 8,000-token log extracts, that the agent used once to complete a step and never reads again. The company wants to reduce input token costs without losing the facts that the conversation has established. The model supports prompt caching.
+
+        Which combination of steps will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace each tool result in the history with a short summary of what it established once the agent has used it." } }
+        - { id: b, text: { en: "Keep only the last three turns in the history, and discard older turns and their tool results entirely." } }
+        - { id: c, text: { en: "Lower maxTokens in inferenceConfig so that the model writes shorter answers and the history grows more slowly." } }
+        - { id: d, text: { en: "Add a cache checkpoint after the tool definitions and the system prompt so that this prefix is read from the cache." } }
+        - { id: e, text: { en: "Move the tool results from the messages into the system prompt so that the model processes them before the history." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Context pruning removes the tokens that no longer change the answer: a short summary keeps the facts a tool result established while dropping thousands of raw JSON tokens from every later request. The 7,000-token prefix of tools and system prompt is identical on every turn, so a checkpoint after it lets later requests read it from the cache at the reduced cache-read rate.
+      options:
+        b: { en: "A fixed window discards facts established in earlier turns, such as a ticket number or a diagnosis, which the requirements forbid." }
+        c: { en: "maxTokens caps and truncates the answers; the cost comes from tool results in the input, which a lower output cap does not remove." }
+        e: { en: "Moving the results does not remove a single token, and changing the system prompt on every turn would invalidate any cached prefix after it." }
+    references:
+      - title: Prompt caching for faster model inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-41-07
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A gaming company runs a player-support assistant on Amazon Bedrock from us-east-1 and calls its model through the US geographic cross-Region inference profile. The workload has no data residency requirement, traffic varies with game releases, and players expect interactive replies. The organization's service control policies deny requests whose aws:RequestedRegion is not a US Region. The company wants the lowest on-demand price for the same model, with no capacity commitment and no prompt changes.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the US geographic profile, and set the service_tier parameter of every request to flex." } }
+        - { id: b, text: { en: "Call the in-Region model ID in us-east-1 instead of the profile to avoid cross-Region routing charges." } }
+        - { id: c, text: { en: "Keep the US geographic profile, and submit the requests every minute as batch inference jobs." } }
+        - { id: d, text: { en: "Call the global cross-Region inference profile, and allow an unspecified aws:RequestedRegion in the SCPs." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Global cross-Region inference profiles can route to any supported commercial Region and are documented at approximately 10% savings compared with geographic profiles, which use standard pricing. For global profiles, SCPs must allow requests whose aws:RequestedRegion is unspecified, so the current US-only condition has to be adjusted.
+      options:
+        a: { en: "The Flex tier is for workloads that tolerate longer processing times; players expect interactive replies." }
+        b: { en: "Cross-Region inference adds no routing cost; an in-Region model ID is billed at standard pricing like the geographic profile." }
+        c: { en: "Batch inference is asynchronous and suits work that no user waits for, which rules it out for interactive replies." }
+    references:
+      - title: Route model inference requests across AWS Regions with cross-Region inference - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+      - title: Service tiers for optimizing performance and cost - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/service-tiers-inference.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A media company will run a subtitle-translation service on an Amazon Bedrock base model 24 hours a day for exactly 7 months, and then shut it down. Load tests show that 4 model units of Provisioned Throughput carry the steady traffic, and the company requires this dedicated capacity for the whole period. The model offers all Provisioned Throughput commitment terms. The company wants the lowest total cost.
+
+        Which purchase plan will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "A no-commitment Provisioned Throughput of 4 model units, kept for 7 months and then deleted." } }
+        - { id: b, text: { en: "A 6-month commitment of 4 model units, then a no-commitment purchase of 4 model units for the last month." } }
+        - { id: c, text: { en: "A 6-month commitment of 4 model units, then a 1-month commitment of 4 model units for the last month." } }
+        - { id: d, text: { en: "Two consecutive 6-month commitments of 4 model units, deleting the second one after its first month." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Provisioned Throughput is billed hourly, and the longer the commitment, the more discounted the hourly price. Covering 6 months with the 6-month term and the seventh full month with a 1-month term uses the cheapest rate available for each period without paying for unused months.
+      options:
+        a: { en: "No commitment has the highest hourly price; it suits short or uncertain use, not 7 months of steady traffic." }
+        b: { en: "For a full month of use, a 1-month commitment has a lower hourly price than no commitment, so the last month costs more than needed." }
+        d: { en: "A committed Provisioned Throughput can't be deleted before its term ends, so the second term bills 5 unused months." }
+    references:
+      - title: Increase model invocation capacity with Provisioned Throughput in Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prov-throughput.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A news site shows an AI-generated briefing for each of 30 topics. The front end requests a briefing with POST /briefing and a JSON body that names the topic, and an AWS Lambda integration generates the briefing with Amazon Bedrock. Briefings change only once an hour, and each one is about 1.5 MB of HTML. The team enabled caching on the Amazon API Gateway REST API stage with a TTL of 3,600 seconds, but the CacheHitCount metric stays at zero and Bedrock is still invoked on every request.
+
+        Which two reasons explain why the responses are not served from the cache? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "When caching is enabled for a stage, only GET methods are cached by default, so POST /briefing is not cached." } }
+        - { id: b, text: { en: "The maximum TTL of an API Gateway cache is 300 seconds, so a TTL of 3,600 seconds leaves caching disabled." } }
+        - { id: c, text: { en: "Responses larger than 1,048,576 bytes are not cached, and each briefing is about 1.5 MB." } }
+        - { id: d, text: { en: "A new stage cache has a default TTL of 0, which disables caching until each method sets its own TTL." } }
+        - { id: e, text: { en: "Clients must send a Cache-Control: max-age=0 header for API Gateway to return a cached response." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Enabling a stage cache turns on caching for GET methods only; other methods, such as this POST, need a per-method override. API Gateway also caches responses only up to 1,048,576 bytes, so 1.5 MB briefings would not be cached even on a GET method.
+      options:
+        b: { en: "300 seconds is the default TTL; the maximum is 3,600 seconds, so the configured TTL is valid." }
+        d: { en: "The default TTL is 300 seconds; only a TTL explicitly set to 0 disables caching." }
+        e: { en: "Cache-Control: max-age=0 asks API Gateway to bypass the cache and call the integration, the opposite of a cache hit." }
+    references:
+      - title: Cache settings for REST APIs in API Gateway - Amazon API Gateway
+        url: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-caching.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-41-10
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company plans the on-demand quota of a customer assistant that uses an Anthropic Claude model on Amazon Bedrock. The model card lists an output token burndown rate of 5x. Each request carries a 12,000-token system prompt that is read from the prompt cache, 2,000 other input tokens, and maxTokens set to 4,096, and it produces about 500 output tokens. Before it requests a quota increase, the team reviews its assumptions.
+
+        Which statements are correct? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The 12,000 tokens read from the prompt cache do not count toward the tokens-per-minute (TPM) quota." } }
+        - { id: b, text: { en: "The company is billed for about 2,500 output tokens per request because of the 5x burndown rate." } }
+        - { id: c, text: { en: "When a request starts, the quota reservation includes the full 4,096 maxTokens, not the 500 output tokens expected." } }
+        - { id: d, text: { en: "EstimatedTPMQuotaUsage is a reliable sole basis for sizing the quota, because it reflects the reservations that cause throttling." } }
+        - { id: e, text: { en: "After a request completes, its 500 output tokens count as about 2,500 tokens toward the TPM quota." } }
+        - { id: f, text: { en: "Tokens written to the prompt cache when the cache entry expires do not count toward the TPM quota either." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Cache reads are excluded from quota consumption. At the start of a request Bedrock reserves the total input plus max_tokens, and at the end it settles at InputTokenCount + CacheWriteInputTokenCount + OutputTokenCount x burndown rate, here 500 x 5 = 2,500 output tokens, returning the unused reservation. Lowering maxTokens toward the real output length would let more requests run at once.
+      options:
+        b: { en: "The burndown rate applies to quota only; billing uses the actual token usage, here about 500 output tokens." }
+        d: { en: "AWS warns not to use EstimatedTPMQuotaUsage as the sole indicator for capacity planning, because throttling is based on reserved input tokens plus max_tokens." }
+        f: { en: "CacheWriteInputTokenCount is part of the quota formula; only cache reads are excluded." }
+    references:
+      - title: How tokens are counted in Amazon Bedrock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/quotas-token-burndown.html
+      - title: Monitor bedrock-runtime inference using CloudWatch metrics - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-runtime-metrics.html

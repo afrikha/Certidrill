@@ -1,0 +1,313 @@
+chapter: 21-agentic-ai
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: aipc01-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer builds a customer support agent with Strands Agents and hosts it on Amazon Bedrock AgentCore Runtime. The agent must store each conversation turn and, in later sessions, recall facts that were extracted from earlier conversations with the same customer.
+
+        Which AgentCore component provides this capability?
+    body:
+      options:
+        - { id: a, text: { en: "AgentCore Gateway" } }
+        - { id: b, text: { en: "AgentCore Identity" } }
+        - { id: c, text: { en: "AgentCore Memory" } }
+        - { id: d, text: { en: "AgentCore Observability" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AgentCore Memory stores raw turns as short-term events (CreateEvent) within a session, and its long-term memory extracts insights such as facts, preferences and summaries from those events and keeps them across sessions. That is exactly what the agent needs to remember a customer from one conversation to the next.
+      options:
+        a: { en: "AgentCore Gateway turns APIs, Lambda functions and services into MCP tools; it does not store conversations or extracted facts." }
+        b: { en: "AgentCore Identity manages agent identities and the credentials that agents use to call other services; it keeps no conversation memory." }
+        d: { en: "AgentCore Observability traces and monitors agent runs; traces are for operators, not a memory that the agent reads back." }
+    references:
+      - title: Memory types - Amazon Bedrock AgentCore
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html
+
+  # ------------------------------------------------------------------ 2
+  - id: aipc01-qz-21-02
+    objective: "2.1.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application calls the Amazon Bedrock Converse API with a tool named `get_order_status` defined in `toolConfig`. The model returns a response whose `stopReason` is `tool_use`.
+
+        What happens next?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon Bedrock has already run the tool, and the response contains the tool's output." } }
+        - { id: b, text: { en: "The model calls the tool's endpoint itself and waits for the output before it answers." } }
+        - { id: c, text: { en: "Amazon Bedrock invokes the AWS Lambda function that is registered for the tool in toolConfig." } }
+        - { id: d, text: { en: "The application runs the tool and returns the output to the model in a toolResult block." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With the Converse API, the model only asks for a tool: the response carries a `toolUse` block with a `toolUseId`, the tool name and the input. The application runs the tool and sends the output back in a `toolResult` block that references the same `toolUseId`, and the model then continues its answer.
+      options:
+        a: { en: "Amazon Bedrock does not execute tools in a Converse call; the response contains only the model's request to use one." }
+        b: { en: "The model has no network access to tools; it can only describe the call that it wants the application to make." }
+        c: { en: "A toolSpec contains a name, a description and an input schema; there is no Lambda function to register, and Bedrock calls nothing on the application's behalf." }
+    references:
+      - title: ToolResultBlock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolResultBlock.html
+
+  # ------------------------------------------------------------------ 3
+  - id: aipc01-qz-21-03
+    objective: "2.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A law firm uses a generative AI application to draft summaries of court decisions that are sent to clients. Firm policy requires that a lawyer be able to correct the wording and the facts of every summary before any client receives it. The summaries do not change data in any system.
+
+        Which human augmentation pattern meets this policy?
+    body:
+      options:
+        - { id: a, text: { en: "Confidence-based routing, in which only summaries with a low confidence score go to a lawyer" } }
+        - { id: b, text: { en: "Human editing of the draft, in which a lawyer revises each summary before it is sent" } }
+        - { id: c, text: { en: "Sampling audit, in which lawyers review a percentage of summaries after they are sent" } }
+        - { id: d, text: { en: "Action approval, in which a lawyer approves each tool call before the application runs it" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The policy covers every summary and asks for corrections before delivery, which is the human-edits-the-draft pattern. In a Step Functions implementation, a callback task sends the draft and the task token to the review application, and the lawyer's edited text is returned as the task output.
+      options:
+        a: { en: "Confidence-based routing sends only some summaries to a lawyer, so a summary with a high score could reach a client without review." }
+        c: { en: "A sampling audit reviews a share of outputs after delivery; it detects problems over time but does not correct each summary beforehand." }
+        d: { en: "Approving tool calls protects actions on systems, but the summaries change no data; the policy is about correcting the text itself." }
+    references:
+      - title: Discover service integration patterns in Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+
+  # ------------------------------------------------------------------ 4
+  - id: aipc01-qz-21-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team implements a reason-and-act loop in an AWS Step Functions Standard workflow. The Reason state is a Task state that invokes an AWS Lambda function whose only code calls the Amazon Bedrock InvokeModel API and returns the model's response. Request bodies are always smaller than 100 KiB. The team wants to remove this function to reduce the code it maintains, without changing the model or the loop.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the Reason state with a Pass state whose parameters contain the model ID and the request body." } }
+        - { id: b, text: { en: "Move the model call into the Act state's Lambda function so that one function serves both states." } }
+        - { id: c, text: { en: "Set the Reason state's resource to arn:aws:states:::bedrock:invokeModel with the model ID and body." } }
+        - { id: d, text: { en: "Replace the Reason state with a Map state that calls the model once for each tool in the tool list." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Step Functions has an optimized Amazon Bedrock integration: a Task state with the resource `arn:aws:states:::bedrock:invokeModel` calls the model directly with a `ModelId` and a `Body`. The body can be up to 256 KiB (larger inputs use `Input` with an S3 URI), so the team's requests fit and no Lambda function is needed.
+      options:
+        a: { en: "A Pass state only passes or transforms data; it calls no service, so the model would never be invoked." }
+        b: { en: "Merging the call into the Act function keeps the code to maintain and mixes reasoning with tool execution, which breaks the loop's structure." }
+        d: { en: "A Map state iterates over items; calling the model once per tool changes the loop's logic and still needs a way to call the model." }
+    references:
+      - title: Invoke and customize Amazon Bedrock models with Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html
+
+  # ------------------------------------------------------------------ 5
+  - id: aipc01-qz-21-05
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An agent platform runs about 200 executions of the same AWS Step Functions workflow at the same time. Each execution calls a tool Lambda function that calls a rate-limited partner API. During peaks, the tool's Task state fails with throttling errors. Its retrier uses `IntervalSeconds` 2, `BackoffRate` 2 and `MaxAttempts` 4, and the logs show that the executions retry at the same moments and are throttled again. The team wants to keep exponential backoff and spread the retries over time.
+
+        What should the team change?
+    body:
+      options:
+        - { id: a, text: { en: "Set MaxDelaySeconds to 4 in the retrier so that no wait exceeds 4 seconds." } }
+        - { id: b, text: { en: "Set BackoffRate to 1 so that every retry waits the same 2 seconds." } }
+        - { id: c, text: { en: "Set HeartbeatSeconds to 2 on the Task state so that slow calls fail sooner." } }
+        - { id: d, text: { en: "Set JitterStrategy to FULL in the retrier so that each wait is randomized." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With `JitterStrategy` set to `FULL`, Step Functions picks each retry wait at random between 0 and the computed exponential interval. Executions that failed together no longer retry together, which reduces repeated throttling while keeping the backoff.
+      options:
+        a: { en: "MaxDelaySeconds caps the waits but keeps them identical across executions, so the retries stay synchronized." }
+        b: { en: "A backoff rate of 1 removes the exponential backoff that the team wants to keep, and all executions still retry at the same moments." }
+        c: { en: "HeartbeatSeconds applies to tasks that send heartbeats, such as callbacks; it does not change when retries happen." }
+    references:
+      - title: Handling errors in Step Functions workflows - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/concepts-error-handling.html
+
+  # ------------------------------------------------------------------ 6
+  - id: aipc01-qz-21-06
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank classifies customer complaints into 12 regulatory categories with one foundation model on Amazon Bedrock. The compliance team has approved only this model for complaint data, and a wrong category causes a reporting error. The bank wants to improve classification accuracy and send complaints on which the system cannot reach a clear decision to an analyst. Classification must finish within 20 seconds.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In a Step Functions Parallel state, ask the approved model for the category five times with a non-zero temperature, take the majority answer in a Lambda function, and send complaints without a clear majority to the analyst queue." } }
+        - { id: b, text: { en: "Create an Amazon Bedrock prompt router between the approved model and a larger model of the same family, and send complaints whose predicted response quality is low to the analyst queue." } }
+        - { id: c, text: { en: "Call the approved model once with a temperature of 0, ask it to rate its own confidence in the answer, and send complaints that it rates below a threshold to the analyst queue." } }
+        - { id: d, text: { en: "Send each complaint to a smaller model first, escalate it to the approved model when the smaller model's answer fails a format check, and send failures of both to the analyst queue." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An ensemble does not require several models: several samples of the same model, generated in parallel with some sampling randomness, can be aggregated by majority vote. Agreement among the samples improves accuracy, and the lack of a clear majority is an objective signal to route the case to a human. A Parallel state keeps the five calls concurrent, well within 20 seconds.
+      options:
+        b: { en: "A prompt router uses a second model, which compliance has not approved, and it chooses between models; it does not aggregate answers or produce an agreement signal." }
+        c: { en: "A single call adds no aggregation, so accuracy does not improve, and a model's rating of its own confidence is not a reliable measure of agreement." }
+        d: { en: "A cascade sends complaint data to a smaller model that compliance has not approved, and a format check says nothing about whether the category is right." }
+    references:
+      - title: Invoke and customize Amazon Bedrock models with Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html
+
+  # ------------------------------------------------------------------ 7
+  - id: aipc01-qz-21-07
+    objective: "2.1.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A logistics company has an internal shipment-tracking REST API that is described by an OpenAPI specification, and three AWS Lambda functions that compute delivery estimates. Agents built by several teams must discover and call all these operations as Model Context Protocol (MCP) tools through a single endpoint, and incoming calls must be authorized with OAuth. The company does not want to write, host or operate an MCP server.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Create an Amazon Bedrock AgentCore Gateway with OAuth inbound authorization, and point the agents to its MCP endpoint." } }
+        - { id: b, text: { en: "Deploy an MCP server on Amazon ECS on AWS Fargate that wraps the API and the functions, behind an Application Load Balancer." } }
+        - { id: c, text: { en: "Add the OpenAPI specification to the gateway as an OpenAPI target so that the API operations become MCP tools." } }
+        - { id: d, text: { en: "Create an action group for the API and one for the functions in an Amazon Bedrock agent, and share the agent's alias with the teams." } }
+        - { id: e, text: { en: "Add the three functions to the gateway as a Lambda target with a tool schema that describes the input of each function." } }
+        - { id: f, text: { en: "Upload the OpenAPI specification to AgentCore Runtime with the MCP protocol so that the runtime generates a tool for each operation." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          AgentCore Gateway converts APIs and Lambda functions into MCP-compatible tools: OpenAPI, Smithy and Lambda are its tool input types. One gateway exposes all targets as a single MCP endpoint and handles inbound OAuth authorization, so the company writes no MCP server code. The OpenAPI target covers the REST API, and the Lambda target, with a schema for each function, covers the delivery estimates.
+      options:
+        b: { en: "An MCP server on ECS works technically, but the company would have to write, host and operate it, which the requirements exclude." }
+        d: { en: "Action groups belong to Amazon Bedrock Agents (now Agents Classic), which is closed to new customers, and they do not expose MCP tools to agents from other frameworks." }
+        f: { en: "AgentCore Runtime hosts agent or MCP server code that you write; it does not generate tools from an OpenAPI specification." }
+    references:
+      - title: "Amazon Bedrock AgentCore Gateway: A secure AI gateway for agents, tools, and models"
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html
+
+  # ------------------------------------------------------------------ 8
+  - id: aipc01-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A travel company's booking agent runs on Amazon Bedrock AgentCore Runtime and uses AgentCore Memory with a semantic long-term memory strategy. When the agent holds a refundable fare, it must record the booking status (held, confirmed or cancelled). A finance reconciliation job reads the exact current status of each booking by booking ID every hour, and a second agent that handles cancellations must read and update the same status.
+
+        Which solution will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Write each status change as an event with CreateEvent, and have the job and the cancellation agent retrieve the status from the long-term records that the semantic strategy extracts." } }
+        - { id: b, text: { en: "Store the status in an Amazon DynamoDB table keyed by booking ID through a tool that both agents call with least-privilege roles, and have the job read the table." } }
+        - { id: c, text: { en: "Write the status to a file in the runtime session's storage so that the agent finds it when the conversation resumes, and give the job read access to the session." } }
+        - { id: d, text: { en: "Keep the status in the agent's message history, and configure a summarizing conversation manager so that the status survives long conversations." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A booking status is business state: other systems must read and update an exact value by key, so it belongs in a store under the company's control, such as DynamoDB, reached through tools. AgentCore Memory serves the agent's conversational context, not records that a finance job queries.
+      options:
+        a: { en: "Long-term memory is generated asynchronously in the background and keeps extracted insights, not authoritative records, so the job could read a stale or reworded status." }
+        c: { en: "Session storage belongs to one runtime session; the reconciliation job and the cancellation agent are not part of that session." }
+        d: { en: "The message history lives within the agent's invocations and a summary may drop or rephrase details; no other system can query it by booking ID." }
+    references:
+      - title: Memory types - Amazon Bedrock AgentCore
+        url: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory-types.html
+
+  # ------------------------------------------------------------------ 9
+  - id: aipc01-qz-21-09
+    objective: "2.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bank's assistant uses the Amazon Bedrock Converse API with Amazon Nova Pro and five tools. In a new identity check flow, the first model turn must request the `verify_customer` tool: never another tool and never plain text. When `verify_customer` finds no matching customer, the model must understand that the call failed and ask the user to enter the customer number again, in the same conversation.
+
+        Which combination of actions will meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set toolChoice to any in the first Converse request of the flow." } }
+        - { id: b, text: { en: "Set toolChoice to tool, with the name verify_customer, in the first Converse request of the flow." } }
+        - { id: c, text: { en: "Set strict to true in the verify_customer specification so that the model calls this tool first." } }
+        - { id: d, text: { en: "On a failed lookup, send a toolResult with the same toolUseId, a text that explains the failure, and the status error." } }
+        - { id: e, text: { en: "On a failed lookup, end the conversation with an application error and start a new Converse conversation." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `toolChoice` with `tool` forces the model to request the named tool, and Amazon Nova models support it. A `toolResult` block with the matching `toolUseId` and `status` set to `error` (supported by Nova and by Anthropic Claude 3 and 4 models) tells the model that the call failed, so it can ask the user for a corrected number in the same conversation.
+      options:
+        a: { en: "With any, the model must request at least one tool, but it can choose any of the five tools, not necessarily verify_customer." }
+        c: { en: "strict makes the model's tool input follow the schema; it does not force the model to call that tool or to call it first." }
+        e: { en: "Ending the conversation loses the context, and the model never learns that the lookup failed, so it cannot ask for a corrected number in the same conversation." }
+    references:
+      - title: ToolChoice - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolChoice.html
+      - title: ToolResultBlock - Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ToolResultBlock.html
+
+  # ------------------------------------------------------------------ 10
+  - id: aipc01-qz-21-10
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurer runs a claims agent as an AWS Step Functions Express workflow: a Reason state calls a model on Amazon Bedrock, a Choice state sends tool requests to an Act state, and the loop repeats until the model gives a final answer. New rules require that a claim above 10,000 USD wait for an adjuster's decision for up to 2 days without running any compute, and that the loop stop after 8 reason-and-act iterations whatever the model returns.
+
+        Which combination of actions will meet these requirements? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Recreate the state machine as a Standard workflow, keeping the same states and the same loop." } }
+        - { id: b, text: { en: "Keep the Express workflow, and have the adjusters' application call SendTaskSuccess when a decision is made." } }
+        - { id: c, text: { en: "Add a Task state with .waitForTaskToken that sends the task token to the adjusters' queue, with a TimeoutSeconds of 172800." } }
+        - { id: d, text: { en: "Add an instruction to the system prompt that tells the model to give its final answer after at most 8 tool calls." } }
+        - { id: e, text: { en: "Keep an iteration counter in the state data, increment it in the Act state, and end the loop with a Choice rule at 8." } }
+        - { id: f, text: { en: "Replace the Choice state with a Map state that runs the Reason and Act states eight times for each claim." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Express workflows run for at most five minutes and support only request-response integrations, so a two-day wait needs a Standard workflow. In it, a `.waitForTaskToken` task pauses without compute until the adjusters' application returns the token, and `TimeoutSeconds` bounds the wait. A counter checked by a Choice state enforces the iteration limit deterministically, outside the model.
+      options:
+        b: { en: "Express workflows do not support the callback pattern and stop after five minutes, so there is no task token to return two days later." }
+        d: { en: "A prompt instruction only makes the model less likely to continue; it is not a control that the workflow enforces." }
+        f: { en: "A Map state runs a fixed set of iterations independently, which breaks the loop: each step must depend on the previous observation and stop at the final answer." }
+    references:
+      - title: Choosing workflow type in Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html
+      - title: Discover service integration patterns in Step Functions - AWS Step Functions
+        url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
