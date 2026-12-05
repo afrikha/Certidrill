@@ -429,20 +429,16 @@ export async function startingProgression(db: PrismaClient, userId: string, code
  */
 export async function certificationLevels(db: PrismaClient, userId: string, locale: Locale): Promise<CertificationProgression[]> {
   const progress = await getProgress(db, userId, locale);
-  const active = await db.certification.findMany({ where: { active: true }, orderBy: { code: "asc" }, include: { blueprints: { where: { current: true } } } });
-  const quizzes = await db.quizAttempt.findMany({
-    where: { userId, passed: true },
-    distinct: ["chapterId"],
-    select: { chapter: { select: { certification: { select: { code: true } } } } },
+  const fromExams = new Map(progress.progression.map((p) => [p.certification, p]));
+  const worked = await db.certification.findMany({
+    where: { active: true, OR: [{ code: { in: [...fromExams.keys()] } }, { courseChapters: { some: { quizAttempts: { some: { userId, passed: true } } } } }] },
+    orderBy: { code: "asc" },
+    select: { code: true, blueprints: { where: { current: true }, select: { structure: true } } },
   });
-  const quizzed = new Set(quizzes.map((q) => q.chapter.certification.code));
-  const levels: CertificationProgression[] = [];
-  for (const c of active) {
-    const found = progress.progression.find((p) => p.certification === c.code);
-    const level = found ?? (quizzed.has(c.code) && c.blueprints[0] ? await startingProgression(db, userId, c.code, c.blueprints[0].structure, locale) : null);
-    if (level) levels.push(level);
-  }
-  return levels;
+  const levels = await Promise.all(
+    worked.map(async (c) => fromExams.get(c.code) ?? (c.blueprints[0] ? startingProgression(db, userId, c.code, c.blueprints[0].structure, locale) : null)),
+  );
+  return levels.filter((l) => l !== null);
 }
 
 /**
