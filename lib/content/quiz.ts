@@ -189,17 +189,24 @@ export function checkQuizFile(raw: unknown, file: string, ctx: QuizContext, bank
     if (ctx.terms) warnings.push(...terminologyWarnings(frenchTexts(item).join("\n"), ctx.terms).map((w) => `${where} ${w}`));
     questions.push({ ...q, position });
   });
-  if (objectives.size <= QUIZ_RULES.length) {
-    for (const o of objectives) if (!tested.has(o)) problems.push(`objective ${o} of the chapter is not tested`);
-  } else if (tested.size < QUIZ_RULES.length) {
-    // More objectives than questions: every question tests a different objective.
-    problems.push(`the chapter has ${objectives.size} objectives: the ${QUIZ_RULES.length} questions must test ${QUIZ_RULES.length} different ones (have ${tested.size})`);
-  }
+  problems.push(...untestedObjectives(objectives, tested));
   if (list.length > QUIZ_RULES.easy) {
     const problem = hardFormatProblem(hardFormats, hardOthers, ctx.examFormats);
     if (problem) problems.push(problem);
   }
   return { quiz: problems.length === 0 ? { chapter: name, file, questions } : null, problems, warnings };
+}
+
+/**
+ * Every objective of the chapter tested, or, when the chapter has more
+ * objectives than a quiz has questions, ten different ones (§4.3).
+ */
+function untestedObjectives(objectives: ReadonlySet<string>, tested: ReadonlySet<string>): string[] {
+  if (objectives.size <= QUIZ_RULES.length) return [...objectives].filter((o) => !tested.has(o)).map((o) => `objective ${o} of the chapter is not tested`);
+  // More objectives than questions: every question tests a different objective.
+  return tested.size < QUIZ_RULES.length
+    ? [`the chapter has ${objectives.size} objectives: the ${QUIZ_RULES.length} questions must test ${QUIZ_RULES.length} different ones (have ${tested.size})`]
+    : [];
 }
 
 /**
