@@ -436,7 +436,7 @@ export async function certificationLevels(db: PrismaClient, userId: string, loca
     select: { code: true, blueprints: { where: { current: true }, select: { structure: true } } },
   });
   const levels = await Promise.all(
-    worked.map((c) => fromExams.get(c.code) ?? (c.blueprints[0] ? startingProgression(db, userId, c.code, c.blueprints[0].structure, locale) : null)),
+    worked.map(async (c) => fromExams.get(c.code) ?? (c.blueprints[0] ? startingProgression(db, userId, c.code, c.blueprints[0].structure, locale) : null)),
   );
   return levels.filter((l) => l !== null);
 }

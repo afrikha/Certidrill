@@ -280,24 +280,24 @@ describe("the student flow (§3, §5)", () => {
       return c.id;
     };
     const others = [await other("zz-900", false), await other("aa-100", true)];
-    const levels = await certificationLevels(db, free.userId, "en");
-    expect(levels.map((l) => [l.certification, l.xp, l.level.n])).toEqual([
-      ["aa-100", 25, 1],
-      ["az-104", 25, 1],
-    ]);
-
-    // With an exam besides the quiz, the level of az-104 comes from the exams (getProgress), not from startingProgression.
-    const exam = await db.attempt.create({
-      data: { userId: free.userId, certificationId, blueprintId: az.id, locale: "en", seed: "levels", status: "submitted", submittedAt: new Date(), scaledScore: 800, passed: true },
-    });
     try {
+      const levels = await certificationLevels(db, free.userId, "en");
+      expect(levels.map((l) => [l.certification, l.xp, l.level.n])).toEqual([
+        ["aa-100", 25, 1],
+        ["az-104", 25, 1],
+      ]);
+
+      // With an exam besides the quiz, the level of az-104 comes from the exams (getProgress), not from startingProgression.
+      await db.attempt.create({
+        data: { userId: free.userId, certificationId, blueprintId: az.id, locale: "en", seed: "levels", status: "submitted", submittedAt: new Date(), scaledScore: 800, passed: true },
+      });
       const fromExams = (await getProgress(db, free.userId, "en")).progression.find((p) => p.certification === "az-104")!;
       expect(fromExams.xp).toBeGreaterThan(25);
       const after = await certificationLevels(db, free.userId, "en");
       expect(after.map((l) => l.certification)).toEqual(["aa-100", "az-104"]);
       expect(after[1]).toEqual(fromExams);
     } finally {
-      await db.attempt.delete({ where: { id: exam.id } });
+      await db.attempt.deleteMany({ where: { userId: free.userId, seed: "levels" } });
       await db.certification.deleteMany({ where: { id: { in: others } } });
     }
   });
