@@ -31,16 +31,18 @@ export default async function AdminHomePage() {
     prisma.entitlement.count({ where: { revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now } } }),
     prisma.examOutcome.count(),
   ]);
-  const stats: Record<AdminSection, string[]> = {
-    certifications: [t("stat_active", { active, total: certifications })],
-    questions: [t("stat_questions", { published, review }), t("stat_reports", { n: reports })],
-    course: [t("stat_chapters", { published: chaptersPublished, total: chapters })],
-    blog: [t("stat_blog", { published: postsPublished, drafts: posts - postsPublished })],
-    users: [t("stat_users", { total: users, recent: newUsers })],
-    activity: [t("stat_logins", { n: logins })],
-    billing: [t("stat_rights", { n: rights })],
-    calibration: [t("stat_outcomes", { n: outcomes })],
+  // Each card's figures, by name.
+  const stats: Record<AdminSection, Record<string, string>> = {
+    certifications: { active: t("stat_active", { active, total: certifications }) },
+    questions: { questions: t("stat_questions", { published, review }), reports: t("stat_reports", { n: reports }) },
+    course: { chapters: t("stat_chapters", { published: chaptersPublished, total: chapters }) },
+    blog: { posts: t("stat_blog", { published: postsPublished, drafts: posts - postsPublished }) },
+    users: { users: t("stat_users", { total: users, recent: newUsers }) },
+    activity: { logins: t("stat_logins", { n: logins }) },
+    billing: { rights: t("stat_rights", { n: rights }) },
+    calibration: { outcomes: t("stat_outcomes", { n: outcomes }) },
   };
+
   // What needs the administrator: questions to review, open reports.
   const attention: Partial<Record<AdminSection, boolean>> = { questions: review > 0 || reports > 0 };
 
@@ -64,7 +66,7 @@ export default async function AdminHomePage() {
               <span className="mt-4 font-semibold group-hover:text-primary">{t(key)}</span>
               <span className="mt-1 text-sm text-muted-foreground">{t(`card_${key}`)}</span>
               <span className="mt-auto space-y-0.5 pt-4 text-xs font-medium text-foreground/80">
-                {stats[key].map((line) => <span key={line} className="block">{line}</span>)}
+                {Object.entries(stats[key]).map(([name, line]) => <span key={name} className="block">{line}</span>)}
               </span>
             </Link>
           </li>
