@@ -80,7 +80,7 @@ AWS fait aussi évoluer son catalogue. En novembre 2026, Certidrill n'en fait ja
 | AWS App Mesh | Arrêté le 30 septembre 2026 | Amazon ECS Service Connect, Amazon VPC Lattice |
 | Amazon Q Developer | Nouvelles inscriptions fermées le 15 mai 2026 | Kiro |
 
-Des noms ont aussi changé : AWS Application Migration Service s'appelle désormais **AWS Transform MGN** ; Amazon QuickSight (que le guide écrit encore) s'appelle désormais **Amazon Quick**. AWS CodeCommit a rouvert aux nouveaux clients le 25 novembre 2025 et constitue une réponse valide. Le délai maximal d'une fonction Lambda est désormais de 30 minutes (1 800 secondes), et les fonctions durables s'exécutent jusqu'à un an.
+Des noms ont aussi changé : AWS Application Migration Service s'appelle désormais **AWS Transform MGN** ; Amazon QuickSight (que le guide écrit encore) s'appelle désormais **Amazon Quick**. AWS CodeCommit a rouvert aux nouveaux clients le 25 novembre 2025 et constitue une réponse valide. Depuis le 19 novembre 2026, une fonction Lambda à la demande (une **Event Function**, comme la documentation Lambda la nomme désormais) peut s'exécuter jusqu'à 30 minutes (1 800 secondes) pour les invocations synchrones, asynchrones et par mappage de source d'événements ; les Web Functions restent à 15 minutes, et sur Lambda Managed Instances les invocations asynchrones et par mappage de source d'événements peuvent durer 90 minutes. Les fonctions durables s'exécutent jusqu'à un an.
 
 <!-- section: confusing-pairs -->
 ## Les familles d'options que l'examen oppose

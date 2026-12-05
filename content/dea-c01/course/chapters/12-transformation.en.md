@@ -20,7 +20,7 @@ Transformation questions describe raw data and a target shape (clean, joined, co
 
 | Service | Strengths | Limits to remember |
 | --- | --- | --- |
-| AWS Lambda | Per-event or per-file work, no servers, scales by request | Maximum timeout of 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations); up to 10,240 MB of memory and of `/tmp` |
+| AWS Lambda | Per-event or per-file work, no servers, scales by request | Maximum timeout of 30 minutes for on-demand Event Functions (synchronous, asynchronous and event source mapping invocations; Web Functions keep 15 minutes; on Lambda Managed Instances 30 minutes synchronous, 90 minutes asynchronous and event source mapping); up to 10,240 MB of memory and of `/tmp` |
 | AWS Glue Spark job | Serverless Spark with DynamicFrames, the Data Catalog, bookmarks and connections | Startup time; billed per DPU-hour |
 | Glue Python shell job | Light Python tasks (calls, small files) without Spark | Single node |
 | Glue streaming job | Continuous Spark on Kinesis or Kafka | Runs and bills while active |
@@ -137,7 +137,7 @@ In a CTAS, partition columns come last in the `SELECT`, in the order of `partiti
 | Transient clusters, serverless | Terminate EMR clusters after their steps, or use EMR Serverless |
 | Less data scanned | Parquet, partitioning, compression, avoiding `SELECT *` |
 | Architecture | Graviton where supported, batch instead of streaming when latency allows |
-| Model calls | Amazon Bedrock batch inference, 50 % below on-demand pricing for supported models |
+| Model calls | Amazon Bedrock batch inference for large backlogs of prompts (asynchronous, input and output in S3) |
 
 > **Exam trap.** Flex suits work that can start late. A job that must finish within a tight SLA every morning stays on the standard execution class.
 
@@ -187,7 +187,7 @@ Large language models in Amazon Bedrock turn unstructured or messy input into st
 | `InvokeModel` or `Converse` from Lambda or a Glue job | Per record or per file, as data arrives |
 | Step Functions optimized integration `bedrock:invokeModel` | A workflow step; inline `Body` up to 256 KiB, or `Input` and `Output` locations in S3 for larger payloads |
 | Distributed Map over S3 objects with a model call per item | Thousands of documents processed in parallel |
-| Bedrock batch inference | Large backlogs with no latency need: input records in S3, asynchronous job, results written to S3, lower price; not for provisioned models |
+| Bedrock batch inference | Large backlogs with no latency need: input records in S3, asynchronous job, results written to S3, no per-request throttling to handle; not for provisioned models |
 
 ```json
 {
@@ -205,7 +205,7 @@ Large language models in Amazon Bedrock turn unstructured or messy input into st
 
 Ask for a fixed output structure (structured outputs or a JSON schema in the prompt), validate it before loading, keep the raw input to reprocess with a better prompt, and retry throttled calls with backoff.
 
-> **Exam tip.** "Classify 20 million archived reviews by next week, MOST cost-effective" is batch inference. Calling the model synchronously for each record in a loop is slower, more expensive and throttled.
+> **Exam tip.** "Classify 20 million archived reviews by next week with the LEAST operational overhead" is batch inference. Calling the model synchronously for each record in a loop is slower, throttled and needs its own retry and orchestration code.
 
 <!-- section: key-points -->
 ## Key points

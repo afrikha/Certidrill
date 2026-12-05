@@ -85,7 +85,7 @@ aws cloudtrail validate-logs \
   --start-time 2026-11-01T00:00:00Z
 ```
 
-> **Exam trap.** EventBridge receives `AWS API Call via CloudTrail` events only if a trail with logging is enabled, and only on the **default** event bus. A rule in the default `ENABLED` state matches write management events; read-only events (`Get*`, `Describe*`, `List*`) need the rule state `ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS`.
+> **Exam trap.** EventBridge receives `AWS API Call via CloudTrail` events only if a trail with logging is enabled, and only on the **default** event bus. A rule in the default `ENABLED` state matches write management events; read-only events (`Get*`, `Describe*`, `List*`) need the rule state `ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS`. To process them on a custom bus (Custom Event Bus - Classic), forward them with a rule on the default bus; for read-only events, both rules need that state.
 
 > **Exam tip.** CloudTrail Lake is closed to new customers (since May 31, 2026). For SQL over CloudTrail history in a new design, query the trail's S3 files with Athena or send the trail to CloudWatch Logs and use Logs Insights.
 
@@ -96,7 +96,7 @@ A **subscription filter** on a CloudWatch Logs log group streams matching events
 
 - Up to **five** subscription filters per log group, plus **one account-level** subscription filter per Region; Standard log class only.
 - Delivery is at least once; retryable errors are retried for up to 24 hours.
-- Cross-account centralization: the central account creates a CloudWatch Logs **destination** (`put-destination`) in front of its stream, with a destination policy allowing the source accounts; each source account subscribes its log groups to that destination ARN.
+- Cross-account centralization: the central account creates a CloudWatch Logs **destination** (`put-destination`) in front of its stream, with a destination policy allowing the source accounts; each source account subscribes its log groups to that destination ARN. The destination must be in the same Region as the log groups it receives, while the stream behind it can be in another Region.
 
 | Requirement | Destination and consumer |
 | --- | --- |

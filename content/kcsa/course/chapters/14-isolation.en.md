@@ -53,7 +53,7 @@ All ordinary containers on a node share the host kernel. A kernel vulnerability 
 | **Kata Containers** | Each Pod runs in a lightweight virtual machine with its own kernel, using hardware virtualization | Stronger boundary, higher startup time and memory overhead |
 | **Separate virtual machines or nodes** | Dedicated kernel and hardware boundary per workload or tenant | Highest cost, lowest density |
 
-With user namespaces, a process that escapes still has no root privileges on the node, which mitigates several high and critical vulnerabilities.
+With user namespaces, a process that escapes still has no root privileges on the node, which mitigates several high and critical vulnerabilities. Because of that mapping, the Baseline and Restricted Pod Security Standards skip their `runAsNonRoot` and `runAsUser` checks for Pods with `hostUsers: false`: such a Pod may run as UID 0 inside its namespace and still pass Restricted.
 
 ```yaml
 apiVersion: v1
@@ -67,7 +67,7 @@ spec:
     image: registry.example.com/tools/app:2.0
 ```
 
-Sandboxed runtimes are selected with a **RuntimeClass** (`node.k8s.io/v1`, stable since v1.20). The cluster administrator configures a handler in containerd or CRI-O on the nodes, creates a cluster-scoped RuntimeClass that names the handler, and Pods request it with `runtimeClassName`. Its `scheduling` field can add a node selector and tolerations so that those Pods land only on nodes that have the runtime; its `overhead` field declares the extra resources the sandbox consumes.
+Sandboxed runtimes are selected with a **RuntimeClass** (`node.k8s.io/v1`, stable since v1.20). The cluster administrator configures a handler in containerd or CRI-O on the nodes, creates a cluster-scoped RuntimeClass that names the handler, and Pods request it with `runtimeClassName`. Its `scheduling` field can add a node selector and tolerations so that those Pods land only on nodes that have the runtime; its `overhead` field declares the extra resources the sandbox consumes. At admission, the RuntimeClass `scheduling` constraints are merged into the Pod: its node selector is combined with the Pod's own (the Pod must satisfy both, and a conflicting value gets the Pod rejected) and its tolerations are added to the Pod's.
 
 ```yaml
 apiVersion: node.k8s.io/v1

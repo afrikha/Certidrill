@@ -22,7 +22,7 @@ Pods come and go with new IPs. A **Service** gives a set of Pods, chosen by a **
 | --- | --- | --- |
 | **ClusterIP** (default) | Inside the cluster only | A virtual IP from the Service range |
 | **NodePort** | Outside, on every node's IP at a static port (default range 30000-32767) | Builds on a ClusterIP |
-| **LoadBalancer** | Outside, through an external load balancer | Provisioned by the cloud-controller-manager or another load balancer implementation; builds on a NodePort |
+| **LoadBalancer** | Outside, through an external load balancer | Provisioned by the cloud-controller-manager or another load balancer implementation; builds on a NodePort. Without an implementation, `EXTERNAL-IP` stays `<pending>` while the ClusterIP and node port already work |
 | **ExternalName** | Inside | DNS returns a **CNAME** to `spec.externalName`; no proxying, no selector |
 | **Headless** (`clusterIP: None`) | Inside | No virtual IP, no load balancing: DNS returns the IPs of the individual Pods; used with StatefulSets |
 
@@ -103,6 +103,7 @@ By default every Pod accepts traffic from everywhere and can send traffic anywhe
 - A Pod is **isolated** for ingress (or egress) as soon as one policy selects it with that type in `policyTypes`; then only what some policy allows gets through.
 - Policies only **allow**; they are additive (the union applies) and have no order.
 - Sources and destinations: `podSelector` (Pods of the same namespace), `namespaceSelector`, `ipBlock` (CIDR ranges outside the cluster), plus ports.
+- Inside one `from` (or `to`) list, separate items (`- namespaceSelector: ...` then `- podSelector: ...`) are **ORed**; `namespaceSelector` and `podSelector` in the **same** item are **ANDed** (those Pods in those namespaces). One dash more or less changes the meaning.
 - The CNI plugin enforces them. With a plugin that doesn't support NetworkPolicy, the objects are accepted and ignored.
 
 ```yaml

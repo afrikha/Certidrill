@@ -11,7 +11,7 @@ A GenAI API differs from a CRUD API in three ways: responses are long and produc
 | Integration timeouts | REST default 50 ms to 29 seconds; raise it above 29 seconds only for Regional or private APIs (may reduce the account throttle quota), or stream; WebSocket integrations stay at 29 seconds |
 | Input token limits | Validate size at the edge (`maxLength` in the request model); count tokens with the free `CountTokens` operation; trim or summarize old conversation turns; keep retrieved context within a token budget |
 | Output token limits | Set `maxTokens` per use case; treat `stopReason` `max_tokens` as truncated output (continue or ask a shorter question) and `model_context_window_exceeded` as an input that must shrink |
-| Model timeouts | SDK `read_timeout` above the longest expected generation (the botocore default is 60 seconds); retry `ModelTimeoutException` once, then reduce the request or stream |
+| Model timeouts | SDK `read_timeout` above the longest expected generation (at least 120 seconds for structured outputs, whose first request with a new schema can take about 90 seconds to compile); retry `ModelTimeoutException` once, then reduce the request or stream |
 | Retries | SDK `standard` or `adaptive` retry mode with exponential backoff and jitter; idempotency keys on asynchronous submissions so a retried `POST` doesn't create two jobs |
 | Cost visibility | Return or log `usage.inputTokens` and `usage.outputTokens` per call, tagged with `requestMetadata` |
 
@@ -36,7 +36,7 @@ while count["inputTokens"] > budget and len(history) > 2:
 | Element | Purpose |
 | --- | --- |
 | `a.conversation()` | Multi-turn chat route with streaming responses; owner-based authorization only; conversations and messages stored automatically in DynamoDB so users can resume them |
-| `a.generation()` | Single request-response route (an AWS AppSync query), for example structured extraction or summaries; authorization for authenticated users, guests, groups or a public API key |
+| `a.generation()` | Single request-response route (an AWS AppSync query), for example structured extraction or summaries |
 | `aiModel`, `systemPrompt` | Bedrock model and instructions of the route |
 | `@aws-amplify/ui-react-ai`: `AIConversation`, `useAIConversation`, `useAIGeneration` | Ready-made React chat UI component and hooks |
 

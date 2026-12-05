@@ -97,7 +97,7 @@ aws redshift create-cluster --cluster-identifier analytics \
   --master-username admin --manage-master-password
 ```
 
-Avec `--manage-master-password`, Redshift génère le mot de passe administrateur, le stocke dans Secrets Manager et en assure la rotation tous les 30 jours par défaut ; vous ne pouvez pas passer en plus un mot de passe d'utilisateur principal. Si le cluster est en pause au moment de la rotation, celle-ci échoue et s'arrête jusqu'à un appel à `RotateSecret`.
+Avec `--manage-master-password`, Redshift génère le mot de passe administrateur, le stocke dans Secrets Manager et en assure la rotation tous les 30 jours par défaut ; vous ne pouvez pas passer en plus un mot de passe d'utilisateur principal. Si le cluster est en pause au moment de la rotation (ou, pour Redshift Serverless, si l'espace de noms n'a pas de groupe de travail associé), celle-ci échoue et s'arrête jusqu'à un appel à `RotateSecret`.
 
 Règles propres aux services : les secrets SASL/SCRAM d'Amazon MSK doivent avoir un nom qui commence par le préfixe `AmazonMSK_` et être chiffrés avec une clé KMS gérée par le client (pas la clé par défaut de Secrets Manager). Les connexions Glue peuvent référencer un secret au lieu de stocker un nom d'utilisateur et un mot de passe.
 
@@ -186,7 +186,7 @@ Dans un service **géré** (ou sans serveur), AWS exploite l'infrastructure, le 
 | --- | --- | --- |
 | Exemples | Kafka, Spark, Airflow ou PostgreSQL sur EC2 | Amazon MSK, EMR Serverless ou AWS Glue, Amazon MWAA, Amazon RDS |
 | Correctifs, durcissement du système d'exploitation | Vous | AWS (dans des fenêtres de maintenance que vous choisissez pour certains services) |
-| Authentification | Utilisateurs du système, clés SSH, utilisateurs du moteur, Kerberos ou LDAP que vous exploitez | IAM (contrôle d'accès IAM de MSK, rôles de tâche Glue et EMR Serverless, authentification IAM de RDS), plus des utilisateurs du moteur si nécessaire |
+| Authentification | Utilisateurs du système, clés SSH, utilisateurs du moteur, Kerberos ou LDAP que vous exploitez | IAM (contrôle d'accès IAM de MSK, seule authentification des clients de MSK Serverless ; rôles de tâche Glue et EMR Serverless, authentification IAM de RDS), plus des utilisateurs du moteur si nécessaire |
 | Réseau | Groupes de sécurité, plus tout ce qui est sur l'instance | Groupes de sécurité et points de terminaison du service |
 | Informations d'identification | Stockées et renouvelées par vos scripts | Intégrations Secrets Manager, rotation gérée |
 | Mise à l'échelle et disponibilité | Vous les concevez | Intégrées ou configurées |

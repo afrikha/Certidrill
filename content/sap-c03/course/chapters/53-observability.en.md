@@ -151,7 +151,7 @@ aws cloudwatch put-composite-alarm --alarm-name orders-user-impact \
 | --- | --- |
 | Foundation model latency | `AWS/Bedrock` `InvocationLatency` (milliseconds) and, for streaming chat, `TimeToFirstToken`, per `ModelId` |
 | Errors and throttling | `InvocationClientErrors`, `InvocationServerErrors`, `InvocationThrottles`; requests that fail before the model is identified have no `ModelId` dimension, so alarm on the undimensioned metric too |
-| Usage and cost drivers | `InputTokenCount`, `OutputTokenCount`, cache read and write token counts, `EstimatedTPMQuotaUsage` against the tokens-per-minute quota |
+| Usage and cost drivers | `InputTokenCount`, `OutputTokenCount`, cache read and write token counts, `EstimatedTPMQuotaUsage`, an approximation of tokens-per-minute quota use; throttling reserves the input tokens plus `max_tokens` up front, which this metric doesn't reflect, so don't use it as the only indicator |
 | Prompts and responses for audit or debugging | Model invocation logging (off by default) to CloudWatch Logs and/or S3, with delivery success and failure metrics |
 | Safety controls | `AWS/Bedrock/Guardrails`: `InvocationsIntervened`, latency, by `GuardrailPolicyType` and input or output source |
 | Agent performance | AgentCore Observability: sessions, traces and spans of each step, with session count, latency, duration, token usage and error rates in the `bedrock-agentcore` namespace and the CloudWatch GenAI observability page; AgentCore Evaluations online for quality scores |
@@ -162,7 +162,7 @@ AgentCore Observability needs Transaction Search enabled once per account. Agent
 
 SageMaker Model Monitor (data quality, model quality, bias drift, feature attribution drift) is no longer open to new customers; existing users keep it. AWS points new designs to open-source monitoring solutions it publishes (Evidently, MLflow) running in the account, with CloudWatch for system metrics and SNS for alerts.
 
-> **Exam tip.** Rising `InvocationThrottles` with stable traffic is a quota problem (request a higher tokens-per-minute quota, use cross-Region inference or provisioned throughput), not a model-quality problem. A drop in answer quality with normal latency is a job for evaluations, not for latency alarms.
+> **Exam tip.** Rising `InvocationThrottles` with stable traffic is a quota problem, not a model-quality problem: first check for an oversized `max_tokens`, which reserves quota for output that is never produced, then request a higher tokens-per-minute quota or use cross-Region inference or provisioned throughput. A drop in answer quality with normal latency is a job for evaluations, not for latency alarms.
 
 <!-- section: user-experience | objectives: 5.3.6 -->
 ## Monitoring the user experience: synthetics and RUM

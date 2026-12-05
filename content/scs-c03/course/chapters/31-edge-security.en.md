@@ -39,7 +39,7 @@ Defense in depth: block at the edge first (CloudFront with WAF and Shield), keep
 | Origin | Control |
 | --- | --- |
 | S3 bucket | **Origin access control (OAC)**: bucket policy for the `cloudfront.amazonaws.com` service principal with `AWS:SourceArn` equal to the distribution ARN; supports SSE-KMS (add the same principal to the key policy) and `PUT` or `DELETE`. Origin access identity (OAI) is legacy |
-| ALB, NLB or EC2 instance in a private subnet | **CloudFront VPC origins**: no public IP; allow inbound from the origin-facing prefix list `com.amazonaws.global.cloudfront.origin-facing` or, more strictly, from the service-managed security group `CloudFront-VPCOrigins-Service-SG` |
+| ALB, NLB or EC2 instance in a private subnet | **CloudFront VPC origins**: no public IP; allow inbound from the origin-facing prefix list `com.amazonaws.global.cloudfront.origin-facing` or, more strictly, from the service-managed security group `CloudFront-VPCOrigins-Service-SG`. The VPC needs an internet gateway (not used for the origin traffic); an NLB needs a security group and can't have TLS listeners; inbound network ACLs aren't evaluated and Lambda@Edge origin triggers aren't supported |
 | Public ALB | Security group allowing only the CloudFront origin-facing prefix list, plus the secret header check |
 
 ```json

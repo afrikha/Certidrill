@@ -77,7 +77,7 @@ Ces modèles se combinent souvent avec les modèles de service :
 | Modèle de service | Vous gérez | Exemple AWS |
 | --- | --- | --- |
 | Infrastructure as a service (IaaS) | Système d'exploitation, environnement d'exécution, application, données | Amazon EC2 |
-| Platform as a service (PaaS) | Application et données | AWS Elastic Beanstalk |
+| Platform as a service (PaaS) | Application et données | Exemple AWS le plus proche : AWS Elastic Beanstalk (AWS gère la plateforme, mais vous gardez le contrôle complet des ressources sous-jacentes) |
 | Software as a service (SaaS) | Seulement votre utilisation du logiciel et vos données | Une application complète fournie par Internet |
 
 > **Conseil d'examen.** « Garder certains systèmes dans le centre de données sur site et les relier à AWS », c'est l'hybride. « Exécuter des services AWS dans notre propre centre de données », c'est AWS Outposts.

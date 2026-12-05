@@ -57,9 +57,9 @@ End-user computing services run desktops, applications or browsers in AWS and **
 
 | Part | What it does |
 | --- | --- |
-| **Amplify Hosting** | Connects a Git repository, builds and deploys the web app at every commit (CI/CD), and serves it globally through Amazon CloudFront; custom domains, branch previews |
-| **Backend building** | Adds cloud features with little code: user sign-in (Amazon Cognito), data and APIs (AWS AppSync, Amazon DynamoDB), file storage (Amazon S3), functions (AWS Lambda) |
-| **Client libraries and UI components** | Connect the frontend (React, Next.js, Angular, Vue, iOS, Android, Flutter, React Native) to these backend features |
+| **Amplify Hosting** | Connects a Git repository (GitHub, GitLab or Bitbucket), builds and deploys the web app at every commit (CI/CD), and serves it through the AWS global content delivery network (CDN); feature branches for production and staging, pull request previews, custom domains, server-side rendering (Next.js) |
+| **AWS Amplify (Gen 3)** | The new AWS Amplify, which AWS recommends for new web app deployments: builds, hosts and scales a web app (Next.js, Nuxt, Astro) from GitHub or GitLab, with `preview` and `production` environments, and adds in one command a backend of managed PostgreSQL, user sign-in and a Data API |
+| **Backend building and client libraries (Amplify Gen 2)** | Define backend features such as user sign-in and data in TypeScript code, and connect web and mobile frontends to them |
 
 | Requirement | Service |
 | --- | --- |
@@ -96,5 +96,5 @@ End-user computing services run desktops, applications or browsers in AWS and **
 - AWS CLI: terminal and scripts. SDKs: application code. CodeBuild: build and test. CodePipeline: release pipeline. X-Ray: request tracing.
 - WorkSpaces: virtual desktops. AppStream 2.0 (WorkSpaces Applications): streamed applications. WorkSpaces Secure Browser: streamed browser for web and SaaS apps.
 - End-user computing streams pixels; data stays in AWS.
-- AWS Amplify: build, deploy and host full-stack web and mobile apps; Amplify Hosting gives Git-based CI/CD and CloudFront delivery.
+- AWS Amplify: build, deploy and host full-stack web and mobile apps; Amplify Hosting gives Git-based CI/CD, pull request previews and CDN delivery; the new AWS Amplify (Gen 3) adds a managed PostgreSQL database, sign-in and a Data API.
 - AWS IoT Core: secure device connection, MQTT messaging, registry, device shadow, rules engine. IoT Device Management: fleet onboarding, monitoring and updates.

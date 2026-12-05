@@ -22,7 +22,7 @@ L'**inférence entre Régions (cross-Region inference)** achemine les requêtes,
 | --- | --- | --- |
 | Lieu du traitement | Régions de la zone géographique | Toute Région commerciale prise en charge |
 | Coût | Tarif standard | Environ 10 % d'économie |
-| Exigence SCP | Autoriser chaque Région de destination du profil | Autoriser `aws:RequestedRegion` à la valeur `unspecified` |
+| Exigence SCP | Autoriser chaque Région de destination du profil | Autoriser `aws:RequestedRegion` à la valeur `unspecified`, ou exempter le profil global par une condition `bedrock:InferenceProfileArn` dans la SCP de refus de Régions |
 | À choisir pour | Exigences de résidence des données | Coût et débit sans restriction géographique |
 
 Le trafic entre Régions reste sur le réseau AWS et est chiffré en transit ; CloudTrail journalise l'appel dans la Région source, avec la Région de traitement dans `additionalEventData.inferenceRegion`. Les profils d'inférence ne prennent pas en charge Provisioned Throughput.

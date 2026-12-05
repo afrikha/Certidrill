@@ -58,7 +58,7 @@ A **software bill of materials (SBOM)** is a machine-readable inventory of the c
 
 | Format | Maintained by | Notes |
 | --- | --- | --- |
-| **SPDX** | The Linux Foundation | Software Package Data Exchange; an ISO/IEC standard (ISO/IEC 5962:2021); strong focus on licensing as well as components |
+| **SPDX** | The Linux Foundation | Software Package Data Exchange, renamed System Package Data Exchange with SPDX 3; an ISO/IEC standard (ISO/IEC 5962:2021); strong focus on licensing as well as components |
 | **CycloneDX** | OWASP | Security-oriented; also describes services, vulnerabilities (VEX) and other bills of materials |
 
 How SBOMs are used in a cloud native pipeline:

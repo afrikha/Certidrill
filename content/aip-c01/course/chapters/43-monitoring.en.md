@@ -34,7 +34,7 @@ Requests that fail before Bedrock resolves the model are published without the `
 
 **Model invocation logging** is the source for detailed request and response analysis:
 
-- Disabled by default; configured per account and per Region; covers `Converse`, `ConverseStream`, `InvokeModel` and `InvokeModelWithResponseStream` on `bedrock-runtime`.
+- Disabled by default; configured per account and per Region; covers `Converse`, `ConverseStream`, `InvokeModel` and `InvokeModelWithResponseStream` on `bedrock-runtime`; calls through the `bedrock-mantle` endpoint are not captured.
 - Destinations: CloudWatch Logs, Amazon S3, or both, in the same account and Region. Choose the data types to log (text, image, embedding, video, audio).
 - JSON bodies up to 100 KB are logged inline; larger bodies and binary data go to S3 (for CloudWatch Logs, only if a large-data S3 location is configured).
 - Each record holds `modelId`, `operation`, `identity.arn`, the optional caller-supplied `requestMetadata`, the input and output bodies and token counts.

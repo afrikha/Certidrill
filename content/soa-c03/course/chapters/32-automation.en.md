@@ -112,14 +112,14 @@ Patch compliance can be exported as CSV reports to an S3 bucket; compliance is a
 
 **Maintenance Windows** define a schedule (cron or rate, with time zone), a duration in hours and a **cutoff** (no new task starts during the last hours), registered targets and tasks of four types: Run Command, Automation, Lambda and Step Functions. Each task targets nodes of a single account-Region pair.
 
-**Session Manager** opens shell or port-forwarding sessions through SSM Agent: no inbound security group rule, no SSH key, no bastion host. Access is an IAM decision (`ssm:StartSession`, restricted by resource tags), sessions can be encrypted with a KMS key, and session preferences send the full session output to S3 or CloudWatch Logs. CloudTrail records who started and ended a session, not what was typed.
+**Session Manager** opens shell or port-forwarding sessions through SSM Agent: no inbound security group rule, no SSH key, no bastion host. Access is an IAM decision (`ssm:StartSession`, restricted by resource tags), sessions can be encrypted with a KMS key, and session preferences send the full session output to S3 or CloudWatch Logs. CloudTrail records who started and ended a session, not what was typed. Session logging covers shell sessions only: it isn't available for port forwarding or SSH sessions.
 
 > **Exam trap.** "Auditors need every command typed during interactive sessions" is Session Manager logging to S3 or CloudWatch Logs. CloudTrail alone records `StartSession` and `TerminateSession` only.
 
 <!-- section: eventbridge-automation | objectives: 3.2.2 -->
 ## Event-driven automation with EventBridge
 
-An event is JSON with `source`, `detail-type` and `detail`. AWS services publish to the **default event bus** of each Region; applications publish to custom buses. A **rule** matches an **event pattern** and sends the event to up to five targets. Arrays in a pattern are OR, fields are AND, and filters such as `prefix`, `numeric`, `anything-but` and `exists` refine the match.
+An event is JSON with `source`, `detail-type` and `detail`. AWS services publish to the **default event bus** of each Region; applications publish to custom buses. A **rule** matches an **event pattern** and sends the event to up to five targets. Arrays in a pattern are OR, fields are AND, and filters such as `prefix`, `numeric`, `anything-but` and `exists` refine the match. Several filters in one array are alternatives (OR), `wildcard` works on event bus rules only, and if a key appears twice in the same pattern object only the last one is kept.
 
 This rule reacts to anyone opening a security group:
 
@@ -166,7 +166,7 @@ Lambda is the glue for custom logic. Give its execution role only the actions it
 <!-- section: ai-operations | objectives: 3.2.2 -->
 ## AWS DevOps Agent and AI-assisted operations
 
-**AWS DevOps Agent** (generally available since March 31, 2026) is an AI agent for incident response. Administrators create **Agent Spaces** that define the AWS accounts, third-party tools and permissions the agent may use. Investigations start automatically from connected alerting sources and tickets (CloudWatch, Datadog, PagerDuty, ServiceNow and others), through **webhooks** for event-driven automation, or manually from the agent's web app. The agent builds an application topology, correlates telemetry, code and deployment history to find the root cause, proposes mitigation steps and, from past incidents, prevention recommendations; it can hand code changes to Kiro as agent-ready instructions.
+**AWS DevOps Agent** (generally available since March 31, 2026) is an AI agent for incident response; the exam guide uses this name, and the current user guide is titled "AWS Ops Agent (formerly DevOps Agent)", so expect either name. Administrators create **Agent Spaces** that define the AWS accounts, third-party tools and permissions the agent may use. Investigations start automatically from connected alerting sources and tickets (CloudWatch, Datadog, PagerDuty, ServiceNow and others), through **webhooks** for event-driven automation, or manually from the agent's web app. The agent builds an application topology, correlates telemetry, code and deployment history to find the root cause, proposes mitigation steps and, from past incidents, prevention recommendations; it can hand code changes to Kiro as agent-ready instructions.
 
 | Need | Answer |
 | --- | --- |

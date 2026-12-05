@@ -102,7 +102,7 @@ Since v1.22 that token is obtained through the **TokenRequest** API:
 
 | Property | Projected (bound) token | Legacy Secret-based token |
 | --- | --- | --- |
-| Lifetime | Time-limited (`expirationSeconds` defaults to 1 hour, minimum 10 minutes) | Never expires |
+| Lifetime | Time-limited (`expirationSeconds` defaults to 1 hour, minimum 10 minutes); for the automatically mounted token, the API server's `--service-account-extend-token-expiration` (default `true`) extends the expiry up to 1 year for compatibility, while the kubelet still rotates it | Never expires |
 | Rotation | The kubelet requests a new token when the current one is older than 80 % of its lifetime or older than 24 hours | None |
 | Binding | Bound to the Pod: deleting the Pod invalidates it | Valid until the Secret is deleted |
 | Audience | Set per projection (`audience`), defaults to the API server | No audience claim |
@@ -131,7 +131,7 @@ automountServiceAccountToken: false
 - Container-level `securityContext` overrides Pod level; `fsGroup` is Pod level, `privileged` and `capabilities` container level.
 - Hardened container: `runAsNonRoot: true`, non-zero `runAsUser`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, drop `ALL`, seccomp `RuntimeDefault`.
 - `allowPrivilegeEscalation` defaults to `true` and cannot be `false` with `privileged` or `SYS_ADMIN`.
-- Risky: `privileged`, `hostNetwork`, `hostPID`, `hostIPC`, `hostPath`, `hostPort`, added capabilities; Baseline forbids them.
+- Risky: `privileged`, `hostNetwork`, `hostPID`, `hostIPC`, `hostPath`, `hostPort`, added capabilities; Baseline forbids them (for `hostPort`, the built-in Pod Security Admission accepts only an undefined or `0` value).
 - Creating Pods is an escalation path when no Pod security policy is enforced.
 - ServiceAccount tokens are projected, time-limited (1 hour default), rotated by the kubelet and bound to the Pod.
 - `automountServiceAccountToken: false` on ServiceAccount or Pod; the Pod value wins.

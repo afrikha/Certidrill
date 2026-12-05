@@ -51,7 +51,7 @@ Grant only the permissions required to perform a task, on the resources it needs
 <!-- section: root-user | objectives: 2.3.2, 2.3.8, 2.3.9 -->
 ## Protecting the root user
 
-The **root user** is the identity created with the AWS account (its email address). It has **complete, unrestricted access** to every resource and to billing, and IAM policies can't limit it: a compromised root user means a compromised account.
+The **root user** is the identity created with the AWS account (its email address). It has **complete, unrestricted access** to every resource and to billing, and IAM policies can't limit it (only a service control policy can restrict the root user of a member account in AWS Organizations): a compromised root user means a compromised account.
 
 Tasks that **only the root user** can perform include:
 

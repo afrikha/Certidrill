@@ -83,7 +83,7 @@ Pour les enregistrements d'alias vers un équilibreur de charge ou un autre alia
 | Flotte EC2 | Groupe Auto Scaling avec des sous-réseaux dans au moins deux (de préférence trois) zones de disponibilité ; il lance dans la zone qui a le moins d'instances et rééquilibre (lancement avant résiliation) quand une zone redevient disponible |
 | Application Load Balancer | Au moins deux zones obligatoires ; équilibrage de charge entre zones toujours actif au niveau de l'équilibreur (désactivable par groupe cible) |
 | Network Load Balancer et Gateway Load Balancer | Équilibrage de charge entre zones désactivé par défaut ; activez-le quand les cibles sont réparties inégalement entre les zones |
-| Passerelle NAT | Ressource zonale : une par zone, la table de routage de chaque sous-réseau privé pointant vers la passerelle NAT de sa propre zone |
+| Passerelle NAT | Passerelle NAT zonale : une par zone, la table de routage de chaque sous-réseau privé pointant vers la passerelle NAT de sa propre zone ; ou une passerelle NAT régionale, qui s'étend automatiquement aux zones où vous exécutez des ressources |
 | Amazon EFS | Système de fichiers régional (données dans plusieurs zones) pour la production ; One Zone est moins cher mais zonal |
 | Amazon FSx | Le déploiement Multi-AZ (Windows File Server, ONTAP) ajoute un serveur de secours dans une autre zone |
 | Volume EBS | Réside dans une seule zone : s'appuyer sur des instantanés et sur un niveau applicatif multizone |
@@ -118,5 +118,5 @@ Faits d'exploitation :
 - Lisez le code de motif : `Target.Timeout` est en général un groupe de sécurité, `Target.ResponseCodeMismatch` une redirection ou un mauvais chemin, `Target.NotInUse` une zone non activée.
 - Activez le type de vérification ELB sur le groupe Auto Scaling ; le délai de désinscription est de 300 secondes par défaut.
 - Route 53 : vérificateurs toutes les 30 ou 10 secondes, seuil d'échec de 3, sain au-delà de 18 %, autoriser la liste de préfixes `route53-healthchecks`, métriques uniquement dans us-east-1, Évaluer l'état de la cible pour les alias ; vérifications de point de terminaison privé ou d'alarme CloudWatch pour les ressources privées.
-- Répartissez les groupes Auto Scaling sur plusieurs zones, une passerelle NAT par zone, EFS régional et FSx Multi-AZ ; décalage de zone ARC (jusqu'à trois jours) et décalage de zone automatique avec exercices.
+- Répartissez les groupes Auto Scaling sur plusieurs zones, une passerelle NAT zonale par zone (ou une passerelle NAT régionale), EFS régional et FSx Multi-AZ ; décalage de zone ARC (jusqu'à trois jours) et décalage de zone automatique avec exercices.
 - Instance RDS Multi-AZ : un secours synchrone non lisible, basculement de 60 à 120 secondes ; cluster de base de données Multi-AZ : deux lecteurs lisibles ; Aurora : réplicas par niveaux, basculement en général sous 30 à 60 secondes ; RDS Proxy raccourcit le basculement.

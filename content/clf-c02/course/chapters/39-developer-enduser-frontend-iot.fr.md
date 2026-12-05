@@ -57,9 +57,9 @@ Les services de calcul pour l'utilisateur final exécutent des bureaux, des appl
 
 | Composant | Ce qu'il fait |
 | --- | --- |
-| **Amplify Hosting** | Se connecte à un dépôt Git, compile et déploie l'application web à chaque commit (CI/CD) et la diffuse dans le monde entier via Amazon CloudFront ; domaines personnalisés, aperçus par branche |
-| **Création du back-end** | Ajoute des fonctionnalités cloud avec peu de code : connexion des utilisateurs (Amazon Cognito), données et API (AWS AppSync, Amazon DynamoDB), stockage de fichiers (Amazon S3), fonctions (AWS Lambda) |
-| **Bibliothèques clientes et composants d'interface** | Relient le front-end (React, Next.js, Angular, Vue, iOS, Android, Flutter, React Native) à ces fonctionnalités du back-end |
+| **Amplify Hosting** | Se connecte à un dépôt Git (GitHub, GitLab ou Bitbucket), compile et déploie l'application web à chaque commit (CI/CD) et la diffuse via le réseau mondial de diffusion de contenu (CDN) d'AWS ; branches de fonctionnalité pour la production et la préproduction, aperçus des pull requests, domaines personnalisés, rendu côté serveur (Next.js) |
+| **AWS Amplify (Gen 3)** | Le nouvel AWS Amplify, qu'AWS recommande pour les nouveaux déploiements d'applications web : crée, héberge et met à l'échelle une application web (Next.js, Nuxt, Astro) depuis GitHub ou GitLab, avec des environnements `preview` et `production`, et ajoute en une commande un back-end composé d'une base PostgreSQL gérée, de la connexion des utilisateurs et d'une Data API |
+| **Création du back-end et bibliothèques clientes (Amplify Gen 2)** | Définissent dans du code TypeScript des fonctionnalités de back-end comme la connexion des utilisateurs et les données, et y relient des front-ends web et mobiles |
 
 | Exigence | Service |
 | --- | --- |
@@ -96,5 +96,5 @@ Les services de calcul pour l'utilisateur final exécutent des bureaux, des appl
 - AWS CLI : terminal et scripts. SDKs : code d'application. CodeBuild : build et tests. CodePipeline : pipeline de publication. X-Ray : traçage des requêtes.
 - WorkSpaces : bureaux virtuels. AppStream 2.0 (WorkSpaces Applications) : applications diffusées. WorkSpaces Secure Browser : navigateur diffusé pour les applications web et SaaS.
 - Le calcul pour l'utilisateur final diffuse des pixels ; les données restent dans AWS.
-- AWS Amplify : créer, déployer et héberger des applications web et mobiles full-stack ; Amplify Hosting apporte le CI/CD depuis Git et la diffusion par CloudFront.
+- AWS Amplify : créer, déployer et héberger des applications web et mobiles full-stack ; Amplify Hosting apporte le CI/CD depuis Git, les aperçus des pull requests et la diffusion par CDN ; le nouvel AWS Amplify (Gen 3) ajoute une base PostgreSQL gérée, la connexion des utilisateurs et une Data API.
 - AWS IoT Core : connexion sécurisée des appareils, messagerie MQTT, registre, shadow d'appareil, moteur de règles. IoT Device Management : intégration, surveillance et mise à jour des flottes.

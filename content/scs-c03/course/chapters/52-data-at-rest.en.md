@@ -30,7 +30,7 @@ To guarantee that only an approved key is used, combine default encryption with 
       "Action": "s3:PutObject",
       "Resource": "arn:aws:s3:::example-claims-archive/*",
       "Condition": {
-        "StringNotEqualsIfExists": {
+        "ArnNotEqualsIfExists": {
           "s3:x-amz-server-side-encryption-aws-kms-key-id": "arn:aws:kms:eu-west-3:111122223333:key/1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d"
         }
       }
@@ -52,7 +52,7 @@ Each service has its own rule for when encryption can be chosen and whether it c
 | --- | --- | --- |
 | Amazon EBS | Encryption by default is an account setting per Region, with a default KMS key you choose | New volumes only; an existing unencrypted volume is encrypted by copying a snapshot with encryption and creating a new volume |
 | Amazon RDS and Aurora | Encryption chosen at creation with an AWS managed or customer managed key; replicas and snapshots inherit it | Never in place: snapshot, copy the snapshot with a KMS key, restore to a new instance or cluster |
-| Amazon DynamoDB | Always encrypted; AWS owned key by default, or an AWS managed key, or a customer managed key | The key type can be switched on an existing table |
+| Amazon DynamoDB | Always encrypted; AWS owned key by default, or an AWS managed key, or a customer managed key | The key type can be switched on an existing table; if its customer managed key is disabled or scheduled for deletion, the table becomes inaccessible and is archived after 7 days |
 | Amazon EFS | Encryption at rest chosen at creation | Never in place: create an encrypted file system and copy the data (DataSync) |
 | Amazon S3 | SSE-S3 by default; bucket default encryption can be SSE-KMS or DSSE-KMS | New writes use the new default; existing objects keep their encryption until copied (S3 Batch Operations) |
 
@@ -62,7 +62,7 @@ aws ec2 enable-ebs-encryption-by-default --region eu-west-3
 aws ec2 modify-ebs-default-kms-key-id --kms-key-id alias/ebs-workloads --region eu-west-3
 ```
 
-**Sharing encrypted data across accounts.** Snapshots and AMIs encrypted with an AWS managed key (`aws/ebs`, `aws/rds`) can't be shared, because that key's policy can't be edited. Re-encrypt the copy with a customer managed key, allow the other account in its key policy, then share; the receiving account copies it again under its own key, so its restores don't depend on the source key.
+**Sharing encrypted data across accounts.** Snapshots and AMIs encrypted with an AWS managed key (`aws/ebs`, `aws/rds`) can't be shared as they are, because that key's policy can't be edited. Re-encrypt the copy with a customer managed key (for an EBS snapshot, you can instead associate a customer managed key with it, without re-encryption or a copy), allow the other account in its key policy, then share; the receiving account copies it again under its own key, so its restores don't depend on the source key.
 
 > **Exam trap.** Turning on EBS encryption by default doesn't touch existing volumes and applies to one Region only. A stem asking to "ensure all existing and future volumes are encrypted in every Region" needs the setting in every Region, a migration for the existing volumes, and a detective control such as the AWS Config managed rule for encrypted volumes.
 
@@ -147,7 +147,7 @@ Assume the attacker holds administrator credentials in the workload account. The
 | --- | --- |
 | Vault access policy | Resource policy on the vault, for example denying `backup:DeleteRecoveryPoint` to everyone except a recovery role |
 | Vault Lock, governance mode | Blocks deletion and lifecycle changes, but principals with sufficient IAM permissions can remove the lock |
-| Vault Lock, compliance mode | After the grace time (at least 72 hours, `--changeable-for-days`), nobody, root user and AWS included, can delete unexpired recovery points, change the lock or delete a non-empty vault |
+| Vault Lock, compliance mode | After the grace time (at least 72 hours, `--changeable-for-days`), nobody, root user and AWS included, can delete unexpired recovery points, change the lock or delete a non-empty vault through AWS Backup; EBS snapshot recovery points stay reachable through EC2 APIs (`ec2:ModifySnapshotAttribute`), so block those with IAM policies or SCPs |
 | Minimum and maximum retention | Backup and copy jobs with a retention outside the range (1 to 36,500 days) fail |
 | Logically air-gapped vault | Always compliance-locked; AWS owned key by default or a customer managed key set at creation; shared with specific account IDs through AWS RAM for restores elsewhere; with multi-party approval, recoverable even if the owning account is inaccessible |
 
@@ -163,7 +163,7 @@ aws ec2 lock-snapshot --snapshot-id snap-0a1b2c3d4e5f67890 --lock-mode complianc
 | Targets | All volumes or instances in the Region without recent snapshots | Volumes or instances with specific tags |
 | Cross-Region copy | Yes, default settings | Yes, with its own retention and KMS key |
 | Cross-account sharing, fast snapshot restore, archiving, pre and post scripts | No | Yes |
-| Schedules and retention | One schedule, age-based | Up to 4 schedules, age-based or count-based |
+| Schedules and retention | One schedule, age-based retention of 2 to 14 days | Up to 4 schedules, age-based or count-based |
 
 A cross-account copy event policy in the backup account copies the snapshots shared with it under its own key. **EBS snapshot lock** adds WORM protection per snapshot: governance mode, or compliance mode with an optional 1 to 72 hour cooling-off period, for 1 to 36,500 days; after the cooling-off, the lock can only be extended.
 

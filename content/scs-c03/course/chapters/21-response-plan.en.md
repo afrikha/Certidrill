@@ -161,7 +161,7 @@ The common pattern is **finding, then EventBridge rule, then target**. GuardDuty
 
 | Requirement | Target |
 | --- | --- |
-| One quick API action (deactivate a key, block public access) | Lambda function (15-minute maximum) |
+| One quick API action (deactivate a key, block public access) | Lambda function (up to 30 minutes for an on-demand event function, 15 minutes for a web function) |
 | Several steps, branches, retries, parallel evidence collection, waits or a human approval through a task token | AWS Step Functions |
 | Reusable runbook with approvals, rate control and multi-account execution | Systems Manager Automation |
 | Resource configuration drifts from a rule (unencrypted volume, open port) | AWS Config rule with automatic remediation (an Automation runbook, with retries) |

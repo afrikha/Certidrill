@@ -120,7 +120,7 @@ AgentCore n'associe pas les sessions aux utilisateurs à votre place : le backen
 | Exiger une approbation préalable avant un appel d'outil | Une règle de Policy dans AgentCore qui refuse l'outil tant que la session ne montre pas l'approbation |
 | Confirmer dans l'application | L'outil renvoie une action en attente à l'interface utilisateur ; l'action ne s'exécute qu'après une confirmation explicite |
 
-> **Piège d'examen.** Amazon Bedrock Agents s'appelle désormais Bedrock Agents Classic, fermé aux nouveaux clients depuis le 30 juillet 2026 (ses fonctionnalités de retour de contrôle et de confirmation utilisateur restent réservées aux clients existants). Pour un nouvel agent, la réponse est AgentCore ; `.waitForTaskToken` n'existe pas dans les flux de travail Express.
+> **Piège d'examen.** Amazon Bedrock Agents s'appelle désormais Bedrock Agents Classic, fermé aux nouvelles inscriptions (les clients existants peuvent continuer à l'utiliser, y compris ses fonctionnalités de retour de contrôle et de confirmation utilisateur). Pour un nouvel agent, la réponse est AgentCore ; `.waitForTaskToken` n'existe pas dans les flux de travail Express.
 
 <!-- section: ai-log-protection | objectives: 2.3.5 -->
 ## Protéger le contenu sensible dans les journaux

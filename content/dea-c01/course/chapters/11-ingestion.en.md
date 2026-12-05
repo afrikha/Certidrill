@@ -163,7 +163,7 @@ A function error blocks the shard until the batch succeeds or expires (up to a w
 
 | Connection | What to allow |
 | --- | --- |
-| Glue job to a database in a VPC | A security group with a self-referencing inbound rule (all TCP from itself) on the connection, access to the database port, an S3 gateway endpoint |
+| Glue job to a database in a VPC | A security group with a self-referencing inbound rule (all TCP from itself) on the connection, access to the database port, an S3 gateway endpoint (if outbound rules are restricted, also a self-referencing outbound rule and outbound HTTPS 443 to the endpoint's S3 prefix list) |
 | Data Firehose to Amazon Redshift | A publicly accessible cluster whose security group allows the Firehose CIDR block of the Region (for example `52.70.63.192/27` in us-east-1) |
 | Data Firehose to Splunk | The Region's Firehose CIDR blocks for Splunk, different from the Redshift block |
 | Data Firehose to OpenSearch Service in a VPC | No public allowlist: Firehose creates network interfaces in your subnets; security groups allow HTTPS |
@@ -201,7 +201,7 @@ dynamodb = boto3.client(
 
 | Need | Pattern |
 | --- | --- |
-| Several low-latency applications on one stream | Enhanced fan-out: up to 20 consumers per stream (50 on On-demand Advantage streams), each with 2 MB/s per shard |
+| Several low-latency applications on one stream | Enhanced fan-out: up to 20 consumers per stream (50 on On-demand Advantage streams in a limited list of Regions), each with 2 MB/s per shard |
 | A few consumers that tolerate shared throughput | Standard consumers sharing 2 MB/s per shard |
 | One message to several queues, each at its own pace | SNS topic with SQS subscriptions and filter policies |
 | One event to several services by content | EventBridge rules and targets |

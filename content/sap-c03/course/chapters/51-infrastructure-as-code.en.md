@@ -8,7 +8,7 @@ Infrastructure as code (IaC) is how a professional architect keeps hundreds of a
 | Requirement | Choice |
 | --- | --- |
 | Templates readable by auditors, no programming skills in the team | CloudFormation (YAML), with modules or nested stacks for reuse |
-| Reusable, tested abstractions shared by many teams | CDK constructs: L1 (`Cfn*`, one-to-one with CloudFormation), L2 (sensible defaults, helper methods), L3 patterns (several resources wired together) |
+| Reusable, tested abstractions shared by many teams | CDK constructs: L1 (`Cfn*`, one-to-one with CloudFormation), L2 (also map to a single CloudFormation resource, with sensible defaults and helper methods), L3 patterns (several resources wired together) |
 | Preview the exact change before production | CloudFormation change sets; `cdk diff` |
 | Bring manually created resources under IaC | IaC generator (template from existing resources), resource import into a stack |
 | Serverless application shorthand | AWS SAM transform (`AWS::Serverless`) |
@@ -134,7 +134,7 @@ A **StackSet** deploys one template from an **administrator account** to **stack
 | New accounts | Add them manually | **Automatic deployment** when an account joins or moves into a target OU; on removal, delete or retain stacks |
 | Who administers | The administrator account | Management account or a **delegated administrator** (`--call-as DELEGATED_ADMIN`) |
 
-Service-managed StackSets **never deploy to the management account**, even when it sits in a targeted OU: deploy there with a regular stack. Account filters refine OU targets: `INTERSECTION` (only listed accounts in the OUs), `DIFFERENCE` (all but the listed accounts), `UNION` (the OUs plus extra accounts). A delegated administrator can deploy to any account of the organization; the management account can't restrict it to some OUs.
+Service-managed StackSets **never deploy to the management account**, even when it sits in a targeted OU: deploy there with a regular stack. Account filters refine OU targets: `INTERSECTION` (only listed accounts in the OUs), `DIFFERENCE` (all but the listed accounts), `UNION` (the OUs plus extra accounts; not supported for `CreateStackInstances`). When a template deploys to several Regions of the same account, global resources such as IAM role names and S3 bucket names must not collide: make their names Region-specific or deploy them from a single Region. A delegated administrator can deploy to any account of the organization; the management account can't restrict it to some OUs.
 
 Operation preferences control the rollout: **maximum concurrent accounts**, **failure tolerance** per Region (beyond it the operation stops), **Region concurrency** sequential (in a Region order you choose) or parallel, and the concurrency mode (with strict failure tolerance, concurrency is at most failure tolerance plus one).
 

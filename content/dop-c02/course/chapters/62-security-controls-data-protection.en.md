@@ -146,7 +146,7 @@ Macie analyzes objects in S3 general purpose buckets:
 <!-- section: encryption | objectives: 6.2.7 -->
 ## Encrypting data in transit and at rest
 
-**In transit**: TLS terminated with ACM certificates on CloudFront, load balancers and API Gateway, with a security policy that excludes old protocols; re-encrypt to targets when end-to-end encryption is required. Enforce TLS for S3 with a bucket policy:
+**In transit**: TLS terminated with ACM certificates on CloudFront, load balancers and API Gateway, with a security policy that excludes old protocols (an ALB HTTPS listener created with the API, CLI or CloudFormation without a policy gets `ELBSecurityPolicy-2016-08`, which still allows TLS 1.0 and 1.1, while the console proposes a TLS 1.3 policy; ALBs don't support custom security policies, so name a predefined one); re-encrypt to targets when end-to-end encryption is required. Enforce TLS for S3 with a bucket policy:
 
 ```json
 {

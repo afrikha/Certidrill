@@ -43,7 +43,7 @@ Points testés à l'examen :
 
 | Service | Ce que c'est | Usage type |
 | --- | --- | --- |
-| **Amazon Connect** | **Centre de contact** dans le cloud : téléphone (voix) et chat avec les clients, flux de contacts (serveur vocal interactif), routage vers les agents, enregistrement, analytique. Paiement à l'usage, sans matériel ni engagement long | Mettre en place un service client en quelques minutes ; ajuster le nombre d'agents à la demande saisonnière ; router les appels selon les compétences |
+| **Amazon Connect** | **Centre de contact** dans le cloud : téléphone (voix) et chat avec les clients, flux de contacts (serveur vocal interactif), routage vers les agents, enregistrement, analytique. Paiement à l'usage, sans matériel ni engagement long. AWS le documente désormais sous le nom Amazon Connect Customer (le guide d'examen garde le nom Amazon Connect) | Mettre en place un service client en quelques minutes ; ajuster le nombre d'agents à la demande saisonnière ; router les appels selon les compétences |
 | **Amazon SES** (Simple Email Service) | Service d'**e-mail** dans le cloud pour les applications : envoi par l'API SES ou SMTP, réception d'e-mails, authentification de l'expéditeur (DKIM, SPF, DMARC), tableaux de bord de réputation | E-mails transactionnels (confirmations de commande, réinitialisations de mot de passe), e-mails marketing et en masse, réception d'e-mails dans une application |
 
 Règles de décision :
@@ -61,7 +61,7 @@ L'accompagnement des clients (Customer Enablement) regroupe les moyens par lesqu
 
 | Option | Ce qu'elle offre |
 | --- | --- |
-| Plans **AWS Support** | Basic (inclus dans chaque compte), AWS Business Support+, AWS Enterprise Support, AWS Unified Operations ; aide technique d'ingénieurs AWS, vérifications Trusted Advisor, délais de réponse selon la gravité |
+| Plans **AWS Support** | Basic (inclus dans chaque compte), AWS Business Support+, AWS Enterprise Support, AWS Unified Operations ; aide technique d'ingénieurs AWS, vérifications Trusted Advisor (vérifications de base avec Basic, ensemble complet avec les plans payants), délais de réponse selon la gravité |
 | **Support compte et facturation** | Inclus pour tous les clients, sans frais, dans tous les plans |
 | **AWS re:Post** | Site communautaire de questions-réponses, avec des réponses de la communauté et d'experts AWS, plus les articles du Knowledge Center |
 | **AWS Professional Services** | Consultants AWS qui travaillent sur votre projet (migration, modernisation) avec votre équipe |
@@ -79,7 +79,7 @@ Le chapitre 43 détaille les plans Support et le chapitre 44 les partenaires et 
 | Une augmentation de quota de service | Demande d'augmentation de quota (possible avec Basic Support) |
 | Une question pratique à laquelle la communauté répond, sans frais | AWS re:Post |
 | Un accès 24 h/24 et 7 j/7 aux ingénieurs du support cloud par téléphone, chat et web pour des charges de production, au coût le plus bas | AWS Business Support+ |
-| Un Technical Account Manager (TAM) désigné et une réponse en 15 minutes pour un système critique en panne | AWS Enterprise Support |
+| Un Technical Account Manager (TAM) désigné et une réponse en 15 minutes pour un système critique en panne (Business Support+ : 30 minutes) | AWS Enterprise Support |
 | Une réponse en 5 minutes d'un ingénieur de gestion des incidents, un TAM désigné et des ingénieurs spécialistes du domaine | AWS Unified Operations |
 | Des experts pour mener un projet de migration avec votre équipe | AWS Professional Services ou un partenaire AWS |
 

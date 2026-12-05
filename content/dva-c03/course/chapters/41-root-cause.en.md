@@ -138,7 +138,7 @@ aws logs get-query-results --query-id 12ab3456-12ab-123a-789e-1234567890ab
 | Elastic Beanstalk | Environment events, the last 100 lines or full log bundle, enhanced health | Application not listening on the expected port, failing platform hooks, health check URL returning errors |
 | CodePipeline | The failed action links to its CodeBuild, CodeDeploy or CloudFormation details | Fix in the underlying service, then retry the stage |
 
-CodeDeploy agent files on Amazon Linux, RHEL and Ubuntu: `/var/log/aws/codedeploy-agent/codedeploy-agent.log` (agent), `/opt/codedeploy-agent/deployment-root/deployment-logs/codedeploy-agent-deployments.log` (deployments) and `scripts.log` under each deployment's folder. Send them to CloudWatch with the CloudWatch agent instead of connecting to each instance.
+A deployment whose lifecycle events all show `Skipped` and that fails with `HEALTH_CONSTRAINTS` usually means the CodeDeploy agent isn't installed or isn't running on the instances: check it with `systemctl status codedeploy-agent`. CodeDeploy agent files on Amazon Linux, RHEL and Ubuntu: `/var/log/aws/codedeploy-agent/codedeploy-agent.log` (agent), `/opt/codedeploy-agent/deployment-root/deployment-logs/codedeploy-agent-deployments.log` (deployments) and `scripts.log` under each deployment's folder. Send them to CloudWatch with the CloudWatch agent instead of connecting to each instance.
 
 ```bash
 aws cloudformation describe-stack-events --stack-name orders-prod \
@@ -161,7 +161,7 @@ aws ecs describe-tasks --cluster prod --tasks arn:aws:ecs:eu-west-1:111122223333
 | --- | --- | --- |
 | **CloudWatch investigations** | Generative AI assistant that scans telemetry (metrics, logs, deployment events, AWS Health events, CloudTrail change events, X-Ray traces) and proposes observations, hypotheses and a root cause explained in natural language, then an investigation report | A CloudWatch alarm, a metric or a Logs Insights query |
 | **Logs Insights query generation** | Turns a question in natural language into a Logs Insights QL query, with a line-by-line explanation | The Logs Insights query editor |
-| **AWS DevOps Agent** (generally available since March 31, 2026) | Triages incidents by correlating telemetry, code and deployment data, then proposes a mitigation plan and prevention steps | An alarm or incident from your observability tools |
+| **AWS Ops Agent** (formerly AWS DevOps Agent) | Triages incidents by correlating telemetry, code and deployment data, then proposes a mitigation plan and prevention steps | An alarm or incident from your observability tools |
 | **Kiro** (IDE and CLI) | Explains a stack trace or a failed build in the context of your code and proposes a fix; headless mode does it in a pipeline | The developer, or a CI step with the log on standard input |
 
 CloudWatch investigations facts: it uses the permissions of the person who starts it, creates no resources, logs its actions in CloudTrail, and an account has one investigation group with up to 2 concurrent active investigations and up to 150 enhanced investigations with AI analysis per month.
@@ -187,4 +187,4 @@ Use AI suggestions as **hypotheses**: confirm them in the metrics, logs or trace
 - X-Ray: error 4xx, fault 5xx, throttle 429; annotations are indexed, metadata is not.
 - Logs Insights: `fields | filter | stats | sort | limit | parse`; also PPL and SQL; natural language generation; charged per GB scanned.
 - Deployment failures: first failed stack event, CodeBuild phase details, CodeDeploy agent and `scripts.log`, ECS stopped reason, Beanstalk events and logs.
-- CloudWatch investigations, Logs Insights query generation, AWS DevOps Agent and Kiro analyze errors; verify their hypotheses before acting.
+- CloudWatch investigations, Logs Insights query generation, AWS Ops Agent and Kiro analyze errors; verify their hypotheses before acting.

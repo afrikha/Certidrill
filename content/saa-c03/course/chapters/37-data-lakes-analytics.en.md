@@ -94,7 +94,7 @@ SPICE capacity is allocated per Region and shared by the users of the account in
 | AWS Glue | Serverless Spark ETL integrated with the Data Catalog | ETL and catalog-driven pipelines |
 | Athena | Serverless SQL and Spark | SQL-based transformation and analysis |
 | Amazon Redshift | Massively parallel SQL warehouse | Transformations inside the warehouse (ELT) |
-| AWS Lambda | Event-driven functions, up to 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations) | Small files, per-event processing |
+| AWS Lambda | Event-driven functions, up to 30 minutes for on-demand Event Functions since November 19, 2026, for synchronous, asynchronous and event source mapping invocations (Web Functions keep 15 minutes; on Lambda Managed Instances, 30 minutes synchronous and 90 minutes asynchronous or through an event source mapping) | Small files, per-event processing |
 | AWS Batch | Managed batch scheduling on EC2 or Fargate, including Spot | Containerized batch jobs that are not Spark |
 
 EMR on EC2 details:

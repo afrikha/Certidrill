@@ -161,7 +161,7 @@ Le schéma courant est **résultat, puis règle EventBridge, puis cible**. Guard
 
 | Exigence | Cible |
 | --- | --- |
-| Une action d'API rapide (désactiver une clé, bloquer l'accès public) | Fonction Lambda (15 minutes au maximum) |
+| Une action d'API rapide (désactiver une clé, bloquer l'accès public) | Fonction Lambda (jusqu'à 30 minutes pour une fonction d'événement à la demande, 15 minutes pour une fonction web) |
 | Plusieurs étapes, branches, nouvelles tentatives, collecte de preuves en parallèle, attentes ou approbation humaine par un jeton de tâche | AWS Step Functions |
 | Runbook réutilisable avec approbations, contrôle du débit et exécution multicomptes | Systems Manager Automation |
 | La configuration d'une ressource s'écarte d'une règle (volume non chiffré, port ouvert) | Règle AWS Config avec correction automatique (un runbook Automation, avec nouvelles tentatives) |

@@ -68,7 +68,7 @@ Every collector writes with an identity. Most "no data arrives" questions are a 
 | CloudWatch agent on EC2 | Instance profile with `CloudWatchAgentServerPolicy` (plus `AmazonSSMManagedInstanceCore` when managed by Systems Manager). Writing the agent configuration to Parameter Store needs `CloudWatchAgentAdminPolicy`, on one admin instance only |
 | CloudWatch agent on premises | Credentials of a role or user with `CloudWatchAgentServerPolicy`, in a named profile of the agent's credentials file |
 | Lambda function logs | Execution role with `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents` (`AWSLambdaBasicExecutionRole`) |
-| ECS `awslogs` log driver | **Task execution role** (`logs:CreateLogStream`, `logs:PutLogEvents`) |
+| ECS `awslogs` log driver | **Task execution role** (`logs:CreateLogStream`, `logs:PutLogEvents`); on the EC2 launch type the container instance role can also hold them |
 | ECS FireLens (Fluent Bit) to CloudWatch or Firehose | **Task role**, because the log router container makes the calls |
 | VPC Flow Logs to CloudWatch Logs | Role trusted by `vpc-flow-logs.amazonaws.com`; to S3, a bucket policy for `delivery.logs.amazonaws.com` |
 | CloudTrail to CloudWatch Logs | Role assumed by CloudTrail with `logs:CreateLogStream` and `logs:PutLogEvents` |

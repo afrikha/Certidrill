@@ -6,12 +6,12 @@ Les questions de coût sur le stockage décrivent une charge de travail et deman
 | Type | Services | Modèle de facturation | Caractéristiques |
 | --- | --- | --- | --- |
 | Objet | Amazon S3 | Par Go-mois réellement stocké (selon la classe de stockage), plus les requêtes, les récupérations et le transfert de données sortant | Illimité, accès par API, conçu pour une durabilité de 11 neuf, cycle de vie vers des classes moins chères |
-| Bloc | Amazon EBS | Par Go-mois **provisionné**, plus les IOPS et le débit provisionnés au-delà de la base (gp3, io1, io2) | Une zone de disponibilité, attaché aux instances, latence la plus faible |
+| Bloc | Amazon EBS | Par Go-mois **provisionné**, plus les IOPS et le débit provisionnés au-delà de la base (gp3, io1, io2) ; les types adaptatifs gp3a et io2a facturent plutôt les données stockées | Une zone de disponibilité, attaché aux instances, latence la plus faible |
 | Bloc, temporaire | Stockage d'instance EC2 | Inclus dans le prix de l'instance | Perdu à l'arrêt ou à la résiliation ; caches, tampons, données de travail |
 | Fichier, Linux (NFS) | Amazon EFS | Par Go-mois utilisé, selon la classe de stockage ; le débit dépend du mode | Élastique : grandit et rétrécit automatiquement ; nombreux clients dans plusieurs zones |
 | Fichier, systèmes de fichiers tiers gérés | Amazon FSx for Windows File Server, Lustre, NetApp ONTAP, OpenZFS | Surtout stockage et capacité de débit provisionnés ; classe Intelligent-Tiering (Lustre, OpenZFS) facturée selon les données stockées | Protocoles et fonctionnalités natifs (SMB et Active Directory, Lustre, ONTAP, ZFS) |
 
-> **Piège d'examen.** Un volume EBS coûte autant plein que vide : vous payez la taille provisionnée. Un volume de 2 Tio qui contient 200 Gio gaspille 90 % de son coût, alors qu'EFS ou S3 ne facturent que ce qui est stocké.
+> **Piège d'examen.** Un volume gp2, gp3, io1, io2, st1 ou sc1 coûte autant plein que vide : vous payez la taille provisionnée (seuls les types plus récents gp3a et io2a facturent les données stockées). Un volume de 2 Tio qui contient 200 Gio gaspille 90 % de son coût, alors qu'EFS ou S3 ne facturent que ce qui est stocké.
 
 <!-- section: block-storage | objectives: 4.1.6 -->
 ## Options de stockage en bloc : types de volume SSD et HDD
@@ -144,7 +144,7 @@ Outils :
 <!-- section: key-points -->
 ## Points clés
 
-- S3 et EFS facturent ce qui est stocké ; EBS et la plupart des configurations FSx facturent ce qui est provisionné.
+- S3 et EFS facturent ce qui est stocké ; EBS (sauf gp3a et io2a) et la plupart des configurations FSx facturent ce qui est provisionné.
 - gp3 est le choix par défaut et coûte moins cher que gp2 ; io2 seulement pour des IOPS ou une durabilité extrêmes ; st1 et sc1 pour des données séquentielles, hors démarrage. Un volume EBS peut grandir, jamais rétrécir.
 - Stockage de fichiers le moins cher : EFS IA ou Archive avec cycle de vie, One Zone pour les données non critiques, FSx HDD ou Single-AZ quand c'est permis, Lustre scratch pour les données HPC temporaires.
 - Mise à l'échelle automatique du stockage RDS pour une croissance imprévisible ; Aurora, S3 et EFS grandissent seuls.

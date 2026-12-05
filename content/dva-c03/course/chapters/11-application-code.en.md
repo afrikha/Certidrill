@@ -43,7 +43,7 @@ aws lambda invoke --function-name process-order \
 <!-- section: resilience | objectives: 1.1.3 -->
 ## Fault tolerance: retries, idempotency and graceful degradation
 
-The AWS SDKs retry transient errors (throttling, HTTP 5xx, timeouts, connection resets) automatically. The default **standard** retry mode uses exponential backoff with jitter and `max_attempts` 3 (initial request included); **adaptive** adds client-side rate limiting for a resource that throttles often; **legacy** exists for backward compatibility. Set them with `AWS_RETRY_MODE` and `AWS_MAX_ATTEMPTS` or in code. `AccessDeniedException`, `ValidationException` and `ResourceNotFoundException` are never retried.
+The AWS SDKs retry transient errors (throttling, HTTP 5xx, timeouts, connection resets) automatically. The current SDK reference describes a default **standard** retry mode with exponential backoff and jitter and `max_attempts` 3 (initial request included; 4 for the DynamoDB and DynamoDB Streams clients), but until it becomes the default this behavior needs the opt-in `AWS_NEW_RETRIES_2026=true`; without it, the SDKs keep their pre-2026 behavior, whose backoff timing, retry quota costs and service defaults differ. **Adaptive** adds client-side rate limiting for a resource that throttles often; **legacy** exists for backward compatibility. Set them with `AWS_RETRY_MODE` and `AWS_MAX_ATTEMPTS` or in code. `AccessDeniedException`, `ValidationException` and `ResourceNotFoundException` are never retried.
 
 ```python
 # Python (boto3)
@@ -223,7 +223,7 @@ An **EventBridge rule** matches events on a bus with a pattern shaped like the e
 }
 ```
 
-**Amazon S3 Event Notifications** publish object events (created, removed, restored, replication, lifecycle...) to an SNS topic, an SQS queue, a Lambda function or EventBridge, filtered by prefix and suffix. Delivery is at least once, usually within seconds; the destination's resource policy must allow S3. A function that writes back to the triggering prefix loops.
+**Amazon S3 Event Notifications** publish object events (created, removed, restored, replication, lifecycle...) to an SNS topic, an SQS queue, a Lambda function or EventBridge, filtered by prefix and suffix. Delivery is at least once, usually within seconds; the destination's resource policy must allow S3. Notifications aren't guaranteed to arrive in the order the events occurred: to order the events of one object key, compare their `sequencer` values. A function that writes back to the triggering prefix loops.
 
 ```json
 {

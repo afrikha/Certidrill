@@ -18,7 +18,7 @@ Leviers de coût et de performance :
 | --- | --- |
 | Redshift | Nœuds RA3 ou RG provisionnés pour les charges régulières (stockage géré facturé séparément du calcul) ; Redshift Serverless (RPU-heures pendant l'exécution des requêtes) pour les charges intermittentes ou imprévisibles |
 | DynamoDB | À la demande pour un trafic inconnu ou en pics ; capacité provisionnée avec mise à l'échelle automatique pour un trafic régulier |
-| Kinesis Data Streams | À la demande (démarre à 4 Mo/s en écriture, s'adapte automatiquement) ou shards provisionnés (1 Mo/s ou 1 000 enregistrements/s en entrée, 2 Mo/s en sortie par shard) ; une conservation plus longue coûte plus cher |
+| Kinesis Data Streams | On-demand Standard (démarre à 4 Mo/s en écriture, s'adapte automatiquement), On-demand Advantage (engagement de débit au niveau du compte pour un prix plus bas) ou shards provisionnés (1 Mo/s ou 1 000 enregistrements/s en entrée, 2 Mo/s en sortie par shard) ; une conservation plus longue coûte plus cher |
 | MSK | Brokers provisionnés ou MSK Serverless ; le stockage hiérarchisé (tiered storage) conserve longtemps à bas coût sans ajouter de brokers |
 | EMR | Clusters éphémères lisant S3, instances Spot sur les nœuds task, EMR Serverless pour ne gérer aucun cluster |
 
@@ -65,7 +65,7 @@ Leviers de coût et de performance :
 | Extraire des données d'applications SaaS (Salesforce, ServiceNow...) | Amazon AppFlow |
 | Réhéberger des serveurs | AWS Application Migration Service |
 
-Transfer Family s'intègre à un pipeline par S3 : un chargement crée un objet, une notification S3 Event Notifications ou une règle EventBridge démarre une fonction Lambda, un flux de travail Step Functions ou une tâche Glue. Les flux de travail gérés (managed workflows) de Transfer Family peuvent copier, baliser, déchiffrer ou analyser un fichier juste après son chargement. Les utilisateurs sont gérés par le service (SFTP), par AWS Directory Service ou par un fournisseur d'identité personnalisé (Lambda ou API Gateway). FTP (non chiffré) n'est autorisé que sur un point de terminaison de VPC.
+Transfer Family s'intègre à un pipeline par S3 : un chargement crée un objet, une notification S3 Event Notifications ou une règle EventBridge démarre une fonction Lambda, un flux de travail Step Functions ou une tâche Glue. Les flux de travail gérés (managed workflows) de Transfer Family peuvent copier, baliser, déchiffrer ou analyser un fichier juste après son chargement. Les utilisateurs sont gérés par le service (SFTP), par AWS Directory Service ou par un fournisseur d'identité personnalisé (Lambda ou API Gateway). FTP (non chiffré) n'est autorisé que sur un point de terminaison de VPC à accès interne, et les serveurs FTP et FTPS ne peuvent pas utiliser d'utilisateurs gérés par le service : ils exigent Directory Service ou un fournisseur d'identité personnalisé.
 
 DataSync ne copie que les données modifiées lors des exécutions suivantes, chiffre en transit et vérifie l'intégrité. AWS Snowball Edge et Snowmobile sont arrêtés : les gros transferts hors ligne ne sont plus une réponse Snow.
 
@@ -169,7 +169,7 @@ Moteurs : Athena (tables Iceberg du Glue Data Catalog), tâches Glue (`--datalak
 
 **Amazon S3 Tables** stocke des tables Iceberg dans des **compartiments de tables (table buckets)**, avec des espaces de noms, et exécute automatiquement le compactage, la gestion des instantanés et la suppression des fichiers non référencés ; l'intégration au Glue Data Catalog les rend visibles par Athena, Redshift, EMR et Spark.
 
-> **Piège d'examen.** Faire expirer des instantanés supprime la possibilité d'y revenir dans le temps. « Conserver 30 jours de voyage dans le temps » impose une rétention des instantanés d'au moins 30 jours, pas la valeur par défaut.
+> **Piège d'examen.** Faire expirer des instantanés supprime la possibilité d'y revenir dans le temps. « Conserver 30 jours de voyage dans le temps » impose une rétention des instantanés d'au moins 30 jours, pas la valeur par défaut. Dans S3 Tables, augmentez `MaximumSnapshotAge` de la table (120 heures par défaut) dans sa configuration de gestion des instantanés ; définir les propriétés Iceberg `history.expire.max-snapshot-age-ms` ou `history.expire.min-snapshots-to-keep` sur la table fait échouer la gestion des instantanés, et plus rien n'expire.
 
 <!-- section: vector-indexes | objectives: 2.1.8 -->
 ## Types d'index vectoriels : HNSW et IVF

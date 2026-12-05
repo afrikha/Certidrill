@@ -199,7 +199,7 @@ Le **contexte de locataire** doit provenir d'une identité de confiance, jamais 
 - **IAM avec balises de session.** Un service de distribution de jetons endosse un rôle avec une balise de session `TenantId` ; les politiques limitent l'accès selon cette balise, par exemple aux éléments DynamoDB dont la clé de partition est l'ID du locataire, ou à des préfixes S3 par locataire.
 - **Sécurité au niveau des lignes.** Dans Aurora PostgreSQL, une politique RLS filtre les lignes selon une variable de session définie à partir du jeton : une clause `WHERE` oubliée ne peut pas divulguer de données.
 - **Chiffrement propre à chaque locataire.** Une clé KMS par locataire (supprimer ou désactiver la clé rend illisibles les données de ce locataire), ou une clé partagée avec l'ID du locataire dans le contexte de chiffrement, que CloudTrail enregistre et que les politiques de clé peuvent exiger.
-- **Isolation du calcul.** Le mode d'isolation des locataires de Lambda, défini uniquement à la création de la fonction, sert chaque `tenant-id` depuis ses propres environnements d'exécution ; il n'est pas pris en charge avec la simultanéité provisionnée, SnapStart ou les URL de fonction.
+- **Isolation du calcul.** Le mode d'isolation des locataires de Lambda, défini uniquement à la création de la fonction, sert chaque `tenant-id` depuis ses propres environnements d'exécution ; il n'est pas pris en charge avec la simultanéité provisionnée, SnapStart, les URL de fonction ou Lambda Managed Instances.
 - **Voisins bruyants.** Plans d'utilisation API Gateway par niveau de locataire, files SQS par niveau, simultanéité réservée pour les niveaux premium.
 
 ```json

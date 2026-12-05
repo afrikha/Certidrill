@@ -35,7 +35,7 @@ AWS offers AI and machine learning at two levels: ready-to-use AI services that 
 | Service | What it does | Choose it when |
 | --- | --- | --- |
 | **Amazon Athena** | Serverless, interactive SQL queries directly on data in Amazon S3; you pay for the queries you run | Ad hoc analysis of logs or a data lake without loading data or managing servers |
-| **Amazon Kinesis** | Collects and processes streaming data in real time (Kinesis Data Streams); the related Amazon Data Firehose delivers streams to S3, Redshift or OpenSearch | Clickstreams, IoT telemetry, application logs analyzed as they arrive |
+| **Amazon Kinesis** | Collects and processes streaming data in real time (Kinesis Data Streams), which can itself deliver records to S3 or Apache Iceberg tables without a consumer to run; the related Amazon Data Firehose delivers streams to S3, Redshift or OpenSearch | Clickstreams, IoT telemetry, application logs analyzed as they arrive |
 | **AWS Glue** | Serverless data integration: crawlers discover data, the Data Catalog stores table definitions, ETL jobs transform data | Prepare and transform data (extract, transform, load) without clusters |
 | **Amazon Quick** | AI-powered service evolved from Amazon QuickSight; its Quick Sight feature provides interactive dashboards and business intelligence, embedded in applications if needed | Business users need dashboards and visualizations |
 | **Amazon EMR** | Managed big data frameworks such as Apache Spark and Hadoop | Large-scale processing with open-source big data tools |

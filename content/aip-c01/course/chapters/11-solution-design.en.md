@@ -17,7 +17,7 @@ A design starts with the requirements that change the architecture, not with a m
 | A model hosted and controlled by the company (own weights, specific open-weights version, chosen GPUs) | Amazon SageMaker AI endpoint, or Custom Model Import into Bedrock for supported architectures |
 | The least operational overhead | Bedrock serverless inference and managed features rather than self-hosted models on EC2 or EKS |
 
-The **model access** decision has three levels. Amazon Bedrock serves managed FMs from several providers through one API, with no infrastructure. SageMaker AI hosts any model on instances you choose, with full control and full operational responsibility. Bedrock Custom Model Import sits between them: you bring customized weights of a supported architecture and Bedrock serves them on demand.
+The **model access** decision has three levels. Amazon Bedrock serves managed FMs from several providers through one API, with no infrastructure. SageMaker AI hosts any model on instances you choose, with full control and full operational responsibility. Bedrock Custom Model Import sits between them: you bring customized weights of a supported architecture and Bedrock serves them on demand, only in eu-central-1, us-east-1, us-east-2 and us-west-2, for models with a context length under 128K.
 
 The **deployment strategy** follows the traffic pattern:
 
@@ -108,7 +108,7 @@ When many teams build GenAI applications, each one should not reinvent model acc
 | Cost optimization | Cost-effective model choice, balancing inference cost and performance, prompts engineered for cost, optimized vector stores and agent workflows |
 | Sustainability | Minimal compute for customization, hosting and data processing, efficient models, serverless architectures |
 
-The lens follows the lifecycle: scoping, model selection, customization, development, deployment and continuous improvement. Its six design principles are design for controlled autonomy, implement comprehensive observability, optimize resource efficiency, establish distributed resilience, standardize resource management, and secure interaction boundaries.
+The lens follows the lifecycle: scoping, model selection, customization, development, deployment and continuous improvement.
 
 To review a workload against it, download the lens JSON file from the AWS samples repository for Well-Architected custom lenses, import it into the **AWS Well-Architected Tool** as a custom lens, then apply it to a workload. The tool records answers, identifies risks and tracks improvement plans across reviews.
 

@@ -17,12 +17,13 @@ kubectl logs deployment/web
 
 | Flag | Effect |
 | --- | --- |
-| `-c, --container` | Logs of one container; required when the Pod has several containers |
+| `-c, --container` | Logs of one container; without it, kubectl uses the container named by the Pod's `kubectl.kubernetes.io/default-container` annotation, otherwise the first container (the same rule applies to `kubectl exec`) |
 | `-p, --previous` | Logs of the **previous** instance of the container, the one that crashed |
 | `-f, --follow` | Stream new lines |
 | `--tail`, `--since` | Only the last N lines, or the lines newer than a duration |
 | `-l, --selector` | Logs of every Pod matching a label selector |
 | `--all-containers` | Logs of all containers of the Pod(s) |
+| `--all-pods` | With `TYPE/NAME` such as `deployment/web`, logs of every Pod of the resource instead of a single one (also prefixes each line with its source) |
 
 The kubelet rotates container log files (10 MiB per file and 5 files by default), and `kubectl logs` only returns the latest file. Logs disappear with the Pod, which is why clusters ship logs to a central back end (see the Observability chapter).
 

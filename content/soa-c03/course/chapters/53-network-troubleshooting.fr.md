@@ -79,7 +79,7 @@ fields @timestamp, srcAddr, dstAddr, dstPort, action
 | --- | --- | --- |
 | Journaux d'accès ALB | Désactivés par défaut ; compartiment S3 dans la même Région, dont la politique de compartiment autorise Elastic Load Balancing à écrire ; un fichier par nœud toutes les 5 minutes | IP du client et de la cible, les trois temps de traitement, `elb_status_code`, `target_status_code`, `error_reason` |
 | Journaux d'accès NLB | S3, uniquement pour les écouteurs TLS | Détails des connexions TLS |
-| Journaux AWS WAF | CloudWatch Logs, S3 ou Firehose ; le nom du groupe de journaux, du compartiment ou du flux doit commencer par `aws-waf-logs-` ; une destination par liste ACL web | `action`, `terminatingRuleId`, règles et étiquettes correspondantes, `httpRequest` (IP client, pays, URI, en-têtes) ; des filtres conservent ou écartent des enregistrements, la rédaction masque des champs |
+| Journaux AWS WAF | CloudWatch Logs, S3 ou Firehose ; le nom du groupe de journaux, du compartiment ou du flux doit commencer par `aws-waf-logs-` ; une destination par liste ACL web | `action`, `terminatingRuleId` (l'ID du groupe de règles quand un groupe de règles a terminé la requête ; la règle elle-même est dans `ruleGroupList` → `terminatingRule`), règles et étiquettes correspondantes, `httpRequest` (IP client, pays, URI, en-têtes) ; des filtres conservent ou écartent des enregistrements, la rédaction masque des champs |
 | Journaux standard CloudFront | v2 : CloudWatch Logs, S3 ou Firehose (flux dans us-east-1) ; ancienne version : S3 | Une ligne par requête : `sc-status`, `x-edge-result-type`, `x-edge-detailed-result-type`, `time-taken`, URI et chaîne de requête |
 | Journaux en temps réel CloudFront | Kinesis Data Streams, taux d'échantillonnage de 1 à 100 %, livrés en quelques secondes | Champs choisis, dont la latence du premier octet de l'origine |
 | Conteneurs ECS | Pilote de journalisation `awslogs` vers CloudWatch Logs (le rôle d'exécution de tâche a besoin de `logs:CreateLogStream` et `logs:PutLogEvents`), ou FireLens avec Fluent Bit | `stdout` et `stderr` des conteneurs |
@@ -110,7 +110,7 @@ Les métriques séparent les deux côtés : `HTTPCode_ELB_5XX_Count` d'un côté
 }
 ```
 
-> **Piège d'examen.** Des utilisateurs légitimes reçoivent un HTTP 403 après l'attachement d'AWS WAF : lisez dans les journaux WAF le `terminatingRuleId`, puis passez cette seule règle gérée en Count (ou ajoutez une instruction de réduction de portée) au lieu de retirer tout le groupe de règles. Ni les journaux de flux ni les journaux d'accès ALB ne montrent quelle règle WAF a correspondu.
+> **Piège d'examen.** Des utilisateurs légitimes reçoivent un HTTP 403 après l'attachement d'AWS WAF : lisez dans les journaux WAF le `terminatingRuleId` et, quand il désigne un groupe de règles gérées, `ruleGroupList` → `terminatingRule` → `ruleId`, puis passez cette seule règle gérée en Count (ou ajoutez une instruction de réduction de portée) au lieu de retirer tout le groupe de règles. Ni les journaux de flux ni les journaux d'accès ALB ne montrent quelle règle WAF a correspondu.
 
 <!-- section: cloudfront-caching | objectives: 5.3.3 -->
 ## Identifier et corriger les problèmes de mise en cache CloudFront
@@ -165,7 +165,7 @@ Sélection des routes : le préfixe le plus spécifique l'emporte, la route `loc
 
 **AWS Direct Connect** : vérifiez `ConnectionState` (1 UP, 0 DOWN), les niveaux de lumière (`ConnectionLightLevelTx`, `ConnectionLightLevelRx`) et `ConnectionErrorCount` pour le lien physique, puis BGP sur l'interface virtuelle. Annoncer plus de **100 préfixes** par session BGP sur une interface virtuelle privée ou de transit (limite par défaut) fait passer la session à DOWN : agrégez les routes.
 
-**AWS Client VPN** : un client n'atteint un réseau qu'avec une **règle d'autorisation** pour son CIDR et une **route** dans la table de routage du point de terminaison via un sous-réseau associé ; l'accès à internet exige une règle d'autorisation pour `0.0.0.0/0` et une route par défaut dans le sous-réseau associé (passerelle Internet ou NAT). Le CIDR client (entre `/22` et `/12`) ne doit pas chevaucher le CIDR du VPC et ne peut pas être modifié après la création.
+**AWS Client VPN** : un client n'atteint un réseau qu'avec une **règle d'autorisation** pour son CIDR et une **route** dans la table de routage du point de terminaison via un sous-réseau associé ; l'accès à internet exige une règle d'autorisation pour `0.0.0.0/0` et une route par défaut dans le sous-réseau associé (passerelle Internet ou NAT). Le CIDR client (entre `/22` et `/12`) ne doit pas chevaucher le CIDR du VPC et ne peut pas être modifié après la création. Les règles d'autorisation sont évaluées selon la correspondance du préfixe le plus long, `0.0.0.0/0` en dernier : une règle réservée à un groupe pour le CIDR du VPC l'emporte, pour cette plage, sur une règle `0.0.0.0/0` ouverte à tous les utilisateurs.
 
 **Connectivité privée** :
 

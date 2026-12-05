@@ -81,7 +81,7 @@ Un compartiment a une seule configuration de cycle de vie, avec jusqu'à 1 000 r
 | `NoncurrentVersionTransition` | Déplace les versions précédentes N jours après qu'elles sont devenues non actuelles |
 | `NoncurrentVersionExpiration` | Supprime définitivement les versions précédentes ; `NewerNoncurrentVersions` conserve les 1 à 100 plus récentes |
 | `AbortIncompleteMultipartUpload` | Supprime les parties des chargements non terminés après N jours |
-| `ExpiredObjectDeleteMarker` | Supprime les marqueurs de suppression qui n'ont plus aucune version derrière eux |
+| `ExpiredObjectDeleteMarker` | Supprime les marqueurs de suppression qui n'ont plus aucune version derrière eux ; ne peut pas figurer avec `Days` dans la même règle, et avec `Days` S3 supprime automatiquement les marqueurs expirés une fois le critère d'âge atteint |
 
 Les transitions ne font que « descendre » la cascade : Standard → Standard-IA → Intelligent-Tiering → One Zone-IA → Glacier Instant Retrieval → Glacier Flexible Retrieval → Deep Archive (sauter des étapes est permis ; One Zone-IA ne peut aller que vers Glacier Flexible Retrieval ou Deep Archive). Une règle de cycle de vie ne ramène jamais un objet en S3 Standard : il faut une restauration puis une copie.
 

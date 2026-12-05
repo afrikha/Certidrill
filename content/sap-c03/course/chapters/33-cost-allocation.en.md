@@ -145,7 +145,7 @@ aws bedrock create-inference-profile --inference-profile-name claims-assistant \
 <!-- section: budgets-anomalies | objectives: 3.3.5 -->
 ## Budgets, thresholds and anomaly detection
 
-**AWS Budgets** tracks six types: cost, usage, RI utilization, RI coverage, Savings Plans utilization and Savings Plans coverage. Alerts fire on actual or forecasted values (cost and usage above the threshold, utilization or coverage below it) to email and SNS, and from SNS to chat channels. Budgets can filter on accounts, services, activated tags and cost categories, and measure unblended, net unblended, amortized or net amortized cost. Data refreshes up to three times a day. **Budget actions** respond automatically: apply an IAM policy or an SCP, or stop EC2 or RDS instances, either automatically or after approval. Member accounts can create their own budgets.
+**AWS Budgets** tracks six types: cost, usage, RI utilization, RI coverage, Savings Plans utilization and Savings Plans coverage. Alerts fire on actual or forecasted values (cost and usage above the threshold, utilization or coverage below it) to email and SNS, and from SNS to chat channels. Budgets can filter on accounts, services, activated tags and cost categories, and measure unblended, net unblended, amortized or net amortized cost. Data refreshes up to three times a day. **Budget actions** respond automatically: apply an IAM policy or an SCP, or stop EC2 or RDS instances, either automatically or after approval. From the management account, a budget action can apply an SCP to another account but can't target EC2 or RDS instances in another account. Member accounts can create their own budgets.
 
 **AWS Cost Anomaly Detection** uses machine learning on net unblended cost, about three times a day (up to 24 hours after usage, because it relies on Cost Explorer data).
 
@@ -153,7 +153,7 @@ aws bedrock create-inference-profile --inference-profile-name claims-assistant \
 | --- | --- |
 | Monitor dimension | AWS services, linked account, cost allocation tag, cost category (the last three only in the management account) |
 | AWS managed monitor | Tracks all values of the dimension automatically, including new accounts or tag values, up to 5,000 values, one threshold for all |
-| Customer managed monitor | Up to 10 selected accounts or values, evaluated together; not available for the AWS services dimension |
+| Customer managed monitor | Up to 10 selected linked accounts or tag values (one value for the cost category dimension), evaluated together; not available for the AWS services dimension |
 | Alert frequency | Individual alerts (SNS topic required), daily summary or weekly summary (email) |
 | Threshold | Absolute dollar impact, percentage impact, or both combined with AND or OR |
 

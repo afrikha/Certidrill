@@ -50,7 +50,7 @@ Enterprise registries such as **Harbor** (a CNCF graduated registry) add securit
 | **Scheduled rescans** | New CVEs are published every day: an image that was clean last month may not be clean now |
 | **Prevent vulnerable images from running** | The registry refuses to serve images with vulnerabilities at or above a chosen severity |
 | **Immutable tags** | Once pushed, a tag (for example `2.3.1`) cannot be overwritten or deleted, so the tag always means the same content |
-| **Signature enforcement** | Only signed images can be pulled from the project |
+| **Signed artifacts** | Stores image signatures (for example cosign) next to the images; enforcing "signed only" is done reliably by signature verification at admission (see below) |
 | **Robot accounts** | Scoped, non-human credentials for CI pipelines and clusters |
 | **Replication** | Copies images between registries, for promotion or for mirrors |
 | **Proxy cache** | Serves and caches images from an upstream public registry |

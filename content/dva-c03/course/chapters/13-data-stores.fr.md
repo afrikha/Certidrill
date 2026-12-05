@@ -8,7 +8,7 @@ Chaque magasin a sa façon de ne conserver les données que le temps nécessaire
 | Magasin | Contrôle du cycle de vie | Faits à retenir |
 | --- | --- | --- |
 | Amazon S3 | Règles S3 Lifecycle : transition, expiration, versions non actuelles, chargements partitionnés incomplets | Les objets doivent avoir 30 jours avant de passer en S3 Standard-IA ou S3 One Zone-IA ; dans un compartiment versionné, l'expiration ajoute seulement un marqueur de suppression |
-| Amazon S3 | Rétention S3 Object Lock (mode gouvernance ou conformité), conservations légales (legal holds) | Exige la gestion des versions ; le mode conformité ne peut être raccourci par personne |
+| Amazon S3 | Rétention S3 Object Lock (mode gouvernance ou conformité), conservations légales (legal holds) | Exige la gestion des versions ; le mode conformité ne peut être raccourci par personne ; le mode gouvernance peut être contourné par un principal qui dispose de `s3:BypassGovernanceRetention` et envoie l'en-tête `x-amz-bypass-governance-retention:true` |
 | DynamoDB | Durée de vie (TTL) sur un attribut Number contenant une heure epoch en secondes | Les éléments expirés sont supprimés en général sous quelques jours, sans consommer de capacité d'écriture |
 | CloudWatch Logs | Rétention par groupe de journaux | N'expire jamais par défaut ; les événements expirés sont supprimés sous 72 heures environ |
 | Amazon SQS | Période de conservation des messages | De 1 minute à 14 jours, 4 jours par défaut |
@@ -92,7 +92,7 @@ def get_product(product_id):
     return item
 ```
 
-> **Piège d'examen.** DAX ne met pas en cache les lectures à cohérence forte : les requêtes avec `ConsistentRead` à true vont directement à DynamoDB. « Des lectures en microsecondes avec le moins de modifications de code » sur DynamoDB désigne DAX ; « l'application a besoin de lectures à cohérence forte » écarte DAX comme accélérateur.
+> **Piège d'examen.** DAX ne met pas en cache les lectures à cohérence forte : les requêtes avec `ConsistentRead` à true vont directement à DynamoDB. Les écritures envoyées directement à DynamoDB, sans passer par DAX, laissent l'élément en cache obsolète jusqu'à l'expiration de son TTL. « Des lectures en microsecondes avec le moins de modifications de code » sur DynamoDB désigne DAX ; « l'application a besoin de lectures à cohérence forte » écarte DAX comme accélérateur.
 
 <!-- section: dynamodb-keys-indexes | objectives: 1.3.4 -->
 ## Clés, attributs et index DynamoDB
@@ -132,7 +132,7 @@ Les tailles s'arrondissent au supérieur, élément par élément : 80 lectures 
 | --- | --- | --- |
 | Lit | Les éléments d'une valeur de clé de partition, avec éventuellement une plage de clé de tri (`=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, `begins_with`) | Tous les éléments de la table ou de l'index |
 | Ordre | Ordre de la clé de tri ; `ScanIndexForward` à false pour l'ordre décroissant | Arbitraire entre les clés de partition |
-| Expression de filtre | Appliquée après la lecture : les éléments filtrés consomment quand même de la capacité | Identique |
+| Expression de filtre | Appliquée après la lecture et après la limite de 1 Mo par page : les éléments filtrés consomment quand même de la capacité ; ne peut pas contenir d'attributs de clé de partition ou de clé de tri | Appliquée après la lecture et après la limite de 1 Mo par page |
 | Page | Jusqu'à 1 Mo par appel ; on continue avec `LastEvaluatedKey` passé en `ExclusiveStartKey` | Identique ; analyse parallèle avec `Segment` et `TotalSegments` |
 
 ```json

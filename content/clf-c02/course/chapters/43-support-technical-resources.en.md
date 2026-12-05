@@ -27,7 +27,7 @@ AWS offers help at several levels: free documentation and community answers for 
 <!-- section: support-plans | objectives: 4.3.2, 4.3.7 -->
 ## AWS Support plans
 
-Every account has **Basic Support**, free. Three paid plans add technical support by AWS engineers. Developer, Business and Enterprise On-Ramp are former plans that are being discontinued.
+Every account has **Basic Support**, free. Three paid plans add technical support by AWS engineers. Developer, Business and Enterprise On-Ramp are former plans that AWS discontinues on January 1, 2027.
 
 | Feature | Basic Support | AWS Business Support+ | AWS Enterprise Support | AWS Unified Operations |
 | --- | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ The **AWS Support Center** in the console is where you open and follow **support
 
 **AWS Trusted Advisor** inspects your account and recommends improvements, in six categories: **cost optimization, performance, security, fault tolerance, service limits, operational excellence**.
 
-- Cost optimization checks find savings: idle load balancers, idle RDS instances, unassociated Elastic IP addresses, over-provisioned EBS volumes, Reserved Instance lease expirations, Savings Plans purchase recommendations.
+- Cost optimization checks find savings: idle RDS instances, unassociated Elastic IP addresses, over-provisioned EBS volumes, Reserved Instance lease expirations, Savings Plans purchase recommendations.
 - **Basic Support**: all service limits checks and a selection of security and fault tolerance checks, refreshed manually. **Paid plans**: all checks, the Trusted Advisor API and Amazon EventBridge monitoring.
 
 **AWS Health** reports events that can affect your AWS resources and accounts:

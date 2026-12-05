@@ -75,7 +75,7 @@ Règles de décision :
 
 | Service | Facturation | Usage idéal | Limites à retenir |
 | --- | --- | --- | --- |
-| AWS Lambda | Requêtes plus GB-secondes de durée ; rien au repos | Traitement événementiel, en pics ou à faible volume ; code d'intégration | Délai d'expiration maximal de 30 minutes sur la page actuelle des quotas Lambda (des pages plus anciennes et la FAQ indiquent encore 15 minutes ; 90 minutes pour certains appels de Lambda Managed Instances), mémoire de 128 Mo à 10 240 Mo |
+| AWS Lambda | Requêtes plus GB-secondes de durée ; rien au repos | Traitement événementiel, en pics ou à faible volume ; code d'intégration | Délai d'expiration maximal de 30 minutes pour les Event Functions à la demande depuis le 19 novembre 2026, en appel synchrone, asynchrone ou par mappage de source d'événement (les Web Functions restent à 15 minutes ; sur Lambda Managed Instances, 30 minutes en synchrone et 90 minutes en asynchrone ou par mappage de source d'événement), mémoire de 128 Mo à 10 240 Mo |
 | AWS Fargate (ECS, EKS) | vCPU et mémoire à la seconde (1 minute minimum) | Conteneurs sans gestion de serveurs, charge variable | Vous payez la taille de la tâche même sous-utilisée ; Fargate Spot pour les tâches interruptibles |
 | Amazon EC2 | À la seconde d'instance, avec toutes les options d'achat | Usage stable et élevé ; matériel particulier (GPU, NVMe local) ; contrôle de l'OS ; licences | Vous gérez les correctifs et la capacité |
 | ECS ou EKS sur EC2 | Instances EC2 qui hébergent les conteneurs | Grandes flottes de conteneurs stables et densément regroupées | Vous payez la capacité inutilisée du cluster |
@@ -126,7 +126,7 @@ L'infrastructure globale influe sur le coût :
 - Le traitement en périphérie réduit le coût en répondant près de l'utilisateur (moins de charge sur l'origine et moins de transfert de données depuis l'origine) et en réduisant le volume de données renvoyé vers la Région.
 - Outposts se commande avec une durée d'engagement et une option de paiement ; AWS le livre, le maintient et le met à jour. Ce n'est pas la réponse quand le seul objectif est de réduire le coût : on le choisit pour la latence, le traitement local ou la résidence des données.
 
-> **Piège d'examen.** CloudFront Functions ne peut ni appeler le réseau ni lire le corps de la requête. Si le code en périphérie doit appeler une API externe ou une table DynamoDB, choisissez Lambda@Edge.
+> **Piège d'examen.** CloudFront Functions ne peut pas lire le corps de la requête, et son seul accès réseau est un appel par invocation vers une origine configurée sur la même distribution. Si le code en périphérie doit appeler une API externe ou une table DynamoDB, choisissez Lambda@Edge.
 
 <!-- section: cost-tools | objectives: 4.2.1, 4.2.2 -->
 ## Fonctionnalités et outils de gestion des coûts pour le calcul

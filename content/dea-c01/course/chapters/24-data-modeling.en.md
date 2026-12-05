@@ -9,7 +9,7 @@ Redshift spreads rows across the slices of its compute nodes: a query is fast wh
 | --- | --- | --- |
 | Distribution style | `AUTO` (default: Redshift picks and adjusts the style as the table grows) | No clear join pattern |
 | | `KEY` on one column | Two large tables joined on that column: matching rows share a slice, the join is collocated |
-| | `ALL` | Small, slowly changing dimensions: a full copy on every node |
+| | `ALL` | Slow-moving dimension tables joined to large tables: a full copy on every node (`AUTO` already uses `ALL` while a table is small) |
 | | `EVEN` | Tables not joined, or no column spreads evenly |
 | Sort key | Compound (columns by priority) | Filters and range scans on the leading column, usually a date |
 | | Interleaved | Equal weight to several filter columns; costly to maintain, rarely the answer |
@@ -158,7 +158,7 @@ TBLPROPERTIES (
 );
 ```
 
-S3 supports at least 3,500 write and 5,500 read requests per second per prefix.
+S3 supports at least 3,500 PUT/COPY/POST/DELETE or 11,000 GET/HEAD requests per second per partitioned prefix, and scales higher as traffic grows.
 
 > **Exam trap.** Partitioning by a high-cardinality column such as `user_id` creates millions of tiny partitions and slows queries. Partition by date; bucket or sort by the high-cardinality column.
 

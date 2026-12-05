@@ -51,7 +51,7 @@ La catégorie de recommandation est indépendante du comportement : obligatoire 
 
 **Invocations de modèles d'IA.** CloudTrail enregistre les appels Bedrock `InvokeModel` et `Converse` comme événements de gestion (qui a appelé quel modèle), sans le corps des invites ni des réponses ; `InvokeAgent`, `Retrieve`, `RetrieveAndGenerate` et `ApplyGuardrail` sont des événements de données à sélectionner. Les invites et les réponses proviennent de la **journalisation des invocations de modèles**, désactivée par défaut et configurée par compte et par Région, avec une destination (CloudWatch Logs, S3 ou les deux) dans le même compte et la même Région ; les corps de plus de 100 Ko vont uniquement dans S3. Pour centraliser, combinez la journalisation des invocations dans chaque compte avec des règles de centralisation CloudWatch Logs ou la réplication S3 vers le compte d'archive des journaux, et chiffrez avec des clés gérées par le client dont la politique autorise le service.
 
-> **Piège d'examen.** CloudTrail Lake n'est plus ouvert aux nouveaux clients depuis le 31 mai 2026, et AWS recommande CloudWatch pour les nouvelles conceptions. Une nouvelle organisation qui a besoin de requêtes SQL sur son journal de suivi utilise un journal de suivi d'organisation avec Athena, CloudWatch ou Security Lake, pas un nouveau magasin de données d'événements CloudTrail Lake.
+> **Piège d'examen.** CloudTrail Lake n'est plus ouvert aux nouveaux clients depuis le 31 mai 2026. Une nouvelle organisation qui a besoin de requêtes SQL sur son journal de suivi utilise un journal de suivi d'organisation avec Athena, CloudWatch ou Security Lake, pas un nouveau magasin de données d'événements CloudTrail Lake.
 
 <!-- section: resource-sharing | objectives: 2.3.3 -->
 ## Partage de ressources entre comptes
@@ -67,7 +67,7 @@ aws ram create-resource-share --name network-hub-tgw --resource-arns arn:aws:ec2
 | --- | --- |
 | Partage activé avec Organizations | Aucune invitation dans l'organisation ; les comptes ajoutés à l'OU obtiennent l'accès automatiquement, les comptes retirés le perdent |
 | Accès approuvé activé seulement depuis la console Organizations | Ne crée pas le rôle lié à un service de RAM : le partage dans l'organisation ne fonctionne pas |
-| Principaux hors de l'organisation | Invitation à accepter (7 jours pour les sous-réseaux, les passerelles de transit, les listes de préfixes, les règles Resolver ; 12 heures pour les autres types) |
+| Principaux hors de l'organisation | Invitation à accepter ; elle expire après 12 heures pour la plupart des types de ressources et après 7 jours pour quelques-uns, comme les clusters de bases de données Aurora et les EC2 Capacity Reservations (les sous-réseaux ne peuvent pas être partagés hors de l'organisation) |
 | Les partages sont régionaux | Partager la ressource dans chaque Région où elle existe |
 | Autorisations gérées | Limitent ce que les consommateurs peuvent faire ; les consommateurs ont toujours besoin de politiques IAM, qui ne peuvent pas dépasser l'autorisation |
 

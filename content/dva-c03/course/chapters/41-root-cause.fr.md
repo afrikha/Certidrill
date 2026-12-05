@@ -138,7 +138,7 @@ aws logs get-query-results --query-id 12ab3456-12ab-123a-789e-1234567890ab
 | Elastic Beanstalk | Événements de l'environnement, les 100 dernières lignes ou l'archive complète des journaux, état de santé amélioré (enhanced health) | Application qui n'écoute pas sur le port attendu, hooks de plateforme en échec, URL de vérification de l'état qui renvoie des erreurs |
 | CodePipeline | L'action en échec renvoie vers ses détails CodeBuild, CodeDeploy ou CloudFormation | Corriger dans le service sous-jacent, puis relancer l'étape |
 
-Fichiers de l'agent CodeDeploy sur Amazon Linux, RHEL et Ubuntu : `/var/log/aws/codedeploy-agent/codedeploy-agent.log` (agent), `/opt/codedeploy-agent/deployment-root/deployment-logs/codedeploy-agent-deployments.log` (déploiements) et `scripts.log` dans le dossier de chaque déploiement. Envoyez-les vers CloudWatch avec l'agent CloudWatch au lieu de vous connecter à chaque instance.
+Un déploiement dont tous les événements de cycle de vie sont `Skipped` et qui échoue avec `HEALTH_CONSTRAINTS` signifie en général que l'agent CodeDeploy n'est pas installé ou ne s'exécute pas sur les instances : vérifiez-le avec `systemctl status codedeploy-agent`. Fichiers de l'agent CodeDeploy sur Amazon Linux, RHEL et Ubuntu : `/var/log/aws/codedeploy-agent/codedeploy-agent.log` (agent), `/opt/codedeploy-agent/deployment-root/deployment-logs/codedeploy-agent-deployments.log` (déploiements) et `scripts.log` dans le dossier de chaque déploiement. Envoyez-les vers CloudWatch avec l'agent CloudWatch au lieu de vous connecter à chaque instance.
 
 ```bash
 aws cloudformation describe-stack-events --stack-name orders-prod \
@@ -161,7 +161,7 @@ aws ecs describe-tasks --cluster prod --tasks arn:aws:ecs:eu-west-1:111122223333
 | --- | --- | --- |
 | **CloudWatch investigations** | Assistant d'IA générative qui analyse la télémétrie (métriques, journaux, événements de déploiement, événements AWS Health, événements de modification CloudTrail, traces X-Ray) et propose des observations, des hypothèses et une cause racine expliquée en langage naturel, puis un rapport d'investigation | Une alarme CloudWatch, une métrique ou une requête Logs Insights |
 | **Génération de requêtes Logs Insights** | Transforme une question en langage naturel en requête Logs Insights QL, expliquée ligne par ligne | L'éditeur de requêtes de Logs Insights |
-| **AWS DevOps Agent** (disponible en général depuis le 31 mars 2026) | Trie les incidents en mettant en corrélation télémétrie, code et données de déploiement, puis propose un plan d'atténuation et des mesures de prévention | Une alarme ou un incident venant de vos outils d'observabilité |
+| **AWS Ops Agent** (anciennement AWS DevOps Agent) | Trie les incidents en mettant en corrélation télémétrie, code et données de déploiement, puis propose un plan d'atténuation et des mesures de prévention | Une alarme ou un incident venant de vos outils d'observabilité |
 | **Kiro** (IDE et CLI) | Explique une trace de pile (stack trace) ou un build en échec dans le contexte de votre code et propose une correction ; le mode headless le fait dans un pipeline | Le développeur, ou une étape de CI avec le journal sur l'entrée standard |
 
 À retenir sur CloudWatch investigations : il utilise les autorisations de la personne qui le lance, ne crée aucune ressource, journalise ses actions dans CloudTrail, et un compte dispose d'un groupe d'investigation avec jusqu'à 2 investigations actives simultanées et jusqu'à 150 investigations enrichies par l'IA par mois.
@@ -187,4 +187,4 @@ Traitez les suggestions de l'IA comme des **hypothèses** : confirmez-les dans l
 - X-Ray : error 4xx, fault 5xx, throttle 429 ; les annotations sont indexées, pas les métadonnées.
 - Logs Insights : `fields | filter | stats | sort | limit | parse` ; aussi PPL et SQL ; génération en langage naturel ; facturé par Go analysé.
 - Échecs de déploiement : premier événement de pile en échec, détails des phases CodeBuild, journal de l'agent CodeDeploy et `scripts.log`, motif d'arrêt ECS, événements et journaux Beanstalk.
-- CloudWatch investigations, la génération de requêtes Logs Insights, AWS DevOps Agent et Kiro analysent les erreurs ; vérifiez leurs hypothèses avant d'agir.
+- CloudWatch investigations, la génération de requêtes Logs Insights, AWS Ops Agent et Kiro analysent les erreurs ; vérifiez leurs hypothèses avant d'agir.

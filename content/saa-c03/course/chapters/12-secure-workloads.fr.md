@@ -165,7 +165,7 @@ Les services de détection alimentent **Amazon EventBridge** : une règle sur un
 | Connexion chiffrée au VPC, rapidement, à faible coût | Site-to-Site VPN |
 | Connectivité privée régulière à haut débit | Direct Connect |
 | Connectivité privée et de plus chiffrée | Direct Connect avec MACsec, ou un VPN sur Direct Connect |
-| Chemin de secours si la connexion Direct Connect tombe | Site-to-Site VPN en secours, ou une deuxième connexion Direct Connect dans un autre emplacement |
+| Chemin de secours si la connexion Direct Connect tombe | Site-to-Site VPN en secours, ou une deuxième connexion Direct Connect dans un autre emplacement. Sur une passerelle de transit, annoncez les préfixes sur site par BGP sur le VPN : pour un même préfixe, les routes statiques sont prioritaires sur les routes de la passerelle Direct Connect, elles-mêmes prioritaires sur les routes propagées par le VPN |
 | Des employés à distance atteignent des applications privées | Client VPN |
 
 > **Piège d'examen.** Direct Connect est privé, pas chiffré. « Les données en transit doivent être chiffrées sur la connexion dédiée » élimine Direct Connect seul.

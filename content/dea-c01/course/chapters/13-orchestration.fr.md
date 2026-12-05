@@ -95,7 +95,7 @@ Les états **Map** traitent des tableaux. Le mode en ligne (inline) convient aux
 | Surmonter les erreurs passagères | `Retry` avec backoff et gigue dans Step Functions, relances du SDK, relances des tâches Glue (0 à 10 ; une tâche expirée n'est pas relancée) |
 | Contenir les erreurs permanentes | `Catch` vers un état de nettoyage ou d'alerte ; files d'attente de lettres mortes ; destinations en cas d'échec ; seuils d'échecs tolérés sur un Distributed Map |
 | Relancer sans risque | Étapes idempotentes : chemins de sortie déterministes, écrasement d'une partition, upserts, jetons d'idempotence comme le `ClientToken` de Redshift Data API dérivé de l'ID d'exécution |
-| Reprendre sans refaire le travail | Redrive d'une exécution Standard en échec à partir de l'étape fautive (dans les 14 jours) ; signets Glue ; points de contrôle Flink et du streaming Glue |
+| Reprendre sans refaire le travail | Redrive d'une exécution Standard en échec à partir de l'étape fautive (dans les 14 jours, compteurs de nouvelles tentatives remis à zéro) ; signets Glue ; points de contrôle Flink et du streaming Glue |
 | Absorber les pics | SQS ou Kinesis entre producteurs et traitements ; simultanéité réservée Lambda et `MaxConcurrency` sur les états Map pour protéger les systèmes en aval |
 | Monter en charge | Découper le travail (Distributed Map, plus de partitions, plus de workers Glue, Auto Scaling), éviter les étapes monothread |
 | Disponibilité | Services gérés régionaux répartis sur plusieurs zones de disponibilité (Step Functions, SQS, SNS, Kinesis, Glue, MWAA) ; EMR avec nœuds primaire et principaux On-Demand, Spot uniquement sur les nœuds de tâche |
@@ -170,7 +170,7 @@ Sources d'alertes courantes :
 }
 ```
 
-La politique d'accès de la rubrique SNS doit autoriser `events.amazonaws.com` (ou `cloudwatch.amazonaws.com`) à publier, et une rubrique chiffrée exige une clé KMS gérée par le client dont la politique permet à ce service de l'utiliser.
+La politique d'accès de la rubrique SNS doit autoriser `events.amazonaws.com` (ou `cloudwatch.amazonaws.com`) à publier, et une rubrique chiffrée exige une clé KMS gérée par le client dont la politique permet à ce service de l'utiliser (`kms:GenerateDataKey*` et `kms:Decrypt`) : la clé gérée par AWS `aws/sns` ne convient pas, car sa politique de clé n'est pas modifiable.
 
 > **Conseil d'examen.** « Envoyer un e-mail à l'équipe données dans les minutes qui suivent l'échec de n'importe quelle tâche Glue, avec le moins de charge opérationnelle » : une règle EventBridge sur les changements d'état des tâches Glue qui cible une rubrique SNS avec un abonnement e-mail, pas une fonction Lambda qui interroge les exécutions.
 

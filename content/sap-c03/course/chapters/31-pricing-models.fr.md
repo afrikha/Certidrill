@@ -25,7 +25,7 @@ Types de Savings Plans et leur portée :
 Application et partage des remises :
 
 - Dans une organisation, les remises des instances réservées s'appliquent d'abord, puis les EC2 Instance Savings Plans, puis les Compute Savings Plans. L'engagement est un montant en dollars par heure ; l'usage au-delà est facturé On-Demand, et l'engagement inutilisé reste facturé.
-- Avec la facturation consolidée, les RI et Savings Plans d'un compte peuvent profiter aux autres ; le partage peut être désactivé pour un compte (par exemple une unité opérationnelle qui doit garder ses propres remises pour la refacturation).
+- Avec la facturation consolidée, les RI et Savings Plans d'un compte peuvent profiter aux autres ; le partage peut être désactivé pour un compte (par exemple une unité opérationnelle qui doit garder ses propres remises pour la refacturation). Les Savings Plans prennent désormais en charge un partage plus fin : ouvert (toute l'organisation), partage de groupe (au sein d'un groupe de comptes défini) et partage de niveau défini sur un plan donné, qui prime sur le partage de groupe pour ce plan ; le partage de groupe et de niveau peut être prioritaire (le groupe en profite d'abord, le reste va aux autres comptes) ou restreint (seul le groupe en profite). Un engagement inutilisé n'est jamais reporté sur une heure ultérieure.
 - Les conditions d'un Savings Plan ne peuvent pas être modifiées après l'achat. Les RI Standard peuvent être revendues sur la place de marché des instances réservées (Reserved Instance Marketplace) ; les RI Convertible peuvent être échangées mais pas revendues.
 - Les frais des Dedicated Instances (2 USD par heure et par Région) et les frais de cluster Amazon EKS ne sont pas réduits par les Savings Plans ; les nœuds de travail EC2, si.
 
@@ -128,10 +128,10 @@ aws ecs create-service --cluster reporting --service-name pdf-workers \
 
 | Niveau | Prix | Usage |
 | --- | --- | --- |
-| Reserved | Prix fixe par tranche de 1 000 jetons par minute, réservation d'un ou trois mois (minimum 100 000 jetons d'entrée et 10 000 jetons de sortie par minute), via l'équipe de compte | Trafic critique qui exige une capacité garantie ; le débordement passe en Standard |
-| Priority | Majoration de 75 % par rapport à Standard | Appels exposés aux clients qui exigent les réponses les plus rapides sans réservation |
+| Reserved | Prix fixe par tranche de 1 000 jetons par minute, réservation d'un ou trois mois (minimum 100 000 jetons d'entrée et 10 000 jetons de sortie par minute), via l'équipe de compte ; la consommation d'entrée réservée compte `InputTokenCount` plus `CacheWriteInputTokens` : dimensionnez la réservation en incluant les écritures du cache d'invites | Trafic critique qui exige une capacité garantie ; le débordement passe en Standard |
+| Priority | Prix majoré par rapport à Standard | Appels exposés aux clients qui exigent les réponses les plus rapides sans réservation |
 | Standard | Prix à la demande | Génération et analyse courantes |
-| Flex | Remise de 50 % par rapport à Standard | Évaluations, résumés, étapes agentiques qui tolèrent un traitement plus long |
+| Flex | Prix réduit par rapport à Standard | Évaluations, résumés, étapes agentiques qui tolèrent un traitement plus long |
 
 Autres leviers :
 
@@ -166,4 +166,4 @@ Les parcs de points de terminaison stables sont couverts par les SageMaker AI Sa
 - Step Functions : Standard pour le travail long, exactement une fois, avec rappel ou `.sync` ; Express pour les exécutions à fort volume de cinq minutes au plus. Les fonctions durables Lambda ne facturent pas de calcul pendant l'attente.
 - Compute Optimizer : inscrivez l'organisation, 14 ou 32 jours gratuits, 93 jours payants, la mémoire exige l'agent CloudWatch ; il recommande, l'automatisation applique.
 - Fargate Spot : jusqu'à 70 % de remise, avertissement de deux minutes, pas de repli automatique ; combinez-le avec Fargate dans une stratégie de fournisseurs de capacité.
-- Bedrock : Flex à -50 %, Priority à +75 %, Reserved pour une capacité garantie, lots à -50 %, mise en cache des invites pour les préfixes répétés.
+- Bedrock : Flex à prix réduit, Priority à prix majoré, Reserved pour une capacité garantie, lots à -50 %, mise en cache des invites pour les préfixes répétés.

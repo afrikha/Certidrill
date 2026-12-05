@@ -28,7 +28,7 @@ Kubernetes follows a **hub-and-spoke** pattern: all API usage from nodes and Pod
 | Kubelet → API server | Kubelet client certificate (group `system:nodes`), often provisioned by TLS bootstrapping | TLS. The Node authorizer and the NodeRestriction admission plugin limit a kubelet to its own Node and Pods |
 | Scheduler, controller manager → API server | Client certificates in their kubeconfig | TLS |
 | Pod → API server | Bound ServiceAccount token, mounted with the cluster CA certificate | TLS through the `kubernetes` Service |
-| API server → kubelet (logs, `exec`, `attach`, port-forward) | API server client certificate; the kubelet authorizes with the `Webhook` mode | TLS on 10250, but by default the API server **does not verify** the kubelet's serving certificate: set `--kubelet-certificate-authority` |
+| API server → kubelet (logs, `exec`, `attach`, port-forward) | API server client certificate; the kubelet should authorize with the `Webhook` mode (its configuration decides) | TLS on 10250, but by default the API server **does not verify** the kubelet's serving certificate: set `--kubelet-certificate-authority` |
 | API server → nodes, Pods, Services (API server proxy) | None | **Plain HTTP by default**, neither authenticated nor encrypted; not safe on untrusted networks |
 | API server → admission webhooks | Webhook serving certificate checked against its `caBundle` | TLS |
 | Pod → Pod | None at the network layer | Plain text unless a service mesh (mTLS) or CNI encryption (WireGuard, IPsec) is used |

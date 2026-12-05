@@ -61,7 +61,7 @@ Limits to know:
 | Enhanced fan-out | 2 MB/s per shard for each registered consumer, pushed over HTTP/2 |
 | Kinesis Data Streams record | Payload up to 10 MiB |
 | Kinesis on-demand stream | Starts at 4 MB/s write; adapts up to double the peak of the previous 30 days |
-| Data Firehose record | Up to 1,000 KB |
+| Data Firehose record | Up to 1,024 KB before Base64 encoding (Direct PUT or Kinesis Data Streams source); 10 MB with an Amazon MSK source |
 | Site-to-Site VPN tunnel | Up to 1.25 Gbps (standard), 5 Gbps (large bandwidth) |
 | Direct Connect dedicated | 1, 10, 100 or 400 Gbps |
 

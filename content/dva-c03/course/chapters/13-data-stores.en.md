@@ -8,7 +8,7 @@ Each store has its own way to keep data only as long as needed:
 | Store | Lifecycle control | Facts to remember |
 | --- | --- | --- |
 | Amazon S3 | S3 Lifecycle rules: transition, expiration, noncurrent versions, incomplete multipart uploads | Objects must be 30 days old before moving to S3 Standard-IA or S3 One Zone-IA; in a versioned bucket, expiration only adds a delete marker |
-| Amazon S3 | S3 Object Lock retention (governance or compliance mode), legal holds | Requires versioning; compliance mode can't be shortened by anyone |
+| Amazon S3 | S3 Object Lock retention (governance or compliance mode), legal holds | Requires versioning; compliance mode can't be shortened by anyone; governance mode can be bypassed by a principal with `s3:BypassGovernanceRetention` that sends the header `x-amz-bypass-governance-retention:true` |
 | DynamoDB | Time to Live (TTL) on a Number attribute holding an epoch time in seconds | Expired items are deleted typically within a few days, without consuming write capacity |
 | CloudWatch Logs | Retention per log group | Never expire by default; expired events are deleted within about 72 hours |
 | Amazon SQS | Message retention period | 1 minute to 14 days, 4 days by default |
@@ -92,7 +92,7 @@ def get_product(product_id):
     return item
 ```
 
-> **Exam trap.** DAX doesn't cache strongly consistent reads: requests with `ConsistentRead` true go straight to DynamoDB. "Microsecond reads with the least code change" on DynamoDB is DAX; "the application needs strongly consistent reads" rules DAX out as a speed-up.
+> **Exam trap.** DAX doesn't cache strongly consistent reads: requests with `ConsistentRead` true go straight to DynamoDB. Writes sent directly to DynamoDB, bypassing DAX, leave the cached item stale until its TTL expires. "Microsecond reads with the least code change" on DynamoDB is DAX; "the application needs strongly consistent reads" rules DAX out as a speed-up.
 
 <!-- section: dynamodb-keys-indexes | objectives: 1.3.4 -->
 ## DynamoDB keys, attributes and indexes
@@ -132,7 +132,7 @@ Sizes round up per item: 80 strongly consistent reads per second of 10 KB items 
 | --- | --- | --- |
 | Reads | Items of one partition key value, optionally a sort key range (`=`, `<`, `<=`, `>`, `>=`, `BETWEEN`, `begins_with`) | Every item of the table or index |
 | Order | Sort key order; `ScanIndexForward` false for descending | Arbitrary across partition keys |
-| Filter expression | Applied after reading: filtered items still consume capacity | Same |
+| Filter expression | Applied after reading and after the 1 MB page limit: filtered items still consume capacity; can't contain partition key or sort key attributes | Applied after reading and after the 1 MB page limit |
 | Page | Up to 1 MB per call; continue with `LastEvaluatedKey` as `ExclusiveStartKey` | Same; parallel scan with `Segment` and `TotalSegments` |
 
 ```json

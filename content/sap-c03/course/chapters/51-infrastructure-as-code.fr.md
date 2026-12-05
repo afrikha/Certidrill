@@ -8,7 +8,7 @@ L'infrastructure en tant que code (IaC) est le moyen, pour un architecte de nive
 | Exigence | Choix |
 | --- | --- |
 | Modèles lisibles par les auditeurs, équipe sans compétences en programmation | CloudFormation (YAML), avec des modules ou des piles imbriquées pour la réutilisation |
-| Abstractions réutilisables et testées, partagées par de nombreuses équipes | Constructions CDK (constructs) : L1 (`Cfn*`, correspondance un pour un avec CloudFormation), L2 (valeurs par défaut sensées, méthodes utilitaires), modèles L3 (plusieurs ressources reliées entre elles) |
+| Abstractions réutilisables et testées, partagées par de nombreuses équipes | Constructions CDK (constructs) : L1 (`Cfn*`, correspondance un pour un avec CloudFormation), L2 (correspondent aussi à une seule ressource CloudFormation, avec des valeurs par défaut sensées et des méthodes utilitaires), modèles L3 (plusieurs ressources reliées entre elles) |
 | Prévisualiser la modification exacte avant la production | Jeux de modifications (change sets) CloudFormation ; `cdk diff` |
 | Placer sous IaC des ressources créées à la main | Générateur IaC (IaC generator : modèle à partir de ressources existantes), importation de ressources dans une pile |
 | Syntaxe abrégée pour une application sans serveur | Transformation AWS SAM (`AWS::Serverless`) |
@@ -134,7 +134,7 @@ Un **StackSet** déploie un modèle depuis un **compte administrateur** vers des
 | Nouveaux comptes | À ajouter manuellement | **Déploiement automatique** quand un compte rejoint une OU cible ou y est déplacé ; au retrait, suppression ou conservation des piles |
 | Qui administre | Le compte administrateur | Le compte de gestion ou un **administrateur délégué** (`--call-as DELEGATED_ADMIN`) |
 
-Les StackSets gérés par le service **ne déploient jamais dans le compte de gestion**, même s'il se trouve dans une OU ciblée : déployez-y avec une pile ordinaire. Les filtres de comptes affinent les cibles d'OU : `INTERSECTION` (seulement les comptes listés dans les OU), `DIFFERENCE` (tous sauf les comptes listés), `UNION` (les OU plus des comptes supplémentaires). Un administrateur délégué peut déployer dans n'importe quel compte de l'organisation ; le compte de gestion ne peut pas le limiter à certaines OU.
+Les StackSets gérés par le service **ne déploient jamais dans le compte de gestion**, même s'il se trouve dans une OU ciblée : déployez-y avec une pile ordinaire. Les filtres de comptes affinent les cibles d'OU : `INTERSECTION` (seulement les comptes listés dans les OU), `DIFFERENCE` (tous sauf les comptes listés), `UNION` (les OU plus des comptes supplémentaires ; non pris en charge pour `CreateStackInstances`). Quand un modèle est déployé dans plusieurs Régions d'un même compte, les ressources globales comme les noms de rôles IAM et de compartiments S3 ne doivent pas entrer en conflit : rendez leurs noms propres à la Région ou déployez-les depuis une seule Région. Un administrateur délégué peut déployer dans n'importe quel compte de l'organisation ; le compte de gestion ne peut pas le limiter à certaines OU.
 
 Les préférences d'opération pilotent le déploiement : **nombre maximal de comptes simultanés**, **tolérance aux échecs** par Région (au-delà, l'opération s'arrête), **simultanéité des Régions** séquentielle (dans l'ordre de Régions choisi) ou parallèle, et le mode de simultanéité (avec la tolérance stricte aux échecs, la simultanéité vaut au plus la tolérance aux échecs plus un).
 

@@ -68,7 +68,7 @@ WHERE dt >= '2026-11-01'
 WITH NO SCHEMA BINDING;
 ```
 
-Redshift materialized views refresh **incrementally** when the definition uses supported constructs (inner joins, filters, `GROUP BY`, `SUM`, `COUNT`, `AVG`, `MIN`, `MAX`); outer joins, window functions, `DISTINCT` aggregates, `UNION` or subqueries force a full recompute. Auto refresh runs at an interval (default 300 seconds) only when the view is stale; `REFRESH MATERIALIZED VIEW ... CASCADE` refreshes nested views.
+Redshift materialized views refresh **incrementally** when the definition uses supported constructs (inner joins, filters, `GROUP BY`, `SUM`, `COUNT`, `AVG`, `MIN`, `MAX`); outer joins, window functions, `DISTINCT` aggregates, `UNION` or subqueries force a full recompute. Auto refresh runs at an interval (default 300 seconds) only when the view is stale; `REFRESH MATERIALIZED VIEW ... CASCADE` refreshes nested views. **Automatic query rewriting** answers queries written against the base tables from an eligible materialized view, without changing their SQL: only up-to-date views are used, views with outer joins, window functions, `DISTINCT` aggregates, external tables or other materialized views are not eligible, and the session setting `mv_enable_aqmv_for_session` turns it off.
 
 > **Exam trap.** A standard view saves no compute: every query reruns the aggregation. "A dashboard repeats the same expensive aggregation every few minutes" is a Redshift materialized view with auto refresh, not a view.
 

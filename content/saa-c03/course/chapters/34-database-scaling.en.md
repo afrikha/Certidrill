@@ -14,7 +14,7 @@ Once the database type is chosen, performance questions ask how to make it faste
 
 - **Latency to users**: a database answers fastest from the Region where the application runs. For users on several continents, put read copies in their Regions (Aurora Global Database secondaries, cross-Region read replicas, DynamoDB global tables) and keep the application tier next to them.
 - **Aurora Global Database**: a secondary cluster is read-only and can hold up to 16 reader instances. **Write forwarding** lets a secondary cluster send writes to the primary. **Switchover** moves the primary to a healthy secondary Region with no data loss (planned); **failover** recovers from an outage of the primary Region. The global database writer endpoint follows the primary after either operation.
-- **DynamoDB global tables** use multi-Region eventual consistency (MREC, the default, last writer wins) or multi-Region strong consistency (MRSC, same account only). The mode is chosen at creation and can't be changed.
+- **DynamoDB global tables** use multi-Region eventual consistency (MREC, the default, last writer wins) or multi-Region strong consistency (MRSC, same account only, exactly three Regions: three replicas, or two replicas and a witness; RPO of zero; no TTL, transactions or LSIs). The mode is chosen at creation and can't be changed.
 
 > **Exam trap.** Multi-AZ improves availability, not read performance: an RDS Multi-AZ DB instance's standby can't be read. If the stem needs both, choose a Multi-AZ DB cluster, Aurora replicas, or Multi-AZ plus read replicas.
 
@@ -43,7 +43,7 @@ Consequences of asynchronous replication: a replica can return slightly old data
 - **Automated backups** must be enabled on the source (backup retention period greater than 0).
 - Can be in the **same Region or another Region**; cross-Region replicas use a secure channel and serve local reads or DR.
 - A replica can itself be **Multi-AZ** for its own availability. RDS for MySQL, MariaDB and some PostgreSQL versions support replicas of replicas; Oracle, SQL Server and Db2 don't.
-- RDS for Oracle mounted replicas and RDS for Db2 standby replicas don't accept connections: they serve DR, not reads.
+- RDS for Oracle mounted replicas and RDS for Db2 standby replicas don't accept connections: they serve DR, not reads. An RDS for Oracle replica can be switched from mounted to read-only mode (RDS then initializes Active Data Guard) and back.
 - **Promotion** turns a replica into a standalone writable instance: replication stops for good. Use it for DR or to split off a database.
 - **No autoscaling**: RDS read replicas are created manually. Each replica is a separate endpoint; the application or a DNS layer distributes reads.
 
@@ -76,7 +76,7 @@ aws rds create-db-instance-read-replica \
 | ElastiCache for Memcached | Simple key-value, multithreaded, nodes added for scale, no replication or persistence | Simple object cache where losing a node is acceptable |
 | ElastiCache Serverless | Valkey, Redis OSS or Memcached without choosing nodes; scales memory, compute and network automatically | Unpredictable cache load, least operational overhead |
 | DynamoDB Accelerator (DAX) | Write-through in-memory cache for DynamoDB, item cache and query cache, microsecond reads | Read-heavy DynamoDB tables, hot items, minimal code change (DAX client) |
-| Amazon MemoryDB | Durable in-memory database, Multi-AZ transaction log | When the in-memory store must also be the primary, durable database |
+| Amazon MemoryDB | Durable in-memory database, Multi-AZ transaction log | When the in-memory store must also be the primary, durable database (ElastiCache for Valkey 9.0 and later with cluster mode enabled can also be durable) |
 
 Caches at other layers also relieve the database: **CloudFront** for content and API responses at the edge, **API Gateway caching** for REST API responses.
 

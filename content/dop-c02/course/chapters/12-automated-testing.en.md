@@ -6,7 +6,7 @@ Testing questions ask where a given test belongs in a pipeline, how to start it 
 | Test type | What it checks | Typical tool on AWS |
 | --- | --- | --- |
 | Unit | One function or class in isolation, dependencies mocked; seconds | Framework (pytest, JUnit, Jest) run in CodeBuild with a test report |
-| Static analysis and linting | Code style, bugs and insecure patterns without running the code (SAST) | Linters and scanners in CodeBuild; Amazon Inspector code security |
+| Static analysis and linting | Code style, bugs and insecure patterns without running the code (SAST) | Linters and scanners in CodeBuild; **Amazon Inspector Code Security** (SAST, dependency (SCA) and IaC scans of GitHub or GitLab repositories on pull or merge requests, pushes, on demand or on a schedule, without changing the pipeline), versus the pipeline-bound `InspectorScan` action (source or image scan with an SBOM and severity thresholds) |
 | Software composition analysis | Known vulnerabilities in third-party dependencies | Amazon Inspector (SBOM scan, CodePipeline `InspectorScan` action) |
 | Infrastructure as code checks | Template syntax and policy rules before deployment | `cfn-lint`, CloudFormation Guard, `cdk diff`, change sets |
 | Container image scan | OS and language package vulnerabilities in an image | Amazon ECR scanning (enhanced scanning uses Amazon Inspector) |
@@ -182,7 +182,7 @@ Facts the exam relies on:
 | CodePipeline action | Category | Use for testing |
 | --- | --- | --- |
 | AWS CodeBuild | Build or Test | Any test suite; reports; access to VPC resources |
-| Commands | Compute | A few shell commands without a CodeBuild project; V2 pipelines only, CodePipeline managed CodeBuild compute, 55-minute timeout, single-line commands |
+| Commands | Compute | A few shell commands without a CodeBuild project; V2 pipelines only, CodePipeline managed CodeBuild compute, 55-minute timeout, single-line commands; can run in a VPC (VPC ID, subnets, security groups) and in another account with an action role, so the 55-minute limit, not network access, is what rules it out for long suites |
 | AWS Lambda | Invoke | Custom checks (call an endpoint, verify a deployment, compare metrics); the function calls `PutJobSuccessResult` or `PutJobFailureResult` with the job ID; a continuation token lets long checks resume across invocations |
 | AWS Step Functions | Invoke | A multi-step test workflow (create test data, run checks in parallel, clean up); the action follows the state machine execution |
 | Amazon Inspector `InspectorScan` | Invoke | `SourceCodeScan` of the source artifact or `ECRImageScan` of an image; fails when findings exceed `CriticalThreshold`, `HighThreshold`, `MediumThreshold` or `LowThreshold`; outputs an SBOM |

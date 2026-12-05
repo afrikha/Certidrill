@@ -50,7 +50,7 @@ A **tag** is a key-value label on a resource (for example `CostCenter = 1234`). 
 
 - Both types must be **activated** in the Billing and Cost Management console before they appear in billing tools; in an organization, the **management account** activates them.
 - An activated tag can take **up to 24 hours** to appear.
-- Activated tags appear as **filters and groupings in AWS Cost Explorer and AWS Budgets**, and as **columns in the AWS Cost and Usage Report**, so you can see each department's or project's costs.
+- Activated tags appear as **filters and groupings in AWS Cost Explorer**, in the cost allocation report and as **columns in the AWS Cost and Usage Report**, so you can see each department's or project's costs.
 - **Tag policies** in AWS Organizations standardize tag keys and values across accounts.
 
 <!-- section: budgets-cost-explorer | objectives: 4.2.5 -->
@@ -93,5 +93,5 @@ The **AWS Cost and Usage Report (CUR)** is the most detailed billing data: line 
 - Account and billing support is free in every plan, through the Support Center.
 - Pricing pages and Price List API: prices. Pricing Calculator: estimates before deploying.
 - Organizations: management account, member accounts, OUs, SCPs. Consolidated billing: one bill, combined volume tiers, shared RI and Savings Plans discounts, no extra cost.
-- Cost allocation tags: AWS-generated (`aws:`) or user-defined (`user:`), activated by the management account, visible in Cost Explorer, Budgets and the CUR.
+- Cost allocation tags: AWS-generated (`aws:`) or user-defined (`user:`), activated by the management account, visible in Cost Explorer and the CUR.
 - Cost Explorer analyzes and forecasts; Budgets alerts and can act; the CUR gives the most detailed data in S3.

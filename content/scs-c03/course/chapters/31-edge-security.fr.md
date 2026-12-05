@@ -39,7 +39,7 @@ Défense en profondeur : bloquer d'abord en périphérie (CloudFront avec WAF et
 | Origine | Contrôle |
 | --- | --- |
 | Compartiment S3 | **Contrôle d'accès à l'origine (OAC)** : politique de compartiment pour le principal de service `cloudfront.amazonaws.com` avec `AWS:SourceArn` égal à l'ARN de la distribution ; prend en charge SSE-KMS (ajoutez le même principal à la politique de clé) et `PUT` ou `DELETE`. L'identité d'accès à l'origine (OAI) est héritée |
-| ALB, NLB ou instance EC2 dans un sous-réseau privé | **Origines VPC CloudFront** : pas d'IP publique ; autorisez le trafic entrant depuis la liste de préfixes côté origine `com.amazonaws.global.cloudfront.origin-facing` ou, plus strictement, depuis le groupe de sécurité géré par le service `CloudFront-VPCOrigins-Service-SG` |
+| ALB, NLB ou instance EC2 dans un sous-réseau privé | **Origines VPC CloudFront** : pas d'IP publique ; autorisez le trafic entrant depuis la liste de préfixes côté origine `com.amazonaws.global.cloudfront.origin-facing` ou, plus strictement, depuis le groupe de sécurité géré par le service `CloudFront-VPCOrigins-Service-SG`. Le VPC doit avoir une passerelle Internet (qui ne sert pas au trafic vers l'origine) ; un NLB doit avoir un groupe de sécurité et ne peut pas avoir d'écouteurs TLS ; les ACL réseau entrantes ne sont pas évaluées et les déclencheurs Lambda@Edge côté origine ne sont pas pris en charge |
 | ALB public | Groupe de sécurité n'autorisant que la liste de préfixes CloudFront côté origine, plus la vérification de l'en-tête secret |
 
 ```json

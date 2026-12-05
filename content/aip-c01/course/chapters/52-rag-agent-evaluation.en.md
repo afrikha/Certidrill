@@ -111,10 +111,14 @@ An agent is judged on the outcome (did it complete the task), on the path (right
 
 You can add **custom evaluators** (your own judging criteria), which, like evaluation configurations, are private resources controlled by IAM.
 
+Some names mean something else than in Bedrock model evaluation jobs. In AgentCore, **faithfulness** checks whether a response conflicts with information already in the conversation history (not support by a retrieved passage), **correctness** judges factual accuracy, and **coherence** checks that a response is free of self-contradictions and logical gaps.
+
 | Mode | Use |
 | --- | --- |
 | Online evaluation | A configuration (`CreateOnlineEvaluationConfig`) reads traces from CloudWatch log groups for a service name, samples a percentage of sessions (console default 10 %), applies up to 25 evaluators, and writes scores to CloudWatch Logs and metrics (namespace `Bedrock-AgentCore/Evaluations` by default) for dashboards and alarms |
 | On-demand evaluation | Score chosen trace or span IDs: investigate a customer complaint, validate a fix, analyze historical sessions |
+
+AgentCore Evaluations also offers batch and dataset evaluation, dataset generation and simulation for pre-release testing.
 
 Efficiency metrics come from observability, not from judges: AgentCore Observability records session count, latency, duration, token usage and error rates in CloudWatch, and the spans show every model and tool call, so you can count steps per completed task and spot loops. Reasoning quality in multi-step workflows is assessed by reading the trace: which tool was chosen at each step, with which inputs, and what it returned.
 

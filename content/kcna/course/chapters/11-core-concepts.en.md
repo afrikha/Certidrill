@@ -89,7 +89,7 @@ Both keep configuration out of the image, so that one image runs in every enviro
 | **ConfigMap** | Non-sensitive key-value data or whole configuration files | Plain text |
 | **Secret** | Passwords, tokens, keys, TLS certificates | Values are **base64-encoded**, not encrypted; limited to 1 MiB; types such as `Opaque` (default), `kubernetes.io/tls`, `kubernetes.io/dockerconfigjson` |
 
-A container consumes them as **environment variables** (`env.valueFrom.configMapKeyRef`, `secretKeyRef`, or all keys with `envFrom`) or as **files** in a volume. Mounted files are updated when the object changes; environment variables are read only when the container starts.
+A container consumes them as **environment variables** (`env.valueFrom.configMapKeyRef`, `secretKeyRef`, or all keys with `envFrom`) or as **files** in a volume. Mounted files are updated when the object changes (except `subPath` mounts, which never receive updates); environment variables are read only when the container starts. A referenced ConfigMap or Secret is required by default: if it doesn't exist, none of the Pod's containers starts, and the kubelet retries and records an Event until it appears; `optional: true` lets the Pod start without it.
 
 ```yaml
 env:
@@ -119,7 +119,7 @@ The **operator pattern** combines a custom resource with a controller that encod
 | Extension point | What it extends |
 | --- | --- |
 | CRD plus controller (operator) | The API: new resource kinds and their automation |
-| Admission webhooks and policies | Checks or changes on objects before they are stored |
+| Admission webhooks and policies | Checks or changes on objects before they are stored; a built-in **ValidatingAdmissionPolicy** (CEL rules, bound with a ValidatingAdmissionPolicyBinding) needs no webhook server |
 | CRI, CNI and CSI plugins | Runtime, network and storage on the nodes |
 | kubectl plugins | The command line |
 

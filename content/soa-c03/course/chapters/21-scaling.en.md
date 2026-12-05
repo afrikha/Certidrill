@@ -133,7 +133,7 @@ Node-based Valkey and Redis OSS clusters with cluster mode enabled support **aut
 
 Storage autoscaling starts when free space is 10 % of allocated storage or less for at least five minutes, and at most four modifications in 24 hours have run. Each increase is the largest of 10 GiB, 10 % of allocated storage, or the growth predicted for the next 7 hours. It never shrinks storage, and the maximum threshold must be at least 10 % above current storage.
 
-Aurora Serverless v2 scales in steps as small as 0.5 **Aurora capacity unit (ACU)** (about 2 GiB of memory each), from a minimum that can be 0 (automatic pause on recent versions) up to 256 ACUs (384 for some Aurora PostgreSQL versions). A cluster can mix provisioned and Serverless v2 instances; readers in promotion tiers 0 and 1 keep at least the writer's capacity so a failover doesn't land on a small instance.
+Aurora Serverless v2 scales in steps as small as 0.5 **Aurora capacity unit (ACU)** (about 2 GiB of memory each), from a minimum that can be 0 (automatic pause on recent versions) up to 256 ACUs, or 384 ACUs on platform version 4 with recent Aurora MySQL and Aurora PostgreSQL versions (in some Regions). A cluster can mix provisioned and Serverless v2 instances; readers in promotion tiers 0 and 1 keep at least the writer's capacity so a failover doesn't land on a small instance.
 
 > **Exam trap.** Aurora Auto Scaling only works if the cluster already has at least one reader, and it removes only the replicas it created. Creating a read replica doesn't fix a write bottleneck: scale the writer instance class (or Serverless v2 maximum) instead.
 

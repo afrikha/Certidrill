@@ -55,7 +55,7 @@ Other components of the environment: Lambda functions and Amazon ECS tasks in pr
 | Analysts or pipelines see only some columns or rows of data lake tables used for RAG or fine-tuning | **AWS Lake Formation**: database, table, column, row and cell-level permissions, data filters, LF-Tags (tag-based access control) |
 | Secrets for third-party vector stores or tools | AWS Secrets Manager, never in prompts or code |
 
-Lake Formation grants are enforced by Amazon Athena, AWS Glue, Amazon EMR and Amazon Redshift Spectrum, so a Glue job that builds a RAG corpus from a data lake cannot read the masked `ssn` column if its role was not granted it. Hybrid access mode lets you adopt Lake Formation table by table without breaking existing IAM-based access.
+Data filters are enforced by Amazon Athena, Amazon EMR and Amazon Redshift Spectrum, so an Athena query that extracts a RAG corpus from a data lake cannot read the excluded `ssn` column if its role was not granted it. AWS Glue shares the Data Catalog with Lake Formation: Glue users see only the databases and tables on which they have Lake Formation permissions. Hybrid access mode lets you adopt Lake Formation table by table without breaking existing IAM-based access.
 
 > **Exam trap.** Retrieval filters are only as safe as the code that builds them. The filter must come from the authenticated identity (for example, Amazon Cognito token claims mapped in the backend), never from text the user typed, or a prompt injection can widen the filter.
 
@@ -78,7 +78,7 @@ Know what Amazon Bedrock guarantees so you do not build controls you do not need
 - Models run in **model deployment accounts** owned by the Amazon Bedrock service team, one per provider per Region; providers have no access to them, so they never see your prompts, completions or logs.
 - Data is encrypted in transit and at rest; customer content processed by Amazon Bedrock is stored at rest in the Region where you use the service. A customized model stays in the Region where it was created.
 - **Data retention** is a per-Region setting: mode `none` means no request or response data is written to durable storage; other modes let AWS retain data for abuse prevention or a human review that some models require. A model that requires retention is blocked when the Region is set to `none`. With cross-Region inference, retained data is stored in the Region that processed the request.
-- **Model invocation logging is disabled by default.** When you enable it, prompts and responses are stored in your CloudWatch Logs group or S3 bucket, **unmasked**, even when a guardrail masked the response. Protect them with a CloudWatch Logs data protection policy, KMS encryption, tight IAM and a retention period.
+- **Model invocation logging is disabled by default** and captures only calls through `bedrock-runtime`, not through `bedrock-mantle`. When you enable it, prompts and responses are stored in your CloudWatch Logs group or S3 bucket, **unmasked**, even when a guardrail masked the response. Protect them with a CloudWatch Logs data protection policy, KMS encryption, tight IAM and a retention period.
 
 > **Exam tip.** "Ensure the model provider cannot access prompts" or "ensure prompts are not used for training" needs no extra design on Amazon Bedrock: it is a property of the service. The design work is in your own logs, conversation history and vector stores.
 

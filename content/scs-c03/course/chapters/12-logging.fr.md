@@ -28,7 +28,7 @@ Choisissez le stockage d'après l'exigence :
 | Diffusion vers un SIEM ou un point de terminaison tiers | Firehose (destinations Splunk, points de terminaison HTTP, partenaires) ou un filtre d'abonnement |
 | Un seul lac de données de sécurité normalisé et interrogeable, pour tous les comptes | Amazon Security Lake |
 
-> **Piège d'examen.** L'historique des événements n'est pas une archive de journaux : il ne garde que 90 jours d'événements de gestion et ne peut pas être rendu inaltérable. Toute exigence de conservation, d'événements de données ou d'organisation demande un journal de suivi.
+> **Piège d'examen.** L'historique des événements n'est pas une archive de journaux : il ne garde que les 90 derniers jours d'événements de gestion par Région, sans événements de données ni contrôle de la conservation. Toute exigence de conservation, d'événements de données ou d'organisation demande un journal de suivi.
 
 <!-- section: organization-logging | objectives: 1.2.2 -->
 ## Journaux de suivi d'organisation, compte d'archivage et CloudWatch Logs centralisé
@@ -74,7 +74,7 @@ La politique de clé KMS doit autoriser `kms:GenerateDataKey*` à `cloudtrail.am
 | Abonnement entre comptes | Un filtre d'abonnement (ou une politique d'abonnement au niveau du compte) dans chaque compte source envoie les événements à une **destination** du compte central, adossée à Kinesis Data Streams ou à Firehose ; la politique de la destination peut autoriser l'organisation | Diffusion vers un traitement ou un SIEM ; le groupe de journaux et la destination sont dans la même Région |
 | Règles d'activation de la télémétrie CloudWatch | Règles d'organisation, d'UO ou de compte qui activent automatiquement la télémétrie (VPC Flow Logs, journaux du plan de contrôle EKS, journaux WAF, journaux Route 53 Resolver, événements CloudTrail, résultats Security Hub CSPM) | Garantir que les nouvelles ressources journalisent dès le premier jour |
 
-Une politique d'abonnement au niveau du compte utilise `put-account-policy --policy-type SUBSCRIPTION_FILTER_POLICY` ; excluez les groupes de journaux de la chaîne de livraison avec `selection-criteria` (`LogGroupName NOT IN [...]`) pour éviter une boucle récursive.
+Une politique d'abonnement au niveau du compte utilise `put-account-policy --policy-type SUBSCRIPTION_FILTER_POLICY` ; excluez les groupes de journaux de la chaîne de livraison avec `selection-criteria` (`LogGroupName NOT IN [...]`, seul opérateur pris en charge) pour éviter une boucle récursive.
 
 L'**agent CloudWatch** envoie les journaux du système d'exploitation et des applications des instances EC2 et des serveurs sur site ; sa configuration liste chaque fichier, son groupe et son flux de journaux, et elle est stockée dans Parameter Store pour toute la flotte :
 

@@ -67,6 +67,7 @@ Consequences for analytics:
 - Athena skips objects in Glacier Flexible Retrieval and Deep Archive. To query them, restore the objects and set the table property `read_restored_glacier_objects` to `true` (Hive tables, engine version 3); Athena does not restore objects itself.
 - Transitions are billed per object and objects smaller than 128 KB are not transitioned by default: compact small files before tiering them.
 - Filter rules by prefix (`raw/`, `curated/`), by tag or by object size; a rule applies to existing and new objects, and when several rules match an object, S3 applies the least costly action.
+- Chained transitions respect the minimum storage duration of the intermediate class: after Glacier Instant Retrieval at 30 days, a later transition in the same rule (for example to Deep Archive) can come at 120 days at the earliest.
 
 > **Exam trap.** Moving data that Athena dashboards still read to Glacier Flexible Retrieval makes the queries silently return fewer rows. Keep queryable data in a millisecond class (Standard-IA, Glacier Instant Retrieval or Intelligent-Tiering without the optional archive tiers).
 
@@ -101,7 +102,7 @@ Consequences for analytics:
 | Versioning suspended | A delete marker with a null version ID replaces the null version |
 
 - `NoncurrentVersionExpiration` permanently deletes old versions; `NewerNoncurrentVersions` (1 to 100) keeps the newest ones and requires a `Filter`.
-- `ExpiredObjectDeleteMarker` removes delete markers left with no version behind them.
+- `ExpiredObjectDeleteMarker` removes delete markers left with no version behind them. It can't be combined with `Days` in the same `Expiration` action, and a rule that uses it can't filter on tags; a `Days` rule removes such markers only once they meet its age criteria, so immediate cleanup needs a separate rule.
 - Removal is asynchronous, but billing stops at the expiration time.
 - Expiring an object before its class minimum (30, 90 or 180 days) is billed for the full minimum.
 - A bucket policy cannot block lifecycle deletions; Object Lock-protected versions are not removed.
@@ -139,7 +140,7 @@ A deletion request (for example a data subject asking for erasure) must reach ev
 
 | Store | How to delete for good |
 | --- | --- |
-| S3, versioned | Delete every version and the delete markers (or `NoncurrentVersionExpiration`); objects under Object Lock cannot be deleted until retention ends |
+| S3, versioned | Delete every version and the delete markers (or `NoncurrentVersionExpiration`); versions under Object Lock compliance mode cannot be deleted until retention ends; in governance mode, a principal with `s3:BypassGovernanceRetention` can delete them with the `x-amz-bypass-governance-retention:true` header |
 | Iceberg tables | `DELETE FROM ... WHERE`, then expire snapshots and remove orphan files (`VACUUM` in Athena); until then older snapshots still hold the rows |
 | Plain Parquet or CSV files | Rewrite the affected files or partitions without the records |
 | Redshift | `DELETE`, then space is reclaimed by automatic vacuum delete or `VACUUM DELETE ONLY` |
@@ -157,7 +158,7 @@ Encrypting each tenant's data with its own KMS key allows crypto-shredding: sche
 
 | Store | Built-in resiliency | Added protection |
 | --- | --- | --- |
-| S3 | Multiple Availability Zones (except One Zone classes), 11 nines of durability | Versioning; Cross-Region or Same-Region Replication (versioning on both buckets; S3 Replication Time Control replicates 99.99 % of objects within 15 minutes); Object Lock |
+| S3 | Multiple Availability Zones (except One Zone classes), 11 nines of durability | Versioning; Cross-Region or Same-Region Replication (versioning on both buckets; only new objects, existing ones need S3 Batch Replication; S3 Replication Time Control replicates 99.99 % of new objects within 15 minutes and doesn't apply to Batch Replication); Object Lock |
 | DynamoDB | Replicated across Availability Zones | Point-in-time recovery, recovery period 1 to 35 days (default 35), restore to a new table, also across Regions; on-demand backups; global tables for multi-Region active-active |
 | Redshift provisioned | Automated snapshots about every 8 hours or 5 GB of changes per node; retention 1 day by default, 1 to 35 days on RA3 and RG | Manual snapshots kept until deleted; cross-Region snapshot copy; Multi-AZ (RA3 and RG, two AZs, RPO of zero, 99.99 % SLA) |
 | Redshift Serverless | Recovery points every 30 minutes, kept 24 hours | Manual snapshots, AWS Backup |

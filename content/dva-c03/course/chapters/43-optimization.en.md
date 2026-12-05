@@ -110,7 +110,7 @@ aws lambda update-function-configuration \
 | --- | --- |
 | Fewer empty responses and API calls | Long polling: `WaitTimeSeconds` or queue `ReceiveMessageWaitTimeSeconds` above 0, up to 20 s |
 | Fewer requests per message | `SendMessageBatch`, `DeleteMessageBatch`, `ReceiveMessage` with up to 10 messages per call |
-| Payload above 1 MiB (SQS maximum) | Payload in S3, pointer in the message (Extended Client Library) |
+| Payload above 1 MiB (SQS maximum) | Payload in S3, pointer in the message (Extended Client Library for Java or Python, payloads up to 2 GB) |
 | No duplicate processing | Visibility timeout longer than processing time |
 
 **Lambda event source mapping for SQS** (Lambda long-polls and deletes messages of successful batches):
@@ -209,16 +209,16 @@ filter @type = "REPORT"
 | --- | --- |
 | Review code for inefficiencies, propose an optimized version and its tests | Kiro (IDE, CLI): agent on the code, specs for a refactoring, steering files with performance rules, hooks on file changes, MCP servers for telemetry |
 | The same AI review in a pipeline | Kiro CLI headless in a CodeBuild step, or an Amazon Bedrock call from the build |
-| Most expensive lines of code at run time | Amazon CodeGuru Profiler: machine learning on live Java/JVM and Python profiles (Lambda included) |
-| Incident investigation and recommendations on observability, infrastructure, pipelines, resilience | AWS DevOps Agent (generally available March 31, 2026); hands code improvements to Kiro |
+| Most expensive lines of code at run time | Amazon CodeGuru Profiler: machine learning on live Java/JVM profiles (Lambda included); Python support is in preview |
+| Incident investigation and recommendations on observability, infrastructure, pipelines, resilience | AWS Ops Agent (formerly AWS DevOps Agent); hands code improvements to Kiro |
 | Root-cause hypotheses during an issue | CloudWatch investigations (generative AI over metrics, logs, traces, deployments) |
 | Rightsizing from utilization | AWS Compute Optimizer |
 
 Typical findings of an AI code review: an SDK client created inside the handler, `Scan` with a filter where a `Query` on a key or GSI works, sequential calls that can be batched (`BatchGetItem`, `SendMessageBatch`) or parallelized, repeated reads without a cache. Treat the output as a proposal: a developer reviews it and a measurement (Power Tuning, load test, metrics before and after) confirms the gain.
 
-November 2026: Amazon Q Developer closed to new sign-ups on May 15, 2026 (successor Kiro); Amazon DevOps Guru closed to new customers on October 29, 2026 (use CloudWatch anomaly detection and AWS DevOps Agent); CodeGuru Reviewer closed to new customers on November 7, 2025.
+November 2026: Amazon Q Developer closed to new sign-ups on May 15, 2026 (successor Kiro); Amazon DevOps Guru closed to new customers on October 29, 2026 (use CloudWatch anomaly detection and AWS Ops Agent); CodeGuru Reviewer closed to new customers on November 7, 2025.
 
-> **Exam trap.** For a new team, a tool that is closed to new customers is never the right answer: choose Kiro for AI-assisted code optimization, not Amazon Q Developer, and CloudWatch anomaly detection or AWS DevOps Agent, not DevOps Guru.
+> **Exam trap.** For a new team, a tool that is closed to new customers is never the right answer: choose Kiro for AI-assisted code optimization, not Amazon Q Developer, and CloudWatch anomaly detection or AWS Ops Agent, not DevOps Guru.
 
 <!-- section: key-points -->
 ## Key points
@@ -229,4 +229,4 @@ November 2026: Amazon Q Developer closed to new sign-ups on May 15, 2026 (succes
 - SQS: long polling, batches, visibility timeout 6 times the function timeout, partial batch responses, maximum concurrency; SNS fan-out with filter policies.
 - ElastiCache lazy loading, write-through, TTL; DAX caches eventually consistent reads only; CloudFront cache keys and TTLs; API Gateway cache.
 - Prove the bottleneck with a metric: `Throttles`, `IteratorAge`, `ApproximateAgeOfOldestMessage`, `IntegrationLatency`, Contributor Insights, traces.
-- AI tools: Kiro, CodeGuru Profiler, AWS DevOps Agent, CloudWatch investigations; never a service closed to new customers.
+- AI tools: Kiro, CodeGuru Profiler, AWS Ops Agent, CloudWatch investigations; never a service closed to new customers.

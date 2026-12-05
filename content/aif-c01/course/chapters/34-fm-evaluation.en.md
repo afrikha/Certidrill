@@ -12,7 +12,7 @@ Evaluating a foundation model (FM) answers two questions: is the output good, an
 
 **Amazon Bedrock evaluations** (the Model Evaluation feature) provides several job types:
 
-- **Programmatic (automatic) model evaluation**: built-in or custom datasets, metrics of **accuracy**, **robustness** (does the output stay correct when the input is slightly changed) and **toxicity**, for task types such as general text generation, text summarization, question and answer, and text classification. Built-in datasets include TriviaQA, BoolQ, Gigaword and RealToxicityPrompts.
+- **Programmatic (automatic) model evaluation**: built-in or custom datasets, metrics of **accuracy**, **robustness** (does the output stay correct when the input is slightly changed) and **toxicity**, for one task type per job: general text generation, text summarization, question and answer, or text classification (accuracy and robustness only, no toxicity metric). Built-in datasets include TriviaQA, BoolQ, Gigaword and RealToxicityPrompts.
 - **Human-based evaluation**: your own work team (employees or subject matter experts) rates up to two models or response sets with methods such as thumbs up or down, a Likert scale, choice buttons or ordinal ranking, on metrics you define. A custom prompt dataset can contain up to 1,000 prompts.
 - **LLM-as-a-judge**: a generator model answers, an evaluator model scores built-in metrics such as correctness, completeness, faithfulness, helpfulness, logical coherence, relevance, following instructions, professional style and tone, harmfulness, stereotyping and refusal, or custom metrics.
 - **RAG evaluation** of knowledge bases (next sections).

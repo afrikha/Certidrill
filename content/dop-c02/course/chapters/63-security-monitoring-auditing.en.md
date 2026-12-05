@@ -164,7 +164,7 @@ For CloudTrail events already in CloudWatch Logs, a **metric filter** plus an al
 
 | Source | Turn it on | Destination and point tested |
 | --- | --- | --- |
-| CloudTrail to CloudWatch Logs | Trail setting with a log group and a role CloudTrail assumes (`logs:CreateLogStream`, `logs:PutLogEvents`) | Enables metric filters, Logs Insights and subscriptions on API activity |
+| CloudTrail to CloudWatch Logs | Trail setting with a log group (in the trail's account and Region) and a role CloudTrail assumes (`logs:CreateLogStream`, `logs:PutLogEvents`); for an organization trail, a reused role's policy must be updated by hand to cover the log streams named with the organization ID | Enables metric filters, Logs Insights and subscriptions on API activity |
 | CloudTrail data events | Advanced event selectors on the trail (for example only `PutObject` on one bucket prefix) | Charged per event: select narrowly |
 | EC2 and on-premises OS and application logs | CloudWatch agent, configuration in Parameter Store, installed and kept running by a State Manager association | Instance profile with `CloudWatchAgentServerPolicy` |
 | Lambda | Automatic through the execution role (`AWSLambdaBasicExecutionRole`) | JSON format with log levels |

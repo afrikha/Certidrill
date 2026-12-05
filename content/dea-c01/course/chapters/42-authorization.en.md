@@ -108,7 +108,7 @@ ALTER TABLE sales.orders ROW LEVEL SECURITY ON;
 
 - `USAGE` on the schema is needed in addition to table grants; `ALTER DEFAULT PRIVILEGES` covers tables created later.
 - **Column-level** grants restrict `SELECT` or `UPDATE` to listed columns.
-- **Row-level security** (RLS): a policy's `USING` predicate is added to every query of the attached users or roles, once `ROW LEVEL SECURITY ON` is set on the table. Superusers and `sys:secadmin` manage policies.
+- **Row-level security** (RLS): a policy's `USING` predicate is added to every query of the attached users or roles, once `ROW LEVEL SECURITY ON` is set on the table. Superusers and `sys:secadmin` manage policies; RLS policies attached to superusers or to users with `sys:secadmin` are ignored, so those users still see every row.
 
 A policy that reads a lookup table (here the analyst-to-Region mapping) needs `SELECT` on it granted to the policy itself.
 

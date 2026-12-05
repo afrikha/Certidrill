@@ -28,12 +28,12 @@ The framework's **general design principles**:
 
 | Pillar | Focus | Design principles to recognize |
 | --- | --- | --- |
-| **Operational excellence** | Running and monitoring systems, and continually improving processes and procedures | Implement observability; safely automate where possible (operations as code); make frequent, small, reversible changes; refine operations procedures frequently; anticipate failure; learn from all operational events and metrics |
+| **Operational excellence** | Running and monitoring systems, and continually improving processes and procedures | Organize teams around business outcomes; implement observability for actionable insights; safely automate where possible (operations as code); make frequent, small, reversible changes; refine operations procedures frequently; anticipate failure; learn from all operational events and metrics; use managed services |
 | **Security** | Protecting data, systems and assets | Implement a strong identity foundation (least privilege); maintain traceability (logs and audit); apply security at all layers; automate security best practices; protect data in transit and at rest; keep people away from data; prepare for security events |
 | **Reliability** | Performing the intended function correctly and consistently, recovering from failures and meeting demand | Automatically recover from failure; test recovery procedures; scale horizontally to increase aggregate workload availability; stop guessing capacity; manage change through automation |
 | **Performance efficiency** | Using computing resources efficiently to meet requirements, and keeping that efficiency as demand and technologies change | Democratize advanced technologies (consume them as managed services); go global in minutes; use serverless architectures; experiment more often; consider mechanical sympathy (use the technology that best fits the access pattern) |
 | **Cost optimization** | Delivering business value at the lowest price point, avoiding unnecessary costs | Implement cloud financial management; adopt a consumption model (pay only for what you use); measure overall efficiency; stop spending money on undifferentiated heavy lifting; analyze and attribute expenditure |
-| **Sustainability** | Minimizing the environmental impact of running cloud workloads | Understand your impact; establish sustainability goals; maximize utilization; anticipate and adopt new, more efficient hardware and software offerings; use managed services; reduce the downstream impact of your cloud workloads |
+| **Sustainability** | Minimizing the environmental impact of running cloud workloads | Understand your impact; establish sustainability goals; maximize utilization; anticipate and adopt new, more efficient hardware and software offerings; align computational approach to problem complexity; minimize the footprint of data and its processing |
 
 Sustainability is the newest pillar; there are **six** pillars, not five.
 

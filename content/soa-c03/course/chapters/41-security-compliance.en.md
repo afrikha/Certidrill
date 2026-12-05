@@ -145,7 +145,7 @@ Other multi-account controls: **AWS Control Tower** sets up a landing zone (Log 
 <!-- section: trusted-advisor | objectives: 4.1.4 -->
 ## Remediating Trusted Advisor security checks
 
-With **Basic Support** (and Developer Support, which AWS discontinues on January 1, 2027), Trusted Advisor shows all Service limits checks and six others, five of them security checks: Amazon EBS Public Snapshots, Amazon RDS Public Snapshots, Amazon S3 Bucket Permissions, MFA on root account, Security Groups – Specific Ports Unrestricted. Security checks must be refreshed manually on that plan. **Business Support+, Enterprise Support and Unified Operations** unlock all checks, the API, the CLI and EventBridge events. Statuses: ERROR (action recommended), WARN (investigate), OK, INFO (status not determined). Security Hub CSPM control findings also appear in the Trusted Advisor console.
+With **Basic Support** (and Developer Support, which AWS discontinues on January 1, 2027, like Business Support and Enterprise On-Ramp: their customers move to Business Support+ and Enterprise Support), Trusted Advisor shows all Service limits checks and selected Security and Fault tolerance checks, such as Amazon EBS Public Snapshots, Amazon RDS Public Snapshots, Amazon S3 Bucket Permissions, MFA on root account, Security Groups – Specific Ports Unrestricted. Security checks must be refreshed manually on that plan. **Business Support+, Enterprise Support and Unified Operations** unlock all checks, the API, the CLI and EventBridge events. Statuses: ERROR (action recommended), WARN (investigate), OK, INFO (status not determined). Security Hub CSPM control findings also appear in the Trusted Advisor console.
 
 | Check | Remediation |
 | --- | --- |
@@ -261,5 +261,5 @@ Resources:
 - `aws:SourceVpce` for VPC endpoint traffic, `aws:PrincipalOrgID` for the organization, `aws:RequestedRegion` for Regions.
 - CloudTrail for who did what (data events off by default); Access Analyzer for external and unused access; simulator to test policies; CloudTrail Lake closed to new customers.
 - SCPs and RCPs grant nothing and skip the management account and service-linked roles; Identity Center permission sets become roles.
-- Trusted Advisor: Basic has six non-limit checks; EventBridge rules for it live in us-east-1 and need Business Support+ or higher.
+- Trusted Advisor: Basic has Service limits checks plus selected Security and Fault tolerance checks; EventBridge rules for it live in us-east-1 and need Business Support+ or higher.
 - Config rules detect, Automation runbooks remediate, conformance packs package both; SCPs prevent Region and service use.

@@ -95,7 +95,7 @@ Integration patterns are chosen by the resource suffix:
 | Survive transient errors | `Retry` with backoff and jitter in Step Functions, SDK retries, Glue job retries (0 to 10; a timed-out job isn't retried) |
 | Contain permanent errors | `Catch` to a cleanup or alert state; dead-letter queues; on-failure destinations; tolerated failure thresholds on Distributed Map |
 | Rerun safely | Idempotent steps: deterministic output paths, overwrite of a partition, upserts, idempotency tokens such as the Redshift Data API `ClientToken` derived from the execution ID |
-| Resume without redoing work | Step Functions redrive of a failed Standard execution from the failed step (within 14 days); Glue bookmarks; Flink and Glue streaming checkpoints |
+| Resume without redoing work | Step Functions redrive of a failed Standard execution from the failed step (within 14 days, retry counters reset); Glue bookmarks; Flink and Glue streaming checkpoints |
 | Absorb spikes | SQS or Kinesis between producers and processors; Lambda reserved concurrency and `MaxConcurrency` on Map states to protect downstream systems |
 | Scale | Partition the work (Distributed Map, more shards, more Glue workers, auto scaling), avoid single-threaded steps |
 | Availability | Regional managed services that span Availability Zones (Step Functions, SQS, SNS, Kinesis, Glue, MWAA); EMR with On-Demand primary and core nodes, Spot only on task nodes |
@@ -170,7 +170,7 @@ Common alert sources:
 }
 ```
 
-The SNS topic's access policy must allow `events.amazonaws.com` (or `cloudwatch.amazonaws.com`) to publish, and an encrypted topic needs a customer managed KMS key whose policy lets that service use it.
+The SNS topic's access policy must allow `events.amazonaws.com` (or `cloudwatch.amazonaws.com`) to publish, and an encrypted topic needs a customer managed KMS key whose policy lets that service use it (`kms:GenerateDataKey*` and `kms:Decrypt`): the AWS managed key `aws/sns` doesn't work, because its key policy can't be edited.
 
 > **Exam tip.** "Email the data team within minutes when any Glue job fails, with the LEAST operational overhead" is an EventBridge rule on Glue job state changes targeting an SNS topic with an email subscription, not a Lambda function that polls job runs.
 

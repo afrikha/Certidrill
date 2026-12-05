@@ -108,7 +108,7 @@ ALTER TABLE sales.orders ROW LEVEL SECURITY ON;
 
 - `USAGE` sur le schéma est nécessaire en plus des autorisations sur les tables ; `ALTER DEFAULT PRIVILEGES` couvre les tables créées plus tard.
 - Les autorisations **au niveau des colonnes** limitent `SELECT` ou `UPDATE` aux colonnes listées.
-- **Sécurité au niveau des lignes** (RLS) : le prédicat `USING` d'une politique est ajouté à chaque requête des utilisateurs ou rôles rattachés, une fois `ROW LEVEL SECURITY ON` défini sur la table. Les superutilisateurs et `sys:secadmin` gèrent les politiques.
+- **Sécurité au niveau des lignes** (RLS) : le prédicat `USING` d'une politique est ajouté à chaque requête des utilisateurs ou rôles rattachés, une fois `ROW LEVEL SECURITY ON` défini sur la table. Les superutilisateurs et `sys:secadmin` gèrent les politiques ; les politiques RLS rattachées aux superutilisateurs ou aux utilisateurs dotés de `sys:secadmin` sont ignorées : ces utilisateurs voient toujours toutes les lignes.
 
 Une politique qui lit une table de correspondance (ici l'association analyste-Région) a besoin que `SELECT` sur cette table soit accordé à la politique elle-même.
 

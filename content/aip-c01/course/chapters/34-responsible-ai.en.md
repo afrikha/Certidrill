@@ -54,7 +54,7 @@ For FMs, unfairness shows up as differences between groups in answer quality, to
 
 Publish each segment's value as a CloudWatch custom metric with a `Segment` dimension, compute gaps with metric math, and alarm when a gap exceeds the threshold the governance team set. The thresholds are a policy decision; the metrics make them enforceable.
 
-**Counterfactual testing with Prompt Management.** Store the evaluation prompt as an Amazon Bedrock Prompt Management template with variables (for example the applicant's name, gender or age band), render the same scenario with each value, and compare the outputs. Prompt Management keeps **versions** (immutable snapshots) and **variants** (alternative messages, models or inference settings) that you can test and compare in the prompt builder.
+**Counterfactual testing with Prompt Management.** Store the evaluation prompt as an Amazon Bedrock Prompt Management template with variables (for example the applicant's name, gender or age band), render the same scenario with each value, and compare the outputs. Prompt Management keeps **versions** (snapshots of the prompt at a point in time) and **variants** (alternative messages, models or inference settings) that you can test and compare in the prompt builder.
 
 **Systematic A/B testing.** To compare two prompts or two models on fairness and quality:
 

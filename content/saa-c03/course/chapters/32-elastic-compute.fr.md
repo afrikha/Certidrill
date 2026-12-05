@@ -48,7 +48,7 @@ Pour le HPC fortement couplé, combinez un groupe de placement cluster avec des 
 <!-- section: serverless | objectives: 3.2.5 -->
 ## Technologies et modèles sans serveur
 
-Chiffres clés d'**AWS Lambda** : mémoire de 128 Mo à 10 240 Mo par pas de 1 Mo, processeur alloué proportionnellement à la mémoire (l'équivalent d'un vCPU à 1 769 Mo), délai d'expiration jusqu'à 30 minutes sur la page actuelle des quotas Lambda (des pages plus anciennes et la FAQ indiquent encore 15 minutes ; 90 minutes pour certains appels de Lambda Managed Instances), stockage `/tmp` de 512 Mo à 10 240 Mo, 1 000 exécutions simultanées par Région par défaut (augmentable), et chaque fonction peut monter de 1 000 environnements d'exécution toutes les 10 secondes.
+Chiffres clés d'**AWS Lambda** : mémoire de 128 Mo à 10 240 Mo par pas de 1 Mo, processeur alloué proportionnellement à la mémoire (l'équivalent d'un vCPU à 1 769 Mo), délai d'expiration jusqu'à 30 minutes pour les Event Functions à la demande depuis le 19 novembre 2026, en appel synchrone, asynchrone ou par mappage de source d'événement (les Web Functions restent à 15 minutes ; sur Lambda Managed Instances, 30 minutes en synchrone et 90 minutes en asynchrone ou par mappage de source d'événement), stockage `/tmp` de 512 Mo à 10 240 Mo, 1 000 exécutions simultanées par Région par défaut (augmentable), et chaque fonction peut monter de 1 000 environnements d'exécution toutes les 10 secondes.
 
 | Besoin | Fonctionnalité Lambda |
 | --- | --- |

@@ -68,7 +68,7 @@ aws mgn finalize-cutover --source-server-id s-1234567890abcdef0
 <!-- section: data-migration | objectives: 4.1.3 -->
 ## Database and data migration
 
-**AWS DMS** copies data between engines (homogeneous or fully heterogeneous) with three task types: **full load**, **full load plus CDC** (existing data, then ongoing changes) and **CDC only** (target already loaded, for example from a native backup). CDC reads the source logs through native APIs; prerequisites differ by engine: Oracle supplemental logging, MySQL row-level binary logging, PostgreSQL logical replication slots, backups enabled on RDS sources with logs kept long enough (24 hours is usually enough). A CDC start point is a timestamp or a native position (SCN, LSN, binlog file and position) and can't be changed after the task is created. CDC has no latency SLA.
+**AWS DMS** copies data between engines (homogeneous or fully heterogeneous) with three task types: **full load**, **full load plus CDC** (existing data, then ongoing changes) and **CDC only** (target already loaded, for example from a native backup). CDC reads the source logs through native APIs; prerequisites differ by engine: Oracle supplemental logging, MySQL row-level binary logging, PostgreSQL logical replication slots, backups enabled on RDS sources with logs kept long enough (24 hours is usually enough). A CDC start point is a timestamp or a native position (SCN, LSN, binlog file and position) and can't be changed after the task is created; support varies by source: PostgreSQL accepts only a native start point (no custom start time), and some sources, such as Db2 for z/OS, SAP ASE and DocumentDB, accept no native start point. CDC has no latency SLA.
 
 | Need | DMS option |
 | --- | --- |
@@ -76,7 +76,7 @@ aws mgn finalize-cutover --source-server-id s-1234567890abcdef0
 | Same engine to RDS or Aurora with native tools (dump and restore) | Homogeneous data migrations: serverless, migration project with data providers and an instance profile; no built-in data validation |
 | Different engine (Oracle to Aurora PostgreSQL, SQL Server to Aurora MySQL) | DMS Schema Conversion (managed) or AWS Schema Conversion Tool (desktop) for schema and code, then DMS for data |
 | Inventory of on-premises database servers | DMS Fleet Advisor |
-| Run both systems during a coexistence period | Bidirectional tasks with loopback prevention; no conflict detection, so assign write ownership per table |
+| Run both systems during a coexistence period | Bidirectional tasks with loopback prevention; no conflict detection, so assign write ownership per table. Only one task of the pair may be full load plus CDC, `BatchApplyEnabled` must be false with loopback prevention, and DDL must be filtered out in one of the two tasks |
 
 File and object data:
 

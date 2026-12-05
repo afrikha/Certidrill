@@ -130,7 +130,7 @@ A **metric alarm** watches one metric or a metric math expression (or an anomaly
 | EC2 action: stop, terminate, reboot, recover | Yes, on EC2 metrics | No |
 | Auto Scaling or Application Auto Scaling policy | Yes | No |
 | Create a Systems Manager OpsItem or Incident Manager incident | Yes (in `ALARM` only) | Yes |
-| Start a CloudWatch investigation | Yes | No |
+| Start a CloudWatch investigation | Yes | Yes |
 
 A Lambda action needs a resource-based policy on the function for `lambda.alarms.cloudwatch.amazonaws.com`, restricted with `AWS:SourceAccount` and `AWS:SourceArn`; the function can be in another account.
 
@@ -144,11 +144,11 @@ aws cloudwatch put-metric-alarm --alarm-name web-mem-high \
   --alarm-actions arn:aws:sns:eu-west-1:111122223333:ops-alerts
 ```
 
-A **composite alarm** evaluates a rule over other alarms with `ALARM()`, `OK()`, `INSUFFICIENT_DATA()`, `AND`, `OR`, `NOT` and `AT_LEAST(M, state, (alarms))`. It reduces noise: one notification when symptoms coincide, none during maintenance. It can watch up to 100 underlying alarms, all in its account and Region (in a cross-account observability monitoring account, they can watch source-account metrics). An **actions suppressor** alarm, with wait and extension periods, silences it while another alarm is in `ALARM`.
+A **composite alarm** evaluates a rule over other alarms with `ALARM()`, `OK()`, `INSUFFICIENT_DATA()`, `AND`, `OR` and `NOT` (alarm names in double quotes, parentheses to group). It reduces noise: one notification when symptoms coincide, none during maintenance. It can watch up to 100 underlying alarms, all in its account and Region (in a cross-account observability monitoring account, they can watch source-account metrics). An **actions suppressor** alarm, with wait and extension periods, silences it while another alarm is in `ALARM`.
 
 ```bash
 aws cloudwatch put-composite-alarm --alarm-name checkout-degraded \
-  --alarm-rule 'AT_LEAST(2, ALARM, (alb-5xx-high, p99-latency-high, db-cpu-high)) AND NOT ALARM(deploy-in-progress)' \
+  --alarm-rule '(ALARM("alb-5xx-high") OR ALARM("p99-latency-high")) AND ALARM("db-cpu-high") AND NOT ALARM("deploy-in-progress")' \
   --alarm-actions arn:aws:sns:eu-west-1:111122223333:oncall
 ```
 
@@ -167,7 +167,7 @@ aws cloudwatch put-composite-alarm --alarm-name checkout-degraded \
 
 | Symptom | Fix |
 | --- | --- |
-| Alarm stays in `INSUFFICIENT_DATA` | Wrong namespace or dimensions (agent metrics carry the dimensions you appended), metric not published, or period shorter than the metric's resolution |
+| Alarm stays in `INSUFFICIENT_DATA` | Wrong namespace or dimensions (agent metrics carry the dimensions you appended, and with `append_dimensions` the agent no longer adds the `host` dimension), metric not published, or period shorter than the metric's resolution |
 | Alarm in `ALARM` but nobody is notified | Email subscription not confirmed, alarm actions disabled, or encrypted topic whose key policy doesn't allow CloudWatch |
 | Alarm on a sparse error metric flaps to `INSUFFICIENT_DATA` | Treat missing data as `notBreaching` |
 | An EC2 or Auto Scaling action is rejected on a composite alarm | Composite alarms don't support these actions; put them on the metric alarm |

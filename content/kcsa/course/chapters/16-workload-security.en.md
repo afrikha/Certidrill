@@ -96,7 +96,7 @@ spec:
 | --- | --- |
 | `runAsNonRoot: true` | The kubelet refuses to start the container if it would run as UID 0 |
 | `runAsUser`, `runAsGroup` | Run with a specific unprivileged user and group, overriding the image |
-| `allowPrivilegeEscalation: false` | A process can't gain more privileges than its parent (blocks setuid binaries) |
+| `allowPrivilegeEscalation: false` | A process can't gain more privileges than its parent (blocks setuid binaries); it cannot be combined with `privileged: true`, and escalation is always possible for a privileged container or one with `CAP_SYS_ADMIN` |
 | `readOnlyRootFilesystem: true` | The container can't modify its own filesystem; write to an `emptyDir` or volume where needed |
 | `capabilities.drop: ["ALL"]` | Removes every Linux capability; add back only what is needed, such as `NET_BIND_SERVICE` |
 | `privileged: false` | No access to host devices and no bypass of the other protections |

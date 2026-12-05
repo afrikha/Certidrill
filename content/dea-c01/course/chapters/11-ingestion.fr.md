@@ -163,7 +163,7 @@ Une erreur de la fonction bloque la partition jusqu'à ce que le lot réussisse 
 
 | Connexion | Ce qu'il faut autoriser |
 | --- | --- |
-| Tâche Glue vers une base de données dans un VPC | Un groupe de sécurité avec une règle entrante autoréférencée (tout TCP depuis lui-même) sur la connexion, l'accès au port de la base, un point de terminaison de passerelle S3 |
+| Tâche Glue vers une base de données dans un VPC | Un groupe de sécurité avec une règle entrante autoréférencée (tout TCP depuis lui-même) sur la connexion, l'accès au port de la base, un point de terminaison de passerelle S3 (si les règles sortantes sont restreintes, aussi une règle sortante autoréférencée et une règle sortante HTTPS 443 vers la liste de préfixes S3 du point de terminaison) |
 | Data Firehose vers Amazon Redshift | Un cluster accessible publiquement dont le groupe de sécurité autorise le bloc CIDR Firehose de la Région (par exemple `52.70.63.192/27` dans us-east-1) |
 | Data Firehose vers Splunk | Les blocs CIDR Firehose de la Région pour Splunk, différents de celui de Redshift |
 | Data Firehose vers OpenSearch Service dans un VPC | Pas de liste publique : Firehose crée des interfaces réseau dans vos sous-réseaux ; les groupes de sécurité autorisent HTTPS |
@@ -201,7 +201,7 @@ La **convergence** (fan-in) réunit de nombreux producteurs dans un seul flux : 
 
 | Besoin | Modèle |
 | --- | --- |
-| Plusieurs applications à faible latence sur un flux | Diffusion améliorée : jusqu'à 20 consommateurs par flux (50 sur les flux On-demand Advantage), chacun avec 2 Mo/s par partition |
+| Plusieurs applications à faible latence sur un flux | Diffusion améliorée : jusqu'à 20 consommateurs par flux (50 sur les flux On-demand Advantage dans une liste limitée de Régions), chacun avec 2 Mo/s par partition |
 | Quelques consommateurs qui tolèrent un débit partagé | Consommateurs standard qui se partagent 2 Mo/s par partition |
 | Un message vers plusieurs files, chacune à son rythme | Rubrique SNS avec abonnements SQS et politiques de filtrage |
 | Un événement vers plusieurs services selon son contenu | Règles et cibles EventBridge |

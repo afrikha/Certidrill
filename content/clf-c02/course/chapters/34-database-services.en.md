@@ -66,7 +66,7 @@ Other NoSQL services: Amazon DocumentDB for JSON documents with MongoDB compatib
 - Put it in front of a database to serve repeated reads from memory, much faster than from disk, and reduce the load on the database.
 - Store user sessions, leaderboards and other data that need very fast access.
 
-> **Exam trap.** A cache speeds up repeated reads; it is not the system of record. "Improve read performance of a relational database for frequently requested data" is ElastiCache (or read replicas), not a second RDS database.
+> **Exam trap.** A cache speeds up repeated reads; it is not the system of record (only a node-based ElastiCache for Valkey 9.0 or later cluster with durability enabled can also serve as a durable primary store). "Improve read performance of a relational database for frequently requested data" is ElastiCache (or read replicas), not a second RDS database.
 
 <!-- section: migration | objectives: 3.4.2, 3.4.7 -->
 ## Database migration tools

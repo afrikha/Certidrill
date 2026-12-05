@@ -51,6 +51,8 @@ Metrics that point to a known fix:
 | CloudTrail API call event | EventBridge rule to Lambda or a runbook that reverts the change | Undo a forbidden change (a security group opened to `0.0.0.0/0`) |
 | AWS Health scheduled change | EventBridge rule to a runbook (for example stop and start before an instance retirement) | Act before AWS maintenance |
 
+AWS Config automatic remediation works from a compliance snapshot captured periodically: a resource fixed by hand between two snapshots can still be remediated, so remediation runbooks must be idempotent. Retries run only when a remediation fails.
+
 ```bash
 aws cloudwatch put-metric-alarm --alarm-name web01-system-check \
   --namespace AWS/EC2 --metric-name StatusCheckFailed_System \
@@ -115,7 +117,7 @@ What the target receives:
 
 **Enrichment** happens in **EventBridge Pipes**, which connect one source (SQS, Kinesis, DynamoDB Streams and other streams) to one target, with optional filtering (you pay only for matching events) and an enrichment step (Lambda, Step Functions Express workflow, API Gateway or an API destination) that adds data before delivery, preserving batch order.
 
-**Delivery elsewhere**: to centralize events, a rule targets the event bus of another account or Region; the receiving bus needs a resource-based policy that allows `events:PutEvents` from the sender (or the whole organization). **Archives** keep events from a bus for a retention period so they can be **replayed** after a fix.
+**Delivery elsewhere**: to centralize events, a rule targets the event bus of another account or Region; the receiving bus needs a resource-based policy that allows `events:PutEvents` from the sender (or the whole organization). On the sender side, every cross-account event bus target created since March 2, 2023 also needs an IAM role that EventBridge assumes to call `events:PutEvents` on the receiving bus; the console can create it, the CLI doesn't. **Archives** keep events from a bus for a retention period so they can be **replayed** after a fix.
 
 <!-- section: eventbridge-troubleshooting | objectives: 1.2.2 -->
 ## Troubleshooting event bus rules

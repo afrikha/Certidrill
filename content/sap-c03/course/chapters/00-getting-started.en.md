@@ -80,7 +80,7 @@ AWS also changes its catalog. In November 2026, Certidrill never makes these a c
 | AWS App Mesh | Discontinued on September 30, 2026 | Amazon ECS Service Connect, Amazon VPC Lattice |
 | Amazon Q Developer | New sign-ups closed May 15, 2026 | Kiro |
 
-Names changed too: AWS Application Migration Service is now **AWS Transform MGN**; Amazon QuickSight (as the guide still writes) is now **Amazon Quick**. AWS CodeCommit reopened to new customers on November 25, 2025 and is a valid answer. The Lambda maximum timeout is now 30 minutes (1,800 seconds), and durable functions run for up to one year.
+Names changed too: AWS Application Migration Service is now **AWS Transform MGN**; Amazon QuickSight (as the guide still writes) is now **Amazon Quick**. AWS CodeCommit reopened to new customers on November 25, 2025 and is a valid answer. Since November 19, 2026, an on-demand Lambda function (an **Event Function**, as the Lambda documentation now names it) can run for up to 30 minutes (1,800 seconds) for synchronous, asynchronous and event source mapping invocations; Web Functions keep 15 minutes, and on Lambda Managed Instances asynchronous and event source mapping invocations can run for 90 minutes. Durable functions run for up to one year.
 
 <!-- section: confusing-pairs -->
 ## Option families the exam sets against each other

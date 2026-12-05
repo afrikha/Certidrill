@@ -8,7 +8,7 @@ Performance questions show a resource that is too slow, too big or too expensive
 - Nothing is analyzed until you **opt in**, for one account or, from the management account, for the whole organization.
 - It looks at **14 days** of metrics by default; the paid **enhanced infrastructure metrics** option extends it to **93 days** (useful for monthly cycles).
 - EC2 findings: **Under-provisioned** (at least one of CPU, memory, network, EBS or disk doesn't meet the need), **Over-provisioned** (can be sized down, nothing under-provisioned), **Optimized**. Each option shows a **performance risk** from very low to very high and the price difference; a preference can include Graviton (arm64) types.
-- **Memory** is analyzed only on instances that run the CloudWatch agent; without it, a memory-bound instance may be reported as over-provisioned.
+- **Memory** is analyzed only when the instance publishes it: through the CloudWatch agent (the metric must keep the `InstanceId` dimension; on Windows, `Available MBytes` is preferred) or through external metrics ingestion from an observability product (Datadog, Dynatrace, Instana, New Relic). Without memory data, a memory-bound instance may be reported as over-provisioned.
 
 ```bash
 aws compute-optimizer update-enrollment-status --status Active --include-member-accounts
@@ -177,7 +177,7 @@ FSx file systems are sized explicitly: raise storage and **throughput capacity**
 **RDS Proxy** keeps a pool of database connections and reuses them, queues or throttles client connections it can't serve, and keeps application connections during a Multi-AZ failover. Facts the exam uses:
 
 - Same VPC as the database, **never publicly accessible**; default endpoint in two AZs.
-- IAM authentication can be enforced for clients; the proxy uses Secrets Manager secrets or IAM database authentication.
+- IAM authentication can be enforced for clients; the proxy uses Secrets Manager secrets or IAM database authentication (end-to-end IAM authentication is also available). Turning on IAM database authentication on the DB instance doesn't make proxy clients use IAM: the client authentication setting is on the proxy.
 - On RDS DB instances it fronts the writer, not a read replica.
 - **Pinning** (session state, statements over 16 KB) ties a client to one connection: watch `DatabaseConnectionsCurrentlySessionPinned`.
 
@@ -198,7 +198,7 @@ aws rds register-db-proxy-targets --db-proxy-name orders-proxy \
 | Placement group | Layout | Use and limits |
 | --- | --- | --- |
 | **Cluster** | Instances packed close together in one AZ | Lowest latency and highest per-flow throughput for HPC and tightly coupled jobs; a hardware fault can hit them all |
-| **Partition** | Groups of instances on separate racks, up to 7 partitions per AZ | Large distributed systems (HDFS, Cassandra, Kafka) that place replicas by partition |
+| **Partition** | Groups of instances on separate racks, up to 7 partitions per AZ | Large distributed systems (HDFS, HBase, Cassandra) that place replicas by partition |
 | **Spread** | Each instance on distinct hardware, up to 7 running instances per AZ per group | A few critical instances that must not fail together |
 
 - **Insufficient capacity** in a cluster placement group: launch all instances in one request with one type, or stop and start all instances of the group.
@@ -215,6 +215,8 @@ When the network is the suspect, read the ENA driver counters with `ethtool -S` 
 | `conntrack_allowance_exceeded` | Too many tracked connections (security group tracking): new connections fail |
 | `linklocal_allowance_exceeded` | Too many packets to Amazon DNS, the instance metadata service or Time Sync |
 
+A TCP or UDP flow is **untracked** only when a rule allows it from (or to) 0.0.0.0/0 and a rule in the other direction allows all response traffic to 0.0.0.0/0 on all ports; ICMP is always tracked. Connections through a Network Load Balancer, NAT gateway, egress-only internet gateway, Global Accelerator, Network Firewall, PrivateLink endpoint, Lambda network interfaces or DynamoDB gateway endpoints are tracked automatically. On Nitro instances, idle tracking timeouts are configurable per network interface: for high-UDP workloads (DNS, syslog, SIP), AWS suggests lowering the UDP stream timeout from its 180-second default to 60 seconds.
+
 ```bash
 aws ec2 create-placement-group --group-name hpc-cluster --strategy cluster
 aws ec2 stop-instances --instance-ids i-0abc1234def567890
@@ -228,7 +230,7 @@ ethtool -S eth0 | grep allowance
 <!-- section: key-points -->
 ## Key points
 
-- Compute Optimizer: opt in, 14 days (93 with enhanced infrastructure metrics), memory needs the CloudWatch agent; apply with stop-modify-start or an instance refresh.
+- Compute Optimizer: opt in, 14 days (93 with enhanced infrastructure metrics), memory needs the CloudWatch agent or external metrics ingestion; apply with stop-modify-start or an instance refresh.
 - EBS: IOPS from `VolumeReadOps` + `VolumeWriteOps`; `BurstBalance` at 0 on gp2 means gp3; exceeded checks tell volume limit from instance limit; Elastic Volumes up to four changes per 24 hours, never smaller.
 - S3: 3,500 writes / 5,500 reads per second per prefix; multipart from 100 MB; Transfer Acceleration needs a name without periods; DataSync for migrations; abort incomplete uploads.
 - Shared storage: EFS, FSx for Windows, FSx for Lustre, FSx for ONTAP, S3 Files; EFS Elastic throughput, lifecycle to IA and Archive.

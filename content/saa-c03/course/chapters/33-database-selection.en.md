@@ -11,7 +11,7 @@ Database questions describe the data (relational, key-value, documents, graph, t
 | Wide-column | Cassandra tables, CQL | Amazon Keyspaces (for Apache Cassandra) | Migrating Cassandra workloads without managing clusters |
 | Graph | Nodes and relationships; Gremlin, openCypher, SPARQL | Amazon Neptune | Social networks, fraud rings, recommendations, knowledge graphs |
 | In-memory cache | Key-value in RAM, microsecond reads | Amazon ElastiCache (Valkey, Redis OSS, Memcached) | Cache in front of a database, session store, leaderboards |
-| In-memory durable | Valkey/Redis OSS API with a Multi-AZ transaction log | Amazon MemoryDB | Primary database that needs microsecond reads and single-digit millisecond writes |
+| In-memory durable | Valkey/Redis OSS API with a Multi-AZ transaction log | Amazon MemoryDB | Primary database that needs microsecond reads and single-digit millisecond writes (ElastiCache for Valkey 9.0 and later, cluster mode enabled, also offers durability through a Multi-AZ transaction log) |
 | Data warehouse (OLAP) | Columnar, SQL analytics over large datasets | Amazon Redshift | Reporting and BI over terabytes to petabytes |
 
 **Serverless** options remove capacity management: Aurora Serverless v2 (scales in ACUs, down to 0 with auto-pause on supported versions), DynamoDB on-demand (default and recommended mode), ElastiCache Serverless, Redshift Serverless, Amazon Keyspaces, Neptune Serverless.

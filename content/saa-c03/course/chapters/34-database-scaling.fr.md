@@ -14,7 +14,7 @@ Une fois le type de base de données choisi, les questions de performance demand
 
 - **Latence vers les utilisateurs** : une base répond le plus vite depuis la Région où s'exécute l'application. Pour des utilisateurs sur plusieurs continents, placez des copies en lecture dans leurs Régions (clusters secondaires Aurora Global Database, réplicas en lecture interrégionaux, tables globales DynamoDB) et gardez le niveau applicatif à côté.
 - **Aurora Global Database** : un cluster secondaire est en lecture seule et peut contenir jusqu'à 16 instances de lecture. Le **transfert d'écriture** (write forwarding) permet à un cluster secondaire d'envoyer les écritures au cluster principal. La **permutation** (switchover) déplace le cluster principal vers une Région secondaire saine sans perte de données (opération planifiée) ; le **basculement** (failover) rétablit le service après une panne de la Région principale. Le point de terminaison d'écriture de la base globale suit le cluster principal après l'une ou l'autre opération.
-- Les **tables globales DynamoDB** utilisent la cohérence éventuelle multi-Régions (MREC, par défaut, le dernier écrivain l'emporte) ou la cohérence forte multi-Régions (MRSC, même compte uniquement). Le mode se choisit à la création et ne peut pas être modifié.
+- Les **tables globales DynamoDB** utilisent la cohérence éventuelle multi-Régions (MREC, par défaut, le dernier écrivain l'emporte) ou la cohérence forte multi-Régions (MRSC, même compte uniquement, exactement trois Régions : trois réplicas, ou deux réplicas et un témoin ; RPO nul ; ni TTL, ni transactions, ni LSI). Le mode se choisit à la création et ne peut pas être modifié.
 
 > **Piège d'examen.** Multi-AZ améliore la disponibilité, pas les performances en lecture : l'instance de secours d'une instance RDS Multi-AZ n'est pas lisible. Si l'énoncé exige les deux, choisissez un cluster de bases de données Multi-AZ, des réplicas Aurora, ou Multi-AZ plus des réplicas en lecture.
 
@@ -43,7 +43,7 @@ Conséquences de la réplication asynchrone : un réplica peut renvoyer des donn
 - Les **sauvegardes automatiques** doivent être activées sur la source (période de conservation des sauvegardes supérieure à 0).
 - Ils peuvent se trouver dans **la même Région ou une autre Région** ; les réplicas interrégionaux utilisent un canal sécurisé et servent les lectures locales ou la reprise après sinistre.
 - Un réplica peut lui-même être **Multi-AZ** pour sa propre disponibilité. RDS for MySQL, MariaDB et certaines versions de PostgreSQL prennent en charge les réplicas de réplicas ; Oracle, SQL Server et Db2 non.
-- Les réplicas montés de RDS for Oracle et les réplicas de secours de RDS for Db2 n'acceptent pas de connexions : ils servent à la reprise après sinistre, pas aux lectures.
+- Les réplicas montés de RDS for Oracle et les réplicas de secours de RDS for Db2 n'acceptent pas de connexions : ils servent à la reprise après sinistre, pas aux lectures. Un réplica RDS for Oracle peut passer du mode monté au mode lecture seule (RDS initialise alors Active Data Guard), et inversement.
 - La **promotion** transforme un réplica en instance autonome accessible en écriture : la réplication s'arrête définitivement. Utilisez-la pour la reprise après sinistre ou pour séparer une base.
 - **Pas de mise à l'échelle automatique** : les réplicas en lecture RDS se créent manuellement. Chaque réplica est un point de terminaison distinct ; l'application ou une couche DNS répartit les lectures.
 
@@ -76,7 +76,7 @@ aws rds create-db-instance-read-replica \
 | ElastiCache for Memcached | Clé-valeur simple, multithread, nœuds ajoutés pour l'échelle, ni réplication ni persistance | Cache d'objets simple où la perte d'un nœud est acceptable |
 | ElastiCache Serverless | Valkey, Redis OSS ou Memcached sans choisir de nœuds ; mémoire, calcul et réseau mis à l'échelle automatiquement | Charge de cache imprévisible, charge opérationnelle minimale |
 | DynamoDB Accelerator (DAX) | Cache en mémoire à écriture directe (write-through) pour DynamoDB, cache d'éléments et cache de requêtes, lectures en microsecondes | Tables DynamoDB en lecture intensive, éléments chauds, modification minimale du code (client DAX) |
-| Amazon MemoryDB | Base de données en mémoire durable, journal de transactions Multi-AZ | Quand le stockage en mémoire doit aussi être la base principale durable |
+| Amazon MemoryDB | Base de données en mémoire durable, journal de transactions Multi-AZ | Quand le stockage en mémoire doit aussi être la base principale durable (ElastiCache for Valkey 9.0 et versions ultérieures, mode cluster activé, peut aussi être durable) |
 
 Les caches d'autres couches soulagent aussi la base : **CloudFront** pour le contenu et les réponses d'API en périphérie, la **mise en cache d'API Gateway** pour les réponses d'API REST.
 

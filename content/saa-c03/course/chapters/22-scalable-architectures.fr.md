@@ -167,7 +167,7 @@ Les limites Lambda qui décident de la réponse :
 
 | Quota | Valeur |
 | --- | --- |
-| Délai d'expiration maximal | 30 minutes sur la page actuelle des quotas Lambda (des pages plus anciennes et la FAQ indiquent encore 15 minutes ; 90 minutes pour certains appels de Lambda Managed Instances) |
+| Délai d'expiration maximal | 30 minutes pour les Event Functions à la demande depuis le 19 novembre 2026, en appel synchrone, asynchrone ou par mappage de source d'événement (les Web Functions restent à 15 minutes ; sur Lambda Managed Instances, 30 minutes en synchrone et 90 minutes en asynchrone ou par mappage de source d'événement) |
 | Mémoire | De 128 Mo à 10 240 Mo (le CPU augmente avec la mémoire) |
 | Stockage éphémère `/tmp` | De 512 Mo à 10 240 Mo |
 | Charge utile | 6 Mo en requête et réponse synchrones, 1 Mo en asynchrone |

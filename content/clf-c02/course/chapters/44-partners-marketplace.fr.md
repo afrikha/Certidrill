@@ -64,7 +64,7 @@ Règles de décision :
 - « Un contact AWS nommé qui revoit nos opérations de façon proactive » : un **TAM**, avec Enterprise Support ou Unified Operations.
 - « Corriger une erreur dans un service en cours d'exécution » : une demande **AWS Support**.
 
-> **Piège d'examen.** AWS Professional Services est une équipe de conseil, pas un plan Support ni un service géré. Les plans Support apportent dépannage et conseils ; Professional Services et les partenaires réalisent des projets.
+> **Piège d'examen.** AWS Professional Services est une équipe de conseil, pas un plan Support : ses experts aident les clients à concevoir, créer, migrer et gérer leurs charges de travail dans le cadre de missions. Les plans Support apportent dépannage et conseils ; Professional Services et les partenaires réalisent des projets.
 
 <!-- section: key-points -->
 ## Points clés

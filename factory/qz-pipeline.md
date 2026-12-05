@@ -62,3 +62,4 @@
 - review: kcsa ch27 auto-mounted token 1h vs API server extends up to 1 year; quiz 23 Q7 scheduler RBAC + Q10 bootstrap-token expiry unverified
 - review: kcsa ch44 add 'seccomp does not apply to privileged containers'; unverified: privileged = all capabilities, KMS v2 GA version
 - review: kcsa ch51 SPDX name now 'System Package Data Exchange'; ch52 Harbor signature enforcement row vs docs (docs inconsistent)
+- 18:19 usage 86%, limit 95%. FIX-QZ pass, one agent per cert

@@ -130,7 +130,7 @@ Une **alarme sur métrique** surveille une métrique ou une expression mathémat
 | Action EC2 : arrêter, résilier, redémarrer, récupérer | Oui, sur des métriques EC2 | Non |
 | Politique Auto Scaling ou Application Auto Scaling | Oui | Non |
 | Créer un OpsItem Systems Manager ou un incident Incident Manager | Oui (en `ALARM` uniquement) | Oui |
-| Démarrer une enquête CloudWatch investigations | Oui | Non |
+| Démarrer une enquête CloudWatch investigations | Oui | Oui |
 
 Une action Lambda exige une politique basée sur les ressources sur la fonction pour `lambda.alarms.cloudwatch.amazonaws.com`, restreinte avec `AWS:SourceAccount` et `AWS:SourceArn` ; la fonction peut se trouver dans un autre compte.
 
@@ -144,11 +144,11 @@ aws cloudwatch put-metric-alarm --alarm-name web-mem-high \
   --alarm-actions arn:aws:sns:eu-west-1:111122223333:ops-alerts
 ```
 
-Une **alarme composite** évalue une règle sur d'autres alarmes avec `ALARM()`, `OK()`, `INSUFFICIENT_DATA()`, `AND`, `OR`, `NOT` et `AT_LEAST(M, state, (alarms))`. Elle réduit le bruit : une seule notification quand des symptômes coïncident, aucune pendant une maintenance. Elle peut surveiller jusqu'à 100 alarmes sous-jacentes, toutes dans son compte et sa Région (dans un compte de surveillance de l'observabilité entre comptes, celles-ci peuvent surveiller des métriques des comptes sources). Une alarme de **suppression des actions** (actions suppressor), avec des périodes d'attente et d'extension, la fait taire tant qu'une autre alarme est en `ALARM`.
+Une **alarme composite** évalue une règle sur d'autres alarmes avec `ALARM()`, `OK()`, `INSUFFICIENT_DATA()`, `AND`, `OR` et `NOT` (noms d'alarmes entre guillemets doubles, parenthèses pour grouper). Elle réduit le bruit : une seule notification quand des symptômes coïncident, aucune pendant une maintenance. Elle peut surveiller jusqu'à 100 alarmes sous-jacentes, toutes dans son compte et sa Région (dans un compte de surveillance de l'observabilité entre comptes, celles-ci peuvent surveiller des métriques des comptes sources). Une alarme de **suppression des actions** (actions suppressor), avec des périodes d'attente et d'extension, la fait taire tant qu'une autre alarme est en `ALARM`.
 
 ```bash
 aws cloudwatch put-composite-alarm --alarm-name checkout-degraded \
-  --alarm-rule 'AT_LEAST(2, ALARM, (alb-5xx-high, p99-latency-high, db-cpu-high)) AND NOT ALARM(deploy-in-progress)' \
+  --alarm-rule '(ALARM("alb-5xx-high") OR ALARM("p99-latency-high")) AND ALARM("db-cpu-high") AND NOT ALARM("deploy-in-progress")' \
   --alarm-actions arn:aws:sns:eu-west-1:111122223333:oncall
 ```
 
@@ -167,7 +167,7 @@ aws cloudwatch put-composite-alarm --alarm-name checkout-degraded \
 
 | Symptôme | Correction |
 | --- | --- |
-| L'alarme reste en `INSUFFICIENT_DATA` | Mauvais espace de noms ou mauvaises dimensions (les métriques de l'agent portent les dimensions que vous avez ajoutées), métrique non publiée, ou période plus courte que la résolution de la métrique |
+| L'alarme reste en `INSUFFICIENT_DATA` | Mauvais espace de noms ou mauvaises dimensions (les métriques de l'agent portent les dimensions que vous avez ajoutées, et avec `append_dimensions` l'agent n'ajoute plus la dimension `host`), métrique non publiée, ou période plus courte que la résolution de la métrique |
 | L'alarme est en `ALARM` mais personne n'est notifié | Abonnement e-mail non confirmé, actions de l'alarme désactivées, ou rubrique chiffrée dont la politique de clé n'autorise pas CloudWatch |
 | Une alarme sur une métrique d'erreurs clairsemée bascule en `INSUFFICIENT_DATA` | Traitez les données manquantes comme `notBreaching` |
 | Une action EC2 ou Auto Scaling est refusée sur une alarme composite | Les alarmes composites ne prennent pas en charge ces actions ; placez-les sur l'alarme sur métrique |

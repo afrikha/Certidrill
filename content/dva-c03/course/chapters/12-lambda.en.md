@@ -32,13 +32,13 @@ Once attached to a VPC, the function reaches only what the VPC can reach:
 | Setting | Default | Range and facts |
 | --- | --- | --- |
 | Memory | 128 MB | 128 MB to 10,240 MB in 1 MB steps; CPU grows with memory (one vCPU at 1,769 MB) |
-| Timeout | 3 seconds | Up to 30 minutes on the current Lambda quotas page (older pages and the FAQ still say 15 minutes; 90 minutes for some Lambda Managed Instances invocations) |
+| Timeout | 3 seconds | On-demand Event Functions: up to 30 minutes (1,800 seconds) for synchronous, asynchronous and event source mapping invocations since November 19, 2026; Web Functions: 15 minutes; Lambda Managed Instances: 30 minutes synchronous, 90 minutes asynchronous and event source mapping |
 | Ephemeral storage (`/tmp`) | 512 MB | 512 MB to 10,240 MB, reused while the execution environment stays warm |
 | Environment variables | None | 4 KB in total, encrypted at rest; reserved names (`AWS_REGION`, `AWS_LAMBDA_FUNCTION_NAME`, `_HANDLER`...) can't be set |
 | Deployment package | | 50 MB zipped for a direct upload (larger through S3), 250 MB unzipped including layers, 10 GB for a container image |
 | Payload | | 6 MB request and response for synchronous invocation, 1 MB for asynchronous |
 
-The **runtime** is the language environment (current versions include `python3.14`, `nodejs24.x`, `java25` and .NET 10); the **handler** names the entry point, `file.function` in Python (`app.lambda_handler`) and `file.export` in Node.js (`index.handler`). Code outside the handler runs once per execution environment: create SDK clients and connections there so warm invocations reuse them.
+Current Lambda documentation names the functions described in this chapter **Event Functions** (for example in the page title "Configuring reserved concurrency for an Event Function"), distinct from **Web Functions**. The **runtime** is the language environment (current versions include `python3.14`, `nodejs24.x`, `java25` and .NET 10); the **handler** names the entry point, `file.function` in Python (`app.lambda_handler`) and `file.export` in Node.js (`index.handler`). Code outside the handler runs once per execution environment: create SDK clients and connections there so warm invocations reuse them.
 
 ```bash
 aws lambda update-function-configuration --function-name orders-api \
@@ -62,9 +62,9 @@ Concurrency is the number of requests a function serves at the same moment: aver
 | --- | --- | --- | --- |
 | Reserved concurrency | Guarantees the function that many environments and caps it at that number | No charge | Protect a downstream database or API, or make sure a critical function can always scale; 0 stops all invocations |
 | Provisioned concurrency | Keeps that many environments initialized, on a version or alias | Charged while configured | Latency-sensitive functions where cold starts are unacceptable; schedule or scale it with Application Auto Scaling |
-| SnapStart | Restores an initialized snapshot instead of running the init code | No extra cost for Java; cache and restore charges for Python and .NET | Long initialization in Java 11+, Python 3.12+ or .NET 8+, on published versions; not with provisioned concurrency |
+| SnapStart | Restores an initialized snapshot instead of running the init code | No extra cost for Java; cache and restore charges for Python and .NET | Long initialization in Java 11+, Python 3.12+ or .NET 8+, on published versions; not with provisioned concurrency, Amazon EFS or ephemeral storage above 512 MB |
 
-Lambda always keeps 100 units unreserved for the functions without reserved concurrency.
+Lambda always keeps 100 units unreserved for the functions without reserved concurrency. With SnapStart, many execution environments resume from the same snapshot: create unique values (random seeds, unique IDs) after the restore, in the handler, not in the initialization code.
 
 ```bash
 aws lambda put-function-concurrency --function-name orders-api --reserved-concurrent-executions 50
@@ -132,7 +132,7 @@ Event source mapping settings:
 | Start | | `StartingPosition`: `TRIM_HORIZON`, `LATEST` or `AT_TIMESTAMP` |
 | Filtering | Up to 5 filters (10 on request); non-matching SQS messages are deleted | Same filter syntax on the record |
 
-Set the SQS visibility timeout to at least six times the function timeout so that a message isn't delivered again while a batch is still running. A DynamoDB stream's view type decides what the function sees: `NEW_AND_OLD_IMAGES` to compare before and after.
+Set the SQS visibility timeout to at least six times the function timeout (plus `MaximumBatchingWindowInSeconds` when a batching window is set) so that a message isn't delivered again while a batch is still running; Lambda refuses to create or update the mapping if the function timeout is greater than the queue's visibility timeout. A DynamoDB stream's view type decides what the function sees: `NEW_AND_OLD_IMAGES` to compare before and after.
 
 An AWS SAM template wires the integrations and the permissions together:
 
@@ -187,5 +187,5 @@ Resources:
 - Layers: five per function, in `/opt`, .zip only; extensions run beside the function; the Parameters and Secrets extension caches values.
 - Reserved concurrency caps and guarantees; provisioned concurrency and SnapStart remove cold starts.
 - Asynchronous: two retries, six hours, destinations (full record, success or failure) or DLQ (failed event only).
-- SQS sources: DLQ on the queue, visibility timeout six times the function timeout, partial batch responses.
+- SQS sources: DLQ on the queue, visibility timeout six times the function timeout (plus the batching window), partial batch responses.
 - Push services need a resource-based policy; event source mappings use the execution role.

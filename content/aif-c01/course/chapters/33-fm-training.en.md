@@ -12,7 +12,7 @@ A foundation model (FM) is built in stages: a very expensive pre-training on a h
 
 On AWS:
 
-- **Amazon Bedrock** customizes models without managing infrastructure. Its customization methods are supervised fine-tuning (labeled data), **reinforcement fine-tuning** (prompts or invocation logs plus reward functions written in AWS Lambda, no labeled pairs) and **distillation** (teacher responses generated from your prompts or taken from invocation logs). The resulting custom model is private to your account.
+- **Amazon Bedrock** customizes models without managing infrastructure. Its customization methods are supervised fine-tuning (labeled data), **reinforcement fine-tuning** (prompts or invocation logs plus reward functions that grade the responses, either custom code in AWS Lambda or a model-as-a-judge grader with built-in templates; no labeled pairs) and **distillation** (teacher responses generated from your prompts or taken from invocation logs). The resulting custom model is private to your account.
 - **Amazon SageMaker AI** trains or fine-tunes models on infrastructure that you configure, including training from scratch. **SageMaker JumpStart** offers pretrained models with two fine-tuning approaches: domain adaptation on your domain-specific text, and instruction-based fine-tuning on prompt and response examples.
 - Bedrock training is billed by the tokens processed (tokens in the training data × number of epochs), plus a monthly storage charge per custom model. To use the custom model, you buy **Provisioned Throughput** (dedicated capacity) or deploy it for **on-demand** inference, where available.
 

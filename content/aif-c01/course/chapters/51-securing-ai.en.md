@@ -65,7 +65,7 @@ An AI system has the usual cloud attack surface (identities, data, network) plus
 | --- | --- |
 | **RAG grounding** | Retrieve relevant passages from trusted sources (Amazon Bedrock Knowledge Bases) and instruct the model to answer only from them, with citations |
 | **Contextual grounding check** | A Guardrails policy that scores each response for **grounding** (supported by the source) and **relevance** (answers the query), from 0 to 1; responses below the threshold you set (0 to 0.99) are blocked or flagged |
-| **Automated Reasoning checks** | Guardrails validates responses against logical rules built from your policy documents, and can suggest corrections |
+| **Automated Reasoning checks** | Guardrails validates responses against logical rules built from your policy documents, and returns findings with feedback that you can use to correct the response |
 | **Output validation** | Check facts, numbers and formats against systems of record, schemas or business rules before use; human review for high-risk outputs |
 | **Confidence scoring** | Use scores (grounding, relevance, model or judge scores) to accept, flag, or route low-confidence answers to a person |
 

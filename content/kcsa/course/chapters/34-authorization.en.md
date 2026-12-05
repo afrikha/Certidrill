@@ -3,7 +3,7 @@ Once the API server knows who is calling, authorization decides whether that ide
 <!-- section: authorization-modes | objectives: 3.4.1 -->
 ## Authorization modes of the API server
 
-The API server is started with one or more modes, for example `--authorization-mode=Node,RBAC` (or a structured `--authorization-config` file, stable since v1.32). Modes are checked in the order listed: the first mode that **allows** or **denies** ends the evaluation; if every mode has no opinion, the request is denied with HTTP 403.
+The API server is started with one or more modes, for example `--authorization-mode=Node,RBAC` (or a structured `--authorization-config` file, stable since v1.32; the two flags are mutually exclusive, and without either one the mode defaults to `AlwaysAllow`). Modes are checked in the order listed: the first mode that **allows** or **denies** ends the evaluation; if every mode has no opinion, the request is denied with HTTP 403.
 
 | Mode | What it does | Use |
 | --- | --- | --- |

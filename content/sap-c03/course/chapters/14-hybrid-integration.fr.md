@@ -105,7 +105,7 @@ Règles de conception :
 - Les points de terminaison sont régionaux, exigent au moins deux adresses IP (placez-les dans des zones de disponibilité différentes) et en acceptent jusqu'à 6. Chaque adresse IP traite jusqu'à 10 000 requêtes UDP par seconde, beaucoup moins quand les groupes de sécurité suivent les connexions ; ajoutez des adresses quand le volume de requêtes augmente.
 - Centralisez : points de terminaison dans un VPC réseau partagé, règles partagées avec l'organisation, VPC de charge de travail reliés au hub par une passerelle de transit.
 - Une zone hébergée privée s'associe à 300 VPC au plus, y compris des VPC d'autres comptes (autorisation dans le compte de la zone, puis association depuis le compte du VPC) ; au-delà, utilisez les profils.
-- Comportement de l'horizon partagé : dans un VPC associé, la zone privée répond. Un nom absent de la zone privée renvoie NXDOMAIN ; VPC Resolver ne se replie pas sur la zone publique.
+- Comportement de l'horizon partagé : dans un VPC associé, la zone privée répond. Par défaut, un nom absent de la zone privée renvoie NXDOMAIN ; VPC Resolver ne se replie pas sur la zone publique. Le **repli sur le DNS public** (public DNS fallback, paramètre facultatif d'une zone hébergée privée de niveau `ADVANCED`, désactivé par défaut) fait réessayer ces noms par VPC Resolver auprès du DNS public ; il ne s'applique qu'à NXDOMAIN, pas à NODATA, à l'apex de la zone ni aux correspondances génériques (wildcard), et une règle de transfert pour le même domaine est prioritaire.
 
 ```bash
 # Network account: share the outbound forwarding rule with the organization

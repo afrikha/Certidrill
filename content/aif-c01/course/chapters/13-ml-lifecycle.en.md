@@ -53,11 +53,11 @@ Parameters are learned during training (weights); hyperparameters are chosen bef
 | Foundation models | Amazon Bedrock: choose, customize and invoke FMs through one API |
 | Deployment | SageMaker AI endpoints (real-time, serverless, asynchronous), batch transform; Amazon Bedrock for FMs |
 | Orchestration and governance | SageMaker Pipelines (automated workflows), SageMaker Model Registry (versions and approval), SageMaker Model Cards (documentation) |
-| Monitoring | Amazon CloudWatch metrics and alarms, managed MLflow in SageMaker AI, AWS open-source monitoring solutions |
+| Monitoring | Amazon CloudWatch metrics and alarms, AWS open-source SageMaker AI monitoring solutions (built on SageMaker AI MLflow Apps and Evidently AI) |
 | Building the application | Kiro, the agentic development environment, writes and tests the code that calls the model |
 | Consuming the results | Amazon Quick: dashboards (Quick Sight), research and AI agents that business users query in natural language |
 
-Amazon SageMaker Model Monitor (drift detection on endpoints) and SageMaker Clarify are no longer open to new customers. For a new project, AWS recommends CloudWatch custom metrics with anomaly detection alarms, managed MLflow and its open-source monitoring solutions.
+Amazon SageMaker Model Monitor (drift detection on endpoints) and SageMaker Clarify are no longer open to new customers. For a new project, AWS recommends CloudWatch custom metrics with anomaly detection alarms and its open-source SageMaker AI monitoring solutions, built on MLflow and Evidently AI.
 
 > **Exam trap.** Glue DataBrew and Data Wrangler both prepare data without code: DataBrew is for data analysts on AWS Glue; Data Wrangler is inside SageMaker Studio for ML. SageMaker Canvas builds models without code; it is not a data catalog.
 
@@ -73,7 +73,7 @@ MLOps applies DevOps practices to machine learning so that models reach producti
 | **Scalable systems** | Training and inference scale with data and traffic | Managed training jobs, endpoint autoscaling |
 | **Managing technical debt** | Avoid fragile glue code, undocumented data dependencies and unversioned models | Model Registry, versioned data and code |
 | **Production readiness** | Testing, security, approvals, rollback, cost and latency checks before release | Model Registry approval status, CI/CD |
-| **Model monitoring** | Detect data drift (inputs change), concept drift (the relation between inputs and target changes) and quality drops | CloudWatch, monitoring solutions |
+| **Model monitoring** | Detect data drift (inputs change), concept drift (the relation between inputs and target changes; it shows in quality measured against confirmed outcomes, not in input distributions) and quality drops | CloudWatch, monitoring solutions |
 | **Model retraining** | Retrain on a schedule or when a monitored metric crosses a threshold, then redeploy | Pipelines triggered automatically |
 
 > **Exam trap.** A model that was accurate at launch and degrades over months while the code didn't change suffers from drift. The fix is monitoring and retraining on recent data, not a larger instance.

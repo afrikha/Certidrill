@@ -32,13 +32,13 @@ Une fois attachée à un VPC, la fonction n'atteint que ce que le VPC peut attei
 | Paramètre | Valeur par défaut | Plage et faits |
 | --- | --- | --- |
 | Mémoire | 128 Mo | De 128 Mo à 10 240 Mo par pas de 1 Mo ; le processeur croît avec la mémoire (un vCPU à 1 769 Mo) |
-| Délai d'expiration (timeout) | 3 secondes | Jusqu'à 30 minutes sur la page actuelle des quotas Lambda (des pages plus anciennes et la FAQ indiquent encore 15 minutes ; 90 minutes pour certains appels de Lambda Managed Instances) |
+| Délai d'expiration (timeout) | 3 secondes | Event Functions à la demande : jusqu'à 30 minutes (1 800 secondes) pour les appels synchrones, asynchrones et par mappage de source d'événements depuis le 19 novembre 2026 ; Web Functions : 15 minutes ; Lambda Managed Instances : 30 minutes en synchrone, 90 minutes en asynchrone et par mappage de source d'événements |
 | Stockage éphémère (`/tmp`) | 512 Mo | De 512 Mo à 10 240 Mo, réutilisé tant que l'environnement d'exécution reste chaud |
 | Variables d'environnement | Aucune | 4 Ko au total, chiffrées au repos ; les noms réservés (`AWS_REGION`, `AWS_LAMBDA_FUNCTION_NAME`, `_HANDLER`...) ne peuvent pas être définis |
 | Package de déploiement | | 50 Mo compressé pour un chargement direct (davantage par S3), 250 Mo décompressé couches comprises, 10 Go pour une image de conteneur |
 | Charge utile | | 6 Mo pour la requête et la réponse d'un appel synchrone, 1 Mo pour un appel asynchrone |
 
-L'**environnement d'exécution** (runtime) est l'environnement du langage (les versions actuelles incluent `python3.14`, `nodejs24.x`, `java25` et .NET 10) ; le **gestionnaire** (handler) nomme le point d'entrée, `fichier.fonction` en Python (`app.lambda_handler`) et `fichier.export` en Node.js (`index.handler`). Le code situé hors du gestionnaire s'exécute une fois par environnement d'exécution : créez-y les clients SDK et les connexions pour que les appels à chaud les réutilisent.
+La documentation Lambda actuelle nomme les fonctions décrites dans ce chapitre **Event Functions** (par exemple dans le titre de page « Configuring reserved concurrency for an Event Function »), distinctes des **Web Functions**. L'**environnement d'exécution** (runtime) est l'environnement du langage (les versions actuelles incluent `python3.14`, `nodejs24.x`, `java25` et .NET 10) ; le **gestionnaire** (handler) nomme le point d'entrée, `fichier.fonction` en Python (`app.lambda_handler`) et `fichier.export` en Node.js (`index.handler`). Le code situé hors du gestionnaire s'exécute une fois par environnement d'exécution : créez-y les clients SDK et les connexions pour que les appels à chaud les réutilisent.
 
 ```bash
 aws lambda update-function-configuration --function-name orders-api \
@@ -62,9 +62,9 @@ La simultanéité (concurrency) est le nombre de requêtes qu'une fonction sert 
 | --- | --- | --- | --- |
 | Simultanéité réservée | Garantit ce nombre d'environnements à la fonction et la plafonne à ce nombre | Sans frais | Protéger une base de données ou une API en aval, ou garantir qu'une fonction critique peut toujours monter en charge ; 0 arrête tous les appels |
 | Simultanéité provisionnée | Garde ce nombre d'environnements initialisés, sur une version ou un alias | Facturée tant qu'elle est configurée | Fonctions sensibles à la latence pour lesquelles les démarrages à froid sont inacceptables ; planifiez-la ou ajustez-la avec Application Auto Scaling |
-| SnapStart | Restaure un instantané initialisé au lieu d'exécuter le code d'initialisation | Sans surcoût pour Java ; frais de cache et de restauration pour Python et .NET | Initialisation longue en Java 11+, Python 3.12+ ou .NET 8+, sur des versions publiées ; incompatible avec la simultanéité provisionnée |
+| SnapStart | Restaure un instantané initialisé au lieu d'exécuter le code d'initialisation | Sans surcoût pour Java ; frais de cache et de restauration pour Python et .NET | Initialisation longue en Java 11+, Python 3.12+ ou .NET 8+, sur des versions publiées ; incompatible avec la simultanéité provisionnée, Amazon EFS ou un stockage éphémère supérieur à 512 Mo |
 
-Lambda garde toujours 100 unités non réservées pour les fonctions sans simultanéité réservée.
+Lambda garde toujours 100 unités non réservées pour les fonctions sans simultanéité réservée. Avec SnapStart, de nombreux environnements d'exécution reprennent à partir du même instantané : créez les valeurs uniques (graines aléatoires, identifiants uniques) après la restauration, dans le gestionnaire, pas dans le code d'initialisation.
 
 ```bash
 aws lambda put-function-concurrency --function-name orders-api --reserved-concurrent-executions 50
@@ -132,7 +132,7 @@ Paramètres du mappage de source d'événements (event source mapping) :
 | Démarrage | | `StartingPosition` : `TRIM_HORIZON`, `LATEST` ou `AT_TIMESTAMP` |
 | Filtrage | Jusqu'à 5 filtres (10 sur demande) ; les messages SQS non retenus sont supprimés | Même syntaxe de filtre sur l'enregistrement |
 
-Réglez le délai de visibilité SQS à au moins six fois le délai d'expiration de la fonction, pour qu'un message ne soit pas livré de nouveau pendant qu'un lot est encore en cours. Le type de vue d'un flux DynamoDB détermine ce que voit la fonction : `NEW_AND_OLD_IMAGES` pour comparer l'avant et l'après.
+Réglez le délai de visibilité SQS à au moins six fois le délai d'expiration de la fonction (plus `MaximumBatchingWindowInSeconds` quand une fenêtre de traitement par lot est définie), pour qu'un message ne soit pas livré de nouveau pendant qu'un lot est encore en cours ; Lambda refuse de créer ou de mettre à jour le mappage si le délai d'expiration de la fonction dépasse le délai de visibilité de la file. Le type de vue d'un flux DynamoDB détermine ce que voit la fonction : `NEW_AND_OLD_IMAGES` pour comparer l'avant et l'après.
 
 Un modèle AWS SAM relie les intégrations et les autorisations :
 
@@ -187,5 +187,5 @@ Resources:
 - Couches : cinq par fonction, dans `/opt`, .zip seulement ; les extensions s'exécutent à côté de la fonction ; l'extension Parameters and Secrets met les valeurs en cache.
 - La simultanéité réservée plafonne et garantit ; la simultanéité provisionnée et SnapStart suppriment les démarrages à froid.
 - Asynchrone : deux nouvelles tentatives, six heures, destinations (enregistrement complet, succès ou échec) ou DLQ (événement en échec seulement).
-- Sources SQS : DLQ sur la file, délai de visibilité égal à six fois le délai de la fonction, réponses partielles de lot.
+- Sources SQS : DLQ sur la file, délai de visibilité égal à six fois le délai de la fonction (plus la fenêtre de traitement par lot), réponses partielles de lot.
 - Les services qui poussent ont besoin d'une politique basée sur une ressource ; les mappages de source d'événements utilisent le rôle d'exécution.

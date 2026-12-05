@@ -61,7 +61,7 @@ Limites à connaître :
 | Diffusion améliorée (enhanced fan-out) | 2 Mo/s par partition pour chaque consommateur enregistré, poussés en HTTP/2 |
 | Enregistrement Kinesis Data Streams | Charge utile jusqu'à 10 Mio |
 | Flux Kinesis à la demande | Démarre à 4 Mo/s en écriture ; s'adapte jusqu'au double du pic des 30 derniers jours |
-| Enregistrement Data Firehose | Jusqu'à 1 000 Ko |
+| Enregistrement Data Firehose | Jusqu'à 1 024 Ko avant encodage Base64 (source Direct PUT ou Kinesis Data Streams) ; 10 Mo avec une source Amazon MSK |
 | Tunnel Site-to-Site VPN | Jusqu'à 1,25 Gbit/s (standard), 5 Gbit/s (large bande passante) |
 | Direct Connect dédiée | 1, 10, 100 ou 400 Gbit/s |
 

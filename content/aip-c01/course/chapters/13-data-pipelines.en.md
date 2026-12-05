@@ -28,7 +28,7 @@ Rules = [
 ]
 ```
 
-The last rule is a **dynamic rule**: its threshold follows the history of previous runs. Other rule types include `Completeness`, `Uniqueness`, `ColumnDataType`, `CustomSql`, `ReferentialIntegrity`, `SchemaMatch` and `DetectAnomalies`; file rules (`FileFreshness`, `FileSize`) check files directly.
+The last rule is a **dynamic rule**: its threshold follows the history of previous runs. Other rule types include `Completeness`, `Uniqueness`, `ColumnDataType`, `CustomSql`, `ReferentialIntegrity`, `SchemaMatch` and `DetectAnomalies`; file rules (`FileFreshness`, `FileSize`) check files directly. Two NULL behaviors matter: `ColumnLength` treats NULL as a zero-length string (so a rule such as `<= 500` passes NULL rows), while `DataFreshness` fails rows whose column is NULL. For S3 data, `DataFreshness` can also check the file modification time through `_metadata.file_modification_time`.
 
 | Where it runs | What it offers |
 | --- | --- |
@@ -114,7 +114,8 @@ A Distributed Map state processes thousands of files in parallel. Keep large pay
 | --- | --- |
 | `system` | Separate from `messages`: instructions, role, output format |
 | `messages` | Roles `user` and `assistant`; content is a list of blocks (`text`, `image`, `document`, `video`, `toolUse`, `toolResult`, `cachePoint`, `guardContent`) |
-| `document` block | `format` is required, with a `text` block in the same message; `name` accepts only alphanumerics, single spaces, hyphens, parentheses and square brackets |
+| `document` block | `format` is required, with a `text` block in the same message; `name` accepts only alphanumerics, single spaces, hyphens, parentheses and square brackets; with citations enabled, the format must be `txt` or `pdf` and the source can't be `s3Location` |
+| `image` and `video` blocks | Only Amazon Nova models accept an S3 URI source; other models need the content as bytes |
 | `inferenceConfig` | `maxTokens`, `temperature`, `topP`, `stopSequences`, common to all models |
 | `additionalModelRequestFields` | Model-specific parameters such as `top_k` |
 | `promptVariables` | Values for a Prompt Management prompt given as `modelId`; then `system`, `inferenceConfig`, `toolConfig` and `additionalModelRequestFields` aren't allowed |
@@ -142,7 +143,7 @@ Clean inputs make responses more accurate and more consistent from one request t
 | Normalization | Lambda: Unicode normalization, whitespace, dates to ISO 8601, units, currency, removing boilerplate (headers, footers, signatures) | Same meaning, same tokens; fewer wasted tokens |
 | Reformatting with an FM | A small, low-cost Bedrock model rewrites messy text (emails, OCR output, notes) into a fixed structure before the main call | Consistent input for the main prompt |
 | Entity extraction | Amazon Comprehend `DetectEntities` returns PERSON, ORGANIZATION, LOCATION, DATE, QUANTITY, COMMERCIAL_ITEM, EVENT, TITLE and OTHER with offsets and confidence scores | Entities become metadata, filters or structured context |
-| Language detection | Comprehend dominant language detection, then translation or routing | The right prompt and model per language |
+| Language detection | Comprehend dominant language detection (synchronous or asynchronous), then translation or routing; each language score is an independent confidence value, not a share of the text | The right prompt and model per language |
 | PII handling | Comprehend PII detection or a guardrail sensitive information filter | Remove data the model doesn't need |
 | Token budgeting | CountTokens API (no charge) before sending; trim the least relevant context | Requests stay within limits and cost targets |
 | Query rewriting | An FM rewrites vague user questions into precise, self-contained queries using conversation history | Better retrieval and fewer clarification turns |

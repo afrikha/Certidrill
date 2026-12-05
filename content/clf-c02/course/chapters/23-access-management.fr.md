@@ -51,7 +51,7 @@ N'accordez que les autorisations nécessaires à une tâche, sur les ressources 
 <!-- section: root-user | objectives: 2.3.2, 2.3.8, 2.3.9 -->
 ## Protéger l'utilisateur racine
 
-L'**utilisateur racine** est l'identité créée avec le compte AWS (son adresse e-mail). Il a un **accès complet et sans restriction** à toutes les ressources et à la facturation, et les politiques IAM ne peuvent pas le limiter : un utilisateur racine compromis signifie un compte compromis.
+L'**utilisateur racine** est l'identité créée avec le compte AWS (son adresse e-mail). Il a un **accès complet et sans restriction** à toutes les ressources et à la facturation, et les politiques IAM ne peuvent pas le limiter (seule une SCP peut restreindre l'utilisateur racine d'un compte membre dans AWS Organizations) : un utilisateur racine compromis signifie un compte compromis.
 
 Parmi les tâches que **seul l'utilisateur racine** peut effectuer :
 

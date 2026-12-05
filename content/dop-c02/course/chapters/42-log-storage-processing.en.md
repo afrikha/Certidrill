@@ -116,6 +116,7 @@ aws logs put-retention-policy --log-group-name /aws/lambda/checkout --retention-
 
 Enforcing retention at scale:
 
+- Set one **account-level retention policy** (`aws logs put-account-policy --policy-type RETENTION_POLICY`): `retentionInDays` from 30 days to 3,653 or `NEVER_EXPIRE`, optional `LogGroupNamePrefix` selection, enforcement mode `RETROACTIVE` (existing log groups too) or `NEW_ONLY` (existing groups keep their own setting). It replaces the log group's own retention, even a longer one, and takes effect 24 hours after it is created; it is the no-code answer for "every existing and future log group".
 - Set `RetentionInDays` in every `AWS::Logs::LogGroup` template, and create Lambda log groups in the template so they aren't created automatically without retention.
 - Detect: AWS Config managed rule `cw-loggroup-retention-period-check` (non-compliant if retention is shorter than `MinRetentionTime`, 365 days by default). Remediate with a Systems Manager Automation runbook.
 - React: an EventBridge rule on the CloudTrail event `CreateLogGroup` invokes a Lambda function that calls `PutRetentionPolicy`.
@@ -229,6 +230,6 @@ filter @type = "REPORT"
 - Kinesis Data Streams for real-time processing and replay, Firehose for no-code delivery; log class is fixed at creation and only Standard supports metric filters, subscriptions, Live Tail and EMF.
 - Logs and metrics are always encrypted at rest; a customer managed symmetric KMS key per log group needs a key policy for `logs.<region>.amazonaws.com` with the `aws:logs:arn` encryption context; a disabled key makes logs unreadable.
 - Secure storage: Log Archive account, organization trail with integrity validation, Object Lock compliance mode, SCPs against tampering, data protection masking with `logs:Unmask`.
-- Retention defaults to never expire: set it in templates, check it with AWS Config, archive through Firehose to S3 with lifecycle rules; export tasks are for one-off copies.
+- Retention defaults to never expire: an account-level retention policy (`RETROACTIVE` or `NEW_ONLY`, effective after 24 hours) overrides every log group; otherwise set it in templates, check it with AWS Config, archive through Firehose to S3 with lifecycle rules; export tasks are for one-off copies.
 - Subscription filters: up to 5 per log group, gzip JSON, destinations Kinesis, Firehose, Lambda, OpenSearch Service; cross-account through a destination with an access policy; account-level policies with exclusions against recursion.
 - Filter patterns for metric and subscription filters and quick searches; Logs Insights for queries, 60-minute timeout, results kept 7 days.

@@ -106,6 +106,8 @@ Step Functions error handling for agent tasks:
 }
 ```
 
+A retrier can also set `MaxDelaySeconds` to cap the backoff and `JitterStrategy` `FULL` to randomize each interval, so that many executions throttled at the same moment don't retry in lockstep.
+
 Limits: Standard workflows run up to 1 year, Express workflows up to 5 minutes; both fail with `States.Timeout` beyond that.
 
 An IAM policy that bounds an agent's tool role (read-only order lookups, one table, one Region):
@@ -138,7 +140,7 @@ One model rarely gives the best quality, latency and cost on every subtask. Coor
 | Planner and workers | A capable model plans, cheaper models execute steps | Research and report generation |
 | Model selection framework | Rules or a classifier pick the model from task type, input length, language, tenant tier and budget; the mapping is configuration, not code | Multi-tenant platform |
 
-Implementation on AWS: a Step Functions **Parallel** state calls several models and a Lambda function aggregates; the model map lives in AWS AppConfig (or Parameter Store) so that switching models needs no deployment; Bedrock cross-Region inference profiles raise throughput for each model; CloudWatch metrics per model (latency, errors, tokens) feed the selection rules.
+Implementation on AWS: a Step Functions **Parallel** state calls several models and a Lambda function aggregates; the model map lives in AWS AppConfig (or Parameter Store) so that switching models needs no deployment; Bedrock cross-Region inference profiles distribute each model's requests across Regions; CloudWatch metrics per model (latency, errors, tokens) feed the selection rules.
 
 > **Exam tip.** "Reduce cost without lowering quality on hard questions" points to a cascade or router (small model first, escalate on low confidence), not to replacing the model everywhere.
 

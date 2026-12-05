@@ -62,7 +62,7 @@ A model ID compiled into the application turns every model change into a release
 }
 ```
 
-AppConfig adds the safety that a plain environment variable lacks: validators reject a malformed configuration, deployments roll out gradually (for example to 10 %, then 20 %, then 30 % of traffic), and a CloudWatch alarm during the rollout triggers an automatic rollback. Since November 19, 2026, AppConfig also has native **AI model invocation configurations** (model identifier, inference parameters, messages such as system prompts, provider-specific custom parameters) and **AI prompt configurations** (prompts versioned separately and reused across applications), at no additional cost.
+AppConfig adds the safety that a plain environment variable lacks: validators reject a malformed configuration (up to two per configuration profile: a JSON Schema validator for free form configurations, or a Lambda function validator that must finish within 15 seconds), deployments roll out gradually (for example to 10 %, then 20 %, then 30 % of traffic), and a CloudWatch alarm during the rollout triggers an automatic rollback. Since November 19, 2026, AppConfig also has native **AI model invocation configurations** (model identifier, inference parameters, messages such as system prompts, provider-specific custom parameters) and **AI prompt configurations** (prompts versioned separately and reused across applications), at no additional cost.
 
 Other levers that change model behavior without code:
 
@@ -114,7 +114,7 @@ CloudTrail logs the call in the source Region, with the processing Region in `ad
 }
 ```
 
-The **circuit breaker** pattern on AWS stores the state of each dependency in a DynamoDB table: before calling, the workflow reads the status; if the circuit is open, it fails fast (or goes to the fallback) without calling; after retries are exhausted, it writes a record with an expiry timestamp, and DynamoDB TTL removes it so that calls resume (the half-open trial).
+The **circuit breaker** pattern on AWS stores the state of each dependency in a DynamoDB table: before calling, the workflow reads the status; if the circuit is open, it fails fast (or goes to the fallback) without calling; after retries are exhausted, it writes a record with an expiry timestamp. The read compares that timestamp with the current time, so once it has passed the circuit counts as closed and calls resume (the half-open trial); DynamoDB TTL only deletes expired items in the background, later.
 
 **Cross-Region deployment.** Against Regional disruptions, run the stack in two Regions behind Route 53 failover, each calling Bedrock locally or its own SageMaker AI endpoint built from the same artifacts.
 
@@ -142,7 +142,7 @@ sm.create_inference_component(
 # invoke_endpoint(..., InferenceComponentName="claims-adapter-v3") uses base model + adapter
 ```
 
-The adapter component has no compute requirements of its own: it uses the resources of its base inference component. To serve customized weights on Bedrock instead, **Custom Model Import** accepts Hugging Face format weights (`.safetensors` plus configuration and tokenizer files) from S3 for supported architectures such as Llama, Mistral, Mixtral, Qwen and GPT-OSS; imported models are invoked on demand. It doesn't support embedding models, batch inference or CloudFormation.
+The adapter component has no compute requirements of its own: it uses the resources of its base inference component. To serve customized weights on Bedrock instead, **Custom Model Import** accepts Hugging Face format weights (`.safetensors` plus configuration and tokenizer files) from S3 for supported architectures such as Llama, Mistral, Mixtral, Qwen and GPT-OSS; imported models are invoked on demand. It doesn't support embedding models, batch inference or CloudFormation, it runs only in eu-central-1, us-east-1, us-east-2 and us-west-2, and imported models need a context length under 128K.
 
 **Versioning with SageMaker Model Registry.** Register each trained model as a new version in a model package group, with its metrics. The approval status (`PendingManualApproval` when created, then `Approved` or `Rejected`) gates deployment: with the SageMaker project templates, approving a version starts the CI/CD deployment, and rejecting the approved version redeploys the latest approved one.
 
@@ -152,9 +152,9 @@ aws sagemaker update-model-package \
   --model-approval-status Approved
 ```
 
-**Automated pipelines and rollback.** A pipeline (SageMaker Pipelines or CodePipeline with CodeBuild) fine-tunes, evaluates against a golden dataset, registers the version, waits for approval and deploys. SageMaker **deployment guardrails** shift traffic from the old fleet (blue) to the new one (green) all at once, by canary or linearly, or replace capacity in rolling batches; CloudWatch alarms watched during a baking period trigger an automatic rollback. They apply to real-time and asynchronous endpoints.
+**Automated pipelines and rollback.** A pipeline (SageMaker Pipelines or CodePipeline with CodeBuild) fine-tunes, evaluates against a golden dataset, registers the version, waits for approval and deploys. SageMaker **deployment guardrails** shift traffic from the old fleet (blue) to the new one (green) all at once, by canary or linearly, or replace capacity in rolling batches (each batch 5 to 50 % of the fleet, with an optional rollback batch size), which needs less spare capacity than blue/green, which provisions a full new fleet; CloudWatch alarms watched during a baking period trigger an automatic rollback. They apply to real-time and asynchronous endpoints.
 
-**Retiring and replacing models.** Bedrock models move from **Active** to **Legacy** to **End-of-Life**. For models launched on or after September 7, 2026, the Legacy period is 6 months for most models (45 days for some), and the EOL date appears on the model card when it starts. In Legacy, new customers can't adopt the model, existing customers may lose access after 15 days of inactivity, and no new Provisioned Throughput or fine-tuning job can be created. After EOL, requests fail; migration is never automatic. Check the `modelLifecycle` field of `GetFoundationModel` or `ListFoundationModels`, evaluate replacements, then switch through configuration.
+**Retiring and replacing models.** Bedrock models move from **Active** to **Legacy** to **End-of-Life**. For models launched on or after September 7, 2026, the Legacy period is 6 months for most models (45 days for some), and the EOL date appears on the model card when it starts. In Legacy, new customers can't adopt the model, existing customers may lose access after 15 days of inactivity, and no new Provisioned Throughput or fine-tuning job can be created; existing Provisioned Throughput and custom model deployments keep working, and a new on-demand custom model deployment can still be created. After EOL, requests fail; migration is never automatic. Check the `modelLifecycle` field of `GetFoundationModel` or `ListFoundationModels`, evaluate replacements, then switch through configuration.
 
 > **Exam trap.** A fine-tuned model is a snapshot: it doesn't follow the base model's updates, and it needs its own evaluation, versioning and rollback. When the requirement is "roll back automatically if error rates rise after a new model version", the answer is deployment guardrails with CloudWatch alarms, not a manual redeploy from the registry.
 
@@ -164,5 +164,5 @@ aws sagemaker update-model-package \
 - Eliminate models on hard limits (modalities, context window, features, Regions, lifecycle, terms), then compare quality, latency and cost on your own dataset with Bedrock evaluations.
 - Some models need an inference profile ID (`us.`, `eu.`, `global.`) for on-demand calls; the model card says which.
 - Switch models without code: Converse API plus model IDs in AppConfig (gradual rollout, alarm-based rollback, native AI model and prompt configurations since November 2026), Prompt Management versions, application inference profiles, intelligent prompt routing within one family.
-- Resilience: retries with backoff and jitter, a circuit breaker in DynamoDB with TTL, cross-Region inference (geographic for residency, global for cost), multi-Region stacks, graceful degradation.
+- Resilience: retries with backoff and jitter, a circuit breaker in DynamoDB with an expiry timestamp (TTL only cleans up), cross-Region inference (geographic for residency, global for cost), multi-Region stacks, graceful degradation.
 - Customization lifecycle: Bedrock fine-tuning and distillation, LoRA adapters as inference components, Custom Model Import, Model Registry approvals, deployment guardrails with rollback, migration before EOL.

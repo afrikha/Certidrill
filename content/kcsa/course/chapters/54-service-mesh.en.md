@@ -46,7 +46,7 @@ spec:
 
 Istio evaluates `CUSTOM` policies first, then `DENY`, then `ALLOW`. A workload with no authorization policy allows everything; as soon as one `ALLOW` policy selects it, requests that match no `ALLOW` rule are denied.
 
-> **Exam trap.** NetworkPolicy and a service mesh are complementary. NetworkPolicy works at layers 3 and 4 and is enforced by the CNI plugin; it does not encrypt and cannot express HTTP methods or cryptographic identity. The mesh adds mTLS, identity-based and layer 7 authorization. Traffic from Pods that are not in the mesh is not encrypted, and `PERMISSIVE` mode still accepts plaintext.
+> **Exam trap.** NetworkPolicy and a service mesh are complementary. NetworkPolicy works at layers 3 and 4 and is enforced by the CNI plugin; it does not encrypt and cannot express HTTP methods or cryptographic identity. The mesh adds mTLS, identity-based and layer 7 authorization. Traffic from Pods that are not in the mesh is not encrypted, and `PERMISSIVE` mode still accepts plaintext. Istio warns of a policy bypass there: a `DENY` rule based on `principals` or `namespaces` needs an mTLS identity, so a plaintext request carries none, doesn't match the rule and is not denied; use `STRICT` mode (or `notPrincipals`) with such rules.
 
 <!-- section: data-plane-models | objectives: 5.4.2 -->
 ## Data plane models: sidecar and sidecarless

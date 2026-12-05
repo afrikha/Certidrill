@@ -72,7 +72,7 @@ Inside the cluster, two kinds of tools close the loop: **policy engines** preven
 
 | Engine | Policies written in | Modes and reporting |
 | --- | --- | --- |
-| **Kyverno** (CNCF) | Kubernetes resources in YAML, with CEL expressions in the current policy types | Audit (allow and record) or Enforce/Deny (block); `PolicyReport` and `ClusterPolicyReport` results (pass, fail, warn, error, skip), including background scans of existing resources; can also mutate, generate resources and verify images |
+| **Kyverno** (CNCF) | Kubernetes resources in YAML, with CEL expressions in the current policy types | Audit (allow and record) or Enforce/Deny (block): `validationFailureAction: Audit` or `Enforce` in older policies, `validationActions: [Audit]` or `[Deny]` in the current CEL-based types; `PolicyReport` and `ClusterPolicyReport` results (pass, fail, warn, error, skip), including background scans of existing resources; can also mutate, generate resources and verify images |
 | **OPA Gatekeeper** (CNCF, built on Open Policy Agent) | Rego, in ConstraintTemplates; constraints apply them to resources | `enforcementAction`: `deny` (default), `dryrun`, `warn`; periodic **audit** of existing resources (every 60 seconds by default) with violations in each constraint's status |
 | **ValidatingAdmissionPolicy** (built into Kubernetes, stable) | CEL expressions, evaluated in the API server without a webhook | `validationActions` on the binding: `Deny`, `Warn`, `Audit` (adds the result to the audit event) |
 

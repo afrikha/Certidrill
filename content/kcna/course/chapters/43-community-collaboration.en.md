@@ -47,7 +47,7 @@ Projects that reach the end of their lifecycle and become inactive are **archive
 
 **Kubernetes Enhancement Proposals (KEPs)** are how new features and other non-trivial changes are proposed, discussed and tracked. A KEP is sponsored by a SIG and stored in the `kubernetes/enhancements` repository; it describes the motivation, the design, and the criteria to move between stages.
 
-**Feature stages**: **alpha** (may change or be dropped, disabled by default), **beta** (well tested; since v1.24 new beta APIs are not enabled by default), **stable** or GA (enabled, covered by the deprecation policy).
+**Feature stages**: **alpha** (may change or be dropped, disabled by default), **beta** (well tested; beta features are usually enabled, but built-in beta **API versions** are disabled by default, except those of APIs introduced before v1.22), **stable** or GA (enabled, covered by the deprecation policy).
 
 **Release cycle**: Kubernetes releases a new minor version about **three times a year**. A release team (SIG Release) runs each cycle, with an **enhancements freeze** about four weeks in and a **code freeze** a few weeks before the release. The project maintains the **three most recent minor releases** (for example 1.37, 1.36, 1.35), each with about one year of patch support. Versions are `x.y.z`: major, minor, patch.
 
@@ -64,6 +64,8 @@ Projects that reach the end of their lifecycle and become inactive are **archive
 | **Platform engineer** | Builds the internal platform (clusters, pipelines, golden paths, self-service tools) that developers consume | "What do developers need to ship without managing infrastructure?" |
 | **Security engineer** | Secures the supply chain, clusters and workloads: policies, scanning, access control, runtime detection | "Who can do what, and what is running?" |
 | **Cloud architect** | Designs the overall system: cloud and cluster topology, service boundaries, resilience, cost | "Which architecture meets the requirements?" |
+
+The Kubernetes glossary also names cluster-centred roles: the **application architect** (high-level design of an application), the **cluster architect** (designs infrastructure that involves one or more clusters) and the **cluster operator** (configures, controls and monitors clusters).
 
 > **Exam tip.** DevOps focuses on getting code to production; SRE on keeping it reliable once it runs; platform engineering on giving developers a self-service platform.
 

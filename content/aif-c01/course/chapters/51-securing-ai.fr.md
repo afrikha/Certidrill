@@ -65,7 +65,7 @@ Un système d'IA présente la surface d'attaque habituelle du cloud (identités,
 | --- | --- |
 | **Ancrage par RAG** | Récupérez des passages pertinents dans des sources fiables (Amazon Bedrock Knowledge Bases) et demandez au modèle de répondre uniquement à partir d'eux, avec des citations |
 | **Vérification d'ancrage contextuel** | Une politique de Guardrails qui note chaque réponse pour l'**ancrage** (grounding : étayée par la source) et la **pertinence** (relevance : répond à la requête), de 0 à 1 ; les réponses sous le seuil que vous fixez (de 0 à 0,99) sont bloquées ou signalées |
-| **Automated Reasoning checks** | Guardrails valide les réponses par rapport à des règles logiques construites à partir de vos documents de politique, et peut suggérer des corrections |
+| **Automated Reasoning checks** | Guardrails valide les réponses par rapport à des règles logiques construites à partir de vos documents de politique, et renvoie des résultats avec des commentaires qui permettent de corriger la réponse |
 | **Validation des sorties** | Vérifiez faits, nombres et formats par rapport aux systèmes de référence, aux schémas ou aux règles métier avant usage ; revue humaine pour les sorties à risque élevé |
 | **Score de confiance** | Utilisez des scores (ancrage, pertinence, scores du modèle ou du juge) pour accepter, signaler ou transmettre à une personne les réponses à faible confiance |
 

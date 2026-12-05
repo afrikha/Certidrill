@@ -10,7 +10,7 @@ A **controller** is a loop that watches the API server, compares the current sta
 | Deployment, ReplicaSet, StatefulSet, DaemonSet, Job | Creates and deletes Pods to match the workload spec |
 | Node lifecycle | Watches node heartbeats, marks nodes unreachable, triggers evictions |
 | Namespace | Deletes everything inside a namespace being deleted |
-| ServiceAccount, token cleaner | Creates the `default` ServiceAccount in each namespace, cleans up expired bootstrap tokens |
+| ServiceAccount, token cleaner | Creates the `default` ServiceAccount in each namespace; the token cleaner deletes expired bootstrap tokens, but it is not in the default controller set and must be enabled (`--controllers=*,tokencleaner`, which kubeadm does) |
 | EndpointSlice | Keeps Service endpoints in sync with ready Pods |
 | CSR signing and approving | Signs approved CertificateSigningRequests (for example kubelet client certificates) |
 | Garbage collector | Deletes objects whose owners are gone |

@@ -6,12 +6,12 @@ Cost questions on storage give a workload and ask for the MOST cost-effective se
 | Type | Services | Billing model | Characteristics |
 | --- | --- | --- | --- |
 | Object | Amazon S3 | Per GB-month actually stored (by storage class), plus requests, retrievals and data transfer out | Unlimited, accessed by API, 11 nines durability design, lifecycle to cheaper classes |
-| Block | Amazon EBS | Per GB-month **provisioned**, plus provisioned IOPS and throughput above the baseline (gp3, io1, io2) | One AZ, attached to instances, lowest latency |
+| Block | Amazon EBS | Per GB-month **provisioned**, plus provisioned IOPS and throughput above the baseline (gp3, io1, io2); the adaptive types gp3a and io2a bill for the data stored instead | One AZ, attached to instances, lowest latency |
 | Block, temporary | EC2 instance store | Included in the instance price | Lost on stop or termination; caches, buffers, scratch |
 | File, Linux (NFS) | Amazon EFS | Per GB-month used, by storage class; throughput depends on mode | Elastic: grows and shrinks automatically; many clients across AZs |
 | File, managed third-party file systems | Amazon FSx for Windows File Server, Lustre, NetApp ONTAP, OpenZFS | Mostly provisioned storage and throughput capacity; Intelligent-Tiering class (Lustre, OpenZFS) billed for data stored | Native protocols and features (SMB and Active Directory, Lustre, ONTAP, ZFS) |
 
-> **Exam trap.** An EBS volume costs the same whether it is full or empty: you pay for the provisioned size. A 2 TiB volume holding 200 GiB wastes 90 % of its cost, while EFS or S3 bill only what is stored.
+> **Exam trap.** A gp2, gp3, io1, io2, st1 or sc1 volume costs the same whether it is full or empty: you pay for the provisioned size (only the newer gp3a and io2a types bill for stored data). A 2 TiB volume holding 200 GiB wastes 90 % of its cost, while EFS or S3 bill only what is stored.
 
 <!-- section: block-storage | objectives: 4.1.6 -->
 ## Block storage options: SSD and HDD volume types
@@ -144,7 +144,7 @@ Tools:
 <!-- section: key-points -->
 ## Key points
 
-- S3 and EFS bill what is stored; EBS and most FSx configurations bill what is provisioned.
+- S3 and EFS bill what is stored; EBS (except gp3a and io2a) and most FSx configurations bill what is provisioned.
 - gp3 is the default and cheaper than gp2; io2 only for extreme IOPS or durability; st1 and sc1 for sequential, non-boot data. EBS can grow, never shrink.
 - Cheapest file storage: EFS IA or Archive with lifecycle, One Zone for non-critical data, FSx HDD or Single-AZ when allowed, Lustre scratch for temporary HPC data.
 - RDS storage autoscaling for unpredictable growth; Aurora, S3 and EFS grow by themselves.

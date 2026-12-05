@@ -110,7 +110,7 @@ aws lambda update-function-configuration \
 | --- | --- |
 | Moins de réponses vides et d'appels d'API | Interrogation longue (long polling) : `WaitTimeSeconds` ou l'attribut de file `ReceiveMessageWaitTimeSeconds` supérieur à 0, jusqu'à 20 s |
 | Moins de requêtes par message | `SendMessageBatch`, `DeleteMessageBatch`, `ReceiveMessage` avec jusqu'à 10 messages par appel |
-| Charge utile supérieure à 1 Mio (maximum SQS) | Charge utile dans S3, pointeur dans le message (Extended Client Library) |
+| Charge utile supérieure à 1 Mio (maximum SQS) | Charge utile dans S3, pointeur dans le message (Extended Client Library pour Java ou Python, charges utiles jusqu'à 2 Go) |
 | Pas de double traitement | Délai de visibilité supérieur à la durée de traitement |
 
 **Mappage de source d'événement Lambda pour SQS** (Lambda effectue l'interrogation longue et supprime les messages des lots réussis) :
@@ -209,16 +209,16 @@ filter @type = "REPORT"
 | --- | --- |
 | Revoir le code pour trouver les inefficacités, proposer une version optimisée et ses tests | Kiro (IDE, CLI) : agent sur le code, specs pour une refactorisation, fichiers de steering avec les règles de performance, hooks sur les modifications de fichiers, serveurs MCP pour la télémétrie |
 | La même revue par IA dans un pipeline | Kiro CLI en mode headless dans une étape CodeBuild, ou un appel Amazon Bedrock depuis le build |
-| Lignes de code les plus coûteuses à l'exécution | Amazon CodeGuru Profiler : machine learning sur les profils d'applications Java/JVM et Python en production (Lambda compris) |
-| Investigation d'incidents et recommandations sur l'observabilité, l'infrastructure, les pipelines, la résilience | AWS DevOps Agent (disponible pour tous depuis le 31 mars 2026) ; transmet les améliorations de code à Kiro |
+| Lignes de code les plus coûteuses à l'exécution | Amazon CodeGuru Profiler : machine learning sur les profils d'applications Java/JVM en production (Lambda compris) ; la prise en charge de Python est en préversion |
+| Investigation d'incidents et recommandations sur l'observabilité, l'infrastructure, les pipelines, la résilience | AWS Ops Agent (anciennement AWS DevOps Agent) ; transmet les améliorations de code à Kiro |
 | Hypothèses de cause racine pendant un incident | CloudWatch investigations (IA générative sur les métriques, journaux, traces, déploiements) |
 | Redimensionnement d'après l'utilisation | AWS Compute Optimizer |
 
 Constats typiques d'une revue de code par IA : un client SDK créé dans le gestionnaire, un `Scan` avec filtre là où un `Query` sur une clé ou un GSI suffit, des appels séquentiels qui peuvent être regroupés (`BatchGetItem`, `SendMessageBatch`) ou parallélisés, des lectures répétées sans cache. Traitez le résultat comme une proposition : un développeur la relit et une mesure (Power Tuning, test de charge, métriques avant et après) confirme le gain.
 
-Novembre 2026 : Amazon Q Developer fermé aux nouvelles inscriptions le 15 mai 2026 (successeur Kiro) ; Amazon DevOps Guru fermé aux nouveaux clients le 29 octobre 2026 (utilisez la détection d'anomalies CloudWatch et AWS DevOps Agent) ; CodeGuru Reviewer fermé aux nouveaux clients le 7 novembre 2025.
+Novembre 2026 : Amazon Q Developer fermé aux nouvelles inscriptions le 15 mai 2026 (successeur Kiro) ; Amazon DevOps Guru fermé aux nouveaux clients le 29 octobre 2026 (utilisez la détection d'anomalies CloudWatch et AWS Ops Agent) ; CodeGuru Reviewer fermé aux nouveaux clients le 7 novembre 2025.
 
-> **Piège d'examen.** Pour une nouvelle équipe, un outil fermé aux nouveaux clients n'est jamais la bonne réponse : choisissez Kiro pour l'optimisation du code assistée par IA, pas Amazon Q Developer, et la détection d'anomalies CloudWatch ou AWS DevOps Agent, pas DevOps Guru.
+> **Piège d'examen.** Pour une nouvelle équipe, un outil fermé aux nouveaux clients n'est jamais la bonne réponse : choisissez Kiro pour l'optimisation du code assistée par IA, pas Amazon Q Developer, et la détection d'anomalies CloudWatch ou AWS Ops Agent, pas DevOps Guru.
 
 <!-- section: key-points -->
 ## Points clés
@@ -229,4 +229,4 @@ Novembre 2026 : Amazon Q Developer fermé aux nouvelles inscriptions le 15 mai 2
 - SQS : interrogation longue, lots, délai de visibilité de 6 fois le délai d'expiration de la fonction, réponses de lot partielles, simultanéité maximale ; diffusion SNS avec politiques de filtre.
 - ElastiCache : chargement différé, écriture directe, TTL ; DAX ne met en cache que les lectures à cohérence éventuelle ; clés de cache et TTL CloudFront ; cache API Gateway.
 - Prouvez le goulet d'étranglement par une métrique : `Throttles`, `IteratorAge`, `ApproximateAgeOfOldestMessage`, `IntegrationLatency`, Contributor Insights, traces.
-- Outils d'IA : Kiro, CodeGuru Profiler, AWS DevOps Agent, CloudWatch investigations ; jamais un service fermé aux nouveaux clients.
+- Outils d'IA : Kiro, CodeGuru Profiler, AWS Ops Agent, CloudWatch investigations ; jamais un service fermé aux nouveaux clients.

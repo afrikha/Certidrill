@@ -12,7 +12,7 @@ Data in transit questions combine three requirements: every client connection mu
 | API Gateway HTTP and WebSocket APIs | `TLS_1_2` only |
 | Amazon S3, SQS, SNS | Resource policy denying requests where `aws:SecureTransport` is `false`; for S3, `s3:TlsVersion` for a minimum version |
 | RDS for PostgreSQL | `rds.force_ssl` = 1 in a custom parameter group (default 1 from PostgreSQL 15), `ssl_min_protocol_version` |
-| RDS for MySQL | `require_secure_transport` = ON |
+| RDS for MySQL | `require_secure_transport` = ON (the default from MySQL 9.7; OFF by default on 8.4 and earlier; no reboot needed) |
 | OpenSearch Service | Require HTTPS on the domain endpoint, with a TLS security policy |
 | Amazon MSK | Client-broker encryption `TLS` (default), not `TLS_PLAINTEXT` or `PLAINTEXT` |
 
@@ -52,11 +52,16 @@ A bucket policy that refuses clear-text requests and old TLS versions:
       "Principal": "*",
       "Action": "s3:*",
       "Resource": ["arn:aws:s3:::example-claims", "arn:aws:s3:::example-claims/*"],
-      "Condition": { "NumericLessThan": { "s3:TlsVersion": "1.2" } }
+      "Condition": {
+        "NumericLessThan": { "s3:TlsVersion": "1.2" },
+        "Bool": { "aws:PrincipalIsAWSService": "false" }
+      }
     }
   ]
 }
 ```
+
+The `aws:PrincipalIsAWSService` condition keeps the TLS-version deny away from AWS service principals: `s3:TlsVersion` is redacted on service-to-service calls, so a bare deny on it can block them.
 
 Detective controls: AWS Config rules such as `s3-bucket-ssl-requests-only` and `alb-http-to-https-redirection-check`, and CloudTrail records without `tlsDetails` to spot HTTP attempts.
 
@@ -75,7 +80,7 @@ Detective controls: AWS Config rules such as `s3-bucket-ssl-requests-only` and `
 | Resource endpoint | Private access to a single resource (database, IP address, domain name) in another VPC or on-premises, without a load balancer | Resource configuration attached to a resource gateway, shared with AWS RAM; TCP only |
 | AWS Client VPN | Remote users into VPC and on-premises networks | Managed OpenVPN-based endpoint, authorization rules per destination CIDR |
 | AWS Verified Access | Remote users to specific applications, no VPN | Per-request Cedar policies on identity and device (see chapter 33) |
-| Systems Manager Session Manager | Shell or port forwarding to instances | No inbound ports, IAM authorization, TLS 1.2, logged sessions |
+| Systems Manager Session Manager | Shell or port forwarding to instances | No inbound ports, IAM authorization, TLS 1.2, logged sessions (logging isn't available for port forwarding or SSH sessions) |
 
 **Endpoint policies** default to full access. Restrict them to the organization's principals and resources (`aws:PrincipalOrgID`, `aws:ResourceOrgID`) and pair them with resource policies that require the endpoint (`aws:SourceVpce`) or the VPC (`aws:SourceVpc`).
 

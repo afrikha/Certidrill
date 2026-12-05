@@ -16,7 +16,7 @@ Two Linux features make a container:
 | Feature | Provides | Examples |
 | --- | --- | --- |
 | **Namespaces** | What a process can **see** | `pid` (own process tree), `net` (own network stack and IP), `mnt` (own file system view), `uts` (own hostname), `ipc`, `user` (own user IDs), `cgroup` |
-| **Control groups (cgroups)** | What a process can **use** | CPU, memory, I/O and process-count limits; Kubernetes requests and limits are applied through cgroups |
+| **Control groups (cgroups)** | What a process can **use** | CPU, memory, I/O and process-count limits; Kubernetes requests and limits are applied through cgroups: over its CPU limit a container is throttled, over its memory limit it is OOM-killed |
 
 Kubernetes uses cgroup v2 (stable since v1.25). cgroup v1 is deprecated since v1.35, and by default the kubelet no longer starts on a cgroup v1 node.
 
@@ -49,6 +49,8 @@ digest:      sha256:9f2b...e1
 | `Always` | Ask the runtime to pull at every container start (cached layers are reused) | The `:latest` tag, or no tag |
 | `IfNotPresent` | Pull only if the image isn't on the node | Any other tag, or a digest |
 | `Never` | Never pull; fail if the image is missing | — |
+
+The default policy is set when the Pod is created and is not updated if the image reference changes later. With `IfNotPresent`, a node that already holds an image under a reused tag keeps running its cached copy.
 
 Private registries need credentials: a Secret of type `kubernetes.io/dockerconfigjson` referenced in `imagePullSecrets`, in the Pod's namespace.
 
@@ -90,7 +92,7 @@ The kubelet talks to the runtime through the **Container Runtime Interface** (CR
 
 | Level | Role | Examples |
 | --- | --- | --- |
-| **High-level (CRI) runtime** | Receives kubelet requests, pulls and stores images, manages container lifecycle and Pod sandboxes | **containerd** (CNCF graduated), **CRI-O** (built for Kubernetes) |
+| **High-level (CRI) runtime** | Receives kubelet requests, pulls and stores images, manages container lifecycle and Pod sandboxes | **containerd** (CNCF graduated), **CRI-O** (built for Kubernetes, also CNCF graduated) |
 | **Low-level (OCI) runtime** | Creates the container process with namespaces and cgroups, following the OCI runtime spec | **runc** (the reference implementation), crun |
 
 **dockershim**, the built-in adapter that let the kubelet drive Docker Engine, was removed in Kubernetes v1.24. Images built with Docker still run everywhere, because they are OCI images. Docker Engine can still serve as a node runtime only through the external `cri-dockerd` adapter.
@@ -107,7 +109,7 @@ Ordinary containers share the host kernel. For untrusted or multi-tenant code, *
 | **gVisor** (`runsc`) | An application kernel written in Go that runs in user space and handles the container's system calls, so they don't reach the host kernel directly |
 | **Kata Containers** | Each Pod runs in a lightweight virtual machine with its own kernel, using hardware virtualization, while keeping the container workflow |
 
-A **RuntimeClass** (cluster-scoped, `node.k8s.io/v1`, stable since v1.20) names a runtime configuration through its `handler`, which must match a handler configured in the node's CRI runtime. A Pod selects it with `runtimeClassName`; without it, the node's default runtime is used. If the named RuntimeClass doesn't exist or the handler can't run, the Pod fails.
+A **RuntimeClass** (cluster-scoped, `node.k8s.io/v1`, stable since v1.20) names a runtime configuration through its `handler`, which must match a handler configured in the node's CRI runtime. A Pod selects it with `runtimeClassName`; without it, the node's default runtime is used. If the named RuntimeClass doesn't exist or the CRI can't run its handler, the Pod enters the `Failed` phase and an Event gives the error.
 
 ```yaml
 apiVersion: node.k8s.io/v1

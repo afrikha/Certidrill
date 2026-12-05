@@ -121,6 +121,7 @@ Single-resource recovery that needs no runbook:
 | One schedule for EC2, EBS, RDS, DynamoDB, EFS with a copy in another Region | AWS Backup plan with a **copy action** to a vault in the DR Region |
 | Copy in another **account** (protection from a compromised account) | Copy action to a vault in another account of the same organization |
 | Objects available in another Region within minutes | S3 Cross-Region Replication, with **S3 Replication Time Control** for a predictable 15-minute target (99.99 % of objects) |
+| Point-in-time restore of an RDS DB instance in the DR Region | RDS **cross-Region automated backup replication**: snapshots and transaction logs are replicated to the destination Region, where the instance can be restored to a chosen point in time |
 | EBS snapshots of tagged volumes copied on a schedule | Amazon Data Lifecycle Manager policy with cross-Region copy rules |
 | Custom sequence (create an AMI, copy it, update a parameter, tag it) | Systems Manager Automation runbook (`AWS-CreateImage`, `AWS-CopySnapshot` run in the destination Region with `SourceRegion`) on a schedule or EventBridge rule |
 
@@ -131,7 +132,7 @@ Single-resource recovery that needs no runbook:
 3. Use a **customer managed key** in the destination vault for resources not fully managed by AWS Backup, and share any customer managed key that encrypts the source; the default vault can't be the destination.
 4. You can't restore directly into another account: copy first, then restore there.
 
-Copy facts: recovery points in cold storage can't be copied; a **continuous backup copied to another Region or account becomes a snapshot backup** without point-in-time restore; copy jobs have no completion SLA.
+Copy facts: recovery points in cold storage can't be copied; a **continuous backup copied to another Region or account becomes a snapshot backup** without point-in-time restore; copy jobs have no completion SLA. When point-in-time restore is needed in the other Region for RDS, use RDS cross-Region automated backup replication instead of a copy action.
 
 **S3 replication** requires versioning on source and destination buckets. It replicates only new objects (use **S3 Batch Replication** for existing ones), doesn't replicate delete markers unless delete marker replication is enabled, and replicates SSE-KMS objects only when you opt in and give a destination key.
 

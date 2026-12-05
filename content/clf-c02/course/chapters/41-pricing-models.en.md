@@ -84,7 +84,7 @@ With consolidated billing, the organization's accounts are treated as one accoun
 | Service | What you pay for |
 | --- | --- |
 | **Amazon S3** | GB stored per month (depends on the storage class), requests, data retrieval for some classes, data transfer out, optional features (replication, analytics) |
-| **Amazon EBS** | GB **provisioned** per month, whether used or not; extra IOPS and throughput for some volume types; snapshots per GB stored (incremental, kept in S3) |
+| **Amazon EBS** | GB **provisioned** per month, whether used or not, for most volume types (the gp3a and io2a volume types bill the data stored instead); extra IOPS and throughput for some volume types; snapshots per GB stored (incremental, kept in S3) |
 | **EC2 instance store** | Included in the instance price; data is lost when the instance stops or terminates |
 | **Amazon EFS** | GB actually stored per month (no provisioning), lower price in the Infrequent Access and Archive classes |
 
@@ -100,7 +100,7 @@ With consolidated billing, the organization's accounts are treated as one accoun
 
 The colder the class, the lower the storage price and the higher the cost and delay of each read. **S3 Lifecycle** rules move objects to cheaper classes or delete them on a schedule.
 
-> **Exam trap.** EBS bills the **provisioned** size: an empty 500 GB volume costs the same as a full one. EFS and S3 bill only what you store.
+> **Exam trap.** EBS bills the **provisioned** size for most volume types: an empty 500 GB gp3 volume costs the same as a full one (only gp3a and io2a bill the data stored). EFS and S3 bill only what you store.
 
 <!-- section: key-points -->
 ## Key points
@@ -110,4 +110,4 @@ The colder the class, the lower the storage price and the higher the cost and de
 - Convertible RIs can be exchanged; Standard RIs can be sold on the RI Marketplace. Regional RIs give size and AZ flexibility; zonal RIs reserve capacity.
 - In an organization, discounts are shared across accounts by default; sharing can be turned off.
 - Data in: free. Data out to the internet, between AZs and between Regions: charged.
-- S3: the colder the class, the cheaper the storage and the costlier the read. EBS: provisioned GB. EFS and S3: stored GB.
+- S3: the colder the class, the cheaper the storage and the costlier the read. EBS: provisioned GB (except gp3a and io2a). EFS and S3: stored GB.

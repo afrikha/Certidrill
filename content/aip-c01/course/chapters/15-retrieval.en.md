@@ -67,7 +67,7 @@ Embedding models available to Knowledge Bases:
 | Cohere Embed v3 Multimodal | 1,024 | Float, binary |
 | Amazon Nova Multimodal Embeddings | 1,024 | Float |
 
-Titan Text Embeddings V2: up to 8,192 tokens or 50,000 characters of input, optimized for English with multilingual support, `normalize` true by default, `embeddingTypes` `float`, `binary` or both. Cross-language retrieval (Korean documents, German questions) gives sub-optimal results.
+Titan Text Embeddings V2: up to 8,192 tokens or 50,000 characters of input, optimized for English (support for more than 100 other languages is in preview), `normalize` true by default, `embeddingTypes` `float`, `binary` or both. Cross-language retrieval (Korean documents, German questions) gives sub-optimal results.
 
 ```json
 {
@@ -152,7 +152,7 @@ In Knowledge Bases, `overrideSearchType` selects `HYBRID` or `SEMANTIC`; by defa
 
 `numberOfResults` defaults to 5. On OpenSearch directly, hybrid search uses a `hybrid` query (a `match` clause plus a `knn` or `neural` clause) and a search pipeline whose `normalization-processor` normalizes scores (`min_max` default, `l2`, `z_score`) and combines them (for example `arithmetic_mean` with optional weights).
 
-**Reranking**: a reranker model scores each retrieved chunk against the query and reorders the results. Retrieve more candidates (for example 30), rerank, and send only the best few to the model: fewer tokens, lower cost and latency, better answers. Reranking works on text only.
+**Reranking**: a reranker model scores each retrieved chunk against the query and reorders the results. Retrieve more candidates (for example 30), rerank, and send only the best few to the model: fewer tokens, lower cost and latency, better answers. Reranking works on text only. In the reranking configuration, `numberOfRerankedResults` (1 to 100) sets how many results are returned after reranking, independently of `numberOfResults`, the number of candidates retrieved.
 
 | Reranker | Model ID | Note |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ User questions are often short, ambiguous or compound. Transform them before ret
 
 | Technique | What it does | AWS implementation |
 | --- | --- | --- |
-| Query decomposition | Splits a complex question into sub-queries, retrieves for each, then answers | Knowledge Bases `queryTransformationConfiguration` type `QUERY_DECOMPOSITION`, or a Lambda function that calls a model to produce sub-queries |
+| Query decomposition | Splits a complex question into sub-queries, retrieves for each, then answers | Knowledge Bases `queryTransformationConfiguration` type `QUERY_DECOMPOSITION` (`RetrieveAndGenerate` only; `Retrieve` has no such setting), or a Lambda function that calls a model to produce sub-queries |
 | Query expansion | Adds synonyms, acronyms and related terms, or generates several paraphrases | A Bedrock model call before retrieval; union of the results, then rerank |
 | Query rewriting with history | Turns "what about the second one?" into a standalone question using the conversation | A Bedrock model call with the last turns stored in DynamoDB |
 | Hypothetical answer | Generates a draft answer and embeds it to search for similar passages | A Bedrock model call, then vector search |

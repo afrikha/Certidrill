@@ -80,7 +80,7 @@ aws s3api put-bucket-encryption --bucket example-datalake \
     {"SSEAlgorithm": "aws:kms", "KMSMasterKeyID": "alias/datalake-curated"}, "BucketKeyEnabled": true}]}'
 ```
 
-> **Piège d'examen.** Modifier le chiffrement par défaut d'un compartiment ne rechiffre pas les objets existants ; copiez-les (S3 Batch Operations pour un grand nombre). Pour une charge Athena ou Glue intense sur des données SSE-KMS qui atteint les quotas de requêtes KMS, activez les S3 Bucket Keys.
+> **Piège d'examen.** Modifier le chiffrement par défaut d'un compartiment ne rechiffre pas les objets existants ; copiez-les (S3 Batch Operations pour un grand nombre). Pour une charge Athena ou Glue intense sur des données SSE-KMS qui atteint les quotas de requêtes KMS, activez les S3 Bucket Keys. Les Bucket Keys utilisent l'ARN du compartiment, et non celui de l'objet, comme contexte de chiffrement : mettez d'abord à jour les politiques IAM ou de clé qui portent sur l'ARN de l'objet.
 
 <!-- section: cross-account-encryption | objectives: 4.3.3 -->
 ## Le chiffrement au-delà des limites des comptes AWS

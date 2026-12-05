@@ -32,7 +32,7 @@ df.repartition("dt").write.mode("append").partitionBy("dt").parquet(
 job.commit()
 ```
 
-Glue capacity: a DPU is 4 vCPUs and 16 GB. Workers range from G.025X (0.25 DPU) through G.1X, G.2X, G.4X and G.8X to G.12X, G.16X and the memory-optimized R types (Glue 4.0 or later). Auto scaling (`--enable-auto-scaling`) adjusts workers during the run. The **Flex** execution class runs non-urgent jobs (tests, one-time loads) at a lower price on G.1X or G.2X workers. New jobs default to Glue 6.0 and, from Glue 5.0, to a 480-minute timeout.
+Glue capacity: a DPU is 4 vCPUs and 16 GB. Workers range from G.025X (0.25 DPU) through G.1X, G.2X, G.4X and G.8X to G.12X, G.16X and the memory-optimized R types (Glue 4.0 or later). Auto scaling adjusts workers during the run: `--enable-auto-scaling` (legacy auto scaling, Glue 3.0 and later) or, recommended for Spark ETL jobs on Glue 6.0 and later, the managed scaling profile `--scaling-profile balanced`, which takes priority when both are set. The **Flex** execution class runs non-urgent jobs (tests, one-time loads) at a lower price on G.1X or G.2X workers. New jobs default to Glue 6.0 and, from Glue 5.0, to a 480-minute timeout.
 
 > **Exam trap.** More workers do not fix a job slowed by skew or by tiny files: the extra workers wait. Fix the data layout (key salting, file grouping, compaction) first.
 
@@ -44,7 +44,7 @@ Concurrency = requests per second × average duration in seconds (100 per second
 | Setting | Effect |
 | --- | --- |
 | Memory, 128 MB to 10,240 MB | CPU grows with memory: CPU-bound parsing often gets faster and cheaper with more memory |
-| Timeout, default 3 s, maximum 1,800 s on the current quota page | Longer batch work belongs in Glue, AWS Batch, ECS or a Step Functions loop |
+| Timeout, default 3 s, maximum 1,800 s (30 minutes) for on-demand Event Functions; Web Functions keep 900 s | Longer batch work belongs in Glue, AWS Batch, ECS or a Step Functions loop |
 | Reserved concurrency | Guarantees and caps the function's concurrency, free; 100 units always stay unreserved; 0 stops the function |
 | Provisioned concurrency | Pre-initialized environments on a version or alias, extra charge, schedulable with Application Auto Scaling: no cold starts |
 | SnapStart | Restores a cached initialized snapshot to cut cold starts (Java, among others); not combined with provisioned concurrency on one version |
@@ -104,7 +104,7 @@ Glue job types: **Spark** (`glueetl`) for distributed ETL, **Spark Streaming** (
 | Version control | Scripts, DAGs, SQL and templates in Git, reviewed through pull requests |
 | Configuration | Job arguments, Parameter Store, Secrets Manager: nothing hardcoded |
 | Tests | `pytest` on transformation functions; Glue scripts in the Glue Docker image (`public.ecr.aws/glue/aws-glue-libs:6.0`); sample-data runs in a test account; Glue Data Quality rules |
-| Logging | Glue 5.0+: real-time logs in `/aws-glue/jobs/error` and `/aws-glue/jobs/output`; Lambda JSON logs; Step Functions logs in CloudWatch Logs |
+| Logging | Glue 5.0+: real-time logs in `/aws-glue/jobs/error` and `/aws-glue/jobs/output`; Lambda JSON log format, required for log-level filtering (application and system log levels set without code changes); Step Functions logs in CloudWatch Logs |
 | Monitoring | CloudWatch alarms on Glue job metrics and Lambda `Errors`, `Throttles`, `IteratorAge`; EventBridge rule on Glue job state changes to SNS |
 | Idempotency | Overwrite partitions or `MERGE` on keys so a retry does not duplicate rows |
 

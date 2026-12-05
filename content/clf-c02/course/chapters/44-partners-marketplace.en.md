@@ -64,7 +64,7 @@ Decision rules:
 - "A named AWS contact who reviews our operations proactively": a **TAM**, with Enterprise Support or Unified Operations.
 - "Fix an error in a running service": **AWS Support** case.
 
-> **Exam trap.** AWS Professional Services is a consulting team, not a Support plan, and not a managed service. Support plans give troubleshooting and guidance; Professional Services and partners deliver projects.
+> **Exam trap.** AWS Professional Services is a consulting team, not a Support plan: its experts help customers design, build, migrate and manage workloads through engagements. Support plans give troubleshooting and guidance; Professional Services and partners deliver projects.
 
 <!-- section: key-points -->
 ## Key points

@@ -20,7 +20,7 @@ Les questions de transformation décrivent des données brutes et une forme cibl
 
 | Service | Points forts | Limites à retenir |
 | --- | --- | --- |
-| AWS Lambda | Travail par événement ou par fichier, sans serveur, mise à l'échelle à la requête | Délai d'expiration maximal de 30 minutes sur la page actuelle des quotas Lambda (des pages plus anciennes et la FAQ indiquent encore 15 minutes ; 90 minutes pour certains appels de Lambda Managed Instances) ; jusqu'à 10 240 Mo de mémoire et de `/tmp` |
+| AWS Lambda | Travail par événement ou par fichier, sans serveur, mise à l'échelle à la requête | Délai d'expiration maximal de 30 minutes pour les Event Functions à la demande (appels synchrones, asynchrones et par mappage de source d'événements ; les Web Functions restent à 15 minutes ; sur Lambda Managed Instances, 30 minutes en synchrone, 90 minutes en asynchrone et par mappage de source d'événements) ; jusqu'à 10 240 Mo de mémoire et de `/tmp` |
 | Tâche Spark AWS Glue | Spark sans serveur avec DynamicFrames, catalogue de données, signets et connexions | Temps de démarrage ; facturé par DPU-heure |
 | Tâche Glue Python shell | Tâches Python légères (appels, petits fichiers) sans Spark | Un seul nœud |
 | Tâche Glue de streaming | Spark en continu sur Kinesis ou Kafka | S'exécute et se facture tant qu'elle est active |
@@ -137,7 +137,7 @@ Dans un CTAS, les colonnes de partition viennent en dernier dans le `SELECT`, da
 | Clusters éphémères, sans serveur | Arrêtez les clusters EMR après leurs étapes, ou utilisez EMR Serverless |
 | Moins de données analysées | Parquet, partitionnement, compression, pas de `SELECT *` |
 | Architecture | Graviton quand c'est possible, lots plutôt que streaming quand la latence le permet |
-| Appels de modèles | Inférence par lots Amazon Bedrock, 50 % moins chère que l'inférence à la demande pour les modèles pris en charge |
+| Appels de modèles | Inférence par lots Amazon Bedrock pour de gros arriérés d'invites (asynchrone, entrée et sortie dans S3) |
 
 > **Piège d'examen.** Flex convient au travail qui peut démarrer en retard. Une tâche qui doit se terminer chaque matin dans un SLA serré reste sur la classe d'exécution standard.
 
@@ -187,7 +187,7 @@ Les grands modèles de langage d'Amazon Bedrock transforment une entrée non str
 | `InvokeModel` ou `Converse` depuis Lambda ou une tâche Glue | Par enregistrement ou par fichier, à l'arrivée des données |
 | Intégration optimisée Step Functions `bedrock:invokeModel` | Une étape de flux de travail ; `Body` en ligne jusqu'à 256 Kio, ou emplacements `Input` et `Output` dans S3 pour des charges plus grosses |
 | Distributed Map sur des objets S3 avec un appel de modèle par élément | Des milliers de documents traités en parallèle |
-| Inférence par lots Bedrock | Gros arriérés sans contrainte de latence : enregistrements d'entrée dans S3, tâche asynchrone, résultats écrits dans S3, prix réduit ; pas pour les modèles provisionnés |
+| Inférence par lots Bedrock | Gros arriérés sans contrainte de latence : enregistrements d'entrée dans S3, tâche asynchrone, résultats écrits dans S3, aucune limitation par requête à gérer ; pas pour les modèles provisionnés |
 
 ```json
 {
@@ -205,7 +205,7 @@ Les grands modèles de langage d'Amazon Bedrock transforment une entrée non str
 
 Demandez une structure de sortie fixe (sorties structurées ou schéma JSON dans l'invite), validez-la avant le chargement, conservez l'entrée brute pour la retraiter avec une meilleure invite, et relancez les appels limités avec backoff.
 
-> **Conseil d'examen.** « Classer 20 millions d'avis archivés d'ici la semaine prochaine, de la façon la plus rentable » : inférence par lots. Appeler le modèle de façon synchrone pour chaque enregistrement dans une boucle est plus lent, plus cher et limité.
+> **Conseil d'examen.** « Classer 20 millions d'avis archivés d'ici la semaine prochaine avec le MOINS de charge opérationnelle » : inférence par lots. Appeler le modèle de façon synchrone pour chaque enregistrement dans une boucle est plus lent, limité et exige son propre code de nouvelles tentatives et d'orchestration.
 
 <!-- section: key-points -->
 ## Points clés

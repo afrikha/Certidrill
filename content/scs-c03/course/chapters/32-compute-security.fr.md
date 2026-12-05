@@ -18,7 +18,7 @@ Contenu du renforcement : supprimer les paquets et services inutiles, aucune inf
 
 **Imposer les images approuvées.**
 
-- **Allowed AMIs** (paramètre de compte EC2 par Région, ou **politique déclarative** Organizations pour de nombreux comptes et Régions) : critères sur les fournisseurs d'images (`amazon`, `aws-marketplace`, `aws-backup-vault`, ID de comptes), les noms d'images, l'ancienneté, la dépréciation et les résultats d'analyse Inspector. Utilisez d'abord le **mode audit**, puis l'état **activé**, qui masque et bloque les AMI non conformes ; les AMI dont le compte est propriétaire restent toujours autorisées. La règle Config `ec2-instance-launched-with-allowed-ami` repère les instances existantes non conformes.
+- **Allowed AMIs** (paramètre de compte EC2 par Région, ou **politique déclarative** Organizations pour de nombreux comptes et Régions) : critères sur les fournisseurs d'images (`amazon`, `aws-marketplace`, `aws-backup-vault`, ID de comptes), les noms d'images, l'ancienneté, la dépréciation et les résultats d'analyse Inspector. Utilisez d'abord le **mode audit**, puis l'état **activé**, qui masque et bloque les AMI non conformes ; les AMI dont le compte est propriétaire restent toujours autorisées. La règle Config `ec2-instance-launched-with-allowed-ami` repère les instances existantes non conformes ; elle n'évalue que lorsque le paramètre est en mode audit ou activé, une raison de plus de commencer par le mode audit.
 - Bloquez le partage public des AMI avec le paramètre de compte **blocage de l'accès public pour les AMI** (block public access for AMIs).
 
 ```json
@@ -30,7 +30,7 @@ Contenu du renforcement : supprimer les paquets et services inutiles, aucune inf
 }
 ```
 
-**Images de conteneur** : images de base minimales, utilisateur non root, aucun secret dans les couches, immuabilité des balises ECR, signature des images, analyse améliorée dans ECR avant déploiement, regénération à chaque mise à jour de l'image de base.
+**Images de conteneur** : images de base minimales, utilisateur non root, aucun secret dans les couches, immuabilité des balises ECR (`IMMUTABLE`, ou `IMMUTABLE_WITH_EXCLUSION` / `MUTABLE_WITH_EXCLUSION` avec des filtres de balises, par exemple pour figer les balises de version tandis que `latest` continue d'avancer), signature des images, analyse améliorée dans ECR avant déploiement, regénération à chaque mise à jour de l'image de base.
 
 > **Piège d'examen.** Un modèle de lancement avec une AMI approuvée n'empêche personne de lancer une autre image. « Empêcher le lancement de toute instance à partir d'une AMI non approuvée dans toute l'organisation » désigne Allowed AMIs par une politique déclarative (ou des SCP sur `ec2:RunInstances`), pas une règle Config, qui ne fait que détecter.
 

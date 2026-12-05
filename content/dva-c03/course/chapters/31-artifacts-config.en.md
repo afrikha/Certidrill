@@ -66,7 +66,7 @@ The pushing role needs `ecr:GetAuthorizationToken`, `ecr:BatchCheckLayerAvailabi
 | Traceable releases | Tag with the commit SHA or a version; deploy by tag or by digest (`@sha256:...`), never by `latest` |
 | Delete old or untagged images automatically | Lifecycle policy (applied within 24 hours; preview first) |
 | Find vulnerabilities | Basic scanning (OS packages, on push or manual) or enhanced scanning with Amazon Inspector (OS and language packages, continuous, events to EventBridge) |
-| Images for Graviton and x86 | Multi-architecture image (manifest list) built with `docker buildx --platform linux/amd64,linux/arm64` |
+| Images for Graviton and x86 | Multi-architecture image (manifest list) built with `docker buildx --platform linux/amd64,linux/arm64`, or assembled from per-architecture images already in ECR with `docker manifest create` and `docker manifest push` |
 | Use images from Docker Hub or ECR Public through ECR | Pull through cache rules |
 | Same images in another Region or account | Replication rules |
 
@@ -102,7 +102,7 @@ A Lambda function deployed as a container image pulls it from ECR; AWS base imag
 | GitHub, GitHub Enterprise Server, GitLab, GitLab self-managed, Bitbucket | AWS CodeConnections (formerly CodeStar Connections): a connection resource, referenced by ARN in CodePipeline, CodeBuild and CloudFormation, with no stored token |
 | Any Git provider, for front-end apps | AWS Amplify Hosting connects a branch; each connected branch gets its own build and URL |
 
-A connection created by the CLI or CloudFormation stays in `PENDING` status until someone completes the authorization handshake in the console; pipelines that use it fail until it is `AVAILABLE`. Resources created under the old `codestar-connections` namespace keep working.
+A connection created by the CLI or CloudFormation stays in `PENDING` status until someone completes the authorization handshake in the console; pipelines that use it fail until it is `AVAILABLE`. Resources created under the old `codestar-connections` namespace keep working. In CodeBuild, a connection is used as the account's default source credential or as a project's own source credential, and the CodeBuild service role needs `codeconnections:GetConnectionToken` and `codeconnections:GetConnection`.
 
 How changes start a deployment:
 
