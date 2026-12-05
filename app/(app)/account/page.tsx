@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
-import { getProgress } from "@/lib/exam/results";
+import { certificationLevels } from "@/lib/exam/results";
 import { Card } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/icon";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -33,9 +33,7 @@ export default async function AccountPage() {
   const tc = await getTranslations("common");
   const tb = await getTranslations("billing");
   const tp = await getTranslations("progression");
-  const progress = await getProgress(prisma, user.id, user.locale === "fr" ? "fr" : "en");
-  const active = new Set((await prisma.certification.findMany({ where: { active: true }, select: { code: true } })).map((c) => c.code));
-  const levels = progress.progression.filter((p) => active.has(p.certification));
+  const levels = await certificationLevels(prisma, user.id, user.locale === "fr" ? "fr" : "en");
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-5 shadow-sm sm:p-6">
