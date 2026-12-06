@@ -342,10 +342,14 @@ async function fulfil(tx: Tx, session: Stripe.Checkout.Session, now: Date): Prom
     granted.push(payment.id);
     logEvent("billing.pass_granted", { paymentId: payment.id, entitlementId: pass.id });
   }
-  // One notice for the whole cart; none for a payment whose account is gone (logged above).
+  await noticePurchase(tx, userId, { granted, held }, now);
+  return outcome;
+}
+
+/** The owner's notices of a purchase paid: one for the whole cart, one for the payments held; none for a payment whose account is gone (logged). */
+async function noticePurchase(tx: Tx, userId: string | null, { granted, held }: { granted: string[]; held: string[] }, now: Date) {
   if (granted.length > 0) await enqueueBillingNotice(tx, { userId, notice: "purchase", ref: { paymentIds: granted }, key: granted[0]!, now });
   if (held.length > 0) await enqueueBillingNotice(tx, { userId, notice: "held", ref: { paymentIds: held }, key: held[0]!, now });
-  return outcome;
 }
 
 /** Completed but not paid yet (a delayed method): only the payment intent is recorded. */
@@ -650,6 +654,7 @@ async function noticeSubscriptionChange(
   else if (after.cancelAtPeriodEnd !== was.cancelAtPeriodEnd) notice = after.cancelAtPeriodEnd ? "cancel" : "resume";
   if (!notice) return;
   // A subscription ends once; it may be cancelled and renewed again several times (one notice per Stripe change).
+  // Two changes in the same second of Stripe's clock share a key, so give one notice: enough for the owner.
   const key = notice === "ended" ? subscriptionId : `${subscriptionId}:${created}`;
   await enqueueBillingNotice(tx, { userId: payments[0]!.customer.userId, notice, ref: { subscriptionId }, key, now });
 }

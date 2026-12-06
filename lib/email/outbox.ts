@@ -245,6 +245,49 @@ async function composeSignupNotice(db: PrismaClient, row: EmailOutbox & { user: 
   return { to, kind: row.kind, message, link: url };
 }
 
+/** What a payment notice is about, read when it is sent. */
+interface NoticeSubject {
+  kind: string;
+  certifications: string[];
+  amount: { cents: number; currency: string } | null;
+  date: Date | null;
+}
+
+/** Payments of a notice: their certifications and what Stripe charged in all (one currency), or null once gone. */
+async function noticePayments(db: PrismaClient, ids: string[]): Promise<NoticeSubject | null> {
+  const payments = await db.payment.findMany({
+    where: { id: { in: ids } },
+    orderBy: { id: "asc" },
+    select: { amountCents: true, currency: true, chargedCents: true, chargedCurrency: true, plan: { select: { kind: true } }, certification: { select: { code: true } } },
+  });
+  if (payments.length === 0) return null;
+  // What Stripe charged, as on /account/billing; the price asked before that is known.
+  const charged = payments.map((p) => (p.chargedCents === null ? { cents: p.amountCents, currency: p.currency } : { cents: p.chargedCents, currency: p.chargedCurrency ?? p.currency }));
+  const currency = charged[0]!.currency.toLowerCase();
+  return {
+    kind: payments[0]!.plan.kind,
+    certifications: payments.map((p) => p.certification.code),
+    // One amount for one currency only (always the case for one purchase).
+    amount: charged.every((c) => c.currency.toLowerCase() === currency) ? { cents: charged.reduce((n, c) => n + c.cents, 0), currency } : null,
+    date: null,
+  };
+}
+
+/** The subscription of a notice and the date that matters (end of access, or next renewal), or null once gone. */
+async function noticeSubscription(db: PrismaClient, id: string, notice: BillingNotice): Promise<NoticeSubject | null> {
+  const subscription = await db.subscription.findUnique({
+    where: { id },
+    select: { currentPeriodEnd: true, endedAt: true, plan: { select: { kind: true } }, certification: { select: { code: true } } },
+  });
+  if (!subscription) return null;
+  return {
+    kind: subscription.plan.kind,
+    certifications: [subscription.certification.code],
+    amount: null,
+    date: notice === "ended" ? subscription.endedAt : subscription.currentPeriodEnd,
+  };
+}
+
 /**
  * The owner's notice of a payment event, as it was when queued: the payments
  * or the subscription it is about, read now (amounts charged, end of access).
@@ -260,39 +303,9 @@ async function composeBillingNotice(
   const to = adminNotifyAddress();
   if (!to) return null;
   const notice = String(payload.notice) as BillingNotice;
-  let about: { kind: string; certifications: string[]; amount: { cents: number; currency: string } | null; date: Date | null } | null = null;
-  if (Array.isArray(payload.paymentIds)) {
-    const payments = await db.payment.findMany({
-      where: { id: { in: payload.paymentIds.map(String) } },
-      orderBy: { id: "asc" },
-      select: { amountCents: true, currency: true, chargedCents: true, chargedCurrency: true, plan: { select: { kind: true } }, certification: { select: { code: true } } },
-    });
-    if (payments.length > 0) {
-      // What Stripe charged, as on /account/billing; the price asked before that is known.
-      const charged = payments.map((p) => (p.chargedCents === null ? { cents: p.amountCents, currency: p.currency } : { cents: p.chargedCents, currency: p.chargedCurrency ?? p.currency }));
-      const currency = charged[0]!.currency.toLowerCase();
-      about = {
-        kind: payments[0]!.plan.kind,
-        certifications: payments.map((p) => p.certification.code),
-        // One amount for one currency only (always the case for one purchase).
-        amount: charged.every((c) => c.currency.toLowerCase() === currency) ? { cents: charged.reduce((n, c) => n + c.cents, 0), currency } : null,
-        date: null,
-      };
-    }
-  } else if (typeof payload.subscriptionId === "string") {
-    const subscription = await db.subscription.findUnique({
-      where: { id: payload.subscriptionId },
-      select: { currentPeriodEnd: true, endedAt: true, plan: { select: { kind: true } }, certification: { select: { code: true } } },
-    });
-    if (subscription) {
-      about = {
-        kind: subscription.plan.kind,
-        certifications: [subscription.certification.code],
-        amount: null,
-        date: notice === "ended" ? subscription.endedAt : subscription.currentPeriodEnd,
-      };
-    }
-  }
+  let about: NoticeSubject | null = null;
+  if (Array.isArray(payload.paymentIds)) about = await noticePayments(db, payload.paymentIds.map(String));
+  else if (typeof payload.subscriptionId === "string") about = await noticeSubscription(db, payload.subscriptionId, notice);
   if (!about) return null;
   const owner = await db.user.findUnique({ where: { email: to.toLowerCase() }, select: { locale: true } });
   const url = link(noticeToReview(notice) ? "/admin/billing" : `/admin/users/${row.userId}`);

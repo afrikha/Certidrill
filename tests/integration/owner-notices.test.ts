@@ -99,11 +99,11 @@ const subscriptionObject = (id: string, checkoutId: string, extra: Record<string
   items: { object: "list", data: [{ id: "si_1", current_period_start: unix(T0), current_period_end: unix(MONTH_END) }] },
   ...extra,
 });
-const invoiceObject = (id: string, subscription: string, checkoutId: string, period: { start: Date; end: Date }) => ({
+const invoiceObject = (id: string, subscription: string, checkoutId: string, period: { start: Date; end: Date }, amountPaid = 1900) => ({
   id,
   object: "invoice",
   status: "paid",
-  amount_paid: 1900,
+  amount_paid: amountPaid,
   currency: "eur",
   hosted_invoice_url: `https://invoice.stripe.com/i/${id}`,
   total_taxes: [],
@@ -230,6 +230,47 @@ describe("owner's notices of payment events", () => {
     const s = await paidSubscription("cancelled-in-stripe@example.com");
     await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: true }), at(2)), at(2));
     expect(await noticeKinds(s.userId)).toEqual(["purchase", "cancel"]);
+  });
+
+  it("tells the owner of a renewal turned back on from the account", async () => {
+    const s = await paidSubscription("back-on@example.com");
+    await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: false });
+    await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: true });
+    expect(await noticeKinds(s.userId)).toEqual(["purchase", "cancel", "resume"]);
+    const mails = await sent(at(1), "back-on@example.com");
+    expect(mails.at(-1)!.message.subject).toBe("Résiliation annulée sur Certidrill : back-on@example.com");
+    expect(mails.at(-1)!.message.text).toContain("Prochain renouvellement : 6 janvier 2027");
+  });
+
+  it("asks the owner to check a month of a subscription held", async () => {
+    const s = await paidSubscription("short-month@example.com");
+    await handleStripeEvent(db, event("invoice.paid", invoiceObject(`in_${s.sub}_2`, s.sub, s.checkoutId, { start: MONTH_END, end: NEXT_END }, 1000), MONTH_END), MONTH_END);
+    expect(await noticeKinds(s.userId)).toEqual(["purchase", "held"]);
+    const mails = await sent(MONTH_END, "short-month@example.com");
+    expect(mails.at(-1)).toMatchObject({ link: `${BASE}/admin/billing` });
+    expect(mails.at(-1)!.message.text).toMatch(/Montant : 10,00\s€/);
+  });
+
+  it("tells nothing of a subscription never paid that ends", async () => {
+    const userId = (await createUser(db, { email: "never-paid@example.com", locale: "en" })).id;
+    const { url } = await startCheckout(db, fakeStripe(), userId, { planCode: "cert_monthly", certificationCodes: ["az-104"], waiver: true }, { base: BASE, now: T0 });
+    const { checkoutId } = await db.payment.findFirstOrThrow({ where: { stripeCheckoutSessionId: url.split("/").at(-1)! } });
+    const sub = `sub_notice_${++n}`;
+    await handleStripeEvent(db, event("customer.subscription.created", subscriptionObject(sub, checkoutId, { status: "incomplete" })), T0);
+    await handleStripeEvent(db, event("customer.subscription.deleted", subscriptionObject(sub, checkoutId, { status: "incomplete_expired", ended_at: unix(at(1)) }), at(1)), at(1));
+    expect(await db.subscription.count({ where: { stripeSubscriptionId: sub, endedAt: { not: null } } })).toBe(1);
+    expect(await noticeKinds(userId)).toEqual([]);
+  });
+
+  it("skips a notice whose payments or subscription are gone", async () => {
+    const pass = await boughtPass("gone-pass@example.com");
+    const s = await paidSubscription("gone-subscription@example.com");
+    await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: false });
+    await db.emailOutbox.updateMany({ where: { userId: pass.userId, kind: "billing_notice" }, data: { payload: { notice: "purchase", paymentIds: ["gone"] } } });
+    await db.emailOutbox.updateMany({ where: { userId: s.userId, kind: "billing_notice" }, data: { payload: { notice: "cancel", subscriptionId: "gone" } } });
+    expect(await sent(at(1), "gone-pass@example.com")).toEqual([]);
+    const statuses = await db.emailOutbox.findMany({ where: { userId: { in: [pass.userId, s.userId] }, kind: "billing_notice" }, select: { status: true } });
+    expect(statuses.map((r) => r.status)).toEqual(["skipped", "skipped", "skipped"]);
   });
 
   it("queues nothing without ADMIN_NOTIFY_EMAIL, and skips what was queued once it is removed", async () => {
