@@ -6,8 +6,19 @@
 #   docker compose run --rm migrate npm run email:test -- --to you@example.com
 name: certidrill
 
+# Logs of each container kept to 5 files of 10 MB (50 MB), oldest dropped:
+# without this, Docker keeps them all and they fill the disk. Read them with
+# `docker compose logs`, as before. Changing it recreates the containers at the
+# next `docker compose up -d --build` (no Docker restart).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
+    logging: *logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -23,6 +34,7 @@ services:
       retries: 10
 
   migrate:
+    logging: *logging
     build: { context: ., target: migrator }
     environment:
       DATABASE_URL: postgresql://certidrill:${POSTGRES_PASSWORD}@db:5432/certidrill
@@ -36,6 +48,7 @@ services:
     restart: "no"
 
   app:
+    logging: *logging
     build:
       context: .
       target: runner
@@ -51,6 +64,7 @@ services:
       migrate: { condition: service_completed_successfully }
 
   caddy:
+    logging: *logging
     image: caddy:2-alpine
     restart: unless-stopped
     ports: ["80:80", "443:443"]
@@ -65,6 +79,7 @@ services:
 
   # Daily logical backup of the database; dumps older than 14 days are pruned.
   backup:
+    logging: *logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:

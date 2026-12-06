@@ -8,6 +8,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
+import { enqueueBillingNotice } from "@/lib/email/outbox";
 import { logError, logEvent } from "@/lib/log";
 import { LIVE_SUBSCRIPTION } from "./renewal";
 import type { StripeApi } from "./stripe";
@@ -58,7 +59,17 @@ export async function setRenewal(db: PrismaClient, stripe: StripeApi | null, use
   await db.$transaction(async (tx) => {
     // Not dated: Stripe's clock, not ours, orders the events. An older event delivered after this
     // has the subscription read again at Stripe (recordSubscription), which has this change.
-    await tx.subscription.update({ where: { id: subscription.id }, data: { cancelAtPeriodEnd: updated.cancel_at_period_end, status: updated.status } });
+    const changed = await tx.subscription.updateMany({
+      where: { id: subscription.id, cancelAtPeriodEnd: !updated.cancel_at_period_end },
+      data: { cancelAtPeriodEnd: updated.cancel_at_period_end, status: updated.status },
+    });
+    if (changed.count === 0) await tx.subscription.update({ where: { id: subscription.id }, data: { status: updated.status } });
+    // The owner's notice: here, as the webhook that follows finds the change already recorded.
+    // Unless that webhook came first and told the owner already.
+    if (changed.count > 0) {
+      const notice = updated.cancel_at_period_end ? "cancel" : "resume";
+      await enqueueBillingNotice(tx, { userId, notice, ref: { subscriptionId: subscription.id }, key: `${subscription.id}:account:${Date.now()}`, now: new Date() });
+    }
     await audit(tx, { actorId: userId, action: renew ? "subscription.resume" : "subscription.cancel", targetUserId: userId, details: { certification: subscription.certification.code, subscription: subscription.stripeSubscriptionId } });
   });
   logEvent(renew ? "billing.subscription_resumed" : "billing.subscription_cancelled", { subscription: subscription.stripeSubscriptionId });
