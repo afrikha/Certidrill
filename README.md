@@ -228,7 +228,7 @@ Les comptes se créent avec `npm run user:create` ou depuis **Administration →
 | --- | --- | --- | --- |
 | Unitaires | Vitest | `tests/unit` | Notation, assembleur, schémas, rendu de toute la banque, sécurité (CSRF, limitation de débit, mots de passe), journaux |
 | Composants | Vitest + Testing Library (jsdom) | `tests/components` | Saisie des 8 types de questions, écran d'examen (chrono, sauvegarde hors ligne, sections, série, révision, soumission) en FR/EN |
-| Intégration | Vitest + PostgreSQL réel | `tests/integration` | Routes `app/api/**` (authentification, CSRF, propriété, aucune réponse avant soumission), server actions, Auth.js (mots de passe, limitation), inscription et confirmation d'adresse, droits (quota, Pass, correction filtrée, attribution manuelle, journal d'audit), paiement (session Checkout, webhooks signés localement : rejoués, simultanés, dans le désordre, en échec), file d'e-mails, session d'examen, résultats |
+| Intégration | Vitest + PostgreSQL réel | `tests/integration` | Routes `app/api/**` (authentification, CSRF, propriété, aucune réponse avant soumission), server actions, Auth.js (mots de passe, limitation), inscription et confirmation d'adresse, droits (quota, Pass, correction filtrée, attribution manuelle, journal d'audit), paiement (session Checkout, webhooks signés localement : rejoués, simultanés, dans le désordre, en échec), avis de paiement au propriétaire, file d'e-mails, session d'examen, résultats |
 | End-to-end | Playwright (build de production) | `tests/e2e` | Parcours complets dans Chromium : examen, reprise, expiration, résultats, saisie au clavier ; inscription, attribution d'un Pass, écran d'offre ; achat d'un Pass, puis de deux Pass en une fois, de bout en bout contre un faux Stripe local (`tests/e2e/fake-stripe.mjs`) ; quiz de fin de chapitre (dont, dans `quiz-aws-kubernetes.spec.ts`, un quiz KCNA à réponse unique, un chapitre SAA-C03 de plus de 10 objectifs en anglais et en français, un quiz AIP-C01 en anglais sous une interface en français, et chaque quiz de `content/` chargé avec ses 10 questions et proposé dans son sommaire) |
 | Non-régression | Playwright | `tests/e2e/regression` | Instantanés de l'arbre d'accessibilité (ARIA) de chaque type de question et des pages publiques en FR/EN, contrôle d'accès des pages, contrat HTTP de l'API, en-têtes de sécurité |
 
@@ -277,6 +277,8 @@ APP_VERSION=$(git describe --tags --always) docker compose up -d --build   # mig
 docker compose ps -a                # migrate : Exited (0) ; app (certidrill-app-1), db, backup : Up
 curl -sI https://certidrill.com | head -3   # 200, ou 307 (redirection de langue)
 ```
+
+**Taille des journaux** : chaque conteneur garde au plus 5 fichiers de 10 Mo de journaux (`x-logging` dans `docker-compose.yml`), les plus anciens étant supprimés ; on les lit toujours avec `docker compose logs`. Pour la version qui l'apporte, le `docker compose up -d --build` habituel recrée les conteneurs actifs de Certidrill (`db`, `migrate`, `app`, `backup` ; `caddy` reste désactivé sur le serveur partagé), base comprise (quelques secondes d'interruption, les données restent dans le volume) ; ni Docker ni ClaiRH ne redémarrent. Vérifier ensuite : `docker inspect certidrill-app-1 --format '{{.HostConfig.LogConfig}}'` doit afficher `{json-file map[max-file:5 max-size:10m]}`.
 
 Pour la version qui apporte les prix en dollars (migration `20261203100000_usd_prices`), relancer aussi ces deux commandes après la mise à jour : elles créent le prix à 21 $ de l'abonnement (lookup key `cert_monthly.2100usd`) et renomment en anglais les produits Stripe nommés en français. Tant qu'elles n'ont pas tourné, les visiteurs hors zone euro voient le prix de 21 $ mais ne peuvent pas s'abonner (« bientôt disponible ») ; la zone euro n'est pas touchée.
 
@@ -383,6 +385,20 @@ Il faut un service d'envoi transactionnel (Brevo, Scaleway TEM, Amazon SES…). 
 Une boîte ou une redirection Ionos sur `dmarc@` ou `contact@<domaine>` permet de recevoir les rapports DMARC et les réponses.
 
 **Avis d'inscription au propriétaire** : avec `ADMIN_NOTIFY_EMAIL="vous@example.com"` dans `.env` (puis `docker compose up -d --force-recreate app`), chaque compte créé par l'inscription publique envoie un e-mail à cette adresse : l'adresse du nouvel inscrit, sa langue, la date et un lien vers son activité dans le back-office (choix du propriétaire du 23/11/2026, mentionné dans la politique de confidentialité, rubrique *Destinataires*). L'avis est mis dans la file `email_outbox` dans la transaction qui crée le compte (pas de compte, pas d'avis), puis envoyé par le worker avec les autres e-mails. Il est rédigé dans la langue du compte qui porte cette adresse, en français sinon. Vide : aucun avis ; un avis encore en file quand l'adresse est retirée n'est pas envoyé. Les comptes créés par un administrateur (`user:create`, back-office) n'en déclenchent pas.
+
+**Avis de paiement au propriétaire** : la même adresse (`ADMIN_NOTIFY_EMAIL`) reçoit un e-mail pour chaque événement de paiement qui compte, avec l'adresse de l'acheteur, l'offre (Pass ou abonnement mensuel), la ou les certifications et le montant encaissé (ou la date de fin d'accès pour un abonnement) :
+
+| Avis | Quand | Lien |
+|---|---|---|
+| Nouvel achat | Pass ou panier payé (un seul avis par panier), premier mois d'un abonnement. Les renouvellements mensuels n'en envoient pas. | fiche de l'utilisateur |
+| Paiement à vérifier | paiement retenu (`held` : encaissé sous le tarif ou dans une autre devise) | *Paiements à vérifier* (`/admin/billing`) |
+| Résiliation / Résiliation annulée | renouvellement arrêté ou rétabli, depuis *Mon compte* ou dans Stripe | fiche de l'utilisateur |
+| Abonnement terminé | fin d'un abonnement payé au moins une fois (résilié, ou renouvellement non payé) | fiche de l'utilisateur |
+| Remboursement | remboursement complet dans Stripe (accès retiré) | fiche de l'utilisateur |
+| Remboursement partiel à vérifier | chaque remboursement partiel (aucun accès retiré automatiquement) | *Paiements à vérifier* |
+| Litige ouvert / Litige clos | litige bancaire ouvert, puis gagné ou perdu | *Paiements à vérifier* |
+
+L'avis est mis en file (`email_outbox`, type `billing_notice`) dans la transaction de l'événement Stripe : un événement en échec n'en met aucun, un événement reçu deux fois n'en met qu'un. Une résiliation faite depuis *Mon compte* met son avis en file au moment du clic, car le webhook qui suit la trouve déjà enregistrée. Le contenu est lu à l'envoi, dans la langue du compte qui porte l'adresse (français sinon). Pas d'avis pour un paiement dont le compte a déjà été supprimé (il est dans les journaux, `billing.paid_without_user`, et dans la liste à vérifier), et un avis encore en file disparaît avec le compte. La politique de confidentialité le mentionne (rubrique *Destinataires*). Stripe peut aussi prévenir de chaque paiement, renouvellements compris, sans code : préférences de notification du profil, dans le tableau de bord Stripe.
 
 ## Version
 

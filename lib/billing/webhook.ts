@@ -28,12 +28,18 @@
  * month not paid simply ends. The subscription row (customer.subscription.*)
  * only says whether it renews, for the account page and its cancel button.
  * Its payment intent comes with invoice_payment.paid.
+ *
+ * The site's owner hears of the events that matter (ADMIN_NOTIFY_EMAIL): a
+ * purchase (a Pass, a cart, or the first month of a subscription; not the
+ * renewals), a payment held, a subscription cancelled, renewed again or
+ * ended, a refund, a dispute opened or closed. The notice is queued in the
+ * transaction of the event: an event that fails queues nothing.
  */
 import type { PaymentStatus, Prisma, PrismaClient } from "@prisma/client";
 import type Stripe from "stripe";
 import { addPass } from "@/lib/access/passes";
 import { audit, auditMany } from "@/lib/audit";
-import { enqueuePassEmails, enqueueSubscriptionEmail } from "@/lib/email/outbox";
+import { enqueueBillingNotice, enqueuePassEmails, enqueueSubscriptionEmail } from "@/lib/email/outbox";
 import { logEvent } from "@/lib/log";
 import { LIVE_SUBSCRIPTION, RENEWAL_GRACE_DAYS } from "./renewal";
 import type { StripeApi } from "./stripe";
@@ -211,7 +217,7 @@ function apply(tx: Tx, event: Stripe.Event, now: Date, fresh: Fresh): Promise<We
     case "customer.subscription.deleted":
     case "customer.subscription.paused":
     case "customer.subscription.resumed":
-      return recordSubscription(tx, event.data.object, event.created, fresh.subscription);
+      return recordSubscription(tx, event.data.object, event.created, fresh.subscription, now);
     case "invoice_payment.paid":
       return recordInvoicePayment(tx, event, now, fresh.invoice);
     default:
@@ -295,6 +301,8 @@ async function fulfil(tx: Tx, session: Stripe.Checkout.Session, now: Date): Prom
   const tax = share(session.total_details?.amount_tax ?? 0, weights);
   const userId = payments[0]!.customer.userId;
   let outcome: WebhookOutcome = "processed";
+  const granted: string[] = [];
+  const held: string[] = [];
   for (const payment of open) {
     const index = payments.indexOf(payment);
     await tx.payment.update({
@@ -311,6 +319,7 @@ async function fulfil(tx: Tx, session: Stripe.Checkout.Session, now: Date): Prom
       },
     });
     if (short) {
+      held.push(payment.id);
       outcome = "held";
       continue;
     }
@@ -330,9 +339,17 @@ async function fulfil(tx: Tx, session: Stripe.Checkout.Session, now: Date): Prom
       continue;
     }
     await enqueuePassEmails(tx, { userId, paymentId: payment.id, certificationId: payment.certificationId, expiresAt: pass.expiresAt, now });
+    granted.push(payment.id);
     logEvent("billing.pass_granted", { paymentId: payment.id, entitlementId: pass.id });
   }
+  await noticePurchase(tx, userId, { granted, held }, now);
   return outcome;
+}
+
+/** The owner's notices of a purchase paid: one for the whole cart, one for the payments held; none for a payment whose account is gone (logged). */
+async function noticePurchase(tx: Tx, userId: string | null, { granted, held }: { granted: string[]; held: string[] }, now: Date) {
+  if (granted.length > 0) await enqueueBillingNotice(tx, { userId, notice: "purchase", ref: { paymentIds: granted }, key: granted[0]!, now });
+  if (held.length > 0) await enqueueBillingNotice(tx, { userId, notice: "held", ref: { paymentIds: held }, key: held[0]!, now });
 }
 
 /** Completed but not paid yet (a delayed method): only the payment intent is recorded. */
@@ -430,14 +447,19 @@ async function refund(tx: Tx, event: Stripe.ChargeRefundedEvent, now: Date, fres
   if (payments.length === 0) return notRecordedYet(tx, event, now, fresh);
   // Already refunded in full: a later partial refund event (or a repeat) has nothing left to decide.
   if (payments.every((p) => p.status === "refunded")) return "processed";
+  const userId = payments[0]!.customer.userId;
   if (!charge.refunded) {
     logEvent("billing.partial_refund", { paymentIntent: idOf(charge.payment_intent), refunded: charge.amount_refunded, amount: charge.amount });
+    // Each partial refund is a new amount refunded so far: one notice each.
+    const paymentIds = payments.map((p) => p.id);
+    await enqueueBillingNotice(tx, { userId, notice: "partial_refund", ref: { paymentIds }, key: `${paymentIds[0]}:${charge.amount_refunded}`, now });
     return "review";
   }
   const settled = payments.filter((p) => p.status === "paid" || p.status === "held" || p.status === "disputed");
   if (settled.length === 0) return "processed";
   await tx.payment.updateMany({ where: { id: { in: settled.map((p) => p.id) } }, data: { status: "refunded" } });
   await revokePasses(tx, settled, "refund", event, now);
+  await enqueueBillingNotice(tx, { userId, notice: "refund", ref: { paymentIds: settled.map((p) => p.id) }, key: settled[0]!.id, now });
   return "processed";
 }
 
@@ -461,6 +483,7 @@ async function dispute(tx: Tx, event: Stripe.ChargeDisputeCreatedEvent | Stripe.
   if (open.length === 0) return "processed";
   await tx.payment.updateMany({ where: { id: { in: open.map((p) => p.id) } }, data: { status: "disputed" } });
   await revokePasses(tx, open, "dispute", event, now);
+  await enqueueBillingNotice(tx, { userId: payments[0]!.customer.userId, notice: "dispute", ref: { paymentIds: open.map((p) => p.id) }, key: open[0]!.id, now });
   return "processed";
 }
 
@@ -480,7 +503,12 @@ async function closeDispute(tx: Tx, event: Stripe.ChargeDisputeClosedEvent, now:
   // An inquiry closed (warning_closed) was never a dispute: the bank may still open one.
   if (contest.status !== "won" && contest.status !== "lost") return "processed";
   // A dispute over: a late event that opens it again is ignored (dispute()).
-  await tx.payment.updateMany({ where: { id: { in: payments.map((p) => p.id) }, disputeClosedAt: null }, data: { disputeClosedAt: now } });
+  const closing = await tx.payment.updateMany({ where: { id: { in: payments.map((p) => p.id) }, disputeClosedAt: null }, data: { disputeClosedAt: now } });
+  // Closed once: the same close reported again tells the owner nothing new.
+  if (closing.count > 0) {
+    const paymentIds = payments.map((p) => p.id);
+    await enqueueBillingNotice(tx, { userId: payments[0]!.customer.userId, notice: "dispute_closed", ref: { paymentIds, outcome: contest.status }, key: paymentIds[0]!, now });
+  }
   if (contest.status === "lost") {
     // Never seen open (events out of order): withdrawn now, as an open dispute would have.
     const paid = payments.filter((p) => p.status === "paid");
@@ -550,7 +578,7 @@ function periodEnd(subscription: Stripe.Subscription): Date | null {
  * the latest: two events of the same second, or one delivered late, cannot
  * bring back an older state.
  */
-async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created: number, fresh: Stripe.Subscription | undefined): Promise<WebhookOutcome> {
+async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created: number, fresh: Stripe.Subscription | undefined, now: Date): Promise<WebhookOutcome> {
   let subscription = reported;
   const checkoutId = subscription.metadata?.checkoutId;
   if (!checkoutId) return "ignored";
@@ -564,7 +592,7 @@ async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created
     return "review";
   }
   const at = new Date(created * 1000);
-  const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true } });
+  const existing = await tx.subscription.findUnique({ where: { stripeSubscriptionId: subscription.id }, select: { id: true, stripeUpdatedAt: true, cancelAtPeriodEnd: true, endedAt: true } });
   if (existing && existing.stripeUpdatedAt > at) return "processed";
   // Stripe's state now, whatever the order the events came in (two of the same second, one late).
   if (fresh) subscription = fresh;
@@ -575,10 +603,9 @@ async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created
     endedAt: subscription.ended_at ? new Date(subscription.ended_at * 1000) : null,
     stripeUpdatedAt: at,
   };
-  if (existing) {
-    await tx.subscription.update({ where: { id: existing.id }, data: state });
-  } else {
-    await tx.subscription.create({
+  const row = existing
+    ? await tx.subscription.update({ where: { id: existing.id }, data: state, select: { id: true } })
+    : await tx.subscription.create({
       data: {
         ...state,
         stripeSubscriptionId: subscription.id,
@@ -588,9 +615,10 @@ async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created
         planId: first.planId,
         certificationId: first.certificationId,
       },
+      select: { id: true },
     });
-  }
   await tx.payment.updateMany({ where: { checkoutId, stripeSubscriptionId: null }, data: { stripeSubscriptionId: subscription.id } });
+  await noticeSubscriptionChange(tx, { before: existing, after: state, subscriptionId: row.id, payments, created, now });
   // Ended (cancelled at the end of the month paid, or unpaid): the access stops
   // then, without the days kept for a renewal that will not come.
   if (state.endedAt) {
@@ -601,6 +629,34 @@ async function recordSubscription(tx: Tx, reported: Stripe.Subscription, created
   }
   logEvent("billing.subscription", { subscription: subscription.id, status: subscription.status, cancelAtPeriodEnd: subscription.cancel_at_period_end });
   return "processed";
+}
+
+/**
+ * Tells the owner when a subscription that was paid at least once is
+ * cancelled (no renewal), renewed again, or ended. A subscription never paid
+ * (its first payment abandoned) ends without a notice.
+ */
+async function noticeSubscriptionChange(
+  tx: Tx,
+  { before, after, subscriptionId, payments, created, now }: {
+    before: { cancelAtPeriodEnd: boolean; endedAt: Date | null } | null;
+    after: { cancelAtPeriodEnd: boolean; endedAt: Date | null };
+    subscriptionId: string;
+    payments: Awaited<ReturnType<typeof lockPurchase>>;
+    created: number;
+    now: Date;
+  },
+) {
+  if (!payments.some((p) => p.paidAt !== null)) return;
+  const was = before ?? { cancelAtPeriodEnd: false, endedAt: null };
+  let notice: "cancel" | "resume" | "ended" | null = null;
+  if (after.endedAt) notice = was.endedAt ? null : "ended";
+  else if (after.cancelAtPeriodEnd !== was.cancelAtPeriodEnd) notice = after.cancelAtPeriodEnd ? "cancel" : "resume";
+  if (!notice) return;
+  // A subscription ends once; it may be cancelled and renewed again several times (one notice per Stripe change).
+  // Two changes in the same second of Stripe's clock share a key, so give one notice: enough for the owner.
+  const key = notice === "ended" ? subscriptionId : `${subscriptionId}:${created}`;
+  await enqueueBillingNotice(tx, { userId: payments[0]!.customer.userId, notice, ref: { subscriptionId }, key, now });
 }
 
 /** The period an invoice of a subscription pays for: that of its line (invoice.period_* is the previous one). */
@@ -676,6 +732,7 @@ async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<Web
       });
   if (paid.status === "held") {
     if (!userId) logEvent("billing.paid_without_user", { paymentId: payment.id });
+    await enqueueBillingNotice(tx, { userId, notice: "held", ref: { paymentIds: [payment.id] }, key: payment.id, now });
     return "held";
   }
   const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "user" WHERE id = ${userId!} FOR UPDATE`;
@@ -694,7 +751,10 @@ async function payMonth(tx: Tx, invoice: Stripe.Invoice, now: Date): Promise<Web
     data: { userId: userId!, certificationId: first.certificationId, source: "purchase", paymentId: payment.id, startsAt, expiresAt },
     select: { id: true },
   });
-  if (opening) await enqueueSubscriptionEmail(tx, { userId: userId!, paymentId: payment.id, now });
+  if (opening) {
+    await enqueueSubscriptionEmail(tx, { userId: userId!, paymentId: payment.id, now });
+    await enqueueBillingNotice(tx, { userId, notice: "purchase", ref: { paymentIds: [payment.id] }, key: payment.id, now });
+  }
   logEvent("billing.month_granted", { paymentId: payment.id, entitlementId: access.id, renewal: !opening });
   return "processed";
 }

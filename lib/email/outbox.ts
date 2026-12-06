@@ -14,11 +14,11 @@ import { send, type EmailMessage } from "@/lib/auth/email";
 import { logError } from "@/lib/log";
 import { renewalDate } from "@/lib/billing/renewal";
 import { expiredMessage, purchaseMessage, reminderMessage, subscriptionMessage } from "./billing";
-import { adminNotifyAddress, signupNoticeMessage } from "./admin";
+import { adminNotifyAddress, billingNoticeMessage, noticeToReview, signupNoticeMessage, type BillingNotice } from "./admin";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export type EmailKind = "purchase" | "pass_reminder" | "pass_expired" | "signup_notice";
+export type EmailKind = "purchase" | "pass_reminder" | "pass_expired" | "signup_notice" | "billing_notice";
 
 /** The reminder goes this many days before a Pass ends. */
 export const REMINDER_DAYS = 7;
@@ -61,6 +61,24 @@ export async function enqueueSubscriptionEmail(db: Db, { userId, paymentId, now 
 export async function enqueueSignupNotice(db: Db, { userId, now }: { userId: string; now: Date }) {
   if (!adminNotifyAddress()) return;
   await db.emailOutbox.createMany({ data: [{ userId, kind: "signup_notice", payload: {}, dedupeKey: `signup_notice:${userId}`, sendAfter: now }], skipDuplicates: true });
+}
+
+/** What a payment event notice is about: payment rows (a purchase, a refund…) or a subscription (cancelled, ended…). */
+export type BillingNoticeRef = { paymentIds: string[]; outcome?: string } | { subscriptionId: string };
+
+/**
+ * Queues the owner's notice of a payment event (lib/billing/webhook.ts), in
+ * the transaction of the Stripe event, on the buyer's row: an account deleted
+ * meanwhile takes its notices with it. `key` names the event, so that the same
+ * event reported again queues nothing more. Nothing without ADMIN_NOTIFY_EMAIL,
+ * nor for a payment whose account was already deleted (no user).
+ */
+export async function enqueueBillingNotice(db: Db, { userId, notice, ref, key, now }: { userId: string | null; notice: BillingNotice; ref: BillingNoticeRef; key: string; now: Date }) {
+  if (!userId || !adminNotifyAddress()) return;
+  await db.emailOutbox.createMany({
+    data: [{ userId, kind: "billing_notice", payload: { notice, ...ref }, dedupeKey: `billing_notice:${notice}:${key}`, sendAfter: now }],
+    skipDuplicates: true,
+  });
 }
 
 export interface Mail {
@@ -155,6 +173,7 @@ async function compose(db: PrismaClient, row: EmailOutbox & { user: { email: str
   const link = (path: string) => new URL(path, base).toString();
   if (row.kind === "purchase") return composePurchase(db, { to, locale, paymentId: String(payload.paymentId) }, link);
   if (row.kind === "signup_notice") return composeSignupNotice(db, row, link);
+  if (row.kind === "billing_notice") return composeBillingNotice(db, row, payload, link);
   if (row.kind !== "pass_reminder" && row.kind !== "pass_expired") throw new Error(`unknown e-mail kind: ${row.kind}`);
 
   const certificationId = String(payload.certificationId);
@@ -223,5 +242,74 @@ async function composeSignupNotice(db: PrismaClient, row: EmailOutbox & { user: 
   const owner = await db.user.findUnique({ where: { email: to.toLowerCase() }, select: { locale: true } });
   const url = link(`/admin/users/${row.userId}`);
   const message = signupNoticeMessage({ locale: owner?.locale ?? "fr", email: row.user.email, userLocale: row.user.locale, createdAt: row.createdAt, url });
+  return { to, kind: row.kind, message, link: url };
+}
+
+/** What a payment notice is about, read when it is sent. */
+interface NoticeSubject {
+  kind: string;
+  certifications: string[];
+  amount: { cents: number; currency: string } | null;
+  date: Date | null;
+}
+
+/** Payments of a notice: their certifications and what Stripe charged in all (one currency), or null once gone. */
+async function noticePayments(db: PrismaClient, ids: string[]): Promise<NoticeSubject | null> {
+  const payments = await db.payment.findMany({
+    where: { id: { in: ids } },
+    orderBy: { id: "asc" },
+    select: { amountCents: true, currency: true, chargedCents: true, chargedCurrency: true, plan: { select: { kind: true } }, certification: { select: { code: true } } },
+  });
+  if (payments.length === 0) return null;
+  // What Stripe charged, as on /account/billing; the price asked before that is known.
+  const charged = payments.map((p) => (p.chargedCents === null ? { cents: p.amountCents, currency: p.currency } : { cents: p.chargedCents, currency: p.chargedCurrency ?? p.currency }));
+  const currency = charged[0]!.currency.toLowerCase();
+  return {
+    kind: payments[0]!.plan.kind,
+    certifications: payments.map((p) => p.certification.code),
+    // One amount for one currency only (always the case for one purchase).
+    amount: charged.every((c) => c.currency.toLowerCase() === currency) ? { cents: charged.reduce((n, c) => n + c.cents, 0), currency } : null,
+    date: null,
+  };
+}
+
+/** The subscription of a notice and the date that matters (end of access, or next renewal), or null once gone. */
+async function noticeSubscription(db: PrismaClient, id: string, notice: BillingNotice): Promise<NoticeSubject | null> {
+  const subscription = await db.subscription.findUnique({
+    where: { id },
+    select: { currentPeriodEnd: true, endedAt: true, plan: { select: { kind: true } }, certification: { select: { code: true } } },
+  });
+  if (!subscription) return null;
+  return {
+    kind: subscription.plan.kind,
+    certifications: [subscription.certification.code],
+    amount: null,
+    date: notice === "ended" ? subscription.endedAt : subscription.currentPeriodEnd,
+  };
+}
+
+/**
+ * The owner's notice of a payment event, as it was when queued: the payments
+ * or the subscription it is about, read now (amounts charged, end of access).
+ * Same language rule as the sign-up notice; null once the address is removed
+ * from the configuration, or the rows it is about are gone.
+ */
+async function composeBillingNotice(
+  db: PrismaClient,
+  row: EmailOutbox & { user: { email: string; locale: string } },
+  payload: Record<string, unknown>,
+  link: (path: string) => string,
+): Promise<Mail | null> {
+  const to = adminNotifyAddress();
+  if (!to) return null;
+  const notice = String(payload.notice) as BillingNotice;
+  let about: NoticeSubject | null = null;
+  if (Array.isArray(payload.paymentIds)) about = await noticePayments(db, payload.paymentIds.map(String));
+  else if (typeof payload.subscriptionId === "string") about = await noticeSubscription(db, payload.subscriptionId, notice);
+  if (!about) return null;
+  const owner = await db.user.findUnique({ where: { email: to.toLowerCase() }, select: { locale: true } });
+  const url = link(noticeToReview(notice) ? "/admin/billing" : `/admin/users/${row.userId}`);
+  const outcome = typeof payload.outcome === "string" ? payload.outcome : undefined;
+  const message = billingNoticeMessage({ locale: owner?.locale ?? "fr", notice, email: row.user.email, ...about, outcome, url });
   return { to, kind: row.kind, message, link: url };
 }
