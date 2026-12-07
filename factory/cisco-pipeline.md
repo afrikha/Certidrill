@@ -19,3 +19,4 @@ Orchestrator log: tasks launched, results, and the discrepancies each agent repo
 - A-ccna: AI Canvas / Cisco AI Assistant are beta/alpha in the sources found → never a correct answer that depends on GA; objective 5.1 taught as generic agentic-AI concepts. Host cloud.cisco.com added to lib/vendors.ts.
 - A-ccna: v2.0 dropped WLC GUI, NTP, QoS, TFTP/FTP, REST/JSON, SDN architecture, BPDU filter, VRFs… (list in factory/reports/A-ccna.md): never teach them as exam content.
 - Bank split: by topic with TOPIC_WEIGHT in factory/cisco_tasks.py (not per objective as make_tasks.py does): 1,156 questions, 20 batches.
+Running (wave 1, 10): C-ccna-1..6, Q-ccna-1a, 1b, 2a, 3a. Queue: factory/ciscoqueue.txt (16).
