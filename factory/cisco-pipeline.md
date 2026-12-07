@@ -32,3 +32,5 @@ Running (wave 1, 10): C-ccna-1..6, Q-ccna-1a, 1b, 2a, 3a. Queue: factory/ciscoqu
 | C-ccna-4 | 32-static-routing, 33-ospf, 34-fhrp, 41-management-access; 0 problems |
 - C-ccna-2: Windows/macOS/Linux client commands (ch. 15) not checkable on allowed hosts; 5 GHz channel table follows current US rules, not the older Cisco guide.
 - C-ccna-4: RADIUS default ports — Cisco guide gives both 1645/1646 and 1812/1813 (settle once: IOS XE `radius server` defaults auth-port 1812 acct-port 1813?); some show layouts from memory.
+| Q-ccna-2a | 51 questions (36 single, 9 multi, 4 dragdrop, 2 ordering); 0 problems |
+- Q-ccna-2a: CDP native-VLAN mismatch message text and several show layouts from memory.
