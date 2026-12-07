@@ -1,5 +1,5 @@
 import os, glob, yaml, json
-R = "/home/claude/afrikha/certidrill"
+R = "/home/user/Certidrill"
 rows = []
 for d in sorted(glob.glob(f"{R}/content/*")):
     c = os.path.basename(d)

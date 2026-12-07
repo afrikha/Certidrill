@@ -1,5 +1,5 @@
 import sys, os, re
-T = "/home/claude/afrikha/certidrill/factory/tasks"; L = "/home/claude/afrikha/certidrill/factory/launched.txt"
+T = "/home/user/Certidrill/factory/tasks"; L = "/home/user/Certidrill/factory/launched.txt"
 names = sorted(f[:-3] for f in os.listdir(T))
 def of(kind, certs): return [n for c in certs for n in names if re.match(rf"^{kind}-{c}-", n)]
 def QK(certs): return [n for c in certs for n in names if re.match(rf"^[QK]-{c}-", n)]

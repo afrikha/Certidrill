@@ -6,7 +6,7 @@
  */
 import type { BlueprintFile, ScoringRules } from "@/lib/content/schema";
 
-export type VendorKey = "microsoft" | "aws" | "cncf" | "google";
+export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco";
 type DocsLocale = "en" | "fr";
 
 export interface Vendor {
@@ -153,9 +153,29 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "gcp-pca", "gcp-paa", "gcp-pdbe", "gcp-pcd", "gcp-pde", "gcp-pcde", "gcp-pcse", "gcp-pcne", "gcp-pmle", "gcp-psoe",
     ],
   },
+  cisco: {
+    key: "cisco",
+    name: "Cisco",
+    docsName: "Cisco Documentation",
+    // The Cisco documentation (configuration guides, command references, white papers), the exam topics
+    // (Cisco Learning Network), Cisco DevNet and Meraki (cloud-managed devices); the standards the CCNA
+    // exam topics rest on (IETF RFCs, IEEE 802, Wi-Fi Alliance); the automation tools they name (Ansible, Terraform).
+    docsHosts: [
+      "www.cisco.com", "cisco.com", "learningnetwork.cisco.com", "learningcontent.cisco.com", "developer.cisco.com", "documentation.meraki.com",
+      "www.rfc-editor.org", "datatracker.ietf.org", "standards.ieee.org", "www.ieee802.org", "www.wi-fi.org",
+      "docs.ansible.com", "developer.hashicorp.com",
+    ],
+    // English only: the CCNA exam is not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Cisco publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+    catalogOrder: ["ccna"],
+  },
 };
 
-const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google" };
+const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco" };
 
 /** The vendor named in blueprint.yaml (any case), or null when it has no entry here. */
 export function knownVendor(vendor: string): Vendor | null {

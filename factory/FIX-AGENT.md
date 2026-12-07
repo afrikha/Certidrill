@@ -1,6 +1,6 @@
 # Instructions for a course-correction agent (after the end-of-chapter quizzes)
 
-Working directory: /home/claude/afrikha/certidrill (no git here; never run git).
+Working directory: /home/user/Certidrill (no git here; never run git).
 
 The quiz writers listed, in `factory/reports/QZ-<cert>-<chapter>.md`, the places where a chapter or a mock-exam question is out of date or wrong against current Microsoft Learn. Your job is to verify those findings and fix what is confirmed, for the chapters of your task file only. The finished AZ-104 pass is the model: read `factory/reports/FIX-az-104-compute.md` first (format and level of care).
 

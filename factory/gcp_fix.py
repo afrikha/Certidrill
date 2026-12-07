@@ -1,6 +1,6 @@
 """python3 factory/gcp_fix.py <cert>  -> writes factory/tasks/FIX-<cert>-bank.md and FIX-<cert>-course.md"""
 import sys
-cert=sys.argv[1]; R="/home/claude/afrikha/certidrill"
+cert=sys.argv[1]; R="/home/user/Certidrill"
 common=f"""Read `factory/BRIEF.md`, `factory/BRIEF-GCP.md` (and `factory/BRIEF-EN-ONLY.md` if the blueprint is English only) and `factory/profiles/{cert}.md` (last bullet: current names, Preview and deprecated products). Verify every change on the official docs with WebFetch, and every command/flag on the reference or the local `gcloud … --help`. Fix only what the docs confirm; if a deciding fact cannot be confirmed, rewrite so nothing depends on it. Keep ids, objectives, types, difficulty, section markers and `status: draft`. No git, no sub-agents, no model identifier in any file.
 """
 open(f"{R}/factory/tasks/FIX-{cert}-bank.md","w").write(f"""# Task FIX-{cert}-bank — correction pass, question bank
