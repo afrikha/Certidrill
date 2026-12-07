@@ -164,6 +164,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.cisco.com", "cisco.com", "learningnetwork.cisco.com", "learningcontent.cisco.com", "developer.cisco.com", "documentation.meraki.com",
       "www.rfc-editor.org", "datatracker.ietf.org", "standards.ieee.org", "www.ieee802.org", "www.wi-fi.org",
       "docs.ansible.com", "developer.hashicorp.com",
+      // Cisco Cloud Control (AI Canvas, AI Assistant), named by the v2.0 exam topics on agentic AI.
+      "cloud.cisco.com",
     ],
     // English only: the CCNA exam is not offered in French.
     localizeDocsUrl: (url) => url,

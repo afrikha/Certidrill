@@ -3,7 +3,7 @@
   python3 factory/cisco_tasks.py quiz <cert>    -> QZ- tasks
   python3 factory/cisco_tasks.py fix <cert>     -> FIX-<cert>-bank-<domain> and FIX-<cert>-course tasks
 Prints the task ids."""
-import sys, subprocess, json, yaml
+import os, sys, subprocess, json, yaml
 
 ROOT = "/home/user/Certidrill"
 TODAY = "2026-12-07"
@@ -23,10 +23,78 @@ def write(name, text):
     return name
 
 
+# Relative weight of each exam topic inside its domain (Cisco publishes domain weights only): CLI-heavy
+# configure/troubleshoot topics weigh more than describe topics. A topic's count is split equally among its
+# lettered sub-topics. make_tasks.py splits per objective, which gives a four-sub-topic topic four times the
+# questions of a one-objective topic: not suited to the CCNA outline.
+TOPIC_WEIGHT = {
+    "1.1": 1.0, "1.2": 0.6, "1.3": 1.4, "1.4": 1.2, "1.5": 1.2, "1.6": 0.8, "1.7": 0.8,
+    "2.1": 1.2, "2.2": 1.0, "2.3": 0.7, "2.4": 1.0, "2.5": 1.2,
+    "3.1": 1.0, "3.2": 1.0, "3.3": 1.4, "3.4": 0.6,
+    "4.1": 1.0, "4.2": 0.6, "4.3": 1.2, "4.4": 0.8, "4.5": 0.8, "4.6": 1.4, "4.7": 1.2,
+    "5.1": 1.0, "5.2": 1.0, "5.3": 1.0, "5.4": 0.9, "5.5": 1.1, "5.6": 1.0,
+}
+
+
+def questions():
+    import math
+    obj = yaml.safe_load(open(f"{ROOT}/content/{cert}/objectives.yaml"))
+    plan = json.load(open(f"{ROOT}/factory/plans/{cert}.json"))
+    b = bp["blueprint"]; short = cert.replace("-", "")
+    total = plan.get("bankTotal") or math.ceil(b["questionCount"]["max"] * 10 * 1.05)
+    mix = {k: (v["min"] + v["max"]) / 2 for k, v in b["typeMix"].items()}; ms = sum(mix.values())
+    dm = b["difficultyMix"]
+    ws = sum((d["weight"]["min"] + d["weight"]["max"]) / 2 for d in bp["domains"])
+    ids = []
+    for d in bp["domains"]:
+        dq = round(total * (d["weight"]["min"] + d["weight"]["max"]) / 2 / ws)
+        groups = obj[d["code"]]
+        topic = lambda g: ".".join(g["objectives"][0]["code"].split(".")[:2])
+        tw = {topic(g): TOPIC_WEIGHT.get(topic(g), 1.0) for g in groups}; tws = sum(tw.values())
+        counts = []
+        for g in groups:
+            n = dq * tw[topic(g)] / tws; k = len(g["objectives"])
+            counts += [[o["code"], n / k] for o in g["objectives"]]
+        # integer counts summing to dq (largest remainders)
+        base = [[c, int(x)] for c, x in counts]; rest = dq - sum(x for _, x in base)
+        for i in sorted(range(len(counts)), key=lambda i: counts[i][1] - int(counts[i][1]), reverse=True)[:rest]: base[i][1] += 1
+        ntasks = max(1, math.ceil(dq / 62)); target = dq / ntasks
+        chunks, cur, acc = [], [], 0
+        for o, c in base:
+            if cur and acc + c / 2 > target and len(chunks) < ntasks - 1:
+                chunks.append(cur); cur, acc = [], 0
+            cur.append((o, c)); acc += c
+        chunks.append(cur)
+        for j, ch in enumerate(chunks, 1):
+            n = sum(c for _, c in ch); tid = f"Q-{cert}-{d['order']}{chr(96 + j)}"; prefix = f"{short}-{d['order']}{chr(96 + j)}-"
+            tm = ", ".join(f"{t} {round(n * v / ms)}" for t, v in mix.items() if round(n * v / ms) > 0)
+            lines = "\n".join(f"- `{o}`: {c} questions" for o, c in ch)
+            others = [f"`{short}-{d['order']}{chr(96 + i)}-`" for i in range(1, len(chunks) + 1) if i != j]
+            write(tid, f"""# Task {tid} — role QUESTIONS, certification {cert.upper()}, domain `{d['code']}`
+
+Read `factory/BRIEF.md` (rules + role QUESTIONS) and `factory/profiles/{cert}.md`.
+
+Write **{n} standalone questions** (no case study, no series) in `content/{cert}/questions/{d['code']}/`, id prefix **`{prefix}`**:
+
+{lines}
+
+Type mix for the batch (approximate): {tm}.
+Difficulty mix: easy {round(dm['easy'] * 100)} %, medium {round(dm['medium'] * 100)} %, hard {round(dm['hard'] * 100)} %.
+Other batches of this domain, written at the same time: {', '.join(others) or 'none'} (other objectives).
+Check: `CERT={cert} npx tsx factory/validate.ts --prefix {prefix}` → `0 problem(s)`.
+""")
+            ids.append(tid)
+    return ids
+
+
 if mode == "write":
     def run(m):
         return subprocess.run(["python3", f"{ROOT}/factory/make_tasks.py", m, cert], capture_output=True, text=True, check=True).stdout.split()
     ids = run("course") + run("questions")
+    for i in ids:
+        if i.startswith("Q-"):
+            os.remove(f"{ROOT}/factory/tasks/{i}.md")  # make_tasks.py's split, replaced below
+    ids = [i for i in ids if not i.startswith("Q-")] + questions()
     for t in ids:
         p = f"{ROOT}/factory/tasks/{t}.md"; s = open(p).read()
         s = s.replace("Read `factory/BRIEF.md` (rules", f"Read `factory/BRIEF.md`, then {BRIEFS} (they override the Microsoft-specific rules) (rules", 1)
