@@ -35,3 +35,5 @@ Running (wave 1, 10): C-ccna-1..6, Q-ccna-1a, 1b, 2a, 3a. Queue: factory/ciscoqu
 | Q-ccna-2a | 51 questions (36 single, 9 multi, 4 dragdrop, 2 ordering); 0 problems |
 - Q-ccna-2a: CDP native-VLAN mismatch message text and several show layouts from memory.
 | Q-ccna-3a | 58 questions (3.1.1; 42 single, 10 multi, 4 dragdrop, 2 ordering), 35 with exhibits (normal for routing tables); 0 problems |
+| Q-ccna-1b | 58 questions (1.3.1); 0 problems |
+- Q-ccna-1b: IOS error texts for overlapping subnets / bad masks and order of secondary addresses in running-config not on fetched pages.
