@@ -22,3 +22,13 @@ Orchestrator log: tasks launched, results, and the discrepancies each agent repo
 Running (wave 1, 10): C-ccna-1..6, Q-ccna-1a, 1b, 2a, 3a. Queue: factory/ciscoqueue.txt (16).
 | C-ccna-5 | 42-nat-pat, 43-dns, 44-ipsec-vpn, 45-acls; 0 problems |
 - C-ccna-5 (FIX course): unverified — NAT `clear ip nat translation *`/`show ip nat translations` layout; ACL placement rule and "one ACL per interface per direction", numbered ACL editing, `show ip access-lists` format; DNS RFC section numbers; IPsec IKEv1 message counts, AH/NAT, tunnel mode default, `show crypto ikev2 sa`. course.yaml references still [] (orchestrator: fill at the end).
+| C-ccna-3 | 22-edge-ports, 23-discovery-troubleshooting, 24-rapid-pvst, 31-routing-table; 0 problems |
+- C-ccna-3: STP path cost default on Catalyst 9000 (short vs long method) unsettled → no question may depend on the default method; `spanning-tree portfast edge` form avoided; unverified CDP timers/log texts, `show` layouts, PoE values; local-mode AP on access port / FlexConnect on trunk from design knowledge.
+| C-ccna-1 | 00-getting-started, 11-interfaces-virtualization, 12-ipv4-addressing, 13-ipv6-addressing; 0 problems |
+- C-ccna-1: unverified — %IP-4-DUPADDR text, IPv6 RA flag commands and `show` messages, `ipv6 address fe80::1 link-local` syntax (see report).
+| C-ccna-6 | 46-layer2-security (2,714 words: over 2,200), 51-ai-operations (2,395: over), 52-management-automation, 53-snmp-syslog; 0 problems |
+- C-ccna-6: 46 and 51 over 2,200 words (FIX course: trim if possible); unverified — port-security show output sample, some syslog message names, storm-control trap action filtering.
+| C-ccna-2 | 14-wireless-principles, 15-client-connectivity, 16-dhcpv4, 21-trunks-etherchannel; 0 problems |
+| C-ccna-4 | 32-static-routing, 33-ospf, 34-fhrp, 41-management-access; 0 problems |
+- C-ccna-2: Windows/macOS/Linux client commands (ch. 15) not checkable on allowed hosts; 5 GHz channel table follows current US rules, not the older Cisco guide.
+- C-ccna-4: RADIUS default ports — Cisco guide gives both 1645/1646 and 1812/1813 (settle once: IOS XE `radius server` defaults auth-port 1812 acct-port 1813?); some show layouts from memory.
