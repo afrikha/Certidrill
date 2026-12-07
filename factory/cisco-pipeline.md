@@ -20,3 +20,5 @@ Orchestrator log: tasks launched, results, and the discrepancies each agent repo
 - A-ccna: v2.0 dropped WLC GUI, NTP, QoS, TFTP/FTP, REST/JSON, SDN architecture, BPDU filter, VRFs… (list in factory/reports/A-ccna.md): never teach them as exam content.
 - Bank split: by topic with TOPIC_WEIGHT in factory/cisco_tasks.py (not per objective as make_tasks.py does): 1,156 questions, 20 batches.
 Running (wave 1, 10): C-ccna-1..6, Q-ccna-1a, 1b, 2a, 3a. Queue: factory/ciscoqueue.txt (16).
+| C-ccna-5 | 42-nat-pat, 43-dns, 44-ipsec-vpn, 45-acls; 0 problems |
+- C-ccna-5 (FIX course): unverified — NAT `clear ip nat translation *`/`show ip nat translations` layout; ACL placement rule and "one ACL per interface per direction", numbered ACL editing, `show ip access-lists` format; DNS RFC section numbers; IPsec IKEv1 message counts, AH/NAT, tunnel mode default, `show crypto ikev2 sa`. course.yaml references still [] (orchestrator: fill at the end).
