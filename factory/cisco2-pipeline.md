@@ -156,3 +156,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-42 | 10 questions, check-quiz 0/0; ACL 'established' keyword meaning left unverified (no question depends on it) |
 | QZ-ccna-cyber-43 | 10 questions (7 objectives), check-quiz 0/0; Wireshark source has a 'Save Displayed' export button the user guide omits (Q6 avoids it); two chapter gaps noted in the report → FIX-ccna-cyber-course |
 | QZ-ccna-cyber-52 | 10 questions (5.2.1, 5.3.1), check-quiz 0/0 on this file |
+| QZ-ccna-cyber-51 | 10 questions (5 objectives), check-quiz 0/0; chapter 51 'Avoid' row of the risk-treatment table is incomplete → FIX-ccna-cyber-course |
