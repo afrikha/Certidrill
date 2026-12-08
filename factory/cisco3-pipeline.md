@@ -1,0 +1,14 @@
+# Cisco wave 3 — CCNP Enterprise core (350-401 ENCOR)
+
+Started 2026-12-08 (owner: "Continue avec la certification suivante qui te paraît le plus pertinente"). Choice: ENCOR, the core exam of CCNP Enterprise, the natural next step after the CCNA and the most taken CCNP exam; it alone earns Cisco Certified Specialist – Enterprise Core and is the CCIE Enterprise qualifying exam.
+
+## Decisions
+- Same choices as the CCNA (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
+- Version: as for the CCNA (owner chose the announced v2.0), the newest version announced by Cisco, once R-cisco-6 has confirmed it.
+
+## Runs
+| Run | Result |
+|---|---|
+| R-cisco-6 (research) | launched 2026-12-08 |
+
+## Review / FIX notes
