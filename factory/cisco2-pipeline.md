@@ -192,3 +192,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccst-it-4c | 54 questions en+fr, validate 0/0 (its Outlook and Google Play reference paths were accepted during the run); French UI labels not checked on fr-fr pages → FIX-ccst-it-bank |
 | Orchestrator | ccst-it bank complete (525 files en+fr, validate 0/0, course 79/79): generated 13 QZ-ccst-it tasks and FIX-ccst-it-bank-{helpdesk,hardware,connectivity,software,threats,tools} (bilingual), queued after the ccst-cyber tasks and before ccst-net; FIX-ccst-it-course held |
 | QZ-ccst-cyber-23 | 10 questions en+fr (2.3.1), check-quiz 0/0 |
+| QZ-ccst-cyber-22 | 10 questions en+fr (2.2.1–2.2.6), check-quiz 0/0; review: a Windows ipconfig label is unsourced; static NAT 'every port' wording |
