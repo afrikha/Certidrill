@@ -54,6 +54,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | FIX-encor-bank-infrastructure | 120 of 331 questions changed, 0/0; the 7 logged points settled from fetched Cisco pages: LACP port with no partner suspended by default (standalone disabled, 17.15 guide); OSPFv3 interface form ospfv3 <pid> area <id> {ipv4|ipv6}; spanning-tree guard loop on the 17.12 command reference; NAT order from tech note 6209-5; ip pim ssm default = 232/8 on the 17.18 command reference; for FIX-course: chapters 31 and 34 to align |
 | FIX-encor-bank-architecture | 103 of 165 files changed (101 reference titles completed), 0/0; application-aware routing 'last hour' confirmed on the fetched page; encor-1b-sdwan-ha-two rewritten (near-duplicate of encor-1a-sdwan-multi-edge-connections); HSRP-is-Cisco wording cites Cisco pages; 4 explanations and 1 correct option rewritten; agent ran one read-only git diff --stat despite the no-git rule |
 | QZ-encor-21 | 10 questions (the 5 chapter objectives), check-quiz 0/0; doubts in report |
+| QZ-encor-23 | 10 questions on 2.2.2 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts and chapter remarks in report |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:

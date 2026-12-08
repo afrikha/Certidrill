@@ -1,0 +1,393 @@
+chapter: 23-gre-ipsec
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-23-01
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer moves the GRE over IPsec tunnel between R1 and R2 from IKEv1 to IKEv2. A colleague asks how IKEv2 normally reaches the point where the first IPsec SA can protect the GRE traffic.
+
+        Which answer is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Six messages in main mode, then a quick mode exchange that builds the first IPsec SA" } }
+        - { id: b, text: { en: "Four messages in the IKE_SA_INIT and IKE_AUTH exchanges, which build the IKE SA and the first child SA" } }
+        - { id: c, text: { en: "Two messages in the IKE_SA_INIT exchange, which builds the IKE SA and every child SA at once" } }
+        - { id: d, text: { en: "Aggressive mode messages, then a CREATE_CHILD_SA exchange that builds the first child SA" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          IKEv2 starts with two request/response pairs, IKE_SA_INIT and IKE_AUTH: four messages in the normal case. They set up the IKE SA and, inside IKE_AUTH, the first child SA (the IPsec SA that protects the traffic), so no separate phase 2 exchange is needed for it.
+      options:
+        a: { en: "Main mode (six messages) followed by quick mode is the IKEv1 sequence the company is moving away from." }
+        c: { en: "IKE_SA_INIT only negotiates algorithms and Diffie-Hellman values; the peers authenticate and build the first child SA in IKE_AUTH." }
+        d: { en: "Aggressive mode belongs to IKEv1. CREATE_CHILD_SA is used for additional child SAs and rekeying, not for the first child SA." }
+    references:
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-23-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 run OSPF over an IPsec-protected tunnel. To remove the GRE header from every packet, the engineer decides to turn Tunnel0 on both routers into a static IPsec virtual tunnel interface (sVTI). Tunnel0 keeps its tunnel source, tunnel destination and `tunnel protection ipsec profile` lines.
+
+        Which interface command should the engineer enter on Tunnel0?
+    body:
+      options:
+        - { id: a, text: "`tunnel mode gre ip`" }
+        - { id: b, text: "`tunnel mode gre multipoint`" }
+        - { id: c, text: "`tunnel mode ipsec ipv4`" }
+        - { id: d, text: "`tunnel mode ipip`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `tunnel mode ipsec ipv4` makes the tunnel interface a static IPsec VTI that encapsulates IPv4 packets. Combined with `tunnel protection ipsec profile`, everything routed into Tunnel0 is encrypted without a GRE header, and routing protocols such as OSPF still run over it.
+      options:
+        a: { en: "`tunnel mode gre ip` is point-to-point GRE over IPv4, the default mode: the GRE header stays." }
+        b: { en: "`tunnel mode gre multipoint` builds a multipoint GRE (mGRE) interface, the DMVPN building block; it still adds a GRE header." }
+        d: { en: "The `ipip` keyword selects IP-in-IP encapsulation, not an IPsec virtual tunnel interface." }
+    references:
+      - title: "Security for VPNs with IPsec Configuration Guide - IPsec Virtual Tunnel Interfaces [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-ipsec-virt-tunnl.html
+      - title: "Interface and Hardware Component Configuration Guide - Implementing Tunnels [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/configuration/xe-16/ir-xe-16-book/ir-impl-tun-xe.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-23-03
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Tunnel0 on R1 carries GRE over IPsec and is configured with `ip mtu 1400`. Users report that large file transfers through the tunnel stall, while pings succeed. The engineer wants the TCP SYN packets that cross Tunnel0 to advertise the largest maximum segment size that still lets a full segment, with a 20-byte IPv4 header and a 20-byte TCP header, fit within the tunnel IP MTU.
+
+        Which command should the engineer add to Tunnel0?
+    body:
+      options:
+        - { id: a, text: "`ip tcp adjust-mss 1360`" }
+        - { id: b, text: "`ip tcp adjust-mss 1380`" }
+        - { id: c, text: "`ip tcp adjust-mss 1400`" }
+        - { id: d, text: "`ip tcp adjust-mss 1436`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The MSS counts only the TCP payload, so it must equal the IP MTU minus the IPv4 and TCP headers: 1400 - 20 - 20 = 1360. `ip tcp adjust-mss` rewrites the MSS in the TCP SYN packets that pass through the router, so both hosts send segments that fit the tunnel without fragmentation.
+      options:
+        b: { en: "1380 subtracts only one 20-byte header; a 1380-byte segment plus both headers makes a 1420-byte packet, larger than the 1400-byte tunnel IP MTU." }
+        c: { en: "1400 is the IP MTU itself; the MSS must leave room for the IPv4 and TCP headers." }
+        d: { en: "1436 matches the default GRE tunnel IP MTU of 1476 minus 40 bytes, not the 1400 bytes configured on Tunnel0." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring TCP [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipapp/configuration/xe-17/iap-xe-17-book/iap-tcp.html
+      - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-23-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (GigabitEthernet0/0/0, 203.0.113.1, LAN 10.1.0.0/24) and R2 (198.51.100.2, LAN 10.2.0.0/24) run OSPF over Tunnel0, a GRE tunnel with the transit subnet 172.16.12.0/30 and the WAN addresses as tunnel source and destination. The security team requires encryption, and the change board approved the legacy method only: a crypto map applied to GigabitEthernet0/0/0, no tunnel protection.
+
+        Which entry should the ACL referenced by `match address` in R1's crypto map contain?
+    body:
+      options:
+        - { id: a, text: "`permit ip 10.1.0.0 0.0.0.255 10.2.0.0 0.0.0.255`" }
+        - { id: b, text: "`permit gre host 198.51.100.2 host 203.0.113.1`" }
+        - { id: c, text: "`permit ip 172.16.12.0 0.0.0.3 172.16.12.0 0.0.0.3`" }
+        - { id: d, text: "`permit gre host 203.0.113.1 host 198.51.100.2`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A crypto map encrypts the packets that leave the physical interface. By then the LAN traffic and the OSPF packets are already inside GRE, with an outer header from 203.0.113.1 to 198.51.100.2, so R1's crypto ACL must match GRE from its own tunnel source to the remote tunnel destination.
+      options:
+        a: { en: "The LAN addresses are hidden inside the GRE packet when it reaches GigabitEthernet0/0/0, so this entry matches nothing the tunnel sends, and it would never cover the OSPF packets." }
+        b: { en: "This is the mirror entry that R2 needs; on R1, outbound GRE has 203.0.113.1 as its source." }
+        c: { en: "The tunnel subnet addresses are in the inner header; the crypto map sees only the outer GRE header with the WAN addresses." }
+    references:
+      - title: "Security for VPNs with IPsec Configuration Guide, Cisco IOS XE Everest 16.6 - IPv6 over IPv4 GRE Tunnel Protection [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16-6/sec-sec-for-vpns-w-ipsec-xe-16-6-book/sec-ipv6-ipv4-gre.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-23-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (203.0.113.1) and R2 (198.51.100.2) protect their GRE tunnel with IKEv1 and pre-shared keys. After a change on R2, the tunnel carries no traffic. The engineer confirms that the `crypto isakmp key` command on each router names the other router's WAN address, then collects the output in the exhibit on R1.
+
+        What is the most likely cause?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show crypto isakmp sa
+          dst             src             state          conn-id    slot
+          198.51.100.2    203.0.113.1     MM_KEY_EXCH    1          0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The IKE phase 1 policies of R1 and R2 have no common set of parameters." } }
+        - { id: b, text: { en: "The pre-shared keys configured on R1 and R2 are different." } }
+        - { id: c, text: { en: "The IPsec transform sets of R1 and R2 have no common combination of transforms." } }
+        - { id: d, text: { en: "A device between R1 and R2 drops ESP packets between the WAN addresses." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          MM_KEY_EXCH means main mode stopped at the key exchange stage: Cisco gives a wrong pre-shared key or different peer addresses as the causes. The peer addresses were checked, so the keys differ. A healthy IKEv1 SA shows QM_IDLE.
+      options:
+        a: { en: "With no common phase 1 policy, main mode fails at the first exchange and the SA shows MM_NO_STATE." }
+        c: { en: "Transform sets are negotiated in phase 2 (quick mode), after phase 1 has completed; the IKE SA would show QM_IDLE." }
+        d: { en: "ESP carries the protected data only after phase 1 and phase 2 succeed; IKE itself uses UDP 500, so blocked ESP would not stop main mode." }
+    references:
+      - title: "Understand and Use Debug Commands to Troubleshoot IPsec"
+        url: https://www.cisco.com/c/en/us/support/docs/security-vpn/ipsec-negotiation-ike-protocols/5409-ipsec-debug-00.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-23-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A logistics company connects pairs of sites with IOS XE routers and chooses one design for each requirement below.
+
+        Drag the design on the left to the requirement it meets on the right. Each design can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: gre, text: { en: "GRE tunnel (`tunnel mode gre ip`) without IPsec" } }
+        - { id: cmap, text: { en: "Crypto map on the WAN interface, with a crypto ACL that matches the two LAN subnets" } }
+        - { id: grecm, text: { en: "GRE tunnel, plus a crypto map on the WAN interface with a `permit gre` crypto ACL" } }
+        - { id: grep, text: { en: "GRE tunnel with `tunnel protection ipsec profile` on the tunnel interface" } }
+        - { id: svti, text: { en: "Static VTI (`tunnel mode ipsec ipv4`) with `tunnel protection ipsec profile`" } }
+      targets:
+        - id: t1
+          text: { en: "Two lab sites on a private, trusted WAN must run OSPF between them; no encryption is required." }
+        - id: t2
+          text: { en: "Two offices exchange only traffic between 10.1.0.0/24 and 10.2.0.0/24 across the internet; it must be encrypted, they use static routes, and no tunnel interface may be created." }
+        - id: t3
+          text: { en: "Encrypted OSPF with a partner router whose tunnel interface uses GRE encapsulation; the encryption must be configured on the tunnel interface, with no crypto ACL to maintain." }
+        - id: t4
+          text: { en: "Encrypted OSPF between two company routers with the least per-packet overhead: no GRE header and a single IPsec SA that selects any IP traffic." }
+    answer:
+      mapping: { t1: gre, t2: cmap, t3: grep, t4: svti }
+    explanation:
+      correct:
+        en: |
+          Plain GRE carries OSPF multicast but encrypts nothing, which is acceptable on a trusted WAN. A crypto map on the physical interface selects unicast traffic with its ACL and needs no tunnel interface. GRE with tunnel protection keeps the GRE header the partner expects and ties encryption to the tunnel interface without a crypto ACL. A static VTI drops the GRE header and uses one IPsec SA whose traffic selector is any IP traffic, while still carrying routing protocols.
+      options:
+        grecm: { en: "GRE plus a crypto map does keep the GRE header, but its encryption sits on the physical interface and depends on a `permit gre` crypto ACL, which requirement t3 excludes." }
+    references:
+      - title: "Security for VPNs with IPsec Configuration Guide, Cisco IOS XE Everest 16.6 - IPv6 over IPv4 GRE Tunnel Protection [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16-6/sec-sec-for-vpns-w-ipsec-xe-16-6-book/sec-ipv6-ipv4-gre.html
+      - title: "Security for VPNs with IPsec Configuration Guide - IPsec Virtual Tunnel Interfaces [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-ipsec-virt-tunnl.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-23-07
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 and R2 run OSPF over Tunnel0, a GRE tunnel between their WAN addresses, with no keepalive configured. The transform set TS-GRE (ESP, transport mode) already exists on R1. The engineer now protects Tunnel0 on R1 with IKEv2 and a pre-shared key, and creates each object only after every object it references already exists. R2 receives the mirror configuration in the same maintenance window.
+
+        Which four steps should the engineer perform on R1, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: prof, text: { en: "Create the IKEv2 profile that matches R2's address as remote identity, uses pre-shared key authentication and points to the keyring." } }
+        - { id: isakmp, text: { en: "Create an ISAKMP policy with AES 256, SHA-256, pre-shared key authentication and DH group 14." } }
+        - { id: tp, text: { en: "Apply `tunnel protection ipsec profile` with the IPsec profile to interface Tunnel0." } }
+        - { id: kr, text: { en: "Create the IKEv2 keyring with a peer entry for R2's address and the pre-shared key." } }
+        - { id: cmap, text: { en: "Apply a crypto map with a `permit gre` crypto ACL to the WAN interface." } }
+        - { id: ipsec, text: { en: "Create the IPsec profile that sets the transform set TS-GRE and the IKEv2 profile." } }
+        - { id: ka, text: { en: "Enable `keepalive 10 3` on Tunnel0 so that R1 detects a dead peer." } }
+    answer:
+      sequence: [kr, prof, ipsec, tp]
+    explanation:
+      correct:
+        en: |
+          Each object points to the one before it: the IKEv2 profile names the keyring (`keyring local`), the IPsec profile names the transform set and the IKEv2 profile (`set ikev2-profile`), and the tunnel interface names the IPsec profile (`tunnel protection ipsec profile`). Cisco's IKEv2 guide also configures the keyring first, then the profile.
+      options:
+        isakmp: { en: "`crypto isakmp policy` configures IKEv1 phase 1; an IKEv2 design uses proposals, policies, a keyring and a profile instead." }
+        cmap: { en: "Tunnel protection replaces the legacy crypto map and its GRE crypto ACL; adding both would duplicate the policy." }
+        ka: { en: "GRE keepalives are not supported with IPsec tunnel protection; IKEv2 dead peer detection (`dpd` in the profile) does that job." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_ike2vpn/configuration/xe-17/sec-flex-vpn-xe-17-book/sec-cfg-ikev2-flex.html
+      - title: "Understand GRE Tunnel Keepalives"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/118370-technote-gre-00.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-23-08
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Hub router R1 (203.0.113.1) protects a GRE tunnel to branch router R2 with `tunnel protection ipsec profile`, IKEv2 and an ESP transform set. R2 sits behind a provider device that translates R2's address and ports to 198.51.100.10, and the IKEv2 negotiation detects this NAT. A firewall in front of R1 drops every flow between 203.0.113.1 and 198.51.100.10 that is not explicitly permitted.
+
+        Which two flows must the firewall permit so that the tunnel comes up and carries traffic? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "IP protocol 50 (ESP)" } }
+        - { id: b, text: { en: "UDP port 500 on R1" } }
+        - { id: c, text: { en: "IP protocol 47 (GRE)" } }
+        - { id: d, text: { en: "UDP port 4500 on R1" } }
+        - { id: e, text: { en: "IP protocol 51 (AH)" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          IKEv2 starts on UDP port 500. When the peers detect a NAT between them, they move all further IKE and ESP packets of that IKE SA to UDP port 4500, and ESP must be UDP-encapsulated. The firewall therefore sees only UDP 500 and UDP 4500.
+      options:
+        a: { en: "Without NAT, ESP would travel as IP protocol 50; with NAT detected, both peers must encapsulate ESP in UDP port 4500, so no native ESP crosses the firewall." }
+        c: { en: "With tunnel protection, the GRE packets are encrypted inside ESP; GRE never crosses the firewall in clear." }
+        e: { en: "The transform set uses ESP, not AH; AH authenticates without encrypting and does not survive NAT." }
+    references:
+      - title: "RFC 7296: Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc7296.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-23-09
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Refer to the exhibit. The ISP routes 192.0.2.2 to R2, R1 reaches 192.0.2.2 and 198.51.100.2 through its default route, and R2 reaches 203.0.113.1 through its default route. Both Tunnel0 interfaces are up/up and stay up, no log message reports recursive routing, but R1 cannot ping 172.16.12.2 and no OSPF neighbor appears on either router.
+
+        What is the cause?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 and R2 configurations (extract)" }
+        body: |
+          ```text
+          ! R1
+          interface GigabitEthernet0/0/0
+           ip address 203.0.113.1 255.255.255.0
+          interface Tunnel0
+           ip address 172.16.12.1 255.255.255.252
+           tunnel source GigabitEthernet0/0/0
+           tunnel destination 198.51.100.2
+          router ospf 1
+           network 172.16.12.0 0.0.0.3 area 0
+           network 10.1.0.0 0.0.0.255 area 0
+
+          ! R2
+          interface Loopback0
+           ip address 192.0.2.2 255.255.255.255
+          interface GigabitEthernet0/0/0
+           ip address 198.51.100.2 255.255.255.0
+          interface Tunnel0
+           ip address 172.16.12.2 255.255.255.252
+           tunnel source Loopback0
+           tunnel destination 203.0.113.1
+          router ospf 1
+           network 172.16.12.0 0.0.0.3 area 0
+           network 10.2.0.0 0.0.0.255 area 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "No keepalive is configured, so the two tunnel interfaces never confirm each other and do not forward data packets." } }
+        - { id: b, text: { en: "A Loopback interface cannot be a tunnel source, so R2 sends its GRE packets without an outer IP header." } }
+        - { id: c, text: { en: "R2 sends its GRE packets from 192.0.2.2, while R1's Tunnel0 expects its peer at 198.51.100.2, so the tunnels do not reference each other." } }
+        - { id: d, text: { en: "R2 learns 203.0.113.1 through Tunnel0, so it encapsulates its own GRE packets again and drops them." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The two tunnel interfaces must reference each other: each router's tunnel destination must be the other router's tunnel source. R1 sends to 198.51.100.2, but R2 sources its GRE packets from Loopback0 (192.0.2.2), so the packets R2 sends do not match R1's Tunnel0 and are not delivered to it. Without keepalives, a tunnel interface stays up/up while its source is up and its destination is routable, which hides the mistake. Making R1's tunnel destination 192.0.2.2, or R2's tunnel source GigabitEthernet0/0/0, fixes it.
+      options:
+        a: { en: "Keepalives are optional and only let a tunnel detect that its peer is unreachable; a tunnel without them forwards traffic normally." }
+        b: { en: "A loopback interface is a common and valid tunnel source; the problem is that R1 does not use its address as the tunnel destination." }
+        d: { en: "No OSPF adjacency exists, so nothing is learned through the tunnel; recursive routing would also make the tunnel flap with a log message, which is not the case." }
+    references:
+      - title: "Interface and Hardware Component Configuration Guide - Implementing Tunnels [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/configuration/xe-16/ir-xe-16-book/ir-impl-tun-xe.html
+      - title: "Understand GRE Tunnel Keepalives"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/118370-technote-gre-00.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-23-10
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Refer to the exhibit. R1 and R2 ran GRE over IPsec with tunnel protection. To save the GRE header, an engineer prepared the new R1 configuration shown, which turns Tunnel0 into a static VTI and reuses the existing objects. The IKEv2 keyring and the IKEv2 profile PROF-R2 are unchanged, and R2 will receive the mirror configuration. Before the change window, a reviewer checks the configuration against Cisco's configuration rules for static VTIs.
+
+        Which line must the reviewer ask the engineer to change?
+    exhibits:
+      - id: cfg
+        title: { en: "Planned R1 configuration (extract)" }
+        body: |
+          ```text
+          crypto ipsec transform-set TS-GRE esp-aes 256 esp-sha-hmac
+           mode transport
+          !
+          crypto ipsec profile VTI-PROF
+           set transform-set TS-GRE
+           set ikev2-profile PROF-R2
+          !
+          interface Tunnel0
+           ip address 172.16.12.1 255.255.255.252
+           ip mtu 1400
+           ip tcp adjust-mss 1360
+           tunnel source GigabitEthernet0/0/0
+           tunnel mode ipsec ipv4
+           tunnel destination 198.51.100.2
+           tunnel protection ipsec profile VTI-PROF
+          !
+          router ospf 1
+           network 172.16.12.0 0.0.0.3 area 0
+           network 10.1.0.0 0.0.0.255 area 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`network 172.16.12.0 0.0.0.3 area 0`, because a static VTI cannot carry the multicast hellos of OSPF" } }
+        - { id: b, text: { en: "`set ikev2-profile PROF-R2`, because an IPsec profile used by a static VTI can reference only a transform set" } }
+        - { id: c, text: { en: "`tunnel destination 198.51.100.2`, because a static VTI learns its peer address from the IKEv2 profile" } }
+        - { id: d, text: { en: "`mode transport`, because the transform set of a static VTI must be configured in tunnel mode" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Transport mode suited GRE over IPsec, where it protects the GRE packet between the two peers and saves 20 bytes. A static VTI has no GRE header: IPsec itself builds the tunnel, and Cisco requires its transform set to be in tunnel mode only. The engineer should reference a transform set in tunnel mode from VTI-PROF.
+      options:
+        a: { en: "A static VTI supports dynamic routing and encrypts multicast traffic, so OSPF runs over it as it did over GRE." }
+        b: { en: "`set ikev2-profile` associates an IKEv2 profile with a crypto map or an IPsec profile; with IKEv2, the initiator's IPsec profile needs it." }
+        c: { en: "A static VTI is a point-to-point tunnel interface configured with a tunnel source and a tunnel destination, like a GRE tunnel." }
+    references:
+      - title: "Security for VPNs with IPsec Configuration Guide - IPsec Virtual Tunnel Interfaces [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-ipsec-virt-tunnl.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_ike2vpn/configuration/xe-17/sec-flex-vpn-xe-17-book/sec-cfg-ikev2-flex.html
