@@ -1,0 +1,50 @@
+id: ccnaauto-3c-md-ncclient-default-target
+objective: "3.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Router R1 (IOS XE) has `netconf-yang` configured and the candidate datastore is not enabled. The script in the exhibit must change the hostname of R1, but the `edit_config` call raises `MissingCapabilityError` before anything is changed.
+
+    Which change makes the script work on R1?
+exhibits:
+  - id: code
+    title: { en: "set_hostname.py" }
+    body: |
+      ```text
+      from ncclient import manager
+
+      CONFIG = """
+      <config>
+        <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
+          <hostname>R1-BRANCH</hostname>
+        </native>
+      </config>
+      """
+
+      with manager.connect(host="192.0.2.11", port=830, username="netops",
+                           password="example-pass", hostkey_verify=False) as m:
+          reply = m.edit_config(config=CONFIG)
+          print(reply.ok)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Call `m.edit_config(target=\"running\", config=CONFIG)`." } }
+    - { id: b, text: { en: "Connect with `port=22` instead of `port=830`." } }
+    - { id: c, text: { en: "Call `m.edit_config(config=CONFIG, default_operation=\"replace\")`." } }
+    - { id: d, text: { en: "Add `m.commit()` after the `edit_config` call." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      In ncclient, `edit_config` targets the `candidate` datastore unless `target` is given, and ncclient checks that the server announced the matching capability. R1 has no candidate datastore, so the script must name the `running` datastore as the target.
+  options:
+    b: { en: "IOS XE NETCONF listens on SSH port 830 by default; the error is about a capability, not the connection, which succeeded." }
+    c: { en: "`default_operation` changes how the payload is merged, not which datastore is edited, and `replace` could remove other configuration." }
+    d: { en: "`commit` copies the candidate to running and also needs the candidate capability, which R1 does not announce." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - NETCONF Protocol"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/netconf-protocol.html
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html

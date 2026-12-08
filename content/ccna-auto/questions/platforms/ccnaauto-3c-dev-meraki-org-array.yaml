@@ -1,0 +1,55 @@
+id: ccnaauto-3c-dev-meraki-org-array
+objective: "3.9.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A script must print the serial number, model and name of every device in a Meraki organization. The request succeeds with `200 OK`, but the loop raises `TypeError: list indices must be integers or slices, not str`. The exhibit shows the script and the beginning of the response body.
+
+    Which change fixes the script?
+exhibits:
+  - id: code
+    title: { en: "inventory.py and response body (extract)" }
+    body: |
+      ```text
+      import os
+      import requests
+
+      ORG_ID = "549236"
+      url = f"https://api.meraki.com/api/v1/organizations/{ORG_ID}/devices"
+      headers = {"Authorization": f"Bearer {os.environ['MERAKI_DASHBOARD_API_KEY']}"}
+
+      r = requests.get(url, headers=headers, timeout=30)
+      r.raise_for_status()
+      for device in r.json()["devices"]:
+          print(device["serial"], device["model"], device["name"])
+
+      --- response body ---
+      [
+        {"name": "BR1-MX", "serial": "Q234-ABCD-0001", "model": "MX67",
+         "productType": "appliance", "networkId": "N_24329156"},
+        {"name": "BR1-AP1", "serial": "Q234-ABCD-0002", "model": "MR44",
+         "productType": "wireless", "networkId": "N_24329156"}
+      ]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`for device in r.json()[\"response\"]:`" } }
+    - { id: b, text: { en: "`for device in r.json()[\"items\"]:`" } }
+    - { id: c, text: { en: "`for device in r.json()[0][\"devices\"]:`" } }
+    - { id: d, text: { en: "`for device in r.json():`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The Meraki operation "Get Organization Devices" returns a JSON array of device objects, so `r.json()` is already a Python list of dictionaries. Indexing a list with the string `"devices"` raises the `TypeError`; the script must iterate over the list itself.
+  options:
+    a: { en: "Catalyst Center wraps its results in a `response` key; Meraki returns the array directly, so this raises the same error." }
+    b: { en: "Webex list operations return an `items` key; the Meraki response is a top-level array." }
+    c: { en: "`r.json()[0]` is the first device, a dictionary with no `devices` key, so this raises `KeyError`." }
+references:
+  - title: "cisco.meraki.organizations_devices_info module – Information module for organizations _devices"
+    url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/meraki/organizations_devices_info_module.html
+  - title: "Get Network Devices - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+    url: https://developer.cisco.com/meraki/api-v1/get-network-devices/
