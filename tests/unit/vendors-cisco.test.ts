@@ -32,6 +32,9 @@ describe("the Cisco vendor", () => {
       "https://support.apple.com/guide/mac-help/welcome/mac",
       "https://man7.org/linux/man-pages/man8/ip.8.html",
       "https://github.com/CiscoDevNet/ydk-gen",
+      "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows",
+      "https://learn.microsoft.com/en-us/powershell/module/defender/start-mpscan",
+      "https://learn.microsoft.com/en-us/cpp/build/reference/gs-buffer-security-check",
       "https://dnacentersdk.readthedocs.io/en/latest/",
       // Wave 2: CCST, CCNA Automation, CCNA Cybersecurity.
       "https://support.apple.com/en-us/102346",
