@@ -95,3 +95,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-31 | 10 questions (3.1.1 ×7, 3.7.1 ×3), check-quiz 0/0; Webex and Catalyst Center SDKs left out (docs not fetched); outdated / badly referenced mock questions listed in report → FIX bank platforms |
 | QZ-ccna-auto-32 | 10 questions, check-quiz 0/0; 4 unverified facts and 3 possible chapter-32 errors listed in report → FIX course |
 | QZ-ccna-auto-33 | 10 questions, check-quiz 0/0; Q6 and Q10 rely on Webex 'Edit a Message' details the chapter does not teach → FIX course: add to ch33 or rewrite the questions |
+| QZ-ccna-auto-41 | 10 questions, check-quiz 0/0; ch41 'multicloud is not hybrid' goes beyond the NIST hybrid-cloud definition → FIX course: soften |
