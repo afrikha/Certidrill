@@ -51,6 +51,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-14 | 10 questions on 1.4.1 (5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; chapter fixes listed in report (FIX-course) |
 | FIX-encor-bank-assurance | 12 of 110 files changed, 0/0; IP SLA return code Timeout and the inter-device link availability KPI removed (on no Cisco page) |
 | FIX-encor-bank-virtualization | 38 files changed (21 C8000V reference titles completed, 1 question on type 2 hypervisors rewritten, 17 substantive fixes: IOS XE 3S references removed, LISP key 0, 50-byte VXLAN overhead sourced, VTI option c, show vrf and GRE exhibits), 0/0 |
+| FIX-encor-bank-infrastructure | 120 of 331 questions changed, 0/0; the 7 logged points settled from fetched Cisco pages: LACP port with no partner suspended by default (standalone disabled, 17.15 guide); OSPFv3 interface form ospfv3 <pid> area <id> {ipv4|ipv6}; spanning-tree guard loop on the 17.12 command reference; NAT order from tech note 6209-5; ip pim ssm default = 232/8 on the 17.18 command reference; for FIX-course: chapters 31 and 34 to align |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
