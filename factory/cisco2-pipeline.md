@@ -91,3 +91,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-3c | 61 questions (3.4.2, 3.4.3 × 12, 3.5.1: 37), validate 0 problems; corroborative/indirect evidence not defined on a Cisco/NIST page (follow ch33, cite SP 800-86); some Windows event texts, Sysmon fields, sshd/sudo log formats from memory → FIX bank: verify (learn.microsoft.com sysinternals path accepted) |
 | Q-ccna-cyber-2e | 75 questions, validate 0 problems; some exhibit lines from memory, two facts repeated across questions (see report) → FIX bank monitoring: verify |
 | QZ-ccna-auto-23 | 10 questions, check-quiz 0/0; suggested chapter fix (webhook receiver returns 2xx only after durable acceptance) → FIX course ch23 |
+| QZ-ccna-auto-21 | 10 questions, check-quiz 0/0; REST constraints, two Bash behaviours and NX-API response format not on a fetched accepted page → FIX course: verify |
