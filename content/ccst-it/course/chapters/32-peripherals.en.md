@@ -11,7 +11,8 @@ Peripherals generate many first-line tickets: a printer that does not print, a h
 | Bluetooth or Wi-Fi Direct | Direct wireless link | Pairing done, devices within range |
 
 - **Windows 11**: Settings > **Bluetooth & devices** > **Printers & scanners** > **Add device**. Select the printer to open its queue, print a test page or change preferences.
-- **macOS**: Apple menu > **System Settings** > **Printers & Scanners** > **Add Printer, Scanner, or Fax**. For a network printer that is not listed, click **IP** and enter the IP address or host name, with a protocol: AirPrint, Internet Printing Protocol (IPP), Line Printer Daemon (LPD) or HP Jetdirect - Socket. macOS uses **AirPrint** with compatible printers, so no driver is usually needed; otherwise install the manufacturer's software.
+- **macOS**: Apple menu > **System Settings** > **Printers & Scanners** > **Add Printer, Scanner, or Fax**. For a network printer that is not listed, click the **IP** button and enter the IP address or host name, with a protocol: AirPrint, Internet Printing Protocol (IPP), Line Printer Daemon (LPD) or HP Jetdirect - Socket. For a printer that a Windows computer shares, click the **Windows** button, select the printer, then choose its software in the **Use** pop-up menu. macOS uses **AirPrint** with compatible printers, so no driver is usually needed; otherwise install the manufacturer's software.
+- **Multifunction device on Windows**: the device may appear only once, as a printer. To check that Windows can also scan with it, select it in Printers & scanners, select **Manage**, and look for an entry that starts with **Scanner:**.
 - A printer shown as **offline**: check its power, its network connection and that its IP address has not changed; in the queue window, make sure the printer is not set to be used offline.
 
 A **multifunction device** (MFD) prints, copies, scans and often faxes. Helping a user means walking them through its control panel: choosing the function, entering their code or badge if the device uses secure print release, choosing the destination of a scan (email, network folder, USB drive), and selecting one-sided or two-sided, color or black and white.
@@ -23,26 +24,26 @@ A **multifunction device** (MFD) prints, copies, scans and often faxes. Helping 
 
 **Loading paper**
 
-- Use the paper size and type set for the tray (the printer's display or settings show it); a mismatch causes "load paper" messages and jams.
-- Fan the stack, square it, and do not fill above the tray's maximum mark.
-- Slide the paper guides against the stack without bending it.
+- The paper size and type must match what the printer expects for the tray (its display or settings show it); a mismatch causes jams.
+- Fan the stack to reduce static.
+- Slide the paper guides snug against the edges of the stack.
 
 **Clearing a paper jam**
 
 1. Read the printer's display: it usually shows where the jam is.
-2. Turn the printer off when the manufacturer's instructions say so, and open only the doors and trays they name.
-3. Pull the paper slowly with both hands in the direction it travels; do not tear it.
-4. Remove every scrap, close the doors, turn the printer on and print a test page.
-5. The fuser area of a laser printer is **hot**: let it cool before reaching in.
+2. Turn the printer off with its power button, then disconnect the power cable and any USB or network cable, so that nothing moves while you work.
+3. Open only the trays, doors and covers that the display or the manual names, release any latch, and pull the jammed paper out slowly.
+4. Remove every scrap: even a tiny torn piece can keep the jam sensor triggered. Dirty rollers are wiped with a lint-free cloth slightly dampened with water (no alcohol unless the manufacturer recommends it).
+5. Reconnect the cables, turn the printer on, let it finish starting, then print a test page.
 
 **Swapping toner**
 
 1. Use the cartridge model the printer requires.
-2. Open the access door, remove the empty cartridge, unpack the new one, remove its protective seals and tape, and shake it gently if the manufacturer says so.
-3. Insert it until it clicks, close the door, print a test page.
-4. Return the empty cartridge through the manufacturer's recycling program.
+2. Follow the instructions that come with the cartridge to remove the empty one and prepare and insert the new one.
+3. Close the door and print a test page.
+4. Return the empty cartridge through a recycling or take-back program (manufacturers and retailers offer them) instead of the household trash.
 
-> **Exam tip.** Repeated jams in the same place after paper was reloaded point at the paper itself (wrong type, damp, overfilled tray) or a worn part: escalate to hardware service after the simple causes are ruled out.
+> **Exam tip.** Repeated jams in the same place after paper was reloaded point at the paper itself (size or type that does not match the tray setting) or a worn part: escalate to hardware service after the simple causes are ruled out.
 
 <!-- section: print-queue | objectives: 3.2.1 -->
 ## Clearing the print queue
@@ -100,9 +101,10 @@ Remove an external drive safely: **Eject** it on Windows or macOS before unplugg
 
 The exam topics name the **Webex Desk Pro**, now sold as **Cisco Desk Pro**, followed by the **Cisco Desk Pro G2**: an all-in-one collaboration device with a touchscreen, camera, microphones and speakers for a personal desk or a small huddle space.
 
-- **Share a laptop screen**: connect the laptop to the device's **USB-C** port (on the Desk Pro G2 it also charges the laptop, up to 80 W) or to its **HDMI In** port. Outside a call, the shared screen appears automatically unless the administrator set the input to manual.
+- **Share a laptop screen**: connect the laptop to the device's **USB-C** port (on the Desk Pro G2 it also charges the laptop, up to 80 W) or to its **HDMI In** port. With USB-C, the laptop screen appears on the device automatically.
 - **Use the device as the laptop's camera, microphone and speaker**: connect the laptop by USB-C, then in the meeting app select the device as **camera, microphone and loudspeaker**. If people hear the laptop's microphone instead, the microphone selection in the app is wrong.
-- After a call from the laptop, tap **Disconnect** on the device: otherwise it stays in Do Not Disturb and does not return to its normal mode.
+- Webex's step of tapping **Disconnect** on the device after a laptop call (otherwise it stays in Do Not Disturb) applies only to devices without USB-C support. The Desk Pro and Desk Pro G2 have full USB-C support: the laptop's meeting app ends the call, and no Disconnect step is needed.
+- On the Desk Pro G2, the rear USB-C and two USB-A **laptop port replicators** connect the laptop's peripherals (keyboard, mouse, flash drive); they reach the laptop through its USB-C connection, since HDMI In carries only picture and sound. The other rear USB-A port is for video peripherals (headset, document camera).
 - Start calls and open the control panel on the touchscreen. Escalate configuration, registration and network problems to the team that manages the devices.
 
 > **Exam trap.** On a Desk Pro used as a USB camera, the camera works but the remote side hears nothing: check the microphone selected in the laptop's meeting app before suspecting the device.
@@ -110,9 +112,9 @@ The exam topics name the **Webex Desk Pro**, now sold as **Cisco Desk Pro**, fol
 <!-- section: key-points -->
 ## Key points
 
-- Printers: check connection type, power and network first; one user failing = that computer, everyone failing = the printer. Add printers in Printers & scanners (Windows) or Printers & Scanners (macOS, by IP with AirPrint, IPP, LPD or Jetdirect).
-- Paper: right size and type, not overfilled, guides set. Jams: follow the display, pull in the paper's direction, mind the hot fuser. Toner: right model, seals removed, recycle the old one.
+- Printers: check connection type, power and network first; one user failing = that computer, everyone failing = the printer. Add printers in Printers & scanners (Windows; Manage shows a "Scanner:" entry for a multifunction device) or Printers & Scanners (macOS, by IP with AirPrint, IPP, LPD or Jetdirect, or with the Windows button for a printer shared by a PC).
+- Paper: right size and type, not overfilled, guides set. Jams: follow the display, power off and unplug, pull slowly, remove every scrap. Toner: right model, the cartridge's instructions, recycle the old one.
 - Stuck queue: cancel jobs, restart Print Spooler, then stop it, empty `C:\Windows\System32\spool\PRINTERS`, start it.
 - Audio and video: connection, mute, selected device in the system and in the app, privacy permissions, driver.
 - Input devices: batteries, receiver or pairing, another port. Touch panels need the USB touch cable. External drives: power, Disk Management, drive letter, exFAT for both systems, eject before unplugging.
-- Desk Pro: USB-C or HDMI In for sharing; USB-C and app device selection to use it as camera, microphone and speaker.
+- Desk Pro: USB-C or HDMI In for sharing; USB-C and app device selection to use it as camera, microphone and speaker; no Disconnect step with USB-C.

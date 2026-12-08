@@ -37,7 +37,7 @@ uname -m
 lscpu
 ```
 
-`uname -m` affiche `x86_64` sur un système 64 bits Intel ou AMD, `arm64` sur un Mac à puce Apple silicon et `aarch64` sur un système Linux Arm 64 bits.
+`uname -m` affiche le nom du matériel de la machine, par exemple `x86_64` sur un système Linux 64 bits Intel ou AMD.
 
 > **Piège d'examen.** Le modèle de la carte mère est aussi imprimé sur la carte elle-même, en général entre les emplacements. Le modèle du processeur est sous le ventirad : lisez-le dans le système d'exploitation, jamais en démontant le ventirad.
 
@@ -47,9 +47,8 @@ lscpu
 La **mémoire (RAM)** contient les programmes et les données en cours d'utilisation ; elle se vide quand l'ordinateur s'éteint.
 
 - Les barrettes **DIMM** équipent les ordinateurs de bureau ; les barrettes **SO-DIMM**, plus courtes, équipent les ordinateurs portables et les PC compacts.
-- Chaque génération (DDR4, DDR5) a son détrompeur (encoche) à un endroit différent : une barrette d'une génération n'entre pas dans l'emplacement d'une autre.
-- Vérifiez dans le manuel de la carte mère le type pris en charge, la capacité maximale et l'ordre de remplissage des emplacements (les barrettes s'installent souvent par paires identiques).
-- Enfoncez la barrette bien droit jusqu'à ce que les loquets des deux extrémités s'enclenchent. Vérifiez ensuite le total dans le Gestionnaire des tâches (**Performances** > Mémoire) ou dans Paramètres > Système > Informations système.
+- N'achetez que le type de mémoire indiqué par le manuel de la carte mère ou de maintenance (par exemple DDR4 ou DDR5), et vérifiez-y la capacité maximale, l'ordre de remplissage des emplacements et si les barrettes doivent être identiques (même capacité et même vitesse).
+- Les barrettes ont un détrompeur : alignez l'encoche sur l'emplacement, puis enfoncez la barrette uniformément jusqu'à ce qu'elle soit complètement en place (elle s'enclenche avec un déclic). Vérifiez ensuite la mémoire RAM installée dans Paramètres > Système > Informations système ou dans le Gestionnaire des tâches (**Performances** > Mémoire).
 
 **Stockage interne**
 
@@ -60,7 +59,7 @@ La **mémoire (RAM)** contient les programmes et les données en cours d'utilisa
 | SSD M.2 SATA | Emplacement M.2, sans câble | M.2 est la forme de la carte ; celle-ci utilise toujours le protocole SATA |
 | SSD M.2 NVMe | Emplacement M.2, lignes PCIe, sans câble | Le plus rapide de la liste ; l'emplacement doit prendre en charge NVMe |
 
-**M.2** désigne un format (la carte et son emplacement), pas une vitesse : une carte M.2 est soit SATA, soit NVMe, et un emplacement M.2 donné peut accepter l'un, l'autre ou les deux. Le code de taille donne la largeur et la longueur en millimètres : **2280** signifie 22 mm de large et 80 mm de long. Un nouveau disque doit être initialisé et partitionné dans la **Gestion des disques** (Disk Management, `diskmgmt.msc`) avant que l'Explorateur de fichiers l'affiche.
+**M.2** désigne un format (la carte et son emplacement), pas une vitesse : une carte M.2 est soit SATA, soit NVMe, et un emplacement M.2 donné peut accepter l'un, l'autre ou les deux. Les cartes M.2 existent en plusieurs longueurs, indiquées dans leur nom de format (une carte **M.2 2280** mesure 80 mm de long) : l'emplacement doit accepter cette longueur. Un nouveau disque doit être initialisé et partitionné dans la **Gestion des disques** (Disk Management, `diskmgmt.msc`) avant que l'Explorateur de fichiers l'affiche.
 
 **Cartes d'extension**
 
@@ -76,14 +75,14 @@ Ordre d'installation : sauvegarder si le stockage est concerné, arrêter l'ordi
 
 | Interface | Utilisée par | Règle de compatibilité |
 | --- | --- | --- |
-| PCIe x1, x4, x8, x16 | Cartes réseau, sans fil, son, contrôleurs de stockage, cartes graphiques | Une carte entre dans un emplacement de sa largeur ou plus large (une carte x1 fonctionne dans un emplacement x16), pas dans un plus étroit. Les générations PCIe fonctionnent ensemble à la vitesse de la plus ancienne |
-| M.2 | SSD, cartes Wi-Fi et Bluetooth | Le détrompage de l'emplacement, le protocole pris en charge (SATA ou NVMe) et la longueur doivent correspondre à la carte |
+| PCIe x1, x4, x8, x16 | Cartes réseau, sans fil, son, contrôleurs de stockage, cartes graphiques | Le nombre est le nombre de lignes de l'emplacement ; la taille physique d'un emplacement et les lignes qu'il fournit peuvent différer, donc le manuel de la carte mère indique les cartes que chaque emplacement accepte. Les grandes cartes graphiques (double largeur) demandent un emplacement x16 |
+| M.2 | SSD, cartes Wi-Fi et Bluetooth | Le protocole pris en charge par l'emplacement (SATA, NVMe ou les deux) et la longueur de la carte doivent correspondre à la carte |
 | SATA | HDD, SSD 2,5 pouces, lecteurs optiques | Demande un port SATA libre et un connecteur d'alimentation SATA |
 | USB (panneau arrière ou connecteurs internes du panneau avant) | Périphériques externes, adaptateurs USB | Pas d'ouverture du boîtier ; vérifiez la version USB pour le débit |
 
 Avant de commander ou d'installer une carte, vérifiez :
 
-1. **Un emplacement libre** du bon type et de la bonne largeur, et qu'il n'est pas désactivé parce qu'un autre emplacement partage ses lignes (le manuel de la carte mère l'indique).
+1. **Un emplacement libre** du bon type et de la bonne largeur, et qu'il est disponible dans cette configuration : le manuel de la carte mère ou du serveur indique quand un emplacement dépend d'un autre composant ou est désactivé quand un autre connecteur est utilisé (sur le serveur Cisco UCS C240 M5, par exemple, certains emplacements de riser demandent le second processeur).
 2. **L'encombrement** : longueur et hauteur de la carte (équerre pleine hauteur ou low-profile) par rapport au boîtier.
 3. **L'alimentation** : puissance du PSU et connecteurs dont la carte a besoin.
 4. **La prise en charge du pilote** par le système d'exploitation et son architecture. Sous Windows on Arm, les applications x86 et x64 s'exécutent par émulation, mais les pilotes ne sont jamais émulés : un périphérique a besoin d'un **pilote Arm64**.
@@ -100,7 +99,7 @@ Un **pilote** est le logiciel qui permet à Windows d'utiliser un périphérique
 | --- | --- |
 | Installer un pilote plus récent | Clic droit sur le périphérique > **Mettre à jour le pilote** (Update driver) > recherche automatique (Search automatically for drivers), ou recherche sur l'ordinateur (Browse my computer for drivers) pour désigner un pilote téléchargé chez le fabricant |
 | Un périphérique ne fonctionne plus après une mise à jour du pilote | **Propriétés** du périphérique > onglet **Pilote** > **Version précédente du pilote** (Roll Back Driver), droits d'administrateur requis |
-| Réinstaller un pilote endommagé | Clic droit > **Désinstaller l'appareil** (Uninstall device), redémarrer (ou **Action** > **Rechercher les modifications sur le matériel**, Scan for hardware changes) : Windows réinstalle le pilote |
+| Réinstaller un pilote endommagé | Clic droit > **Désinstaller l'appareil** (Uninstall device), redémarrer (ou **Action** > **Rechercher les modifications sur le matériel**, Scan for hardware changes) : Windows tente de réinstaller le pilote ; certains appareils, comme les imprimantes, peuvent demander une réinstallation manuelle |
 | Désactiver un périphérique sans le supprimer | Clic droit > **Désactiver l'appareil** (Disable device) ; **Activer l'appareil** pour le réactiver |
 | Voir le fournisseur, la date et la version du pilote | **Propriétés** > onglet **Pilote** |
 | Lire le problème d'un périphérique | **Propriétés** > **Général** > **État du périphérique** (Device status) |
@@ -123,11 +122,11 @@ Les équipements électroniques contiennent des métaux, des plastiques et du ve
 | --- | --- |
 | Disques et tout appareil qui stocke des données | Supprimer d'abord les données : effacement sécurisé (sanitization) ou destruction physique du support selon la politique de l'entreprise (la référence habituelle est NIST SP 800-88, Guidelines for Media Sanitization) ; garder une trace |
 | Batteries, surtout lithium-ion | Les retirer et les recycler à part ; jamais dans les ordures ménagères ni les bacs de recyclage ; manipuler avec précaution une batterie gonflée et ne pas la percer |
-| Cartouches de toner et d'encre | Programmes de reprise ou de recyclage du fabricant |
+| Cartouches de toner et d'encre | Programmes de reprise ou de recyclage des fabricants et des revendeurs |
 | Ordinateurs et pièces en état de marche | Réemploi, mise à niveau ou don (après suppression des données) avant le recyclage |
 | Tout le reste | Un recycleur d'équipements électroniques certifié ou le programme de reprise du fabricant |
 
-- Aux États-Unis, l'EPA reconnaît deux normes de certification pour les recycleurs d'équipements électroniques : **R2** (Responsible Recycling) et **e-Stewards**. La certification signifie qu'un audit indépendant et accrédité a vérifié la façon dont le recycleur traite les équipements.
+- Aux États-Unis, l'EPA reconnaît deux normes de certification pour les recycleurs d'équipements électroniques : **R2** (Responsible Recycling) et **e-Stewards**. Demandez au recycleur quelle certification il détient.
 - Dans l'Union européenne, la directive DEEE (déchets d'équipements électriques et électroniques, WEEE en anglais) organise la collecte et le recyclage.
 - Respectez la réglementation locale et la politique de l'entreprise, et mettez à jour l'inventaire des actifs quand un équipement sort.
 
@@ -138,8 +137,8 @@ Les équipements électroniques contiennent des métaux, des plastiques et du ve
 
 - Carte mère : socket, emplacements RAM, emplacements PCIe et M.2, ports SATA, connecteurs d'alimentation, microprogramme. Formats ATX, microATX, Mini-ITX.
 - Lisez le processeur et la carte mère dans le Gestionnaire des tâches, les Informations système (`msinfo32`), À propos de ce Mac, `lscpu` et `uname -m`, pas en démontant le ventirad.
-- DIMM pour les ordinateurs de bureau, SO-DIMM pour les portables ; les générations DDR ne sont pas interchangeables.
-- M.2 est une forme : SATA ou NVMe. NVMe est le plus rapide. Les nouveaux disques s'initialisent dans la Gestion des disques.
-- Compatibilité : type et largeur de l'emplacement, encombrement, alimentation, pilote pour le système et l'architecture (pilotes Arm64 sous Windows on Arm), microprogramme.
+- DIMM pour les ordinateurs de bureau, SO-DIMM pour les portables ; acheter le type de mémoire indiqué par le manuel, encoche alignée, barrette complètement enfoncée.
+- M.2 est une forme : SATA ou NVMe, en plusieurs longueurs (2280 = 80 mm). NVMe est le plus rapide. Les nouveaux disques s'initialisent dans la Gestion des disques.
+- Compatibilité : type et largeur de l'emplacement (d'après le manuel), disponibilité de l'emplacement, encombrement, alimentation, pilote pour le système et l'architecture (pilotes Arm64 sous Windows on Arm), microprogramme.
 - Gestionnaire de périphériques : Mettre à jour le pilote, Version précédente du pilote, Désinstaller l'appareil puis rechercher les modifications, Désactiver, État du périphérique.
 - Déchets électroniques : suppression des données d'abord, batteries à part, recycleurs certifiés (R2, e-Stewards), jamais la poubelle.

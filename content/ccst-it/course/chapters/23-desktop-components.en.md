@@ -37,7 +37,7 @@ uname -m
 lscpu
 ```
 
-`uname -m` prints `x86_64` on an Intel or AMD 64-bit system, `arm64` on an Apple silicon Mac and `aarch64` on a 64-bit Arm Linux system.
+`uname -m` prints the machine hardware name, for example `x86_64` on a 64-bit Intel or AMD Linux system.
 
 > **Exam trap.** The motherboard model is also printed on the board itself, usually between the slots. The processor model is under the cooler: read it from the operating system, never by removing the cooler.
 
@@ -47,9 +47,8 @@ lscpu
 **Memory (RAM)** holds the programs and data in use; it is emptied when the computer turns off.
 
 - **DIMM** modules go in desktops; the shorter **SO-DIMM** modules go in laptops and small form factor PCs.
-- Each generation (DDR4, DDR5) has its notch in a different place: a module of one generation does not fit a slot of another.
-- Check the motherboard manual for the supported type, the maximum capacity and the order in which to fill the slots (modules are often installed in matched pairs).
-- Press the module straight down until the latches at both ends click. Then check the total in Task Manager (**Performance** > Memory) or in Settings > System > About.
+- Buy only the memory type the motherboard or service manual names (for example DDR4 or DDR5), and check there the maximum capacity, the order in which to fill the slots, and whether modules must be identical (same capacity and speed).
+- Modules are keyed: align the notch with the slot, then push the module down evenly until it is fully seated (it clicks into place). Then check the installed RAM in Settings > System > About or in Task Manager (**Performance** > Memory).
 
 **Internal storage**
 
@@ -60,7 +59,7 @@ lscpu
 | M.2 SATA SSD | M.2 slot, no cable | M.2 is the card's shape; this one still uses the SATA protocol |
 | M.2 NVMe SSD | M.2 slot, PCIe lanes, no cable | Fastest of the list; the slot must support NVMe |
 
-**M.2** names a form factor (the card and its slot), not a speed: an M.2 card is either SATA or NVMe, and a given M.2 slot may accept one or both. The size code gives width and length in millimetres: **2280** is 22 mm wide and 80 mm long. A new disk must be initialized and partitioned in **Disk Management** (`diskmgmt.msc`) before File Explorer shows it.
+**M.2** names a form factor (the card and its slot), not a speed: an M.2 card is either SATA or NVMe, and a given M.2 slot may accept one or both. M.2 cards come in several lengths, shown in their size name (an **M.2 2280** card is 80 mm long): the slot must hold that length. A new disk must be initialized and partitioned in **Disk Management** (`diskmgmt.msc`) before File Explorer shows it.
 
 **Expansion cards**
 
@@ -76,14 +75,14 @@ Installation order: back up if storage is involved, shut down, **unplug the powe
 
 | Interface | Used by | Compatibility rule |
 | --- | --- | --- |
-| PCIe x1, x4, x8, x16 | Network, wireless, sound, storage controller, graphics cards | A card fits a slot of its own width or wider (an x1 card works in an x16 slot), not a narrower one. PCIe generations work together at the speed of the older one |
-| M.2 | SSDs, Wi-Fi and Bluetooth cards | Slot keying, supported protocol (SATA or NVMe) and length must match the card |
+| PCIe x1, x4, x8, x16 | Network, wireless, sound, storage controller, graphics cards | The number is the slot's lane count; a slot's physical size and the lanes it provides can differ, so the motherboard manual says which cards each slot accepts. Large (double-wide) graphics cards need an x16 slot |
+| M.2 | SSDs, Wi-Fi and Bluetooth cards | The protocol the slot supports (SATA, NVMe or both) and the card length must match the card |
 | SATA | HDDs, 2.5-inch SSDs, optical drives | Needs a free SATA port and a SATA power connector |
 | USB (rear panel or front panel headers) | External devices, USB adapters | No case opening; check the USB version for speed |
 
 Before ordering or installing a card, check:
 
-1. **A free slot** of the right type and width, and that it is not disabled because another slot shares its lanes (the motherboard manual says so).
+1. **A free slot** of the right type and width, and that it is available in this configuration: the motherboard or server manual says when a slot depends on another component or is disabled while another connector is in use (in Cisco's UCS C240 M5 server, for example, some riser slots need the second processor).
 2. **Physical size**: card length and height (full-height or low-profile bracket) against the case.
 3. **Power**: PSU wattage and the connectors the card needs.
 4. **Driver support** for the operating system and its architecture. On Windows on Arm, x86 and x64 applications run through emulation, but drivers are never emulated: a device needs an **Arm64 driver**.
@@ -100,7 +99,7 @@ A **driver** is the software that lets Windows use a device. **Device Manager** 
 | --- | --- |
 | Install a newer driver | Right-click the device > **Update driver** > **Search automatically for drivers**, or **Browse my computer for drivers** to point to a driver downloaded from the manufacturer |
 | A device stopped working after a driver update | Device **Properties** > **Driver** tab > **Roll Back Driver** (administrator rights needed) |
-| Reinstall a damaged driver | Right-click > **Uninstall device**, restart (or **Action** > **Scan for hardware changes**): Windows reinstalls the driver |
+| Reinstall a damaged driver | Right-click > **Uninstall device**, restart (or **Action** > **Scan for hardware changes**): Windows tries to reinstall the driver; some devices, such as printers, may need a manual reinstall |
 | Turn a device off without removing it | Right-click > **Disable device**; **Enable device** to turn it back on |
 | See the driver's provider, date and version | **Properties** > **Driver** tab |
 | Read a device's problem | **Properties** > **General** > **Device status** |
@@ -123,11 +122,11 @@ Electronics contain valuable metals, plastics and glass, and hazardous substance
 | --- | --- |
 | Drives and any device that stores data | Remove the data first: sanitize (wipe) or physically destroy the storage according to company policy (NIST SP 800-88, Guidelines for Media Sanitization, is the usual reference); keep a record |
 | Batteries, especially lithium-ion | Remove them and recycle them separately; never in household garbage or recycling bins; handle swollen batteries with care and do not puncture them |
-| Toner and ink cartridges | Manufacturer return or recycling programs |
+| Toner and ink cartridges | Return or recycling programs of manufacturers and retailers |
 | Working computers and parts | Reuse, upgrade or donate (after data removal) before recycling |
 | Everything else | A certified electronics recycler or the manufacturer's take-back program |
 
-- In the United States, the EPA recognizes two certification standards for electronics recyclers: **R2** (Responsible Recycling) and **e-Stewards**. Certification means an independent, accredited audit checked how the recycler handles electronics.
+- In the United States, the EPA recognizes two certification standards for electronics recyclers: **R2** (Responsible Recycling) and **e-Stewards**. Ask a recycler which certification it holds.
 - In the European Union, the WEEE directive (waste electrical and electronic equipment) organizes collection and recycling.
 - Follow local regulations and company policy, and update the asset inventory when equipment leaves.
 
@@ -138,8 +137,8 @@ Electronics contain valuable metals, plastics and glass, and hazardous substance
 
 - Motherboard: socket, RAM slots, PCIe and M.2 slots, SATA ports, power connectors, firmware. Form factors ATX, microATX, Mini-ITX.
 - Read the processor and motherboard from Task Manager, System Information (`msinfo32`), About This Mac, `lscpu` and `uname -m`, not by taking the cooler off.
-- DIMM for desktops, SO-DIMM for laptops; DDR generations are not interchangeable.
-- M.2 is a shape: SATA or NVMe. NVMe is the fastest. New disks are initialized in Disk Management.
-- Compatibility: slot type and width, physical size, power, driver for the OS and architecture (Arm64 drivers on Windows on Arm), firmware.
+- DIMM for desktops, SO-DIMM for laptops; buy the memory type the manual names, notch aligned, fully seated.
+- M.2 is a shape: SATA or NVMe, in several lengths (2280 = 80 mm). NVMe is the fastest. New disks are initialized in Disk Management.
+- Compatibility: slot type and width (from the manual), slot availability, physical size, power, driver for the OS and architecture (Arm64 drivers on Windows on Arm), firmware.
 - Device Manager: Update driver, Roll Back Driver, Uninstall device then scan, Disable, Device status.
 - E-waste: data removal first, batteries separately, certified recyclers (R2, e-Stewards), never the trash.

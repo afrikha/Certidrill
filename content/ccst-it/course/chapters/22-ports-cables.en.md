@@ -52,7 +52,7 @@ USB-C is a **connector shape**; what a USB-C port does depends on the port and t
 | **UTP**, unshielded twisted pair | Four twisted pairs, no shield; twisting cancels most interference | Almost all office and home Ethernet |
 | **STP**, shielded twisted pair | Foil or braid around the pairs or the whole cable, which must be grounded | Places with strong electromagnetic interference (motors, industrial machines, power lines nearby) |
 
-Twisted-pair Ethernet is limited to **100 m** per cable run, from the switch to the device. The cable category sets the speed: **Category 5e** or better for 1 Gbit/s (1000BASE-T, all four pairs), **Category 6A** for 10 Gbit/s over 100 m.
+Twisted-pair Ethernet is limited to **100 m** per cable run, from the switch to the device. The cable category sets the speed: **Category 5 or higher** for 1 Gbit/s (1000BASE-T, all four pairs; Category 5e and 6 qualify), **Category 6A** for 10 Gbit/s over 100 m. Category 6 carries 10 Gbit/s only up to 55 m.
 
 > **Exam tip.** Interference near heavy machinery calls for STP (or fiber); a run longer than 100 m calls for a switch in between or fiber, not a better copper category.
 
@@ -79,7 +79,7 @@ An adapter changes the connector; a converter also changes the signal. The direc
 | USB-C laptop to an HDMI, DisplayPort, DVI or VGA display | USB-C to HDMI, DisplayPort, DVI or VGA adapter or cable; the USB-C port must support DisplayPort Alt Mode or Thunderbolt |
 | Digital output (HDMI, DisplayPort) to a VGA projector | **Active** converter: it contains a chip that turns the digital signal into analog |
 | VGA output to a digital input (HDMI, DVI-D) | **Active** converter: analog to digital |
-| DVI-I output to a VGA monitor | Simple passive adapter: DVI-I already carries the analog signal |
+| DVI-I output to a VGA monitor | Simple passive adapter: DVI-I combines digital and analog signals in the same connector, so the adapter only changes the connector |
 | DVI-D output to a VGA monitor | Passive adapter does not work: DVI-D has no analog signal |
 | Laptop with only USB-C, wired network needed | USB-C to Ethernet adapter |
 | USB-A flash drive on a USB-C-only laptop | USB-C to USB-A adapter |
@@ -112,6 +112,6 @@ Then check **both ends** of the cable, and that the device at the other end is o
 - USB-A host side, USB-B device side (printers), Micro USB older phones, USB-C reversible; USB-C capabilities (speed, power up to 240 W, video) depend on the port and cable.
 - Thunderbolt 3/4 use the USB-C connector, are marked with the bolt symbol, and accept USB-C devices; the reverse is not guaranteed.
 - Serial (DB-9, RS-232) survives for network equipment consoles, often through USB-to-serial adapters; Cisco console: 9600, 8 data bits, no parity, 1 stop bit.
-- RJ-45 for Ethernet (RJ-11 is for phones); UTP for most uses, STP where interference is strong; 100 m maximum; Cat 5e for 1 Gbit/s, Cat 6A for 10 Gbit/s.
+- RJ-45 for Ethernet (RJ-11 is for phones); UTP for most uses, STP where interference is strong; 100 m maximum; Cat 5 or higher for 1 Gbit/s, Cat 6A for 10 Gbit/s at 100 m (Cat 6: 55 m).
 - Desktop: IEC power cord; laptop: power brick with barrel, USB-C or MagSafe connector and enough wattage; mobile: USB-C, Micro USB or Lightning.
 - Digital to analog (or analog to digital) needs an active converter; adapters never add a capability the port lacks.

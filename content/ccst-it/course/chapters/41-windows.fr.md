@@ -32,7 +32,7 @@ Où peut se trouver la clé :
 | Appareil professionnel ou scolaire (Microsoft Entra ID) | `https://aka.ms/aadrecoverykey` : **Appareils**, sélectionnez l'appareil, **View BitLocker Keys** ; ou le support la lit dans la console de gestion |
 | Tout appareil | Une impression papier ou un fichier texte sur une clé USB enregistrés à l'activation de BitLocker |
 
-Procédure du support : **vérifiez l'identité de l'appelant** selon la procédure de l'organisation, confirmez l'appareil et l'ID de clé, communiquez la clé, puis cherchez pourquoi la récupération s'est déclenchée (mise à jour du microprogramme, changement matériel) et documentez-le dans le ticket. Le support Microsoft ne peut ni retrouver ni recréer une clé perdue : sans elle, les données du disque sont perdues et l'appareil doit être réinitialisé.
+Procédure du support, dans l'ordre de Microsoft : **vérifiez l'identité de l'appelant** selon la procédure de l'organisation, notez le nom de l'appareil et l'ID de clé, localisez la clé, cherchez pourquoi la récupération s'est déclenchée (mise à jour du microprogramme, changement matériel) **avant** de communiquer la clé, puis communiquez-la et documentez l'appel dans le ticket. La clé ayant été divulguée, le processus de Microsoft remplace ensuite (fait pivoter) le mot de passe de récupération. Le support Microsoft ne peut ni retrouver ni recréer une clé perdue : sans elle, les données du disque sont perdues et l'appareil doit être réinitialisé.
 
 > **Piège d'examen.** Une clé de récupération est aussi sensible qu'un mot de passe. La lire à un appelant non vérifié est une réussite d'ingénierie sociale, pas un bon service. Et l'ID de clé n'est pas la clé : l'utilisateur saisit les 48 chiffres.
 
@@ -51,7 +51,7 @@ Procédure du support : **vérifiez l'identité de l'appelant** selon la procéd
 
 Sur les appareils de l'entreprise, le service informatique pilote en général les mises à jour de façon centralisée : l'utilisateur peut voir un message indiquant que certains paramètres sont gérés par son organisation. Le technicien suit cette politique au lieu de suspendre ou d'ignorer les mises à jour en local.
 
-Les **applications** se mettent à jour de plusieurs façons : les applications du Microsoft Store depuis le Store ; Microsoft Edge depuis **Paramètres > À propos de Microsoft Edge** ; les applications Microsoft 365 depuis **Fichier > Compte > Options de mise à jour > Mettre à jour** (File > Account > Update Options > Update Now) ; beaucoup d'autres applications depuis leur propre menu de recherche de mises à jour. Le Gestionnaire de package Windows (winget) liste et installe en ligne de commande les mises à niveau disponibles :
+Les **applications** se mettent à jour de plusieurs façons : les applications du Microsoft Store depuis le Store ; Microsoft Edge depuis **Paramètres > À propos de Microsoft Edge** ; les applications Microsoft 365 depuis **Fichier > Compte > Options de mise à jour > Mettre à jour** (File > Account > Update Options > Update Now ; quand **Options de mise à jour** est absent, l'organisation gère les mises à jour d'Office : escaladez au lieu de chercher un contournement) ; beaucoup d'autres applications depuis leur propre menu de recherche de mises à jour. Le Gestionnaire de package Windows (winget) liste et installe en ligne de commande les mises à niveau disponibles :
 
 ```powershell
 winget upgrade
@@ -76,7 +76,7 @@ Dans Microsoft Edge : **Paramètres et plus** (les trois points) **> Paramètres
 | Cookies et autres données de site | L'utilisateur est déconnecté des sites web et perd leurs préférences |
 | Historique de navigation | La liste des pages visitées disparaît ; ne corrige pas à lui seul les problèmes d'affichage |
 
-Si la synchronisation est active, l'effacement dans Edge s'applique à tous les appareils connectés avec le même profil : désactivez d'abord la synchronisation pour n'effacer que sur cet appareil.
+Si la synchronisation est active, les éléments qu'Edge synchronise sont effacés sur tous les appareils synchronisés, pas seulement sur celui-ci. Les images et fichiers mis en cache ne sont pas un élément synchronisé : les effacer ne concerne que cet appareil.
 
 > **Piège d'examen.** Videz d'abord le **cache** pour un problème d'affichage. Effacer les **cookies** déconnecte aussi l'utilisateur de tous les sites : prévenez-le avant de le faire.
 
@@ -210,7 +210,7 @@ Les raccourcis d'accessibilité peuvent s'activer par accident : un utilisateur 
 ## Points clés
 
 - Affichage : Paramètres > Système > Affichage (Détecter, Identifier, disposition, écran principal, échelle) ; Windows+P pour Dupliquer ou Étendre ; luminosité d'un écran externe sur l'écran lui-même.
-- Clé de récupération BitLocker : 48 chiffres, repérée par l'ID de clé ; compte Microsoft ou Entra ID ; vérifier l'identité avant de la donner.
+- Clé de récupération BitLocker : 48 chiffres, repérée par l'ID de clé ; compte Microsoft ou Entra ID ; vérifier l'identité, noter l'ID de clé, chercher la cause, puis la donner.
 - Windows Update : rechercher, heures d'activité, suspendre, mises à jour facultatives, désinstaller des mises à jour ; `winget upgrade --all` pour les applications.
 - Videz le cache pour les problèmes d'affichage ; effacer les cookies déconnecte l'utilisateur.
 - Gestionnaire des tâches (Ctrl+Maj+Échap) : Fin de tâche, Applications de démarrage, Détails ; `taskkill /im` ou `/pid`, `/f`, `/t`.

@@ -36,7 +36,7 @@ macOS demande l'accord de l'utilisateur avant qu'une application utilise des res
 
 La liste Caméra n'affiche que les applications qui ont demandé l'accès. Après la modification d'une autorisation, il peut falloir quitter puis rouvrir l'application. Sur un Mac géré par l'organisation (MDM), certaines autorisations sont fixées par le service informatique et ne peuvent pas être modifiées localement.
 
-**Ouvrir des applications venant d'ailleurs que l'App Store.** Gatekeeper, chez Apple, contrôle les applications téléchargées. Dans **Confidentialité et sécurité**, sous **Sécurité**, le réglage qui autorise les applications téléchargées (**Allow apps downloaded from**) propose **App Store** ou **App Store and identified developers** (App Store et développeurs identifiés) ; un Mac géré peut ne pas afficher ces réglages. Quand macOS bloque une application non notariée ou d'un développeur non identifié, l'utilisateur peut aller dans **Confidentialité et sécurité**, faire défiler et cliquer sur **Ouvrir quand même** (Open Anyway), puis confirmer avec **Ouvrir** ; l'application est enregistrée comme exception. Ne le faites que pour un logiciel approuvé par l'organisation : l'App Store reste la source la plus sûre.
+**Ouvrir des applications venant d'ailleurs que l'App Store.** Gatekeeper, chez Apple, contrôle les applications téléchargées. Dans **Confidentialité et sécurité**, sous **Sécurité**, le réglage **Autoriser les applications téléchargées de** (Allow apps downloaded from) propose **App Store** ou **App Store et développeurs identifiés** ; un Mac géré peut ne pas afficher ces réglages. Quand macOS bloque une application non notariée ou d'un développeur non identifié, l'utilisateur peut aller dans **Confidentialité et sécurité**, faire défiler et cliquer sur **Ouvrir quand même** (Open Anyway), puis confirmer avec **Ouvrir** ; l'application est enregistrée comme exception. Ne le faites que pour un logiciel approuvé par l'organisation : l'App Store reste la source la plus sûre.
 
 > **Piège d'examen.** « Webex affiche un carré noir au lieu de ma caméra » sur un Mac est d'abord un problème d'autorisation **Caméra** : vérifiez Confidentialité et sécurité avant de réinstaller l'application ou de remplacer la caméra.
 
@@ -48,7 +48,7 @@ Un disque connecté se **monte** normalement tout seul et apparaît dans la barr
 1. Vérifiez le câble, le port et l'alimentation du disque (les disques de bureau ont leur propre alimentation).
 2. Ouvrez l'**Utilitaire de disque** (Applications > Utilitaires). Choisissez l'affichage de tous les appareils (**View > Show All Devices**) pour voir l'appareil physique, pas seulement ses volumes.
 3. Si le volume est listé mais grisé (il a été éjecté), sélectionnez-le et cliquez sur **Monter** (Mount).
-4. Si le volume a des erreurs, lancez **S.O.S.** (First Aid), en commençant par le dernier volume et en remontant jusqu'à l'appareil.
+4. Si le volume a des erreurs, lancez **S.O.S.** (First Aid) sur chaque volume, puis sur chaque conteneur, puis sur le périphérique de stockage lui-même.
 
 Les problèmes d'écriture viennent en général du **format** :
 
@@ -60,7 +60,7 @@ Les problèmes d'écriture viennent en général du **format** :
 | **MS-DOS (FAT)** | Oui | Oui | Partagé avec Windows ; ancien et limité |
 | **NTFS** | Oui | Non | Format Windows : lecture seule sur un Mac |
 
-Autres causes quand le Mac ne peut pas enregistrer sur un disque : le disque est plein, c'est un disque de sauvegarde **Time Machine** (utilisable seulement pour les sauvegardes), ou la propriété bloque l'écriture (Finder, **Lire les informations** (Get Info), **Partage et permissions**, option qui ignore la propriété sur ce volume (**Ignore ownership on this volume**)). Reformater avec l'Utilitaire de disque **efface** le disque : sauvegardez d'abord ses données.
+Autres causes quand le Mac ne peut pas enregistrer sur un disque : le disque est plein, c'est un disque de sauvegarde **Time Machine** (utilisable seulement pour les sauvegardes), ou la propriété bloque l'écriture (Finder, **Lire des informations** (Get Info), **Partage et permissions**, **Ignorer les autorisations de ce volume** (Ignore ownership on this volume)). Reformater avec l'Utilitaire de disque **efface** le disque : sauvegardez d'abord ses données.
 
 Avant de débrancher, **éjectez** le disque (bouton d'éjection dans la barre latérale du Finder) : une déconnexion pendant une écriture peut corrompre des fichiers.
 
@@ -71,7 +71,7 @@ Avant de débrancher, **éjectez** le disque (bouton d'éjection dans la barre l
 
 Dans **Safari** :
 
-- **Historique > Effacer l'historique** (History > Clear History), puis choisissez la période. Cela supprime l'historique des pages visitées, les recherches récentes et les données associées. Avec iCloud pour Safari, la suppression s'applique aussi aux autres appareils de l'utilisateur.
+- **Historique > Effacer l'historique** (History > Clear History), puis choisissez la période. Cela supprime l'historique des pages visitées, les recherches récentes et les données associées ; les fichiers que l'utilisateur a téléchargés restent sur le Mac. Avec iCloud pour Safari, la suppression s'applique aussi aux autres appareils de l'utilisateur.
 - **Safari > Réglages > Confidentialité**, puis la gestion des données des sites web (**Manage Website Data**) : sélectionnez un ou plusieurs sites, puis **Supprimer** ou **Tout supprimer** (Remove, Remove All). Cela efface les cookies et les données stockées par ces sites ; l'utilisateur peut être **déconnecté** et le comportement des sites peut changer.
 
 Supprimer les données du seul site qui pose problème est la correction la moins gênante. Chrome, Edge et Firefox sur Mac ont leurs propres réglages pour supprimer les fichiers en cache, comme sous Windows.
@@ -104,7 +104,7 @@ Pour arrêter un processus : sélectionnez-le, cliquez sur le bouton **Arrêter*
 | **Quitter** (Quit) | Le processus se ferme quand c'est sans risque ; il ne se ferme pas si cela peut perdre des données ou perturber une autre application |
 | **Forcer à quitter** (Force Quit) | Le processus se ferme immédiatement : les données non enregistrées sont perdues, et les processus qui en dépendent peuvent être touchés |
 
-Quitter un processus appartenant à un autre utilisateur ou au système peut demander un mot de passe d'administrateur. Pour voir ce qui dépend d'un processus, choisissez l'affichage hiérarchique de tous les processus (**View > All Processes, Hierarchically**).
+Quitter un processus appartenant à un autre utilisateur ou au système peut demander un mot de passe d'administrateur. Pour voir ce qui dépend d'un processus, choisissez **Présentation > Toutes les op., hiérarchiquement** (View > All Processes, Hierarchically).
 
 Pour une application figée, l'utilisateur peut aussi appuyer sur **Option-Commande-Échap** (ou choisir **menu Pomme > Forcer à quitter**), sélectionner l'application et cliquer sur **Forcer à quitter**.
 
@@ -117,7 +117,7 @@ Pour une application figée, l'utilisateur peut aussi appuyer sur **Option-Comma
 
 - **Dossiers Bureau et Documents** (Desktop & Documents Folders) : dans **Réglages Système > [nom de l'utilisateur] > iCloud > Drive**, cette option déplace les dossiers Bureau et Documents dans iCloud Drive. Désactivez tout autre service qui synchronise déjà ces dossiers.
 - **Optimiser le stockage du Mac** (Optimize Mac Storage) : quand l'espace manque, le Mac garde certains fichiers uniquement dans iCloud et les télécharge à la demande.
-- **Récupérer des fichiers supprimés** : sur iCloud.com, **Supprimés récemment** (Recently Deleted) dans iCloud Drive, ou **Récupération de données** (Data Recovery, `icloud.com/recovery`) pour les fichiers supprimés dans d'autres applications, dans un délai de **30 jours**. Les fichiers supprimés définitivement ne sont pas récupérables.
+- **Récupérer des fichiers supprimés** : sur iCloud.com, **Suppressions récentes** (Recently Deleted) dans iCloud Drive, ou **Récupération de données** (Data Recovery, `icloud.com/recovery`) pour les fichiers supprimés dans d'autres applications, dans un délai de **30 jours**. Les fichiers supprimés définitivement ne sont pas récupérables.
 
 **Time Machine** sauvegarde tout le Mac sur un **disque externe** (USB ou Thunderbolt, idéalement d'au moins deux fois la capacité du Mac) ou un emplacement réseau ; elle est locale, pas dans le cloud :
 
@@ -129,7 +129,7 @@ Pour une application figée, l'utilisateur peut aussi appuyer sur **Option-Comma
 | Besoin | Outil |
 | --- | --- |
 | Mêmes fichiers sur le Mac, l'iPhone et l'iPad | iCloud Drive |
-| Récupérer un fichier supprimé d'iCloud Drive dans les 30 derniers jours | iCloud.com, Supprimés récemment |
+| Récupérer un fichier supprimé d'iCloud Drive dans les 30 derniers jours | iCloud.com, Suppressions récentes |
 | Récupérer la version d'hier d'un document, ou tout le Mac après une panne de disque | Time Machine |
 
 > **Piège d'examen.** iCloud Drive synchronise : un fichier supprimé sur le Mac disparaît partout, et n'est récupérable que pendant 30 jours. **Time Machine** conserve un historique des versions sur un disque séparé : c'est la réponse pour « restaurer tout le Mac » ou « revenir à la version de la semaine dernière ».

@@ -52,7 +52,7 @@ Le **RJ-45** est le connecteur modulaire à 8 broches des câbles Ethernet à pa
 | **UTP**, paire torsadée non blindée | Quatre paires torsadées, sans blindage ; la torsade annule l'essentiel des interférences | Presque tout l'Ethernet de bureau et domestique |
 | **STP**, paire torsadée blindée | Feuillard ou tresse autour des paires ou du câble entier, qui doit être relié à la terre | Lieux à fortes interférences électromagnétiques (moteurs, machines industrielles, lignes électriques proches) |
 
-L'Ethernet à paires torsadées est limité à **100 m** par câble, du commutateur à l'appareil. La catégorie du câble fixe le débit : **catégorie 5e** ou mieux pour 1 Gbit/s (1000BASE-T, les quatre paires), **catégorie 6A** pour 10 Gbit/s sur 100 m.
+L'Ethernet à paires torsadées est limité à **100 m** par câble, du commutateur à l'appareil. La catégorie du câble fixe le débit : **catégorie 5 ou supérieure** pour 1 Gbit/s (1000BASE-T, les quatre paires ; les catégories 5e et 6 conviennent), **catégorie 6A** pour 10 Gbit/s sur 100 m. La catégorie 6 ne porte 10 Gbit/s que jusqu'à 55 m.
 
 > **Conseil d'examen.** Des interférences près de machines lourdes appellent du STP (ou de la fibre) ; une longueur de plus de 100 m appelle un commutateur intermédiaire ou de la fibre, pas une meilleure catégorie de cuivre.
 
@@ -79,7 +79,7 @@ Un adaptateur change le connecteur ; un convertisseur change aussi le signal. Le
 | Portable USB-C vers un écran HDMI, DisplayPort, DVI ou VGA | Adaptateur ou câble USB-C vers HDMI, DisplayPort, DVI ou VGA ; le port USB-C doit prendre en charge le mode alternatif DisplayPort ou Thunderbolt |
 | Sortie numérique (HDMI, DisplayPort) vers un vidéoprojecteur VGA | Convertisseur **actif** : il contient une puce qui transforme le signal numérique en analogique |
 | Sortie VGA vers une entrée numérique (HDMI, DVI-D) | Convertisseur **actif** : analogique vers numérique |
-| Sortie DVI-I vers un écran VGA | Simple adaptateur passif : le DVI-I transporte déjà le signal analogique |
+| Sortie DVI-I vers un écran VGA | Simple adaptateur passif : le DVI-I combine signaux numériques et analogiques dans le même connecteur, l'adaptateur ne change donc que le connecteur |
 | Sortie DVI-D vers un écran VGA | Un adaptateur passif ne fonctionne pas : le DVI-D n'a pas de signal analogique |
 | Portable uniquement USB-C, réseau filaire nécessaire | Adaptateur USB-C vers Ethernet |
 | Clé USB-A sur un portable uniquement USB-C | Adaptateur USB-C vers USB-A |
@@ -112,6 +112,6 @@ Vérifiez ensuite **les deux extrémités** du câble, et que l'appareil à l'au
 - USB-A côté hôte, USB-B côté appareil (imprimantes), Micro USB anciens téléphones, USB-C réversible ; les capacités de l'USB-C (débit, alimentation jusqu'à 240 W, vidéo) dépendent du port et du câble.
 - Thunderbolt 3/4 utilisent le connecteur USB-C, sont marqués du symbole éclair et acceptent les appareils USB-C ; l'inverse n'est pas garanti.
 - Le port série (DB-9, RS-232) survit pour les consoles d'équipements réseau, souvent via des adaptateurs USB-série ; console Cisco : 9600, 8 bits de données, pas de parité, 1 bit d'arrêt.
-- RJ-45 pour l'Ethernet (RJ-11 pour le téléphone) ; UTP dans la plupart des cas, STP là où les interférences sont fortes ; 100 m au maximum ; catégorie 5e pour 1 Gbit/s, 6A pour 10 Gbit/s.
+- RJ-45 pour l'Ethernet (RJ-11 pour le téléphone) ; UTP dans la plupart des cas, STP là où les interférences sont fortes ; 100 m au maximum ; catégorie 5 ou supérieure pour 1 Gbit/s, 6A pour 10 Gbit/s sur 100 m (catégorie 6 : 55 m).
 - Ordinateur de bureau : cordon secteur IEC ; portable : bloc chargeur avec connecteur jack, USB-C ou MagSafe et une puissance suffisante ; mobile : USB-C, Micro USB ou Lightning.
 - Du numérique vers l'analogique (ou l'inverse), il faut un convertisseur actif ; un adaptateur n'ajoute jamais une capacité qui manque au port.

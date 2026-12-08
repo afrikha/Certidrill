@@ -5,16 +5,16 @@ Une grande partie du support de premier niveau se fait à distance : le technici
 
 | Outil | Plateforme | Fonctionnement | Utilisateur présent ? | À retenir pour l'examen |
 | --- | --- | --- | --- | --- |
-| **Bureau à distance (Remote Desktop, RDP)** | Hôte Windows ; clients pour Windows (Connexion Bureau à distance), macOS et iOS (Windows App), Android | Ouvre une session de bureau sur l'ordinateur distant avec le protocole Remote Desktop Protocol, port TCP **3389** par défaut | Non : adapté à l'accès sans surveillance à un ordinateur ou à un serveur | L'hôte doit exécuter une édition **Pro** ; Windows Famille doit être mis à niveau pour être hôte. S'active dans Paramètres > Système > Bureau à distance |
+| **Bureau à distance (Remote Desktop, RDP)** | Hôte Windows ; clients pour Windows (Connexion Bureau à distance), macOS et iOS (Windows App), Android | Ouvre une session de bureau sur l'ordinateur distant avec le protocole Remote Desktop Protocol, port TCP **3389** par défaut | Non : le technicien saisit le nom du PC et se connecte avec un compte ; la procédure de Microsoft ne prévoit aucune étape pour une personne devant le PC distant, ce qui convient au travail sur un ordinateur ou un serveur sans surveillance | L'hôte doit exécuter une édition **Pro** ; Windows Famille doit être mis à niveau pour être hôte. S'active dans Paramètres > Système > Bureau à distance |
 | **Assistance à distance (Remote Assistance)** | Windows | L'utilisateur demande de l'aide et l'assistant voit la propre session de l'utilisateur, puis peut en prendre le contrôle avec son autorisation | Oui | Ancien outil intégré pour l'aide en présence de l'utilisateur |
 | **Assistance rapide (Quick Assist)** | Windows (macOS seulement avec le Support Microsoft) | L'assistant se connecte et obtient un **code de sécurité limité dans le temps** ; l'utilisateur le saisit, **autorise** le partage d'écran, puis autorise ou refuse la **prise de contrôle** ; fonctionne en HTTPS, port 443 | Oui | L'assistant a besoin d'un compte Microsoft ou de Microsoft Entra ID ; l'utilisateur qui partage ne se connecte pas |
-| **Webex** (le « Cisco Webex » des thèmes d'examen) | Windows, macOS, mobiles | Pendant une réunion, le présentateur partage son écran ; un participant demande le contrôle et le présentateur l'accorde | Oui | Le contrôle à distance peut être désactivé par l'organisateur et, pour toute l'organisation, dans Control Hub |
+| **Webex** (le « Cisco Webex » des thèmes d'examen) | Windows, macOS, mobiles | Pendant une réunion, le présentateur partage son écran ; un participant demande le contrôle et le présentateur l'accorde | Oui | Le contrôle ne vient que du présentateur qui le donne ou accepte une demande ; l'organisateur ou le coorganisateur peut désactiver le contrôle à distance pour les participants |
 | **Gestion à distance (Remote Management)** | macOS ; aussi des plateformes de gestion | Sur un Mac, le réglage **Gestion à distance** (Réglages Système > Général > Partage) permet à Apple Remote Desktop de le gérer ; les plateformes de supervision et de gestion à distance (RMM) et **Remote Help** de Microsoft Intune font de même pour des parcs gérés | Pas toujours | Partage d'écran et Gestion à distance ne peuvent pas être activés en même temps |
-| **TeamViewer** | Windows, macOS, Linux, mobiles | Contrôle à distance multiplateforme via les serveurs de TeamViewer ; TCP/UDP **5938** d'abord, puis TCP 443, puis TCP 80 | Avec ou sans surveillance | Connexions sortantes uniquement, aucun port entrant à ouvrir |
+| **TeamViewer** | Windows, macOS, Linux, mobiles | Contrôle à distance multiplateforme via les serveurs de TeamViewer ; TCP/UDP **5938** d'abord, puis TCP 443, puis TCP 80 | Selon la façon dont l'organisation le déploie | Connexions sortantes uniquement, aucun port entrant à ouvrir |
 | **VNC** (Virtual Network Computing) | Toutes (nombreux clients et serveurs) | Partage l'écran avec le protocole **RFB** (RFC 6143), port TCP **5900** | Avec ou sans surveillance | RFB seul n'offre qu'une vérification de mot de passe faible et ne protège pas le flux de données : le faire passer dans un tunnel SSH ou un VPN. Le partage d'écran de macOS est compatible VNC |
 | **pcAnywhere** | — | Ancien produit de contrôle à distance de Symantec | — | **Abandonné** : jamais la réponse pour un déploiement actuel |
 
-> **Piège d'examen.** Bureau à distance et Assistance à distance ne sont pas la même chose. Le Bureau à distance donne au technicien une session de bureau sur l'ordinateur, sans personne à l'autre bout ; l'Assistance à distance et l'Assistance rapide **partagent la session d'un utilisateur présent**, qui doit accepter. Quand l'utilisateur veut regarder et apprendre, choisissez un outil avec utilisateur présent.
+> **Piège d'examen.** Bureau à distance et Assistance à distance ne sont pas la même chose. Le Bureau à distance permet au technicien d'utiliser l'ordinateur comme s'il était devant, sans étape d'acceptation à l'autre bout ; l'Assistance à distance et l'Assistance rapide **partagent la session d'un utilisateur présent**, qui doit accepter. Quand l'utilisateur veut regarder et apprendre, choisissez un outil avec utilisateur présent.
 
 <!-- section: remote-session | objectives: 6.1.1 -->
 ## Conduire une session de support à distance en sécurité
@@ -27,6 +27,8 @@ Une session d'Assistance rapide, telle que Microsoft la documente, suit cet ordr
 4. L'utilisateur le saisit sous **Obtenir de l'aide** et sélectionne **Envoyer**.
 5. L'utilisateur sélectionne **Autoriser** pour partager son écran.
 6. L'assistant sélectionne **Demander le contrôle** ; l'utilisateur l'autorise ou le refuse.
+
+Avec le contrôle, l'assistant a **les mêmes autorisations que l'utilisateur** qui partage son écran sur cet appareil ; dans certains cas, l'utilisateur doit répondre à des invites d'autorisation d'application (**Contrôle de compte d'utilisateur**, User Account Control) pour l'assistant.
 
 Bonnes pratiques valables pour tous les outils :
 
@@ -48,7 +50,6 @@ Les outils d'IA se répartissent en deux familles :
 | Objectif | Repère des motifs dans des données historiques pour classer, détecter ou prévoir | Crée du contenu nouveau (texte, images, audio, code) en réponse à une demande |
 | Résultat | Une prédiction, un score, une catégorie, une recommandation | Une réponse, un résumé, un script, un projet d'article |
 | Exemples au support | Prévenir qu'un disque risque de tomber en panne ; orienter un ticket vers la bonne file ; signaler une connexion inhabituelle | Expliquer un message d'erreur ; rédiger la réponse à un utilisateur ; résumer un long historique de ticket |
-| Même entrée deux fois | Le même résultat | Peut-être une réponse différente à chaque fois |
 
 **Bien interroger l'IA.** Donnez le contexte et les faits, jamais les secrets :
 
@@ -110,7 +111,7 @@ Une **base de connaissances** (KB) est une bibliothèque d'articles qui décrive
 | **Du secteur** | Les éditeurs | Problèmes connus, corrections et contournements pour leurs produits, notes de mise à jour | Un article du support Microsoft sur une mise à jour Windows, un article du support Apple, une note technique Cisco |
 | **Interne** | Votre équipe de support | Procédures et corrections pour **votre** environnement : logiciels approuvés, imprimantes, VPN, contacts d'escalade | « Reconnecter le lecteur mappé de la comptabilité après un changement de mot de passe » |
 
-Cherchez d'abord dans la **base interne** : elle connaît votre configuration et vos procédures. Utilisez ensuite les articles des éditeurs. Après avoir résolu un nouveau problème, **mettez à jour la documentation interne avec les résultats** (la seconde moitié de l'objectif 6.2) : liez l'article au ticket, et rédigez-le pour qu'un autre technicien puisse le suivre sans vous.
+Cherchez d'abord dans la **base interne** : elle connaît votre configuration et vos procédures. Utilisez ensuite les articles des éditeurs. Après avoir résolu un nouveau problème, **mettez à jour la documentation interne avec les résultats** (la seconde moitié de l'objectif 6.2) : liez l'article au ticket, et rédigez-le pour qu'un autre technicien puisse le suivre sans vous. Le modèle général de dépannage de Cisco demande la même chose : documenter chaque problème résolu avec sa solution, pour constituer une base de problèmes et de réponses.
 
 ```text
 Title: Outlook asks for password repeatedly after password change
@@ -130,7 +131,7 @@ Gardez les articles **à jour** : relisez-les après les changements de l'enviro
 <!-- section: key-points -->
 ## Points clés
 
-- Bureau à distance : RDP, TCP 3389, hôte en édition Pro, aucun utilisateur nécessaire. Assistance à distance et Assistance rapide : utilisateur présent, qui accepte ; l'Assistance rapide utilise un code limité dans le temps et HTTPS 443.
+- Bureau à distance : RDP, TCP 3389, hôte en édition Pro, aucune étape d'acceptation sur le PC distant. Assistance à distance et Assistance rapide : utilisateur présent, qui accepte ; l'Assistance rapide utilise un code limité dans le temps et HTTPS 443, et l'assistant obtient les autorisations de l'utilisateur qui partage (celui-ci peut devoir répondre aux invites du Contrôle de compte d'utilisateur).
 - Webex : le participant demande le contrôle et le présentateur l'accorde. TeamViewer : 5938, puis 443, puis 80, en sortie uniquement. VNC : RFB, TCP 5900, sécurité faible, à faire passer dans un tunnel. pcAnywhere est abandonné.
 - Sessions à distance : ticket, identité vérifiée, consentement, outils approuvés, session fermée et documentée ; les appels de « support » non sollicités sont des arnaques.
 - L'IA prédictive classe et prévoit ; l'IA générative crée du contenu. Vérifier les réponses de l'IA, rester responsable, et ne jamais mettre de données confidentielles ni de PII dans des outils d'IA non approuvés.

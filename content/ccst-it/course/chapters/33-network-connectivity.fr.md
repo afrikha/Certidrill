@@ -47,7 +47,7 @@ Ethernet adapter Ethernet:
    Connection-specific DNS Suffix  . :
    DHCP Enabled. . . . . . . . . . . : Yes
    Autoconfiguration Enabled . . . . : Yes
-   Link-local IPv6 Address . . . . . : fe80::1c2d:3e4f:5a6b:7c8d%12
+   Link-local IPv6 Address . . . . . : fe80::1c2d:3e4f:5a6b:7c8d%12(Preferred)
    Autoconfiguration IPv4 Address. . : 169.254.23.7(Preferred)
    Subnet Mask . . . . . . . . . . . : 255.255.0.0
    Default Gateway . . . . . . . . . :
@@ -178,7 +178,7 @@ ip route
 | Commande | Rôle | Particularités selon la plateforme |
 | --- | --- | --- |
 | `ping` | Envoie des demandes d'écho ICMP et affiche les réponses et les temps aller-retour | Windows envoie **4** demandes par défaut (`/t` jusqu'à interruption, `/n` fixe le nombre) ; macOS et Linux continuent jusqu'à Ctrl+C (`-c` fixe le nombre) |
-| `ping /6`, `ping -6`, `ping6` | Ping en IPv6 | Windows : `ping /6` ou une adresse IPv6 ; macOS : `ping6` ; Linux : `ping -6` (un lien `ping6` donne le même résultat) |
+| `ping /6`, `ping -6` | Ping en IPv6 | Windows : `ping /6` ou une adresse IPv6 ; Linux : `ping -6` (l'ancien programme `ping6` est fusionné dans `ping` ; un lien `ping6` donne le même résultat) |
 | `tracert` (Windows), `traceroute` (macOS, Linux) | Liste les routeurs du chemin, saut par saut, jusqu'à **30 sauts** par défaut | Une ligne de `*` signifie que ce saut n'a pas répondu à temps ; `/d` (Windows) ou `-n` (Linux) évite la résolution des noms |
 | `traceroute6` | Traceroute en IPv6 | Linux : équivalent de `traceroute -6` ; Windows : `tracert /6` |
 | `nslookup` | Interroge le DNS : `nslookup nom` utilise le serveur par défaut, `nslookup nom serveur` interroge un serveur donné | Erreur « Nonexistent domain » : le nom n'existe pas ; « timed out » : le serveur n'a pas répondu |
@@ -196,7 +196,7 @@ netstat -ano
 
 ```bash
 ping -c 4 192.0.2.80
-ping6 2001:db8::80
+ping -6 2001:db8::80
 traceroute www.example.com
 traceroute6 www.example.com
 ss -tlnp

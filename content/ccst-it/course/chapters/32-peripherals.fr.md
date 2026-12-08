@@ -11,7 +11,8 @@ Les périphériques génèrent beaucoup de tickets de premier niveau : une impri
 | Bluetooth ou Wi-Fi Direct | Liaison sans fil directe | Appairage effectué, appareils à portée |
 
 - **Windows 11** : Paramètres > **Bluetooth et appareils** > **Imprimantes et scanners** > **Ajouter un appareil** (Settings > Bluetooth & devices > Printers & scanners > Add device). Sélectionnez l'imprimante pour ouvrir sa file d'attente, imprimer une page de test ou modifier les préférences.
-- **macOS** : menu Pomme > **Réglages Système** > **Imprimantes et scanners** > **Ajouter une imprimante, un scanner ou un fax**. Pour une imprimante réseau absente de la liste, cliquez sur **IP** et saisissez l'adresse IP ou le nom d'hôte, avec un protocole : AirPrint, Internet Printing Protocol (IPP), Line Printer Daemon (LPD) ou HP Jetdirect - Socket. macOS utilise **AirPrint** avec les imprimantes compatibles, donc aucun pilote n'est en général nécessaire ; sinon, installez le logiciel du fabricant.
+- **macOS** : menu Pomme > **Réglages Système** > **Imprimantes et scanners** > **Ajouter une imprimante, un scanner ou un fax**. Pour une imprimante réseau absente de la liste, cliquez sur le bouton **IP** et saisissez l'adresse IP ou le nom d'hôte, avec un protocole : AirPrint, Internet Printing Protocol (IPP), Line Printer Daemon (LPD) ou HP Jetdirect - Socket. Pour une imprimante partagée par un ordinateur Windows, cliquez sur le bouton **Windows**, sélectionnez l'imprimante, puis choisissez son logiciel dans le menu local **Utiliser** (Use). macOS utilise **AirPrint** avec les imprimantes compatibles, donc aucun pilote n'est en général nécessaire ; sinon, installez le logiciel du fabricant.
+- **Appareil multifonction sous Windows** : l'appareil peut n'apparaître qu'une fois, comme imprimante. Pour vérifier que Windows peut aussi numériser avec lui, sélectionnez-le dans Imprimantes et scanners, puis **Gérer** (Manage), et cherchez une entrée qui commence par **Scanner:**.
 - Une imprimante affichée **hors ligne** : vérifiez son alimentation, sa connexion réseau et que son adresse IP n'a pas changé ; dans la fenêtre de la file d'attente, vérifiez que l'imprimante n'est pas réglée pour être utilisée hors connexion.
 
 Un **appareil multifonction** (MFD) imprime, copie, numérise et souvent faxe. Aider un utilisateur consiste à le guider sur son panneau de commande : choisir la fonction, saisir son code ou présenter son badge si l'appareil utilise la libération sécurisée des impressions, choisir la destination d'une numérisation (e-mail, dossier réseau, clé USB) et sélectionner recto ou recto verso, couleur ou noir et blanc.
@@ -23,26 +24,26 @@ Un **appareil multifonction** (MFD) imprime, copie, numérise et souvent faxe. A
 
 **Charger du papier**
 
-- Utilisez le format et le type de papier réglés pour le bac (l'écran ou les paramètres de l'imprimante l'indiquent) ; une différence provoque des messages « charger du papier » et des bourrages.
-- Aérez la pile, égalisez-la et ne dépassez pas le repère de remplissage maximal du bac.
-- Faites glisser les guides contre la pile sans la plier.
+- Le format et le type de papier doivent correspondre à ce que l'imprimante attend pour le bac (son écran ou ses paramètres l'indiquent) ; une différence provoque des bourrages.
+- Aérez la pile pour réduire l'électricité statique.
+- Faites glisser les guides bien contre les bords de la pile.
 
 **Éliminer un bourrage papier**
 
 1. Lisez l'écran de l'imprimante : il indique en général où se trouve le bourrage.
-2. Éteignez l'imprimante quand les instructions du fabricant le demandent, et n'ouvrez que les portes et bacs qu'elles indiquent.
-3. Tirez lentement le papier à deux mains dans le sens de son parcours ; ne le déchirez pas.
-4. Retirez tous les morceaux, refermez les portes, rallumez l'imprimante et imprimez une page de test.
-5. La zone de l'unité de fusion d'une imprimante laser est **chaude** : laissez-la refroidir avant d'y mettre la main.
+2. Éteignez l'imprimante avec son bouton d'alimentation, puis débranchez le câble d'alimentation et tout câble USB ou réseau, pour que rien ne bouge pendant l'intervention.
+3. N'ouvrez que les bacs, portes et capots que l'écran ou le manuel indiquent, libérez les éventuels loquets et retirez lentement le papier coincé.
+4. Retirez tous les morceaux : même un minuscule fragment déchiré peut maintenir le capteur de bourrage déclenché. Des rouleaux sales s'essuient avec un chiffon non pelucheux légèrement humidifié à l'eau (pas d'alcool, sauf si le fabricant le recommande).
+5. Rebranchez les câbles, rallumez l'imprimante, laissez-la terminer son démarrage, puis imprimez une page de test.
 
 **Remplacer le toner**
 
 1. Utilisez le modèle de cartouche que l'imprimante exige.
-2. Ouvrez la porte d'accès, retirez la cartouche vide, déballez la neuve, retirez ses protections et rubans adhésifs, et secouez-la doucement si le fabricant le demande.
-3. Insérez-la jusqu'au déclic, refermez la porte, imprimez une page de test.
-4. Renvoyez la cartouche vide par le programme de recyclage du fabricant.
+2. Suivez les instructions fournies avec la cartouche pour retirer la cartouche vide, puis préparer et insérer la neuve.
+3. Refermez la porte et imprimez une page de test.
+4. Rapportez la cartouche vide à un programme de recyclage ou de reprise (fabricants et revendeurs en proposent) plutôt que de la jeter avec les ordures ménagères.
 
-> **Conseil d'examen.** Des bourrages répétés au même endroit après le rechargement du papier désignent le papier lui-même (mauvais type, humide, bac trop rempli) ou une pièce usée : escaladez vers la maintenance matérielle une fois les causes simples écartées.
+> **Conseil d'examen.** Des bourrages répétés au même endroit après le rechargement du papier désignent le papier lui-même (format ou type qui ne correspond pas au réglage du bac) ou une pièce usée : escaladez vers la maintenance matérielle une fois les causes simples écartées.
 
 <!-- section: print-queue | objectives: 3.2.1 -->
 ## Vider la file d'attente d'impression
@@ -100,9 +101,10 @@ Retirez un disque externe en toute sécurité : **éjectez**-le sous Windows ou 
 
 Les objectifs de l'examen nomment le **Webex Desk Pro**, vendu aujourd'hui sous le nom **Cisco Desk Pro**, suivi du **Cisco Desk Pro G2** : un équipement de collaboration tout-en-un avec écran tactile, caméra, microphones et haut-parleurs, pour un bureau individuel ou un petit espace de réunion.
 
-- **Partager l'écran d'un portable** : raccordez le portable au port **USB-C** de l'appareil (sur le Desk Pro G2, il recharge aussi le portable, jusqu'à 80 W) ou à son port **HDMI In**. Hors appel, l'écran partagé s'affiche automatiquement, sauf si l'administrateur a réglé l'entrée en manuel.
+- **Partager l'écran d'un portable** : raccordez le portable au port **USB-C** de l'appareil (sur le Desk Pro G2, il recharge aussi le portable, jusqu'à 80 W) ou à son port **HDMI In**. En USB-C, l'écran du portable s'affiche automatiquement sur l'appareil.
 - **Utiliser l'appareil comme caméra, microphone et haut-parleur du portable** : raccordez le portable en USB-C, puis dans l'application de réunion sélectionnez l'appareil comme **caméra, microphone et haut-parleur**. Si les participants entendent le microphone du portable, la sélection du microphone dans l'application est fausse.
-- Après un appel passé depuis le portable, touchez **Disconnect** sur l'appareil : sinon il reste en mode Ne pas déranger et ne revient pas à son fonctionnement normal.
+- L'étape Webex qui consiste à toucher **Disconnect** sur l'appareil après un appel passé depuis le portable (sinon il reste en mode Ne pas déranger) ne concerne que les appareils sans prise en charge USB-C. Le Desk Pro et le Desk Pro G2 ont une prise en charge USB-C complète : l'application de réunion du portable met fin à l'appel, et aucune étape Disconnect n'est nécessaire.
+- Sur le Desk Pro G2, le port USB-C et les deux ports USB-A arrière **réplicateurs de ports du portable** (laptop port replicators) raccordent les périphériques du portable (clavier, souris, clé USB) ; ils atteignent le portable par sa liaison USB-C, puisque HDMI In ne transporte que l'image et le son. L'autre port USB-A arrière sert aux périphériques vidéo (casque, caméra de document).
 - Lancez les appels et ouvrez le panneau de contrôle sur l'écran tactile. Escaladez les problèmes de configuration, d'enregistrement et de réseau vers l'équipe qui gère les appareils.
 
 > **Piège d'examen.** Sur un Desk Pro utilisé comme caméra USB, la caméra fonctionne mais les participants distants n'entendent rien : vérifiez le microphone sélectionné dans l'application de réunion du portable avant de soupçonner l'appareil.
@@ -110,9 +112,9 @@ Les objectifs de l'examen nomment le **Webex Desk Pro**, vendu aujourd'hui sous 
 <!-- section: key-points -->
 ## Points clés
 
-- Imprimantes : vérifiez d'abord le type de raccordement, l'alimentation et le réseau ; un seul utilisateur en échec = son ordinateur, tout le monde en échec = l'imprimante. Ajoutez les imprimantes dans Imprimantes et scanners (Windows) ou Imprimantes et scanners (macOS, par IP avec AirPrint, IPP, LPD ou Jetdirect).
-- Papier : bon format et bon type, bac pas trop rempli, guides réglés. Bourrages : suivre l'écran, tirer dans le sens du papier, attention à l'unité de fusion chaude. Toner : bon modèle, protections retirées, recycler l'ancienne cartouche.
+- Imprimantes : vérifiez d'abord le type de raccordement, l'alimentation et le réseau ; un seul utilisateur en échec = son ordinateur, tout le monde en échec = l'imprimante. Ajoutez les imprimantes dans Imprimantes et scanners (Windows ; Gérer affiche une entrée « Scanner: » pour un appareil multifonction) ou Imprimantes et scanners (macOS, par IP avec AirPrint, IPP, LPD ou Jetdirect, ou avec le bouton Windows pour une imprimante partagée par un PC).
+- Papier : bon format et bon type, bac pas trop rempli, guides réglés. Bourrages : suivre l'écran, éteindre et débrancher, tirer lentement, retirer tous les morceaux. Toner : bon modèle, instructions de la cartouche, recycler l'ancienne.
 - File bloquée : annuler les travaux, redémarrer le Spouleur d'impression, puis l'arrêter, vider `C:\Windows\System32\spool\PRINTERS`, le redémarrer.
 - Audio et vidéo : raccordement, sourdine, appareil sélectionné dans le système et dans l'application, autorisations de confidentialité, pilote.
 - Périphériques d'entrée : piles, récepteur ou appairage, autre port. Les écrans tactiles demandent le câble USB du tactile. Disques externes : alimentation, Gestion des disques, lettre de lecteur, exFAT pour les deux systèmes, éjecter avant de débrancher.
-- Desk Pro : USB-C ou HDMI In pour le partage ; USB-C et sélection des appareils dans l'application pour l'utiliser comme caméra, microphone et haut-parleur.
+- Desk Pro : USB-C ou HDMI In pour le partage ; USB-C et sélection des appareils dans l'application pour l'utiliser comme caméra, microphone et haut-parleur ; pas d'étape Disconnect en USB-C.

@@ -84,9 +84,9 @@ Sur les appareils personnels, l'entreprise ne gère qu'un espace professionnel s
 | | iOS (iPhone) et iPadOS | Android |
 | --- | --- | --- |
 | Éditeur | Apple uniquement, sur du matériel Apple | Google (base open source), utilisé par de nombreux fabricants (Samsung, Google Pixel…) |
-| Mises à jour | Par Apple, pour tous les modèles pris en charge en même temps : **Réglages > Général > Mise à jour logicielle** | Par Google pour les Pixel ; par le **fabricant** (et parfois l'**opérateur**) pour les autres téléphones, selon leur propre calendrier |
+| Mises à jour | Par Apple : **Réglages > Général > Mise à jour logicielle** | Les calendriers varient selon l'appareil, le **fabricant** et l'**opérateur** mobile (Google publie celui des Pixel) : renseignez-vous auprès du fabricant ou de l'opérateur |
 | Magasin d'applications | **App Store** | **Google Play** (et magasins des fabricants) |
-| Applications d'autres sources | Pas d'interrupteur « sources inconnues » : les applications viennent de l'App Store, du MDM de l'organisation ou, dans certaines régions comme l'Union européenne, de magasins alternatifs autorisés | Possible après avoir accordé l'autorisation **Installer des applications inconnues** (Install unknown apps) à une application précise (navigateur, gestionnaire de fichiers) |
+| Applications d'autres sources | Pas d'interrupteur « sources inconnues » : les applications viennent de l'App Store, du MDM de l'organisation ou de la distribution alternative d'applications, qu'Apple ne propose qu'au Brésil, au Japon et dans l'Union européenne (téléchargement depuis un site web dans l'UE uniquement) | Possible : Google recommande Google Play mais autorise les applications d'autres sources (inconnues), qui exposent l'appareil et les données personnelles à des risques |
 | Protection intégrée | Vérification des applications, isolation (sandbox) | **Google Play Protect** analyse les applications, y compris celles installées hors de Google Play |
 | Variation des réglages | Mêmes menus sur tous les iPhone d'une même version d'iOS | Menus et libellés variables selon le fabricant et la version d'Android |
 
@@ -124,7 +124,7 @@ Points utiles au support :
 
 - La virtualisation doit être activée dans l'**UEFI/BIOS** de l'hôte (Intel VT-x ou AMD-V) ; sinon l'hyperviseur ne peut pas démarrer de VM.
 - L'hôte a besoin d'assez de **mémoire**, de **processeur** et de **disque** pour lui-même et pour chaque VM en cours d'exécution : une VM lente signale souvent un hôte surchargé.
-- Les **instantanés** (snapshots ; Hyper-V parle de **points de contrôle**, checkpoints) enregistrent l'état d'une VM pour y revenir après un test raté ; ils ne remplacent pas les sauvegardes.
+- Les **instantanés** (snapshots ; Hyper-V parle de **points de contrôle**, checkpoints) enregistrent l'état d'une VM pour y revenir après un test raté ; NIST SP 800-125 note que les instantanés peuvent servir de sauvegardes, mais avec des limites : suivez la politique de sauvegarde de l'organisation plutôt que de compter sur les seuls instantanés.
 - Modes réseau d'une VM : **NAT** (la VM partage l'adresse de l'hôte), **pont** (bridged : la VM obtient sa propre adresse sur le réseau physique), **hôte uniquement** ou interne (host-only : la VM ne communique qu'avec l'hôte ou d'autres VM).
 - Les **conteneurs** partagent le noyau de l'hôte et n'embarquent qu'une application et ses dépendances : plus légers que les VM, mais sans système d'exploitation séparé complet.
 
@@ -162,8 +162,8 @@ Une application d'une **source non fiable ou inconnue** (un lien de télécharge
 | --- | --- |
 | Windows | **Microsoft Defender SmartScreen** avertit avant d'exécuter une application non reconnue ; le **Contrôle de compte d'utilisateur** (UAC) demande l'approbation d'un administrateur pour installer |
 | macOS | **Gatekeeper** bloque les applications qui ne viennent ni de l'App Store ni d'un développeur identifié ; **Ouvrir quand même** est un contournement volontaire |
-| Android | L'autorisation **Installer des applications inconnues** s'accorde application source par application source ; **Google Play Protect** analyse les applications |
-| iOS | Pas d'interrupteur d'installation hors magasin ; les applications viennent de l'App Store, du MDM ou de magasins autorisés dans certaines régions |
+| Android | Les applications de sources inconnues sont possibles mais risquées ; **Google Play Protect** vérifie les applications de Google Play et d'autres sources, et peut supprimer celles qui sont dangereuses |
+| iOS | Pas d'interrupteur d'installation hors magasin ; les applications viennent de l'App Store, du MDM ou de la distribution alternative au Brésil, au Japon et dans l'UE uniquement |
 
 Ce que fait le technicien du support : orienter l'utilisateur vers la version approuvée ou le catalogue de l'entreprise, ouvrir une **demande** pour un logiciel pas encore approuvé (revue de sécurité et de licence), et ne jamais désactiver SmartScreen, Gatekeeper ou Play Protect pour faire aboutir une installation. Les utilisateurs standard sans droits d'administrateur ne peuvent pas installer la plupart des logiciels de bureau : c'est le **moindre privilège**, pas une panne à contourner.
 
@@ -179,7 +179,7 @@ Ce que fait le technicien du support : orienter l'utilisateur vers la version ap
 | Aucun nouveau message n'arrive, les autres reçoivent les leurs | Boîte aux lettres pleine, règle de boîte de réception qui déplace les messages, dossier Courrier indésirable, ou mode hors connexion |
 | Une application Microsoft 365 échoue sans cesse | **Réparation rapide** d'abord, puis **Réparation en ligne** (Quick Repair, Online Repair ; sous Windows : l'entrée Microsoft 365 dans les programmes installés, **Modifier**) |
 | « Produit sans licence » ou demandes de connexion répétées | La licence ou le compte de l'utilisateur : vérifiez l'attribution de licence, déconnectez puis reconnectez l'utilisateur |
-| « Fichier verrouillé pour modification par un autre utilisateur » | Quelqu'un a le fichier ouvert ; avec OneDrive ou SharePoint, la coédition permet de modifier à plusieurs en ligne |
+| « Fichier verrouillé pour modification par un autre utilisateur » | Quelqu'un a le fichier ouvert ; avec OneDrive ou SharePoint, la coédition permet de modifier à plusieurs. Excel 2016, 2019 et 2021 (LTSC) ne prennent pas en charge la coédition : un utilisateur qui y ouvre le fichier le verrouille pour les autres ; utilisez Excel pour le web ou une version Microsoft 365 |
 | Teams, Webex ou Zoom : les autres n'entendent pas ou ne voient pas l'utilisateur | Micro, haut-parleur et caméra choisis dans l'application ; autorisations de confidentialité du système ; une autre application qui monopolise la caméra |
 | L'application de réunion fonctionne à la maison, pas au bureau | Pare-feu ou proxy qui bloque les ports multimédias : escaladez vers l'équipe réseau |
 
@@ -195,7 +195,7 @@ Ordre général : confirmez l'étendue (un utilisateur ou plusieurs), consultez 
 - Réinitialiser les réglages réseau supprime les réglages Wi-Fi, cellulaires, VPN et APN, pas les données.
 - IMAP garde le courrier sur le serveur (993) ; POP3 le télécharge sur un appareil (995) ; la soumission SMTP envoie (587 ou 465).
 - MDM : inscription, profils, conformité, verrouillage, effacement ; Retire ne supprime que les données de l'entreprise (BYOD).
-- iOS se met à jour par Apple ; Android par Google ou le fabricant ; « Installer des applications inconnues » s'accorde application par application.
+- iOS se met à jour par Apple ; Android par Google ou le fabricant ; Android autorise les applications de sources inconnues, avec des risques ; distribution alternative pour l'iPhone uniquement au Brésil, au Japon et dans l'UE.
 - AWS EC2/S3/IAM, Azure Virtual Machines/Stockage Blob/Entra ID, GCP Compute Engine/Cloud Storage/Cloud IAM ; consultez les pages d'état des fournisseurs.
 - Hyperviseur de type 1 sur le matériel (ESXi, Hyper-V, KVM) ; type 2 sur un système hôte (VirtualBox, Workstation, Parallels).
 - SaaS : administrateurs du service et éditeur ; PaaS : équipe applicative ; IaaS : équipe serveurs ou cloud ; les utilisateurs et les données restent toujours au client.

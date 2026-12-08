@@ -25,7 +25,7 @@ A **directory service** stores the accounts of an organization (users, groups, c
 | --- | --- | --- |
 | Authenticator app push notification (Microsoft Authenticator) | The app asks the user to approve the sign-in | With **number matching**, the user types into the app the number shown on the sign-in screen; it is enabled for all Authenticator push notifications in Entra ID |
 | Software OATH token (authenticator app code) | The app shows a time-based one-time code | Works without a data connection on the phone |
-| Hardware OATH token | A small device shows the code | For users without a smartphone |
+| Hardware OATH token | A small device shows the code | For users without a smartphone; still labelled preview in Entra ID |
 | SMS or voice call | A code by text message, or a phone call to approve | Easy, but prone to phishing |
 | Passkey (FIDO2), security key, Windows Hello for Business, certificate-based authentication | Cryptographic proof bound to the device or key | **Phishing-resistant**: the methods Microsoft recommends |
 | Temporary Access Pass | A time-limited code issued by an administrator | To sign in and register methods when the user has none, for example a new phone |
@@ -55,7 +55,7 @@ net use Z: /delete
 
 `/persistent:yes` restores the connection at the next sign-in; `net use` without parameters lists the current connections. On macOS, the Finder's **Go** > **Connect to Server** takes an address such as `smb://fileserver01/finance`.
 
-If mapping fails, check in order: network or VPN connection, that the server name resolves (try the IP address), the exact path, the credentials, then the user's permissions on the share.
+If mapping fails, check in order: network or VPN connection, that the server name resolves (try the IP address), the credentials, then the user's permissions on the share. Along the way, compare the path with the documented one: a mistyped server or share name fails whatever the credentials.
 
 **Cloud drives** are reached through each provider's own app, not with `net use`:
 

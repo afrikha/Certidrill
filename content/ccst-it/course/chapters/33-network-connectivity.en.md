@@ -47,7 +47,7 @@ Ethernet adapter Ethernet:
    Connection-specific DNS Suffix  . :
    DHCP Enabled. . . . . . . . . . . : Yes
    Autoconfiguration Enabled . . . . : Yes
-   Link-local IPv6 Address . . . . . : fe80::1c2d:3e4f:5a6b:7c8d%12
+   Link-local IPv6 Address . . . . . : fe80::1c2d:3e4f:5a6b:7c8d%12(Preferred)
    Autoconfiguration IPv4 Address. . : 169.254.23.7(Preferred)
    Subnet Mask . . . . . . . . . . . : 255.255.0.0
    Default Gateway . . . . . . . . . :
@@ -178,7 +178,7 @@ ip route
 | Command | What it does | Platform notes |
 | --- | --- | --- |
 | `ping` | Sends ICMP echo requests and shows replies and round-trip times | Windows sends **4** requests by default (`/t` until stopped, `/n` sets the count); macOS and Linux continue until Ctrl+C (`-c` sets the count) |
-| `ping /6`, `ping -6`, `ping6` | Ping over IPv6 | Windows: `ping /6` or an IPv6 address; macOS: `ping6`; Linux: `ping -6` (a `ping6` link gives the same result) |
+| `ping /6`, `ping -6` | Ping over IPv6 | Windows: `ping /6` or an IPv6 address; Linux: `ping -6` (the former `ping6` program is merged into `ping`; a `ping6` link gives the same result) |
 | `tracert` (Windows), `traceroute` (macOS, Linux) | Lists the routers on the path, hop by hop, up to **30 hops** by default | A row of `*` means that hop did not answer in time; `/d` (Windows) or `-n` (Linux) skips name lookups |
 | `traceroute6` | Traceroute over IPv6 | Linux: same as `traceroute -6`; Windows: `tracert /6` |
 | `nslookup` | Queries DNS: `nslookup name` uses the default server, `nslookup name server` asks a given server | Error "Nonexistent domain": the name does not exist; "timed out": the server did not answer |
@@ -196,7 +196,7 @@ netstat -ano
 
 ```bash
 ping -c 4 192.0.2.80
-ping6 2001:db8::80
+ping -6 2001:db8::80
 traceroute www.example.com
 traceroute6 www.example.com
 ss -tlnp

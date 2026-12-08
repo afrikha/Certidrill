@@ -32,7 +32,7 @@ Where the key can be:
 | Work or school device (Microsoft Entra ID) | `https://aka.ms/aadrecoverykey`: **Devices**, select the device, **View BitLocker Keys**; or the help desk reads it from the management console |
 | Any device | A printout or a text file on a USB drive saved when BitLocker was turned on |
 
-Procedure for the help desk: **verify the caller's identity** following the organization's procedure, confirm the device and the key ID, give the key, then find out why recovery happened (firmware update, hardware change) and document it in the ticket. Microsoft Support cannot retrieve or recreate a lost key: without it, the data on the drive is lost and the device must be reset.
+Procedure for the help desk, in Microsoft's order: **verify the caller's identity** following the organization's procedure, record the device name and the key ID, locate the key, find out why recovery happened (firmware update, hardware change) **before** giving the key, then give it and document the call in the ticket. Because the key has been disclosed, Microsoft's process then replaces (rotates) the recovery password. Microsoft Support cannot retrieve or recreate a lost key: without it, the data on the drive is lost and the device must be reset.
 
 > **Exam trap.** A recovery key is as sensitive as a password. Reading it to an unverified caller is a social engineering success, not good service. And the key ID is not the key: the user types the 48 digits.
 
@@ -51,7 +51,7 @@ Procedure for the help desk: **verify the caller's identity** following the orga
 
 On company devices, IT usually controls updates centrally: the user may see "Some settings are managed by your organization". The technician follows that policy rather than pausing or skipping updates locally.
 
-**Applications** update in several ways: Microsoft Store apps update from the Store; Microsoft Edge from **Settings > About Microsoft Edge**; Microsoft 365 apps from **File > Account > Update Options > Update Now**; many other apps from their own **Check for updates** menu. The Windows Package Manager lists and installs available upgrades from the command line:
+**Applications** update in several ways: Microsoft Store apps update from the Store; Microsoft Edge from **Settings > About Microsoft Edge**; Microsoft 365 apps from **File > Account > Update Options > Update Now** (when **Update Options** is missing, the organization manages Office updates: escalate instead of looking for a workaround); many other apps from their own **Check for updates** menu. The Windows Package Manager lists and installs available upgrades from the command line:
 
 ```powershell
 winget upgrade
@@ -76,7 +76,7 @@ In Microsoft Edge: **Settings and more** (the three dots) **> Settings > Privacy
 | Cookies and other site data | The user is signed out of websites and loses site preferences |
 | Browsing history | The list of visited pages disappears; does not fix display problems by itself |
 
-If sync is on, clearing in Edge applies to every device signed in with the same profile: turn sync off first to clear on this device only.
+If sync is on, the items that Edge synchronizes are cleared on all synced devices, not only this one. Cached images and files are not a synced item: clearing them affects this device only.
 
 > **Exam trap.** Clear the **cache** first for display problems. Clearing **cookies** also signs the user out of every site: warn the user before you do it.
 
@@ -210,7 +210,7 @@ Accessibility shortcuts can turn on by accident: a user whose keyboard "types st
 ## Key points
 
 - Display: Settings > System > Display (Detect, Identify, arrange, main display, scale); Windows+P for Duplicate or Extend; external monitor brightness on the monitor.
-- BitLocker recovery key: 48 digits, matched by key ID; Microsoft account or Entra ID; verify identity before giving it.
+- BitLocker recovery key: 48 digits, matched by key ID; Microsoft account or Entra ID; verify identity, record the key ID, find the cause, then give it.
 - Windows Update: check, active hours, pause, optional updates, uninstall updates; `winget upgrade --all` for apps.
 - Clear the cache for display problems; clearing cookies signs the user out.
 - Task Manager (Ctrl+Shift+Esc): End task, Startup apps, Details; `taskkill /im` or `/pid`, `/f`, `/t`.

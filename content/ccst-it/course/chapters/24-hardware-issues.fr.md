@@ -40,7 +40,7 @@ Avant d'installer une application (ou quand elle refuse de s'installer ou foncti
 - Windows 64 bits exécute les applications 32 bits (x86) grâce à sa couche WOW64. Un système d'exploitation 32 bits ne peut pas exécuter d'applications 64 bits.
 - Windows 11 exige un processeur **64 bits** compatible.
 - **Windows 11 on Arm** exécute nativement les applications Arm64 et émule les applications x86 et x64. Depuis Windows 11 version 24H2, l'émulateur s'appelle **Prism**. L'émulation ne couvre que les applications : les pilotes et autres composants en mode noyau doivent être Arm64, donc un périphérique ou un outil de sécurité sans pilote Arm64 ne fonctionne pas.
-- Sur un **Mac à puce Apple silicon**, **Rosetta** traduit en arrière-plan les applications conçues pour les processeurs Intel. Dans le Finder, sélectionnez l'app et choisissez **Fichier > Lire les informations** (Get Info) : **Type** indique Application (Apple silicon), Application (Intel) ou Application (Universal, pour les deux). Apple indique qu'à partir de macOS 28, Rosetta ne prendra plus en charge que certains anciens jeux qui reposent sur des frameworks Intel : les apps uniquement Intel doivent être mises à jour.
+- Sur un **Mac à puce Apple silicon**, **Rosetta** traduit en arrière-plan les applications conçues pour les processeurs Intel. Dans le Finder, sélectionnez l'app et choisissez **Fichier > Lire des informations** (Get Info) : **Type** indique Application (Apple silicon), Application (Intel) ou Application (Universal, pour les deux). Apple indique qu'à partir de macOS 28, Rosetta ne prendra plus en charge que certains anciens jeux qui reposent sur des frameworks Intel : les apps uniquement Intel doivent être mises à jour.
 
 **Configuration matérielle minimale de Windows 11**, une référence courante pour « ce PC peut-il l'exécuter ? » :
 
@@ -71,7 +71,7 @@ Quand un périphérique qui n'est pas nécessaire au démarrage de Windows a un 
 | 28 | Les pilotes de ce périphérique ne sont pas installés | Désinstaller le périphérique et rechercher les modifications sur le matériel, ou installer le pilote |
 | 31 | Windows ne peut pas charger les pilotes requis pour ce périphérique | Mettre à jour le pilote |
 | 39 | Windows ne peut pas charger le pilote ; il est peut-être endommagé ou manquant | Désinstaller le périphérique et rechercher les modifications sur le matériel |
-| 43 | Windows a arrêté ce périphérique car il a signalé des problèmes | Réinstaller le pilote ; vérifier le matériel avec son fabricant |
+| 43 | Windows a arrêté ce périphérique car il a signalé des problèmes | Consulter la documentation du matériel ou contacter le fabricant ; désinstaller l'appareil et rechercher les modifications sur le matériel |
 | 45 | Ce périphérique matériel n'est pas connecté à l'ordinateur | Rien à corriger : rebrancher le périphérique |
 
 Un périphérique affiché sans nom correct (souvent sous **Autres périphériques**) n'a pas de pilote : Windows ne sait pas ce que c'est. Un périphérique qui n'apparaît pas du tout n'est pas détecté : vérifiez d'abord son raccordement, son alimentation et son emplacement, puis **Action** > **Rechercher les modifications sur le matériel**.
@@ -94,7 +94,7 @@ Les voyants, les sons et les icônes à l'écran indiquent l'état d'un appareil
 | Voyant d'alimentation | Éteint : le courant n'arrive pas à l'appareil. Fixe : allumé. Clignotant ou d'une autre couleur : souvent veille ou défaut, selon le fabricant |
 | Voyant d'activité du disque | Clignote quand le disque lit ou écrit ; allumé en continu avec un système figé, il suggère une forte activité disque |
 | Voyants du port réseau (RJ-45) | Voyant de liaison éteint : pas de connexion physique (câble, port du commutateur ou carte). Le voyant d'activité clignote quand du trafic passe |
-| Voyants ou touches Wi-Fi, Bluetooth, mode avion | Radios sans fil activées ou désactivées ; un portable en mode avion n'a pas de Wi-Fi |
+| Voyants ou touches Wi-Fi, Bluetooth, mode avion | Radios sans fil activées ou désactivées ; le mode avion coupe les radios, mais le Wi-Fi ou le Bluetooth peuvent être réactivés pendant qu'il est actif (Windows retient ce choix pour la fois suivante) |
 | Voyant de batterie ou de charge | En charge, chargée ou faible ; aucun voyant avec l'adaptateur branché désigne l'adaptateur, la prise ou la batterie |
 | Bips de démarrage ou voyants de diagnostic d'une carte mère | Un défaut matériel détecté avant le démarrage du système (mémoire, carte graphique, processeur) ; cherchez la séquence dans le manuel du fabricant |
 | Écran et voyants de l'imprimante | Plus de papier, bourrage, toner faible, hors ligne, erreur |

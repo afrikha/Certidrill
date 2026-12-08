@@ -51,7 +51,7 @@ Un bracelet ne protège que contre la charge de votre corps : les vêtements peu
 | Équipements lourds (ordinateurs de bureau, imprimantes, onduleurs) | Soulever avec les jambes, dos droit, charge près du corps ; se faire aider ou utiliser un chariot |
 | Câbles au sol | Les faire passer le long des murs ou sous des goulottes : risque de chute |
 | Ventilateurs, rouleaux d'imprimante, pièces chaudes | Vêtements amples, cheveux longs et bijoux tenus à l'écart ; laisser refroidir les pièces chaudes (unité de fusion de l'imprimante) |
-| Batterie lithium-ion gonflée ou endommagée | Cesser d'utiliser l'appareil, ne pas la percer ni la charger, suivre la procédure d'élimination |
+| Batterie lithium-ion gonflée ou endommagée | Cesser d'utiliser l'appareil, éviter de l'écraser ou de la percer, l'éloigner des matériaux inflammables, suivre la procédure d'élimination (jamais les ordures ménagères) |
 | Toner, produits de nettoyage | Suivre la fiche de données de sécurité (FDS, SDS en anglais) du produit |
 | Travail en hauteur, dans les faux plafonds | Échelle adaptée, jamais seul dans un endroit à risque |
 
@@ -64,15 +64,15 @@ Quand un utilisateur appelle, le technicien doit souvent identifier d'abord l'ap
 
 | Information | Windows | macOS |
 | --- | --- | --- |
-| Nom d'hôte (nom de l'ordinateur) | Paramètres, Système, Informations système (Nom de l'appareil) ; `hostname` ; `ipconfig /all` (Host Name) | Réglages Système, Général, Informations (Nom) ; Général, Partage (nom d'hôte local) |
+| Nom d'hôte (nom de l'ordinateur) | Paramètres, Système, Informations système (Nom de l'appareil) ; `hostname` | Réglages Système, Général, Informations (Nom) ; Général, Partage (nom d'hôte local) |
 | Processeur | Paramètres, Système, Informations système ; Informations système (msinfo32) ; Gestionnaire des tâches, Performances, Processeur | À propos de ce Mac (Puce ou Processeur) |
 | Mémoire (RAM) | Paramètres, Système, Informations système (Mémoire RAM installée) ; Gestionnaire des tâches, Performances, Mémoire | À propos de ce Mac (Mémoire) ; Moniteur d'activité, Mémoire |
 | Espace disque | Explorateur de fichiers (Ce PC) ; Paramètres, Système, Stockage | Réglages Système, Général, Stockage |
 | Version du système | Paramètres, Système, Informations système (Spécifications de Windows : édition et version) ; Informations système (msinfo32) | À propos de ce Mac (macOS) ; Réglages Système, Général, Informations |
 | Adresses IPv4 et IPv6 | `ipconfig` ; Paramètres, Réseau et Internet | `ifconfig` ; Réglages Système, Réseau |
-| Adresse MAC | `ipconfig /all` (Physical Address) | `ifconfig` (ether) ; Réglages Système, Réseau, Détails |
+| Adresse MAC | `ipconfig /all` (Physical Address) | `ifconfig` ; Réglages Système, Réseau, Détails, Matériel (Adresse MAC) |
 
-Sous Windows en français, la page Paramètres « Informations système » et l'outil « Informations système » (msinfo32) portent le même nom : la première est la page About des Paramètres, le second l'outil d'inventaire complet.
+Sous Windows en français, la page Paramètres « Informations système » et l'outil « Informations système » (msinfo32) portent le même nom : la première est la page About des Paramètres (que les pages d'aide françaises de Microsoft appellent « À propos de »), le second l'outil d'inventaire complet.
 
 Reconnaissez les formats :
 
@@ -86,7 +86,7 @@ Reconnaissez les formats :
 | Outil | Ouverture | Affiche |
 | --- | --- | --- |
 | **Gestionnaire des tâches** (Task Manager) | Ctrl+Maj+Échap, ou clic droit sur Démarrer | Vue en direct : Processus (applications et processus en arrière-plan avec leur utilisation du processeur, de la mémoire, du disque et du réseau), Performances (graphiques du processeur, de la mémoire, des disques, des cartes réseau, du GPU), Utilisateurs, Détails, Services |
-| **Informations système** (System Information) | `msinfo32` | Inventaire : Résumé système (nom et version du système, nom du système, processeur, mémoire physique installée, BIOS), Composants (lecteurs, cartes réseau, périphériques à problème), Environnement logiciel |
+| **Informations système** (System Information) | `msinfo32` | Inventaire : Résumé système (nom et version du système, nom du système, processeur, mémoire physique installée), Composants (lecteurs, cartes réseau, périphériques à problème), Environnement logiciel |
 | **Observateur d'événements** (Event Viewer) | `eventvwr.msc` | Historique : Journaux Windows (Application, Sécurité, Installation, Système) avec le niveau de chaque événement (Critique, Erreur, Avertissement, Information), sa date, sa source et son ID |
 | **ipconfig** | Invite de commandes ou PowerShell | Configuration IP de chaque carte |
 
@@ -97,25 +97,21 @@ Choisir l'outil :
 - « L'ordinateur a redémarré de façon inattendue cette nuit, pourquoi ? » → **Observateur d'événements**, journal Système, erreurs autour de cette heure.
 - « Quelle est l'adresse IP, la passerelle, le serveur DNS ou l'adresse MAC ? » → **ipconfig**.
 
-`ipconfig` sans paramètre affiche les adresses IPv4 et IPv6, le masque de sous-réseau et la passerelle par défaut de chaque carte ; `ipconfig /all` affiche la configuration complète, dont le nom d'hôte, l'adresse physique (MAC), l'activation ou non du DHCP et les serveurs DNS.
+`ipconfig` sans paramètre affiche les adresses IPv4 et IPv6, le masque de sous-réseau et la passerelle par défaut de chaque carte ; `ipconfig /all` affiche la configuration complète, dont l'adresse physique (MAC), l'activation ou non du DHCP, le suffixe DNS propre à la connexion et les serveurs DNS. L'extrait ci-dessous n'en garde que quelques lignes.
 
 ```text
 C:\> ipconfig /all
-
-Windows IP Configuration
-
-   Host Name . . . . . . . . . . . . : PC-ACCT-07
-
-Wireless LAN adapter Wi-Fi:
+...
+Ethernet adapter Ethernet:
 
    Physical Address. . . . . . . . . : 3C-22-FB-41-7A-10
    DHCP Enabled. . . . . . . . . . . : Yes
-   IPv6 Address. . . . . . . . . . . : 2001:db8:10::57(Preferred)
    Link-local IPv6 Address . . . . . : fe80::1c2b:5f9e:7d10:4a3b%12(Preferred)
    IPv4 Address. . . . . . . . . . . : 192.168.10.57(Preferred)
    Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   ...
    Default Gateway . . . . . . . . . : 192.168.10.1
-   DNS Servers . . . . . . . . . . . : 192.168.10.10
+...
 ```
 
 > **Piège d'examen.** Le Gestionnaire des tâches montre ce qui se passe maintenant ; il ne garde aucun historique des erreurs passées. Pour « ce qui s'est passé hier », la réponse est l'Observateur d'événements. Et `ipconfig` sans `/all` n'affiche ni l'adresse MAC ni les serveurs DNS.
@@ -129,25 +125,11 @@ Wireless LAN adapter Wi-Fi:
 | **Réglages Système** (System Settings) | Menu Pomme, Réglages Système | Général, Informations (nom, puce, mémoire, numéro de série, macOS, stockage, Rapport système) ; Général, Stockage ; Réseau (adresse IP et détails matériels) |
 | **Moniteur d'activité** (Activity Monitor) | Applications, Utilitaires (ou Spotlight) | Vue en direct par catégorie : Processeur, Mémoire, Énergie, Disque, Réseau ; permet de quitter un processus |
 | **Console** | Applications, Utilitaires (ou Spotlight) | Messages de journal et rapports, consultables par recherche, pour dépanner |
-| **ifconfig** | Terminal | Interfaces réseau : `en0`, `en1`… avec adresse MAC, adresses IPv4 et IPv6 et état |
+| **ifconfig** | Terminal | Interfaces réseau et leurs adresses : l'outil en ligne de commande que les objectifs de l'examen nomment pour macOS |
 
-Pour un inventaire complet du matériel et des logiciels, Réglages Système, Général, Informations, puis **Rapport système** ouvre l'app Informations système (matériel installé et connecté, réseau, logiciels).
+Pour un inventaire complet du matériel et des logiciels, Réglages Système, Général, Informations, puis **Rapport système** ouvre l'app Informations système (matériel installé et connecté, réseau, logiciels). L'adresse MAC d'un service réseau se trouve dans Réglages Système, Réseau, le service, **Détails**, **Matériel** (Adresse MAC).
 
-```bash
-ifconfig en0 | grep -E "ether|inet|status"
-```
-
-```text
-        ether 3c:22:fb:41:7a:10
-        inet6 fe80::1c8a:3b2f:9e41:7d20%en0 prefixlen 64 secured scopeid 0xb
-        inet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255
-        inet6 2001:db8:1::42 prefixlen 64 autoconf secured
-        status: active
-```
-
-Lisez-la ainsi : `ether` est l'adresse MAC, `inet` l'adresse IPv4 (le masque est en hexadécimal : 0xffffff00 = 255.255.255.0), `inet6` les adresses IPv6 (fe80:: est link-local, 2001:db8:1::42 une adresse globale), `status: active` une liaison qui fonctionne.
-
-> **Conseil d'examen.** Associez chaque outil Windows à son équivalent Mac : Gestionnaire des tâches et Moniteur d'activité (processus en direct), Observateur d'événements et Console (journaux), Informations système et À propos de ce Mac ou Rapport système (inventaire), `ipconfig` et `ifconfig` (adresses). Sur un Mac, la commande est `ifconfig`, pas `ipconfig`.
+> **Conseil d'examen.** Associez chaque outil Windows à son équivalent Mac : Gestionnaire des tâches et Moniteur d'activité (processus en direct), Observateur d'événements et Console (journaux), Informations système et À propos de ce Mac ou Rapport système (inventaire), `ipconfig` et `ifconfig` (adresses) : les objectifs de l'examen nomment `ipconfig` pour Windows et `ifconfig` pour macOS.
 
 <!-- section: key-points -->
 ## Points clés
@@ -156,5 +138,5 @@ Lisez-la ainsi : `ether` est l'adresse MAC, `inet` l'adresse IPv4 (le masque est
 - ESD : bracelet antistatique fixé au châssis, tapis et sachets antistatiques, pièces tenues par les bords. Le bracelet protège les composants, le débranchement vous protège.
 - Feu électrique : extincteur de classe C (États-Unis) comme le CO2 ou la poudre, jamais d'eau ; PASS ; sortir si le feu s'étend.
 - Soulever avec les jambes, ranger les câbles, suivre la fiche de données de sécurité, traiter une batterie gonflée comme dangereuse.
-- Windows : Gestionnaire des tâches (maintenant), Observateur d'événements (historique), Informations système (inventaire), `ipconfig /all` (nom d'hôte, MAC, adresses, DNS).
-- macOS : Moniteur d'activité (maintenant), Console (journaux), À propos de ce Mac et Réglages Système (inventaire), `ifconfig` (ether, inet, inet6).
+- Windows : Gestionnaire des tâches (maintenant), Observateur d'événements (historique), Informations système (inventaire), `hostname` (nom de l'ordinateur), `ipconfig /all` (MAC, adresses, DHCP, DNS).
+- macOS : Moniteur d'activité (maintenant), Console (journaux), À propos de ce Mac et Réglages Système (inventaire), `ifconfig` (interfaces et adresses), Réglages Système, Réseau, Détails (adresse MAC).

@@ -51,7 +51,7 @@ A strap protects against the charge on your body only: clothing can still carry 
 | Heavy equipment (desktops, printers, UPS units) | Lift with your legs, back straight, load close to the body; get help or a cart |
 | Cables across the floor | Route them along walls or under covers: trip hazards |
 | Fans, printer rollers, hot parts | Loose clothing, long hair and jewelry kept away; let hot parts (printer fuser) cool |
-| Swollen or damaged lithium-ion battery | Stop using the device, do not puncture or charge it, follow the disposal procedure |
+| Swollen or damaged lithium-ion battery | Stop using the device, avoid pressing on or puncturing it, keep it away from flammable materials, follow the disposal procedure (never the household trash) |
 | Toner, cleaning products | Follow the safety data sheet (SDS) for the product |
 | Working at height, in ceilings | Proper ladder, never alone in a risky place |
 
@@ -64,13 +64,13 @@ When a user calls, the technician often needs to identify the device first. Ask 
 
 | Information | Windows | macOS |
 | --- | --- | --- |
-| Host name (computer name) | Settings, System, About (Device name); `hostname`; `ipconfig /all` (Host Name) | System Settings, General, About (Name); General, Sharing (local hostname) |
+| Host name (computer name) | Settings, System, About (Device name); `hostname` | System Settings, General, About (Name); General, Sharing (local hostname) |
 | Processor | Settings, System, About; System Information; Task Manager, Performance, CPU | About This Mac (Chip or Processor) |
 | Memory (RAM) | Settings, System, About (Installed RAM); Task Manager, Performance, Memory | About This Mac (Memory); Activity Monitor, Memory |
 | Disk space | File Explorer (This PC); Settings, System, Storage | System Settings, General, Storage |
 | OS version | Settings, System, About (Windows specifications: edition and version); System Information | About This Mac (macOS); System Settings, General, About |
 | IPv4 and IPv6 addresses | `ipconfig`; Settings, Network & internet | `ifconfig`; System Settings, Network |
-| MAC address | `ipconfig /all` (Physical Address) | `ifconfig` (ether); System Settings, Network, Details |
+| MAC address | `ipconfig /all` (Physical Address) | `ifconfig`; System Settings, Network, Details, Hardware (MAC Address) |
 
 Recognize the formats:
 
@@ -84,7 +84,7 @@ Recognize the formats:
 | Tool | Open it with | Shows |
 | --- | --- | --- |
 | **Task Manager** | Ctrl+Shift+Esc, or right-click Start | Live view: Processes (apps and background processes with their CPU, memory, disk and network use), Performance (graphs for CPU, memory, disks, network adapters, GPU), Users, Details, Services |
-| **System Information** | `msinfo32` | Inventory: System Summary (OS name and version, system name, processor, installed memory, BIOS), Components (drives, network adapters, problem devices), Software Environment |
+| **System Information** | `msinfo32` | Inventory: System Summary (OS name and version, system name, processor, installed memory), Components (drives, network adapters, problem devices), Software Environment |
 | **Event Viewer** | `eventvwr.msc` | History: Windows Logs (Application, Security, Setup, System) with each event's level (Critical, Error, Warning, Information), date, source and Event ID |
 | **ipconfig** | Command Prompt or PowerShell | IP configuration of every adapter |
 
@@ -95,25 +95,21 @@ Choosing the tool:
 - "The computer restarted unexpectedly last night, why?" → **Event Viewer**, System log, errors around that time.
 - "What is the IP address, gateway, DNS server or MAC address?" → **ipconfig**.
 
-`ipconfig` without parameters displays the IPv4 and IPv6 addresses, subnet mask and default gateway of every adapter; `ipconfig /all` displays the full configuration, including the host name, the physical (MAC) address, whether DHCP is enabled and the DNS servers.
+`ipconfig` without parameters displays the IPv4 and IPv6 addresses, subnet mask and default gateway of every adapter; `ipconfig /all` displays the full configuration, including the physical (MAC) address, whether DHCP is enabled, the connection-specific DNS suffix and the DNS servers. The excerpt below keeps only some of its lines.
 
 ```text
 C:\> ipconfig /all
-
-Windows IP Configuration
-
-   Host Name . . . . . . . . . . . . : PC-ACCT-07
-
-Wireless LAN adapter Wi-Fi:
+...
+Ethernet adapter Ethernet:
 
    Physical Address. . . . . . . . . : 3C-22-FB-41-7A-10
    DHCP Enabled. . . . . . . . . . . : Yes
-   IPv6 Address. . . . . . . . . . . : 2001:db8:10::57(Preferred)
    Link-local IPv6 Address . . . . . : fe80::1c2b:5f9e:7d10:4a3b%12(Preferred)
    IPv4 Address. . . . . . . . . . . : 192.168.10.57(Preferred)
    Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   ...
    Default Gateway . . . . . . . . . : 192.168.10.1
-   DNS Servers . . . . . . . . . . . : 192.168.10.10
+...
 ```
 
 > **Exam trap.** Task Manager shows what is happening now; it keeps no history of past errors. For "what happened yesterday", the answer is Event Viewer. And `ipconfig` without `/all` does not show the MAC address or the DNS servers.
@@ -127,25 +123,11 @@ Wireless LAN adapter Wi-Fi:
 | **System Settings** | Apple menu, System Settings | General, About (name, chip, memory, serial number, macOS, storage, System Report); General, Storage; Network (IP address and hardware details) |
 | **Activity Monitor** | Applications, Utilities (or Spotlight) | Live view by category: CPU, Memory, Energy, Disk, Network; lets you quit a process |
 | **Console** | Applications, Utilities (or Spotlight) | Log messages and reports, searchable, to troubleshoot problems |
-| **ifconfig** | Terminal | Network interfaces: `en0`, `en1`… with MAC, IPv4 and IPv6 addresses and status |
+| **ifconfig** | Terminal | Network interfaces and their addresses: the command-line tool the exam topics name for macOS |
 
-For a full hardware and software inventory, System Settings, General, About, then **System Report** opens the System Information app (installed and connected hardware, network, software).
+For a full hardware and software inventory, System Settings, General, About, then **System Report** opens the System Information app (installed and connected hardware, network, software). The MAC address of a network service is in System Settings, Network, the service, **Details**, **Hardware** (MAC Address).
 
-```bash
-ifconfig en0 | grep -E "ether|inet|status"
-```
-
-```text
-        ether 3c:22:fb:41:7a:10
-        inet6 fe80::1c8a:3b2f:9e41:7d20%en0 prefixlen 64 secured scopeid 0xb
-        inet 192.168.1.42 netmask 0xffffff00 broadcast 192.168.1.255
-        inet6 2001:db8:1::42 prefixlen 64 autoconf secured
-        status: active
-```
-
-Read it as: `ether` is the MAC address, `inet` the IPv4 address (the netmask is in hexadecimal: 0xffffff00 = 255.255.255.0), `inet6` the IPv6 addresses (fe80:: is link-local, 2001:db8:1::42 a global address), `status: active` a working link.
-
-> **Exam tip.** Match each Windows tool with its Mac equivalent: Task Manager and Activity Monitor (live processes), Event Viewer and Console (logs), System Information and About This Mac or System Report (inventory), `ipconfig` and `ifconfig` (addresses). On a Mac, the command is `ifconfig`, not `ipconfig`.
+> **Exam tip.** Match each Windows tool with its Mac equivalent: Task Manager and Activity Monitor (live processes), Event Viewer and Console (logs), System Information and About This Mac or System Report (inventory), `ipconfig` and `ifconfig` (addresses): the exam topics name `ipconfig` for Windows and `ifconfig` for macOS.
 
 <!-- section: key-points -->
 ## Key points
@@ -154,5 +136,5 @@ Read it as: `ether` is the MAC address, `inet` the IPv4 address (the netmask is 
 - ESD: wrist strap clipped to the chassis, antistatic mat and bags, hold parts by the edges. The strap protects the components, unplugging protects you.
 - Electrical fire: class C (US) extinguisher such as CO2 or dry chemical, never water; PASS; leave if the fire spreads.
 - Lift with the legs, manage cables, follow the safety data sheet, treat swollen batteries as hazardous.
-- Windows: Task Manager (now), Event Viewer (history), System Information (inventory), `ipconfig /all` (host name, MAC, addresses, DNS).
-- macOS: Activity Monitor (now), Console (logs), About This Mac and System Settings (inventory), `ifconfig` (ether, inet, inet6).
+- Windows: Task Manager (now), Event Viewer (history), System Information (inventory), `hostname` (computer name), `ipconfig /all` (MAC, addresses, DHCP, DNS).
+- macOS: Activity Monitor (now), Console (logs), About This Mac and System Settings (inventory), `ifconfig` (interfaces and addresses), System Settings, Network, Details (MAC address).

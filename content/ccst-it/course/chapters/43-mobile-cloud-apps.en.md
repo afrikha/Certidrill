@@ -84,9 +84,9 @@ On personal devices, the company manages only a separate work space: the Android
 | | iOS (iPhone) and iPadOS | Android |
 | --- | --- | --- |
 | Maker | Apple only, on Apple hardware | Google (open source base), used by many manufacturers (Samsung, Google Pixel…) |
-| Updates | From Apple, for all supported models at the same time: **Settings > General > Software Update** | From Google for Pixel; from the **manufacturer** (and sometimes the **carrier**) for other phones, on their own schedule |
+| Updates | From Apple: **Settings > General > Software Update** | Schedules vary by device, **manufacturer** and mobile **carrier** (Google publishes the Pixel schedule): check with the manufacturer or carrier |
 | App store | **App Store** | **Google Play** (and manufacturer stores) |
-| Apps from other sources | No "unknown sources" switch: apps come from the App Store, the organization's MDM, or, in some regions such as the European Union, approved alternative marketplaces | Possible after granting **Install unknown apps** to a specific app (browser, file manager) |
+| Apps from other sources | No "unknown sources" switch: apps come from the App Store, the organization's MDM, or alternative app distribution, which Apple offers only in Brazil, Japan and the European Union (web downloads only in the EU) | Possible: Google recommends Google Play but allows apps from other (unknown) sources, which put the device and personal data at risk |
 | Built-in protection | App review, sandboxing | **Google Play Protect** scans apps, including those installed from outside Google Play |
 | Settings vary | Same menus on every iPhone of a given iOS version | Menus and names vary by manufacturer and Android version |
 
@@ -124,7 +124,7 @@ Support points:
 
 - Virtualization must be enabled in the host's **UEFI/BIOS** (Intel VT-x or AMD-V); otherwise the hypervisor cannot start VMs.
 - The host needs enough **RAM**, **CPU** and **disk** for itself and every running VM: a slow VM often means an overloaded host.
-- **Snapshots** (Hyper-V calls them **checkpoints**) save a VM's state to return to it after a failed test; they are not a replacement for backups.
+- **Snapshots** (Hyper-V calls them **checkpoints**) save a VM's state to return to it after a failed test; NIST SP 800-125 notes that snapshots can serve as backups, but with limits: follow the organization's backup policy rather than relying on snapshots alone.
 - VM network modes: **NAT** (the VM shares the host's address), **bridged** (the VM gets its own address on the physical network), **host-only** or internal (the VM talks only to the host or other VMs).
 - **Containers** share the host's kernel and package only an application and its dependencies: lighter than VMs, but not a full separate OS.
 
@@ -162,8 +162,8 @@ An app from an **untrusted or unknown source** (a download link in an email, a p
 | --- | --- |
 | Windows | **Microsoft Defender SmartScreen** warns before running an unrecognized app; **User Account Control** asks for administrator approval to install |
 | macOS | **Gatekeeper** blocks apps that are not from the App Store or an identified developer; **Open Anyway** is a deliberate override |
-| Android | **Install unknown apps** must be granted per source app; **Google Play Protect** scans apps |
-| iOS | No sideloading switch; apps come from the App Store, the MDM, or approved marketplaces in some regions |
+| Android | Apps from unknown sources are possible but risky; **Google Play Protect** checks apps from Google Play and from other sources, and can remove harmful ones |
+| iOS | No sideloading switch; apps come from the App Store, the MDM, or alternative app distribution in Brazil, Japan and the EU only |
 
 What the support technician does: steer the user to the approved version or the company catalog, open a **request** for software that is not approved yet (security and license review), and never disable SmartScreen, Gatekeeper or Play Protect to make an installation work. Standard users without administrator rights cannot install most desktop software: that is **least privilege**, not a fault to bypass.
 
@@ -179,7 +179,7 @@ What the support technician does: steer the user to the approved version or the 
 | No new mail arrives, others receive theirs | Mailbox full, an inbox rule moving messages, junk email folder, or offline mode |
 | A Microsoft 365 app keeps failing | **Quick Repair** first, then **Online Repair** (Windows: the Microsoft 365 entry in installed programs, **Change**) |
 | "Unlicensed product" or repeated sign-in prompts | The user's license or account: check the license assignment, sign out and in |
-| "File locked for editing by another user" | Someone has the file open; with OneDrive or SharePoint, co-authoring lets both edit online |
+| "File locked for editing by another user" | Someone has the file open; with OneDrive or SharePoint, co-authoring lets both edit. Excel 2016, 2019 and 2021 (LTSC) do not support co-authoring: one user opening the file in them locks it for the others, so use Excel for the web or a Microsoft 365 version |
 | Teams, Webex or Zoom: others cannot hear or see the user | App's selected microphone, speaker and camera; OS privacy permissions; another app holding the camera |
 | Meeting app works at home, not in the office | Firewall or proxy blocking the media ports: escalate to the network team |
 
@@ -195,7 +195,7 @@ General order: confirm the scope (one user or many), check the service's status 
 - Reset network settings removes Wi-Fi, cellular, VPN and APN settings, not data.
 - IMAP keeps mail on the server (993); POP3 downloads to one device (995); SMTP submission sends (587 or 465).
 - MDM: enrollment, profiles, compliance, lock, wipe; Retire removes company data only (BYOD).
-- iOS updates from Apple; Android updates from Google or the manufacturer; Android "Install unknown apps" is per app.
+- iOS updates from Apple; Android updates from Google or the manufacturer; Android allows apps from unknown sources, at a risk; alternative iPhone app distribution only in Brazil, Japan and the EU.
 - AWS EC2/S3/IAM, Azure Virtual Machines/Blob Storage/Entra ID, GCP Compute Engine/Cloud Storage/Cloud IAM; check provider status pages.
 - Type 1 hypervisor on hardware (ESXi, Hyper-V, KVM); type 2 on a host OS (VirtualBox, Workstation, Parallels).
 - SaaS: service admins and vendor; PaaS: application team; IaaS: server or cloud team; users and data always stay the customer's.

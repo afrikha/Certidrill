@@ -25,7 +25,7 @@ L'**authentification multifacteur (MFA)** demande au moins deux preuves de natur
 | --- | --- | --- |
 | Notification push d'une application d'authentification (Microsoft Authenticator) | L'application demande à l'utilisateur d'approuver la connexion | Avec la **correspondance des nombres** (number matching), l'utilisateur saisit dans l'application le nombre affiché sur l'écran de connexion ; elle est activée pour toutes les notifications push d'Authenticator dans Entra ID |
 | Jeton OATH logiciel (code d'une application d'authentification) | L'application affiche un code à usage unique basé sur le temps | Fonctionne sans connexion de données sur le téléphone |
-| Jeton OATH matériel | Un petit appareil affiche le code | Pour les utilisateurs sans smartphone |
+| Jeton OATH matériel | Un petit appareil affiche le code | Pour les utilisateurs sans smartphone ; encore signalé en préversion dans Entra ID |
 | SMS ou appel vocal | Un code par SMS, ou un appel téléphonique pour approuver | Simple, mais exposé à l'hameçonnage |
 | Clé d'accès (passkey, FIDO2), clé de sécurité, Windows Hello Entreprise, authentification par certificat | Preuve cryptographique liée à l'appareil ou à la clé | **Résistantes à l'hameçonnage** : les méthodes que Microsoft recommande |
 | Passe d'accès temporaire (Temporary Access Pass) | Un code à durée limitée émis par un administrateur | Pour se connecter et inscrire des méthodes quand l'utilisateur n'en a aucune, par exemple avec un nouveau téléphone |
@@ -43,7 +43,7 @@ Situations au support :
 
 Un **partage SMB** est un dossier qu'un serveur partage sur le réseau, atteint par un chemin UNC `\\server\share`. Le **mapper** lui attribue une lettre de lecteur.
 
-Dans l'**Explorateur de fichiers** de Windows 11 : sélectionnez **Ce PC**, puis **Voir plus** (…) > **Connecter un lecteur réseau** (Map network drive) ; choisissez une lettre dans **Lecteur**, saisissez le chemin dans **Dossier** (ou **Parcourir**), cochez **Se reconnecter lors de la connexion** (Reconnect at sign-in) pour le conserver après la prochaine connexion, puis **Terminer**.
+Dans l'**Explorateur de fichiers** de Windows 11 : sélectionnez **Ce PC**, puis **Afficher plus** (…) > **Connecter un lecteur réseau** (Map network drive) ; choisissez une lettre dans **Lecteur**, saisissez le chemin dans **Dossier** (ou **Parcourir**), cochez **Se reconnecter lors de la connexion** (Reconnect at sign-in) pour le conserver après la prochaine connexion, puis **Terminer**.
 
 En ligne de commande, `net use` mappe, liste et supprime les connexions :
 
@@ -55,7 +55,7 @@ net use Z: /delete
 
 `/persistent:yes` rétablit la connexion à la prochaine ouverture de session ; `net use` sans paramètre liste les connexions en cours. Sous macOS, le menu **Aller** > **Se connecter au serveur** (Connect to Server) du Finder accepte une adresse comme `smb://fileserver01/finance`.
 
-Si le mappage échoue, vérifiez dans l'ordre : la connexion réseau ou VPN, la résolution du nom du serveur (essayez l'adresse IP), le chemin exact, les identifiants, puis les autorisations de l'utilisateur sur le partage.
+Si le mappage échoue, vérifiez dans l'ordre : la connexion réseau ou VPN, la résolution du nom du serveur (essayez l'adresse IP), les identifiants, puis les autorisations de l'utilisateur sur le partage. Au passage, comparez le chemin avec celui de la documentation : un nom de serveur ou de partage mal saisi échoue quels que soient les identifiants.
 
 Les **lecteurs cloud** s'utilisent avec l'application de chaque fournisseur, pas avec `net use` :
 

@@ -48,7 +48,7 @@ A connected drive normally **mounts** automatically and appears in the Finder si
 1. Check the cable, the port, and the drive's power (desktop drives have their own power supply).
 2. Open **Disk Utility** (Applications > Utilities). Choose **View > Show All Devices** to see the physical device, not only its volumes.
 3. If the volume is listed but greyed out (it was ejected), select it and click **Mount**.
-4. If the volume has errors, run **First Aid**, starting with the last volume and working up to the device.
+4. If the volume has errors, run **First Aid** on each volume, then on each container, then on the storage device itself.
 
 Write problems usually come from the **format**:
 
@@ -71,7 +71,7 @@ Before unplugging, **eject** the drive (Eject button in the Finder sidebar): dis
 
 In **Safari**:
 
-- **History > Clear History**, then choose how far back. This removes the history of visited pages, recent searches and related data. With iCloud for Safari, it is removed on the user's other devices too.
+- **History > Clear History**, then choose how far back. This removes the history of visited pages, recent searches and related data; files the user downloaded stay on the Mac. With iCloud for Safari, it is removed on the user's other devices too.
 - **Safari > Settings > Privacy > Manage Website Data**: select one or more websites, then **Remove** or **Remove All**. This deletes cookies and data stored by those sites; the user may be **signed out** and site behavior may change.
 
 Removing the data of the single site that misbehaves is the least disruptive fix. Chrome, Edge and Firefox on a Mac have their own settings to delete cached files, as on Windows.

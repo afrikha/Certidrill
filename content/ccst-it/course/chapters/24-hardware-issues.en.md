@@ -71,7 +71,7 @@ When a device that is not needed to start Windows has a problem, **Device Manage
 | 28 | The drivers for this device are not installed | Uninstall the device and scan for hardware changes, or install the driver |
 | 31 | Windows cannot load the drivers required for this device | Update the driver |
 | 39 | Windows cannot load the device driver; it may be corrupted or missing | Uninstall the device and scan for hardware changes |
-| 43 | Windows has stopped this device because it has reported problems | Reinstall the driver; check the hardware with its manufacturer |
+| 43 | Windows has stopped this device because it has reported problems | Check the hardware documentation or contact the manufacturer; uninstall the device and scan for hardware changes |
 | 45 | This hardware device is not connected to the computer | Nothing to fix: reconnect the device |
 
 A device listed with no proper name (often under **Other devices**) has no driver: Windows does not know what it is. A device that does not appear at all is not detected: check its connection, power and slot first, then **Action** > **Scan for hardware changes**.
@@ -94,7 +94,7 @@ Lights, sounds and on-screen icons tell you what state a device is in. Their exa
 | Power light | Off: no power reaching the device. Steady: on. Blinking or another color: often sleep or a fault, depending on the vendor |
 | Drive activity light | Blinks when the drive reads or writes; constantly lit with a frozen system suggests heavy disk activity |
 | Network port lights (RJ-45) | Link light off: no physical connection (cable, switch port or adapter). Activity light blinks when traffic passes |
-| Wi-Fi, Bluetooth, airplane mode lights or keys | Wireless radios on or off; a laptop in airplane mode has no Wi-Fi |
+| Wi-Fi, Bluetooth, airplane mode lights or keys | Wireless radios on or off; airplane mode turns the radios off, but Wi-Fi or Bluetooth can be turned back on while it is on (Windows remembers that choice for the next time) |
 | Battery or charging light | Charging, charged or low; no light with the adapter plugged in points at the adapter, the outlet or the battery |
 | Startup beeps or diagnostic lights on a motherboard | A hardware fault found before the operating system starts (memory, graphics, processor); look up the pattern in the manufacturer's manual |
 | Printer display and lights | Paper out, paper jam, toner low, offline, error |
