@@ -1,0 +1,40 @@
+id: ccnaauto-6b-topo-intervlan-bypass-fw
+objective: "6.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A security engineer adds a rule on FW1 that denies TCP 5432 from 10.60.20.0/24 to 10.60.30.20. A new connection opened afterward from WEB1 to DB1 on TCP 5432 still succeeds. The exhibit shows the topology.
+
+    Why does the new rule not block the connection?
+exhibits:
+  - id: topology
+    title: { en: "Topology" }
+    body: |
+      ```text
+      Internet --- [FW1] inside 10.60.0.1/30
+                     |
+                   [SW1] multilayer switch, IP routing enabled
+                     Gi1/0/1  10.60.0.2/30 (to FW1)
+                     Vlan20   10.60.20.1/24 --- WEB1 10.60.20.11, gateway 10.60.20.1
+                     Vlan30   10.60.30.1/24 --- DB1  10.60.30.20, gateway 10.60.30.1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "FW1 is stateful, so it keeps permitting new connections that match an earlier session" } }
+    - { id: b, text: { en: "PostgreSQL uses UDP 5432, so a rule that matches TCP 5432 does not apply" } }
+    - { id: c, text: { en: "SW1 routes between VLAN 20 and VLAN 30 through its SVIs, so the traffic never reaches FW1" } }
+    - { id: d, text: { en: "FW1 evaluates rules only for traffic that enters on its outside interface" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      WEB1 and DB1 use SVIs of SW1 as their gateways, and SW1 has a connected route for each VLAN. SW1 therefore routes the packets from VLAN 20 to VLAN 30 itself, and FW1, which sits upstream toward the internet, never sees them. To filter this flow, the engineer needs an ACL on SW1 or a design that sends inter-VLAN traffic through the firewall.
+  options:
+    a: { en: "State tracking applies to packets of an existing connection; a new connection must match a rule, and here it never reaches FW1." }
+    b: { en: "PostgreSQL clients connect over TCP 5432; the protocol in the rule is not the reason." }
+    d: { en: "The rule direction is not the issue: the packets do not cross FW1 in any direction." }
+references:
+  - title: "Interface and Hardware Components Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Interface Characteristics"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/int_hw/b_1712_int_and_hw_9300_cg/configuring_interface_characteristics.html

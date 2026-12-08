@@ -1,0 +1,41 @@
+id: ccnaauto-6b-topo-fw-rule-wrong-port
+objective: "6.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The name `api.example.com` resolves to 198.51.100.40, the virtual IP address of LB1. Clients on the internet that open `https://api.example.com/v1/status` get a connection timeout. The exhibit shows the topology and the inbound policy of FW1, a stateful firewall.
+
+    Which change makes the API reachable from the internet?
+exhibits:
+  - id: topology
+    title: { en: "Topology and FW1 inbound policy" }
+    body: |
+      ```text
+      Internet --- [FW1] --- [LB1] VIP 198.51.100.40, TCP 443 (TLS terminated)
+                                pool: WEB1 and WEB2, TCP 80
+
+      FW1 inbound policy (outside to inside), first match
+      Rule  Source  Destination      Service   Action
+      1     any     198.51.100.40    TCP 80    permit
+      2     any     any              any       deny
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add an outbound rule on FW1 that permits TCP 80 from WEB1 and WEB2 to any destination" } }
+    - { id: b, text: { en: "Change the service of FW1 rule 1 from TCP 80 to TCP 443" } }
+    - { id: c, text: { en: "Change the pool port on LB1 from TCP 80 to TCP 443" } }
+    - { id: d, text: { en: "Add an FW1 rule that permits TCP 80 from any source to WEB1 and WEB2" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Clients open HTTPS connections, so their packets arrive at FW1 with destination 198.51.100.40 and TCP port 443. Rule 1 permits only TCP 80 to the VIP, so rule 2 denies the HTTPS connections. Permitting TCP 443 to the VIP lets the connections reach LB1, which terminates TLS and forwards the requests to the servers on TCP 80.
+  options:
+    a: { en: "FW1 is stateful: return traffic of a permitted connection is allowed automatically, and the client connections are never permitted in the first place." }
+    c: { en: "The pool port is used between LB1 and the servers; the client traffic is dropped by FW1 before it reaches LB1." }
+    d: { en: "Clients call the VIP on TCP 443, not the servers on TCP 80; this rule matches no client traffic and would expose the servers directly." }
+references:
+  - title: "What Is a Firewall?"
+    url: https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-firewall.html

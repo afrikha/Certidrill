@@ -1,0 +1,37 @@
+id: ccnaauto-6b-plane-acl-blocks-ospf
+objective: "6.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script pushes a new inbound ACL to the WAN interface GigabitEthernet0/0/1 of R1 with NETCONF, and R1 replies `<ok/>`. The ACL permits the traffic of the branch subnets and ends with the implicit deny; it has no entry for OSPF. About 40 seconds later, R1 logs the message in the exhibit, and branch users lose access to the data center subnets that R1 learned from that neighbor.
+
+    Which explanation is correct?
+exhibits:
+  - id: log
+    title: { en: "R1 log" }
+    body: |
+      ```text
+      %OSPF-5-ADJCHG: Process 1, Nbr 10.255.0.2 on GigabitEthernet0/0/1 from FULL to DOWN, Neighbor Down: Dead timer expired
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The NETCONF session overloaded the CPU, so the data plane stopped forwarding" } }
+    - { id: b, text: { en: "The <ok/> reply proves that the change is harmless, so the neighbor itself failed" } }
+    - { id: c, text: { en: "The ACL drops the users' packets, while OSPF bypasses interface ACLs" } }
+    - { id: d, text: { en: "The ACL drops the OSPF hellos, so R1 loses the adjacency and the routes through it" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The change came through the management plane, but its effect is on the control plane: the inbound ACL has no entry for OSPF, so the implicit deny drops the neighbor's hellos. When the dead timer expires, R1 removes the adjacency and the routes learned through it. The data plane then has no route for the data center subnets, so the users' packets are dropped although the ACL permits them.
+  options:
+    a: { en: "Management sessions run on the CPU while transit forwarding continues; the log shows a lost OSPF adjacency, not a forwarding stall." }
+    b: { en: "<ok/> only means that R1 accepted and applied the configuration; it says nothing about the effect of that configuration on routing." }
+    c: { en: "The ACL permits the branch traffic, and an inbound interface ACL also filters routing protocol packets addressed to the router." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - NETCONF Protocol"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/netconf-protocol.html
+  - title: "Security Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Control Plane Policing"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/sec/b_1712_sec_9300_cg/configuring_control_plane_policing.html
