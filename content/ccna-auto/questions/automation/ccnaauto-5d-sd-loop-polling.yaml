@@ -1,0 +1,47 @@
+id: ccnaauto-5d-sd-loop-polling
+objective: "5.14.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A sequence diagram documents how a script uses an orchestrator API:
+
+    ```text
+    Script                                   Orchestrator API
+      |                                             |
+      | 1. POST /api/v1/jobs {"template": "branch-vlans"}
+      |-------------------------------------------->|
+      | 2. 202 Accepted {"jobId": "j-907"}          |
+      |<- - - - - - - - - - - - - - - - - - - - - - |
+      |                                             |
+      |  loop [every 10 s, while status is "running"]
+      | 3. GET /api/v1/jobs/j-907                   |
+      |-------------------------------------------->|
+      | 4. 200 OK {"status": "running"}             |
+      |<- - - - - - - - - - - - - - - - - - - - - - |
+      |  end loop                                   |
+      |                                             |
+      | 5. GET /api/v1/jobs/j-907/result            |
+      |-------------------------------------------->|
+    ```
+
+    What do steps 3 and 4 inside the loop frame show?
+body:
+  options:
+    - { id: a, text: { en: "The script sends the GET every 10 seconds until the job is no longer running" } }
+    - { id: b, text: { en: "The script sends the GET once, and the API repeats its answer every 10 seconds" } }
+    - { id: c, text: { en: "The script resends the POST of step 1 every 10 seconds until the job runs" } }
+    - { id: d, text: { en: "Steps 3 and 4 happen once, at the same time as steps 1 and 2" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      A `loop` frame repeats the messages it contains while its condition holds. The `202 Accepted` of step 2 means the job was accepted but not finished, so the script polls the job resource every 10 seconds and moves on to step 5 when the status is no longer `running`.
+  options:
+    b: { en: "Each dashed reply answers one request; the API does not send replies on its own." }
+    c: { en: "Step 1 is outside the loop and is sent once; the loop repeats only steps 3 and 4." }
+    d: { en: "Messages lower in the diagram happen later, and the loop repeats them; parallel messages would be in a `par` frame." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

@@ -1,0 +1,51 @@
+id: ccnaauto-5d-rc-counter64-string
+objective: "5.10.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A monitoring script reads interface counters from router R1 with RESTCONF and stores the body in `stats = r.json()["ietf-interfaces:statistics"]`.
+
+    ```text
+    GET /restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1/statistics HTTP/1.1
+    Host: 192.0.2.30
+    Accept: application/yang-data+json
+
+    HTTP/1.1 200 OK
+    Content-Type: application/yang-data+json
+
+    {
+      "ietf-interfaces:statistics": {
+        "discontinuity-time": "2026-11-30T08:12:44+00:00",
+        "in-octets": "918273645",
+        "in-unicast-pkts": "1204511",
+        "in-discards": 0,
+        "in-errors": 3,
+        "out-octets": "552019388",
+        "out-errors": 0
+      }
+    }
+    ```
+
+    The test `if stats["in-errors"] > 0:` works, but `if stats["in-octets"] > 1000000:` raises a `TypeError`. Why are the two counters encoded differently?
+body:
+  options:
+    - { id: a, text: { en: "R1 switches a counter to a string once its value exceeds the largest 32-bit signed integer" } }
+    - { id: b, text: { en: "Counters whose name ends in octets are list keys, and key values are always JSON strings" } }
+    - { id: c, text: { en: "in-octets is a 64-bit counter, and the JSON encoding of YANG represents 64-bit integers as strings" } }
+    - { id: d, text: { en: "The Accept header asks for yang-data+json; with application/json every counter would be a number" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      In `ietf-interfaces`, the octet and packet counters are `counter64` (a 64-bit unsigned type) and the error and discard counters are `counter32`. RFC 7951 encodes `int64`, `uint64` and `decimal64` values as JSON strings and smaller integer types as JSON numbers. The script must convert the value, for example with `int(stats["in-octets"])`.
+  options:
+    a: { en: "The encoding depends on the YANG type, not on the value: `in-unicast-pkts` is a small number and is still a string." }
+    b: { en: "The statistics container has no keys; it is a container of leaves, not a list." }
+    d: { en: "`application/yang-data+json` is the RESTCONF media type for JSON, and it follows the RFC 7951 encoding rules." }
+references:
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html
+  - title: "RFC 8343: A YANG Data Model for Interface Management"
+    url: https://www.rfc-editor.org/rfc/rfc8343.html

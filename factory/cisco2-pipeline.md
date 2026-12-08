@@ -75,3 +75,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-auto-6c | 54 questions (6.7.1–6.9.1 × 18), validate 0 problems; nc/nslookup/ss outputs and requests behaviours from experience; bandwidth arithmetic weakly referenced → FIX bank: verify |
 | Q-ccna-cyber-1c | 60 questions (1.7.1–1.9.1 × 20), validate 0 problems; some 1.8.1/1.9.1 points from common practice (ICMP exfiltration, asymmetric routing, east-west VMs) → FIX bank: verify |
 | Q-ccna-cyber-1b | 60 questions (1.4.1–1.4.4 × 5, 1.5.1, 1.6.1 × 20), validate 0 problems; ALE/SLE arithmetic left out (no fetched source); 802.1X and ABAC 'time = environment condition' unchecked → FIX bank: verify against NIST SP 800-162 |
+| Q-ccna-auto-5d | 77 questions, validate 0 problems; diff questions cite git-diff page (gnu.org diffutils path not accepted) — ccna-auto bank complete |
