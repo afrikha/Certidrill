@@ -1,0 +1,62 @@
+id: encor-3b-suspended-member
+objective: "3.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    After a change window, users report that Port-channel1 between SW1 and SW2 has lost half of its bandwidth. The engineer collects the output and the member configuration shown in the exhibits.
+
+    What is the cause of the problem?
+exhibits:
+  - id: out
+    title: { en: "show etherchannel 1 summary" }
+    body: |
+      ```text
+      SW1# show etherchannel 1 summary
+      Flags: D - down        P - in port-channel
+             I - stand-alone s - suspended
+             H - Hot-standby (LACP only)
+             R - Layer3      S - Layer2
+             u - unsuitable for bundling
+             U - in use      f - failed to allocate aggregator
+             d - default port
+      Number of channel-groups in use: 1
+      Number of aggregators: 1
+      Group  Port-channel  Protocol    Ports
+      ------+-------------+-----------+-----------------------------------------
+       1     Po1(SU)       LACP        Gi1/0/1(P) Gi1/0/2(s)
+      ```
+  - id: cfg
+    title: { en: "Member configuration on SW1" }
+    body: |
+      ```text
+      interface GigabitEthernet1/0/1
+       switchport trunk allowed vlan 10,20,30
+       switchport mode trunk
+       channel-group 1 mode active
+      !
+      interface GigabitEthernet1/0/2
+       switchport trunk allowed vlan 10,20,30,40
+       switchport mode trunk
+       channel-group 1 mode active
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Gi1/0/2 has no LACP partner, so it runs as a stand-alone port." } }
+    - { id: b, text: { en: "Gi1/0/2 is a hot-standby port because the bundle already has its maximum number of members." } }
+    - { id: c, text: { en: "Gi1/0/2 is physically down, so the channel uses only Gi1/0/1." } }
+    - { id: d, text: { en: "Gi1/0/2 is suspended because its allowed VLAN list differs from that of Gi1/0/1." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The `s` flag means suspended. All ports of a trunking Layer 2 EtherChannel must allow the same VLAN range; a port whose allowed list differs does not bundle. VLAN 40 was added on Gi1/0/2 only, because a change applied to a physical port affects only that port. Applying VLAN changes to interface Port-channel1 keeps all members consistent."
+  options:
+    a: { en: "A stand-alone port is flagged `I`; Gi1/0/2 is flagged `s`, and the configuration shows a local mismatch." }
+    b: { en: "Hot-standby ports are flagged `H`, and an LACP bundle accepts up to eight active members by default." }
+    c: { en: "A physically down member is flagged `D`." }
+references:
+  - title: "Layer 2 Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring EtherChannels [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/lyr2/b_1715_lyr2_9300_cg/configuring_etherchannels.html
+  - title: "Command Reference, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Layer 2/3 Commands [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/command_reference/b_1715_9300_cr/layer_2_3_commands.html
