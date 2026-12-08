@@ -1,0 +1,39 @@
+id: encor-6b-sdwan-login-check
+objective: "6.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer reads the login function in the exhibit, which uses session-based authentication with Cisco Catalyst SD-WAN Manager. The reviewer says that the function can report a successful login even when the password is wrong.
+
+    How should the function decide whether the login succeeded?
+exhibits:
+  - id: code
+    title: { en: "Login function (excerpt)" }
+    body: |
+      ```python
+      def login(host, user, pwd):
+          url = f"https://{host}/j_security_check"
+          resp = requests.post(url, data={"j_username": user, "j_password": pwd}, verify=CA_BUNDLE)
+          if resp.status_code == 200:
+              return resp.cookies.get("JSESSIONID")
+          raise RuntimeError("login failed")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Check the response body: a failed login returns the HTML login page, so an `<html>` tag means failure." } }
+    - { id: b, text: { en: "Check for status code 401, which is the code that SD-WAN Manager documents for a failed session login." } }
+    - { id: c, text: { en: "Check the `X-XSRF-TOKEN` response header, which SD-WAN Manager adds only to a successful login response." } }
+    - { id: d, text: { en: "Check that the response body contains a JSON object with a `token` member before reading the cookie." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Cisco documents the outcome of a session login by its body: on success the body is empty and the headers carry the JSESSIONID cookie; on failure the body contains the HTML login page. The client must therefore check the body for an html tag, as the documentation says, rather than rely on the status code alone."
+  options:
+    b: { en: "The documented 401 for a failed login belongs to JWT authentication (POST /jwt/login), not to the j_security_check session login." }
+    c: { en: "The XSRF token is not returned by the login; it is obtained afterward with GET /dataservice/client/token." }
+    d: { en: "A JSON body with a token member is the answer of the JWT login; a successful session login has an empty body." }
+references:
+  - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/authentication/

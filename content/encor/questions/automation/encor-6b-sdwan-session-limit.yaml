@@ -1,0 +1,37 @@
+id: encor-6b-sdwan-session-limit
+objective: "6.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A new statistics collector polls Cisco Catalyst SD-WAN Manager every 5 seconds. The technician's notes in the exhibit describe each poll. Since the collector started, engineers and other scripts that leave their own API session idle for more than about ten minutes find it invalidated and must log in again, although the 30-minute inactivity timeout has not elapsed.
+
+    What should the developer change in the collector?
+exhibits:
+  - id: notes
+    title: { en: "Technician's notes: one collector poll" }
+    body: |
+      ```text
+      1. POST /j_security_check            (new JSESSIONID each time)
+      2. GET  /dataservice/client/token    (XSRF token)
+      3. GET  /dataservice/device          (device list)
+      4. end of poll; the script exits without any further request
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Send the XSRF token with the GET request in step 3, so that SD-WAN Manager closes the session after the response" } }
+    - { id: b, text: { en: "Reuse one session for its requests and send POST /logout when it no longer needs the session" } }
+    - { id: c, text: { en: "Poll every 31 minutes, so that each session expires through the inactivity timeout before the next login" } }
+    - { id: d, text: { en: "Request the XSRF token before the login, so that the login reuses the session of the previous poll" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Each poll opens a new session and never ends it, and an idle session lives 30 minutes. At 12 logins per minute, the collector reaches the maximum of 100 concurrent sessions within about eight minutes; each new login then invalidates the least recently used session, so any session left idle longer than the collector's oldest one is lost. Cisco requires sharing one session for sequential requests and recommends logging out with POST /logout to release the session resource."
+  options:
+    a: { en: "The XSRF token is optional on GET requests and does not end a session; sessions end at logout, after 30 minutes idle or after 24 hours." }
+    c: { en: "Polling every 31 minutes would no longer meet the collector's 5-second requirement; the fix is to stop creating a session per poll." }
+    d: { en: "The XSRF token is obtained with the JSESSIONID cookie of an existing session, so it cannot be requested before the login." }
+references:
+  - title: "Authentication - Cisco Catalyst SD-WAN Manager API, Release 26.2 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/sdwan/authentication/
