@@ -179,8 +179,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.usb.org", "www.vesa.org", "www.hdmi.org", "www.osha.gov", "www.epa.gov", "software.es.net",
       // Programming and automation (CCNA Automation).
       "docs.python.org", "requests.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
-      // Cisco SDK references outside developer.cisco.com, and the DORA software-delivery metrics.
-      "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev",
+      // Cisco SDK references outside developer.cisco.com, the DORA software-delivery metrics and GitLab CI/CD.
+      "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev", "docs.gitlab.com",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
       "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
       "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "wstg.owasp.org", "community.owasp.org", "sec.cloudapps.cisco.com", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
