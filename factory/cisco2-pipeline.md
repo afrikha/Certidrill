@@ -50,3 +50,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccst-it-2 | 4 chapters en+fr (23, 24, 31, 32), 0 problems; some Windows 11 French UI labels unverified (Settings > System > About vs 'Informations système') → FIX course: verify |
 | C-ccst-net-3 | 4 chapters en+fr (32, 41, 42, 51), 0 problems; alternating green-amber port LED = 'link fault' per Catalyst 9200 HTML guide, other versions reportedly 'blocked by STP' → no question may depend on that LED meaning |
 | C-ccst-net-4 | 4 chapters en+fr (52, 53, 61, 62), 0 problems, 25/25 objectives covered (course complete); IOS/Windows output formats, '% Ambiguous command', console 9600 8N1 not fetched → FIX course: verify |
+| C-ccst-it-3 | 4 chapters en+fr (33, 41, 42, 43), 0 problems, 79/79 objectives covered (course complete); each ≈ 2,000–2,600 words (over fundamentals target, > 2,200 cap for some) → FIX course: trim; some UI labels unverified |
