@@ -1,0 +1,53 @@
+id: ccnaauto-4b-ut-patch-lookup
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A developer isolates a Cisco Catalyst Center client from the network in a unit test, as the exhibit shows. On the CI runner, which cannot reach any controller, the test ends with an error after a connection timeout: the real `get` function was called instead of the mock.
+
+    Which decorator should replace `@patch("requests.get")`?
+exhibits:
+  - id: code
+    title: { en: "inventory.py and test_inventory.py" }
+    body: |
+      ```text
+      # inventory.py
+      from requests import get
+
+      def hostnames(base_url, token):
+          r = get(f"{base_url}/dna/intent/api/v1/network-device",
+                  headers={"X-Auth-Token": token}, timeout=10)
+          return [d["hostname"] for d in r.json()["response"]]
+
+      # test_inventory.py
+      import unittest
+      from unittest.mock import patch
+      import inventory
+
+      class TestInventory(unittest.TestCase):
+
+          @patch("requests.get")
+          def test_hostnames(self, mock_get):
+              mock_get.return_value.json.return_value = {"response": [{"hostname": "SW1"}]}
+              self.assertEqual(inventory.hostnames("https://cc.example.com", "t0k3n"), ["SW1"])
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`@patch(\"inventory.requests.get\")`" } }
+    - { id: b, text: { en: "`@patch(\"requests.api.get\")`" } }
+    - { id: c, text: { en: "`@patch(\"inventory.get\")`" } }
+    - { id: d, text: { en: "`@patch.object(inventory, \"hostnames\")`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `patch()` must replace the name where the code under test looks it up. `from requests import get` copies a reference to the function into the `inventory` module when it is imported, so `hostnames()` calls `inventory.get`; patching `requests.get` changes another name and leaves that reference untouched. `@patch("inventory.get")` replaces the name that the function actually uses.
+  options:
+    a: { en: "`inventory` imports only the function, not the `requests` module, so it has no `requests` attribute to patch." }
+    b: { en: "Patching the function in the module where it is defined does not change the reference that `inventory` already holds." }
+    d: { en: "Replacing `hostnames` itself with a mock means the test no longer exercises the code it is meant to test." }
+references:
+  - title: "unittest.mock — mock object library"
+    url: https://docs.python.org/3/library/unittest.mock.html

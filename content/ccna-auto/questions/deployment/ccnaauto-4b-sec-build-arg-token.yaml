@@ -1,0 +1,43 @@
+id: ccnaauto-4b-sec-build-arg-token
+objective: "4.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team builds an image with the Dockerfile in the exhibit and `docker build --build-arg PIP_TOKEN=<token> -t app:1.0 .`. The token gives access to the company's private Python package index. A security reviewer shows that the token can be recovered from the image.
+
+    Which change keeps the token out of the image?
+exhibits:
+  - id: df
+    title: { en: "Dockerfile" }
+    body: |
+      ```text
+      FROM python:3.12-slim
+      ARG PIP_TOKEN
+      WORKDIR /app
+      COPY requirements.txt .
+      RUN pip install --no-cache-dir --index-url "https://build:${PIP_TOKEN}@pypi.example.com/simple" -r requirements.txt
+      COPY . .
+      CMD ["python", "app.py"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `ARG PIP_TOKEN` with `ENV PIP_TOKEN` and keep passing the value with `--build-arg`." } }
+    - { id: b, text: { en: "Add `RUN unset PIP_TOKEN` after the `pip install` line to clear the variable before the next layer." } }
+    - { id: c, text: { en: "Pass the token with `docker build --secret id=pip_token,src=pip_token.txt` and mount it in the install step with `RUN --mount=type=secret,id=pip_token,env=PIP_TOKEN`." } }
+    - { id: d, text: { en: "Add `pip_token.txt` to `.dockerignore` and keep passing the token with `--build-arg`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Build arguments are not meant for secrets: their values can be seen in `docker history`. A build secret passed with `--secret` is available only to the `RUN` instruction that mounts it, here as the environment variable `PIP_TOKEN`, for the duration of that instruction, and is not written to the image.
+  options:
+    a: { en: "`ENV` makes it worse: the value persists in the image and in every container started from it." }
+    b: { en: "`unset` in a later `RUN` step affects only that step's shell; the value recorded by the earlier step is still in the image's history." }
+    d: { en: "The token is not taken from a file in the build context but from the build argument, which stays visible." }
+references:
+  - title: "Build secrets"
+    url: https://docs.docker.com/build/building/secrets/
+  - title: "Dockerfile reference"
+    url: https://docs.docker.com/reference/dockerfile/

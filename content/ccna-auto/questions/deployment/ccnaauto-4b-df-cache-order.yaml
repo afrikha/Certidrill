@@ -1,0 +1,41 @@
+id: ccnaauto-4b-df-cache-order
+objective: "4.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A team builds its automation tool with the Dockerfile in the exhibit. Each time a developer edits `app.py` and rebuilds, the build reinstalls every Python package, which takes several minutes. `requirements.txt` rarely changes.
+
+    Which change makes rebuilds after a code edit faster?
+exhibits:
+  - id: df
+    title: { en: "Dockerfile" }
+    body: |
+      ```text
+      FROM python:3.12-slim
+      WORKDIR /app
+      COPY . .
+      RUN pip install --no-cache-dir -r requirements.txt
+      CMD ["python", "app.py"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Copy `requirements.txt` and run `pip install` before a final `COPY . .`" } }
+    - { id: b, text: { en: "Build with `docker build --no-cache`" } }
+    - { id: c, text: { en: "Replace `COPY . .` with `ADD . .`" } }
+    - { id: d, text: { en: "Move the `RUN pip install` line after the `CMD` line" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The builder reuses a cached layer until a step changes; when a layer changes, every layer after it is rebuilt. With `COPY . .` first, any code edit invalidates the copy and therefore the `pip install` that follows. Copying `requirements.txt` alone, installing, and only then copying the rest keeps the installation layer cached while the requirements are unchanged.
+  options:
+    b: { en: "`--no-cache` disables the build cache, so every step, including the installation, is rebuilt every time." }
+    c: { en: "`ADD` follows the same cache rules as `COPY`; any change in the copied files still invalidates the following steps." }
+    d: { en: "`RUN` executes at build time wherever it appears; after `CMD` it still comes after `COPY . .` and is still rebuilt after each edit." }
+references:
+  - title: "Docker build cache"
+    url: https://docs.docker.com/build/cache/
+  - title: "Dockerfile reference"
+    url: https://docs.docker.com/reference/dockerfile/

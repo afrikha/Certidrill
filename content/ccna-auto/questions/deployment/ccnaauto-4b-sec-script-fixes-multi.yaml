@@ -1,0 +1,50 @@
+id: ccnaauto-4b-sec-script-fixes-multi
+objective: "4.8.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A reviewer reads the Cisco Catalyst Center script in the exhibit before it goes into the team's shared repository and its CI pipeline. The controller also accepts HTTPS with a certificate from a public CA.
+
+    Which three changes protect the credentials? Choose three.
+exhibits:
+  - id: code
+    title: { en: "cc_report.py (start)" }
+    body: |
+      ```text
+      import requests
+
+      CC = "http://cc.example.com"
+      USER = "netops"
+      PASSWORD = "Sup3r-S3cret!"
+
+      r = requests.post(f"{CC}/dna/system/api/v1/auth/token",
+                        auth=(USER, PASSWORD), timeout=10)
+      token = r.json()["Token"]
+      print(f"Authenticated with token {token}")
+      ```
+body:
+  choose: 3
+  options:
+    - { id: a, text: { en: "Change the base URL to `https://cc.example.com`." } }
+    - { id: b, text: { en: "Read the password at run time from an environment variable set by the pipeline's secret store." } }
+    - { id: c, text: { en: "Print a confirmation message without the token value." } }
+    - { id: d, text: { en: "Store the password Base64-encoded in the script instead of in clear text." } }
+    - { id: e, text: { en: "Add `verify=False` to the request to avoid certificate errors." } }
+    - { id: f, text: { en: "Increase the timeout to 60 seconds." } }
+answer:
+  optionIds: [ a, b, c ]
+explanation:
+  correct:
+    en: |
+      Over plain HTTP, the Basic credentials and the returned token cross the network readable by anyone on the path: HTTPS encrypts them. A password written in the script ends up in the repository, its history and every clone: it must be read at run time from a secret store. Printing the token copies it into the CI job logs, where it can be reused until it expires.
+  options:
+    d: { en: "Base64 is an encoding that anyone can reverse; the password would still be in the repository." }
+    e: { en: "`verify=False` disables server authentication and lets a man-in-the-middle capture the credentials; the controller's certificate comes from a public CA and verifies by default." }
+    f: { en: "The timeout controls how long the client waits; it has no effect on the protection of the credentials." }
+references:
+  - title: "Secrets Management - OWASP Cheat Sheet Series"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
+  - title: "Logging - OWASP Cheat Sheet Series"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html

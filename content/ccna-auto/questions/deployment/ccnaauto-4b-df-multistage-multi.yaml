@@ -1,0 +1,49 @@
+id: ccnaauto-4b-df-multistage-multi
+objective: "4.6.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team builds its telemetry collector with the Dockerfile in the exhibit and runs containers from the resulting image without any extra `docker run` options.
+
+    Which two statements are true? Choose two.
+exhibits:
+  - id: df
+    title: { en: "Dockerfile" }
+    body: |
+      ```text
+      FROM python:3.12 AS builder
+      WORKDIR /src
+      COPY requirements.txt .
+      RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
+
+      FROM python:3.12-slim
+      WORKDIR /app
+      COPY --from=builder /wheels /wheels
+      RUN pip install --no-cache-dir /wheels/*
+      COPY collector.py .
+      USER 1000
+      CMD ["python", "collector.py"]
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The final image is based on `python:3.12-slim`." } }
+    - { id: b, text: { en: "The final image contains `/src/requirements.txt`." } }
+    - { id: c, text: { en: "The `pip wheel` step runs each time a container starts." } }
+    - { id: d, text: { en: "The `collector.py` process runs with UID 1000." } }
+    - { id: e, text: { en: "The container's working directory is `/src`." } }
+answer:
+  optionIds: [ a, d ]
+explanation:
+  correct:
+    en: |
+      Each `FROM` starts a new build stage, and the image produced is the last stage, based on `python:3.12-slim`. The final stage takes only the `/wheels` directory from the `builder` stage with `COPY --from=builder`. `USER 1000` applies to the rest of the stage, including the process that `CMD` starts.
+  options:
+    b: { en: "`requirements.txt` was copied into the `builder` stage only; `COPY --from=builder` brings just `/wheels` into the final image." }
+    c: { en: "`RUN` instructions, in any stage, execute while the image is built, never when a container starts." }
+    e: { en: "`WORKDIR /src` belongs to the first stage; the final stage sets `WORKDIR /app`." }
+references:
+  - title: "Dockerfile reference"
+    url: https://docs.docker.com/reference/dockerfile/

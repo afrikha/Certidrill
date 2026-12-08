@@ -1,0 +1,55 @@
+id: ccnaauto-4b-ut-mock-no-network
+objective: "4.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows a function that counts the devices known to Cisco Catalyst Center, and its unit test. The test runs on a CI runner that cannot reach any controller.
+
+    What is the result of the test?
+exhibits:
+  - id: code
+    title: { en: "inventory.py and test_inventory.py" }
+    body: |
+      ```text
+      # inventory.py
+      import requests
+
+      def device_count(base_url, token):
+          r = requests.get(f"{base_url}/dna/intent/api/v1/network-device",
+                           headers={"X-Auth-Token": token}, timeout=10)
+          return len(r.json()["response"])
+
+      # test_inventory.py
+      import unittest
+      from unittest.mock import patch
+      import inventory
+
+      class TestInventory(unittest.TestCase):
+
+          @patch("inventory.requests.get")
+          def test_device_count(self, mock_get):
+              mock_get.return_value.json.return_value = {
+                  "response": [{"hostname": "SW1"}, {"hostname": "SW2"}]}
+              self.assertEqual(inventory.device_count("https://cc.example.com", "t0k3n"), 2)
+              mock_get.assert_called_once()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It passes, and no HTTP request leaves the runner." } }
+    - { id: b, text: { en: "It ends with an error, because `requests.get` opens a connection before the mock returns its value." } }
+    - { id: c, text: { en: "It fails, because `r.json()` returns a `Mock` object instead of the dictionary." } }
+    - { id: d, text: { en: "It fails, because `assert_called_once()` needs the expected arguments of the call." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      During the test, `inventory.requests.get` is a `MagicMock`: calling it returns `mock_get.return_value`, whose `json()` method returns the dictionary configured in the test. `device_count()` therefore returns 2 without any network access, and the mock records exactly one call, so `assert_called_once()` passes.
+  options:
+    b: { en: "The patched name is the one `device_count()` calls, so the real function never runs and no connection is attempted." }
+    c: { en: "`json.return_value` sets what `json()` returns when it is called, so the function receives the dictionary." }
+    d: { en: "`assert_called_once()` only checks the number of calls; checking the arguments is the job of `assert_called_once_with()`." }
+references:
+  - title: "unittest.mock — mock object library"
+    url: https://docs.python.org/3/library/unittest.mock.html
