@@ -166,6 +166,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.cisco.com", "cisco.com", "learningnetwork.cisco.com", "learningcontent.cisco.com", "developer.cisco.com", "documentation.meraki.com",
       "www.rfc-editor.org", "datatracker.ietf.org", "standards.ieee.org", "www.ieee802.org", "www.wi-fi.org",
       "docs.ansible.com", "developer.hashicorp.com",
+      // Agent-based configuration management compared with Ansible (ENCOR 6.7): Puppet, Chef, Salt.
+      "help.puppet.com", "docs.chef.io", "docs.saltproject.io",
       // Cisco Cloud Control (AI Canvas, AI Assistant), named by the CCNA v2.0 exam topics on agentic AI.
       "cloud.cisco.com",
       // Cisco developer documentation served outside developer.cisco.com (pyATS, NSO, older API references).

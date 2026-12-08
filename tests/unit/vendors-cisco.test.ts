@@ -48,6 +48,10 @@ describe("the Cisco vendor", () => {
       "https://www.first.org/cvss/v3.1/specification-document",
       "https://learn.microsoft.com/en-us/windows/security/",
       "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html",
+      // Wave 3: ENCOR.
+      "https://help.puppet.com/core/current/Content/PuppetCore/puppet_index.htm",
+      "https://docs.chef.io/",
+      "https://docs.saltproject.io/en/latest/topics/about_salt_project.html",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
     for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo"])

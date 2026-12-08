@@ -5,11 +5,13 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para�
 ## Decisions
 - Same choices as the CCNA (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
 - Version: as for the CCNA (owner chose the announced v2.0), the newest version announced by Cisco, once R-cisco-6 has confirmed it.
+- 2026-12-08 encor: Puppet, Chef and Salt documentation hosts (help.puppet.com, docs.chef.io, docs.saltproject.io) added to the cisco entry of lib/vendors.ts for objective 6.7.1 (agent vs agentless tools), each checked live; queue factory/cisco3queue.txt.
 
 ## Runs
 | Run | Result |
 |---|---|
 | R-cisco-6 (research) | done 2026-12-08: ENCOR v1.2 (first test 2026-03-19), 6 domains 15/10/30/10/20/15 %, 120 min, English and Japanese; question count and pass score not published |
-| A-encor (architect) | done 2026-12-08: 6 domains, 47 objectives, 30 chapters, plan 1103 questions; 2.1+2.3 in chapter 21, 3.2.d PBR + 3.3.b NAT in chapter 36; Puppet, Chef and Salt documentation hosts not in lib/vendors.ts (to add only if a writer needs them, after checking the host) |
+| A-encor (architect) | done 2026-12-08: 6 domains, 47 objectives, 30 chapters, plan 1103 questions; 2.1+2.3 in chapter 21, 3.2.d PBR + 3.3.b NAT in chapter 36; Puppet, Chef and Salt documentation hosts not in lib/vendors.ts (added, see Decisions) |
+| C-encor-1..8, Q-encor-1a, Q-encor-1b | launched 2026-12-08 |
 
 ## Review / FIX notes
