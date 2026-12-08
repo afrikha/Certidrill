@@ -1,0 +1,364 @@
+chapter: 15-visibility-detection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnacyber-qz-15-01
+    objective: "1.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A design company's policy and local law allow the inspection of employees' outbound web traffic, and all company devices trust the company's internal certificate authority. The network IDS at the internet edge sees almost only TLS sessions, so analysts cannot tell which files employees upload to websites.
+
+        Which approach gives the security sensors this visibility?
+    body:
+      options:
+        - { id: a, text: { en: "Export NetFlow from the edge routers to record the upload volume to each website" } }
+        - { id: b, text: { en: "Keep the IDS packet captures for 90 days instead of 7 days" } }
+        - { id: c, text: { en: "Decrypt and re-sign outbound TLS sessions at the edge, then inspect the clear traffic" } }
+        - { id: d, text: { en: "Collect the internal DNS resolver logs to record the websites that users visit" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Encrypted traffic can be allowed or blocked, but its content cannot be inspected. A firewall or proxy that decrypts and re-signs outbound sessions acts as a man in the middle: the clients accept its certificates because they trust the internal CA, and the sensors then see the requests and the uploaded files. Policy and law allow it here; where they don't, the traffic must stay encrypted."
+      options:
+        a: { en: "Flow records give addresses, ports, timestamps and byte counts, never the content, so they show how much was uploaded but not which file." }
+        b: { en: "Longer retention keeps more encrypted packets; the sensors still cannot read what is inside them." }
+        d: { en: "Resolver logs show which names were looked up, not what was sent to those sites." }
+    references:
+      - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 7.6 - Traffic Decryption Overview [Cisco Secure Firewall Management Center] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/760/management-center-device-config-76/m_encrypted-traffic-overview.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnacyber-qz-15-02
+    objective: "1.11.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SOC's network behavior analysis (NBA) tool builds dynamic profiles of every host from flow records. After an incident, an analyst adds a custom filter to the same tool: alert whenever any internal host connects to 203.0.113.66 on TCP port 8443, the command-and-control server of the malware involved.
+
+        Which detection method does this custom filter use?
+    body:
+      options:
+        - { id: a, text: { en: "Behavioral detection, because the filter runs in a tool that profiles each host" } }
+        - { id: b, text: { en: "Rule-based detection, because the filter matches a defined pattern of a known threat" } }
+        - { id: c, text: { en: "Stateful protocol analysis, because the filter checks the protocol used on port 8443" } }
+        - { id: d, text: { en: "Statistical detection, because the filter compares connections with flow history" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The method depends on how the alert is decided, not on the product. The filter compares each connection with a fixed pattern that describes a known threat (one address, one port), which is a signature. NIST SP 800-94 notes that NBA tools offer little signature-based detection beyond such custom filters, which are essentially signatures."
+      options:
+        a: { en: "The tool's profiles play no part in this filter: it fires on any host that matches the pattern, whatever that host normally does." }
+        c: { en: "Stateful protocol analysis checks that the traffic in a session follows the expected protocol; this filter only matches an address and a port." }
+        d: { en: "Statistical detection compares current activity with a baseline and alerts on deviations; one matching connection triggers this filter even if the host has always behaved this way." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnacyber-qz-15-03
+    objective: "1.9.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        HR confirms that the only user of desktop FIN-WS22 has been on leave since Monday and that nobody else uses it. On Wednesday, from 10:15 to 11:40, flow data shows FIN-WS22 sending 4.2 GB to an external address over TCP 443 and receiving 30 MB. On working days, its profile shows about 150 MB sent and 2 GB received. A colleague says that the transfer is normal because it happened during business hours.
+
+        What is the best assessment?
+    body:
+      options:
+        - { id: a, text: { en: "Normal activity, because the transfer fits the active hours of the workstation's profile" } }
+        - { id: b, text: { en: "Normal activity, because a large operating system update explains the volume" } }
+        - { id: c, text: { en: "No assessment is possible until the TLS payload has been decrypted" } }
+        - { id: d, text: { en: "Potential data loss, because a host with no user present reversed its ratio" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A host whose user is absent should be almost idle, yet FIN-WS22 sent 4.2 GB while receiving 30 MB: its normal consumer profile (much more received than sent) is reversed. Business hours are only one attribute of the profile; activity from a host whose user is away is itself a deviation. The analyst should identify the destination, the process that opened the connection and the files it read."
+      options:
+        a: { en: "The hour matches the profile, but the volume and the direction don't, and nobody was at the desk: one normal attribute doesn't clear the others." }
+        b: { en: "An update is a download: the host would receive gigabytes, not send them." }
+        c: { en: "Flow data is enough to raise the alert: volume, direction, time and destination reveal potential data loss even when the content is encrypted." }
+    references:
+      - title: "Exfiltration Over Alternative Protocol, Technique T1048 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1048/
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnacyber-qz-15-04
+    objective: "1.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Grouped firewall logs show that workstation 10.1.5.23 has sent a beacon to 203.0.113.66 on TCP 8443 every five minutes since 09:40. Internal NetFlow is collected from the core switches. Before the host is isolated, the incident lead wants to know whether it then connected to other internal hosts over SMB (TCP 445) or RDP (TCP 3389).
+
+        Which query answers the incident lead's question?
+    body:
+      options:
+        - { id: a, text: { en: "Source IP 10.1.5.23 to internal destinations after 09:40, grouped by destination IP and port" } }
+        - { id: b, text: { en: "Destination IP 203.0.113.66 after 09:40, grouped by source IP and destination port" } }
+        - { id: c, text: { en: "Destination IP 10.1.5.23 on port 445 or 3389 after 09:40, grouped by source IP" } }
+        - { id: d, text: { en: "Source IP 10.1.5.23 with source port 445 or 3389 after 09:40, grouped by destination IP" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "To follow the host's own activity, the analyst pivots on it as the source of new connections toward internal addresses, then groups by destination IP and port: rows on 445 or 3389 to hosts it never contacted before are the sign of lateral movement. A worm or an attacker often makes a host talk to hosts and ports it normally doesn't use."
+      options:
+        b: { en: "Filtering on the C2 address finds the other hosts that beacon to the same server; it says nothing about the connections that 10.1.5.23 opened inside the network." }
+        c: { en: "With 10.1.5.23 as destination, the query returns connections other hosts made to it, not the ones it made toward them." }
+        d: { en: "445 and 3389 are the service ports on the server side, so they appear as destination ports; the client's source port is ephemeral." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnacyber-qz-15-05
+    objective: "1.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has no EDR. Its Windows servers forward their Security event logs to the SIEM. Investigating a web server, an analyst finds event ID 4688 entries showing that the web server process started powershell.exe, but the Process Command Line field of each entry is empty, so she cannot see which script ran.
+
+        Which change gives this visibility for future events?
+    body:
+      options:
+        - { id: a, text: { en: "Enable the Audit Process Creation policy on the web servers" } }
+        - { id: b, text: { en: "Increase the maximum size of the Security event log on the web servers" } }
+        - { id: c, text: { en: "Export NetFlow records from the switch port of each web server" } }
+        - { id: d, text: { en: "Enable the policy setting Include command line in process creation events" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Event 4688 records each new process, but the command line is logged only when the setting Include command line in process creation events is enabled; it is not enabled by default. Once it is, the arguments of every new process (such as the script that PowerShell ran) appear in the event. Command lines can contain passwords, so access to these events must be restricted."
+      options:
+        a: { en: "Audit Process Creation is already on: without it, no 4688 event would be logged. It is required, but it doesn't add the command line." }
+        b: { en: "A larger log keeps more events for longer; the events still have an empty command-line field." }
+        c: { en: "Flow records describe network conversations and contain nothing about processes or command lines on the host." }
+    references:
+      - title: "Command line process auditing | Microsoft Learn"
+        url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnacyber-qz-15-06
+    objective: "1.11.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company runs two detection tools:
+
+        - An inline IPS at the internet edge with the vendor's current signature set. It does not decrypt TLS.
+        - A network behavior analysis (NBA) tool with no signatures, fed by NetFlow from the edge routers and the internal switches. Its dynamic profiles were first built 12 months ago.
+
+        Match each event with the tools that are expected to raise an alert. Each answer can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: ips, text: { en: "IPS only" } }
+        - { id: nba, text: { en: "NBA only" } }
+        - { id: both, text: { en: "Both tools" } }
+        - { id: none, text: { en: "Neither tool" } }
+      targets:
+        - id: t1
+          text: { en: "An attacker sends a single clear-text HTTP request to the public web server that exploits a two-year-old vulnerability for which the vendor has published a signature." }
+        - id: t2
+          text: { en: "A new worm with no published signature spreads among internal workstations over SMB, each infected host connecting to hundreds of hosts that it never contacted before." }
+        - id: t3
+          text: { en: "Since 18 months ago, an employee has uploaded about 40 MB every night over HTTPS to a personal storage site that is on no blocklist." }
+        - id: t4
+          text: { en: "A known worm whose exploit traffic matches a current IPS signature scans thousands of internet addresses on TCP 445 from an internal host." }
+        - id: t5
+          text: { en: "A file server that never contacted the internet sends 30 GB over TLS to a new external address overnight." }
+    answer:
+      mapping: { t1: ips, t2: nba, t3: none, t4: both, t5: nba }
+    explanation:
+      correct:
+        en: "A signature catches a known exploit even in one request, but a single small session on a common port barely changes the flows, so the NBA tool is unlikely to alert. The new worm has no signature and stays inside the network, out of the edge IPS's view, while its fan-out to new hosts is exactly what anomaly detection sees. The nightly uploads are encrypted, match no signature and were already running while the profiles were built, so they are part of normal. The known worm's scans cross the edge with a matching signature and cause a massive deviation, so both alert. The file server's 30 GB over TLS to a new address matches no signature but is a huge deviation from its profile."
+      options:
+        both: { en: "Only the known scanning worm is seen by both: the signature matches its traffic at the edge and its scans are a massive deviation in the flows." }
+        none: { en: "Only the slow uploads escape both tools: no signature, encrypted content, and a pattern that was learned as normal behavior." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnacyber-qz-15-07
+    objective: "1.9.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        WEB1 is a company's public web server. The exhibit summarizes its flows for the last 24 hours and compares them with its 60-day traffic profile. 10.10.0.20 is the internal patch server and 10.10.0.40 the internal backup server.
+
+        Which two observations indicate potential data loss? (Choose two.)
+    exhibits:
+      - id: flows
+        title: { en: "WEB1 (198.51.100.10): flow summary, last 24 hours" }
+        body: |
+          ```text
+          Opened by  Peer             Dport  Proto  Bytes out  Bytes in  Time         In 60-day profile
+          clients    4,912 addresses  443    TCP    38.4 GB    1.1 GB    all day      yes, similar volume
+          WEB1       10.10.0.20       443    TCP    0.2 MB     310 MB    00:30        yes, daily
+          WEB1       10.10.0.40       22     TCP    21.7 GB    0.4 MB    01:00-01:50  yes, daily
+          WEB1       203.0.113.212    443    TCP    2.6 GB     1.9 MB    03:10-03:40  no
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "WEB1 sent about 35 times more data to its clients than it received from them." } }
+        - { id: b, text: { en: "WEB1 opened the session to 203.0.113.212 itself, while its other outbound sessions go only to internal servers." } }
+        - { id: c, text: { en: "The largest outbound transfer of the night went to 10.10.0.40 over SSH, an encrypted protocol." } }
+        - { id: d, text: { en: "203.0.113.212 is absent from the 60-day profile, yet WEB1 sent it 2.6 GB and received less than 2 MB." } }
+        - { id: e, text: { en: "The session to 203.0.113.212 used TCP 443, the port that WEB1 also uses for its client traffic." } }
+      choose: 2
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "A web server is a producer: sending much more than it receives is its normal profile, so the ratio alone means nothing here. What deviates is a session that WEB1 opened itself toward the internet, when its other outbound sessions go only to the internal patch and backup servers, and a destination never seen in 60 days that received 2.6 GB at night with almost nothing coming back. Together they point to data leaving the server."
+      options:
+        a: { en: "Serving pages and files to 4,912 clients produces far more outbound than inbound traffic; this matches the profile." }
+        c: { en: "The nightly transfer to the internal backup server is in the profile every day; being the largest transfer or using SSH doesn't make it suspicious." }
+        e: { en: "Port 443 says nothing about the purpose of the session: exfiltration over HTTPS looks like ordinary web traffic except for its direction, volume and destination." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+      - title: "Exfiltration Over Alternative Protocol, Technique T1048 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1048/
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnacyber-qz-15-08
+    objective: "1.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A partner CERT sends the report in the exhibit. To reduce the load on its edge routers, the company exports sampled NetFlow: one packet in 1,000 is selected at random. The edge firewall performs the PAT and logs every connection it builds. A junior analyst runs the flow search shown and proposes to close the case.
+
+        What should the analyst conclude?
+    exhibits:
+      - id: report
+        title: { en: "Partner report and flow search" }
+        body: |
+          ```text
+          Partner CERT report
+            C2 server:        203.0.113.66
+            Source seen:      198.51.100.7 (company PAT address)
+            Session:          2026-12-07 14:02:31 UTC, 1 TCP session to port 8443
+                              9 packets, 2.1 KB
+
+          Flow search (edge routers): dst 203.0.113.66, 2026-12-07 00:00-23:59 UTC
+            Records found:    0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A 9-packet session was most likely not sampled, so the firewall's connection log must be searched" } }
+        - { id: b, text: { en: "No host contacted the server, because flow records describe every session that crosses the routers" } }
+        - { id: c, text: { en: "The flow is missing because NetFlow ignores sessions to non-standard ports, so port 443 must be searched" } }
+        - { id: d, text: { en: "The flow is missing because flow records hold no payload, so a packet capture of December 7 is needed" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Flow sampling trades monitoring accuracy for router performance: with one packet in 1,000 selected at random, a 9-packet session has less than a 1 % chance of producing any record. Zero results therefore don't prove that the session didn't happen. The firewall logs every connection it builds without sampling, and its translation of 198.51.100.7 at 14:02:31 leads to the inside host."
+      options:
+        b: { en: "With sampling, the routers analyze only a fraction of the packets: short sessions often leave no record at all." }
+        c: { en: "NetFlow records conversations on any port; searching on destination 203.0.113.66 already covers every port." }
+        d: { en: "The search was on addresses, which flow records do hold; a capture of yesterday can't be taken today if none was running." }
+    references:
+      - title: "Flexible NetFlow Configuration Guide, Cisco IOS XE Gibraltar 16.12.x - Using Flexible NetFlow Flow Sampling [Cisco IOS XE 16] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fnetflow/configuration/xe-16-12/fnf-xe-16-12-book/use-fnflow-redce-cpu.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnacyber-qz-15-09
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Threat intelligence lists 203.0.113.66 as a command-and-control server. The exhibit shows every firewall record for that address this morning. 198.51.100.10 is the public web server and 198.51.100.11 the mail server, both in the DMZ. Since last month, the firewall denies all outbound traffic from the lab subnet 10.1.8.0/24.
+
+        Which two hosts should the analyst isolate first? (Choose two.)
+    exhibits:
+      - id: fw
+        title: { en: "Firewall log filtered on 203.0.113.66" }
+        body: |
+          ```text
+          Time      Src IP         Src port  Dst IP         Dst port  Proto  Action  Bytes
+          09:12:40  203.0.113.66   41022     198.51.100.10  443       TCP    permit  612
+          09:12:41  203.0.113.66   41023     198.51.100.11  25        TCP    deny    0
+          10:01:07  10.1.5.23      49811     203.0.113.66   8443      TCP    permit  912
+          10:03:52  10.1.8.14      51230     203.0.113.66   8443      TCP    deny    0
+          10:06:07  10.1.5.23      49840     203.0.113.66   8443      TCP    permit  904
+          10:08:52  10.1.8.14      51244     203.0.113.66   8443      TCP    deny    0
+          10:11:07  10.1.5.23      49866     203.0.113.66   8443      TCP    permit  918
+          10:13:52  10.1.8.14      51259     203.0.113.66   8443      TCP    deny    0
+          10:14:52  10.1.7.40      52114     203.0.113.66   443       TCP    permit  3410
+          ```
+    body:
+      options:
+        - { id: a, text: "198.51.100.10" }
+        - { id: b, text: "10.1.5.23" }
+        - { id: c, text: "198.51.100.11" }
+        - { id: d, text: "10.1.7.40" }
+        - { id: e, text: "10.1.8.14" }
+      choose: 2
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "10.1.5.23 opens a connection to the same destination IP, port and protocol every five minutes with a new ephemeral source port and almost the same byte count: a beacon. 10.1.8.14 shows the same automated five-minute pattern; the firewall denies it, but a deny only stops the traffic, not the malware that keeps trying to reach its C2 server. Both hosts are running something that checks in, so both are isolated first."
+      options:
+        a: { en: "The web server is the destination of a connection that the external address opened toward it, which looks like a probe; nothing shows the server opening connections to 203.0.113.66." }
+        c: { en: "The mail server only received a connection attempt that the firewall denied: it is a target of the external address, not a host checking in." }
+        d: { en: "One HTTPS connection with no repetition can be a user following a link; the host must still be checked, but it shows no beacon pattern." }
+    references:
+      - title: "Application Layer Protocol, Technique T1071 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1071/
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnacyber-qz-15-10
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Threat intelligence reports that 198.51.100.53 is the authoritative name server of q7v.example.net, a domain used for DNS tunneling. Workstations send their DNS queries only to the internal recursive resolvers 10.1.0.53 and 10.1.0.54, and the firewall allows outbound DNS only from these two resolvers. The exhibit shows the edge NetFlow records for 198.51.100.53, grouped by source, before address translation.
+
+        Which action identifies the compromised host?
+    exhibits:
+      - id: flows
+        title: { en: "Edge NetFlow, destination 198.51.100.53, last night 22:00-06:00" }
+        body: |
+          ```text
+          Src IP      Dst IP          Dst port  Proto  Flows   Bytes out  Bytes in
+          10.1.0.53   198.51.100.53   53        17     21,406  4.9 MB     2.8 MB
+          10.1.0.54   198.51.100.53   53        17     20,977  4.8 MB     2.7 MB
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Isolate 10.1.0.53 and 10.1.0.54, because they are the only sources that reached the tunneling name server" } }
+        - { id: b, text: { en: "Search the firewall's NAT log for the translated ports of these flows to find the inside host behind them" } }
+        - { id: c, text: { en: "Search the query logs of both resolvers for the client addresses that asked for names in q7v.example.net" } }
+        - { id: d, text: { en: "Filter the edge flows on source port 53 to find the client address in the reply flows" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Recursive resolvers send queries to other servers on behalf of their clients, so at the edge every query appears with a resolver as its source: the 5-tuple ends at the resolvers. Each tunneling query asks for a new subdomain, which is never in the cache, so the resolvers forward almost all of them, and the load is shared between the two. Only the resolvers' query logs link each name in q7v.example.net to the client address that asked for it; the DHCP log and the host's own logs then lead to the device and the process."
+      options:
+        a: { en: "The resolvers only forward the queries of their clients; isolating them would cut DNS for the whole company and leave the infected client untouched." }
+        b: { en: "The NAT log maps the resolvers to the public address; the resolvers open their own sessions to the name server, so no translation leads back to the client." }
+        d: { en: "The reply flows run from the name server back to the resolvers that sent the queries, and flow records hold no DNS content: the same two resolvers appear, now as destinations." }
+    references:
+      - title: "RFC 9499: DNS Terminology"
+        url: https://www.rfc-editor.org/rfc/rfc9499.html
+      - title: "Application Layer Protocol: DNS, Sub-technique T1071.004 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1071/004/
