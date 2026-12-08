@@ -39,3 +39,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccna-cyber-6 | 4 chapters (51–54), 0 problems; CMMC L2 incident-response link from memory (dodcio.defense.gov/CMMC now accepted → FIX course: verify); stakeholder-by-phase table is a synthesis (NIST has none) |
 | C-ccst-cyber-5 | chapter 53 (en+fr), 0 problems; PCI DSS 12.10 number/content left out (standard behind PCI document-library agreement) |
 | C-ccna-cyber-5 | 4 chapters (42–45), 0 problems; some RFC header values, Windows API names and typical TTLs from knowledge |
+| C-ccst-cyber-1 | 4 chapters en+fr (00, 11, 12, 13), 0 problems; ch13 ≈ 2,900 words → FIX course: trim to ≤ 2,200; ports, RFC 2866/8907, OWASP IoT order from memory |
