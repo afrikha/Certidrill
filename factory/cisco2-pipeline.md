@@ -115,3 +115,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | FIX-ccna-auto-bank-software | 12/165 files changed, validate 0/0 |
 | QZ-ccna-auto-56 | 10 questions, check-quiz 0/0 (all 25 ccna-auto quizzes done); gnu.org diffutils page refused fetch → Q5/Q10 cite git-diff only (hunks from real diff -u runs); Q7 git rename lines (similarity, header order, blob ids) from memory → FIX course: verify with a scratch git repo |
 | FIX-ccna-auto-bank-deployment | 14 questions fixed (edge-fit-multi rewritten as duplicate), reference titles completed in 20 files; validate 0/0 |
+| FIX-ccna-auto-bank-apis | 51/221 files changed (35 reference titles, 16 content fixes incl. rewrites removing unverified Catalyst Center async-task fields and /site path); validate 0/0 |

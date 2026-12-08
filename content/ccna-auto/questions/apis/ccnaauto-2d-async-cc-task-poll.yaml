@@ -5,36 +5,38 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A script sends a `POST` request to a Cisco Catalyst Center intent API to start a configuration change. The exhibit shows the response.
+    A script creates an area, a building and a floor in one call to the Cisco Catalyst Center Create Sites operation. The exhibit shows an extract of its documentation. Catalyst Center accepts the request.
 
     What should the script do next to learn the result of the change?
 exhibits:
-  - id: resp
-    title: { en: "HTTP response" }
+  - id: doc
+    title: { en: "Create Sites (extract)" }
     body: |
       ```text
-      HTTP/1.1 202 Accepted
-      Content-Type: application/json
-
-      {"response": {"taskId": "0193a7c2-5e1f-7f00-a3c4-2b8f0e6d1a11",
-                    "url": "/api/v1/task/0193a7c2-5e1f-7f00-a3c4-2b8f0e6d1a11"},
-       "version": "1.0"}
+      Create area/building/floor together in bulk. If site already exist, then
+      that will be ignored. Once the request is accepted, a task ID is provided
+      in the response, which you can use to check the status via the Get Task
+      by ID API (GET: /dna/intent/api/v1/tasks/${id}). If the task fails, use
+      the Get Tasks API (GET: /dna/intent/api/v1/tasks) with the parentId
+      filter to check the status of individual sites.
       ```
 body:
   options:
-    - { id: a, text: { en: "Send GET requests to the task URL until the task reports that it has finished" } }
-    - { id: b, text: { en: "Send the same POST again with the taskId in the body to confirm the change" } }
-    - { id: c, text: { en: "Wait for Catalyst Center to send the result to the script in a second HTTP response" } }
-    - { id: d, text: { en: "Treat the change as successful, because 202 is a 2xx success code" } }
+    - { id: a, text: { en: "Read the task ID from the response, then send GET /dna/intent/api/v1/tasks/{id} at intervals until the task has ended and read its result" } }
+    - { id: b, text: { en: "Send the same Create Sites request again with the task ID in the body to confirm the change" } }
+    - { id: c, text: { en: "Wait for Catalyst Center to send the result to the script in a second HTTP response to the same request" } }
+    - { id: d, text: { en: "Treat the change as successful, because the request was accepted" } }
 answer: { optionId: a }
 explanation:
   correct:
     en: |
-      Catalyst Center runs write operations as asynchronous tasks: the 202 response carries a task ID and a URL that is a ready-made path for querying the task. The script sends GET requests to that URL until the task ends, then reads whether it succeeded or failed.
+      The documentation describes an asynchronous operation: accepting the request only starts the work, and the response carries a task ID. The script checks the task with Get Task by ID until the task has ended, then reads whether it succeeded; if it failed, the documentation points to Get Tasks with the parentId filter for the individual sites.
   options:
-    b: { en: "Repeating a POST would start a second operation; POST is not idempotent." }
+    b: { en: "Repeating the create request starts another operation; the documented way to follow the work is the task API, not a second POST." }
     c: { en: "HTTP sends one response per request; the outcome must be fetched with new requests to the task resource." }
-    d: { en: "202 only means that the request was accepted; the task can still fail." }
+    d: { en: "Acceptance is not completion: the documentation states that the task can fail, so the script must read the task result." }
 references:
+  - title: "User API Doc — dnacentersdk 2.11.1.dev8+g4013a2df documentation"
+    url: https://dnacentersdk.readthedocs.io/en/latest/api/api.html
   - title: "RFC 9110: HTTP Semantics"
     url: https://www.rfc-editor.org/rfc/rfc9110
