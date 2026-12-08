@@ -40,3 +40,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccst-cyber-5 | chapter 53 (en+fr), 0 problems; PCI DSS 12.10 number/content left out (standard behind PCI document-library agreement) |
 | C-ccna-cyber-5 | 4 chapters (42–45), 0 problems; some RFC header values, Windows API names and typical TTLs from knowledge |
 | C-ccst-cyber-1 | 4 chapters en+fr (00, 11, 12, 13), 0 problems; ch13 ≈ 2,900 words → FIX course: trim to ≤ 2,200; ports, RFC 2866/8907, OWASP IoT order from memory |
+| C-ccst-cyber-2 | 4 chapters en+fr (21–24), 0 problems; 21, 22, 24 ≈ 1,300–1,500 words (over the 600–1,200 entry-level target) → FIX course: tighten |
