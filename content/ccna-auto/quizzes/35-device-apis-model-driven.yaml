@@ -1,0 +1,437 @@
+chapter: 35-device-apis-model-driven
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-35-01
+    objective: "3.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company manages its Cisco Nexus 9000 switches with a Python tool that posts JSON-RPC `cli` requests to `https://<switch>/ins`. The company now adds Catalyst 9300 switches that run Cisco IOS XE, and the team wants to automate them through an HTTPS API as well.
+
+        Which statement is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The tool works unchanged on the Catalyst switches once `feature nxapi` is configured on them" } }
+        - { id: b, text: { en: "NX-API exists only on NX-OS; on the Catalyst switches the tool must use an interface such as RESTCONF" } }
+        - { id: c, text: { en: "The tool works once `restconf` is configured, because IOS XE serves the `/ins` URI through RESTCONF" } }
+        - { id: d, text: { en: "The tool must send its requests to port 830, where IOS XE serves NX-API over SSH" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          NX-API (CLI and REST) is a device API of Cisco NX-OS only: it carries NX-OS commands or object-model calls to `/ins` or `/api` over HTTP(S). IOS XE has no NX-API; its HTTPS device API is RESTCONF, enabled with `restconf` and `ip http secure-server`, which exposes YANG-modeled data under `/restconf/data`. The tool therefore needs a new IOS XE module, not a configuration change.
+      options:
+        a: { en: "`feature nxapi` is an NX-OS command; IOS XE has no such feature, so the command does not exist on a Catalyst 9300." }
+        c: { en: "RESTCONF serves YANG data under `/restconf`; it does not accept NX-API `ins_api` or JSON-RPC `cli` payloads on `/ins`." }
+        d: { en: "Port 830 is the default NETCONF over SSH port; NETCONF exchanges XML RPCs on YANG data, not NX-API requests." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-n9k-nx-api-cli-101x.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-35-02
+    objective: "3.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 runs IOS XE with `netconf-yang feature candidate-datastore` configured. In her NETCONF session, an engineer has sent several `<edit-config>` requests that target the candidate datastore. After a review, she decides not to apply these changes: the running configuration must stay as it is, and the candidate must match it again.
+
+        Which NETCONF operation should she send?
+    body:
+      options:
+        - { id: a, text: { en: "`<commit>`" } }
+        - { id: b, text: { en: "`<lock>` with the candidate datastore as the target" } }
+        - { id: c, text: { en: "`<discard-changes>`" } }
+        - { id: d, text: { en: "`<kill-session>` with her own session ID" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `<discard-changes>` drops the uncommitted edits and reverts the candidate datastore to the contents of the running configuration, which is not touched. With the candidate datastore, nothing reaches the running configuration until a `<commit>`, so discarding is the clean way to abandon staged changes.
+      options:
+        a: { en: "`<commit>` does the opposite: it copies the candidate to the running configuration and applies the changes." }
+        b: { en: "A lock only stops other sessions from changing the datastore; the staged edits stay in the candidate." }
+        d: { en: "`<kill-session>` ends another session (a session uses `<close-session>` for itself); it is not the operation that reverts the candidate." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-35-03
+    objective: "3.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must read only the description of interface Loopback0 on router R1 (IOS XE, 198.51.100.10) with RESTCONF. It uses the `ietf-interfaces` YANG module, in which the top-level container `interfaces` holds a list named `interface` whose key is the leaf `name`, and each entry has a `description` leaf.
+
+        Which request should the script send?
+    body:
+      options:
+        - { id: a, text: { en: "`GET /restconf/data/interfaces/interface=Loopback0/description`" } }
+        - { id: b, text: { en: "`GET /restconf/data/ietf-interfaces:interfaces/interface/Loopback0/description`" } }
+        - { id: c, text: { en: "`GET /restconf/operations/ietf-interfaces:interfaces/interface=Loopback0/description`" } }
+        - { id: d, text: { en: "`GET /restconf/data/ietf-interfaces:interfaces/interface=Loopback0/description`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A RESTCONF data resource sits under `/restconf/data`. The top-level node carries its module name (`ietf-interfaces:interfaces`), a list entry is written `list=key` in one path segment (`interface=Loopback0`), and the path ends with the target leaf, `description`. The device then returns only that leaf.
+      options:
+        a: { en: "The top-level node must be prefixed with its module name, `ietf-interfaces:`, so this path does not identify a resource of the model." }
+        b: { en: "The key value is not a separate path segment: RESTCONF encodes a list entry as `interface=Loopback0`." }
+        c: { en: "`/restconf/operations` holds the RPCs and actions that a client invokes with POST, not the configuration data." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-35-04
+    objective: "3.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Interface GigabitEthernet2 of router R1 (IOS XE, candidate datastore not enabled) has the description `Old link`. An engineer wants to remove this description and keep the interface enabled, so she runs the script in the exhibit. The script prints `True`, but the description is still configured on R1.
+
+        What explains the result?
+    exhibits:
+      - id: code
+        title: { en: "clear_description.py" }
+        body: |
+          ```python
+          from ncclient import manager
+
+          CONFIG = """
+          <config>
+            <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+              <interface>
+                <name>GigabitEthernet2</name>
+                <enabled>true</enabled>
+              </interface>
+            </interfaces>
+          </config>
+          """
+
+          with manager.connect(host="198.51.100.10", port=830, username="netops",
+                               password="example-password", hostkey_verify=False) as m:
+              reply = m.edit_config(target="running", config=CONFIG)
+              print(reply.ok)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The edit is held, as in a candidate datastore, until the script sends a `<commit>` RPC" } }
+        - { id: b, text: { en: "The namespace of `interfaces` is not the model's, so R1 accepted the request but ignored its content" } }
+        - { id: c, text: { en: "NETCONF `edit-config` cannot delete data; only a RESTCONF `DELETE` request can remove a leaf" } }
+        - { id: d, text: { en: "`edit-config` merges by default, so nodes left out of `<config>` keep their current values" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The default operation of `edit-config` is merge: the data in `<config>` is merged with the datastore, and nodes that are not in the payload are left unchanged. Omitting `description` therefore does nothing; the payload must mark the `description` element with a delete (or remove) operation to take it out. `reply.ok` is `True` because R1 answered `<ok/>` to a valid merge.
+      options:
+        a: { en: "Without the candidate datastore, the edit applies to the running configuration at once; there is no commit step to wait for." }
+        b: { en: "The namespace is the `ietf-interfaces` one, and a wrong namespace returns an `rpc-error`, not `<ok/>`." }
+        c: { en: "`edit-config` supports delete and remove operations on any node of the payload, so NETCONF can remove the description." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-35-05
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring team wants interface statistics from 200 Catalyst 9300 switches that run IOS XE 17.18, every 30 seconds, as a stream of YANG-modeled updates. The security policy permits management connections only from the monitoring network toward the switches, never from a switch toward a server. The collector software supports gRPC-based protocols only.
+
+        Which approach meets the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Configure a subscription on each switch with `update-policy periodic 3000` and a receiver that uses `protocol grpc-tcp`" } }
+        - { id: b, text: { en: "Have the collector open a NETCONF session to each switch and send an `establish-subscription` RPC for the statistics" } }
+        - { id: c, text: { en: "Have the collector open a gNMI session to each switch and send a Subscribe request for the statistics" } }
+        - { id: d, text: { en: "Have the collector send a RESTCONF `GET` request for the statistics to each switch every 30 seconds" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          gNMI is a dial-in telemetry transport on IOS XE: the collector, acting as a gNMI client, connects to each switch over gRPC and creates a dynamic subscription with a Subscribe request, after which the switch streams the updates back on that connection. The connection starts from the monitoring network, as the policy requires, and the protocol is gRPC-based.
+      options:
+        a: { en: "A configured subscription is dial-out: each switch opens the gRPC connection to the receiver, which the security policy forbids." }
+        b: { en: "A NETCONF dynamic subscription is dial-in, but it uses NETCONF over SSH, which the collector does not support." }
+        d: { en: "Periodic RESTCONF `GET` requests are polling over HTTPS, not a gRPC stream of subscribed updates." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-35-06
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A data center and campus team lists four automation requirements. No controller manages the devices, so each requirement must be met by a device-level interface.
+
+        Match each requirement with the interface that meets it. To answer, drag the appropriate interface to each requirement. Each interface may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: netconf, text: { en: "NETCONF" } }
+        - { id: restconf, text: { en: "RESTCONF" } }
+        - { id: mdt, text: { en: "Model-driven telemetry" } }
+        - { id: nxcli, text: { en: "NX-API CLI" } }
+        - { id: nxrest, text: { en: "NX-API REST" } }
+        - { id: guestshell, text: { en: "Guest Shell" } }
+      targets:
+        - { id: t1, text: { en: "IOS XE routers: stage changes to several interfaces, check them together, then apply them all at once or drop them" } }
+        - { id: t2, text: { en: "Nexus 9000 switches: run the team's existing list of show commands and receive structured output instead of text" } }
+        - { id: t3, text: { en: "Catalyst 9300 switches: deliver CPU utilization to a collector every 30 seconds without the collector requesting each sample" } }
+        - { id: t4, text: { en: "Catalyst 9300 switches: run a Python script on the switch itself, so that it keeps working when no management server is reachable" } }
+    answer:
+      mapping: { t1: netconf, t2: nxcli, t3: mdt, t4: guestshell }
+    explanation:
+      correct:
+        en: |
+          NETCONF with the candidate datastore stages edits, lets them be checked together, and applies them with one `commit` or drops them with `discard-changes`. NX-API CLI takes ordinary NX-OS show commands over HTTPS and returns structured JSON or XML. Model-driven telemetry pushes YANG data at a set period, so the collector does not poll each sample. Guest Shell is a Linux container on IOS XE that runs Python on the device itself, independently of any external server.
+      options:
+        restconf: { en: "RESTCONF has no commit or discard operation: each request is applied on its own, so it cannot stage a set of changes and then apply or drop them together." }
+        nxrest: { en: "NX-API REST reads and changes managed objects of the NX-OS object model identified by DNs; it does not run show commands." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Guest Shell"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/guest_shell.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-35-07
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script sends the NX-API request in the exhibit to a Nexus 9000 switch, then stores the decoded response body with `data = r.json()`. The exhibit also shows the response.
+
+        Which expression returns the value `NTP`?
+    exhibits:
+      - id: exchange
+        title: { en: "Request body and response body" }
+        body: |
+          ```text
+          POST /ins  (Content-Type: application/json-rpc)
+
+          [
+            {"jsonrpc": "2.0", "method": "cli",
+             "params": {"cmd": "show hostname", "version": 1}, "id": 1},
+            {"jsonrpc": "2.0", "method": "cli",
+             "params": {"cmd": "show clock", "version": 1}, "id": 2}
+          ]
+
+          Response:
+          [
+            {
+              "jsonrpc": "2.0",
+              "result": {"body": {"hostname": "SW1"}},
+              "id": 1
+            },
+            {
+              "jsonrpc": "2.0",
+              "result": {
+                "body": {
+                  "simple_time": "09:14:02.686 UTC Tue Dec 08 2026\n",
+                  "time_source": "NTP"
+                }
+              },
+              "id": 2
+            }
+          ]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`data[2][\"result\"][\"body\"][\"time_source\"]`" } }
+        - { id: b, text: { en: "`data[\"result\"][1][\"body\"][\"time_source\"]`" } }
+        - { id: c, text: { en: "`data[1][\"result\"][\"time_source\"]`" } }
+        - { id: d, text: { en: "`data[1][\"result\"][\"body\"][\"time_source\"]`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The request is a JSON-RPC batch of two `cli` calls, so NX-API answers with a JSON array that holds one response object per command. The `show clock` response is the second element, at index 1; its command output sits under `result` then `body`, with keys such as `time_source` that follow the structure of the CLI output, not a YANG model.
+      options:
+        a: { en: "`id` is a correlation value chosen by the client, not a list position: index 2 does not exist in a two-element list, so this raises an `IndexError`." }
+        b: { en: "The top level of the response is a list, not a dictionary, so indexing it with the string `\"result\"` raises a `TypeError`." }
+        c: { en: "The command output is nested one level deeper, under `body`; `result` has no `time_source` key, so this raises a `KeyError`." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API Developer Sandbox"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-n9k-nx-api-developer-sandbox-101x.html
+      - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-n9k-nx-api-cli-101x.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-35-08
+    objective: "3.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Router R1 runs IOS XE with `netconf-yang` configured; the candidate datastore is not enabled. Interface GigabitEthernet2 exists on R1. A script must set its description with the `ietf-interfaces` model, and it sends the RPC in the exhibit over an established NETCONF session. R1 answers with an `<rpc-error>`.
+
+        Which two changes must be made to the RPC? Choose two.
+    exhibits:
+      - id: rpc
+        title: { en: "RPC sent by the script" }
+        body: |
+          ```text
+          <rpc message-id="42" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+            <edit-config>
+              <target>
+                <running/>
+              </target>
+              <filter>
+                <interfaces xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
+                  <interface>
+                    <name>GigabitEthernet2</name>
+                    <description>Link to branch 12</description>
+                  </interface>
+                </interfaces>
+              </filter>
+            </edit-config>
+          </rpc>
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Replace the `<filter>` element with a `<config>` element" } }
+        - { id: b, text: { en: "Send a `<commit/>` RPC after the `<edit-config>` RPC" } }
+        - { id: c, text: { en: "Set the `xmlns` of `<interfaces>` to `urn:ietf:params:xml:ns:yang:ietf-interfaces`" } }
+        - { id: d, text: { en: "Replace `<target><running/></target>` with `<source><running/></source>`" } }
+        - { id: e, text: { en: "Add the attribute `nc:operation=\"create\"` to the `<interface>` element" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The data of an `edit-config` must be inside a `<config>` element; `<filter>` belongs to retrieval operations such as `get-config` and `get`. The data must also be in the namespace of the model it follows: the `interfaces`/`interface`/`name` structure is the `ietf-interfaces` model, whose namespace is `urn:ietf:params:xml:ns:yang:ietf-interfaces`, while the namespace in the exhibit is the one of the `Cisco-IOS-XE-native` model, which has no top-level `interfaces` node.
+      options:
+        b: { en: "`<commit>` applies the candidate datastore, which is not enabled on R1; the edit targets the running datastore and takes effect without a commit." }
+        d: { en: "`edit-config` names the datastore it changes with `<target>`; `<source>` is the parameter of `get-config` and `copy-config`." }
+        e: { en: "GigabitEthernet2 already exists, so a create operation would fail with a `data-exists` error; the default merge is what is needed." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-35-09
+    objective: "3.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team sets interface descriptions on router R1 (IOS XE) with the NETCONF payload in the exhibit, which works. R1 has several other interfaces with descriptions, addresses and other settings. The team must now make the same change with a single RESTCONF request, sent with `Content-Type: application/yang-data+json`, and nothing else in the configuration may change.
+
+        Which request should the team send?
+    exhibits:
+      - id: config
+        title: { en: "Working NETCONF payload" }
+        body: |
+          ```text
+          <config>
+            <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+              <interface>
+                <name>GigabitEthernet2</name>
+                <description>Link to branch 12</description>
+              </interface>
+            </interfaces>
+          </config>
+          ```
+    body:
+      options:
+        - id: a
+          text: { en: '`PUT /restconf/data/ietf-interfaces:interfaces` with the body `{"ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet2", "description": "Link to branch 12"}]}}`' }
+        - id: b
+          text: { en: '`PATCH /restconf/data/ietf-interfaces:interfaces` with the body `{"ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet2", "description": "Link to branch 12"}]}}`' }
+        - id: c
+          text: { en: '`PATCH /restconf/data/ietf-interfaces:interfaces` with the body `{"urn:ietf:params:xml:ns:yang:ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet2", "description": "Link to branch 12"}]}}`' }
+        - id: d
+          text: { en: '`POST /restconf/data/ietf-interfaces:interfaces` with the body `{"ietf-interfaces:interface": [{"name": "GigabitEthernet2", "description": "Link to branch 12"}]}`' }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A plain RESTCONF `PATCH` merges its body into the target resource, like the default merge of the NETCONF `edit-config`, so only the description of GigabitEthernet2 changes. In JSON, the top-level member is qualified with the module name (`ietf-interfaces:interfaces`), not with the XML namespace, and the `interface` list is an array whose entry carries its key, `name`.
+      options:
+        a: { en: "`PUT` replaces the whole target resource: the `interfaces` container would then hold only what the body contains, and the settings of every other interface would be lost." }
+        c: { en: "JSON-encoded YANG data qualifies member names with the module name; the namespace URI is used only in XML, so this member name is not valid." }
+        d: { en: "`POST` creates a child resource; GigabitEthernet2 already exists, so the server refuses the request with `409 Conflict`." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+        url: https://www.rfc-editor.org/rfc/rfc7951.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-35-10
+    objective: "3.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 runs IOS XE with the candidate datastore enabled. The exhibit shows the activity of two NETCONF sessions on R1. Neither session sent `<lock>`. At 09:06, GigabitEthernet3 is shut down in the running configuration, although the engineer had not finished reviewing that change.
+
+        Which statement explains what happened?
+    exhibits:
+      - id: log
+        title: { en: "NETCONF activity on R1" }
+        body: |
+          ```text
+          09:00  Session 31 (engineer)
+                 <edit-config> target candidate: shut down GigabitEthernet3  -> <ok/>
+                 (no commit; the session stays open while the change is reviewed)
+
+          09:05  Session 34 (provisioning script)
+                 <edit-config> target candidate: description on GigabitEthernet2  -> <ok/>
+                 <commit/>  -> <ok/>
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Each session has its own candidate, and a commit from any session also applies the candidates of all other open sessions" } }
+        - { id: b, text: { en: "The candidate is shared, but a commit applies only the edits of the committing session; session 31's edit reached running when the session's lock timed out" } }
+        - { id: c, text: { en: "The candidate is shared by all sessions, so the commit of session 34 applied the whole candidate, including the edit of session 31" } }
+        - { id: d, text: { en: "Session 31's edit was written to the running datastore at once, because an edit sent without a lock bypasses the candidate datastore" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The candidate datastore is one shared workspace: every session that edits it without a lock adds to the same data, and `<commit>` sets the running configuration to the whole content of the candidate. Session 34's commit therefore also applied session 31's uncommitted shutdown. If session 31 had locked the candidate before editing, session 34 could neither have changed nor committed it; and a lock request by session 34 would have been refused while the candidate held uncommitted changes.
+      options:
+        a: { en: "There is a single candidate datastore shared by all sessions, not one candidate per session." }
+        b: { en: "`<commit>` copies the entire candidate, not a per-session part of it; and no lock was taken, so no lock could time out." }
+        d: { en: "With the candidate datastore enabled, the running datastore is not writable through NETCONF, with or without a lock; the edit stayed in the candidate until session 34's commit." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
