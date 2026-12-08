@@ -1,0 +1,345 @@
+chapter: 32-static-routing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccna-qz-32-01
+    objective: "3.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 learns 10.20.0.0/16 through OSPF. An engineer added `ip route 10.20.0.0 255.255.0.0 10.0.13.2 130` as a backup path, and the OSPF route is still up. A colleague wants to confirm that the backup route exists on R1.
+
+        Which command shows the backup route?
+    body:
+      options:
+        - { id: a, text: { en: "`show ip route static`" } }
+        - { id: b, text: { en: "`show running-config | include ip route`" } }
+        - { id: c, text: { en: "`show ip route 10.20.0.0`" } }
+        - { id: d, text: { en: "`show ip protocols`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With distance 130, the static route is a floating route: while the OSPF route (110) to the same prefix is installed, it stays out of the routing table and exists only in the configuration. The running configuration therefore shows it, and the routing table does not.
+      options:
+        a: { en: "`show ip route static` lists only the static routes installed in the routing table; the floating route is not installed yet." }
+        c: { en: "This command shows the installed route for 10.20.0.0/16, which is the OSPF route while it is up." }
+        d: { en: "`show ip protocols` describes the dynamic routing processes (OSPF here), not the configured static routes." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccna-qz-32-02
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R4 uses the loopback address 2001:DB8:FF::4 as its management address. R1 must reach that single address through R3, whose address on the R1-R3 link is 2001:DB8:13::2. The other addresses of 2001:DB8:FF::/64 must keep their current path.
+
+        Which command should the engineer configure on R1?
+    body:
+      options:
+        - { id: a, text: { en: "`ipv6 route 2001:DB8:FF::/64 2001:DB8:13::2`" } }
+        - { id: b, text: { en: "`ipv6 route 2001:DB8:FF::4 255.255.255.255 2001:DB8:13::2`" } }
+        - { id: c, text: { en: "`ipv6 route 2001:DB8:FF::4/128 2001:DB8:13::2`" } }
+        - { id: d, text: { en: "`ip route 2001:DB8:FF::4/128 2001:DB8:13::2`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An IPv6 host route has a /128 prefix length and is configured with `ipv6 route prefix/length next-hop`. Being longer than any other route that contains 2001:DB8:FF::4, it sends only that address through R3.
+      options:
+        a: { en: "A /64 route sends the whole subnet through R3, which changes the path of the other addresses." }
+        b: { en: "IPv6 routes use a prefix length, not a dotted mask; 255.255.255.255 is the IPv4 host mask." }
+        d: { en: "`ip route` configures IPv4 static routes; IPv6 static routes use `ipv6 route`." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - IPv6 Routing: Static Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-static-xe.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccna-qz-32-03
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2's LAN interfaces are 10.20.0.1/24 and 10.20.1.1/24; site 2 uses 10.20.0.0/16. R1 reaches R2 over 10.0.12.0/30 (R1 is .1, R2 is .2), runs no routing protocol and has no default route. R1 has this configuration:
+
+        ```text
+        ip route 10.20.0.0 255.255.255.252 10.0.12.2
+        ```
+
+        From R1, a ping to 10.20.0.1 succeeds, but a ping to server 10.20.1.10 fails. What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "The route names only a next hop; on Ethernet it must also name the exit interface to be installed." } }
+        - { id: b, text: { en: "R2 has no route back to R1, so the replies from the server cannot reach R1." } }
+        - { id: c, text: { en: "The route copies the mask of the R1-R2 link, so it covers only 10.20.0.0 to 10.20.0.3." } }
+        - { id: d, text: { en: "10.20.0.0 is not a valid network address with this mask, so R1 rejects the route." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The mask in `ip route` describes the destination, not the link to the next hop. 255.255.255.252 makes the route a /30, 10.20.0.0 to 10.20.0.3: 10.20.0.1 matches, but 10.20.1.10 matches no route and R1 drops it. The fix is `ip route 10.20.0.0 255.255.0.0 10.0.12.2`.
+      options:
+        a: { en: "A next-hop-only route is installed as long as the next hop resolves, and 10.0.12.2 is on a connected subnet; the ping to 10.20.0.1 proves the route works." }
+        b: { en: "R1's pings are sourced from 10.0.12.1, a network connected to R2, and the ping to 10.20.0.1 gets its replies: the return path is not the problem." }
+        d: { en: "10.20.0.0/30 is a valid network, and the successful ping to 10.20.0.1 shows that the route is installed." }
+    references:
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccna-qz-32-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is the edge router of a company. It has `ip route 0.0.0.0 0.0.0.0 203.0.113.1` toward its provider and `ip route 10.20.0.0 255.255.0.0 10.0.12.2` toward site 2, which uses only 10.20.0.0/20. Both routes are installed. A user mistypes an address, and a packet for 10.20.99.9 reaches R1.
+
+        Where does R1 send the packet?
+    body:
+      options:
+        - { id: a, text: { en: "To the provider at 203.0.113.1, because no subnet of site 2 contains 10.20.99.9" } }
+        - { id: b, text: { en: "To R2 at 10.0.12.2, because the route to 10.20.0.0/16 contains 10.20.99.9" } }
+        - { id: c, text: { en: "Nowhere: R1 drops it, because the address does not exist at site 2" } }
+        - { id: d, text: { en: "To both next hops, because both routes have an administrative distance of 1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          R1 knows only its routing table, not which addresses are in use at site 2. 10.20.99.9 is inside 10.20.0.0/16 (10.20.0.0 to 10.20.255.255), which is longer than the default route, so R1 forwards the packet to R2. The default route is used only for destinations that no other route contains.
+      options:
+        a: { en: "The default route has the shortest possible prefix; any longer route that contains the destination wins, whether or not the host exists." }
+        c: { en: "R1 does not check that the destination exists: a matching route is enough to forward the packet." }
+        d: { en: "The two routes have different prefixes: administrative distance does not apply, and the longer prefix is used." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccna-qz-32-05
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R1 learns 10.70.0.0/16 from internal EIGRP through R2 and from OSPF through R3; the EIGRP route is installed. An engineer adds a static route through R4 that must carry traffic for 10.70.0.0/16 only when both dynamic routes are lost. All other administrative distances are default.
+
+        Which administrative distance should the static route have?
+    body:
+      options:
+        - { id: a, text: { en: "85" } }
+        - { id: b, text: { en: "95" } }
+        - { id: c, text: { en: "115" } }
+        - { id: d, text: { en: "255" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The static route must lose against both internal EIGRP (90) and OSPF (110), so its distance must be higher than 110 and lower than 255. With 115, it enters the table only when neither dynamic route to 10.70.0.0/16 remains.
+      options:
+        a: { en: "85 is lower than 90: the static route replaces the EIGRP route at once." }
+        b: { en: "95 floats behind EIGRP only. If the EIGRP route is lost while OSPF still has the prefix, the static route (95) wins against OSPF (110)." }
+        d: { en: "A distance of 255 marks the route as untrusted: it is never installed, even after both dynamic routes are lost." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccna-qz-32-06
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 has three interfaces: GigabitEthernet0/0/0 (10.0.12.1/30, up/up) toward its OSPF neighbor R2 (10.0.12.2), GigabitEthernet0/0/1 (10.0.13.1/30, down/down, cable unplugged) and GigabitEthernet0/0/2 (10.0.14.1/30, up/up) toward R4 (10.0.14.2). OSPF gives R1 routes to 10.20.0.0/16 and 10.50.0.0/16 only. R1 has no default route. The engineer then adds the static routes on the right and waits a few minutes.
+
+        Drag and drop the states from the left onto the static routes on the right. Each state can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: inst, text: { en: "In the routing table" } }
+        - { id: wait, text: { en: "Not in the routing table: a route with a lower distance to the same prefix is installed" } }
+        - { id: dead, text: { en: "Not in the routing table: its exit interface or next hop is unusable" } }
+        - { id: ecmp, text: { en: "In the routing table, sharing traffic with the OSPF route" } }
+        - { id: gone, text: { en: "Rejected and removed from the running configuration" } }
+      targets:
+        - { id: t1, text: { en: "`ip route 10.20.0.0 255.255.0.0 10.0.14.2 130`" } }
+        - { id: t2, text: { en: "`ip route 10.50.0.0 255.255.0.0 10.0.14.2 100`" } }
+        - { id: t3, text: { en: "`ip route 10.20.5.10 255.255.255.255 GigabitEthernet0/0/1 10.0.13.2`" } }
+        - { id: t4, text: { en: "`ip route 10.60.0.0 255.255.0.0 10.0.12.6`" } }
+        - { id: t5, text: { en: "`ip route 10.70.0.0 255.255.0.0 10.0.12.2`" } }
+    answer:
+      mapping: { t1: wait, t2: inst, t3: dead, t4: dead, t5: inst }
+    explanation:
+      correct:
+        en: |
+          t1 floats: 130 is higher than OSPF's 110 for the same prefix. t2 is not a floating route: 100 is lower than 110, so the static route replaces the OSPF route to 10.50.0.0/16. t3 names GigabitEthernet0/0/1, which is down, so it cannot be installed. t4's next hop 10.0.12.6 is outside 10.0.12.0/30 (.0 to .3) and no other route contains it, so it does not resolve. t5 has a reachable next hop and no competitor: it is installed as `[1/0]`.
+      options:
+        ecmp: { en: "Routes from different sources to the same prefix never share traffic: only the source with the lowest distance is installed." }
+        gone: { en: "IOS keeps a static route in the running configuration even when it cannot be installed; it is installed once its interface or next hop becomes usable." }
+    references:
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccna-qz-32-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 reaches the internet through GigabitEthernet0/0/2 with the default route below. R3 (10.0.13.3), an OSPF neighbor of R1 on GigabitEthernet0/0/1, has its own internet link and advertises a default route into OSPF with `default-information originate`. R1 does not advertise a default route.
+
+        ```text
+        R1# show running-config | include ip route
+        ip route 0.0.0.0 0.0.0.0 GigabitEthernet0/0/2 203.0.113.1
+        R1# show ip route | include 0.0.0.0
+        Gateway of last resort is 203.0.113.1 to network 0.0.0.0
+        S*    0.0.0.0/0 [1/0] via 203.0.113.1, GigabitEthernet0/0/2
+        ```
+
+        The cable of GigabitEthernet0/0/2 is cut. Which two statements describe R1 afterward? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The static default route stays installed, because it names both the exit interface and the next hop." } }
+        - { id: b, text: { en: "R1 shows `Gateway of last resort is 10.0.13.3 to network 0.0.0.0`." } }
+        - { id: c, text: { en: "R1 has no default route until an engineer adds a floating static default route through R3." } }
+        - { id: d, text: { en: "The static default route stays in the configuration and returns when the interface comes back up." } }
+        - { id: e, text: { en: "R1 shares internet traffic between the static default route and the OSPF default route." } }
+    answer: { optionIds: [ b, d ] }
+    explanation:
+      correct:
+        en: |
+          A fully specified static route needs its exit interface up, so the static default leaves the routing table when GigabitEthernet0/0/2 goes down, but it stays in the running configuration and is reinstalled when the interface comes back. While the static route was installed, its distance of 1 kept the OSPF default (110) out of the table; once the static route is gone, R1 installs the OSPF default, `O*E2 0.0.0.0/0 via 10.0.13.3`, which becomes the gateway of last resort.
+      options:
+        a: { en: "Naming the interface does not keep the route installed: a static route through an interface that is down is removed from the routing table." }
+        c: { en: "The OSPF default route from R3 is already known to R1; it only needed the static route, with a lower distance, to disappear. A dynamic route can act as the backup without any extra command." }
+        e: { en: "The two defaults come from different sources with distances 1 and 110: only one is ever installed, never both." }
+    references:
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccna-qz-32-08
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Site 2, behind R2, uses eight subnets: 2001:DB8:20:10::/64 through 2001:DB8:20:17::/64. Site 3, behind R3, uses 2001:DB8:20:18::/64 through 2001:DB8:20:1F::/64. On the R1-R2 link, R2 is 2001:DB8:12::2. The engineer wants one static route on R1 that sends the eight site 2 subnets to R2 and covers no other address.
+
+        Which command should the engineer use?
+    body:
+      options:
+        - { id: a, text: { en: "`ipv6 route 2001:DB8:20:10::/60 2001:DB8:12::2`" } }
+        - { id: b, text: { en: "`ipv6 route 2001:DB8:20:10::/62 2001:DB8:12::2`" } }
+        - { id: c, text: { en: "`ipv6 route 2001:DB8:20::/56 2001:DB8:12::2`" } }
+        - { id: d, text: { en: "`ipv6 route 2001:DB8:20:10::/61 2001:DB8:12::2`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The eight subnets differ only in the last three bits of the fourth hextet (hex 10 to 17, binary 0001 0000 to 0001 0111). Eight /64 subnets need 3 bits, so the summary is 64 - 3 = /61: 2001:DB8:20:10::/61 covers 0010 to 0017 exactly.
+      options:
+        a: { en: "A /60 frees 4 bits and covers 16 subnets, 0010 to 001F, which includes site 3." }
+        b: { en: "A /62 covers only four subnets, 0010 to 0013; 0014 to 0017 would have no route." }
+        c: { en: "A /56 covers 256 subnets, 0000 to 00FF, far more than site 2." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - IPv6 Routing: Static Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-static-xe.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccna-qz-32-09
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 has the static routes listed on the left and no other route toward 10.20.0.0/16; it has no default route and runs no routing protocol. Every next hop is on its own connected link, and a link failure removes only the routes through that link. The link of the route that R1 uses for packets to 10.20.5.10 fails, then the link of the next route it uses fails, and so on.
+
+        Drag and drop the routes into the order in which R1 uses them for packets to 10.20.5.10, starting with the route used now. Not all routes are used.
+    body:
+      count: 4
+      actions:
+        - { id: n16, text: { en: "`ip route 10.20.0.0 255.255.0.0 10.0.12.2`" } }
+        - { id: x25, text: { en: "`ip route 10.20.5.0 255.255.255.128 10.0.16.2 255`" } }
+        - { id: h50, text: { en: "`ip route 10.20.5.10 255.255.255.255 10.0.14.2 50`" } }
+        - { id: x23, text: { en: "`ip route 10.20.6.0 255.255.254.0 10.0.17.2`" } }
+        - { id: n24, text: { en: "`ip route 10.20.5.0 255.255.255.0 10.0.15.2`" } }
+        - { id: h1, text: { en: "`ip route 10.20.5.10 255.255.255.255 10.0.13.2`" } }
+        - { id: x28, text: { en: "`ip route 10.20.5.16 255.255.255.240 10.0.18.2`" } }
+    answer:
+      sequence: [ h1, h50, n24, n16 ]
+    explanation:
+      correct:
+        en: |
+          The longest prefix wins, so the /32 host route through 10.0.13.2 is used first. When its link fails, the other /32, kept out of the table by its distance of 50, is installed for the same prefix and stays the longest match. After it fails, the /24 is the longest route that contains 10.20.5.10, then the /16.
+      options:
+        x25: { en: "The /25 (10.20.5.0 to 10.20.5.127) contains the address, but a distance of 255 means it is never installed." }
+        x23: { en: "10.20.6.0/23 covers 10.20.6.0 to 10.20.7.255, so it does not contain 10.20.5.10." }
+        x28: { en: "10.20.5.16/28 covers 10.20.5.16 to 10.20.5.31, so it does not contain 10.20.5.10." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccna-qz-32-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs no routing protocol and has no default route. 10.0.12.0/30 is connected on GigabitEthernet0/0/0 (toward R2, 10.0.12.2) and 10.0.13.0/30 on GigabitEthernet0/0/1 (toward R3, 10.0.13.2). 172.16.0.9 is a router behind R2.
+
+        ```text
+        R1# show running-config | include ip route
+        ip route 10.20.0.0 255.255.0.0 10.0.12.2
+        ip route 10.20.0.0 255.255.0.0 10.0.13.2 50
+        ip route 10.20.8.0 255.255.248.0 172.16.0.9
+        ip route 172.16.0.0 255.255.255.0 10.0.12.2
+        ```
+
+        GigabitEthernet0/0/0 goes down and stays down. A few minutes later, which next hop does R1 use for a packet to 10.20.12.5?
+    body:
+      options:
+        - { id: a, text: { en: "172.16.0.9, because the /21 route is longer than the /16 route" } }
+        - { id: b, text: { en: "10.0.12.2, because static routes stay installed until the interface comes back" } }
+        - { id: c, text: { en: "None: the longest matching route has lost its next hop, so R1 drops the packet" } }
+        - { id: d, text: { en: "10.0.13.2, because the floating route to 10.20.0.0/16 is now installed" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With GigabitEthernet0/0/0 down, 10.0.12.2 no longer resolves, so the /16 through R2 and the route to 172.16.0.0/24 leave the table. The /21 (10.20.8.0 to 10.20.15.255) resolved 172.16.0.9 only through that 172.16.0.0/24 route, so it leaves too. The floating /16 through 10.0.13.2 (distance 50) is now the only route to 10.20.0.0/16 and is installed, and it is the longest remaining match for 10.20.12.5.
+      options:
+        a: { en: "A recursive route stays installed only while its next hop resolves; 172.16.0.9 resolved through a route via 10.0.12.2, which is gone." }
+        b: { en: "Routes whose next hop no longer resolves are removed from the routing table, though they stay in the configuration." }
+        c: { en: "A route that cannot be used is removed, and the lookup uses the remaining routes: the floating /16 contains the destination." }
+    references:
+      - title: "Configure a Next Hop IP Address for Static Routes"
+        url: https://www.cisco.com/c/en/us/support/docs/dial-access/floating-static-route/118263-technote-nexthop-00.html
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: A through R [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-a1.html

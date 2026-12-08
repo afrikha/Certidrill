@@ -1,0 +1,44 @@
+id: ccna-1e-relay-missing-pool
+objective: "1.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Refer to the exhibit.
+
+    ```text
+    R3# show running-config | section dhcp
+    ip dhcp excluded-address 10.1.10.1 10.1.10.10
+    ip dhcp excluded-address 10.1.20.1 10.1.20.10
+    ip dhcp excluded-address 10.1.30.1 10.1.30.10
+    ip dhcp pool VLAN10
+     network 10.1.10.0 255.255.255.0
+     default-router 10.1.10.1
+    ip dhcp pool VLAN20
+     network 10.1.20.0 255.255.255.0
+     default-router 10.1.20.1
+    ```
+
+    Multilayer switch SW1 routes VLANs 10, 20 and 30 and relays their DHCP requests to router R3 (10.1.1.67): each SVI has `ip helper-address 10.1.1.67`, and R3 has routes to the three subnets. Clients in VLANs 10 and 20 receive addresses. Clients in VLAN 30 (10.1.30.0/24, gateway 10.1.30.1) receive none.
+
+    What is the cause?
+body:
+  options:
+    - { id: a, text: { en: "R3 needs `ip helper-address` on its interface toward SW1 to answer relayed requests." } }
+    - { id: b, text: { en: "The exclusion of 10.1.30.1 to 10.1.30.10 blocks every request relayed from VLAN 30." } }
+    - { id: c, text: { en: "R3 answers VLAN 30 requests from pool VLAN20, and the clients reject those addresses." } }
+    - { id: d, text: { en: "R3 has no pool whose network contains 10.1.30.1, the giaddr that SW1 sets for VLAN 30." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "When SW1 relays a VLAN 30 request, it sets giaddr to its VLAN 30 SVI address, 10.1.30.1. R3 selects the pool whose network contains the giaddr; it has pools for 10.1.10.0/24 and 10.1.20.0/24 only, so it offers nothing. Adding a pool with `network 10.1.30.0 255.255.255.0` and `default-router 10.1.30.1` fixes the problem."
+  options:
+    a: { en: "The helper is needed only on the relay, on the interface that receives the client broadcasts; the server answers relayed unicasts without it." }
+    b: { en: "Excluded addresses are only removed from the assignable range; they do not block requests, and they are not the reason that no pool matches." }
+    c: { en: "The server never uses a pool that does not contain the giaddr, so VLAN 30 clients receive no offer at all." }
+references:
+  - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Server"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-server-xe.html
+  - title: "Troubleshoot DHCP in Enterprise Networks"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/27470-100.html

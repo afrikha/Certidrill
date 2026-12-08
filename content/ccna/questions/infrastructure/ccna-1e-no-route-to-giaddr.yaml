@@ -1,0 +1,46 @@
+id: ccna-1e-no-route-to-giaddr
+objective: "1.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Refer to the exhibit.
+
+    ```text
+    R3# show running-config | section pool VLAN40
+    ip dhcp pool VLAN40
+     network 10.1.40.0 255.255.255.0
+     default-router 10.1.40.1
+    R3# show ip route | begin Gateway
+    Gateway of last resort is not set
+
+          10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks
+    C        10.1.1.0/24 is directly connected, GigabitEthernet0/0/0
+    L        10.1.1.67/32 is directly connected, GigabitEthernet0/0/0
+    S        10.1.10.0/24 [1/0] via 10.1.1.1
+    S        10.1.20.0/24 [1/0] via 10.1.1.1
+    ```
+
+    Router R3 (10.1.1.67) is the DHCP server for the VLANs that multilayer switch SW1 routes; SW1 is 10.1.1.1 on the server subnet. VLAN 40 was just added on SW1: its SVI is 10.1.40.1/24 with `ip helper-address 10.1.1.67`, like the SVIs of VLANs 10 and 20, whose clients receive addresses. VLAN 40 clients receive no address.
+
+    What prevents the VLAN 40 clients from getting an address?
+body:
+  options:
+    - { id: a, text: { en: "R3 has no route to 10.1.40.1, so it cannot send its replies to the relay agent." } }
+    - { id: b, text: { en: "The VLAN 40 helper must point to 10.1.1.1, the SVI of SW1 in the server subnet." } }
+    - { id: c, text: { en: "R3 selects the pool of its receiving interface, 10.1.1.0/24, and has no such pool." } }
+    - { id: d, text: { en: "The VLAN40 pool must give R3's own address, 10.1.1.67, as the default router." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "SW1 relays the VLAN 40 requests with giaddr 10.1.40.1, and R3 correctly matches them to pool VLAN40. R3 sends its replies to the giaddr, but its routing table has routes for 10.1.10.0/24 and 10.1.20.0/24 only and no default route. Adding `ip route 10.1.40.0 255.255.255.0 10.1.1.1` (or a default route) lets the offers reach the relay."
+  options:
+    b: { en: "The helper must point to the DHCP server, 10.1.1.67, which is already the case; 10.1.1.1 is SW1 itself." }
+    c: { en: "For a relayed request, the server selects the pool that contains the giaddr, not the subnet of its own receiving interface." }
+    d: { en: "The default router given to clients must be on their own subnet, 10.1.40.1; R3's address would be unreachable for them." }
+references:
+  - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Server"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-server-xe.html
+  - title: "RFC 2131: Dynamic Host Configuration Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc2131

@@ -1,0 +1,41 @@
+id: ccna-4c-acl-source-port-position
+objective: "4.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    ACL USERS-IN is applied inbound on R1's interface toward users on 192.168.20.0/24. The users must reach web server 192.168.50.10 over HTTPS, but their connections fail. The engineer takes the output in the exhibit after several attempts.
+
+    What is the cause?
+exhibits:
+  - id: ex
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show ip access-lists USERS-IN
+      Extended IP access list USERS-IN
+          10 permit tcp 192.168.20.0 0.0.0.255 eq 443 host 192.168.50.10
+          20 deny ip 192.168.20.0 0.0.0.255 192.168.50.0 0.0.0.255 (318 matches)
+          30 permit ip 192.168.20.0 0.0.0.255 any (9214 matches)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Entry 10 matches source port 443 instead of destination port 443." } }
+    - { id: b, text: { en: "The ACL must be applied outbound to match traffic sent toward the server." } }
+    - { id: c, text: { en: "Entry 10 must use `udp`, because HTTPS connections run over UDP." } }
+    - { id: d, text: { en: "Entry 20 is evaluated before entry 10 because deny entries are checked first." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      In an extended entry, a port operator applies to the address just before it. In entry 10, `eq 443` follows the source, so it matches packets sent from port 443 by the users, which clients never use: their connections come from ephemeral ports and go to destination port 443. Entry 10 shows no matches, and the packets fall to entry 20. The correct entry is `permit tcp 192.168.20.0 0.0.0.255 host 192.168.50.10 eq 443`.
+  options:
+    b: { en: "Inbound on the users' interface is the right direction, as the matches of entry 20 show: the users' packets reach the ACL." }
+    c: { en: "HTTPS connections run over TCP port 443, so `tcp` is right; the problem is where the port is written." }
+    d: { en: "Entries are evaluated in sequence-number order; deny entries have no priority." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Creating an IP Access List and Applying It to an Interface"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-17/sec-data-acl-xe-17-book/sec-create-ip-apply.html
+  - title: "Security Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches) - IPv4 ACLs"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html

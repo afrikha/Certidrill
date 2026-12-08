@@ -1,0 +1,401 @@
+chapter: 31-routing-table
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccna-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer finds this entry in the output of `show ip route` on R1:
+
+        ```text
+        D        172.16.40.0/24 [90/130816] via 10.0.12.2, 00:16:10, GigabitEthernet0/0/1
+        ```
+
+        Which statement describes the entry?
+    body:
+      options:
+        - { id: a, text: { en: "Learned from internal EIGRP; administrative distance 90; composite metric 130816" } }
+        - { id: b, text: { en: "Learned from external EIGRP; administrative distance 90; composite metric 130816" } }
+        - { id: c, text: { en: "Learned from internal EIGRP; metric 90; administrative distance 130816" } }
+        - { id: d, text: { en: "Learned from internal EIGRP; administrative distance 90; hop count 130816" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The code `D` marks an internal EIGRP route, and the brackets always read `[administrative distance/metric]`. 90 is the default distance of internal EIGRP, and 130816 is the EIGRP composite metric, computed from bandwidth and delay.
+      options:
+        b: { en: "External EIGRP routes are marked `D EX` and have a default administrative distance of 170, not 90." }
+        c: { en: "The first number in the brackets is the administrative distance and the second is the metric; an administrative distance never exceeds 255." }
+        d: { en: "EIGRP does not count hops: its metric is a composite of bandwidth and delay. Hop count is the RIP metric." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccna-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        GigabitEthernet0/0/0 of R1 has the address 10.1.1.1/24 and is up/up. 10.0.12.0/30 is connected on GigabitEthernet0/0/1. By mistake, an engineer also enters this command:
+
+        ```text
+        R1(config)# ip route 10.1.1.0 255.255.255.0 10.0.12.2
+        ```
+
+        Which entry does `show ip route` display for 10.1.1.0/24?
+    body:
+      options:
+        - { id: a, text: { en: "`S        10.1.1.0/24 [1/0] via 10.0.12.2`" } }
+        - { id: b, text: { en: "`C        10.1.1.0/24 is directly connected, GigabitEthernet0/0/0`" } }
+        - { id: c, text: { en: "Both the `C` and the `S` entries, with traffic shared between them" } }
+        - { id: d, text: { en: "`S        10.1.1.0/24 [0/0] via 10.0.12.2`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The static route and the connected network offer exactly the same prefix, so administrative distance decides. A connected network has distance 0 and a static route distance 1: the connected route stays installed and the static route stays out of the table while GigabitEthernet0/0/0 is up.
+      options:
+        a: { en: "A static route (distance 1) cannot replace a connected route (distance 0) to the same prefix." }
+        c: { en: "Routes from different sources to the same prefix are not combined: only the source with the lowest administrative distance is installed." }
+        d: { en: "A static route keeps its own distance, 1 by default; 0 belongs to connected networks only." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccna-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Refer to the exhibit, which shows part of the routing table of R1.
+
+        ```text
+        R1# show ip route | begin Gateway
+        Gateway of last resort is 203.0.113.1 to network 0.0.0.0
+
+        S*    0.0.0.0/0 [1/0] via 203.0.113.1
+              192.168.10.0/24 is variably subnetted, 3 subnets, 3 masks
+        O        192.168.10.0/24 [110/3] via 10.0.12.2, 00:31:05, GigabitEthernet0/0/1
+        O        192.168.10.64/27 [110/2] via 10.0.13.3, 00:31:05, GigabitEthernet0/0/2
+        S        192.168.10.128/26 [1/0] via 10.0.14.4
+        ```
+
+        What is the next hop for a packet to 192.168.10.100?
+    body:
+      options:
+        - { id: a, text: { en: "10.0.13.3" } }
+        - { id: b, text: { en: "10.0.14.4" } }
+        - { id: c, text: { en: "10.0.12.2" } }
+        - { id: d, text: { en: "203.0.113.1" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A /27 has a block size of 32 in the fourth octet, so 192.168.10.64/27 covers .64 to .95. A /26 has a block size of 64, so 192.168.10.128/26 covers .128 to .191. 192.168.10.100 is in neither range; the longest route that contains it is 192.168.10.0/24, whose next hop is 10.0.12.2.
+      options:
+        a: { en: "192.168.10.64/27 ends at 192.168.10.95; covering .100 would take a /26 (.64 to .127)." }
+        b: { en: "192.168.10.128/26 starts at 192.168.10.128, so it does not contain .100." }
+        d: { en: "The default route is used only when no longer prefix matches, and 192.168.10.0/24 matches." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccna-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs OSPF and EIGRP. It learns 10.80.0.0/16 from OSPF through R2 (10.0.12.2) and through R3 (10.0.13.3), both with a cost of 20, and from internal EIGRP through R4 (10.0.14.4) with a metric of 130816. All administrative distances are default.
+
+        How does R1 forward traffic to 10.80.1.1?
+    body:
+      options:
+        - { id: a, text: { en: "Through R2 and R3: OSPF installs its two equal-cost paths, and the EIGRP route stays out of the table." } }
+        - { id: b, text: { en: "Through R2, R3 and R4: the router shares the traffic across every path it knows to the prefix." } }
+        - { id: c, text: { en: "Through R4 only: the EIGRP route is installed because its administrative distance is lower than OSPF's." } }
+        - { id: d, text: { en: "Through R2 and R3: the OSPF cost of 20 is lower than the EIGRP metric of 130816." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The three paths lead to the same prefix, so the source is chosen first by administrative distance: internal EIGRP (90) beats OSPF (110). Only the EIGRP route via R4 is installed; the two equal-cost OSPF paths stay in the OSPF database as a backup.
+      options:
+        a: { en: "Equal-cost multipath applies inside one protocol only after that protocol has won the administrative distance comparison, which OSPF loses here." }
+        b: { en: "A router never shares traffic for one prefix between routes from different sources: one source is installed." }
+        d: { en: "Metrics of different protocols are never compared; administrative distance decides between sources." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccna-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 shows this entry in its routing table:
+
+        ```text
+        O        10.30.0.0/24 [110/3] via 10.0.13.3, 00:05:12, GigabitEthernet0/0/2
+                              [110/3] via 10.0.12.2, 00:05:12, GigabitEthernet0/0/1
+        ```
+
+        A network AI assistant explains: "R1 sends all traffic for 10.30.0.0/24 to 10.0.13.3. The second line, via 10.0.12.2, is a backup path that R1 uses only if the first path fails."
+
+        What is wrong with the explanation?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing: OSPF lists the path it uses first and keeps the other one as its backup." } }
+        - { id: b, text: { en: "Both paths have the same distance and cost, so both are installed and R1 shares the traffic." } }
+        - { id: c, text: { en: "R1 uses only 10.0.12.2, because the lower next-hop address breaks the tie between the paths." } }
+        - { id: d, text: { en: "The second line is a floating static route; it carries traffic only after OSPF loses the prefix." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Two `via` lines under one prefix, each with `[110/3]`, mean that OSPF found two paths with the same lowest cost and installed both (equal-cost multipath). R1 load-shares traffic for 10.30.0.0/24 across 10.0.13.3 and 10.0.12.2; neither line is a standby path.
+      options:
+        a: { en: "The order of the `via` lines is not a preference: both installed paths forward traffic." }
+        c: { en: "Equal-cost paths are all used; the next-hop address does not select one of them." }
+        d: { en: "A static route is shown with the code `S` and its own distance; both lines here are OSPF paths with distance 110." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccna-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 receives routing information for 10.9.0.0/16 from several sources, listed on the left with two other entries. Administrative distances are default unless a command shows one, and every next hop is reachable.
+
+        Drag and drop the routes into the order in which R1 installs them for 10.9.0.0/16: first the route installed now, then the route that replaces it when it is withdrawn, and so on. Not all routes are used.
+    body:
+      count: 4
+      actions:
+        - { id: ospf, text: { en: "OSPF route to 10.9.0.0/16" } }
+        - { id: s115, text: { en: "`ip route 10.9.0.0 255.255.0.0 10.0.14.4 115`" } }
+        - { id: ebgp, text: { en: "eBGP route to 10.9.0.0/16" } }
+        - { id: o17, text: { en: "OSPF route to 10.9.0.0/17" } }
+        - { id: eigrp, text: { en: "Internal EIGRP route to 10.9.0.0/16" } }
+        - { id: s255, text: { en: "`ip route 10.9.0.0 255.255.0.0 10.0.15.5 255`" } }
+    answer:
+      sequence: [ ebgp, eigrp, ospf, s115 ]
+    explanation:
+      correct:
+        en: |
+          For the same prefix, R1 installs the source with the lowest administrative distance and keeps the others as candidates: eBGP (20), then internal EIGRP (90), then OSPF (110), then the static route configured with distance 115. Each time the installed route is withdrawn, R1 installs the remaining candidate with the next lowest distance.
+      options:
+        o17: { en: "10.9.0.0/17 is a different prefix: it is installed at the same time as the /16 route, not as its replacement, and administrative distance is never compared between the two." }
+        s255: { en: "A distance of 255 means the source is not trusted: the route is never installed, even when every other source is gone." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccna-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Refer to the exhibit.
+
+        ```text
+        R1# show ip route | begin Gateway
+        Gateway of last resort is 203.0.113.1 to network 0.0.0.0
+
+        S*    0.0.0.0/0 [1/0] via 203.0.113.1
+              10.0.0.0/8 is variably subnetted, 7 subnets, 5 masks
+        C        10.0.12.0/30 is directly connected, GigabitEthernet0/0/1
+        L        10.0.12.1/32 is directly connected, GigabitEthernet0/0/1
+        C        10.0.13.0/30 is directly connected, GigabitEthernet0/0/2
+        L        10.0.13.1/32 is directly connected, GigabitEthernet0/0/2
+        D        10.40.0.0/16 [90/130816] via 10.0.12.2, 01:15:20, GigabitEthernet0/0/1
+        O        10.40.128.0/18 [110/4] via 10.0.13.2, 02:10:44, GigabitEthernet0/0/2
+        S        10.40.160.0/19 [1/0] via 10.0.12.2
+              203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
+        C        203.0.113.0/29 is directly connected, GigabitEthernet0/0/0
+        L        203.0.113.2/32 is directly connected, GigabitEthernet0/0/0
+        ```
+
+        An engineer captures the traffic leaving GigabitEthernet0/0/2 of R1 while hosts send packets to several addresses. Packets to which two addresses appear in the capture? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "10.40.159.200" } }
+        - { id: b, text: { en: "10.40.191.254" } }
+        - { id: c, text: { en: "10.40.192.1" } }
+        - { id: d, text: { en: "10.0.13.2" } }
+        - { id: e, text: { en: "10.41.0.1" } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          10.40.128.0/18 covers third-octet values 128 to 191 and 10.40.160.0/19 covers 160 to 191. 10.40.159.200 is inside the /18 but below the /19, so the OSPF route sends it to 10.0.13.2 out GigabitEthernet0/0/2. 10.0.13.2 matches the connected route 10.0.13.0/30 and is delivered directly out GigabitEthernet0/0/2.
+      options:
+        b: { en: "10.40.191.254 is inside the /19 (160 to 191), the longest match. Its next hop 10.0.12.2 is on 10.0.12.0/30, so the packet leaves through GigabitEthernet0/0/1, even though the /18 also matches." }
+        c: { en: "192 is beyond the /18 (128 to 191), so only the EIGRP /16 matches: next hop 10.0.12.2 out GigabitEthernet0/0/1." }
+        e: { en: "10.41.0.1 matches only the default route: next hop 203.0.113.1 out GigabitEthernet0/0/0." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccna-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Refer to the exhibit. Traffic from R1 to the server subnet 172.16.88.0/24 currently goes through R2 (10.0.12.2). It must go through R3 (10.0.13.2) instead.
+
+        ```text
+        R1# show ip route | include 172.16
+              172.16.0.0/16 is variably subnetted, 2 subnets, 2 masks
+        O        172.16.64.0/18 [110/3] via 10.0.13.2, 00:22:10, GigabitEthernet0/0/2
+        S        172.16.80.0/20 [1/0] via 10.0.12.2
+        ```
+
+        Which two changes each meet the requirement? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `ip route 172.16.88.0 255.255.255.0 10.0.13.2`." } }
+        - { id: b, text: { en: "Remove the static route, then add `ip route 172.16.80.0 255.255.240.0 10.0.12.2 200`." } }
+        - { id: c, text: { en: "Configure `ip ospf cost 1` on GigabitEthernet0/0/2 to lower the OSPF cost." } }
+        - { id: d, text: { en: "Remove the static route with `no ip route 172.16.80.0 255.255.240.0 10.0.12.2`." } }
+        - { id: e, text: { en: "Add `ip route 172.16.64.0 255.255.192.0 10.0.13.2`." } }
+    answer: { optionIds: [ a, d ] }
+    explanation:
+      correct:
+        en: |
+          172.16.88.0/24 is inside both 172.16.64.0/18 (third octet 64 to 127) and 172.16.80.0/20 (80 to 95); the /20 is longer, so the static route through R2 wins. A /24 static route through R3 is longer still and takes over for the server subnet. Removing the /20 also works: the longest remaining match is the OSPF /18 through R3.
+      options:
+        b: { en: "The /20 is the only route to that prefix, so it is installed whatever its distance, and it is still longer than the /18. Administrative distance never competes with prefix length." }
+        c: { en: "The OSPF cost only ranks OSPF paths to the /18; it cannot make the /18 beat the longer /20." }
+        e: { en: "A static /18 replaces the OSPF /18 (same prefix, lower distance) with the same next hop, but the /20 through R2 is still the longest match." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccna-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Refer to the exhibit, which shows part of the IPv6 routing table of R1.
+
+        ```text
+        R1# show ipv6 route
+        S   ::/0 [1/0]
+             via 2001:DB8:F::1
+        O   2001:DB8:AC::/48 [110/4]
+             via FE80::2, GigabitEthernet0/0/1
+        S   2001:DB8:AC:F00::/56 [1/0]
+             via FE80::3, GigabitEthernet0/0/2
+        O   2001:DB8:AC:F40::/60 [110/3]
+             via FE80::4, GigabitEthernet0/0/3
+        O   2001:DB8:AC:F4A::/64 [110/2]
+             via FE80::5, GigabitEthernet0/1/0
+        ```
+
+        For each packet address on the right, R1 picks one forwarding decision. Match them by dragging a decision from the left onto each address. Some decisions are left over, and no decision is placed twice.
+    body:
+      reuse: false
+      items:
+        - { id: n2, text: { en: "FE80::2 on GigabitEthernet0/0/1" } }
+        - { id: n3, text: { en: "FE80::3 on GigabitEthernet0/0/2" } }
+        - { id: n4, text: { en: "FE80::4 on GigabitEthernet0/0/3" } }
+        - { id: n5, text: { en: "FE80::5 on GigabitEthernet0/1/0" } }
+        - { id: isp, text: { en: "2001:DB8:F::1" } }
+        - { id: drop, text: { en: "Packet dropped" } }
+      targets:
+        - { id: t1, text: { en: "2001:DB8:AC:F4B::10" } }
+        - { id: t2, text: { en: "2001:DB8:AC:F000::1" } }
+        - { id: t3, text: { en: "2001:DB8:AC:FA0::1" } }
+        - { id: t4, text: { en: "2001:DB8:AD::1" } }
+        - { id: t5, text: { en: "2001:DB8:AC:F4A::10" } }
+    answer:
+      mapping: { t1: n4, t2: n2, t3: n3, t4: isp, t5: n5 }
+    explanation:
+      correct:
+        en: |
+          Expand the fourth hextet to four digits before comparing. The /56 fixes its first two digits (0F: 0F00 to 0FFF), the /60 its first three (0F4: 0F40 to 0F4F) and the /64 all four (0F4A). 0F4B is inside the /60 but not the /64, so it goes to FE80::4. 0FA0 is inside the /56 but not the /60: FE80::3. F000 is not 0F00: it starts with F, not 0F, so only the /48 matches: FE80::2. 2001:DB8:AD:: is outside 2001:DB8:AC::/48 and uses the default route. 0F4A matches the /64: FE80::5.
+      options:
+        drop: { en: "The default route ::/0 matches every destination that no longer prefix matches, so none of these packets is dropped." }
+    references:
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - IPv6 Routing: Static Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ip6-route-static-xe.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccna-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Refer to the exhibit; the connected routes are omitted. R2 (10.0.12.2) is the only OSPF neighbor of R1. 10.0.14.0/29 is connected on GigabitEthernet0/0/3 of R1, which stays up.
+
+        ```text
+        R1# show running-config | include ip route
+        ip route 0.0.0.0 0.0.0.0 203.0.113.1
+        ip route 172.16.32.0 255.255.248.0 10.0.14.4 115
+        R1# show ip route | begin Gateway
+        Gateway of last resort is 203.0.113.1 to network 0.0.0.0
+
+        S*    0.0.0.0/0 [1/0] via 203.0.113.1
+              172.16.0.0/16 is variably subnetted, 3 subnets, 3 masks
+        D        172.16.0.0/18 [90/130816] via 10.0.13.3, 00:40:02, GigabitEthernet0/0/2
+        O        172.16.32.0/21 [110/3] via 10.0.12.2, 00:40:02, GigabitEthernet0/0/1
+        O        172.16.36.0/22 [110/2] via 10.0.12.2, 00:40:02, GigabitEthernet0/0/1
+        ```
+
+        R2 fails, and R1 removes every route it learned from R2. What is then the next hop for a packet to 172.16.37.10?
+    body:
+      options:
+        - { id: a, text: { en: "10.0.13.3" } }
+        - { id: b, text: { en: "203.0.113.1" } }
+        - { id: c, text: { en: "10.0.14.4" } }
+        - { id: d, text: { en: "None: R1 drops the packet." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Before the failure, 172.16.37.10 follows the OSPF /22 (36 to 39). When both OSPF routes disappear, the static route to 172.16.32.0/21, kept out of the table by its distance 115 (higher than OSPF's 110 for the same /21), becomes the only candidate for that prefix and is installed. The /21 covers 32 to 39, so it is now the longest match for 172.16.37.10: next hop 10.0.14.4.
+      options:
+        a: { en: "The EIGRP /18 matches too, but a /21 is longer. Its distance of 90 is never compared with the static route's 115, because the prefixes differ." }
+        b: { en: "The default route is used only when nothing longer matches; the floating /21 and the EIGRP /18 both contain the destination." }
+        d: { en: "Several routes still contain the destination (the static /21, the EIGRP /18 and the default route), so R1 does not drop the packet." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+      - title: "Configure Route Selection for Routers"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html

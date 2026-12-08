@@ -1,0 +1,40 @@
+id: ccna-1e-local-pool-mismatch
+objective: "1.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Refer to the exhibit.
+
+    ```text
+    R1# show running-config | section GigabitEthernet0/0/1|dhcp
+    interface GigabitEthernet0/0/1
+     ip address 10.1.50.1 255.255.255.0
+    ip dhcp excluded-address 10.1.50.1 10.1.50.10
+    ip dhcp pool LAB
+     network 10.1.5.0 255.255.255.0
+     default-router 10.1.50.1
+     dns-server 10.1.1.53
+    ```
+
+    Router R1 must be the DHCP server for the hosts connected to GigabitEthernet0/0/1. The hosts receive no address, and `show ip dhcp binding` on R1 is empty.
+
+    Why does R1 not answer the requests?
+body:
+  options:
+    - { id: a, text: { en: "The default router 10.1.50.1 is outside the network of the pool, so R1 ignores the pool." } }
+    - { id: b, text: { en: "GigabitEthernet0/0/1 needs `ip helper-address 10.1.50.1` to pass the requests to the local server." } }
+    - { id: c, text: { en: "No pool contains 10.1.50.0/24, the subnet of the interface that receives the requests." } }
+    - { id: d, text: { en: "The exclusion of 10.1.50.1 to 10.1.50.10 removes the gateway, so the pool has no default router." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "For a request that is not relayed (giaddr 0.0.0.0), the server selects a pool that contains the subnet configured on the receiving interface, here 10.1.50.0/24. Pool LAB was configured with 10.1.5.0/24, a typing error, so no pool matches and R1 sends no offer. `network 10.1.50.0 255.255.255.0` in pool LAB fixes it."
+  options:
+    a: { en: "Pool selection uses the `network` statement only; `default-router` is an option sent to clients, and the mismatch shows that the network was mistyped." }
+    b: { en: "A helper relays broadcasts to a server in another subnet; R1 is itself the server and receives the broadcasts directly." }
+    d: { en: "Excluded addresses are only never leased; the pool still hands out 10.1.50.1 as the default router." }
+references:
+  - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Server"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-server-xe.html

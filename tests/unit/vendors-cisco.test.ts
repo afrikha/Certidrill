@@ -25,11 +25,16 @@ describe("the Cisco vendor", () => {
       "https://www.rfc-editor.org/rfc/rfc1918",
       "https://datatracker.ietf.org/doc/html/rfc4291",
       "https://docs.ansible.com/ansible/latest/index.html",
+      "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
+      "https://support.apple.com/guide/mac-help/welcome/mac",
+      "https://man7.org/linux/man-pages/man8/ip.8.html",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
     for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
+    // Learn stays Microsoft's documentation.
+    expect(vendorOfUrl("https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig")?.key).toBe("microsoft");
   });
 
   it("keeps its links as they are (English only)", () => {

@@ -1,0 +1,46 @@
+id: ccna-4d-snoop-uplink-untrusted
+objective: "4.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Access switch SW1 connects VLAN 10 users on ports Gi1/0/1 to Gi1/0/24. Its 802.1Q uplink Gi1/0/48 leads to distribution switch SW2, behind which the company DHCP server is located. The DHCP server does not use option 82. The engineer applies the configuration in the exhibit. Since then, every client that joins VLAN 10 or renews its lease receives no IPv4 address.
+
+    Which change restores DHCP for the clients while keeping rogue DHCP servers on the user ports blocked?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      ip dhcp snooping vlan 10
+      no ip dhcp snooping information option
+      ip dhcp snooping
+      !
+      interface GigabitEthernet1/0/5
+       switchport access vlan 10
+       switchport mode access
+       ip dhcp snooping limit rate 15
+      !
+      interface GigabitEthernet1/0/48
+       switchport mode trunk
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `ip dhcp snooping trust` on interfaces Gi1/0/1 to Gi1/0/24." } }
+    - { id: b, text: { en: "Configure `ip dhcp snooping information option allow-untrusted` in global configuration mode." } }
+    - { id: c, text: { en: "Configure `ip dhcp snooping trust` on interface Gi1/0/48." } }
+    - { id: d, text: { en: "Remove `ip dhcp snooping limit rate 15` from the user ports." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Once DHCP snooping is enabled, every interface is untrusted, the uplink included. The DHCPOFFER and DHCPACK messages of the real server arrive on Gi1/0/48 and are dropped as server messages on an untrusted port. Trusting only the interface toward the server lets its replies through, while server messages arriving on the user ports are still dropped."
+  options:
+    a: { en: "Trusting the user ports would let a rogue server on them answer clients, and the server's replies on the untrusted uplink would still be dropped." }
+    b: { en: "`allow-untrusted` lets an aggregation switch accept client packets that already carry option 82; it does not allow server replies on an untrusted port." }
+    d: { en: "The rate limit applies to the DHCP packets received on the user ports; a client's few packets stay far below 15 per second, and the server replies are dropped on the uplink." }
+references:
+  - title: "IP Addressing Services Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring DHCP"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/ip/b_1712_ip_9300_cg/configuring_dhcp.html
+  - title: "Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html

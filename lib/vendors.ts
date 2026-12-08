@@ -166,7 +166,13 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.ansible.com", "developer.hashicorp.com",
       // Cisco Cloud Control (AI Canvas, AI Assistant), named by the v2.0 exam topics on agentic AI.
       "cloud.cisco.com",
+      // Client operating systems (objective 1.6: Windows, MacOS and Linux clients): their own command references.
+      "learn.microsoft.com", "support.apple.com", "man7.org",
     ],
+    // learn.microsoft.com is Microsoft's: only its Windows command and networking references are client documentation here.
+    docsPaths: {
+      "learn.microsoft.com": ["/en-us/windows-server/administration/windows-commands/", "/en-us/troubleshoot/windows-client/networking/", "/en-us/windows-server/networking/", "/en-us/powershell/module/nettcpip/", "/en-us/powershell/module/netadapter/"],
+    },
     // English only: the CCNA exam is not offered in French.
     localizeDocsUrl: (url) => url,
     docsPage: (url) => url,

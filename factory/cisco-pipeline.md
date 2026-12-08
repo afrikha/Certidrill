@@ -37,3 +37,53 @@ Running (wave 1, 10): C-ccna-1..6, Q-ccna-1a, 1b, 2a, 3a. Queue: factory/ciscoqu
 | Q-ccna-3a | 58 questions (3.1.1; 42 single, 10 multi, 4 dragdrop, 2 ordering), 35 with exhibits (normal for routing tables); 0 problems |
 | Q-ccna-1b | 58 questions (1.3.1); 0 problems |
 - Q-ccna-1b: IOS error texts for overlapping subnets / bad masks and order of secondary addresses in running-config not on fetched pages.
+| Q-ccna-1a | 66 questions (1.1.1: 41, 1.2.1: 25); 0 problems |
+- Q-ccna-1a: TDR / transceiver / SFP type output formats reconstructed; two Cisco tech notes disagree on which side of a duplex mismatch shows FCS errors → FIX bank: make no answer depend on it unless settled.
+| Q-ccna-1c | 63 questions (1.4.1: 50, 1.5.1: 13); 0 problems |
+- Q-ccna-1c: two command-reference page titles inferred, not confirmed → FIX bank: check reference titles.
+| Q-ccna-1e | 33 questions (1.7.1); 0 problems |
+- Q-ccna-1e: `unassigned YES DHCP` in `show ip interface brief` and State `Active` in `show ip dhcp binding` not on fetched pages.
+| Q-ccna-2b | 62 questions (2.1.4, 2.2.1–2.2.4); 0 problems |
+- Q-ccna-2b → FIX course: chapter 22 (section access-points, exam trap) says a FlexConnect AP on an access port puts every locally switched client in the management VLAN; only true for WLANs mapped to the native VLAN — others need a trunk. Fix the trap. Unverified: IOS XE rejecting an overlapping SVI address; `show ip route` output with routing disabled.
+| Q-ccna-1d | 69 questions (1.5.2–1.5.4, 1.6.1); 0 problems |
+- Q-ccna-1d → FIX course: chapter 14 says a WPA2/WPA3 transition-mode SSID "cannot be offered on 6 GHz"; the Cisco WPA3 Deployment Guide says since IOS XE 17.12.1 a transition WLAN can include 6 GHz, where only WPA3 settings apply. Fix the chapter. macOS Option-click field names partly from knowledge.
+- Settled (orchestrator): client OS commands (objective 1.6) may cite learn.microsoft.com (Windows commands / Windows networking paths only), support.apple.com and man7.org — added to lib/vendors.ts (cisco). FIX passes: verify client commands there.
+| Q-ccna-2c | 51 questions (2.2.5: 11, 2.3.1: 40); 0 problems |
+- Q-ccna-2c: `show lldp neighbors` / `show cdp neighbors detail` output formats (Duplex, capability lines) not checked on a current IOS XE page.
+| Q-ccna-2d | 57 questions (2.4.1); 0 problems |
+- Q-ccna-2d: several IOS log message texts and `show` layouts from memory (see report).
+Queue 2 (quizzes + FIX bank, launched per domain once its bank is complete): factory/ciscoqzqueue.txt. FIX-ccna-course last.
+| Q-ccna-3c | 60 questions (3.3.1–3.3.3); 0 problems |
+- Q-ccna-3c: OSPF mask mismatch on point-to-point still reaching FULL rests on RFC 2328 only (no Cisco page) → FIX: keep only if RFC fetched, or avoid making the answer depend on it.
+| Q-ccna-2e | 68 questions (2.5.1–2.5.4); 0 problems; every STP cost stated in the stem, no question asks for the default cost method |
+| Q-ccna-3b | 58 questions (3.2.1–3.2.4); 0 problems |
+- Q-ccna-3b: unverified — IOS rejecting a mask with stray bits in `ip route`, proxy ARP for an interface-only host route, output layouts.
+| Q-ccna-3d | 55 questions (3.3.4: 20, 3.4.1: 35); 0 problems |
+- Q-ccna-3d → FIX course: chapter 33 says an OSPFv3 router ID is mandatory without IPv4 address; Cisco IPv6 command reference says recent IOS XE picks one automatically when no IPv4 address exists. Verify and fix (or rewrite so nothing depends on it); not tested in the bank.
+| Q-ccna-4a | 53 questions (4.1.1: 33, 4.2.1: 20); 0 problems; no answer depends on RADIUS default ports |
+| Q-ccna-4b | 66 questions (4.3.1: 40, 4.4.1: 26); 0 problems |
+- Q-ccna-4b: `show ip nat statistics` exhibits follow the command reference sample layout (current IOS XE may differ).
+| Q-ccna-4d | 40 questions (4.7.1–4.7.5); 0 problems |
+- Q-ccna-4d: DHCP snooping rate limit exceeded → err-disable (question snoop-rate-starvation) not stated plainly on a fetched page → FIX bank services: verify.
+| Q-ccna-5a | 58 questions (5.1.1, 5.2.1, 5.3.1); 0 problems |
+- Q-ccna-5a: NX-OS `feature ospf` line (item evaluating an AI answer) from memory → FIX bank operations: verify or remove the NX-OS dependency.
+| Q-ccna-5b | 58 questions (5.4.1: 18, 5.5.1: 21, 5.6.1: 19); 0 problems |
+- Q-ccna-5b: syslog message texts (`%SYS-5-CONFIG_I`, `%LINK-5-CHANGED`, level-6 distractors) from memory → FIX bank operations: verify on Cisco system message guide or avoid exact texts.
+| Q-ccna-4c | 72 questions (4.5.1: 26, 4.6.1: 46); 0 problems. BANK COMPLETE (20 batches). |
+- Q-ccna-4c: zero-match format of `show ip access-lists` and `show crypto ipsec sa` counters from memory; Cisco default IPsec mode (tunnel) conflicts with chapter 44 → FIX course: verify chapter 44; no question depends on it.
+| QZ 14–16 | 3 quizzes, check-quiz 0/0 |
+- QZ 14–16: unverified macOS commands, NetworkManager key-mgmt values, exact `netsh wlan show networks mode=bssid` form.
+| FIX-ccna-bank-infrastructure | 97/289 files changed (89 reference titles, 2 rewrites, 5 fact fixes, 5 references added); validate 0/0; check-quiz no similarity |
+- Settled: Windows PowerShell network cmdlets (Test-NetConnection, Get-NetAdapter…) may cite learn.microsoft.com /en-us/powershell/module/nettcpip/ and /netadapter/ (added to lib/vendors.ts).
+| QZ 11–13 | 3 quizzes, check-quiz 0/0; no chapter error; chapter 11 bank saturated: some quiz questions test decisions close to mock ones (human review) |
+| QZ 21–22 | 2 quizzes, check-quiz 0/0 |
+- QZ 21–22 → FIX course: chapter 21 duplex-mismatch row puts CRC errors on the half-duplex side (usually the full-duplex side sees FCS/CRC + runts, the half-duplex side late collisions — verify); chapter 22: 802.3af/at power-at-device figures, "classes 0–3 at 15.4 W" table, FlexConnect trap (known).
+FIX-ccna-course split in two (chapters 00–24 / 31–53); course-1 starts when QZ 23–24 and FIX bank switching are done, course-2 when QZ 31–53 and FIX bank routing/services/operations are done.
+| FIX-ccna-bank-switching | 6 questions fixed; validate 0/0; `spanning-tree portfast disable` unconfirmed, left as is |
+2026-12-07 night: weekly limit hit (9 agents stopped: QZ 23-24, 31-32, 33-34, 41-43, 44-46, 51-53, FIX bank routing/services/operations). 2026-12-08: all 9 resumed with SendMessage. Bank/course still 0/0 after the stop.
+| QZ 23–24 | 2 quizzes, check-quiz 0/0 (after resume) |
+- QZ 23–24 → FIX course: unverified on fetched pages — LLDP System description TLV, receiving-port cost rule (ch24), chapter 24 `spanning-tree vlan … root primary` "4096 below current root" rule, `spanning-tree portfast disable` (ch22).
+| QZ 31–32 | 2 quizzes, check-quiz 0/0 (after resume) |
+- QZ 31–32 → FIX course: chapter 32 floating-static table must say the backup's administrative distance is above every route source it must stay behind, not only the installed route's.
+| FIX-ccna-bank-routing | 25/231 files changed, no answer changed; validate 0/0; check-quiz no similarity from the change; VRRP `Time` unit in 3d-vrrp-brief-master not given by Cisco (not deciding) |
+FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
