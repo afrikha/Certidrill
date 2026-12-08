@@ -56,3 +56,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-auto-1b | 62 questions (1.4.1, 1.5.1: 21; 1.6.1: 20), validate 0 problems; 34 warnings (Microsoft Learn Scrum/Kanban/MVC/Observer pages) cleared by accepting learn.microsoft.com /en-us/devops/plan/, observer-design-pattern, aspnet/core/mvc/overview in lib/vendors.ts; lean has no accepted source |
 | Q-ccna-auto-1c | 40 questions (1.7.1, 1.8.1 × 20), validate 0 problems; a few Git output lines in exhibits from current Git, not a fetched page → FIX bank: verify |
 | Q-ccna-auto-2a | 50 questions (2.1.1, 2.2.1 × 25), validate 0 problems; Meraki 'productTypes' field not on a fetched page → FIX bank: verify |
+| C-ccna-auto-3 | 4 chapters (32–35), 0 problems, 65/65 objectives covered (course complete); SD-WAN Manager j_security_check login, Intersight and Unified CM details from search summaries/memory → FIX course: verify; Cisco Secure Connect taken as current |
