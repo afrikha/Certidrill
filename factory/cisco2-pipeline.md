@@ -82,3 +82,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-2d | 50 questions (2.7.1, 2.8.1 × 25), validate 0 problems; ATT&CK moved T1656 → T1684.001 → FIX bank/course: grep T1656 and update; no answer should hinge on a technique ID; some exhibit layouts from knowledge |
 | QZ-ccna-auto-11 | 10 questions, check-quiz 0/0; some xmltodict / PyYAML facts confirmed by running code only |
 | QZ-ccna-auto-12 | 10 questions, check-quiz 0/0; no lean / Scrum Guide source on an accepted host, TDD cites unittest only; Q10 overlaps a mock question → FIX course: review |
+| Q-ccna-cyber-2c | 50 questions (2.5.1, 2.6.1 × 25), validate 0 problems; OWASP / Cisco SQLi pages moved to wstg.owasp.org, community.owasp.org, sec.cloudapps.cisco.com → now accepted in lib/vendors.ts; FIX bank: re-cite the 3 SQLi questions |

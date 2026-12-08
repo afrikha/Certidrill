@@ -1,0 +1,42 @@
+id: ccnacyber-2c-rogue-dhcp-ipconfig
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Several users on VLAN 10.8.4.0/24 report certificate warnings on some websites. The network team confirms that the router 10.8.4.1 is the only gateway of the VLAN and that addresses come from the DHCP server 10.8.0.10 through a DHCP relay on the router. The analyst collects the output in the exhibit from an affected Windows laptop.
+
+    What is the most likely cause?
+exhibits:
+  - id: ipconfig
+    title: { en: "ipconfig /all on the laptop (extract)" }
+    body: |
+      ```text
+      Ethernet adapter Ethernet:
+
+         Connection-specific DNS Suffix  . : example.com
+         DHCP Enabled. . . . . . . . . . . : Yes
+         IPv4 Address. . . . . . . . . . . : 10.8.4.173(Preferred)
+         Subnet Mask . . . . . . . . . . . : 255.255.255.0
+         Default Gateway . . . . . . . . . : 10.8.4.66
+         DHCP Server . . . . . . . . . . . : 10.8.4.66
+         DNS Servers . . . . . . . . . . . : 10.8.4.66
+      ```
+body:
+  options:
+    - { id: a, text: { en: "ARP cache poisoning in which 10.8.4.66 answers for the router's address 10.8.4.1" } }
+    - { id: b, text: { en: "DHCP starvation that exhausted the address pool of the server 10.8.0.10" } }
+    - { id: c, text: { en: "DNS cache poisoning of the company's resolver at 10.8.0.10" } }
+    - { id: d, text: { en: "A rogue DHCP server at 10.8.4.66 that hands out itself as gateway and DNS server" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The lease came from 10.8.4.66, not from the authorized server 10.8.0.10, and that same host is now the laptop's default gateway and DNS server. A rogue DHCP server has placed itself in the path of the laptop's traffic and name resolution, which explains the certificate warnings on intercepted sites. DHCP snooping on the access switches blocks server messages on untrusted ports."
+  options:
+    a: { en: "ARP poisoning keeps the configured gateway 10.8.4.1 and only changes the MAC address it resolves to. Here the gateway and DHCP server fields themselves name another host." }
+    b: { en: "Starvation alone leaves clients without an address. This laptop has a full configuration, issued by a server that is not the authorized one." }
+    c: { en: "The laptop does not use the company resolver at all: its DNS server is 10.8.4.66, set by the rogue lease." }
+references:
+  - title: "Adversary-in-the-Middle: DHCP Spoofing, Sub-technique T1557.003 - Enterprise | MITRE ATT&CK®"
+    url: https://attack.mitre.org/techniques/T1557/003/

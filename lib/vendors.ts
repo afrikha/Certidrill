@@ -183,7 +183,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
       "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
-      "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
+      "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "wstg.owasp.org", "community.owasp.org", "sec.cloudapps.cisco.com", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
       // Regulations the cybersecurity topics name (HIPAA, PCI DSS, GDPR, FERPA, CMMC).
       "www.hhs.gov", "www.pcisecuritystandards.org", "eur-lex.europa.eu", "studentprivacy.ed.gov", "dodcio.defense.gov",
     ],
