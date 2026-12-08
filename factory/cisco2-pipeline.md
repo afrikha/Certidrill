@@ -85,3 +85,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-2c | 50 questions (2.5.1, 2.6.1 × 25), validate 0 problems; OWASP / Cisco SQLi pages moved to wstg.owasp.org, community.owasp.org, sec.cloudapps.cisco.com → now accepted in lib/vendors.ts; FIX bank: re-cite the 3 SQLi questions |
 | QZ-ccna-auto-13 | 10 questions (1.7.1: 2, 1.8.1: 8), check-quiz 0/0 |
 | Q-ccna-cyber-3b | 51 questions, validate 0 problems; 'indicator of attack' and 'best evidence' not defined on a fetched NIST/Cisco page → follow chapter 33; FIX: find a source or keep answers clear-cut |
+| Q-ccna-cyber-3d | 36 questions (3.6.1–3.6.3 × 12), validate 0 problems; themes close to sibling batches (hash variants, shadow-copy deletion, beaconing) → FIX bank host: dedupe |
