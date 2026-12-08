@@ -102,3 +102,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-44 | 10 questions, check-quiz 0/0 |
 | QZ-ccna-auto-53 | 10 questions, check-quiz 0/0; unverified points in report |
 | QZ-ccna-auto-51 | 10 questions, check-quiz 0/0 |
+| QZ-ccna-auto-34 | 10 questions, check-quiz 0/0; Secure Connect not tested (being replaced by Secure Access) → FIX course ch34: update (2nd report) |
