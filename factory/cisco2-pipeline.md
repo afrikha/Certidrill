@@ -35,3 +35,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccna-auto-5 | 4 chapters (51–54), 0 problems; developer.cisco.com returned 404 to fetch tools → pyATS/NSO from pubhub.devnetcloud.com and nso-docs.cisco.com (Cisco hosts, added to lib/vendors.ts) |
 | C-ccna-auto-2 | 4 chapters (21, 22, 23, 31), 0 problems; Webex webhook details unverified (developer.webex.com needs JavaScript) |
 | C-ccna-cyber-4 | 4 chapters (32, 33, 34, 41), 0 problems; 'benign' (4.2.5) taught as correct detection of authorized activity (no official definition); some Windows event IDs and ASA/Snort log formats from memory |
+| C-ccna-cyber-7 | 2 chapters (55, 56), 0 problems; PSI expansion unconfirmed ('personal security information', alternative noted) → no question may depend on the expansion |
