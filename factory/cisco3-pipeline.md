@@ -13,5 +13,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | R-cisco-6 (research) | done 2026-12-08: ENCOR v1.2 (first test 2026-03-19), 6 domains 15/10/30/10/20/15 %, 120 min, English and Japanese; question count and pass score not published |
 | A-encor (architect) | done 2026-12-08: 6 domains, 47 objectives, 30 chapters, plan 1103 questions; 2.1+2.3 in chapter 21, 3.2.d PBR + 3.3.b NAT in chapter 36; Puppet, Chef and Salt documentation hosts not in lib/vendors.ts (added, see Decisions) |
 | C-encor-1..8, Q-encor-1a, Q-encor-1b | launched 2026-12-08 |
+| C-encor-1 (course) | done 2026-12-08: chapters 00, 11, 12, 13 (English), 0 problems; SD-WAN defaults from a design guide based on SD-WAN Manager 20.6, not rechecked on current releases |
 
 ## Review / FIX notes
