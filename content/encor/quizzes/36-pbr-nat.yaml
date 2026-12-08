@@ -1,0 +1,444 @@
+chapter: 36-pbr-nat
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-36-01
+    objective: "3.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is an IOS XE router. The route map GUEST-PATH is applied with `ip policy route-map GUEST-PATH` on GigabitEthernet0/0/2, the LAN interface. Its only entry is `permit 10`, with `match ip address GUEST` (an access list that permits 192.168.50.0/24 only) and `set ip next-hop 198.51.100.1`.
+
+        A staff host, 192.168.10.30, sends a packet to 203.0.113.80, and the packet enters R1 on GigabitEthernet0/0/2. How does R1 handle it?
+    body:
+      options:
+        - { id: a, text: { en: "R1 drops the packet, because it is denied by the implicit deny at the end of GUEST-PATH" } }
+        - { id: b, text: { en: "R1 forwards the packet according to its routing table, as if no policy were applied" } }
+        - { id: c, text: { en: "R1 sends the packet to 198.51.100.1, because it arrived on the interface that has the policy" } }
+        - { id: d, text: { en: "R1 drops the packet and sends an ICMP unreachable message back to 192.168.10.30" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          R1 evaluates the entries of GUEST-PATH in sequence. The staff packet does not match entry 10, and no other entry follows, so PBR processing ends and the packet is forwarded with the normal routing table. A packet that matches no entry is never dropped by PBR: it is just not policy-routed.
+      options:
+        a: { en: "In PBR, reaching the end of the route map without a match only means that the packet is not policy-routed; it is not a reason to drop it." }
+        c: { en: "Arriving on the interface only submits the packet to the route map; the set clause applies only to packets that match the entry, here the guest subnet." }
+        d: { en: "PBR generates no ICMP message and drops nothing on a non-match; the packet follows normal destination-based forwarding." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9300 Switches) - Protocol-Independent Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9300_cg/protocol_independent_features.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-36-02
+    objective: "3.2.4"
+    difficulty: 1
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer writes a route map for policy-based routing on R1, an IOS XE router. The route map will be applied with `ip policy route-map` on a LAN interface.
+
+        Which two criteria can the match clauses of this route map use to select the packets that are policy-routed? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The administrative distance of the route that R1 uses for the destination" } }
+        - { id: b, text: { en: "The source address of the packet, as permitted by an access list" } }
+        - { id: c, text: { en: "The metric of the route that R1 has to the destination" } }
+        - { id: d, text: { en: "The size of the packet, within a minimum and a maximum length" } }
+        - { id: e, text: { en: "The outgoing interface that the routing table would choose" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          PBR selects packets with `match ip address`, which uses a standard or extended access list (source address, and with an extended list also protocol, destination and ports), with `match length`, which matches the packet size, or with both. A route map entry without any match clause matches every packet.
+      options:
+        a: { en: "PBR looks at the packet, not at routes; the administrative distance of a route is not a PBR match criterion." }
+        c: { en: "Route metrics are attributes of routes, used when route maps filter routing updates or redistribution, not to select packets for PBR." }
+        e: { en: "PBR is evaluated before the routing decision on the received packet, and it does not select packets by the interface the routing table would choose." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-36-03
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 performs PAT for 400 users. Users report that some long-lived sessions are cut, and the engineer suspects that their translations age out. For each entry in the NAT table, the engineer needs to see when R1 created it, when it was last used and its timeout.
+
+        Which command displays this information?
+    body:
+      options:
+        - { id: a, text: "show ip nat statistics" }
+        - { id: b, text: "show ip nat translations" }
+        - { id: c, text: "debug ip nat" }
+        - { id: d, text: "show ip nat translations verbose" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `verbose` keyword adds a detail block under each translation, with its creation time, its last use time and its timeout, plus flags such as extended or static. The plain `show ip nat translations` shows only the protocol and the four addresses of each entry.
+      options:
+        a: { en: "`show ip nat statistics` gives totals (active and expired translations, hits and misses, pool usage) and the NAT interfaces, not the timers of each entry." }
+        b: { en: "Without `verbose`, the table lists only the protocol and the inside and outside addresses of each entry, without times or timeouts." }
+        c: { en: "`debug ip nat` prints a line for each translated packet; it does not list the existing entries or their timers." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Monitoring and Maintaining NAT [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-monmain-xe.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-36-04
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 translates the hosts of 192.168.10.0/24 with `ip nat inside source list 10 interface GigabitEthernet0/0/1 overload`. GigabitEthernet0/0/0 (`ip nat inside`) connects the hosts, and GigabitEthernet0/0/1 (`ip nat outside`, 203.0.113.2) connects the provider. The security team requires that host 192.168.10.25 can no longer send traffic through R1, while every other host keeps its access.
+
+        Which access list and placement meet the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Inbound on GigabitEthernet0/0/0: `deny ip host 192.168.10.25 any`, then `permit ip any any`" } }
+        - { id: b, text: { en: "Inbound on GigabitEthernet0/0/0: `deny ip host 203.0.113.2 any`, then `permit ip any any`" } }
+        - { id: c, text: { en: "Outbound on GigabitEthernet0/0/1: `deny ip host 192.168.10.25 any`, then `permit ip any any`" } }
+        - { id: d, text: { en: "Outbound on GigabitEthernet0/0/1: `deny ip host 203.0.113.2 any`, then `permit ip any any`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          From inside to outside, R1 checks the input access list of the inside interface before routing and before NAT, so that list sees the inside local address 192.168.10.25. Denying it there stops the host without touching the other hosts.
+      options:
+        b: { en: "On the inside interface, packets still carry their inside local source; no packet arrives there with source 203.0.113.2, so the entry never matches." }
+        c: { en: "The output access list is checked after NAT has rewritten the source to 203.0.113.2, so the entry for 192.168.10.25 never matches." }
+        d: { en: "With PAT, every host shares the inside global address 203.0.113.2: this entry would block all the hosts, not only 192.168.10.25." }
+    references:
+      - title: "Understand the NAT Order of Operation"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-36-05
+    objective: "3.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 publishes a web server with `ip nat inside source static 192.168.20.10 203.0.113.10`. The interface roles are correct, and no other NAT statement exists. An internet client, 198.51.100.77, opens an HTTPS session to 203.0.113.10. The server team checks the source and destination addresses of the packets that the server receives.
+
+        Which addresses do these packets carry?
+    body:
+      options:
+        - { id: a, text: { en: "Source 203.0.113.2 (R1's outside address), destination 192.168.20.10" } }
+        - { id: b, text: { en: "Source 198.51.100.77, destination 203.0.113.10" } }
+        - { id: c, text: { en: "Source 198.51.100.77, destination 192.168.20.10" } }
+        - { id: d, text: { en: "Source 192.168.20.1 (R1's inside address), destination 192.168.20.10" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A static inside source mapping works in both directions: for traffic from the outside, R1 rewrites the destination from the inside global address 203.0.113.10 to the inside local address 192.168.20.10. `ip nat inside source` translates only inside addresses, so the outside local address of the client equals its outside global address, 198.51.100.77, and the server sees the real client address.
+      options:
+        a: { en: "R1 would replace the client address only with an outside source translation; `ip nat inside source static` leaves the outside addresses unchanged." }
+        b: { en: "The destination is translated: 203.0.113.10 is the inside global address, which R1 rewrites to the inside local address 192.168.20.10." }
+        d: { en: "No statement translates the client's address to an inside address of R1; outside local equals outside global here." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-36-06
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is a Catalyst 8300 router running IOS XE. Staff (192.168.10.0/24) and guest (192.168.50.0/24) subnets reach R1 through GigabitEthernet0/0/2. Guest traffic must use ISP-B, and all other traffic uses the default route to ISP-A. The exhibit shows the relevant configuration.
+
+        Staff users reach the internet. Guest users cannot reach any internet site, and `show ip nat translations` shows entries for staff hosts only. What is the cause?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (partial)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0
+           description ISP-A
+           ip address 203.0.113.2 255.255.255.248
+           ip nat outside
+          interface GigabitEthernet0/0/1
+           description ISP-B
+           ip address 198.51.100.2 255.255.255.248
+          interface GigabitEthernet0/0/2
+           description LAN
+           ip address 10.0.0.1 255.255.255.252
+           ip nat inside
+           ip policy route-map PBR-GUEST
+          !
+          ip access-list extended GUEST
+           permit ip 192.168.50.0 0.0.0.255 any
+          route-map PBR-GUEST permit 10
+           match ip address GUEST
+           set ip next-hop 198.51.100.1
+          !
+          access-list 10 permit 192.168.0.0 0.0.255.255
+          ip nat inside source list 10 interface GigabitEthernet0/0/0 overload
+          ip route 0.0.0.0 0.0.0.0 203.0.113.1
+          ip route 192.168.0.0 255.255.0.0 10.0.0.2
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "NAT translates the guest source addresses before policy routing, so ACL GUEST no longer matches them" } }
+        - { id: b, text: { en: "PBR and NAT cannot be configured on the same interface, so GigabitEthernet0/0/2 ignores the route map" } }
+        - { id: c, text: { en: "GigabitEthernet0/0/1 has no `ip nat outside`, so the guest packets leave with their private source addresses" } }
+        - { id: d, text: { en: "`set ip next-hop` is ignored for packets that NAT translates, so the route map needs `set ip default next-hop`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          From inside to outside, R1 applies policy routing and routing first, and NAT afterwards. The guest packets match PBR-GUEST and leave through GigabitEthernet0/0/1, but NAT translates a packet only when it goes from an `ip nat inside` interface to an `ip nat outside` interface. GigabitEthernet0/0/1 has no NAT role, so the guest packets reach ISP-B with 192.168.50.x sources, which the internet cannot route back.
+      options:
+        a: { en: "Inside to outside, Cisco's order of operation places policy routing before NAT: the route map still sees the inside local guest addresses, which is why the guest packets do go to ISP-B." }
+        b: { en: "That restriction is documented for PBR on Catalyst 9000 switches. R1 is a router, and the guest packets are policy-routed to ISP-B as configured." }
+        d: { en: "No such restriction exists. Moreover, R1 has only a default route to the internet, so the policy next hop would be used with either set clause." }
+    references:
+      - title: "Understand the NAT Order of Operation"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9300 Switches) - Protocol-Independent Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9300_cg/protocol_independent_features.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-36-07
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 is an IOS XE router. The subnets 10.1.40.0/24, 10.1.50.0/24 and 10.1.60.0/24 reach R1 through GigabitEthernet0/0/2, which has the policy shown in the exhibit. Apart from its connected networks, R1's routing table contains an OSPF route to 10.200.0.0/16 through 10.0.0.2 and a static default route through 203.0.113.1. The routers 172.16.1.1 and 172.16.2.1 are directly connected and up.
+
+        Drag the next hop on the left to each packet on the right, which arrives on GigabitEthernet0/0/2. Each next hop can be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 policy configuration" }
+        body: |
+          ```text
+          ip access-list extended STAFF
+           permit ip 10.1.40.0 0.0.0.255 any
+          ip access-list extended GUEST
+           permit ip 10.1.50.0 0.0.0.255 any
+          !
+          route-map EDGE permit 10
+           match ip address STAFF
+           set ip default next-hop 172.16.2.1
+          route-map EDGE permit 20
+           match ip address GUEST
+           set ip next-hop 172.16.1.1
+          !
+          interface GigabitEthernet0/0/2
+           ip policy route-map EDGE
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: n1, text: "172.16.1.1" }
+        - { id: n2, text: "172.16.2.1" }
+        - { id: ospf, text: "10.0.0.2" }
+        - { id: dflt, text: "203.0.113.1" }
+        - { id: drop, text: { en: "None: R1 drops the packet" } }
+      targets:
+        - { id: t1, text: { en: "A packet from 10.1.40.5 to 198.51.100.10" } }
+        - { id: t2, text: { en: "A packet from 10.1.40.5 to 10.200.3.3" } }
+        - { id: t3, text: { en: "A packet from 10.1.50.7 to 10.200.3.3" } }
+        - { id: t4, text: { en: "A packet from 10.1.60.8 to 198.51.100.10" } }
+    answer:
+      mapping: { t1: n2, t2: ospf, t3: n1, t4: dflt }
+    explanation:
+      correct:
+        en: |
+          Entry 10 uses `set ip default next-hop`: the routing table comes first, and 172.16.2.1 is used only when R1 has no explicit route to the destination. 10.200.3.3 has an explicit OSPF route, so the staff packet to it goes to 10.0.0.2; 198.51.100.10 is covered only by the default route, which does not count as explicit, so the staff packet to it goes to 172.16.2.1. Entry 20 uses `set ip next-hop`, applied before the routing table, so the guest packet goes to 172.16.1.1 even though an OSPF route exists. The packet from 10.1.60.8 matches no entry and follows the routing table, here the default route to 203.0.113.1.
+      options:
+        drop: { en: "PBR never drops a packet by itself: a packet that matches no entry, or whose policy does not apply, is forwarded by the routing table." }
+    references:
+      - title: "Configure Policy-based Routing with Next-Hop Commands"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/47121-pbr-cmds-ce.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9300 Switches) - Protocol-Independent Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9300_cg/protocol_independent_features.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-36-08
+    objective: "3.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 translates the users of 192.168.10.0/24 with `ip nat inside source list 10 interface GigabitEthernet0/0/1 overload` (access list 10 permits only 192.168.10.0/24; GigabitEthernet0/0/1 is 203.0.113.2). It also publishes a web server with `ip nat inside source static 192.168.20.10 203.0.113.10`. Everything works. The engineer then applies this access list inbound on GigabitEthernet0/0/1, the outside interface:
+
+        ```text
+        ip access-list extended FROM-INTERNET
+         permit tcp any host 203.0.113.10 eq 443
+        !
+        interface GigabitEthernet0/0/1
+         ip access-group FROM-INTERNET in
+        ```
+
+        Which two statements describe the result? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Internet clients can still open HTTPS sessions to the web server." } }
+        - { id: b, text: { en: "Internet clients can no longer reach the web server, because R1 checks the list after translating 203.0.113.10 to 192.168.20.10." } }
+        - { id: c, text: { en: "The users of 192.168.10.0/24 can no longer browse the internet, because the list denies the replies sent to 203.0.113.2." } }
+        - { id: d, text: { en: "The users of 192.168.10.0/24 still browse normally, because R1 translates the replies to inside local addresses before it checks the list." } }
+        - { id: e, text: { en: "The web server can still download updates from HTTPS sites on the internet." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          From outside to inside, R1 checks the input access list of the outside interface before NAT, so the list sees inside global addresses. Requests to 203.0.113.10 on TCP 443 are permitted, then translated to 192.168.20.10, so the published server still works. Every other packet hits the implicit deny, including the replies to the PAT users, which arrive with destination 203.0.113.2.
+      options:
+        b: { en: "The input access list is checked before the outside-to-inside translation, so it sees 203.0.113.10, which the entry permits." }
+        d: { en: "Outside to inside, the input access list comes before NAT: the replies still carry 203.0.113.2 when they are checked, and the implicit deny drops them." }
+        e: { en: "Replies from HTTPS sites have source port 443 and destination 203.0.113.10 on the server's ephemeral port; the entry permits only destination port 443, so the implicit deny drops them." }
+    references:
+      - title: "Understand the NAT Order of Operation"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-36-09
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Users in 10.1.30.0/24 reach R1, an IOS XE router, through GigabitEthernet0/0/3. Their traffic must be sent to the web proxy next hop 172.16.9.1 (directly connected, up), except traffic to the internal networks 10.0.0.0/8, which must follow the routing table. R1 learns the internal networks through OSPF, has a static default route to ISP-A, and has a static route to a partner network, 198.51.100.0/24, through ISP-A. Partner traffic from the users must also go to the proxy.
+
+        The exhibit shows five candidate configurations; each would be applied with `ip policy route-map TO-PROXY` on GigabitEthernet0/0/3. Which two configurations meet the requirements? (Choose two.) Each correct answer presents a complete solution.
+    exhibits:
+      - id: cfg
+        title: { en: "Candidate configurations" }
+        body: |
+          ```text
+          ! Configuration A
+          ip access-list extended PROXY
+           deny   ip 10.1.30.0 0.0.0.255 10.0.0.0 0.255.255.255
+           permit ip 10.1.30.0 0.0.0.255 any
+          route-map TO-PROXY permit 10
+           match ip address PROXY
+           set ip next-hop 172.16.9.1
+          !
+          ! Configuration B
+          ip access-list extended PROXY
+           permit ip 10.1.30.0 0.0.0.255 any
+           deny   ip 10.1.30.0 0.0.0.255 10.0.0.0 0.255.255.255
+          route-map TO-PROXY permit 10
+           match ip address PROXY
+           set ip next-hop 172.16.9.1
+          !
+          ! Configurations C, D and E use these two lists:
+          ip access-list extended INTERNAL
+           permit ip 10.1.30.0 0.0.0.255 10.0.0.0 0.255.255.255
+          ip access-list extended USERS
+           permit ip 10.1.30.0 0.0.0.255 any
+          !
+          ! Configuration C
+          route-map TO-PROXY deny 10
+           match ip address INTERNAL
+          route-map TO-PROXY permit 20
+           match ip address USERS
+           set ip next-hop 172.16.9.1
+          !
+          ! Configuration D
+          route-map TO-PROXY permit 10
+           match ip address USERS
+           set ip next-hop 172.16.9.1
+          route-map TO-PROXY deny 20
+           match ip address INTERNAL
+          !
+          ! Configuration E
+          route-map TO-PROXY permit 10
+           match ip address USERS
+           set ip default next-hop 172.16.9.1
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configuration A" } }
+        - { id: b, text: { en: "Configuration B" } }
+        - { id: c, text: { en: "Configuration C" } }
+        - { id: d, text: { en: "Configuration D" } }
+        - { id: e, text: { en: "Configuration E" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          In A, internal traffic hits the deny entry of the access list, so it does not match entry 10; no other entry exists, and R1 forwards it with the routing table. All other user traffic matches and goes to the proxy, before the routing table is consulted. In C, the deny route map entry matches internal traffic first, which is then not policy-routed, and entry 20 sends everything else to the proxy.
+      options:
+        b: { en: "An access list stops at its first matching entry: the permit entry matches all traffic from 10.1.30.0/24, internal traffic included, so the deny entry is never reached and internal traffic goes to the proxy." }
+        d: { en: "Route map entries are evaluated in sequence order: entry 10 matches internal traffic too and sends it to the proxy, so the deny entry 20 is never reached." }
+        e: { en: "`set ip default next-hop` is used only when R1 has no explicit route. It works for destinations covered only by the default route, but partner traffic follows the static route to 198.51.100.0/24 through ISP-A instead of the proxy." }
+    references:
+      - title: "Configure Policy-based Routing with Next-Hop Commands"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/47121-pbr-cmds-ce.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-36-10
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 publishes the web server 192.168.20.10, on GigabitEthernet0/0/0 (`ip nat inside`), with `ip nat inside source static 192.168.20.10 203.0.113.10`. A new requirement says that HTTPS sessions from the internet to the server must pass through an inspection appliance, 10.9.9.2, directly connected on GigabitEthernet0/0/3 (`ip nat inside`); the appliance forwards the traffic it inspects to the server. The engineer adds the configuration in the exhibit.
+
+        The HTTPS sessions still reach the server directly, without going through the appliance. Which change makes R1 send them to 10.9.9.2?
+    exhibits:
+      - id: cfg
+        title: { en: "Configuration added on R1" }
+        body: |
+          ```text
+          ip access-list extended INBOUND-WEB
+           permit tcp any host 203.0.113.10 eq 443
+          !
+          route-map TO-IPS permit 10
+           match ip address INBOUND-WEB
+           set ip next-hop 10.9.9.2
+          !
+          interface GigabitEthernet0/0/1
+           ip nat outside
+           ip policy route-map TO-IPS
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Move `ip policy route-map TO-IPS` from GigabitEthernet0/0/1 to GigabitEthernet0/0/0" } }
+        - { id: b, text: { en: "Change the access list entry to `permit tcp any host 192.168.20.10 eq 443`" } }
+        - { id: c, text: { en: "Replace `set ip next-hop 10.9.9.2` with `set ip default next-hop 10.9.9.2`" } }
+        - { id: d, text: { en: "Apply the route map globally with `ip local policy route-map TO-IPS`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          From outside to inside, R1 performs NAT before policy routing. When the route map is evaluated, the destination has already been rewritten from 203.0.113.10 to 192.168.20.10, so an entry for the inside global address never matches and the packets follow the connected route to the server. Matching the inside local address makes entry 10 apply.
+      options:
+        a: { en: "PBR applies to packets received on the interface. The requests arrive on GigabitEthernet0/0/1; on GigabitEthernet0/0/0 the policy would see only the packets that the server sends." }
+        c: { en: "The access list still would not match. And R1 has a connected route to 192.168.20.0/24, an explicit route, so a default next hop would never be used for this traffic anyway." }
+        d: { en: "A local policy applies only to packets that R1 itself generates, not to transit traffic from internet clients." }
+    references:
+      - title: "Understand the NAT Order of Operation"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
