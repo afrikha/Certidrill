@@ -64,6 +64,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-37 | 10 questions on 3.3.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; no fetched Cisco page says a lower PTP clock class wins (IEEE 1588 BMCA): FIX-course to confirm |
 | QZ-encor-36 | 10 questions (3.2.4: 5, 3.3.2: 5; 6 single, 3 multi, 1 dragdrop), check-quiz 0/0; a planned question on how two route-map match commands combine dropped (Cisco docs unclear) |
 | QZ-encor-38 | 10 questions on 3.3.3, check-quiz 0/0; unverified points and chapter fixes in report (FIX-course) |
+| QZ-encor-41 | 10 questions on 4.1.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; the 9300 17.15 logging guide lists timestamps as disabled by default, chapter 41 wrong there (no question uses it): FIX-course |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
