@@ -201,7 +201,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/"],
       "support.apple.com": ["/guide/", "/en-us/"],
-      "support.google.com": ["/android/", "/drive/"],
+      "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
       "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
       "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
