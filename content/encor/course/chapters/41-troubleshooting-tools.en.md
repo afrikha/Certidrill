@@ -143,7 +143,7 @@ Ping, traceroute and debug test the present. SNMP and syslog tell what happened 
 | Trap | Sent once, no acknowledgment | v1, v2c, v3 |
 | Inform | Kept in memory and resent until the manager acknowledges it | v2c, v3 (SNMPv1 has no informs) |
 
-Diagnostic points on IOS XE: the agent listens on UDP 161 and sends notifications to UDP 162, but these ports stay closed until a `snmp-server community`, `user`, `host` or `manager` command is configured. `snmp-server host` uses version 1 unless a version is given, and sends every notification type when none is listed. `show snmp stats hosts` lists the managers that polled the device, which confirms that requests arrive. A manager that sees nothing usually has a wrong community or SNMPv3 credentials, an ACL on the community, or no route back to it.
+Diagnostic points on IOS XE: the agent listens on UDP 161 and sends notifications to UDP 162, but these ports stay closed until a `snmp-server community`, `user`, `host` or `manager` command is configured. `snmp-server host` uses version 1 unless a version is given, and sends every notification type when none is listed. `show snmp stats hosts` (written `show snmp server stats hosts` in the guide's feature history) lists the managers that polled the device, which confirms that requests arrive. A manager that sees nothing usually has a wrong community or SNMPv3 credentials, an ACL on the community, or no route back to it.
 
 **Syslog** messages carry a facility, a severity from 0 (emergencies) to 7 (debugging) and a mnemonic, for example `%LINK-3-UPDOWN`. Catalyst 9300 defaults that matter when messages seem to be missing:
 
@@ -151,7 +151,7 @@ Diagnostic points on IOS XE: the agent listens on UDP 161 and sends notification
 | --- | --- |
 | Console logging | Enabled, severity debugging |
 | Logging buffer | 102400 bytes |
-| Timestamps | Enabled |
+| Timestamps | Disabled: added by `service timestamps log datetime` |
 | Synchronous logging | Disabled |
 | Syslog server facility | local7 |
 | Syslog server severity | informational (level 6) |
@@ -183,4 +183,4 @@ Diagnostic points on IOS XE: the agent listens on UDP 161 and sends notification
 - `debug ip packet` sees only process-switched or punted traffic; its ACL filters output, not traffic.
 - Conditional debug: no condition means all output; several conditions match on any; remove the last condition only after `undebug all`.
 - SNMP: traps are unacknowledged, informs are acknowledged (not in v1); UDP 161 and 162 stay closed until SNMP is configured.
-- Syslog: severity 0 to 7, server default facility local7 and severity informational; synchronize clocks with NTP.
+- Syslog: severity 0 to 7, server default facility local7 and severity informational; timestamps off until `service timestamps log` is configured; synchronize clocks with NTP.

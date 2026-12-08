@@ -18,11 +18,7 @@ Operation types supported on a Catalyst 9300 include:
 
 The **IP SLA responder** is a component of a Cisco target device. The source first sends a control message (IP SLA Control Protocol) asking the responder to open a UDP or TCP port for a limited time; the responder answers the probes and then closes the port. The responder also timestamps each probe when it arrives and when it leaves, so the processing time on the target is removed from the result. Only a Cisco device can be a responder.
 
-```text
-R2(config)# ip sla responder udp-echo ipaddress 192.0.2.2 port 5000
-```
-
-The address and port must match those configured in the operation on the source.
+On the target, `ip sla responder` with the `udp-echo` keyword (UDP echo and UDP jitter operations) or the `tcp-connect` keyword (TCP connect operations), followed by an address and a port, enables the responder for that operation. Cisco's Catalyst 9300 guide writes the syntax with `ipaddress` and `port` keywords before the two values, but its own example gives the address and the port alone, so check the form on the release you use. The address and port must match those configured in the operation on the source.
 
 Two measurement details are frequent exam material:
 
@@ -137,7 +133,7 @@ R1(config)# ip route 0.0.0.0 0.0.0.0 198.51.100.1 250
 
 The tracked route is installed only while track 1 is up. When the ICMP probes to 203.0.113.1 time out, the track goes down (after the 10-second down delay), the route is withdrawn, and the floating route with administrative distance 250 takes over. The `delay` values (1 to 180 seconds) damp flapping: the state change is reported only if it lasts that long. Verify with `show track 1`, `show track brief` and `show ip route track table`.
 
-The probe must not depend on the route it controls. Source it from the primary interface, as here, so that the test keeps using the primary link even after the default route moves to the backup; otherwise the probe would follow the backup path, succeed, and bring the primary route back while the primary ISP is still down.
+The probe must not depend on the route it controls. Here the target, 203.0.113.1, is the primary ISP's next hop on a directly connected subnet, so the probe can only use the primary link. A probe toward a more distant target must also stay on the primary path; if it followed the default route, it would take the backup path once the route moved, succeed, and bring the primary route back while the primary ISP is still down.
 
 Tracking also drives **HSRP**. On the active router:
 

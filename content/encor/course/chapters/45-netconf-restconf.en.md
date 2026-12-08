@@ -22,7 +22,7 @@ RFC 6241 describes NETCONF in four layers: **Secure Transport** (SSH), **Message
 <!-- section: configure-netconf | objectives: 4.6.1 -->
 ## Enabling and verifying NETCONF on IOS XE
 
-The configuration guide gives three prerequisites: a user with **privilege level 15**, AAA enabled, and AAA login authentication plus exec authorization (the default lists before IOS XE 17.9.1; named lists are accepted from 17.9.1 with `yang-interfaces aaa authentication method-list` and `yang-interfaces aaa authorization method-list`).
+The configuration guide requires a user with **privilege level 15**. It marks `aaa new-model` as optional, but once `aaa new-model` is configured, AAA login authentication **and** exec authorization are required (the default lists before IOS XE 17.9.1; named lists are accepted from 17.9.1 with `yang-interfaces aaa authentication method-list` and `yang-interfaces aaa authorization method-list`). The example below uses AAA with the local database.
 
 ```text
 R1(config)# username netops privilege 15 algorithm-type scrypt secret N3tc0nf-Pa55
@@ -124,7 +124,7 @@ A successful change returns `rpc-reply` with an empty `ok` element; a failure re
 
 **Global lock.** A `lock` on running locks the configuration parser and running configuration: other NETCONF sessions can still read but cannot edit, and CLI changes are refused with a message naming the NETCONF global lock. Find the holder with `show netconf-yang sessions`, end it with `clear netconf-yang session` (clears both the NETCONF lock and the configuration lock) or a `kill-session` RPC; `clear configuration lock` clears only the parser lock.
 
-**Candidate workflow** recommended by Cisco: lock running, lock candidate, `edit-config` with target candidate, `commit`, unlock both. A **confirmed commit** (`commit` with `confirmed`) applies the candidate and starts a timer: without a confirming commit before the timeout, the device rolls back, which protects remote access against a bad change. The candidate is shared by all sessions, so lock it before editing.
+**Candidate workflow** recommended by Cisco: lock running, lock candidate, `edit-config` with target candidate, `commit`, unlock both. If session A has modified the candidate and not committed, a `lock` of the candidate from session B fails: B must first send `discard-changes` to remove the outstanding changes (RFC 6241 §7.5 gives the same rule). A **confirmed commit** (`commit` with `confirmed`) applies the candidate and starts a timer: without a confirming commit before the timeout, the device rolls back, which protects remote access against a bad change. The candidate is shared by all sessions, so lock it before editing.
 
 > **Exam trap.** With the candidate datastore enabled, an `edit-config` whose target is `running` fails: the running datastore is not writable through NETCONF, every change goes through candidate and `commit`.
 
@@ -188,7 +188,7 @@ The GET returns `200 OK` and a body such as:
 | GET | Read a resource | 200 OK |
 | POST | Create a child resource that does not exist yet | 201 Created, with a `Location` header |
 | PUT | Create or **replace** the target resource | 201 Created (new) or 204 No Content (replaced) |
-| PATCH | **Merge** the body into the target | 204 No Content |
+| PATCH | **Merge** the body into the target | 200 OK or 204 No Content |
 | DELETE | Delete the target | 204 No Content |
 | OPTIONS, HEAD | Allowed methods; headers without a body | 200 OK |
 
@@ -213,8 +213,8 @@ Errors follow the same RFC: 401 when authentication fails, 403 when the user is 
 
 - NETCONF: RFC 6241/6242, SSH subsystem on TCP 830, XML RPCs, `hello` capability exchange, running and candidate datastores, lock and confirmed commit.
 - RESTCONF: RFC 8040, HTTPS, XML or JSON (`application/yang-data+json`), URLs under `/restconf/data/module:container`, stateless methods.
-- Enable NETCONF: privilege 15 user, `aaa new-model`, `aaa authentication login default ...`, `aaa authorization exec default ...`, `netconf-yang`.
+- Enable NETCONF: privilege 15 user and `netconf-yang`; with `aaa new-model`, both `aaa authentication login` and `aaa authorization exec` lists are required.
 - Enable RESTCONF: the same AAA, then `restconf` and `ip http secure-server`.
 - Verify with `show platform software yang-management process` (`ncsshd` for NETCONF, `nginx` for HTTPS) and `show netconf-yang sessions`.
-- POST creates (201, 409 if it exists), PUT replaces, PATCH merges (204), DELETE removes (204).
+- POST creates (201, 409 if it exists), PUT replaces (201 or 204), PATCH merges (200 or 204), DELETE removes (204).
 - `show running-config | format netconf-xml` or `| format restconf-json` shows the model-driven form of the configuration.

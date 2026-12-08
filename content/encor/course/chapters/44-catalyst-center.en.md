@@ -67,14 +67,14 @@ Assurance collects telemetry in real time, correlates it and presents **health s
 
 The KPIs depend on the device type: for a switch, CPU and memory utilization (system health) and link errors and link status (data plane), for example.
 
-**Issues** correlate several KPIs and events into one problem with its impact, root cause and suggested actions. Each issue has a priority, customizable per site with an Assurance network profile:
+**Issues** correlate several KPIs and events into one problem with its impact, root cause and suggested actions. Each issue has a priority, which an administrator can change in the issue settings (the window opens on the Global Profile tab):
 
 | Priority | Meaning |
 | --- | --- |
-| P1 | Critical, needs immediate attention, wide impact |
-| P2 | Major, can impact multiple devices or clients |
+| P1 | Critical, needs immediate attention, can have a wider impact on network operations |
+| P2 | Major, can potentially impact multiple devices or clients |
 | P3 | Minor, localized or minimal impact |
-| P4 | Warning, not an immediate problem |
+| P4 | Warning, not an immediate problem, but addressing it can optimize network performance |
 
 Some issues resolve automatically when the condition disappears (device unreachable, interface down, fan or power failure); others, such as an interface flapping or a device reboot, auto-resolve 24 hours after their last occurrence. Other tools: **Path Trace** computes and draws the path between two hosts or Layer 3 interfaces from the topology and routing data the controller collected; event views list device and endpoint events; dashboards can be customized.
 

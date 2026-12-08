@@ -58,14 +58,14 @@ Verification commands: `show route-map PBR-GUEST` (entries, match and set clause
 
 Every NAT configuration needs the interface roles: `ip nat inside` on the interfaces facing the private hosts, `ip nat outside` on the interface facing the provider. A packet is translated only when it crosses from an inside to an outside interface, or back. IOS XE does not support the NAT Virtual Interface (`ip nat enable`) of classic IOS.
 
-Order of operations (Cisco tech notes 6209-5 and 8605-13):
+Order of operations (Cisco tech note 6209-5, "Understand the NAT Order of Operation"):
 
 | Direction | Order |
 | --- | --- |
-| Inside to outside | Inbound ACL on the inside interface (sees inside local), **routing**, then **NAT** |
-| Outside to inside | Inbound ACL on the outside interface (sees global addresses), **NAT**, then **routing** |
+| Inside to outside | Input ACL on the inside interface (sees inside local), **policy routing**, **routing**, then **NAT** (local to global), then the output ACL |
+| Outside to inside | Input ACL on the outside interface (sees global addresses), **NAT** (global to local), then **policy routing** and **routing**, then the output ACL |
 
-Consequence: inside to outside, the router needs a route to the destination before any translation happens. An ACL applied inbound on the outside interface must permit the inside global addresses, not the private ones.
+Consequence: inside to outside, the router needs a route to the destination before any translation happens, and PBR on the inside interface matches inside local addresses. Outside to inside, PBR and routing already see the translated inside local destination. An ACL applied inbound on the outside interface must permit the inside global addresses, not the private ones.
 
 <!-- section: static-nat | objectives: 3.3.2 -->
 ## Static NAT and static port forwarding
@@ -182,7 +182,7 @@ Both pool addresses are allocated: the next inside host gets no translation. The
 - Non-matching or `deny` traffic is routed normally; router-generated traffic needs `ip local policy route-map`.
 - `set ip next-hop`: policy before routing table; `set ip default next-hop`: only when no explicit route exists.
 - NAT terms: inside local (private host), inside global (its public address), outside local and outside global.
-- Inside to outside: routing, then NAT; outside to inside: NAT, then routing.
+- Inside to outside: policy routing, routing, then NAT; outside to inside: NAT, then policy routing and routing. Input ACLs come first, output ACLs last.
 - Static: `ip nat inside source static`; dynamic: ACL + `ip nat pool` + `source list ... pool`; PAT: `overload` (interface or pool).
 - Pool exhausted without `overload`: packets dropped.
 - Verify with `show ip nat translations`, `show ip nat statistics`, `debug ip nat`; reset with `clear ip nat translation *`.

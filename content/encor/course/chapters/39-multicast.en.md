@@ -3,14 +3,14 @@ Multicast delivers one stream to many receivers: the source sends each packet on
 <!-- section: addressing-trees | objectives: 3.3.4 -->
 ## Group addresses and distribution trees
 
-IPv4 multicast groups use the former Class D space, 224.0.0.0/4 (224.0.0.0 to 239.255.255.255). A group address is only ever a destination; the source address of a multicast packet is always the unicast address of the sender.
+IPv4 multicast groups use the former Class D space, 224.0.0.0/4 (224.0.0.0 to 239.255.255.255).
 
 | Range | Name | Use |
 | --- | --- | --- |
 | 224.0.0.0/24 | Reserved link-local | Protocol control on one segment, sent with TTL 1 and never routed (OSPF 224.0.0.5 and 224.0.0.6, PIM 224.0.0.13) |
 | 224.0.1.0 to 238.255.255.255 | Globally scoped | Groups that may cross organizations; 224.0.1.1 is NTP, 224.0.1.39 and 224.0.1.40 are Auto-RP |
 | 232.0.0.0/8 | Source Specific Multicast | Reserved by IANA for SSM |
-| 233.0.0.0/8 | GLOP | Static groups derived from a 16-bit AS number (RFC 2770) |
+| 233.0.0.0/8 | GLOP | Static groups derived from a 16-bit AS number placed in the middle two octets (RFC 3180) |
 | 239.0.0.0/8 | Administratively scoped | Private groups, kept inside the domain by multicast boundaries |
 
 On Ethernet the group is mapped to a MAC address: `0100.5e` followed by the low-order 23 bits of the group address. 239.1.1.39 becomes `0100.5e01.0127`. A group address has 28 variable bits and only 23 are copied, so 32 groups share each MAC address (239.1.1.39 and 224.1.1.39 produce the same MAC).
@@ -45,11 +45,11 @@ IGMP runs between hosts and the routers on their subnet. The router keeps, per i
 | Querier election | Lowest IP address on the subnet | Lowest IP address on the subnet |
 | Required for SSM | No | Yes (INCLUDE mode reports) |
 
-IGMPv1 had no leave message and no querier election. On a Catalyst 9300 running IOS XE, enabling PIM on an interface enables IGMP, and the defaults are IGMP version 2, a host-query interval of 60 seconds and a maximum query response time of 10 seconds.
+IGMPv1 had no leave message and left the querier election to the multicast routing protocol. On a Catalyst 9300 running IOS XE, enabling PIM on an interface enables IGMP, and the defaults are IGMP version 2, a host-query interval of 60 seconds and a maximum query response time of 10 seconds.
 
 Two different elections run on a LAN with several routers:
 
-- The **IGMP querier** (IGMPv2 and v3) is the router with the **lowest** IP address. The others re-elect if no query arrives for twice the query interval (default).
+- The **IGMP querier** (IGMPv2 and v3) is the router with the **lowest** IP address. The others take over if the querier falls silent.
 - The **PIM designated router (DR)** is the router with the **highest** DR priority, and on a tie the **highest** IP address (RFC 7761). The DR sends joins toward the RP for the segment's receivers and registers the segment's sources.
 
 **IGMP snooping** (enabled by default on Catalyst 9300) lets a switch read reports and leaves and forward group traffic only to ports with members or a multicast router, instead of flooding the VLAN.
@@ -69,7 +69,7 @@ PIM sparse mode (PIM-SM, RFC 7761) is a **pull** model: no traffic flows to a se
 4. The RP forwards the decapsulated data down the shared tree and sends an (S,G) join toward the source.
 5. When native traffic arrives at the RP along the (S,G) path, the RP sends a **register-stop** to R1, which stops encapsulating.
 6. When R3 receives the first data packet, it sends an (S,G) join directly toward the source (switch to the SPT).
-7. Once traffic arrives on the SPT, R3 sends a prune for that source up the shared tree, so the stream does not arrive twice.
+7. Once traffic arrives on the SPT, R3 drops that source's copies still arriving on the shared tree (they fail the RPF check of the (S,G) entry) and prunes the source off the shared tree, so the stream does not arrive twice.
 
 The last-hop router switches to the SPT on the first packet: the default `ip pim spt-threshold` is 0 kb/s (on Catalyst 9300 the only valid rate). `ip pim spt-threshold infinity` keeps the groups on the shared tree.
 
@@ -120,7 +120,7 @@ R3# show ip mroute 239.1.2.3
 
 Read it as follows: the shared tree enters through Gi1/0/2 toward the RP; the source tree enters through Gi1/0/1 toward R1 because R3's unicast route to 10.1.1.10 points there; the `T` flag (SPT-bit set) shows that traffic now flows on the SPT, `J` (Join SPT) that the router joined it, and `C` (Connected) a directly connected member; `S` marks a sparse-mode group. `show ip rpf 10.1.1.10` displays the RPF interface and neighbor for a source.
 
-Typical RPF failures: PIM is not enabled on the interface the unicast route uses, or a static route points the source out of another interface than the one the traffic arrives on. The fix is in unicast routing or PIM coverage.
+Typical RPF failures: PIM is not enabled on the interface the unicast route uses, or a static route points the source out of another interface than the one the traffic arrives on.
 
 > **Exam trap.** The RPF check uses the unicast routing table and the **source** address (or the RP address on the shared tree), never the group address.
 
@@ -139,7 +139,7 @@ R3(config-if)# ip igmp version 3
 
 Only last-hop routers need SSM support; applications that are not SSM-aware get no traffic for groups in the SSM range.
 
-**Bidirectional PIM (RFC 5015)** is built for many-to-many applications with many sources. Traffic always flows on a shared tree rooted at the RP, in both directions: sources send unconditionally up the tree, so there is no register process and no SPT. Routers keep only (*,G) entries. On each segment a **designated forwarder (DF)**, the router with the best unicast metric to the RP, is the only one allowed to forward traffic from the segment toward the RP,. The RP address only needs to be routable, not configured on a router. Enable it with `ip pim bidir-enable` and map the groups with the `bidir` keyword of `ip pim rp-address`. Every router of the domain must support it, or packets loop.
+**Bidirectional PIM (RFC 5015)** is built for many-to-many applications with many sources. Traffic always flows on a shared tree rooted at the RP, in both directions: sources send unconditionally up the tree, so there is no register process and no SPT. Routers keep only (*,G) entries. On each segment a **designated forwarder (DF)**, the router with the best unicast metric to the RP, is the only one allowed to forward traffic from the segment toward the RP. The RP address only needs to be routable, not configured on a router. Enable it with `ip pim bidir-enable` and map the groups with the `bidir` keyword of `ip pim rp-address`. Every router of the domain must support it, or packets loop.
 
 **MSDP (Multicast Source Discovery Protocol, RFC 3618)** connects PIM-SM domains that each keep their own RP. When an RP learns a new source through a register, it sends a **source-active (SA)** message, carrying the (S,G) and the originating RP, to its MSDP peers over TCP port 639. A remote RP with receivers for G (a (*,G) entry with a non-empty outgoing list) joins the source tree across the domain boundary. SA messages are repeated every 60 seconds while the source is active and are flooded with a peer-RPF check based on BGP (not needed in mesh groups or with a single default peer). Inside one domain, MSDP also supports **Anycast RP** (RFC 3446): several RPs share one address, unicast routing sends each DR to the closest one, and MSDP shares the sources between them.
 

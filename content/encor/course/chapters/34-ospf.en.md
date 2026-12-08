@@ -52,7 +52,7 @@ R2(config-if)# interface Loopback0
 R2(config-if)# ip ospf 1 area 0
 ```
 
-- `ip ospf 1 area N` (interface) and `network ... area N` (process) are equivalent; the area is a property of the **interface**, so an ABR simply has interfaces in two areas.
+- `ip ospf 1 area N` (interface) and `network ... area N` (process) both put an interface in an area; the examples use the interface form, and one method per interface keeps the configuration readable. The area is a property of the **interface**, so an ABR simply has interfaces in two areas.
 - `passive-interface` suppresses hellos on an interface: no neighbor can form there, but its subnet is still advertised. `passive-interface default` with `no passive-interface` on the transit links is the safe pattern.
 - OSPF cost uses a 100 Mbps reference by default; on Gigabit links every interface costs 1 unless `auto-cost reference-bandwidth` is raised on every router.
 
@@ -65,7 +65,7 @@ O IA  10.2.99.0/24 [110/3] via 10.0.12.2, 00:12:44, GigabitEthernet0/0/0
 O E2  172.20.0.0/16 [110/20] via 10.0.12.2, 00:09:02, GigabitEthernet0/0/0
 ```
 
-Area 2 prefixes arrive as type 3 LSAs (`O IA`), R4's partner prefix as a type 5 (`O E2`, cost 20 wherever R1 sits). The cost 3 is R1→R2 (1) + R2→R3 (1) + the cost R3 advertises (1).
+Area 2 prefixes arrive as type 3 LSAs (`O IA`). R4 redistributes the partner prefix as an external type 2 route with metric 20, so it arrives as a type 5 (`O E2`, cost 20 wherever R1 sits: a type 2 metric ignores the internal cost to the ASBR). The cost 3 is R1→R2 (1) + R2→R3 (1) + the cost R3 advertises (1).
 
 Verify with `show ip ospf` (router ID, areas, ABR or ASBR role), `show ip ospf interface brief`, `show ip ospf neighbor` and `show ip ospf database summary` or `external`.
 
@@ -176,11 +176,13 @@ R2(config-router-af)# exit
 R2(config-router)# exit
 R2(config)# interface GigabitEthernet0/0/0
 R2(config-if)# ipv6 address 2001:db8:0:12::2/64
-R2(config-if)# ospfv3 1 ipv6 area 1
+R2(config-if)# ospfv3 1 area 1 ipv6
 ```
 
-- `area 1 range` sits under the IPv6 address family and summarizes area 1's prefixes toward the other areas; `not-advertise` and `cost` work as in OSPFv2. `area filter-list` is also available per address family.
-- The router ID is set explicitly: on an IPv6-only router there is no IPv4 address to take it from.
+- The interface command is `ospfv3 process-id area area-id {ipv4 | ipv6} [instance instance-id]`; Cisco recommends it over the older `ipv6 ospf process-id area area-id`.
+- `area 1 range` sits under the IPv6 address family (`area area-id range ipv6-prefix/prefix-length`) and summarizes area 1's prefixes toward the other areas. Under `address-family ipv4 unicast`, `area area-id range address mask [advertise | not-advertise] [cost cost]` takes the OSPFv2 keywords.
+- The IPv4 address family carries IPv4 routes inside OSPFv3, which still runs over IPv6: the interface needs an IPv4 address **and** IPv6 enabled. Third-party devices do not neighbor with the IPv4 address family.
+- The router ID is set explicitly: with no IPv4 address on any interface, the OSPFv3 process does not start until `router-id` is configured.
 - Verify with `show ospfv3` (process, address family, router ID), `show ospfv3 neighbor` and `show ospfv3 interface`.
 
 > **Exam trap.** OSPFv3 neighbors do not need a common global prefix, because hellos are sourced from link-local addresses. Two routers whose global IPv6 addresses are in different /64s still become neighbors; in OSPFv2, different subnets prevent the adjacency.
@@ -195,4 +197,4 @@ R2(config-if)# ospfv3 1 ipv6 area 1
 - Point-to-point: no DR, `FULL/  -`, set on both ends; mismatch keeps Full but loses routes. MTU mismatch: ExStart/Exchange. Area type mismatch: no neighbor.
 - Summarize with `area <source-area> range` on the ABR and `summary-address` on the ASBR.
 - Filter with `area filter-list prefix` (type 3, in/out relative to the area), `range ... not-advertise`, `summary-address ... not-advertise`; `distribute-list in` = local routing table only.
-- OSPFv3: `router ospfv3`, `address-family ipv6 unicast`, `ospfv3 1 ipv6 area N` on interfaces, link-local neighbors, 32-bit router ID.
+- OSPFv3: `router ospfv3`, `address-family ipv6 unicast`, `ospfv3 1 area N ipv6` (or `ipv4`) on interfaces, link-local neighbors, 32-bit router ID.

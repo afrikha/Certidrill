@@ -12,7 +12,7 @@ BGP is the routing protocol between autonomous systems (AS): an enterprise uses 
 | Messages | OPEN (1), UPDATE (2), NOTIFICATION (3), KEEPALIVE (4) |
 | Metric | None: a path is chosen by comparing attributes (best path algorithm) |
 | Loop prevention | A router rejects an update whose AS_PATH already contains its own AS |
-| Router ID | `bgp router-id`, otherwise a loopback IPv4 address, otherwise the highest IPv4 address of a physical interface |
+| Router ID | `bgp router-id`, otherwise the highest IPv4 address of a loopback interface, otherwise the highest IPv4 address of an active physical interface |
 
 An eBGP neighbor is normally on a shared subnet: the next hop of every route it sends is its own address on that link (RFC 4271). A NOTIFICATION message closes the session, and BGP goes back to Idle.
 
@@ -147,14 +147,14 @@ When several valid paths exist for a prefix, IOS XE compares them in this order 
 | --- | --- | --- |
 | 1 | Highest **weight** | 0 learned, 32768 local; Cisco-specific, never advertised |
 | 2 | Highest **local preference** | 100; shared with iBGP peers only |
-| 3 | Locally originated (`network`, aggregate, redistribution) | |
+| 3 | Locally originated (`network`, aggregate, redistribution) | `network` and redistributed paths beat a local aggregate |
 | 4 | Shortest **AS_PATH** | Prepending the own AS lengthens it |
 | 5 | Lowest **origin** type | IGP before EGP before incomplete |
 | 6 | Lowest **MED** | Missing MED = 0; compared only between paths from the same neighboring AS unless `bgp always-compare-med` |
 | 7 | **eBGP** over iBGP | |
 | 8 | Lowest IGP metric to the next hop | |
 | 9 | Multipath check | Several paths installed if `maximum-paths` allows |
-| 10 | Oldest eBGP path | Skipped with `bgp bestpath compare-routerid` |
+| 10 | Oldest eBGP path | Skipped with `bgp bestpath compare-routerid`, or when the paths come from the same router ID |
 | 11 | Lowest neighbor **router ID** | |
 | 12 | Shortest cluster list | Route reflection (iBGP) |
 | 13 | Lowest neighbor address | |

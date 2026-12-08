@@ -3,7 +3,7 @@ Every log message, certificate check, NetFlow record and troubleshooting timelin
 <!-- section: ntp-hierarchy | objectives: 3.3.1 -->
 ## NTP hierarchy and associations
 
-NTP runs over **UDP port 123**; IOS XE uses NTP version 4 by default (`version` 1 to 4 can be set per server or peer). The **stratum** counts how many NTP hops a device is from an authoritative time source: stratum 1 servers are directly connected to a reference clock (GPS, atomic clock, called stratum 0), a client of a stratum 1 server is stratum 2, and so on. A device beyond stratum 15 is considered unsynchronized.
+NTP runs over **UDP port 123**; IOS XE uses NTP version 4 by default (`version` 1 to 4 can be set per server or peer). The **stratum** counts how many NTP hops a device is from an authoritative time source: stratum 1 servers are directly connected to a reference clock (GPS, atomic clock, called stratum 0), a client of a stratum 1 server is stratum 2, and so on. Strata 2 to 15 are secondary servers; RFC 5905 reserves stratum 16 for an unsynchronized device.
 
 Two rules decide which source a device accepts:
 
@@ -106,7 +106,7 @@ PTP (IEEE 1588; PTP version 2 is the IEEE 1588-2008 edition) synchronizes clocks
 | Boundary clock | Several PTP ports: synchronized to the grandmaster on one port, acts as time source for the devices on its other ports |
 | Transparent clock | Does not synchronize itself: updates a correction field with the time each message spent inside the switch. End-to-end (E2E) measures residence time; peer-to-peer (P2P) also measures each link delay |
 
-The **Best Master Clock Algorithm (BMCA)** elects the grandmaster by comparing, in order: priority1, clock class, clock accuracy, clock variance, priority2, then the clock identity. Lower values win at each step. Priority1 and priority2 default to 128; the default domain is 0. Only clocks of the same domain synchronize together.
+The **Best Master Clock Algorithm (BMCA)** elects the grandmaster by comparing, in order: priority1, clock class, clock accuracy, clock variance, priority2, then the clock identity; the first attribute that differs decides. For priority1 and priority2 (0 to 255) the lower value wins, and a priority1 of 255 means the clock can never be grandmaster. Clock class describes the traceability of the time: a GPS-locked grandmaster (class 6 in Cisco's examples) beats a switch running on its own oscillator (class 248), since Cisco's guide treats GPS as the highest quality. Priority1 and priority2 default to 128; the default domain is 0. Only clocks of the same domain synchronize together.
 
 | Messages | Type |
 | --- | --- |
@@ -170,11 +170,11 @@ Reading it: a boundary clock in the default profile and the default domain 0, wi
 <!-- section: key-points -->
 ## Key points
 
-- NTP: UDP 123, version 4 by default, stratum = hops from the reference clock; beyond 15 = unsynchronized.
+- NTP: UDP 123, version 4 by default, stratum = hops from the reference clock; 16 = unsynchronized (RFC 5905).
 - `ntp server` = client; `ntp peer` = mutual; `ntp master` = local clock as source, default stratum 8, use with caution.
 - Authentication: `ntp authenticate` + `ntp authentication-key` + `ntp trusted-key` + `key` on the server line; the receiver checks.
 - `show ntp associations`: `*` = synchronized source, `st` = the server's stratum, `reach 377` = last eight polls answered.
 - `show ntp status`: local stratum and reference.
-- PTP: IEEE 1588, hardware timestamps, grandmaster elected by BMCA (priority1, class, accuracy, variance, priority2, identity; lower wins).
+- PTP: IEEE 1588, hardware timestamps, grandmaster elected by BMCA (priority1, class, accuracy, variance, priority2, identity; lower priority wins, GPS-locked class beats free-running).
 - Clock types: ordinary, boundary, transparent (E2E, P2P); Catalyst 9300 default clock mode e2etransparent, two-step only.
 - `show ptp clock`: device type, domain, priorities, offset from master, steps removed.

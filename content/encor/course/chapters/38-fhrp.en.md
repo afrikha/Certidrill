@@ -96,7 +96,7 @@ DSW1(config-if)# standby 30 ipv6 autoconfig
 | --- | --- |
 | `standby version 2` | Groups 0-4095, MAC `0000.0c9f.fXXX`, 224.0.0.102; required for IPv6. Must match on all members |
 | `preempt delay minimum 60` | Waits 60 s before preempting (default 0), so that routing and uplinks are ready after a reload; `reload` and `sync` delays also exist |
-| `timers msec 250 msec 750` | Hello 250 ms, hold 750 ms for faster failover (defaults 3 s and 10 s) |
+| `timers msec 250 msec 750` | Hello 250 ms, hold 750 ms for faster failover (defaults 3 s and 10 s). In version 1, non-active members learn the timers from the active router, but not millisecond timers: configure them on every member, or use version 2, which advertises timers in milliseconds |
 | `authentication md5 key-string ...` | MD5 authentication; a `key-chain` can be used instead. A mismatch means the peers ignore each other's hellos |
 | `standby 30 ipv6 autoconfig` | IPv6 group with a virtual link-local address derived from the virtual MAC; needs `ipv6 unicast-routing` |
 
@@ -172,7 +172,7 @@ DSW2 is backup because the master (DSW1, 10.1.20.2) has priority 110. `0000.5E00
 | Both devices Active (HSRP) or both MASTER (VRRP) | They do not receive each other's messages: VLAN missing on the trunk between them, different group numbers, HSRP version mismatch, authentication mismatch, ACL |
 | Higher priority device stays Standby | HSRP preemption not configured on it |
 | Uplink down, device still forwarding | No tracking, decrement too small (equal priority is not enough), or the peer does not preempt |
-| Failover after a reload happens before routing is ready | No preempt delay: add `preempt delay minimum` |
+| Failover after a reload happens before routing is ready | No preempt delay: add `preempt delay minimum`. A reloaded switch that has not yet heard any hello becomes active without preempting, so Cisco also recommends `standby delay minimum 30 reload 60` (delays group initialization after the interface comes up or the device reloads), in particular on VLAN interfaces |
 | Flapping state changes | Hellos lost (congestion, errors) or aggressive millisecond timers |
 | VRRP group configured but the old `vrrp ... ip` syntax rejected | `fhrp version vrrp v3` is configured: use `vrrp ... address-family` |
 | Hosts lose their gateway when one switch fails | Hosts use a physical address as gateway, or the virtual IP differs between members |
