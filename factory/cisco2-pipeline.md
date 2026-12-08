@@ -106,3 +106,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 - Settled (orchestrator): docs.gitlab.com accepted for cisco (CI/CD pipelines, CCNA Automation) → FIX bank deployment/automation: re-cite GitLab facts there.
 | QZ-ccna-auto-52 | 10 questions, check-quiz 0/0; GitLab facts confirmed on docs.gitlab.com (now accepted) |
 | QZ-ccna-auto-55 | 10 questions, check-quiz 0/0; ch55 status table: POST on existing resource → 409 'data-exists', RFC 8040 §4.4.1 names 'resource-denied' (IOS XE example shows data-exists) → FIX course: reword (suggestion in report); no question may depend on the tag |
+| QZ-ccna-auto-61 | 10 questions, check-quiz 0/0 |
