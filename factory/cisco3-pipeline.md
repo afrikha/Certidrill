@@ -55,6 +55,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | FIX-encor-bank-architecture | 103 of 165 files changed (101 reference titles completed), 0/0; application-aware routing 'last hour' confirmed on the fetched page; encor-1b-sdwan-ha-two rewritten (near-duplicate of encor-1a-sdwan-multi-edge-connections); HSRP-is-Cisco wording cites Cisco pages; 4 explanations and 1 correct option rewritten; agent ran one read-only git diff --stat despite the no-git rule |
 | QZ-encor-21 | 10 questions (the 5 chapter objectives), check-quiz 0/0; doubts in report |
 | QZ-encor-23 | 10 questions on 2.2.2 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts and chapter remarks in report |
+| QZ-encor-22 | 10 questions on 2.2.1 (7 single, 1 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; two chapter remarks in report |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
