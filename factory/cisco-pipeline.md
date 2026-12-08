@@ -89,3 +89,4 @@ FIX-ccna-course split in two (chapters 00–24 / 31–53); course-1 starts when 
 FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
 | FIX-ccna-bank-operations | 10 files changed; validate 1156 files 0/0; check-quiz no similarity with 51–53 |
 - FIX bank operations: `feature ospf` (NX-OS) and `%SYS-5-CONFIG_I` form now sourced; still unconfirmed (human review): `%PORT_SECURITY-2-PSECURE_VIOLATION` text/severity, `%SYS-6-LOGGINGHOST_STARTSTOP`, `%OSPF-5-ADJCHG` texts — answers rely only on the severity digit in the stem.
+| QZ 51–53 | 3 quizzes, check-quiz 0/0; no chapter error found; some command/behaviour details taken from the chapter rather than a fetched page (listed in the reports) |
