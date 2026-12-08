@@ -107,3 +107,6 @@ FIX-ccna-course-2 launched 2026-12-08 (all quizzes and all bank FIX done).
 - FIX course-2 → FIX-QZ-ccna: quiz 53 Q9 exhibit `snmp-server view NOC-VIEW iso included` → OID form 1.3.6.1.2.1 as in the chapter.
 - Still unconfirmed (human review): OSPF p2p/broadcast mismatch symptom "Full but routes missing" (bank 3c-p2p-one-side-only), `FULL/  -` neighbor layout, PORT_SECURITY/OSPF-ADJCHG log texts.
 FIX-QZ-ccna launched 2026-12-08 (quiz and bank items flagged by the two course fixes).
+| FIX-QZ-ccna | 9 files fixed (quiz 11, 12, 13, 24, 53; bank 1b-accepted-interface-addresses, 1b-overlap-rejected, 2b-poe-budget-deny, 2b-ap-low-power-no-cdp); validate/check-cert/check-quiz 0 |
+- FIX-QZ: still unconfirmed — ch13 duplicate link-local disables IPv6 (no question depends on it now), ch24 receiving-port cost trap, `show power inline` layout; ch22 could list the documented `power-deny` state (later course pass).
+Final checks 2026-12-08: validate 1156 files 0/0, course 24 chapters 52/52 0 problems, quizzes 23 files/230 questions 0/0, check-cert 0, simulate 10 → 100–109 q, 0 reused, weights ±1, 1041/1156 seen; vitest 422 passed / 52 skipped.

@@ -268,27 +268,29 @@ questions:
     type: single
     stem:
       en: |
-        R1 and R2 both connect to VLAN 50 through GigabitEthernet0/0/0. To make next hops easy to read, an engineer enters `ipv6 address fe80::1 link-local` on R1's interface, then the same command on R2's interface, which also has the global address 2001:db8:acad:50::2/64. R2 immediately logs a duplicate address message for FE80::1.
+        R1 and R2 both connect to VLAN 50 through GigabitEthernet0/0/0. To make next hops easy to read, an engineer enters `ipv6 address fe80::1 link-local` on R1's interface, then the same command on R2's interface, which also has the global address 2001:db8:acad:50::2/64. A few seconds later, R2 logs a duplicate address message for FE80::1.
 
-        What is the effect on GigabitEthernet0/0/0 of R2?
+        Which statement explains the message and gives the correct fix?
     body:
       options:
-        - { id: a, text: { en: "R2 keeps FE80::1 and shares it with R1, because link-local addresses are only significant on one router." } }
-        - { id: b, text: { en: "R2 replaces FE80::1 with an EUI-64 link-local address and keeps forwarding IPv6 traffic." } }
-        - { id: c, text: { en: "R2 stops processing IPv6 packets on the interface, including those for its global address." } }
-        - { id: d, text: { en: "R2 stops using FE80::1 only, and its global address 2001:db8:acad:50::2 keeps working." } }
+        - { id: a, text: { en: "Link-local addresses matter only to the router that owns them, so the message can be ignored and both routers keep FE80::1." } }
+        - { id: b, text: { en: "R2's global address 2001:db8:acad:50::2 is also in use on VLAN 50, so R2 needs another global address in the /64." } }
+        - { id: c, text: { en: "R1 answered R2's probe for the tentative FE80::1, so R2 must not assign it; give R2 another link-local address such as FE80::2." } }
+        - { id: d, text: { en: "Both routers now treat FE80::1 as a duplicate, so remove the command from both and let them derive EUI-64 link-local addresses." } }
     answer: { optionId: c }
     explanation:
       correct:
         en: |
-          A link-local address must be unique on its link, and both routers are on the same VLAN. When duplicate address detection finds that the link-local address of an interface is a duplicate, IOS disables the processing of IPv6 packets on that interface, whatever global addresses it has. Giving each router its own link-local address, such as FE80::2 on R2, restores it.
+          A link-local address must be unique on its link, and both routers are on the same VLAN. R1 had already assigned FE80::1, so R2's duplicate address detection probe for its tentative FE80::1 drew a neighbor advertisement from R1. A tentative address that receives such an answer is a duplicate: R2 must not assign it and logs an error. Giving R2 its own link-local address, such as FE80::2, fixes the problem.
       options:
         a: { en: "The same link-local address can be reused on different links, not by two devices on the same link." }
-        b: { en: "IOS does not fall back to another link-local address when the configured one is a duplicate." }
-        d: { en: "This is what happens when a global address is a duplicate: only that address goes unused. A duplicate link-local address disables IPv6 on the interface." }
+        b: { en: "The message names FE80::1, the link-local address; nothing in the scenario shows another device using 2001:db8:acad:50::2." }
+        d: { en: "R1 had already assigned FE80::1: it processes R2's probe as a normal neighbor solicitation and keeps the address. Only the node whose address is still tentative detects the duplicate." }
     references:
-      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 mo to ipv6 ospf da"
-        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i3.html
+      - title: IPv6 Stateless Address Autoconfiguration
+        url: https://www.rfc-editor.org/rfc/rfc4862.html
+      - title: "IPv6 Addressing and Basic Connectivity Configuration Guide, Cisco IOS XE Release 3S - IPv6 Neighbor Discovery"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6_basic/configuration/xe-3s/ip6b-xe-3s-book/ip6-neighb-disc-xe.html
 
   # ------------------------------------------------------------------ 9
   - id: ccna-qz-13-09

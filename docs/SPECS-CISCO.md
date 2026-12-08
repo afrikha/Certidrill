@@ -31,7 +31,7 @@ Choix de rédaction propres à Cisco (`factory/BRIEF-CISCO.md`) :
 - **Sujets v1.1 retirés en v2.0** (WLC en interface graphique, NTP, QoS, TFTP/FTP, REST/JSON, SDN, BPDU filter, VRF…) : jamais matière d'examen. Liste complète dans `factory/reports/A-ccna.md`.
 - **Faits ambigus contournés** : méthode de coût STP par défaut sur Catalyst 9000 (les coûts sont donnés dans l'énoncé), ports RADIUS par défaut (1645/1646 ou 1812/1813), mode IPsec par défaut.
 
-Résultats (08/12/2026) : voir §6.
+Résultats (08/12/2026) : 0 problème et 0 avertissement partout ; voir §6.
 
 ## 3. Adaptations du code
 
@@ -76,7 +76,9 @@ Sous `vendors.cisco` :
   - coût du port de réception dans le calcul du coût vers la racine (norme IEEE 802.1D seulement) ; `spanning-tree portfast disable` ;
   - symptôme d'un type de réseau OSPF différent aux deux bouts (voisins Full mais routes absentes) ;
   - mise en page de plusieurs sorties `show` reconstituées d'après la documentation ;
-  - VRRP priorité 255 = propriétaire de l'adresse (RFC 5798 seulement).
+  - VRRP priorité 255 = propriétaire de l'adresse (RFC 5798 seulement) ;
+  - chapitre 13 : arrêt du traitement IPv6 sur une interface dont l'adresse link-local est en double (aucune question n'en dépend plus) ;
+  - chapitre 22 : l'état `power-deny` de `show power inline`, documenté par Cisco, n'est pas cité (ajout possible lors d'une prochaine passe).
 - **Quiz du chapitre 11** : la banque du chapitre est saturée ; quelques questions de quiz testent des décisions proches de questions d'examen blanc.
 - **Produits IA** : à revoir quand AI Canvas et Cisco AI Assistant seront disponibles en général.
 
@@ -89,6 +91,8 @@ Lancer `npm run -s content:validate -- --cert ccna`, `npx tsx factory/check-cert
 - `content:validate` : 0 problème et 0 avertissement (banque, cours, quiz).
 - `check-cert` : 0 problème ; 52/52 objectifs couverts.
 - `check-quiz` : 0 problème, 0 avertissement.
-- 10 examens simulés : 100 à 110 questions, aucune question répétée, poids des domaines respectés à ±1 point.
-- Tests unitaires verts.
+- 10 examens simulés : 100 à 109 questions, aucune question répétée, poids des domaines respectés à ±1 point (1 041 questions distinctes vues sur 1 156).
+- Tests unitaires verts (422 réussis, 52 ignorés).
+
+Résultats obtenus le 08/12/2026 : tous les critères ci-dessus sont remplis, sauf l'examen de bout en bout dans l'application, qui n'a pas été lancé.
 - Le catalogue affiche le groupe Cisco ; la certification reste inactive jusqu'à relecture.
