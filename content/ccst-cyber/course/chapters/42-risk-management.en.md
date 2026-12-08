@@ -29,15 +29,15 @@ Risks are ranked so that limited time and money go to the worst ones first. NIST
 | Quantitative | Numbers, usually money | Supports cost-benefit decisions | Needs reliable figures, which are often missing |
 | Semi-quantitative | Scores or bins (1–10, 0–100) translated into categories | Allows ranking inside a category | Still relies on expert judgment |
 
-A common quantitative calculation uses the expected yearly loss:
+A common quantitative calculation expresses the loss for each occurrence (single loss expectancy, SLE) and the total loss over a year (annualized loss expectancy, ALE). The formulas below are an industry convention, not taken from a NIST publication:
 
 | Value | Formula | Example |
 | --- | --- | --- |
-| Single loss expectancy (SLE) | Asset value × exposure factor | 200,000 USD × 25 % = 50,000 USD |
+| Single loss expectancy (SLE) | Asset value × exposure factor (the share of the value lost) | 200,000 USD × 25 % = 50,000 USD |
 | Annualized rate of occurrence (ARO) | Expected events per year | Once every two years = 0.5 |
 | Annualized loss expectancy (ALE) | SLE × ARO | 50,000 × 0.5 = 25,000 USD per year |
 
-A control that costs more per year than the ALE it removes is usually not worth buying.
+A control that costs more per year than the yearly loss it removes is usually not worth buying.
 
 A qualitative **risk matrix** combines likelihood and impact. The exam names four **levels of risk**: low, medium, high and extremely high. An organization defines its own matrix; here is a typical one:
 
@@ -85,10 +85,12 @@ NIST SP 800-30 lists the possible risk responses: acceptance, avoidance, mitigat
 | --- | --- | --- |
 | Avoid | Stop the activity that creates the risk | Stop storing card numbers; retire a legacy service nobody needs |
 | Mitigate (reduce) | Add controls to lower likelihood or impact | Patch, enable MFA, segment the network, encrypt, train users |
-| Transfer (share) | Move part of the financial impact to another party | Buy cyber insurance; outsource card processing to a payment provider |
+| Transfer (share) | Share some of the consequences with another party | Buy cyber insurance; replace an in-house application with a SaaS whose provider patches it |
 | Accept | Knowingly keep the risk, with a documented decision | Keep a low-risk kiosk PC as it is because the fix costs more than the loss |
 
 Common **mitigation strategies** combine several controls (defense in depth): patching and hardening, least privilege and MFA, network segmentation and firewalls, encryption, backups, monitoring and user awareness training. What remains after the controls is the **residual risk**; management must accept it.
+
+Software that can never be patched is not left as it is: NIST SP 800-40 Rev. 4 mitigates it with other controls, such as firewalls and network segmentation that isolate it. When one change does two things, name the response by its effect: no longer storing the data or removing the vulnerable asset is avoidance; sharing the consequences with a provider or an insurer is transfer.
 
 > **Exam trap.** Insurance **transfers** the financial loss but not the responsibility: the organization still suffers the outage and the damage to its reputation, and still answers to regulators. "Ignoring" a risk is not acceptance: acceptance is a documented decision by someone with the authority to make it.
 

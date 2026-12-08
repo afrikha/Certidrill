@@ -12,7 +12,7 @@ Une inondation, un incendie ou une attaque par rançongiciel peuvent arrêter un
 
 Certains événements combinent les catégories : une tempête (naturelle) coupe le courant (service public) et le groupe électrogène ne démarre pas, car personne ne l'a testé (origine humaine). La publication NIST SP 800-34 recommande de placer le site de secours dans une zone peu susceptible d'être touchée par le même danger que le site principal.
 
-> **Piège d'examen.** Une cyberattaque est un sinistre **d'origine humaine** lorsqu'elle arrête l'activité. Le rançongiciel est le cas classique où le DRP et le plan de réponse aux incidents s'exécutent tous les deux : l'un restaure les systèmes, l'autre contient l'attaquant.
+> **Piège d'examen.** Une cyberattaque est un sinistre **d'origine humaine** lorsqu'elle arrête l'activité. Le rançongiciel est le cas classique où un plan de reprise et le plan de réponse aux incidents s'exécutent tous les deux : l'un restaure les systèmes, l'autre contient l'attaquant. Le NIST SP 800-34 limite le DRP aux interruptions qui exigent un déménagement vers un site de secours ; restaurer les systèmes sur place relève de l'ISCP.
 
 <!-- section: drp-bcp | objectives: 4.4.2 -->
 ## Caractéristiques des DRP et des BCP
@@ -87,10 +87,10 @@ Les contrôles se classent selon le **moment** où ils agissent :
 | Type | Rôle | Exemples en reprise après sinistre |
 | --- | --- | --- |
 | Préventif | Empêcher l'événement ou réduire sa probabilité avant qu'il se produise | Onduleurs et groupes électrogènes, alimentations et liens redondants, parafoudres, correctifs, gestion des changements, formation du personnel, serveurs installés hors des zones inondables |
-| De détection | Découvrir qu'un événement se produit ou s'est produit | Détecteurs de fumée et d'eau, alarmes de température, supervision et alertes, examen des journaux, alertes d'échec des sauvegardes, IDS |
+| De détection | Découvrir qu'un événement se produit ou s'est produit | Supervision qui alerte quand un serveur ne répond plus, examen des journaux, alertes d'échec des sauvegardes, IDS |
 | Correctif | Rétablir le fonctionnement normal après l'événement | Restauration depuis une sauvegarde, basculement vers le site de secours, réinstallation des machines infectées, remplacement du matériel en panne, exécution du DRP |
 
-> **Piège d'examen.** Classez selon le moment où le contrôle agit, pas selon l'appareil. Un détecteur de fumée ne fait que **détecter** ; un groupe électrogène qui maintient les serveurs pendant une coupure de courant **empêche** l'interruption ; restaurer une base de données depuis la sauvegarde de la nuit **corrige** la situation. La publication NIST SP 800-34 range les détecteurs parmi les « contrôles préventifs » au sens large ; quand une question demande le type, choisissez « de détection » pour tout ce qui se contente d'alerter.
+> **Piège d'examen.** Classez selon le moment où le contrôle agit, pas selon l'appareil. Un groupe électrogène qui maintient les serveurs pendant une coupure de courant **empêche** l'interruption ; une alerte d'échec d'une sauvegarde **détecte** un problème ; restaurer une base de données depuis la sauvegarde de la nuit **corrige** la situation. Les capteurs environnementaux sont une zone grise : le NIST SP 800-34 range les détecteurs de fumée et les capteurs d'eau parmi ses « contrôles préventifs » (des mesures qui dissuadent, détectent ou réduisent les impacts) ; lisez donc ce que la question dit que fait le contrôle.
 
 <!-- section: key-points -->
 ## Points clés

@@ -78,7 +78,7 @@ Suspect signifie **différent de la référence** (baseline) : ce qui est normal
 | Événement | Pourquoi il est suspect |
 | --- | --- |
 | Nombreux échecs d'ouverture de session, puis une réussite (événement Windows 4625, puis 4624) | Une devinette de mot de passe qui a fonctionné |
-| Verrouillages de comptes sur de nombreux utilisateurs (événement 4740) | Pulvérisation de mots de passe (password spraying) |
+| Échecs de connexion (4625) répartis sur de nombreux comptes depuis une même source, chaque compte restant sous le seuil de verrouillage | Pulvérisation de mots de passe (password spraying), qui évite volontairement les verrouillages |
 | Nouveau compte administrateur, ou compte ajouté au groupe Administrateurs (événements 4720, 4732) | Persistance ou élévation de privilèges |
 | Journal de sécurité effacé (événement 1102) | Effacement des traces |
 | Ouverture de session à 3 h du matin depuis un autre pays pour un employé de bureau | Identifiants volés |
@@ -94,7 +94,7 @@ Chaque alerte est triée :
 | Vrai négatif | Aucune alerte, et rien de malveillant ne s'est produit |
 | Faux négatif | Aucune alerte, mais une attaque a eu lieu : le cas le plus dangereux |
 
-**Quand procéder à l'escalade.** Un technicien de support ou un analyste de premier niveau suit le playbook et transmet à l'équipe de réponse aux incidents (ou au niveau suivant) quand un incident est confirmé ou probable, quand un serveur critique ou un compte à privilèges est concerné, quand plusieurs hôtes sont touchés, quand des données ont pu quitter l'organisation, ou quand la réponse exige plus d'autorité qu'il n'en a. La publication NIST SP 800-61 Rev. 2 propose de prioriser les incidents selon l'impact fonctionnel (de nul à élevé), l'impact sur l'information (aucun, atteinte à la vie privée, atteinte aux informations propriétaires, perte d'intégrité) et l'effort de récupération (de courant à irrécupérable). Si personne ne répond, la procédure d'escalade indique combien de temps attendre (la SP 800-61 donne environ 15 minutes en exemple) avant d'appeler le niveau supérieur.
+**Quand procéder à l'escalade.** Un technicien de support ou un analyste de premier niveau suit le playbook et transmet à l'équipe de réponse aux incidents (ou au niveau suivant) quand un incident est confirmé ou probable, quand un serveur critique ou un compte à privilèges est concerné, quand plusieurs hôtes sont touchés, quand des données ont pu quitter l'organisation, ou quand la réponse exige plus d'autorité qu'il n'en a. La publication NIST SP 800-61 Rev. 2 propose de prioriser les incidents selon l'impact fonctionnel (de nul à élevé), l'impact sur l'information (aucun ; atteinte à la vie privée ou atteinte aux informations propriétaires quand des informations personnelles ou propriétaires ont été consultées ou exfiltrées ; perte d'intégrité quand des informations sensibles ont été modifiées ou supprimées) et l'effort de récupération (de courant à irrécupérable). Si personne ne répond, la procédure d'escalade indique combien de temps attendre (la SP 800-61 donne environ 15 minutes en exemple) avant d'appeler le niveau supérieur.
 
 Lors de l'escalade, notez dans le ticket ce qui a été vu, quand, sur quels hôtes, et ce qui a déjà été fait.
 

@@ -9,16 +9,6 @@ Trois choix de conception expliquent presque toutes les attaques de ce chapitre 
 - **Texte en clair.** HTTP, DNS, DHCP et ARP transportent leurs données sans chiffrement : toute personne sur le chemin peut les lire ou les modifier (**écoute clandestine**, **homme du milieu**).
 - **Confiance sans état et ressources limitées.** Un serveur garde un état pour chaque tentative de connexion, et une réponse peut être bien plus grande que la requête : les deux peuvent servir à un **déni de service** (DoS).
 
-| Protocole | Couche | Faiblesse principale | Attaque type | Atténuation principale |
-| --- | --- | --- | --- | --- |
-| **TCP** | Transport | Les connexions semi-ouvertes consomment les ressources du serveur | SYN flood, détournement de session | SYN cookies, limites sur le pare-feu ou l'IPS, chiffrement |
-| **UDP** | Transport | Pas de négociation, source facile à usurper | UDP flood, réflexion et amplification | Limitation du débit, filtres anti-usurpation, fermeture des services inutiles |
-| **HTTP** | Application | Texte en clair, cookies de session | Capture d'identifiants, détournement de session | HTTPS (TLS), HSTS, cookies sécurisés |
-| **ARP** | Liaison / réseau | Réponses non authentifiées, les caches acceptent des réponses non sollicitées | Usurpation ARP (empoisonnement), homme du milieu | Dynamic ARP Inspection, entrées statiques pour les hôtes critiques |
-| **ICMP** | Réseau | Sert à la découverte, peut être inondé ou détourné | Ping sweep, ping flood, Smurf, tunnel ICMP | Filtrer les types ICMP inutiles, limitation du débit |
-| **DHCP** | Application | Les clients acceptent la première offre, pas d'authentification du serveur | Serveur DHCP non autorisé (rogue), épuisement DHCP (starvation) | DHCP snooping, port security |
-| **DNS** | Application | Réponses non authentifiées, requêtes en clair | Empoisonnement du cache, usurpation, amplification, tunnel | DNSSEC, DNS over TLS ou HTTPS, résolveurs restreints |
-
 <!-- section: tcp-udp | objectives: 2.1.1 -->
 ## TCP et UDP
 
@@ -93,7 +83,7 @@ Interface: 192.168.1.25 --- 0x7
 | **Serveur DHCP non autorisé (rogue)** | Un serveur non autorisé (malveillant, ou un routeur domestique branché sur le réseau du bureau) répond aux clients en premier | Les clients reçoivent une mauvaise adresse (déni de service) ou l'attaquant comme passerelle ou serveur DNS (homme du milieu) |
 | **Épuisement DHCP (starvation)** | L'attaquant demande des adresses avec de nombreuses adresses MAC usurpées jusqu'à vider le pool | Les nouveaux clients n'obtiennent pas d'adresse (déni de service), souvent la première étape avant un serveur non autorisé |
 
-Atténuations sur les commutateurs : le **DHCP snooping** classe les ports en **fiables** (vers le vrai serveur DHCP) ou **non fiables** (tous les autres ports, la valeur par défaut) et rejette les messages de serveur DHCP qui arrivent sur un port non fiable ; il construit aussi la table de liaisons utilisée par DAI. **Port security** limite le nombre d'adresses MAC sur un port d'accès, ce qui bloque l'épuisement.
+Atténuations sur les commutateurs : le **DHCP snooping** classe les ports en **fiables** (vers le vrai serveur DHCP) ou **non fiables** (tous les autres ports, la valeur par défaut) et rejette les messages de serveur DHCP qui arrivent sur un port non fiable, ce qui arrête les serveurs non autorisés. Sur les ports non fiables, il rejette aussi les messages de client dont l'adresse MAC source diffère de l'adresse matérielle du client indiquée dans la requête DHCP, peut limiter le débit des paquets DHCP, et construit la table de liaisons utilisée par DAI. Le snooping seul n'arrête pas un épuisement qui envoie chaque requête depuis une nouvelle adresse MAC source (les deux adresses concordent alors) : **port security**, qui limite le nombre d'adresses MAC sur un port d'accès, l'arrête, et la limitation du débit DHCP le ralentit.
 
 **DNS** (port UDP 53, TCP 53 pour les grandes réponses et les transferts de zone) résout les noms en adresses. Les requêtes et réponses classiques ne sont ni authentifiées ni chiffrées.
 

@@ -32,7 +32,7 @@ Un **rançongiciel** (ransomware) chiffre les fichiers de la victime (ou verroui
 | Première réponse | Déconnecter l'appareil touché du réseau (câble et Wi-Fi) pour stopper la propagation, le laisser allumé, et prévenir immédiatement l'équipe de sécurité |
 | Rétablissement | Supprimer le logiciel malveillant ou réinstaller l'appareil, restaurer les données depuis des sauvegardes saines, changer les identifiants |
 
-Des agences gouvernementales comme la CISA et le FBI déconseillent de payer : le paiement ne garantit ni le déchiffrement ni la suppression des données, et il finance d'autres attaques.
+Payer est une décision de la direction, jamais du technicien, et le paiement ne garantit ni le déchiffrement ni la suppression des données ; il finance aussi d'autres attaques. La CISA conseille de consulter les forces de l'ordre fédérales, qui peuvent connaître un outil de déchiffrement disponible.
 
 > **Piège d'examen.** Éteindre l'ordinateur infecté peut détruire des preuves présentes en mémoire ; la première étape attendue est de **l'isoler du réseau** et de signaler l'incident, pas de l'éteindre ni de l'effacer.
 
@@ -117,7 +117,7 @@ Défenses : chiffrement de bout en bout avec validation des certificats (HTTPS, 
 <!-- section: iot-vulnerabilities | objectives: 1.2.1 -->
 ## Vulnérabilités de l'IoT
 
-Les objets connectés de l'**Internet des objets (IoT)** (caméras, imprimantes, téléviseurs connectés, thermostats, lecteurs de badges, appareils médicaux) sont souvent moins protégés que les ordinateurs. L'OWASP IoT Top 10 liste leurs faiblesses habituelles, à commencer par les mots de passe faibles, devinables ou codés en dur et les services réseau non sécurisés, et y compris l'absence de mécanisme de mise à jour sécurisé.
+Les objets connectés de l'**Internet des objets (IoT)** (caméras, imprimantes, téléviseurs connectés, thermostats, lecteurs de badges, appareils médicaux) sont souvent moins protégés que les ordinateurs. L'OWASP IoT Top 10 liste leurs faiblesses habituelles, parmi lesquelles les mots de passe faibles, devinables ou codés en dur, les services réseau non sécurisés et l'absence de mécanisme de mise à jour sécurisé.
 
 | Faiblesse | Contrôle |
 | --- | --- |
@@ -157,7 +157,7 @@ Une APT avance lentement et discrètement pour éviter la détection : spear phi
 ## Points clés
 
 - Le virus a besoin d'une action de l'utilisateur ; le ver se propage seul ; le cheval de Troie se cache dans un programme d'apparence utile ; le rootkit se dissimule.
-- Rançongiciel : isoler du réseau et signaler d'abord ; restaurer depuis des sauvegardes hors ligne testées ; payer est déconseillé.
+- Rançongiciel : isoler du réseau et signaler d'abord ; restaurer depuis des sauvegardes hors ligne testées ; payer ne garantit rien.
 - DoS et DDoS visent la disponibilité ; un botnet est un réseau de bots contrôlés par un serveur C2.
 - Phishing (beaucoup de destinataires), spear phishing (ciblé), whaling (dirigeants), vishing (voix), smishing (SMS) ; le tailgating est physique.
 - L'homme du milieu lit et modifie le trafic : le chiffrement avec validation des certificats le met en échec.

@@ -29,15 +29,15 @@ On classe les risques pour consacrer d'abord un temps et un budget limités aux 
 | Quantitative | Des nombres, en général de l'argent | Appuie les décisions coût-bénéfice | Exige des chiffres fiables, souvent absents |
 | Semi-quantitative | Des scores ou des tranches (1–10, 0–100) traduits en catégories | Permet de classer à l'intérieur d'une catégorie | Repose toujours sur le jugement d'experts |
 
-Un calcul quantitatif courant utilise la perte annuelle attendue :
+Un calcul quantitatif courant exprime la perte à chaque occurrence (espérance de perte unitaire, SLE) et la perte totale sur une année (espérance de perte annuelle, ALE). Les formules ci-dessous sont une convention du secteur, non tirée d'une publication du NIST :
 
 | Valeur | Formule | Exemple |
 | --- | --- | --- |
-| Espérance de perte unitaire (SLE) | Valeur de l'actif × facteur d'exposition | 200 000 USD × 25 % = 50 000 USD |
+| Espérance de perte unitaire (SLE) | Valeur de l'actif × facteur d'exposition (la part de la valeur perdue) | 200 000 USD × 25 % = 50 000 USD |
 | Taux annuel d'occurrence (ARO) | Nombre d'événements attendus par an | Une fois tous les deux ans = 0,5 |
 | Espérance de perte annuelle (ALE) | SLE × ARO | 50 000 × 0,5 = 25 000 USD par an |
 
-Un contrôle qui coûte plus cher chaque année que l'ALE qu'il supprime ne vaut en général pas l'achat.
+Un contrôle qui coûte plus cher chaque année que la perte annuelle qu'il supprime ne vaut en général pas l'achat.
 
 Une **matrice des risques** qualitative combine probabilité et impact. L'examen cite quatre **niveaux de risque** : faible, moyen, élevé et extrêmement élevé. Chaque organisation définit sa propre matrice ; en voici une typique :
 
@@ -85,10 +85,12 @@ La publication NIST SP 800-30 cite les réponses possibles au risque : acceptati
 | --- | --- | --- |
 | Éviter | Arrêter l'activité qui crée le risque | Ne plus stocker les numéros de carte ; retirer un service ancien dont personne n'a besoin |
 | Atténuer (réduire) | Ajouter des contrôles pour baisser la probabilité ou l'impact | Corriger, activer la MFA, segmenter le réseau, chiffrer, former les utilisateurs |
-| Transférer (partager) | Faire porter une partie de l'impact financier par un tiers | Souscrire une cyberassurance ; confier le traitement des cartes à un prestataire de paiement |
+| Transférer (partager) | Partager une partie des conséquences avec un tiers | Souscrire une cyberassurance ; remplacer une application interne par un SaaS dont le fournisseur applique les correctifs |
 | Accepter | Conserver le risque en connaissance de cause, avec une décision documentée | Laisser en l'état un PC de borne à faible risque, car la correction coûte plus que la perte |
 
 Les **stratégies d'atténuation** courantes combinent plusieurs contrôles (défense en profondeur) : correctifs et renforcement, moindre privilège et MFA, segmentation du réseau et pare-feu, chiffrement, sauvegardes, surveillance et sensibilisation des utilisateurs. Ce qui reste après les contrôles est le **risque résiduel** ; la direction doit l'accepter.
+
+Un logiciel qui ne pourra jamais être corrigé n'est pas laissé tel quel : le NIST SP 800-40 Rev. 4 atténue ce risque par d'autres contrôles, comme des pare-feu et une segmentation du réseau qui l'isolent. Quand une même modification fait deux choses, nommez la réponse par son effet : ne plus stocker les données ou retirer l'actif vulnérable, c'est l'évitement ; partager les conséquences avec un fournisseur ou un assureur, c'est le transfert.
 
 > **Piège d'examen.** L'assurance **transfère** la perte financière, pas la responsabilité : l'organisation subit toujours l'interruption et l'atteinte à sa réputation, et reste responsable devant les autorités de contrôle. « Ignorer » un risque n'est pas l'accepter : l'acceptation est une décision documentée, prise par une personne qui en a l'autorité.
 

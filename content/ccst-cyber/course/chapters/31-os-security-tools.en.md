@@ -67,7 +67,7 @@ The command line lets a technician check many settings quickly and script the ch
 
 Commands that change the system need elevation: **Run as administrator** on Windows, `sudo` on Linux and macOS.
 
-PowerShell's **execution policy** decides which scripts may run (on Windows client systems the default is `Restricted`: no scripts). Microsoft states that it is not a security system: it prevents accidental script runs, it does not stop a determined user or attacker. Attackers use PowerShell because it is already installed and trusted ("living off the land"), so its activity is logged and monitored, not just blocked.
+PowerShell's **execution policy** decides which scripts may run: `Restricted` allows individual commands but no scripts; `RemoteSigned` requires a trusted signature on scripts downloaded from the internet. The default depends on the Windows edition and PowerShell version, so check it with `Get-ExecutionPolicy -List` rather than assume it. Microsoft states that it is not a security boundary but defense in depth: it prevents accidental script runs, and a user can easily bypass it. Attackers use PowerShell because it is already installed and trusted ("living off the land"), so its activity is logged and monitored, not just blocked.
 
 ```powershell
 Get-ExecutionPolicy -List
@@ -82,7 +82,7 @@ Get-ExecutionPolicy -List
 
 - Permissions are **inherited** from the parent folder unless inheritance is disabled.
 - An explicit **Deny** wins over an Allow at the same level.
-- When a folder is shared over the network, the **share permissions** and the **NTFS permissions** both apply: the most restrictive of the two wins.
+- When a folder is shared over the network, the **share permissions** and the **NTFS permissions** both apply to network users: the share must allow the access, and the NTFS permissions on the folders restrict it to what each user needs.
 
 `icacls` displays or changes ACLs. In its output, letters show the rights (`F` full, `M` modify, `RX` read and execute, `R` read, `W` write) and `(I)` marks an inherited entry; `(OI)(CI)` means the entry applies to files and subfolders.
 
@@ -182,7 +182,7 @@ The first two lines name the DNS server that answered: if a laptop shows an unkn
 | Reverse lookup of an address | `nslookup 198.51.100.10` |
 | Interactive mode | `nslookup`, then `server 198.51.100.53`, `set type=MX`, names, `exit` |
 
-Common errors: **Nonexistent domain** (the name does not exist), **timed out** or **No response from server** (the DNS server is unreachable). If the same name gives a different address from the company resolver and from a trusted public resolver, suspect DNS poisoning or a modified hosts file.
+Common errors: **Nonexistent domain** (the name does not exist), **timed out** or **No response from server** (the DNS server is unreachable). If the same name gives a different address from the company resolver and from a trusted public resolver, suspect DNS poisoning or a tampered resolver. `nslookup` sends its queries to a DNS server, so it does not show entries of the local `hosts` file, which the Windows DNS client loads into its cache (`ipconfig /displaydns` lists them). If `ping` or the browser reaches an address that `nslookup` does not return, suspect a modified `hosts` file.
 
 > **Exam trap.** `nslookup` tests DNS only. It does not test whether the web server answers: a correct answer with an unreachable site points to routing, firewall or the server, not to DNS.
 
@@ -222,6 +222,6 @@ A capture contains everything that crosses the interface, possibly passwords and
 - An unsupported OS (Windows 10 since 14 October 2025) gets no new fixes: upgrade or isolate it.
 - Windows Firewall: on by default, inbound blocked unless solicited or allowed, outbound allowed; profiles Domain, Private, Public.
 - PowerShell cmdlets are Verb-Noun and scriptable; the execution policy is not a security boundary.
-- NTFS: inheritance, explicit Deny wins, share + NTFS = most restrictive. Linux: owner/group/others, r=4 w=2 x=1, `chmod 640`. Least privilege, never "Everyone: Full control" or 777.
+- NTFS: inheritance, explicit Deny wins, share and NTFS permissions both apply over the network. Linux: owner/group/others, r=4 w=2 x=1, `chmod 640`. Least privilege, never "Everyone: Full control" or 777.
 - Privilege escalation: vertical (to admin) or horizontal (to a peer); defenses are patching, standard accounts, UAC, least privilege, unique local admin passwords.
 - `netstat -ano` lists connections with PIDs; `nslookup` tests DNS answers and servers; `tcpdump -i -n -c -w -r` captures packets with filters such as `host` and `port`.

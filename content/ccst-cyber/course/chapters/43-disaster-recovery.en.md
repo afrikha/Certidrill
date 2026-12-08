@@ -12,7 +12,7 @@ A flood, a fire or a ransomware attack can stop a business as surely as a hardwa
 
 Some events combine categories: a storm (natural) cuts the power (utility), and the generator fails because nobody tested it (human-caused). NIST SP 800-34 advises that an alternate site be in an area unlikely to be affected by the same hazard as the primary site.
 
-> **Exam trap.** A cyberattack is a **human-caused** disaster when it stops the business. Ransomware is the classic case where the DRP and the incident response plan both run: one restores the systems, the other contains the attacker.
+> **Exam trap.** A cyberattack is a **human-caused** disaster when it stops the business. Ransomware is the classic case where a recovery plan and the incident response plan both run: one restores the systems, the other contains the attacker. NIST SP 800-34 limits the DRP to disruptions that require relocation to an alternate site; restoring systems in place falls under the ISCP.
 
 <!-- section: drp-bcp | objectives: 4.4.2 -->
 ## Features of DRPs and BCPs
@@ -87,10 +87,10 @@ Controls are classified by **when** they act:
 | Type | Purpose | Disaster recovery examples |
 | --- | --- | --- |
 | Preventive | Stop the event or reduce its likelihood before it happens | UPS and generators, redundant power supplies and links, surge protection, patching, change management, staff training, siting servers away from flood zones |
-| Detective | Discover that an event is happening or has happened | Smoke and water detectors, temperature alarms, monitoring and alerts, log review, backup job failure alerts, IDS |
+| Detective | Discover that an event is happening or has happened | Monitoring that alerts when a server stops responding, log review, backup job failure alerts, IDS |
 | Corrective | Restore normal operations after the event | Restoring from backup, failover to the alternate site, reimaging infected machines, replacing failed hardware, executing the DRP |
 
-> **Exam trap.** Classify by the moment the control acts, not by the device. A smoke detector only **detects**; a generator that keeps the servers running during a power cut **prevents** the outage; restoring a database from last night's backup **corrects** it. NIST SP 800-34 groups detectors with "preventive controls" in a broad sense; when a question asks for the type, choose detective for anything that only alerts.
+> **Exam trap.** Classify by the moment the control acts, not by the device. A generator that keeps the servers running during a power cut **prevents** the outage; an alert that a backup job failed **detects** a problem; restoring a database from last night's backup **corrects** it. Environmental sensors are a grey zone: NIST SP 800-34 lists smoke detectors and water sensors among its "preventive controls" (measures that deter, detect or reduce impacts), so read what the question says the control does.
 
 <!-- section: key-points -->
 ## Key points

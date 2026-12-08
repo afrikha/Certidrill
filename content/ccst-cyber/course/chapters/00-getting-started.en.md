@@ -83,6 +83,9 @@ The exam topics were written in 2023. Certidrill teaches what they state and use
 | Windows Defender (topic 3.1) | Microsoft Defender Antivirus and Windows Firewall | The products were renamed; the old names appear only as history |
 | "Cisco's CyberOps" as the next certification | CCNA Cybersecurity (exam 200-201 CCNACBR) | "CyberOps Associate" is the former name |
 | Windows (topic 3.1) | Windows 11 | Windows 10 is out of support since October 14, 2025 |
+| Vulnerability databases (topic 4.2.1) | CVSS v3.1 base metrics and qualitative ratings | CVSS v4.0 (2023) is the current version; the qualitative ratings are the same |
+| Password policies (topic 1.3.4) | NIST SP 800-63B-4: 15 characters for a password used alone, 8 with MFA | The previous revision set 8 characters; no Certidrill answer depends on the difference |
+| MITRE ATT&CK (topic 5.2.1) | Tactics (why) and techniques (how) | MITRE revises the matrix regularly: no Certidrill answer depends on the number of tactics, a tactic renamed in a recent version or a technique ID |
 
 A Certidrill question that depends on a version names it in the stem. Retired names are never a correct answer.
 

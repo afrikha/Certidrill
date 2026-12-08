@@ -83,6 +83,9 @@ Les objectifs de l'examen ont été rédigés en 2023. Certidrill enseigne ce qu
 | Windows Defender (objectif 3.1) | Microsoft Defender Antivirus et Windows Firewall (Pare-feu Windows) | Les produits ont été renommés ; les anciens noms n'apparaissent qu'à titre historique |
 | « Cisco's CyberOps » comme certification suivante | CCNA Cybersecurity (examen 200-201 CCNACBR) | « CyberOps Associate » est l'ancien nom |
 | Windows (objectif 3.1) | Windows 11 | Windows 10 n'est plus pris en charge depuis le 14 octobre 2025 |
+| Bases de données de vulnérabilités (objectif 4.2.1) | Les métriques de base et les niveaux qualitatifs de CVSS v3.1 | CVSS v4.0 (2023) est la version actuelle ; les niveaux qualitatifs sont les mêmes |
+| Politiques de mots de passe (objectif 1.3.4) | NIST SP 800-63B-4 : 15 caractères pour un mot de passe utilisé seul, 8 avec la MFA | La révision précédente fixait 8 caractères ; aucune réponse de Certidrill ne dépend de cette différence |
+| MITRE ATT&CK (objectif 5.2.1) | Les tactiques (pourquoi) et les techniques (comment) | MITRE révise régulièrement la matrice : aucune réponse de Certidrill ne dépend du nombre de tactiques, d'une tactique renommée dans une version récente ni d'un identifiant de technique |
 
 Une question Certidrill qui dépend d'une version la nomme dans l'énoncé. Un nom retiré n'est jamais une bonne réponse.
 

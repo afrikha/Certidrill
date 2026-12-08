@@ -1,4 +1,4 @@
-A small office or home office (SoHo) wireless network is secured mostly by its encryption setting, not by hiding it. Beyond the access point, ACLs, firewalls, VPNs and network access control (NAC) decide who reaches what. The exam asks you to pick the right Wi-Fi security mode, recognize weak protections, read a simple ACL and choose the right access technology for a requirement.
+A small office or home office (SoHo) wireless network is secured by its encryption setting, not by hiding it. Beyond the access point, ACLs, firewalls, VPNs and network access control (NAC) decide who reaches what. The exam asks you to pick the Wi-Fi security mode, spot weak protections, read a simple ACL and match an access technology to a requirement.
 
 <!-- section: wireless-encryption | objectives: 2.4.2 -->
 ## Wireless encryption standards
@@ -87,7 +87,7 @@ Without the last line, the implicit deny would block all other traffic. Apply an
 | **Next-generation firewall** (NGFW) | State plus **applications, users, URLs, threats** | Integrates IPS, URL filtering, malware detection |
 | **Web application firewall** (WAF) | HTTP requests to a web application | Blocks injection and similar web attacks; usually in front of servers |
 
-A **network-based** firewall protects a network at its edge or between zones; a **host-based** firewall (Windows Firewall, the macOS firewall, `ufw` on Ubuntu) protects one device wherever it is. By default, Windows Firewall blocks incoming traffic that is not solicited or allowed by a rule, and allows outgoing traffic.
+A **network-based** firewall protects a network at its edge or between zones; a **host-based** firewall (Windows Firewall, the macOS firewall, `ufw` on Ubuntu) protects one device wherever it is.
 
 > **Exam tip.** A stateful firewall is the answer when return traffic must be allowed automatically while new inbound connections are blocked. A plain ACL cannot do this because it does not track connections.
 
@@ -100,10 +100,9 @@ A **VPN** builds an encrypted **tunnel** across an untrusted network such as the
 | --- | --- | --- |
 | **Site-to-site** | Two networks, through their gateways (routers or firewalls); users install nothing | IPsec |
 | **Remote access** | One user's device to the organization's network | VPN client (for example Cisco Secure Client), IPsec or TLS |
-| **Clientless (SSL/TLS)** | A browser to internal web applications through a portal | TLS on TCP 443 |
 
-- **IPsec** uses IKE to negotiate keys (UDP 500, and UDP 4500 when NAT is in the path) and **ESP** (IP protocol 50) to encrypt the packets.
-- **TLS VPNs** use TCP 443, which passes through almost every hotel or guest network firewall.
+- **IPsec** negotiates keys with IKE on UDP 500 and encrypts the packets with **ESP** (IP protocol 50). When a NAT is in the path, both peers switch to UDP 4500 and ESP travels inside UDP 4500 (NAT traversal).
+- **TLS VPNs** use TCP 443, which passes through almost every hotel or guest network firewall. A **clientless** VPN (a browser reaching internal web applications through a TLS portal) is a generic concept; Cisco ASA dropped it in release 9.17(1).
 - **Full tunnel** sends all the user's traffic through the VPN (inspected by the company); **split tunnel** sends only corporate traffic through it, saving bandwidth but leaving internet traffic outside company controls.
 
 > **Exam trap.** A VPN protects data **in transit** only. A compromised laptop on the VPN brings the malware inside the network, which is why VPN access is often combined with MFA and NAC posture checks.
@@ -121,9 +120,7 @@ A **VPN** builds an encrypted **tunnel** across an untrusted network such as the
 | **Authenticator** | The switch or wireless access point | Blocks the port except for authentication traffic and relays it to the server |
 | **Authentication server** | A RADIUS server (for example Cisco ISE) | Checks credentials and posture, returns the access decision |
 
-Devices without an 802.1X supplicant (printers, cameras) can use **MAB** (MAC Authentication Bypass), which authenticates by MAC address: weaker, so give them limited access. Guests can use a **web portal**.
-
-Typical results: full access; limited access (a guest or IoT VLAN); or **quarantine** in a remediation network where the device can only download updates, then is checked again.
+Devices without an 802.1X supplicant (printers, cameras) can use **MAB** (MAC Authentication Bypass), which authenticates by MAC address: weaker, so give them limited access. Guests can use a **web portal**. The result is full access, limited access (a guest or IoT VLAN) or **quarantine** in a remediation network until the device is compliant.
 
 <!-- section: key-points -->
 ## Key points
@@ -133,5 +130,5 @@ Typical results: full access; limited access (a guest or IoT VLAN); or **quarant
 - SoHo setup: admin password, firmware, WPA3, SSID and guest network, remote management and UPnP off.
 - ACLs: top-down, first match, implicit deny; standard (source only) vs extended; wildcard masks; applied in or out on an interface.
 - Stateful firewalls track connections; NGFWs add applications and IPS; host firewalls protect a device anywhere.
-- VPN: site-to-site vs remote access; IPsec (IKE UDP 500/4500, ESP) or TLS (TCP 443); full vs split tunnel; protects data in transit only.
+- VPN: site-to-site vs remote access; IPsec (IKE on UDP 500, ESP; UDP 4500 for both through NAT) or TLS (TCP 443); full vs split tunnel; protects data in transit only.
 - NAC checks identity and posture; 802.1X roles: supplicant, authenticator, authentication server; MAB for devices without a supplicant; quarantine for non-compliant devices.

@@ -28,12 +28,12 @@ IPv6 apporte des points spécifiques :
 <!-- section: mac-addresses | objectives: 2.2.2 -->
 ## Adresses MAC
 
-Une **adresse MAC** est l'adresse matérielle de 48 bits d'une interface réseau, écrite `00-1a-2b-3c-4d-5e` (Windows) ou `00:1a:2b:3c:4d:5e`. Les 24 premiers bits (l'**OUI**) identifient le fabricant.
+Une **adresse MAC** est l'adresse matérielle de 48 bits d'une interface réseau, écrite `00-1a-2b-3c-4d-5e` (Windows) ou `00:1a:2b:3c:4d:5e`. Dans une adresse attribuée par le fabricant, les 24 premiers bits (l'**OUI**) identifient le fabricant ; une adresse aléatoire ne l'identifie pas.
 
 - Elle ne sert que sur le **segment local** : les routeurs réécrivent la trame, si bien qu'un serveur ne voit jamais l'adresse MAC d'un client distant.
 - Elle se **modifie facilement par logiciel** : ce n'est pas une preuve d'identité (filtrage MAC, listes d'accès fondées sur la MAC).
 - Les téléphones et ordinateurs portables utilisent des **adresses MAC aléatoires (privées)** en Wi-Fi, ce qui protège la vie privée des utilisateurs mais casse les inventaires et les filtres fondés sur les adresses MAC.
-- **Inondation MAC (MAC flooding)** : un attaquant envoie des trames depuis des milliers de fausses adresses MAC pour remplir la table d'adresses MAC du commutateur, qui diffuse alors les trames sur tous les ports, et l'attaquant voit le trafic des autres. **Port security** limite le nombre d'adresses MAC sur un port d'accès.
+- **Inondation MAC (MAC flooding)** : un attaquant envoie des trames depuis des milliers de fausses adresses MAC pour remplir la table d'adresses MAC du commutateur, qui diffuse alors les trames sur tous les ports du VLAN, et l'attaquant voit le trafic des autres. **Port security** limite le nombre d'adresses MAC sur un port d'accès.
 
 <!-- section: cidr | objectives: 2.2.4 -->
 ## Notation CIDR
@@ -93,7 +93,7 @@ tcp 203.0.113.5:1025   192.168.1.11:50120 198.51.100.20:443  198.51.100.20:443
 Effets sur la sécurité :
 
 - La NAT **cache l'adressage interne** et, avec la PAT, les connexions entrantes non sollicitées ne trouvent aucune traduction et sont donc rejetées. C'est un effet secondaire, **pas un pare-feu** : il n'y a ni inspection ni politique.
-- **La redirection de port et la NAT statique exposent** un hôte interne à tout Internet : l'hôte doit être à jour et, idéalement, placé dans une DMZ.
+- **La redirection de port et la NAT statique exposent** un hôte interne à tout Internet. La NAT statique traduit l'adresse entière : chaque port de l'hôte est joignable si un pare-feu ne le filtre pas ; la redirection de port n'expose que le port redirigé. L'hôte doit être à jour et, idéalement, placé dans une DMZ.
 - De nombreux utilisateurs partagent une même adresse publique : pour savoir qui a fait quoi, il faut les **journaux de traduction NAT** avec horodatage et ports.
 
 > **Piège d'examen.** « Nous utilisons la NAT, nous n'avons donc pas besoin de pare-feu » est faux. La NAT n'inspecte pas le trafic, n'arrête pas les connexions sortantes d'un logiciel malveillant et n'existe pas pour la plupart du trafic IPv6.

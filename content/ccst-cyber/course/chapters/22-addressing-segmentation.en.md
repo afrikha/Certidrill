@@ -28,12 +28,12 @@ IPv6 brings specific points:
 <!-- section: mac-addresses | objectives: 2.2.2 -->
 ## MAC addresses
 
-A **MAC address** is the 48-bit hardware address of a network interface, written `00-1a-2b-3c-4d-5e` (Windows) or `00:1a:2b:3c:4d:5e`. The first 24 bits (the **OUI**) identify the manufacturer.
+A **MAC address** is the 48-bit hardware address of a network interface, written `00-1a-2b-3c-4d-5e` (Windows) or `00:1a:2b:3c:4d:5e`. In an address assigned by the manufacturer, the first 24 bits (the **OUI**) identify the manufacturer; a randomized address does not.
 
 - It is used only on the **local segment**: routers rewrite the frame, so a server never sees the MAC address of a remote client.
 - It is easy to **change in software**, so it is not proof of identity (MAC filtering, MAC-based access lists).
 - Phones and laptops use **randomized (private) MAC addresses** on Wi-Fi, which protects users' privacy but breaks inventories and filters based on MAC addresses.
-- **MAC flooding**: an attacker sends frames from thousands of fake MAC addresses to fill the switch's MAC address table, so the switch floods frames to every port and the attacker sees others' traffic. **Port security** limits the number of MAC addresses on an access port.
+- **MAC flooding**: an attacker sends frames from thousands of fake MAC addresses to fill the switch's MAC address table, so the switch floods frames to every port of the VLAN and the attacker sees others' traffic. **Port security** limits the number of MAC addresses on an access port.
 
 <!-- section: cidr | objectives: 2.2.4 -->
 ## CIDR notation
@@ -93,7 +93,7 @@ tcp 203.0.113.5:1025   192.168.1.11:50120 198.51.100.20:443  198.51.100.20:443
 Security effects:
 
 - NAT **hides the internal addressing** and, with PAT, unsolicited inbound connections find no translation, so they are dropped. This is a side effect, **not a firewall**: there is no inspection and no policy.
-- **Port forwarding and static NAT expose** an inside host to the whole internet: the host must be patched and, ideally, placed in a DMZ.
+- **Port forwarding and static NAT expose** an inside host to the whole internet. Static NAT maps the whole address, so every port of the host is reachable unless a firewall filters it; port forwarding exposes only the forwarded port. The host must be patched and, ideally, placed in a DMZ.
 - Many users share one public address: to identify who did something, you need the **NAT translation logs** with timestamps and ports.
 
 > **Exam trap.** "We use NAT, so we don't need a firewall" is wrong. NAT does not inspect traffic, does not stop outbound malware connections and does not exist for most IPv6 traffic.

@@ -106,7 +106,7 @@ Le **BYOD** (bring your own device, « apportez votre équipement personnel ») 
 
 Deux approches : la **MDM** gère tout l'appareil (fréquent pour les appareils de l'entreprise) ; la **gestion des applications mobiles (MAM)** ne gère que les applications professionnelles et leurs données, ce qui convient aux appareils personnels dont les utilisateurs refusent un contrôle complet. Le **profil professionnel** d'Android et l'**inscription utilisateur** (User Enrollment) d'Apple séparent les données professionnelles et personnelles dans des conteneurs distincts.
 
-Quand un employé part ou perd l'appareil, l'informatique effectue un **effacement sélectif** (Intune nomme cette action sur l'appareil **Retire**, « Mettre hors service ») : il supprime les données et les applications de l'entreprise mais laisse les photos et applications personnelles. L'**effacement complet** (réinitialisation d'usine) est réservé aux appareils de l'entreprise ou se fait avec l'accord explicite de l'utilisateur.
+Quand un employé part ou perd l'appareil, l'informatique effectue un **effacement sélectif** (Intune nomme cette action sur l'appareil **Retire** dans son interface anglaise) : il supprime les données et les applications de l'entreprise mais laisse les photos et applications personnelles. L'**effacement complet** (réinitialisation d'usine) est réservé aux appareils de l'entreprise ou se fait avec l'accord explicite de l'utilisateur.
 
 > **Piège d'examen.** Sur un appareil personnel, la réponse proportionnée protège les données de l'entreprise (conteneur, effacement sélectif, protection des applications) au lieu de prendre le contrôle complet de l'appareil. Un effacement complet à distance du téléphone personnel d'un employé est rarement le bon premier choix.
 
@@ -151,7 +151,7 @@ Un **pilote** permet au système d'exploitation de commander un matériel (carte
 
 - Obtenir les pilotes par **Windows Update** ou auprès du **fabricant du matériel**, jamais sur des sites de téléchargement ou par des liens reçus par e-mail.
 - Préférer les pilotes **signés** ; Windows exige que les pilotes en mode noyau soient signés, et Microsoft tient une liste de blocage des pilotes vulnérables connus.
-- Si un nouveau pilote pose problème : **Gestionnaire de périphériques**, **Propriétés** du périphérique, onglet **Pilote**, **Restaurer le pilote**.
+- Si un nouveau pilote pose problème : **Gestionnaire de périphériques**, **Propriétés** du périphérique, onglet **Pilote**, **Version précédente du pilote** (Roll Back Driver).
 
 ```text
 C:\>pnputil /enum-drivers

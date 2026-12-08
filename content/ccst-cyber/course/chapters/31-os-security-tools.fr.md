@@ -67,7 +67,7 @@ La ligne de commande permet au technicien de vérifier rapidement de nombreux pa
 
 Les commandes qui modifient le système demandent une élévation : **Exécuter en tant qu'administrateur** sous Windows, `sudo` sous Linux et macOS.
 
-La **stratégie d'exécution** (execution policy) de PowerShell décide quels scripts peuvent s'exécuter (sur les postes clients Windows, la valeur par défaut est `Restricted` : aucun script). Microsoft précise que ce n'est pas un système de sécurité : elle évite l'exécution accidentelle d'un script, elle n'arrête pas un utilisateur ou un attaquant déterminé. Les attaquants utilisent PowerShell parce qu'il est déjà installé et considéré comme fiable (« living off the land ») : son activité est donc journalisée et surveillée, pas seulement bloquée.
+La **stratégie d'exécution** (execution policy) de PowerShell décide quels scripts peuvent s'exécuter : `Restricted` autorise les commandes individuelles mais aucun script ; `RemoteSigned` exige une signature approuvée sur les scripts téléchargés depuis Internet. La valeur par défaut dépend de l'édition de Windows et de la version de PowerShell : vérifiez-la avec `Get-ExecutionPolicy -List` au lieu de la supposer. Microsoft précise que ce n'est pas une frontière de sécurité mais une défense en profondeur : elle évite l'exécution accidentelle d'un script, et un utilisateur peut facilement la contourner. Les attaquants utilisent PowerShell parce qu'il est déjà installé et considéré comme fiable (« living off the land ») : son activité est donc journalisée et surveillée, pas seulement bloquée.
 
 ```powershell
 Get-ExecutionPolicy -List
@@ -82,7 +82,7 @@ Get-ExecutionPolicy -List
 
 - Les autorisations sont **héritées** du dossier parent, sauf si l'héritage est désactivé.
 - Un **Refuser** explicite l'emporte sur un Autoriser de même niveau.
-- Quand un dossier est partagé sur le réseau, les **autorisations de partage** et les **autorisations NTFS** s'appliquent toutes les deux : la plus restrictive l'emporte.
+- Quand un dossier est partagé sur le réseau, les **autorisations de partage** et les **autorisations NTFS** s'appliquent toutes les deux aux utilisateurs du réseau : le partage doit autoriser l'accès, et les autorisations NTFS des dossiers le restreignent à ce dont chaque utilisateur a besoin.
 
 `icacls` affiche ou modifie les ACL. Dans sa sortie, des lettres indiquent les droits (`F` contrôle total, `M` modification, `RX` lecture et exécution, `R` lecture, `W` écriture) et `(I)` signale une entrée héritée ; `(OI)(CI)` signifie que l'entrée s'applique aux fichiers et aux sous-dossiers.
 
@@ -182,7 +182,7 @@ Les deux premières lignes nomment le serveur DNS qui a répondu : si un portabl
 | Recherche inverse d'une adresse | `nslookup 198.51.100.10` |
 | Mode interactif | `nslookup`, puis `server 198.51.100.53`, `set type=MX`, des noms, `exit` |
 
-Erreurs courantes : **Nonexistent domain** (le nom n'existe pas), **timed out** ou **No response from server** (le serveur DNS est injoignable). Si un même nom donne une adresse différente selon le résolveur de l'entreprise et un résolveur public de confiance, soupçonnez un empoisonnement DNS ou un fichier hosts modifié.
+Erreurs courantes : **Nonexistent domain** (le nom n'existe pas), **timed out** ou **No response from server** (le serveur DNS est injoignable). Si un même nom donne une adresse différente selon le résolveur de l'entreprise et un résolveur public de confiance, soupçonnez un empoisonnement DNS ou un résolveur falsifié. `nslookup` envoie ses requêtes à un serveur DNS : il ne montre donc pas les entrées du fichier `hosts` local, que le client DNS de Windows charge dans son cache (`ipconfig /displaydns` les affiche). Si `ping` ou le navigateur joint une adresse que `nslookup` ne renvoie pas, soupçonnez un fichier `hosts` modifié.
 
 > **Piège d'examen.** `nslookup` ne teste que le DNS. Il ne vérifie pas que le serveur web répond : une réponse correcte avec un site injoignable oriente vers le routage, le pare-feu ou le serveur, pas vers le DNS.
 
@@ -222,6 +222,6 @@ Une capture contient tout ce qui traverse l'interface, y compris d'éventuels mo
 - Un système qui n'est plus pris en charge (Windows 10 depuis le 14 octobre 2025) ne reçoit plus de correctifs : le mettre à niveau ou l'isoler.
 - Windows Firewall : activé par défaut, entrant bloqué sauf sollicité ou autorisé, sortant autorisé ; profils Domaine, Privé, Public.
 - Les cmdlets PowerShell suivent le modèle Verbe-Nom et se scriptent ; la stratégie d'exécution n'est pas une frontière de sécurité.
-- NTFS : héritage, le Refuser explicite l'emporte, partage + NTFS = le plus restrictif. Linux : propriétaire/groupe/autres, r=4 w=2 x=1, `chmod 640`. Privilège minimum, jamais « Tout le monde : Contrôle total » ni 777.
+- NTFS : héritage, le Refuser explicite l'emporte, les autorisations de partage et NTFS s'appliquent toutes les deux sur le réseau. Linux : propriétaire/groupe/autres, r=4 w=2 x=1, `chmod 640`. Privilège minimum, jamais « Tout le monde : Contrôle total » ni 777.
 - Élévation de privilèges : verticale (vers administrateur) ou horizontale (vers un pair) ; défenses : correctifs, comptes standard, UAC, privilège minimum, mots de passe d'administrateur local uniques.
 - `netstat -ano` liste les connexions avec leur PID ; `nslookup` teste les réponses et les serveurs DNS ; `tcpdump -i -n -c -w -r` capture des paquets avec des filtres comme `host` et `port`.

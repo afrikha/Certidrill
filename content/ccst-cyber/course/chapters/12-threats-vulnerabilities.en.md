@@ -32,7 +32,7 @@ Malware reaches its victims through email attachments and links, malicious downl
 | First response | Disconnect the affected device from the network (cable and Wi-Fi) to stop the spread, leave it powered on, and report immediately to the security team |
 | Recovery | Remove the malware or reimage the device, restore data from clean backups, change credentials |
 
-Government agencies such as CISA and the FBI advise against paying: payment does not guarantee that the data will be decrypted or deleted, and it funds further attacks.
+Paying is a management decision, never the technician's, and it does not guarantee that the data will be decrypted or deleted; it also funds further attacks. CISA advises consulting federal law enforcement, which may know of an available decryptor.
 
 > **Exam trap.** Turning the infected computer off can destroy evidence held in memory; the first step expected is **isolating it from the network** and reporting, not shutting it down or wiping it.
 
@@ -117,7 +117,7 @@ Defenses: end-to-end encryption with certificate validation (HTTPS, SSH, VPN on 
 <!-- section: iot-vulnerabilities | objectives: 1.2.1 -->
 ## IoT vulnerabilities
 
-**Internet of Things (IoT)** devices (cameras, printers, smart TVs, thermostats, badge readers, medical devices) are often less protected than computers. The OWASP IoT Top 10 lists their usual weaknesses, starting with weak, guessable or hardcoded passwords and insecure network services, and including the lack of a secure update mechanism.
+**Internet of Things (IoT)** devices (cameras, printers, smart TVs, thermostats, badge readers, medical devices) are often less protected than computers. The OWASP IoT Top 10 lists their usual weaknesses, among them weak, guessable or hardcoded passwords, insecure network services and the lack of a secure update mechanism.
 
 | Weakness | Control |
 | --- | --- |
@@ -157,7 +157,7 @@ An APT moves slowly and quietly to avoid detection: spear phishing for the first
 ## Key points
 
 - Virus needs a user action; worm spreads by itself; trojan hides inside a useful-looking program; rootkit hides itself.
-- Ransomware: isolate from the network and report first; restore from tested offline backups; paying is discouraged.
+- Ransomware: isolate from the network and report first; restore from tested offline backups; paying guarantees nothing.
 - DoS and DDoS attack availability; a botnet is a network of bots controlled through a C2 server.
 - Phishing (many), spear phishing (targeted), whaling (executives), vishing (voice), smishing (SMS); tailgating is physical.
 - MITM reads and changes traffic: encryption with certificate validation defeats it.

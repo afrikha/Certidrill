@@ -9,16 +9,6 @@ Three design choices explain almost every attack in this chapter:
 - **Cleartext.** HTTP, DNS, DHCP and ARP carry their data unencrypted: anyone on the path can read or change it (**eavesdropping**, **man in the middle**).
 - **Stateless trust and limited resources.** A server keeps state for each connection attempt, and a reply can be much larger than the request: both can be turned into a **denial of service** (DoS).
 
-| Protocol | Layer | Main weakness | Typical attack | Main mitigation |
-| --- | --- | --- | --- | --- |
-| **TCP** | Transport | Half-open connections use server resources | SYN flood, session hijacking | SYN cookies, firewall or IPS limits, encryption |
-| **UDP** | Transport | No handshake, source easy to spoof | UDP flood, reflection and amplification | Rate limiting, anti-spoofing filters, closing unused services |
-| **HTTP** | Application | Cleartext, session cookies | Sniffing credentials, session hijacking | HTTPS (TLS), HSTS, secure cookies |
-| **ARP** | Link / network | Unauthenticated replies, caches accept unsolicited replies | ARP spoofing (poisoning), man in the middle | Dynamic ARP Inspection, static entries for critical hosts |
-| **ICMP** | Network | Used for discovery, can be flooded or abused | Ping sweep, ping flood, Smurf, ICMP tunneling | Filter the ICMP types you do not need, rate limiting |
-| **DHCP** | Application | Clients accept the first offer, no server authentication | Rogue DHCP server, DHCP starvation | DHCP snooping, port security |
-| **DNS** | Application | Unauthenticated answers, cleartext queries | Cache poisoning, spoofing, amplification, tunneling | DNSSEC, DNS over TLS or HTTPS, restricted resolvers |
-
 <!-- section: tcp-udp | objectives: 2.1.1 -->
 ## TCP and UDP
 
@@ -93,7 +83,7 @@ Interface: 192.168.1.25 --- 0x7
 | **Rogue DHCP server** | An unauthorized server (malicious, or a home router plugged into the office network) answers clients first | Clients get a wrong address (DoS) or the attacker as gateway or DNS server (man in the middle) |
 | **DHCP starvation** | The attacker requests addresses with many spoofed MAC addresses until the pool is empty | New clients get no address (DoS), often the first step before a rogue server |
 
-Mitigations on switches: **DHCP snooping** marks ports as **trusted** (toward the real DHCP server) or **untrusted** (every other port, the default) and drops DHCP server messages that arrive on untrusted ports; it also builds the binding table used by DAI. **Port security** limits the number of MAC addresses on an access port, which stops starvation.
+Mitigations on switches: **DHCP snooping** marks ports as **trusted** (toward the real DHCP server) or **untrusted** (every other port, the default) and drops DHCP server messages that arrive on untrusted ports, which stops rogue servers. On untrusted ports it also drops client messages whose source MAC address differs from the client hardware address inside the DHCP request, can rate-limit DHCP packets, and builds the binding table used by DAI. Snooping alone does not stop a starvation attack that sends each request from a new source MAC (the two addresses then match): **port security**, which limits the number of MAC addresses on an access port, stops it, and DHCP rate limiting slows it.
 
 **DNS** (UDP port 53, TCP 53 for large answers and zone transfers) resolves names to addresses. Classic queries and answers are unauthenticated and unencrypted.
 

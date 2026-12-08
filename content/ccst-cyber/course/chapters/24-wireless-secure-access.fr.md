@@ -1,4 +1,4 @@
-Un réseau sans fil de petit bureau ou de bureau à domicile (SoHo) est sécurisé avant tout par son réglage de chiffrement, pas en le cachant. Au-delà du point d'accès, les ACL, les pare-feu, les VPN et le contrôle d'accès au réseau (NAC) décident de qui atteint quoi. L'examen vous demande de choisir le bon mode de sécurité Wi-Fi, de reconnaître les protections faibles, de lire une ACL simple et de choisir la bonne technologie d'accès pour une exigence.
+Un réseau sans fil de petit bureau ou de bureau à domicile (SoHo) est sécurisé par son réglage de chiffrement, pas en le cachant. Au-delà du point d'accès, les ACL, les pare-feu, les VPN et le contrôle d'accès au réseau (NAC) décident de qui atteint quoi. L'examen vous demande de choisir le mode de sécurité Wi-Fi, de repérer les protections faibles, de lire une ACL simple et d'associer une technologie d'accès à une exigence.
 
 <!-- section: wireless-encryption | objectives: 2.4.2 -->
 ## Normes de chiffrement sans fil
@@ -87,7 +87,7 @@ Sans la dernière ligne, le refus implicite bloquerait tout autre trafic. Appliq
 | **Pare-feu de nouvelle génération** (NGFW) | L'état plus les **applications, utilisateurs, URL, menaces** | Intègre IPS, filtrage d'URL, détection des logiciels malveillants |
 | **Pare-feu d'applications web** (WAF) | Les requêtes HTTP vers une application web | Bloque l'injection et les attaques web similaires ; en général devant les serveurs |
 
-Un pare-feu **réseau** protège un réseau à sa bordure ou entre des zones ; un pare-feu **basé sur l'hôte** (Windows Firewall, le pare-feu de macOS, `ufw` sous Ubuntu) protège un appareil où qu'il soit. Par défaut, Windows Firewall bloque le trafic entrant qui n'est ni sollicité ni autorisé par une règle, et autorise le trafic sortant.
+Un pare-feu **réseau** protège un réseau à sa bordure ou entre des zones ; un pare-feu **basé sur l'hôte** (Windows Firewall, le pare-feu de macOS, `ufw` sous Ubuntu) protège un appareil où qu'il soit.
 
 > **Conseil d'examen.** Un pare-feu avec état est la réponse quand le trafic de retour doit être autorisé automatiquement tandis que les nouvelles connexions entrantes sont bloquées. Une simple ACL ne le peut pas, car elle ne suit pas les connexions.
 
@@ -100,10 +100,9 @@ Un **VPN** construit un **tunnel** chiffré à travers un réseau non fiable com
 | --- | --- | --- |
 | **Site à site** | Deux réseaux, par leurs passerelles (routeurs ou pare-feu) ; les utilisateurs n'installent rien | IPsec |
 | **Accès à distance** | L'appareil d'un utilisateur au réseau de l'organisation | Client VPN (par exemple Cisco Secure Client), IPsec ou TLS |
-| **Sans client (SSL/TLS)** | Un navigateur vers des applications web internes par un portail | TLS sur TCP 443 |
 
-- **IPsec** utilise IKE pour négocier les clés (UDP 500, et UDP 4500 quand une NAT se trouve sur le chemin) et **ESP** (protocole IP 50) pour chiffrer les paquets.
-- Les **VPN TLS** utilisent TCP 443, qui traverse presque tous les pare-feu des réseaux d'hôtel ou invités.
+- **IPsec** négocie les clés avec IKE sur UDP 500 et chiffre les paquets avec **ESP** (protocole IP 50). Quand une NAT se trouve sur le chemin, les deux homologues passent sur UDP 4500 et ESP circule à l'intérieur d'UDP 4500 (traversée de NAT).
+- Les **VPN TLS** utilisent TCP 443, qui traverse presque tous les pare-feu des réseaux d'hôtel ou invités. Un VPN **sans client** (un navigateur qui atteint des applications web internes par un portail TLS) est un concept générique ; Cisco ASA l'a abandonné dans la version 9.17(1).
 - Le **tunnel complet** (full tunnel) fait passer tout le trafic de l'utilisateur par le VPN (inspecté par l'entreprise) ; le **tunnel partagé** (split tunnel) n'y fait passer que le trafic de l'entreprise, ce qui économise de la bande passante mais laisse le trafic Internet hors des contrôles de l'entreprise.
 
 > **Piège d'examen.** Un VPN ne protège que les données **en transit**. Un ordinateur portable compromis connecté au VPN fait entrer le logiciel malveillant dans le réseau : c'est pourquoi l'accès VPN est souvent combiné à la MFA et aux contrôles de conformité (posture) du NAC.
@@ -121,9 +120,7 @@ Le **NAC** décide si un appareil peut rejoindre le réseau, et avec quel accès
 | **Authenticator** (authentificateur) | Le commutateur ou le point d'accès sans fil | Bloque le port sauf pour le trafic d'authentification, qu'il relaie au serveur |
 | **Serveur d'authentification** | Un serveur RADIUS (par exemple Cisco ISE) | Vérifie les identifiants et la posture, renvoie la décision d'accès |
 
-Les appareils sans supplicant 802.1X (imprimantes, caméras) peuvent utiliser **MAB** (MAC Authentication Bypass), qui authentifie par l'adresse MAC : c'est plus faible, donnez-leur donc un accès limité. Les invités peuvent passer par un **portail web**.
-
-Résultats types : accès complet ; accès limité (un VLAN invités ou IoT) ; ou **mise en quarantaine** dans un réseau de remédiation où l'appareil peut seulement télécharger des mises à jour, avant d'être vérifié de nouveau.
+Les appareils sans supplicant 802.1X (imprimantes, caméras) peuvent utiliser **MAB** (MAC Authentication Bypass), qui authentifie par l'adresse MAC : c'est plus faible, donnez-leur donc un accès limité. Les invités peuvent passer par un **portail web**. Le résultat est un accès complet, un accès limité (un VLAN invités ou IoT) ou une **mise en quarantaine** dans un réseau de remédiation jusqu'à ce que l'appareil soit conforme.
 
 <!-- section: key-points -->
 ## Points clés
@@ -133,5 +130,5 @@ Résultats types : accès complet ; accès limité (un VLAN invités ou IoT) ; o
 - Configuration SoHo : mot de passe administrateur, micrologiciel, WPA3, SSID et réseau invité, administration à distance et UPnP désactivés.
 - ACL : de haut en bas, première correspondance, refus implicite ; standard (source uniquement) ou étendue ; masques génériques ; appliquées en entrée ou en sortie d'une interface.
 - Les pare-feu avec état suivent les connexions ; les NGFW ajoutent les applications et l'IPS ; les pare-feu d'hôte protègent un appareil partout.
-- VPN : site à site ou accès à distance ; IPsec (IKE UDP 500/4500, ESP) ou TLS (TCP 443) ; tunnel complet ou partagé ; protège uniquement les données en transit.
+- VPN : site à site ou accès à distance ; IPsec (IKE sur UDP 500, ESP ; UDP 4500 pour les deux à travers une NAT) ou TLS (TCP 443) ; tunnel complet ou partagé ; protège uniquement les données en transit.
 - Le NAC vérifie l'identité et la posture ; rôles 802.1X : supplicant, authenticator, serveur d'authentification ; MAB pour les appareils sans supplicant ; quarantaine pour les appareils non conformes.

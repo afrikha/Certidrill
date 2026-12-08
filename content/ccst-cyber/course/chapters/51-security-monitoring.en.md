@@ -78,7 +78,7 @@ Suspicious means **different from the baseline**: what is normal for this user, 
 | Event | Why it is suspicious |
 | --- | --- |
 | Many failed logons, then a success (Windows event 4625, then 4624) | Password guessing that worked |
-| Account lockouts across many users (event 4740) | Password spraying |
+| Failed logons (4625) spread over many accounts from one source, each account below the lockout threshold | Password spraying, which avoids lockouts on purpose |
 | New administrator account, or an account added to the Administrators group (events 4720, 4732) | Persistence or privilege escalation |
 | Security log cleared (event 1102) | Covering tracks |
 | Logon at 3 a.m. from another country for an office worker | Stolen credentials |
@@ -94,7 +94,7 @@ Each alert is triaged:
 | True negative | No alert, and nothing malicious happened |
 | False negative | No alert, but an attack happened: the most dangerous case |
 
-**When to escalate.** A support technician or first-line analyst follows the playbook and escalates to the incident response team (or the next tier) when an incident is confirmed or likely, when a critical server or a privileged account is involved, when several hosts are affected, when data may have left the organization, or when the response needs more authority than they have. NIST SP 800-61 Rev. 2 suggests prioritizing incidents by functional impact (from none to high), information impact (none, privacy breach, proprietary breach, integrity loss) and recoverability effort (from regular to not recoverable). If nobody answers, the escalation process says how long to wait (SP 800-61 gives about 15 minutes as an example) before calling the next level up.
+**When to escalate.** A support technician or first-line analyst follows the playbook and escalates to the incident response team (or the next tier) when an incident is confirmed or likely, when a critical server or a privileged account is involved, when several hosts are affected, when data may have left the organization, or when the response needs more authority than they have. NIST SP 800-61 Rev. 2 suggests prioritizing incidents by functional impact (from none to high), information impact (none; privacy breach or proprietary breach when personal or proprietary information was accessed or exfiltrated; integrity loss when sensitive information was changed or deleted) and recoverability effort (from regular to not recoverable). If nobody answers, the escalation process says how long to wait (SP 800-61 gives about 15 minutes as an example) before calling the next level up.
 
 When escalating, record in the ticket what was seen, when, on which hosts, and what was already done.
 
