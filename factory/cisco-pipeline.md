@@ -96,3 +96,7 @@ FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
 - FIX bank services: the two rewrites were not compared with quizzes 42 and 46 (not written yet) → re-run check-quiz once they exist.
 | QZ 44–46 | 3 quizzes, check-quiz 0/0 (also checked against the services rewrites) |
 - QZ 44–46 → FIX course: ch44 "tunnel mode is the default" contradicted by Cisco (IKEv2 default transform set in transport mode; crypto maps transport-only from IOS XE 17.10); ch46 DHCP snooping rate limit → err-disable unconfirmed on the Cisco DHCP page (same doubt as the bank, question rewritten there).
+| QZ 41–43 | 3 quizzes, check-quiz 0/0. ALL 23 QUIZZES WRITTEN. |
+- QZ 41–43 → FIX course: ch42 `extendable` not found on the IOS XE NAT page; ch42 trap "global doesn't mean public" goes against Cisco's definition of inside global — verify and fix.
+Note: quizzes 11–16 and 21–22 had not been committed with the earlier batch; committed with 41–43.
+FIX-ccna-course-2 launched 2026-12-08 (all quizzes and all bank FIX done).

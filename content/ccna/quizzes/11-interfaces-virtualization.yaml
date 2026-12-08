@@ -1,0 +1,378 @@
+chapter: 11-interfaces-virtualization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccna-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer checks two access ports of SW1:
+
+        ```text
+        SW1# show interfaces status
+        Port         Name               Status       Vlan       Duplex  Speed Type
+        Gi1/0/1      PC-Finance         connected    10         a-full a-1000 10/100/1000BaseTX
+        Gi1/0/2      Camera-Dock        connected    20           full    100 10/100/1000BaseTX
+        ```
+
+        What does the `a-` prefix in the Duplex and Speed columns of Gi1/0/1 indicate?
+    body:
+      options:
+        - { id: a, text: { en: "Gi1/0/1 is an access port, while Gi1/0/2 without the prefix is a trunk port." } }
+        - { id: b, text: { en: "Auto-MDIX is active on Gi1/0/1 and has swapped its transmit and receive pairs." } }
+        - { id: c, text: { en: "Speed and duplex are not hard-coded on Gi1/0/1: the port is set to autonegotiate them." } }
+        - { id: d, text: { en: "Speed and duplex were set by hand on Gi1/0/1 with the `speed 1000` and `duplex full` commands." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `a-` prefix marks a port whose speed and duplex are not hard-coded: they are left to autonegotiation, here resulting in 1000 Mb/s full duplex. Gi1/0/2 shows plain `full` and `100`, which means those values were configured on the port.
+      options:
+        a: { en: "The Vlan column shows the access VLAN of both ports; a trunk would show `trunk`. The prefix concerns speed and duplex, not the port mode." }
+        b: { en: "The `a-` prefix has nothing to do with auto-MDIX, which `show interfaces status` does not display." }
+        d: { en: "This describes Gi1/0/2: values set by hand appear without the prefix." }
+    references:
+      - title: Configure and Verify Ethernet 10/100/1000Mb Half/Full Duplex Auto-Negotiation
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccna-qz-11-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        VM1 and VM2 run on the same VMware ESXi host and are attached to the same port group in the same VLAN. VM1 sends a frame to VM2.
+
+        Which component forwards the frame from VM1 to VM2?
+    body:
+      options:
+        - { id: a, text: { en: "The virtual switch inside the ESXi host" } }
+        - { id: b, text: { en: "The physical access switch that the host's NIC connects to" } }
+        - { id: c, text: { en: "The container engine that runs on the ESXi host" } }
+        - { id: d, text: { en: "The guest operating system of VM1, acting as a bridge" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A virtual switch (vSwitch) is a software Layer 2 switch inside the hypervisor. It connects the virtual NICs of the VMs, forwards traffic between VMs on the same host internally, and uses the host's physical NICs as uplinks to reach external networks.
+      options:
+        b: { en: "Frames between two VMs on the same host and VLAN are switched inside the host; they only reach the physical switch when the destination is outside the host." }
+        c: { en: "A container engine pulls images and runs containers; it does not connect virtual machines to each other." }
+        d: { en: "Each guest OS only sends and receives through its own virtual NIC; the frame is switched by the hypervisor's virtual switch." }
+    references:
+      - title: Install Cisco Catalyst 8000V in VMware ESXi Environment
+        url: https://www.cisco.com/c/en/us/td/docs/routers/C8000V/config/c8000v-installation-configuration-guide/install-cisco-catalyst-8000v-in-vmware-esxi-environment/installing-in-vmware-esxienviroment.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccna-qz-11-03
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Both ends of a copper link autonegotiated 1000 Mb/s full duplex. After `clear counters`, one counter of SW1 keeps growing:
+
+        ```text
+        SW1# show interfaces GigabitEthernet1/0/14
+        GigabitEthernet1/0/14 is up, line protocol is up (connected)
+          Full-duplex, 1000Mb/s, media type is 10/100/1000BaseTX
+          5 minute input rate 812000 bits/sec, 140 packets/sec
+             0 runts, 2871 giants, 0 throttles
+             0 output errors, 0 collisions, 0 interface resets
+             0 babbles, 0 late collision, 0 deferred
+        ```
+
+        According to Cisco's troubleshooting guidance, what is the most likely cause?
+    body:
+      options:
+        - { id: a, text: { en: "A duplex mismatch with the connected device" } }
+        - { id: b, text: { en: "Traffic bursts that exceed the receive buffers of the port" } }
+        - { id: c, text: { en: "A cable run that exceeds the 100-meter limit of twisted pair" } }
+        - { id: d, text: { en: "A faulty network interface card in the connected device" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Giants are frames larger than the IEEE 802.3 maximum that also have a bad frame check sequence. Cisco notes that in many cases they come from a bad NIC: the fix is to find the device that sends them and remove or repair it.
+      options:
+        a: { en: "Both ends negotiated full duplex, and a duplex mismatch shows up as CRC errors and runts on the full-duplex side and late collisions on the half-duplex side, not as giants." }
+        b: { en: "A receiver without free buffers counts overruns or ignored frames, which stay at zero here." }
+        c: { en: "A segment that is too long produces CRC errors or late collisions, not oversized frames." }
+    references:
+      - title: Troubleshoot Switch Port and Interface Problems
+        url: https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccna-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 and SW2 sit in two rooms 120 meters apart and are connected through existing OM2 multimode fiber with SFP-10G-SR modules at both ends. The link comes up, but CRC errors increase on both ends. The connectors were cleaned, and the transmit and receive power of both modules are within the ranges of the data sheet.
+
+        What is the cause of the errors?
+    body:
+      options:
+        - { id: a, text: { en: "10GBASE-SR modules are designed for single-mode fiber, not for multimode fiber." } }
+        - { id: b, text: { en: "10GBASE-SR reaches only 82 meters on OM2 fiber, so the run is too long." } }
+        - { id: c, text: { en: "The two modules negotiated different duplex settings over the fiber." } }
+        - { id: d, text: { en: "The link is too short for these modules, which need a 5 dB attenuator." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The reach of 10GBASE-SR depends on the grade of multimode fiber: 33 m on OM1, 82 m on OM2, 300 m on OM3 and 400 m on OM4. At 120 m on OM2 the signal is degraded by the fiber itself even though the power levels are normal, which produces CRC errors. OM3 or OM4 fiber, or single-mode fiber with LR modules, would fix it.
+      options:
+        a: { en: "SR modules use an 850 nm source and are made for multimode fiber; LR and ER modules are the single-mode ones." }
+        c: { en: "Fiber Ethernet at 10 Gb/s has no half-duplex mode and no duplex setting to mismatch." }
+        d: { en: "The 5 dB attenuator is required for 10GBASE-ER modules on single-mode links shorter than 20 km, not for SR modules, and the receive power here is in range." }
+    references:
+      - title: Cisco 10GBASE SFP+ Modules Data Sheet
+        url: https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccna-qz-11-05
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Port Gi1/1/1 of SW1 holds an SFP module and shows `notconnect` in `show interfaces status`. Its running configuration contains no `shutdown` command.
+
+        Which two conditions are consistent with this status? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The port at the far end of the link has been shut down." } }
+        - { id: b, text: { en: "The two ends run the same speed but different duplex settings." } }
+        - { id: c, text: { en: "The access VLAN of Gi1/1/1 was deleted from the switch." } }
+        - { id: d, text: { en: "Each transmit port of the fiber link is connected to the transmit port of the other end." } }
+        - { id: e, text: { en: "Gi1/1/1 received a BPDU while PortFast and BPDU guard are enabled on it." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `notconnect` means that no link is detected. A port shut down at the far end brings no link, so the local side shows plain down/down (`notconnect`), not `disabled`. On fiber, transmit must face receive: transmit-to-transmit connections do not work, so no light reaches either receiver and the link stays down.
+      options:
+        b: { en: "A duplex mismatch does not take the link down: the port stays `connected` and shows errors and low throughput." }
+        c: { en: "A port whose access VLAN no longer exists shows `inactive`." }
+        e: { en: "BPDU guard shuts the port down in the `err-disabled` state, not `notconnect`." }
+    references:
+      - title: Troubleshoot Switch Port and Interface Problems
+        url: https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccna-qz-11-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An x86 server runs VMware ESXi. One of its virtual machines runs a Linux guest operating system with a container runtime, which runs a containerized web application.
+
+        Which five layers make up this stack? Move the appropriate layers to the answer area and arrange them from the lowest layer to the highest.
+    body:
+      count: 5
+      actions:
+        - { id: app, text: { en: "Web application container with its libraries and dependencies" } }
+        - { id: host, text: { en: "Host operating system on which the hypervisor runs as an application" } }
+        - { id: hw, text: { en: "Physical server hardware: CPUs, memory, disks and NICs" } }
+        - { id: rt, text: { en: "Container runtime" } }
+        - { id: kern, text: { en: "Separate Linux kernel loaded inside the web application container" } }
+        - { id: hyp, text: { en: "Type 1 hypervisor" } }
+        - { id: guest, text: { en: "Linux guest operating system in a VM with vCPUs, memory and vNICs" } }
+    answer:
+      sequence: [hw, hyp, guest, rt, app]
+    explanation:
+      correct:
+        en: |
+          ESXi is a type 1 hypervisor: it runs directly on the x86 hardware and carves its CPUs, memory and storage into virtual machines. The VM runs a complete Linux guest operating system, in which the container runtime starts the web application container. The container packages the application and its libraries and shares the kernel of that guest OS.
+      options:
+        host: { en: "A host operating system under the hypervisor is the model of a type 2 hypervisor; ESXi runs on the hardware itself." }
+        kern: { en: "Containers have no kernel of their own: they share the kernel of the operating system they run on, here the Linux guest." }
+    references:
+      - title: What is cloud infrastructure?
+        url: https://www.cisco.com/site/us/en/learn/topics/computing/cloud-infrastructure.html
+      - title: Install Cisco Catalyst 8000V in VMware ESXi Environment
+        url: https://www.cisco.com/c/en/us/td/docs/routers/C8000V/config/c8000v-installation-configuration-guide/install-cisco-catalyst-8000v-in-vmware-esxi-environment/installing-in-vmware-esxienviroment.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccna-qz-11-07
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 and SW2 are connected by a 10GBASE-LR link over 2 kilometers of single-mode fiber. CRC errors increase on SW2 Te1/1/1. The engineer checks the modules at both ends:
+
+        ```text
+        SW1# show interfaces tengigabitethernet1/1/1 transceiver
+                                                  Optical   Optical
+                   Temperature  Voltage  Current   Tx Power  Rx Power
+        Port       (Celsius)    (Volts)  (mA)      (dBm)     (dBm)
+        ---------  -----------  -------  --------  --------  --------
+        Te1/1/1      78.4 +     3.29      61.2 +   -12.9 --   -3.1
+
+        SW2# show interfaces tengigabitethernet1/1/1 transceiver
+                                                  Optical   Optical
+                   Temperature  Voltage  Current   Tx Power  Rx Power
+        Port       (Celsius)    (Volts)  (mA)      (dBm)     (dBm)
+        ---------  -----------  -------  --------  --------  --------
+        Te1/1/1      36.1       3.30      38.9      -1.8     -14.2 -
+        ```
+
+        In the output, `+` is a high warning, `-` a low warning and `--` a low alarm. What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Clean the fiber connectors at SW2, because SW2 is the end that receives too little light." } }
+        - { id: b, text: { en: "Replace the transceiver in SW2 Te1/1/1, because it reports the low receive power." } }
+        - { id: c, text: { en: "Replace the transceiver in SW1 Te1/1/1, because its laser transmits too little light." } }
+        - { id: d, text: { en: "Install a fixed-loss attenuator at SW1, because its temperature and current are too high." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A 10GBASE-LR module must transmit between -8.2 and 0.5 dBm. SW1 transmits -12.9 dBm (low alarm) while its temperature and laser current are above their warning thresholds: the SW1 module is failing. SW2 receives -14.2 dBm only because SW1 sends so little; in the other direction SW2 transmits -1.8 dBm and SW1 receives -3.1 dBm, so the fiber path loses about 1.3 dB, which is normal for 2 km.
+      options:
+        a: { en: "The transmit power is measured inside SW1's module, before any connector: cleaning SW2's connectors cannot raise light that SW1 never sends." }
+        b: { en: "SW2's module transmits normally and correctly reports the weak light it receives; replacing it changes nothing." }
+        d: { en: "An attenuator lowers received power on links that are too short for long-reach optics; it would make SW2's low receive power even worse." }
+    references:
+      - title: Cisco 10GBASE SFP+ Modules Data Sheet
+        url: https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccna-qz-11-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An x86 server runs a type 1 hypervisor that hosts two virtual machines:
+
+        - VM1 runs a Linux guest operating system and a container runtime that runs four application containers.
+        - VM2 runs Windows Server.
+
+        Which two statements are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The four containers share the kernel of the Linux guest operating system of VM1." } }
+        - { id: b, text: { en: "The four containers share the hypervisor's kernel directly, without using the guest operating system." } }
+        - { id: c, text: { en: "VM2 runs its own operating system kernel, independent of the kernel of VM1." } }
+        - { id: d, text: { en: "A container that needs a Windows kernel can run in VM1 next to the four Linux containers." } }
+        - { id: e, text: { en: "The hypervisor runs as an application on the Windows Server operating system of VM2." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Container runtimes isolate processes that share the kernel of the operating system they run on: here, the Linux guest OS of VM1. Virtual machines are fully emulated computers with independent operating systems, so VM2 runs its own Windows kernel, isolated from VM1.
+      options:
+        b: { en: "The containers run inside VM1 and only see VM1's guest OS; the hypervisor presents virtual hardware to the VM, not a kernel to containers." }
+        d: { en: "A container uses the kernel of its host, here Linux: a workload that needs a Windows kernel needs a Windows host, such as VM2." }
+        e: { en: "A type 1 hypervisor runs directly on the server hardware; VM2 is one of its guests, not its host." }
+    references:
+      - title: What is cloud infrastructure?
+        url: https://www.cisco.com/site/us/en/learn/topics/computing/cloud-infrastructure.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccna-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer works through four Layer 1 tickets on Catalyst switches.
+
+        Drag the action on the left onto the ticket that it resolves on the right. Not all actions are used.
+    body:
+      reuse: false
+      items:
+        - { id: vlan, text: { en: "Create the access VLAN of the port on the switch." } }
+        - { id: bounce, text: { en: "Enter `shutdown` and then `no shutdown` on the port." } }
+        - { id: polar, text: { en: "Reverse the two fiber connectors at one end of the patch cord." } }
+        - { id: faster, text: { en: "Move the server to a port that runs at a higher speed." } }
+        - { id: cord, text: { en: "Replace the patch cord with a new one of the same type." } }
+        - { id: duplex, text: { en: "Configure `duplex full` on the port." } }
+      targets:
+        - id: t1
+          text: { en: "After a VLAN cleanup, `show interfaces status` lists an access port as `inactive`." }
+        - id: t2
+          text: { en: "A port is `err-disabled` with the reason `link-flap`; the damaged patch cord that made the link flap has already been replaced." }
+        - id: t3
+          text: { en: "A new fiber link stays `notconnect`; both modules transmit normally but receive no light, and the new duplex patch cord passed a continuity test on both strands." }
+        - id: t4
+          text: { en: "A 100 Mb/s port that connects a backup server shows a growing `Total output drops` counter, no input or output errors, and traffic arriving from gigabit ports." }
+    answer:
+      mapping: { t1: vlan, t2: bounce, t3: polar, t4: faster }
+    explanation:
+      correct:
+        en: |
+          A port becomes `inactive` when its VLAN disappears: recreate the VLAN. An err-disabled port stays down until it is re-enabled by hand (or by errdisable recovery), once the cause is fixed. Fiber needs transmit facing receive: with good strands and no light at either receiver, the connectors are crossed the wrong way. Output drops without errors mean a full output queue, typically traffic from fast links switched to a slower one: give the server faster media.
+      options:
+        cord: { en: "The cord of ticket 2 is already replaced, and the cord of ticket 3 passed its continuity test: a new cord of the same type changes nothing." }
+        duplex: { en: "None of the tickets shows duplex symptoms (CRC errors, runts, late collisions), and fiber at these speeds has no duplex to set." }
+    references:
+      - title: Troubleshoot Switch Port and Interface Problems
+        url: https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccna-qz-11-10
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        All switch ports below are 10/100/1000 copper ports with the default `mdix auto` setting. The router interfaces and the PC NIC do not support auto-MDIX. An engineer documents five links:
+
+        ```text
+        Link  End A                          Cable             End B
+        L1    SW1 Gi1/0/1: speed 100,        straight-through  SW2 Gi1/0/1: speed 100,
+              duplex full                                      duplex full
+        L2    SW1 Gi1/0/2: speed auto,       crossover         R1 Gi0/0/0: speed auto,
+              duplex auto                                      duplex auto
+        L3    SW1 Gi1/0/3: speed 100,        crossover         PC1 NIC: 100 Mb/s,
+              duplex full                                      full duplex
+        L4    SW1 Gi1/0/4: speed 100,        straight-through  R1 Gi0/0/1: speed 100,
+              duplex full                                      duplex full
+        L5    R1 Gi0/0/2: speed auto,        straight-through  R2 Gi0/0/2: speed auto,
+              duplex auto                                      duplex auto
+        ```
+
+        Which two links come up? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "L1" } }
+        - { id: b, text: { en: "L2" } }
+        - { id: c, text: { en: "L3" } }
+        - { id: d, text: { en: "L4" } }
+        - { id: e, text: { en: "L5" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Auto-MDIX works only when speed and duplex are autonegotiated, and then the link comes up whatever the cable type, even if only one end runs it. On L2, SW1 negotiates and corrects the crossover cable toward R1. On L4, auto-MDIX is inactive because of the fixed speed, but a straight-through cable is the right cable between a switch and a router, and both ends use the same fixed settings.
+      options:
+        a: { en: "With fixed speeds, auto-MDIX is inactive on both switches, and two switch ports joined by a straight-through cable connect transmit to transmit." }
+        c: { en: "SW1's auto-MDIX is inactive with a fixed speed, and a crossover cable between a switch and a PC is the wrong cable type." }
+        e: { en: "Neither router supports auto-MDIX, so a straight-through cable between two routers connects transmit to transmit despite autonegotiation." }
+    references:
+      - title: Command Reference, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Interface and Hardware Commands
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/command_reference/b_1715_9300_cr/interface_and_hardware_commands.html
+      - title: Interface and Hardware Components Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Interface Characteristics
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/int_hw/b_1715_int_and_hw_9300_cg/configuring_interface_characteristics.html

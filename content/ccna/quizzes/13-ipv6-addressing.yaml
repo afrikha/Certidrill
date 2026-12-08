@@ -1,0 +1,372 @@
+chapter: 13-ipv6-addressing
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccna-qz-13-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Two routers are joined by a point-to-point Ethernet link that carries no hosts. The engineer wants the IPv6 prefix length that RFC 6164 requires routers to support on such inter-router links.
+
+        Which prefix length is it?
+    body:
+      options:
+        - { id: a, text: "/64" }
+        - { id: b, text: "/126" }
+        - { id: c, text: "/127" }
+        - { id: d, text: "/128" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RFC 6164 states that routers must support /127 prefixes on point-to-point inter-router links. A /127 holds exactly two addresses, one per router, and the routers disable the Subnet-Router anycast address for that prefix.
+      options:
+        a: { en: "/64 is the size of every LAN and the prefix length SLAAC needs; RFC 6164 is about using longer prefixes on inter-router links." }
+        b: { en: "/126 mirrors the IPv4 habit of a /30; it is not the prefix length that RFC 6164 defines." }
+        d: { en: "/128 is a single address, used for loopbacks and host routes; it cannot number both ends of a link." }
+    references:
+      - title: Using 127-Bit IPv6 Prefixes on Inter-Router Links
+        url: https://www.rfc-editor.org/rfc/rfc6164.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccna-qz-13-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer checks an interface of R1:
+
+        ```text
+        R1# show ipv6 interface GigabitEthernet0/0/0
+        GigabitEthernet0/0/0 is up, line protocol is up
+          IPv6 is enabled, link-local address is FE80::1
+          Global unicast address(es):
+            2001:DB8:ACAD:10::1, subnet is 2001:DB8:ACAD:10::/64
+          Joined group address(es):
+            FF02::1
+            FF02::2
+            FF02::1:FF00:1
+        ```
+
+        What does the group FF02::2 in this output indicate?
+    body:
+      options:
+        - { id: a, text: { en: "R1 listens to the all-nodes address, which every IPv6 interface joins." } }
+        - { id: b, text: { en: "R1 acts as an IPv6 router and listens to the all-routers address." } }
+        - { id: c, text: { en: "R1 joined the solicited-node group of its address 2001:DB8:ACAD:10::1." } }
+        - { id: d, text: { en: "R1 runs OSPFv3 and listens to the all-OSPF-routers address." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          FF02::2 is the link-local scope all-routers multicast address. A router must recognize it in addition to the addresses every host recognizes; on IOS XE, an interface joins it when the device routes IPv6 (`ipv6 unicast-routing`). Hosts send their router solicitations to this group.
+      options:
+        a: { en: "The all-nodes address is FF02::1, the first group in the list." }
+        c: { en: "The solicited-node group of 2001:DB8:ACAD:10::1 is FF02::1:FF00:1, built from the last 24 bits of the address." }
+        d: { en: "The all-OSPF-routers address is FF02::5, which does not appear in this output." }
+    references:
+      - title: IP Version 6 Addressing Architecture
+        url: https://www.rfc-editor.org/rfc/rfc4291.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccna-qz-13-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A packet capture shows neighbor solicitations that resolve the address of server SRV2, 2001:db8:acad:20:2c0:7bff:fe4d:91a6.
+
+        To which solicited-node multicast group are these neighbor solicitations sent?
+    body:
+      options:
+        - { id: a, text: "FF02::1:FF02:C07B" }
+        - { id: b, text: "FF02::1:FF4D:91A6" }
+        - { id: c, text: "FF02::2:FF4D:91A6" }
+        - { id: d, text: "FF02::1:FFFE:4D91" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A solicited-node address is the prefix FF02::1:FF00:0/104 followed by the low-order 24 bits of the unicast address. The last 24 bits of SRV2's address are 4d:91a6, so the group is FF02::1:FF4D:91A6. SRV2's link-local address, built on the same interface ID, maps to the same group.
+      options:
+        a: { en: "02:C07B are the first 24 bits of the interface ID; the group uses the last 24 bits of the address." }
+        c: { en: "The solicited-node prefix is FF02::1:FF00:0/104; FF02::2 is the all-routers address and is not a prefix for other groups." }
+        d: { en: "FE:4D91 stops one byte short of the end of the address; the group must carry its low-order 24 bits, 4D:91A6." }
+    references:
+      - title: IP Version 6 Addressing Architecture
+        url: https://www.rfc-editor.org/rfc/rfc4291.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccna-qz-13-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Server SRV1 is configured statically with the address 2001:db8:acad:20::50/64 and the default gateway 2001:db8:acad:20::1. It reaches the other hosts of its LAN but nothing in other subnets. `ipv6 unicast-routing` is configured on R1, the only router of the LAN:
+
+        ```text
+        R1# show running-config interface GigabitEthernet0/0/1
+        interface GigabitEthernet0/0/1
+         ipv6 address 2001:DB8:ACAD:20::/64 eui-64
+        end
+        R1# show ipv6 interface brief
+        GigabitEthernet0/0/0   [administratively down/down]
+            unassigned
+        GigabitEthernet0/0/1   [up/up]
+            FE80::250:56FF:FEA1:7C02
+            2001:DB8:ACAD:20:250:56FF:FEA1:7C02
+        ```
+
+        Which change fixes the problem?
+    body:
+      options:
+        - { id: a, text: { en: "Set the default gateway of SRV1 to 2001:db8:acad:20:250:56ff:fea1:7c02." } }
+        - { id: b, text: { en: "Set the default gateway of SRV1 to the link-local address fe80::1." } }
+        - { id: c, text: { en: "Change the prefix length of SRV1 to /128 so that it sends all traffic to the gateway." } }
+        - { id: d, text: { en: "Replace the `eui-64` command on R1 with `ipv6 enable` so that R1 keeps only a link-local address." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `eui-64`, R1 completes the /64 prefix with an interface ID computed from its MAC address, so its global address is 2001:DB8:ACAD:20:250:56FF:FEA1:7C02, not ::1. SRV1 sends off-link traffic to an address that nobody owns. Pointing the gateway at R1's real address (or at its link-local address FE80::250:56FF:FEA1:7C02) fixes it.
+      options:
+        b: { en: "FE80::1 is only R1's link-local address if it is configured with `ipv6 address fe80::1 link-local`; here R1 uses its EUI-64 link-local address." }
+        c: { en: "A /128 would make SRV1 treat every other host as off-link, and the gateway it would send to still does not exist." }
+        d: { en: "Removing R1's global address breaks the LAN's prefix and still leaves SRV1 pointing at a gateway address that does not exist." }
+    references:
+      - title: "IPv6 Addressing and Basic Connectivity [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6_basic/configuration/xe-16/ip6b-xe-16-book/ip6-add-basic-conn-xe.html
+      - title: IP Version 6 Addressing Architecture
+        url: https://www.rfc-editor.org/rfc/rfc4291.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccna-qz-13-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Router R3's GigabitEthernet0/0/0 connects to a LAN where R1 sends router advertisements for 2001:db8:acad:30::/64 with the autonomous flag set. There is no DHCPv6 server on the LAN. R3 needs a global address in this prefix on GigabitEthernet0/0/0, and the engineer must not type an interface ID.
+
+        Which two interface commands each meet the requirement? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`ipv6 enable`" }
+        - { id: b, text: "`ipv6 address autoconfig`" }
+        - { id: c, text: "`ipv6 address dhcp`" }
+        - { id: d, text: "`ipv6 address 2001:db8:acad:30::/64 eui-64`" }
+        - { id: e, text: "`ipv6 address fe80::3 link-local`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `ipv6 address autoconfig` makes the interface perform stateless address autoconfiguration from the prefixes advertised on the link. `ipv6 address 2001:db8:acad:30::/64 eui-64` takes the 64-bit prefix and computes the interface ID from the interface's MAC address. Both give a global address in 2001:db8:acad:30::/64 without a typed interface ID.
+      options:
+        a: { en: "`ipv6 enable` turns on IPv6 with a link-local address only; it creates no global address." }
+        c: { en: "`ipv6 address dhcp` asks a DHCPv6 server for the address, and there is none on this LAN." }
+        e: { en: "This command only replaces the automatic link-local address; it creates no global address, and FE80::3 is typed by hand." }
+    references:
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 a to ipv6 g"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html
+      - title: "IPv6 Addressing and Basic Connectivity [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6_basic/configuration/xe-16/ip6b-xe-16-book/ip6-add-basic-conn-xe.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccna-qz-13-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer configures `ipv6 address 2001:db8:acad:10::1/64` on GigabitEthernet0/0/0 of R1. Duplicate address detection runs with its default settings, and no other node on the link uses this address.
+
+        Which four actions does R1 perform before it uses the address, in order? Move the appropriate actions to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: ns, text: { en: "Send a neighbor solicitation for 2001:DB8:ACAD:10::1 from the unspecified address :: to FF02::1:FF00:1." } }
+        - { id: rs, text: { en: "Send a router solicitation to FF02::2 to learn the prefix of the link." } }
+        - { id: ten, text: { en: "Mark 2001:DB8:ACAD:10::1 as tentative, so that it is not used for normal traffic." } }
+        - { id: nsall, text: { en: "Send a neighbor solicitation from 2001:DB8:ACAD:10::1 to the all-nodes address FF02::1." } }
+        - { id: ok, text: { en: "Receive no neighbor advertisement for the address within the retransmission timer, and start using it." } }
+        - { id: join, text: { en: "Join the all-nodes group and the solicited-node group FF02::1:FF00:1." } }
+        - { id: garp, text: { en: "Send a gratuitous ARP for 2001:DB8:ACAD:10::1 on the link." } }
+    answer:
+      sequence: [ten, join, ns, ok]
+    explanation:
+      correct:
+        en: |
+          A new address stays tentative while duplicate address detection runs. Before sending its probe, the node joins the all-nodes and solicited-node groups of the tentative address, so that it can hear a competing probe. The neighbor solicitation is sent from the unspecified address to the solicited-node group. If no answer arrives within the retransmission timer, the address is unique and assigned.
+      options:
+        nsall: { en: "The probe cannot use the tentative address as its source, and it goes to the solicited-node group, not to all nodes." }
+        rs: { en: "A router solicitation asks for router advertisements; the address here is configured statically and needs no prefix from another router." }
+        garp: { en: "IPv6 has no ARP: neighbor discovery messages replace it." }
+    references:
+      - title: IPv6 Stateless Address Autoconfiguration
+        url: https://www.rfc-editor.org/rfc/rfc4862.html
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 mo to ipv6 ospf da"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i3.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccna-qz-13-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 are joined by a point-to-point link. `ipv6 unicast-routing` is enabled on both routers:
+
+        ```text
+        R1# show running-config interface GigabitEthernet0/0/2
+        interface GigabitEthernet0/0/2
+         ipv6 address 2001:DB8:ACAD:FF::2/127
+        end
+        R2# show running-config interface GigabitEthernet0/0/2
+        interface GigabitEthernet0/0/2
+         ipv6 address 2001:DB8:ACAD:FF::1/127
+        end
+        ```
+
+        The routers can ping each other's link-local addresses on this link but not their global addresses. Which change fixes the problem?
+    body:
+      options:
+        - { id: a, text: { en: "Change the prefix length of R2's address to /126." } }
+        - { id: b, text: { en: "Change the address of R2 to 2001:db8:acad:ff::3/127." } }
+        - { id: c, text: { en: "Change the address of R1 to 2001:db8:acad:ff::3/127." } }
+        - { id: d, text: { en: "Add `ipv6 enable` on both interfaces so that the global addresses are activated." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A /127 holds two addresses that differ only in the last bit. R1's ::2/127 is in the prefix that holds ::2 and ::3, while R2's ::1/127 is in the prefix that holds ::0 and ::1: each router sees the other's global address as off-link. Moving R2 to ::3/127 puts both ends in 2001:db8:acad:ff::2/127.
+      options:
+        a: { en: "With /126, R2 would see ::0 to ::3 as on-link, but R1 still sees only ::2 and ::3 as on-link, so R1 cannot reach ::1." }
+        c: { en: "R1 at ::3 stays in the ::2/::3 prefix, while R2 stays at ::1 in the other one: nothing changes." }
+        d: { en: "Configuring a global address already enables IPv6 on the interface; the link-local pings prove it is active." }
+    references:
+      - title: Using 127-Bit IPv6 Prefixes on Inter-Router Links
+        url: https://www.rfc-editor.org/rfc/rfc6164.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccna-qz-13-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 both connect to VLAN 50 through GigabitEthernet0/0/0. To make next hops easy to read, an engineer enters `ipv6 address fe80::1 link-local` on R1's interface, then the same command on R2's interface, which also has the global address 2001:db8:acad:50::2/64. R2 immediately logs a duplicate address message for FE80::1.
+
+        What is the effect on GigabitEthernet0/0/0 of R2?
+    body:
+      options:
+        - { id: a, text: { en: "R2 keeps FE80::1 and shares it with R1, because link-local addresses are only significant on one router." } }
+        - { id: b, text: { en: "R2 replaces FE80::1 with an EUI-64 link-local address and keeps forwarding IPv6 traffic." } }
+        - { id: c, text: { en: "R2 stops processing IPv6 packets on the interface, including those for its global address." } }
+        - { id: d, text: { en: "R2 stops using FE80::1 only, and its global address 2001:db8:acad:50::2 keeps working." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A link-local address must be unique on its link, and both routers are on the same VLAN. When duplicate address detection finds that the link-local address of an interface is a duplicate, IOS disables the processing of IPv6 packets on that interface, whatever global addresses it has. Giving each router its own link-local address, such as FE80::2 on R2, restores it.
+      options:
+        a: { en: "The same link-local address can be reused on different links, not by two devices on the same link." }
+        b: { en: "IOS does not fall back to another link-local address when the configured one is a duplicate." }
+        d: { en: "This is what happens when a global address is a duplicate: only that address goes unused. A duplicate link-local address disables IPv6 on the interface." }
+    references:
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 mo to ipv6 ospf da"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i3.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccna-qz-13-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The MAC address of GigabitEthernet0/0/1 on R1 is a8b4.5610.0c3e. An engineer configures:
+
+        ```text
+        R1(config)# interface GigabitEthernet0/0/1
+        R1(config-if)# ipv6 address 2001:db8:acad:20::/64 eui-64
+        R1(config-if)# ipv6 address 2001:db8:acad:21::1/64
+        R1(config-if)# ipv6 address fe80::1 link-local
+        R1(config-if)# no shutdown
+        ```
+
+        Which three addresses does `show ipv6 interface brief` list for GigabitEthernet0/0/1? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "FE80::1" }
+        - { id: b, text: "FE80::AAB4:56FF:FE10:C3E" }
+        - { id: c, text: "2001:DB8:ACAD:20:AAB4:56FF:FE10:C3E" }
+        - { id: d, text: "2001:DB8:ACAD:20:A8B4:56FF:FE10:C3E" }
+        - { id: e, text: "2001:DB8:ACAD:21::1" }
+        - { id: f, text: "2001:DB8:ACAD:20::" }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Modified EUI-64 inserts FFFE in the middle of the MAC address (a8b4:56ff:fe10:0c3e) and inverts the universal/local bit, the seventh bit of the first byte: a8 (1010 1000) becomes aa (1010 1010), giving 2001:DB8:ACAD:20:AAB4:56FF:FE10:C3E. An interface can hold several global addresses, so 2001:DB8:ACAD:21::1 is added, not substituted. `ipv6 address fe80::1 link-local` overrides the automatic link-local address, and an interface has only one.
+      options:
+        b: { en: "This is the automatic EUI-64 link-local address, which FE80::1 overrides." }
+        d: { en: "This interface ID keeps a8: the universal/local bit was not inverted." }
+        f: { en: "With `eui-64`, the configured value is only the prefix; the interface ID is computed from the MAC address, not left at zero." }
+    references:
+      - title: IP Version 6 Addressing Architecture
+        url: https://www.rfc-editor.org/rfc/rfc4291.html
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 a to ipv6 g"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccna-qz-13-10
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company divided its site prefix 2001:db8:acad::/48 into the blocks on the left. An engineer must find the block of four addresses seen in a firewall log.
+
+        Drag the block that contains each address onto that address. Each item can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: p1, text: "2001:db8:acad::/52" }
+        - { id: p2, text: "2001:db8:acad:1000::/52" }
+        - { id: p3, text: "2001:db8:acad:2000::/56" }
+        - { id: p4, text: "2001:db8:acad:2100::/56" }
+        - { id: p5, text: "2001:db8:acad:2200::/60" }
+        - { id: none, text: { en: "None of these blocks" } }
+      targets:
+        - { id: t1, text: "2001:db8:acad:fff::1" }
+        - { id: t2, text: "2001:db8:acad:1a2b::5" }
+        - { id: t3, text: "2001:db8:acad:20ff:1::9" }
+        - { id: t4, text: "2001:db8:acad:2210::30" }
+    answer:
+      mapping: { t1: p1, t2: p2, t3: p3, t4: none }
+    explanation:
+      correct:
+        en: |
+          Each hex digit is 4 bits, and the fourth group holds bits 49 to 64. A /52 fixes its first digit, a /56 its first two, a /60 its first three. fff is 0fff, in the /52 that covers 0000 to 0fff. 1a2b is in 1000 to 1fff. 20ff is the last /64 of 2000::/56 (2000 to 20ff). 2210 is outside 2200::/60, which only covers 2200 to 220f.
+      options:
+        p4: { en: "2100::/56 covers 2100 to 21ff; none of the addresses has a fourth group in that range." }
+        p5: { en: "2200::/60 stops at 220f: 2210 begins the next /60." }
+    references:
+      - title: IP Version 6 Addressing Architecture
+        url: https://www.rfc-editor.org/rfc/rfc4291.html
