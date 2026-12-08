@@ -1,0 +1,43 @@
+id: ccnaauto-2d-rpc-200-error-body
+objective: "2.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script calls an internal JSON-RPC 2.0 service over HTTPS and reports success when `r.status_code == 200`. The exhibit shows one exchange that the script reported as successful.
+
+    What is the correct interpretation?
+exhibits:
+  - id: x
+    title: { en: "Request and response" }
+    body: |
+      ```text
+      POST /rpc HTTP/1.1
+      Content-Type: application/json
+
+      {"jsonrpc": "2.0", "method": "vlan.create", "params": {"id": 30, "name": "VOICE"}, "id": 7}
+
+      HTTP/1.1 200 OK
+      Content-Type: application/json
+
+      {"jsonrpc": "2.0", "error": {"code": -32601, "message": "Method not found"}, "id": 7}
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The call failed: the RPC layer reports the error in the body, so the script must check for an error member" } }
+    - { id: b, text: { en: "The call succeeded: a 200 status code means that the VLAN was created on the device" } }
+    - { id: c, text: { en: "The call was accepted for later processing, so the script must poll id 7 until it completes" } }
+    - { id: d, text: { en: "The call failed because the HTTP method is wrong; the script must send PUT to /rpc/vlan/30" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      In an RPC-style API the HTTP exchange only transports the call; the outcome of the procedure is in the payload. Here the body carries an `error` object (`-32601`, method not found) for request `7`, so the procedure did not run even though HTTP returned 200. The script must check for `error` or `result` in the body, not only the status code.
+  options:
+    b: { en: "The 200 only says the HTTP request was handled; the body explicitly reports that the method was not found." }
+    c: { en: "The id member correlates the reply with the request; it is not a task to poll, and the reply is final." }
+    d: { en: "This service is RPC style and only exposes /rpc; resource URIs and PUT belong to a REST design." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-n9k-nx-api-cli-101x.html

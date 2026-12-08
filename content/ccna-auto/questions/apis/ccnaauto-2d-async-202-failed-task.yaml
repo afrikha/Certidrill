@@ -1,0 +1,38 @@
+id: ccnaauto-2d-async-202-failed-task
+objective: "2.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script starts a device discovery through the Cisco Catalyst Center API. The exhibit shows the relevant code. The script logged "Discovery completed", but no new device appears in the inventory.
+
+    What is wrong with the script's logic?
+exhibits:
+  - id: code
+    title: { en: "Python script extract" }
+    body: |
+      ```text
+      r = requests.post(f"{BASE}/dna/intent/api/v1/discovery",
+                        headers=headers, json=discovery, timeout=30)
+      if r.status_code == 202:
+          print("Discovery completed")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It must check for 201 Created, which Catalyst Center returns when a discovery finishes" } }
+    - { id: b, text: { en: "It treats 202 as the outcome, but 202 only means accepted; it must query the task and check its result" } }
+    - { id: c, text: { en: "It must use data= instead of json=, because Catalyst Center ignores JSON bodies on POST" } }
+    - { id: d, text: { en: "It must set timeout=None so that requests waits until the discovery is completely finished" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      An asynchronous API answers 202 as soon as it accepts the request, and RFC 9110 describes this answer as intentionally noncommittal. Catalyst Center returns a task ID and URL with the 202; the task itself can still fail (for example a discovery that finds an error), so the script must poll the task and report success only when the task ends without error.
+  options:
+    a: { en: "The POST response arrives before the work is done; no later 201 is sent on the same request." }
+    c: { en: "json= sends the body with Content-Type: application/json, which is what the API expects." }
+    d: { en: "The server already answered with 202; waiting longer on this request cannot reveal the task outcome." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110
