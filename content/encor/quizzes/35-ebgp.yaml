@@ -1,0 +1,401 @@
+chapter: 35-ebgp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-35-01
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an eBGP session between R1 and R2, R1 detects an error in a message received from R2 and must close the session.
+
+        Which BGP message does R1 send to R2 before it closes the session?
+    body:
+      options:
+        - { id: a, text: "OPEN" }
+        - { id: b, text: "UPDATE" }
+        - { id: c, text: "KEEPALIVE" }
+        - { id: d, text: "NOTIFICATION" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          BGP reports an error with a NOTIFICATION message (type 3), which carries an error code and subcode; the TCP connection is then closed and the session returns to Idle. The other three message types never end a session.
+      options:
+        a: { en: "OPEN (type 1) is the first message after the TCP connection; it carries the AS number, hold time and BGP identifier, and starts a session." }
+        b: { en: "UPDATE (type 2) advertises and withdraws prefixes over an Established session." }
+        c: { en: "KEEPALIVE (type 4) confirms an OPEN and keeps the hold timer from expiring; it keeps the session up instead of closing it." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-35-02
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (AS 65001) has an Established eBGP session with the provider router R2 at 192.0.2.2. An engineer collects the output in the exhibit on R1.
+
+        Which statement about the 10.10.0.0/24 entry is true?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show ip bgp
+          BGP table version is 4, local router ID is 10.255.0.1
+          Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+                        r RIB-failure, S Stale
+          Origin codes: i - IGP, e - EGP, ? - incomplete
+             Network          Next Hop            Metric LocPrf Weight Path
+          *> 10.10.0.0/24     0.0.0.0                  0         32768 i
+          *> 203.0.113.0/24   192.0.2.2                0             0 65002 i
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "R1 learned the prefix from an iBGP peer, which does not change the next hop of the path." } }
+        - { id: b, text: { en: "R1 originates the prefix itself, for example with a network statement, and it is R1's best path." } }
+        - { id: c, text: { en: "R1 has no route to the next hop of the prefix, so it does not advertise the prefix to R2." } }
+        - { id: d, text: { en: "R1 reaches the prefix through its default route, which BGP displays as next hop 0.0.0.0." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A next hop of 0.0.0.0 with a weight of 32768 marks a path that the local router sources itself, here with a `network` statement (origin `i`). The `*>` code means the path is valid and best, so R1 installs and advertises it, unlike the 203.0.113.0/24 path, whose next hop is R2's address and whose weight is 0.
+      options:
+        a: { en: "A path learned from an iBGP peer is flagged `i` (internal) in the status column and keeps the peer's next hop; it never shows 0.0.0.0 and weight 32768." }
+        c: { en: "A path with an unreachable next hop cannot be best, but this entry is flagged `>`; 0.0.0.0 means local origination, not an unknown next hop." }
+        d: { en: "The Next Hop column of `show ip bgp` gives the BGP next hop of the path, not the route R1 uses to reach the prefix; 0.0.0.0 is not a default route here." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-17/irg-xe-17-book/configuring-a-basic-bgp-network.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-35-03
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (AS 65001) advertises its LAN 10.10.0.0/24, connected on GigabitEthernet0/0/1, to the provider router R2 with `network 10.10.0.0 mask 255.255.255.0`. No other route for 10.10.0.0/24 exists on R1. GigabitEthernet0/0/1 goes down, and the eBGP session with R2 stays Established.
+
+        What happens to the prefix 10.10.0.0/24?
+    body:
+      options:
+        - { id: a, text: { en: "R1 keeps advertising it, because a network statement advertises the prefix whatever the routing table holds." } }
+        - { id: b, text: { en: "R1 advertises 10.0.0.0/8 instead, the classful network that contains the prefix that went down." } }
+        - { id: c, text: { en: "R1 removes it from its BGP table and withdraws it from R2, because its exact route is gone." } }
+        - { id: d, text: { en: "R1 resets the session with R2, so that R2 flushes every prefix it has received from R1." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Unlike the OSPF or EIGRP `network` command, the BGP `network` statement selects a prefix to originate, and BGP enters it in the BGP table only while an exact match (same prefix and mask) is in the IP routing table. When the connected route disappears, the entry leaves the BGP table and R1 withdraws it from R2 over the Established session.
+      options:
+        a: { en: "A `network` statement with a mask needs an exact route in the routing table; without it, BGP does not keep the entry." }
+        b: { en: "With a mask, the statement matches only 10.10.0.0/24; BGP never replaces it with a classful network." }
+        d: { en: "Losing one originated prefix only triggers a withdrawal in an UPDATE; the session and the other prefixes are not affected." }
+    references:
+      - title: "Troubleshoot Border Gateway Protocol Routes that Do Not Advertise"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/19345-bgp-noad.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-35-04
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (AS 65001) receives 172.28.0.0/16 from two directly connected eBGP neighbors. Weight and local preference are at their defaults on both paths, both next hops are reachable, and no best path option is configured.
+
+        - From R2 (AS 65002), received first: AS_PATH `65002 65002 65002 64999`, origin IGP
+        - From R3 (AS 65003): AS_PATH `65003 64777 64999`, origin incomplete
+
+        Which path does R1 select as best?
+    body:
+      options:
+        - { id: a, text: { en: "The path through R2, because origin IGP is preferred to origin incomplete" } }
+        - { id: b, text: { en: "The path through R2, because it crosses only two different autonomous systems" } }
+        - { id: c, text: { en: "The path through R2, because it is the oldest of the two eBGP paths" } }
+        - { id: d, text: { en: "The path through R3, because its AS_PATH is shorter" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With equal weight and local preference and no locally originated path, the shortest AS_PATH wins. The AS_PATH length counts every AS number, prepended copies included: four for R2's path (AS 65002 prepended its own AS twice) against three for R3's path, so R3's path is best before origin is looked at.
+      options:
+        a: { en: "Origin is compared only between paths with the same AS_PATH length; AS_PATH length is checked first and already decides." }
+        b: { en: "BGP counts AS numbers in the AS_PATH, not distinct autonomous systems; prepending is meant to make the path longer and less preferred." }
+        c: { en: "The oldest-path tie-breaker applies only after weight, local preference, AS_PATH, origin, MED and the other earlier steps all tie." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+      - title: "Examine Border Gateway Protocol Case Studies"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-35-05
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer configures an eBGP session between R1 (AS 65001) and R2 (AS 65002), which are directly connected. R1 starts the session and opens the TCP connection to R2, and its first TCP attempt succeeds. Both routers accept each other's OPEN message.
+
+        Which five states does the session go through on R1, in order, from the start until prefixes can be exchanged? To answer, move the appropriate states from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: opensent, text: "OpenSent" }
+        - { id: active, text: "Active" }
+        - { id: established, text: "Established" }
+        - { id: idle, text: "Idle" }
+        - { id: openconfirm, text: "OpenConfirm" }
+        - { id: connect, text: "Connect" }
+    answer:
+      sequence: [idle, connect, opensent, openconfirm, established]
+    explanation:
+      correct:
+        en: |
+          The session starts in Idle, then moves to Connect while the TCP three-way handshake runs. Once TCP is up, R1 sends its OPEN and enters OpenSent. When it receives and accepts R2's OPEN, it sends a KEEPALIVE and enters OpenConfirm, and the KEEPALIVE from R2 brings the session to Established, where UPDATE messages carry the prefixes.
+      options:
+        active: { en: "Active is entered only when the TCP attempt fails and BGP keeps trying to open the connection; here the first attempt succeeds." }
+    references:
+      - title: "Understand Basic BGP Troubleshoot"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/220604-understand-basic-bgp-troubleshoot.html
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-35-06
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (AS 65001) has eBGP sessions with R2 and R3, two Internet providers. Its BGP configuration and a technician's note on the two paths for 172.24.0.0/16 are shown in the exhibit. Both next hops are reachable.
+
+        Which path does R1 select as best for 172.24.0.0/16?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration and technician's note" }
+        body: |
+          ```text
+          router bgp 65001
+           bgp bestpath compare-routerid
+           neighbor 192.0.2.2 remote-as 65002
+           neighbor 198.51.100.6 remote-as 65003
+
+          Technician's note, 172.24.0.0/16 on R1:
+          - from 192.0.2.2: AS_PATH 65002 64999, origin IGP, no MED,
+            weight 0, local preference 100, neighbor router ID 10.255.0.9,
+            received 3 weeks ago
+          - from 198.51.100.6: AS_PATH 65003 64999, origin IGP, no MED,
+            weight 0, local preference 100, neighbor router ID 10.255.0.3,
+            received 2 hours ago
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The path from 192.0.2.2, because it is the oldest eBGP path" } }
+        - { id: b, text: { en: "The path from 198.51.100.6, because its neighbor has the lowest router ID" } }
+        - { id: c, text: { en: "The path from 192.0.2.2, because its neighbor address is the lowest" } }
+        - { id: d, text: { en: "Both paths, because every attribute ties and they share the traffic" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The two paths tie on weight, local preference, origination, AS_PATH length and origin; neither carries a MED, both are external, and they come from different neighboring ASes. By default R1 would then keep the oldest eBGP path, but `bgp bestpath compare-routerid` skips that step, so the lowest neighbor router ID, 10.255.0.3, decides.
+      options:
+        a: { en: "The oldest-path step applies only without `bgp bestpath compare-routerid`; with it, the router ID is compared instead." }
+        c: { en: "The lowest neighbor address is the last tie-breaker, after the router ID and cluster list; the router IDs already differ here." }
+        d: { en: "Installing several eBGP paths requires `maximum-paths`, which is not configured, so R1 selects a single best path." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+      - title: "Cisco IOS IP Routing: BGP Command Reference - BGP Commands: A through B [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/command/irg-cr-book/bgp-a1.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-35-07
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 (AS 65001) learns 172.20.0.0/16 from its eBGP neighbor R2 (AS 65002) at 192.0.2.2. `show ip bgp` lists the path as valid and best, but `show ip route 172.20.0.0` does not show a BGP route. The engineer runs the command in the exhibit. No administrative distance has been changed except where an option states it.
+
+        Which two routes on R1 can explain this output? (Choose two.)
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show ip bgp rib-failure
+
+          Network            Next Hop                      RIB-failure   RIB-NH Matches
+          172.20.0.0/16      192.0.2.2           Higher admin distance              n/a
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`ip route 172.20.0.0 255.255.0.0 10.1.1.2`" }
+        - { id: b, text: "`ip route 172.20.0.0 255.255.0.0 10.1.1.2 250`" }
+        - { id: c, text: { en: "An internal EIGRP route for 172.20.0.0/16 learned from a branch router" } }
+        - { id: d, text: { en: "An OSPF intra-area route for 172.20.0.0/16 learned from a core switch" } }
+        - { id: e, text: { en: "An EIGRP summary route for 172.20.0.0/16 created on R1" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          `Higher admin distance` means the routing table already holds a route for the same prefix from a source with a lower administrative distance than eBGP's 20. A static route with the default distance (1) and an EIGRP summary route (5) both win, so the BGP best path stays in the BGP table as a RIB failure.
+      options:
+        b: { en: "A distance of 250 makes this a floating static route: eBGP's 20 is lower, so the BGP route would be installed and the static route kept as a backup." }
+        c: { en: "Internal EIGRP has a distance of 90, higher than eBGP's 20, so the eBGP route would win." }
+        d: { en: "OSPF has a distance of 110, higher than eBGP's 20, so the eBGP route would win." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring a Basic BGP Network [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-17/irg-xe-17-book/configuring-a-basic-bgp-network.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-35-08
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (AS 65001) originates the summary 10.20.0.0/16 for its sites with the configuration in the exhibit. To prefer the partner R3 (AS 65003) for the routes both neighbors send, the engineer gave R3 a weight. After a change on R3, R3 starts to advertise 10.20.0.0/16 to R1 with AS_PATH `65003`. The next hop of that path is reachable.
+
+        Which statement about the BGP table of R1 for 10.20.0.0/16 is true?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration" }
+        body: |
+          ```text
+          ip route 10.20.0.0 255.255.0.0 Null0
+          router bgp 65001
+           neighbor 192.0.2.2 remote-as 65002
+           neighbor 198.51.100.6 remote-as 65003
+           neighbor 198.51.100.6 weight 40000
+           address-family ipv4 unicast
+            network 10.20.0.0 mask 255.255.0.0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The locally originated path is best, because locally originated paths are preferred to learned paths." } }
+        - { id: b, text: { en: "The locally originated path is best, because its AS_PATH is empty and so shorter than R3's." } }
+        - { id: c, text: { en: "The path from R3 is best, because its weight is higher than the weight of the local path." } }
+        - { id: d, text: { en: "The path from R3 is best, because an eBGP path is preferred to a path with no AS_PATH." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Weight is compared first. A path that R1 sources itself gets a weight of 32768, but `neighbor 198.51.100.6 weight 40000` gives every path from R3 a weight of 40000 (the range goes up to 65535), so R3's path wins at the first step. R1 then advertises R3's path, not its own summary, to R2, because BGP advertises only its best path.
+      options:
+        a: { en: "Locally originated paths are preferred only at the third step, after weight and local preference; the weights already differ." }
+        b: { en: "AS_PATH length is compared at the fourth step; it would favor the local path, but weight has already decided." }
+        d: { en: "eBGP over iBGP compares external and internal paths at a later step; it does not rank a learned path above a locally originated one." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.17.x (Catalyst 9300 Switches) - Configuring BGP [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-17/configuration_guide/rtng/b_1717_rtng_9300_cg/configuring_bgp.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-35-09
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 (AS 65001) has eBGP sessions with R2 and R5, two routers of AS 65002, and with R3 (AS 65003). R4 is an iBGP peer of R1 in AS 65001. In each situation on the right, R1 compares two paths for one prefix. Weight is 0 on every path, local preference is 100 unless stated otherwise, every next hop is reachable, and no best path option is configured.
+
+        Drag the attribute on the left that decides the best path onto each situation on the right. Each attribute can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: weight, text: { en: "Weight" } }
+        - { id: lp, text: { en: "Local preference" } }
+        - { id: aspath, text: { en: "AS_PATH length" } }
+        - { id: origin, text: { en: "Origin" } }
+        - { id: med, text: { en: "MED" } }
+        - { id: ebgp, text: { en: "eBGP over iBGP" } }
+      targets:
+        - { id: t1, text: { en: "From R2 and from R5: both AS_PATH 65002 64999, both origin IGP, MED 100 from R2 and MED 20 from R5" } }
+        - { id: t2, text: { en: "From R2: AS_PATH 65002 64999, origin IGP, MED 50. From R3: AS_PATH 65003 64999, origin incomplete, no MED" } }
+        - { id: t3, text: { en: "From R2: AS_PATH 65002 64999, origin IGP. From R4: AS_PATH 65003 64999, origin IGP, no MED on either path" } }
+        - { id: t4, text: { en: "From R2: AS_PATH 65002, origin IGP. From R4: AS_PATH 65003 64999, origin IGP, local preference 150" } }
+    answer:
+      mapping: { t1: med, t2: origin, t3: ebgp, t4: lp }
+    explanation:
+      correct:
+        en: |
+          R2 and R5 are in the same neighboring AS, so after equal AS_PATH and origin their MEDs are compared and 20 wins. R2's and R3's paths have equal AS_PATH lengths, so origin IGP beats incomplete before MED is reached. R2's and R4's paths tie on every attribute through MED, and the external path is preferred. A local preference of 150 on R4's path wins at the second step, although R2's AS_PATH is shorter.
+      options:
+        weight: { en: "Weight is 0 on every path, so it never decides here." }
+        aspath: { en: "AS_PATH length is equal in the first three situations; in the fourth, local preference decides before AS_PATH is compared." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-35-10
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 (AS 65001) peers with four providers on directly connected links and receives 172.31.0.0/16 from each of them. Its BGP configuration and a technician's note on the four paths are shown in the exhibit. All four paths have origin IGP, weight 0 and local preference 100, and all next hops are reachable.
+
+        Which path does R1 select as best for 172.31.0.0/16?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration and technician's note" }
+        body: |
+          ```text
+          router bgp 65001
+           bgp always-compare-med
+           neighbor 192.0.2.2 remote-as 65002
+           neighbor 198.51.100.6 remote-as 65003
+           neighbor 203.0.113.2 remote-as 65005
+           neighbor 203.0.113.6 remote-as 65006
+
+          Technician's note, 172.31.0.0/16 on R1:
+          - from 192.0.2.2:    AS_PATH 65002 64999,       MED 40, oldest path
+          - from 198.51.100.6: AS_PATH 65003 64999,       MED 10
+          - from 203.0.113.2:  AS_PATH 65005 64999,       no MED
+          - from 203.0.113.6:  AS_PATH 65006 65006 64999, MED 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The path from 192.0.2.2, because MEDs from different ASes are not compared and it is the oldest path" } }
+        - { id: b, text: { en: "The path from 198.51.100.6, because 10 is the lowest MED and a missing MED counts as the worst value" } }
+        - { id: c, text: { en: "The path from 203.0.113.2, because a missing MED counts as 0, lower than the MEDs of the other paths left" } }
+        - { id: d, text: { en: "The path from 203.0.113.6, because its MED of 0 is the lowest value that a neighbor sent" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          AS_PATH length is compared before MED, so the path from 203.0.113.6 (three AS numbers) is out. `bgp always-compare-med` makes R1 compare the MEDs of the three remaining paths although they come from different ASes, and by default a path received without a MED is given a MED of 0. The path from 203.0.113.2 therefore has the lowest MED and is best.
+      options:
+        a: { en: "Without `bgp always-compare-med` the oldest path could decide, but this command makes R1 compare MEDs across different neighboring ASes." }
+        b: { en: "A missing MED counts as the worst value only with `bgp bestpath med missing-as-worst`, which is not configured; by default it counts as 0." }
+        d: { en: "MED is compared only between paths still tied after AS_PATH length; this path has three AS numbers and loses at that earlier step." }
+    references:
+      - title: "Select BGP Best-path Algorithm"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+      - title: "Cisco IOS IP Routing: BGP Command Reference - BGP Commands: A through B [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/command/irg-cr-book/bgp-a1.html
