@@ -182,3 +182,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccst-it-2a | 63 questions en+fr (46 single, 11 multi, 4 dragdrop, 2 ordering; 21 exhibits), validate 0/0; macOS ifconfig exhibit output is unsourced → FIX-ccst-it-bank must source it or rewrite so no answer depends on its exact layout; USB-B and Micro USB untested for lack of an accepted source |
 | Q-ccst-it-6a | 26 questions en+fr (19 single, 4 multi, 2 dragdrop, 1 ordering), validate 0/0; no accepted source covers forum and knowledge-base practice. Orchestrator: support.google.com now accepts /websearch/ (6a) and /googleplay/ (Q-ccst-it-4c, in progress); vendor tests 40 pass |
 | QZ-ccst-cyber-13 | 10 questions en+fr, check-quiz 0/0 |
+| QZ-ccst-cyber-12 | 10 questions en+fr (1.2.1), check-quiz 0/0; chapter remarks → FIX-ccst-cyber-course: the ransom-payment claim is not on the fetched CISA page; no accepted source for the OWASP IoT Top 10 order |
