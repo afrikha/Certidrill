@@ -39,6 +39,7 @@ describe("the Cisco vendor", () => {
       "https://support.google.com/websearch/answer/2466433",
       "https://support.google.com/googleplay/answer/2812853",
       "https://support.microsoft.com/en-us/outlook/getstarted/outlook-for-windows-not-responding-hangs-freezes-or-stops-working",
+      "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
       "https://dnacentersdk.readthedocs.io/en/latest/",
       // Wave 2: CCST, CCNA Automation, CCNA Cybersecurity.
       "https://support.apple.com/en-us/102346",

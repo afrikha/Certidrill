@@ -198,6 +198,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/sysinternals/", "/en-us/previous-versions/windows/it-pro/windows-10/security/",
         "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
         "/en-us/powershell/module/microsoft.powershell.core/", "/en-us/powershell/module/defender/", "/en-us/cpp/build/reference/gs-buffer-security-check",
+        "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       "support.apple.com": ["/guide/", "/en-us/"],
