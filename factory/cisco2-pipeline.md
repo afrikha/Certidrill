@@ -108,3 +108,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-55 | 10 questions, check-quiz 0/0; ch55 status table: POST on existing resource → 409 'data-exists', RFC 8040 §4.4.1 names 'resource-denied' (IOS XE example shows data-exists) → FIX course: reword (suggestion in report); no question may depend on the tag |
 | QZ-ccna-auto-61 | 10 questions, check-quiz 0/0 |
 | QZ-ccna-auto-54 | 10 questions, check-quiz 0/0; Q9 RESTCONF PUT behaviour on IOS XE not checked on a device → FIX course: verify against RFC 8040 |
+| QZ-ccna-auto-62 | 10 questions, check-quiz 0/0; ACL 'stateless' not stated verbatim (Q8); Meraki calls its cloud 'out-of-band control plane', chapter says management plane → FIX course ch62: reconcile; 3 questions rest on legacy IOS SLB guide (re-cite to AWS ELB docs now accepted); chapter lacks load-balancer client NAT |
