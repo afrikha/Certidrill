@@ -70,6 +70,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-42 | 10 questions (4.2.1: 4, 4.3.1: 6; 6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts and chapter remarks in report |
 | QZ-encor-61 | 10 questions on 6.1.1 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts in report |
 | QZ-encor-44 | 10 questions on 4.5.1 (5 single, 2 multi, 2 dragdrop, 1 ordering: the agent reported 6 single), check-quiz 0/0; one step order inferred (see report) |
+| QZ-encor-45 | 10 questions on 4.6.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; Q7-Q9 rest on inferences; 2 fixes for chapter 45 in report (FIX-course) |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
