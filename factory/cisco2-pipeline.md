@@ -89,3 +89,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-3a | 73 questions (3.1.1–3.1.3 × 12, 3.2.1: 37), validate 0/0; lsass.exe path, admin rights to disable firewall profiles, ls/ps/iptables -S layouts from knowledge → FIX bank: verify; 4 themes close to 1a/3b/3d → dedupe |
 | QZ-ccna-auto-22 | 10 questions, check-quiz 0/0 |
 | Q-ccna-cyber-3c | 61 questions (3.4.2, 3.4.3 × 12, 3.5.1: 37), validate 0 problems; corroborative/indirect evidence not defined on a Cisco/NIST page (follow ch33, cite SP 800-86); some Windows event texts, Sysmon fields, sshd/sudo log formats from memory → FIX bank: verify (learn.microsoft.com sysinternals path accepted) |
+| Q-ccna-cyber-2e | 75 questions, validate 0 problems; some exhibit lines from memory, two facts repeated across questions (see report) → FIX bank monitoring: verify |
