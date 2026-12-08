@@ -112,3 +112,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 - Orchestrator: Q-ccna-cyber-4a was popped but not launched when the ccna-auto QZ tasks were queued; launched now, Q-ccna-cyber-4b put back at the head of the queue.
 | QZ-ccna-auto-64 | 10 questions, check-quiz 0/0 |
 | QZ-ccna-auto-63 | 10 questions, check-quiz 0/0; IOS XE default syslog port and a few facts unverified (report) → FIX course |
+| FIX-ccna-auto-bank-software | 12/165 files changed, validate 0/0 |
