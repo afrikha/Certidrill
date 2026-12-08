@@ -1,0 +1,39 @@
+id: encor-1c-wred-dscp-thresholds
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The class in the exhibit is part of the output policy of R1, a Cisco IOS XE router. The queue of the BULK class runs in packet mode with a queue limit of 4166 packets. During congestion, the average queue depth calculated by WRED for BULK reaches 500 packets.
+
+    How does R1 treat newly arriving AF11 and AF12 packets?
+exhibits:
+  - id: cfg
+    title: { en: "R1 policy map (partial)" }
+    body: |
+      ```text
+      policy-map WAN-OUT
+       class BULK
+        bandwidth remaining percent 20
+        random-detect dscp-based
+        random-detect dscp af11 400 600 10
+        random-detect dscp af12 300 450 10
+      ```
+body:
+  options:
+    - { id: a, text: { en: "AF11 and AF12 packets are dropped randomly with the same probability, because they are in the same class." } }
+    - { id: b, text: { en: "All AF11 packets are dropped, and AF12 packets are dropped randomly." } }
+    - { id: c, text: { en: "All AF12 packets are dropped, and AF11 packets are dropped randomly with a probability below 1 in 10." } }
+    - { id: d, text: { en: "No packets are dropped until the queue reaches its limit of 4166 packets." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Each DSCP value has its own drop curve. For AF12 the average depth (500) is above its maximum threshold (450), so every AF12 packet is dropped (a WRED tail drop). For AF11 the average is between the minimum (400) and maximum (600) thresholds, so packets are dropped randomly, with a probability that rises toward 1 in 10 as the average approaches 600."
+  options:
+    a: { en: "With `random-detect dscp-based`, the thresholds are per DSCP value, so AF11 and AF12 follow different curves." }
+    b: { en: "This reverses the curves: AF12 has the lower thresholds and is dropped first." }
+    d: { en: "WRED drops packets according to the average queue depth, well before the queue limit, which is what makes it a congestion-avoidance mechanism." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Queue Limits and WRED"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-queue_management_and_congestion_avoidance.html

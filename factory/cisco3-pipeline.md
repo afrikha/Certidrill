@@ -23,5 +23,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | C-encor-4 (course) | done 2026-12-08: chapters 35, 36, 37, 38 (English), course complete 30 chapters, 47/47 objectives, 0 problems; NAT outside-to-inside order cites tech note 6209-5, not re-fetched |
 | Q-encor-3f, Q-encor-4a, Q-encor-4b | launched 2026-12-08 (course writers done, back to 10 agents) |
 | Q-encor-1b (bank) | done 2026-12-08: 61 draft questions (1.2.2: 21, 1.3.1: 20, 1.3.2: 20), 45 single instead of 44 (no ordering item for 1.3.2), 0 problems; application-aware routing 'last hour' window (10-minute poll x 6) checked only through a search summary |
+| Q-encor-1c (bank) | done 2026-12-08: 41 draft questions on 1.4.1 (30 single, 7 multi, 3 dragdrop, 1 ordering; 10/21/10), 0 problems; router QoS behaviour taken from the IOS XE 17.x guide written around the ASR 1000, ISR 4000 and Catalyst 8000 may differ |
 
 ## Review / FIX notes
