@@ -227,3 +227,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-it-61 | 10 questions en+fr (6.1.1, 6.2.1–6.2.4), check-quiz 0/0; forum/KB practice without accepted source, TeamViewer unattended not tested, Quick Assist UAC point → FIX-ccst-it-course |
 | FIX-ccst-it-bank-threats | 18 of 52 files fixed en+fr (7 content, 11 reference titles); validate 0/0; quiz 51 French BEC term → FIX-ccst-it-course |
 | FIX-ccst-it-bank-tools | 21 of 26 files fixed en+fr (20 reference titles, 2 unconfirmed French labels rewritten, 4 explanations aligned on fetched pages); validate 0/0 |
+| FIX-ccst-it-bank-connectivity | 85 of 105 files changed en+fr (17 content fixes incl. 1 near-duplicate rewritten, unverified exhibit labels fixed, French UI labels aligned on fr-fr pages; 68 reference titles); validate 0/0 |
