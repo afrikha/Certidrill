@@ -50,6 +50,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | FIX-encor-bank-security | 30 of 221 questions changed, 0/0; Umbrella DNS renamed Cisco Secure Access DNS Defense (Cisco end-of-sale notice, end of sale 2027-01-31); ANC quarantine rebuilt on an ISE / Secure Network Analytics tech note; RESTCONF question no longer depends on AAA; 13 CoPP questions cite the IOS XE 17.x guide; one near-duplicate VTY question rewritten; for FIX-course: chapter 54 still names Cisco Umbrella for the DNS layer, chapter 51 named ACL on VTY; 5c token items close to 6a/6b |
 | QZ-encor-14 | 10 questions on 1.4.1 (5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; chapter fixes listed in report (FIX-course) |
 | FIX-encor-bank-assurance | 12 of 110 files changed, 0/0; IP SLA return code Timeout and the inter-device link availability KPI removed (on no Cisco page) |
+| FIX-encor-bank-virtualization | 38 files changed (21 C8000V reference titles completed, 1 question on type 2 hypervisors rewritten, 17 substantive fixes: IOS XE 3S references removed, LISP key 0, 50-byte VXLAN overhead sourced, VTI option c, show vrf and GRE exhibits), 0/0 |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
