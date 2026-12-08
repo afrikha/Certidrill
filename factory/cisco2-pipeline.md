@@ -86,3 +86,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-13 | 10 questions (1.7.1: 2, 1.8.1: 8), check-quiz 0/0 |
 | Q-ccna-cyber-3b | 51 questions, validate 0 problems; 'indicator of attack' and 'best evidence' not defined on a fetched NIST/Cisco page → follow chapter 33; FIX: find a source or keep answers clear-cut |
 | Q-ccna-cyber-3d | 36 questions (3.6.1–3.6.3 × 12), validate 0 problems; themes close to sibling batches (hash variants, shadow-copy deletion, beaconing) → FIX bank host: dedupe |
+| Q-ccna-cyber-3a | 73 questions (3.1.1–3.1.3 × 12, 3.2.1: 37), validate 0/0; lsass.exe path, admin rights to disable firewall profiles, ls/ps/iptables -S layouts from knowledge → FIX bank: verify; 4 themes close to 1a/3b/3d → dedupe |
