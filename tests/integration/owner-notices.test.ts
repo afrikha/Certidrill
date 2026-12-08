@@ -25,6 +25,8 @@ const T0 = new Date("2026-12-06T10:00:00Z");
 const DAY = 86_400_000;
 const at = (days: number) => new Date(T0.getTime() + days * DAY);
 const unix = (d: Date) => Math.floor(d.getTime() / 1000);
+/** `when`, or now if later: setRenewal queues its notice at the real time, so the outbox is drained no earlier than now. */
+const afterRenewal = (when: Date) => new Date(Math.max(when.getTime(), Date.now() + 1000));
 const MONTH_END = new Date("2027-01-06T10:00:00Z");
 const NEXT_END = new Date("2027-02-06T10:00:00Z");
 
@@ -210,7 +212,7 @@ describe("owner's notices of payment events", () => {
     await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: false });
     await handleStripeEvent(db, event("customer.subscription.updated", subscriptionObject(s.sub, s.checkoutId, { cancel_at_period_end: true }), at(2)), at(2));
     expect(await noticeKinds(s.userId)).toEqual(["purchase", "cancel"]);
-    const [cancel] = await sent(at(3), "subscriber@example.com");
+    const [cancel] = await sent(afterRenewal(at(3)), "subscriber@example.com");
     expect(cancel!.message.subject).toBe("Résiliation sur Certidrill : subscriber@example.com");
     expect(cancel!.message.text).toContain("Fin de l'accès : 6 janvier 2027");
 
@@ -237,7 +239,7 @@ describe("owner's notices of payment events", () => {
     await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: false });
     await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: true });
     expect(await noticeKinds(s.userId)).toEqual(["purchase", "cancel", "resume"]);
-    const mails = await sent(at(1), "back-on@example.com");
+    const mails = await sent(afterRenewal(at(1)), "back-on@example.com");
     expect(mails.at(-1)!.message.subject).toBe("Résiliation annulée sur Certidrill : back-on@example.com");
     expect(mails.at(-1)!.message.text).toContain("Prochain renouvellement : 6 janvier 2027");
   });
@@ -268,7 +270,7 @@ describe("owner's notices of payment events", () => {
     await setRenewal(db, fakeStripe(), s.userId, { subscriptionId: s.row.id, renew: false });
     await db.emailOutbox.updateMany({ where: { userId: pass.userId, kind: "billing_notice" }, data: { payload: { notice: "purchase", paymentIds: ["gone"] } } });
     await db.emailOutbox.updateMany({ where: { userId: s.userId, kind: "billing_notice" }, data: { payload: { notice: "cancel", subscriptionId: "gone" } } });
-    expect(await sent(at(1), "gone-pass@example.com")).toEqual([]);
+    expect(await sent(afterRenewal(at(1)), "gone-pass@example.com")).toEqual([]);
     const statuses = await db.emailOutbox.findMany({ where: { userId: { in: [pass.userId, s.userId] }, kind: "billing_notice" }, select: { status: true } });
     expect(statuses.map((r) => r.status)).toEqual(["skipped", "skipped", "skipped"]);
   });
