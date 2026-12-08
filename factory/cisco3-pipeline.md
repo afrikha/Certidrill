@@ -47,6 +47,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-13 | 10 questions (1.3.1: 6, 1.3.2: 4; 7 single, 2 multi, 1 dragdrop: the agent reported 6 single), check-quiz 0/0; inferences and chapter remarks in report |
 | QZ-encor-11 | 10 questions (1.1.1: 5, 1.1.2: 5), check-quiz 0/0; doubts in report |
 | FIX-encor-bank-automation | 13 questions changed, reference titles fixed in 14 files; no question relies on the retired Chef Infra Server or an outdated agent/agentless claim; 6a/6b YANG-JSON overlaps removed; bank 0/0 |
+| FIX-encor-bank-security | 30 of 221 questions changed, 0/0; Umbrella DNS renamed Cisco Secure Access DNS Defense (Cisco end-of-sale notice, end of sale 2027-01-31); ANC quarantine rebuilt on an ISE / Secure Network Analytics tech note; RESTCONF question no longer depends on AAA; 13 CoPP questions cite the IOS XE 17.x guide; one near-duplicate VTY question rewritten; for FIX-course: chapter 54 still names Cisco Umbrella for the DNS layer, chapter 51 named ACL on VTY; 5c token items close to 6a/6b |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
