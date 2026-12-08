@@ -127,3 +127,5 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-4c | 54 questions, validate 0 problems; 37/54 with exhibits (packet/log interpretation objectives, acceptable); some tool output formats and standard values from memory → FIX bank intrusion: verify |
 | Q-ccna-cyber-4b | 66 questions (4.4.1–4.6.1 × 22), validate 0 problems; distractor 'tshark -z follow,tcp,ascii,0' not checked → FIX bank |
 - Orchestrator: ccna-cyber bank complete (1,104 questions, simulate 10 OK) → QZ + FIX bank queued at the head; FIX-ccna-cyber-course held in factory/cisco2hold.txt.
+- Settled (orchestrator): password minimum length — NIST SP 800-63B-4 (15 for single-factor passwords, 8 with MFA) vs older material (8): no correct answer may depend on the 8-vs-15 difference; FIX bank ccst-cyber principles: rewrite the 1a password-length question accordingly.
+| Q-ccst-cyber-1a | 52 questions en+fr, validate 0 problems; password-length question uses SP 800-63B-4's 15 characters (2023 material may expect 8) → see settled rule above |
