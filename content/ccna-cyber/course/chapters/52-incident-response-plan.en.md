@@ -102,7 +102,7 @@ A hospital's SIEM raises an alert: a nurse's workstation, `10.20.4.31`, has conn
 | --- | --- | --- |
 | Validate | Correlate the SIEM alert with the email log, proxy log and endpoint alerts; the attachment was opened at 16:42 and the antimalware log shows a quarantined dropper but the beacon continues: an incident, not a false positive | 1 |
 | Document | Open a ticket in the issue tracking system; record facts and timestamps only | 1 |
-| Prioritize | Functional impact Low (one workstation); information impact possibly Privacy breach (the workstation reaches patient records); recoverability Regular: high priority because of the data at risk | 2 |
+| Prioritize | Functional impact Low (the ward loses one workstation's efficiency but every critical service is still provided); information impact possibly Privacy breach (the workstation reaches patient records); recoverability Regular: high priority because of the data at risk | 2 |
 | Notify | Inform the incident response manager and the system owner per policy; legal and the privacy officer because patient data may be involved | 3 |
 | Preserve evidence | Capture volatile data and memory before shutting anything down; record the chain of custody (chapter 54) | 4 |
 | Contain | Isolate the host from the network (endpoint isolation or a quarantine VLAN); block `203.0.113.77` at the firewall and proxy | 5 |

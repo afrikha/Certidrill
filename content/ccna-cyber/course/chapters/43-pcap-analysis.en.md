@@ -31,7 +31,7 @@ Display filters then narrow the list. The Wireshark User's Guide gives the opera
 
 An analyst extracts a file from a capture to hash it, compare it with threat intelligence or send it to a sandbox. Wireshark offers two methods.
 
-**Method 1: File → Export Objects.** Wireshark lists the objects it reassembled for the chosen protocol; the File menu entry covers "DICOM, FTP-DATA, HTTP, IMF, SMB, or TFTP objects". The list shows Packet (the packet in which the object was found), Hostname, Content Type, Size and Filename; a text filter narrows it, **Save** writes the selected object and **Save All** writes them all. With HTTP, "you can export HTML documents, images, executables, and any other files"; IMF exports email messages (the attachments stay encoded inside the message and must be decoded).
+**Method 1: File → Export Objects.** Wireshark lists the objects it reassembled for the chosen protocol; the File menu entry covers "DICOM, FTP-DATA, HTTP, IMF, SMB, or TFTP objects". The list shows Packet (the packet in which the object was found), Hostname, Content Type, Size and Filename; a text filter narrows it, **Save** writes the selected object and **Save All** writes all objects, including those the text filter hides. With HTTP, "you can export HTML documents, images, executables, and any other files"; IMF exports email messages (the attachments stay encoded inside the message and must be decoded).
 
 **Method 2: Follow TCP Stream and save the raw data.** For a protocol that Export Objects does not support (or to see exactly what crossed the wire):
 
@@ -44,8 +44,8 @@ An analyst extracts a file from a capture to hash it, compare it with threat int
 ```text
 Wireshark packet list, filter: ip.addr == 10.1.8.22 and tcp.port == 80
 No.  Time      Source        Destination   Protocol  Length  Info
-1    0.000000  10.1.8.22     203.0.113.80  TCP       66      50122 → 80 [SYN] Seq=0 Win=64240 Len=0 MSS=1460
-2    0.041220  203.0.113.80  10.1.8.22     TCP       66      80 → 50122 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0 MSS=1460
+1    0.000000  10.1.8.22     203.0.113.80  TCP       58      50122 → 80 [SYN] Seq=0 Win=64240 Len=0 MSS=1460
+2    0.041220  203.0.113.80  10.1.8.22     TCP       60      80 → 50122 [SYN, ACK] Seq=0 Ack=1 Win=65535 Len=0 MSS=1460
 3    0.041301  10.1.8.22     203.0.113.80  TCP       54      50122 → 80 [ACK] Seq=1 Ack=1 Win=262656 Len=0
 4    0.041733  10.1.8.22     203.0.113.80  HTTP      412     GET /docs/invoice_8841.zip HTTP/1.1
 5    0.083410  203.0.113.80  10.1.8.22     TCP       1514    80 → 50122 [ACK] Seq=1 Ack=359 Len=1460 [TCP segment of a reassembled PDU]
@@ -98,9 +98,9 @@ The destination port of the first SYN identifies the **service targeted**; the s
 
 ```text
 No.  Time      Source        Destination  Protocol  Length  Info
-14   2.100311  203.0.113.45  10.20.1.10   TCP       58      41022 → 22 [SYN] Seq=0 Win=1024 Len=0 MSS=1460
-15   2.100355  203.0.113.45  10.20.1.10   TCP       58      41022 → 23 [SYN] Seq=0 Win=1024 Len=0 MSS=1460
-16   2.100398  203.0.113.45  10.20.1.10   TCP       58      41022 → 445 [SYN] Seq=0 Win=1024 Len=0 MSS=1460
+14   2.100311  203.0.113.45  10.20.1.10   TCP       60      41022 → 22 [SYN] Seq=0 Win=1024 Len=0 MSS=1460
+15   2.100355  203.0.113.45  10.20.1.10   TCP       60      41022 → 23 [SYN] Seq=0 Win=1024 Len=0 MSS=1460
+16   2.100398  203.0.113.45  10.20.1.10   TCP       60      41022 → 445 [SYN] Seq=0 Win=1024 Len=0 MSS=1460
 17   2.100902  10.20.1.10    203.0.113.45 TCP       60      22 → 41022 [SYN, ACK] Seq=0 Ack=1 Win=64240 Len=0 MSS=1460
 18   2.100917  10.20.1.10    203.0.113.45 TCP       54      23 → 41022 [RST, ACK] Seq=1 Ack=1 Win=0 Len=0
 19   2.101004  203.0.113.45  10.20.1.10   TCP       54      41022 → 22 [RST] Seq=1 Win=0 Len=0

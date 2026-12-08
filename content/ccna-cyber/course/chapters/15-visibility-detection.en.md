@@ -13,7 +13,7 @@ Visibility means having the data needed to see an activity: the packets, the flo
 
 Common causes across all three:
 
-- **Volume.** Collecting everything is expensive; teams sample flows or shorten retention, and the gap appears when an incident is discovered months later.
+- **Volume.** Collecting everything is expensive; teams sample flows or shorten retention, and the gap appears when an incident is discovered months later. With sampled flow export (for example one packet in 1,000 selected at random), a short session can leave no flow record at all.
 - **Time.** Logs without synchronized clocks (NTP) cannot be correlated across devices.
 - **Context.** An IP address is not a user. DHCP, NAT and VPN pools reassign addresses, so the analyst needs the lease, translation or session log for the exact time.
 - **Blind spots by design.** Traffic between two virtual machines on the same host, or between two containers on the same node, never reaches a physical sensor.
@@ -89,6 +89,7 @@ Points the exam tests about the tuple fields:
 
 - The **source port** of a client is ephemeral and changes with each connection; the destination port identifies the service. Grouping on source port alone rarely isolates anything.
 - Behind PAT, many internal hosts share one public source IP: outside logs show the translated address, and the **translated source port** plus the NAT log is what leads back to the internal host.
+- Intermediaries end the 5-tuple as PAT does: an explicit proxy turns each connection into two (client to proxy, proxy to destination), and a recursive DNS resolver queries other servers on its clients' behalf. Edge records then show the proxy or resolver as the source; its own logs lead back to the client.
 - The 5-tuple identifies a conversation, not a user or a process: the host's logs supply those.
 
 > **Exam trap.** The protocol field is the transport protocol (TCP 6, UDP 17, ICMP 1), not the application. "HTTPS" is inferred from TCP plus destination port 443; malware can use port 443 without speaking HTTPS.

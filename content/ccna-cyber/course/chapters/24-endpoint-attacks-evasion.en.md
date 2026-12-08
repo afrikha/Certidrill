@@ -63,7 +63,7 @@ Command and control (C2) is the channel an implant uses to receive instructions 
 
 | C2 characteristic | What it looks like in monitoring data |
 | --- | --- |
-| Beaconing | Regular connections to the same destination at a fixed interval (every 60 s), often with random jitter; small, similar-sized sessions |
+| Beaconing | Regular connections to the same destination at a set interval (for example about every 60 s), often with random jitter added to blur the pattern; small, similar-sized sessions |
 | HTTP or HTTPS C2 | Outbound web traffic to a rare domain, unusual user agent, or TLS to an IP address without a domain name |
 | DNS C2 | Many queries to subdomains of one domain, long random-looking labels, many TXT queries |
 | Domain generation algorithm (DGA) | Many queries to random-looking, never-seen domain names, most of them NXDOMAIN |

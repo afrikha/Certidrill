@@ -83,6 +83,8 @@ Version 1.2 of the exam topics dates from July 2025 and names the frameworks as 
 | CVSS (topic 1.7) | Version 3.1 metric names: Scope, Temporal metrics | FIRST's CVSS v4.0 retired Scope and renamed Temporal to Threat metrics |
 | NIST SP 800-61 (topics 5.2 to 5.5) | Rev. 2 incident-handling life cycle: Preparation; Detection and Analysis; Containment, Eradication, and Recovery; Post-Incident Activity | Rev. 3 (April 2025) supersedes Rev. 2 and organizes incident response around the NIST Cybersecurity Framework (CSF) 2.0 functions |
 | Certification and exam names | CCNA Cybersecurity, exam 200-201 CCNACBR | Older books say "CyberOps Associate" and "200-201 CBROPS" |
+| TLS 1.3 (topic 2.11) | The protocol version | RFC 9846 (July 2026) replaces RFC 8446 for TLS 1.3 and obsoletes RFC 5246; older material cites RFC 8446 |
+| MITRE ATT&CK (context only) | Tactic names as examples | The matrix is revised regularly (tactics renamed, techniques renumbered): no Certidrill question depends on a tactic count or a technique ID |
 
 Every Certidrill question that depends on a version names it in the stem ("Using CVSS v3.1…"). Retired names are never a correct answer.
 

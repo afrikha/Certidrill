@@ -34,7 +34,7 @@ Windows events a HIDS commonly watches:
 | 4624 / 4625 | Security | Successful / failed logon |
 | 4688 | Security | A new process has been created (with command line if auditing is enabled) |
 | 4720 | Security | A user account was created |
-| 7045 | System | A service was installed in the system |
+| 4697 | Security | A service was installed in the system (needs the Audit Security System Extension subcategory) |
 | 1102 | Security | The audit log was cleared |
 
 On Linux, the equivalent sources are the authentication log (`/var/log/auth.log` on Debian and Ubuntu, `/var/log/secure` on Red Hat family systems), the system journal and `auditd` records.
@@ -111,10 +111,10 @@ Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, Defau
 Get-NetFirewallRule -Direction Inbound -Enabled True -Action Allow | Format-Table DisplayName, Profile
 ```
 
-**Logs for the SOC.** Windows Firewall writes to `%windir%\system32\logfiles\firewall\pfirewall.log` (default maximum 4,096 KB), but logs nothing until **Log dropped packets** or **Log successful connections** is enabled. On Linux, rules with a log action write to the kernel log; `ufw` prefixes its entries:
+**Logs for the SOC.** Windows Firewall writes to `%windir%\system32\logfiles\firewall\pfirewall.log` (default maximum 4,096 KB), but logs nothing until **Log dropped packets** or **Log successful connections** is enabled. On Linux, rules with a log action write to the kernel log, starting with the prefix the rule sets (here an `iptables` LOG rule with `--log-prefix "FW-DROP "`; some fields shortened):
 
 ```text
-Dec  8 10:12:44 web01 kernel: [UFW BLOCK] IN=eth0 OUT= SRC=203.0.113.50 DST=10.1.20.15 LEN=60 TTL=52 PROTO=TCP SPT=51544 DPT=22 WINDOW=64240 SYN URGP=0
+Dec  8 10:12:44 web01 kernel: FW-DROP IN=eth0 OUT= SRC=203.0.113.50 DST=10.1.20.15 LEN=60 TTL=52 PROTO=TCP SPT=51544 DPT=22 WINDOW=64240 SYN URGP=0
 ```
 
 An inbound SYN from an internet address to TCP 22 dropped by the host's firewall: one line is noise, thousands from one source across many hosts are a scan or a brute-force attempt.
@@ -132,6 +132,6 @@ An inbound SYN from an internet address to TCP 22 dropped by the host's firewall
 
 - Signatures match known patterns (precise, blind to new threats); rules encode conditions written by people (techniques, policy); predictive AI scores unknown items with a probability (finds variants, produces false positives and negatives).
 - HIDS is a host agent watching logs, file integrity, registry, processes; HIPS also blocks; EDR records telemetry and adds response. HIDS sees decrypted, local activity; NIDS sees packets on a segment.
-- Key Windows events: 4624/4625 logons, 4688 process creation, 4720 account created, 7045 service installed (System log), 1102 audit log cleared.
+- Key Windows events: 4624/4625 logons, 4688 process creation, 4720 account created, 4697 service installed, 1102 audit log cleared.
 - Antimalware layers hash and pattern signatures, heuristics, behaviour, sandboxing, cloud reputation and machine learning; quarantine is reversible; fileless attacks need behaviour detection.
 - Host firewalls filter per host and per application, block lateral movement inside a subnet and log attempts. Windows Firewall: inbound blocked unless solicited or allowed, outbound allowed; profiles Domain, Private, Public; logging off until enabled.

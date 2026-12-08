@@ -48,7 +48,7 @@ The first line shows an allowed connection and its NAT translation (inside 10.20
 app_ctl  2026-12-08T11:02:44Z  src=10.30.8.14  dst=198.51.100.140:443  app=BitTorrent  category=P2P  risk=high  action=block
 ```
 
-Port 443 suggests HTTPS, but the application is identified as peer-to-peer: only application control can make that distinction.
+Port 443 suggests HTTPS, but the application is identified as peer-to-peer: only application control can make that distinction. Identification needs application data: Cisco's Secure Firewall guide notes that it takes about 3 to 5 packets, and the system lets those first packets pass and the connection be established before a rule on the application can apply.
 
 A **proxy** (forward web proxy, secure web gateway) terminates users' web requests and logs them with the user identity and the full URL:
 
@@ -108,7 +108,7 @@ Tuning is a trade-off: a stricter rule makes fewer false positives but risks mor
 <!-- section: benign | objectives: 4.2.5 -->
 ## Benign events
 
-A **benign** event is one where the detection worked, the activity really happened and matches what the rule looks for, but it is **authorized or harmless**, so it has no impact. It is a true positive in the technical sense, without a threat (some tools call it a benign positive or "informational, expected activity").
+A **benign** event is one where the detection worked, the activity really happened and matches what the rule looks for, but it is **authorized or harmless**, so it has no impact. It is a true positive in the technical sense, without a threat.
 
 | Scenario | Classification |
 | --- | --- |
@@ -117,7 +117,7 @@ A **benign** event is one where the detection worked, the activity really happen
 | The SQL injection signature fires and the web log shows the database contents returned to an unknown address | True positive with impact |
 | An injection succeeded through a URL encoding the signature did not decode, and no alert fired | False negative |
 
-Benign events are documented and, if they recur, handled with a narrow exception (the scanner's source address during its maintenance window) rather than by disabling the rule.
+Terminology differs between sources: NIST SP 800-94 defines a false positive as benign activity incorrectly identified as malicious, yet says that alerts which accurately detect harmless activity are "not truly false positives". The exam's topics list benign as its own outcome, so decide from the stem's facts: did the rule detect what it targets? Benign events are documented and, if they recur, handled with a narrow exception (the scanner's source address during its maintenance window) rather than by disabling the rule.
 
 > **Exam trap.** False positive and benign both end with "no impact", but for different reasons: a false positive means the rule fired on the **wrong** activity (fix the rule); benign means the rule fired on the **right** activity, which turned out to be allowed (document it, scope an exception).
 

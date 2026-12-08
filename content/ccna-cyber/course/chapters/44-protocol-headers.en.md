@@ -12,7 +12,7 @@ Every alert ends in a header field: a TTL that does not fit, a flag combination 
 | Payload | 46–1500 bytes | The packet |
 | FCS | 4 bytes | Error check; usually stripped before the capture tool sees the frame |
 
-MAC addresses are only meaningful on the local segment: after a router, the source MAC is the router's. A switch flooded with thousands of frames from random source MACs (MAC flooding) fills its address table and starts forwarding frames out of every port.
+MAC addresses are only meaningful on the local segment: after a router, the source MAC is the router's. A switch flooded with thousands of frames from random source MACs (MAC flooding) fills its address table and starts flooding frames for unknown destinations out of every port in that VLAN.
 
 **ARP** (RFC 826) maps an IPv4 address to a MAC address. Its fields: hardware type (1 = Ethernet), protocol type (`0x0800`), hardware and protocol address lengths (6 and 4), **opcode** (1 = request, 2 = reply), sender MAC, sender IP, target MAC, target IP. ARP has no authentication: any host can send a reply, and receivers update their cache.
 
@@ -64,7 +64,7 @@ IPv6 has no header checksum and no fragmentation by routers (only the source fra
 | FIN, PSH and URG together | Xmas scan |
 | SYN with FIN | Invalid combination: crafted packet |
 | RST with a sequence number inside the window, from a third party | Connection reset injection |
-| Payload on a SYN, or data after FIN | Evasion or crafted traffic |
+| Payload on a SYN, or data after FIN | Evasion or crafted traffic, unless the hosts use TCP Fast Open (RFC 7413, experimental), which carries data on the SYN legitimately |
 | SYN whose window size and options match no common OS stack (for example window 1024) | Crafted by a scanning tool |
 
 A normal connection opens with SYN, SYN/ACK, ACK (each side's initial sequence number acknowledged + 1) and closes with FIN/ACK exchanges, or abruptly with RST.
@@ -164,11 +164,11 @@ Other clues: `USER`/`PASS` or `LOGIN` in cleartext on 110 or 143 exposes credent
 | `X-Forwarded-For` | Client address added by a proxy or load balancer: the real source behind it |
 | Status code | 200 success, 301/302 redirect (redirect chains in exploit kits), 401 and 403 refused, 404 not found (bursts mean content scanning), 500 server error (often after an injection attempt) |
 
-**HTTPS** is HTTP inside TLS, normally on TCP 443. Without decryption the analyst still sees addresses, ports, the TLS version and cipher suite negotiation, and the **server name (SNI)** in the ClientHello; the server certificate is visible in TLS 1.2 but encrypted in TLS 1.3. Method, URI, headers and body are hidden.
+**HTTPS** is HTTP inside TLS, normally on TCP 443. Without decryption the analyst still sees addresses, ports, the TLS version and cipher suite negotiation, and the **server name (SNI)** in the ClientHello, unless the client uses Encrypted Client Hello (ECH, RFC 9849), which hides the real server name; the server certificate is visible in TLS 1.2 but encrypted in TLS 1.3 (RFC 9846). Method, URI, headers and body are hidden.
 
 **HTTP/2** (RFC 9113) keeps HTTP's semantics but uses binary **frames** multiplexed as **streams** over one connection, compresses header fields with HPACK, and replaces the request and status lines with pseudo-header fields: `:method`, `:scheme`, `:authority` (the host), `:path`, `:status`. In practice it runs over TLS, negotiated with ALPN identifier `h2`. A packet capture therefore needs decryption, and Wireshark's dissector to read one stream among many interleaved ones. HTTP/3 (RFC 9114) runs over QUIC on UDP.
 
-> **Exam trap.** HTTPS does not hide **who** talks to **which site**: IP addresses, ports, timing, volume and the SNI stay visible. It hides **what** is requested and returned.
+> **Exam trap.** HTTPS does not hide **who** talks to **which site**: IP addresses, ports, timing, volume and, without ECH, the SNI stay visible. It hides **what** is requested and returned.
 
 <!-- section: key-points -->
 ## Key points

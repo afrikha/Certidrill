@@ -64,7 +64,7 @@ The three-way handshake (`[S]`, `[S.]`, `[.]`) and the first data segment of 517
 
 **NetFlow** (Cisco, version 9 in RFC 3954; the IETF standard derived from it is IPFIX) summarizes traffic into **flow records**. RFC 3954 defines an IP flow as "a set of IP packets passing an Observation Point in the network during a certain time interval." Routers, switches and firewalls build the records and export them, typically over UDP, to a **collector**. Version 5 has a fixed format; version 9 and IPFIX use **templates** that describe which fields each record carries.
 
-Typical fields of a flow record (NetFlow v9 field types): source and destination IPv4 address, source and destination Layer 4 port, protocol, type of service, input interface, bytes, packets, first and last switched timestamps, and the cumulative TCP flags seen in the flow.
+Typical fields of a flow record (NetFlow v9 field types): source and destination IPv4 address, source and destination Layer 4 port, protocol, type of service, input interface, bytes, packets, first and last switched timestamps, and the cumulative TCP flags seen in the flow. RFC 3954 flows are unidirectional, so one TCP connection gives one record per direction; collectors often stitch the pair into one line, as in this summary:
 
 ```text
 Start     Duration  Proto  Src IP:Port          Dst IP:Port          Flags   Pkts   Bytes
@@ -123,6 +123,7 @@ A **next-generation firewall (NGFW)** adds inspection up to the application laye
 - Full URL (domain, path, query string when the traffic is decrypted or plain HTTP), HTTP method, response code, bytes, user agent.
 - URL category (news, gambling, malware, newly seen domains) and web reputation score.
 - Action: allowed, blocked, warned, and the policy or category that decided.
+- On some proxies, the downloaded file's hash and verdict when file reputation analysis is enabled (the Cisco Secure Web Appliance access log can carry a file SHA-256).
 
 ```text
 2026-11-30 10:42:17 user=jdoe src=10.1.5.23 method=GET url=http://files.example.com/inv/invoice.zip code=200 bytes=1882004 category=Uncategorized reputation=low action=ALLOW
@@ -133,7 +134,7 @@ A **next-generation firewall (NGFW)** adds inspection up to the application laye
 - Envelope and header data: sender IP and its reputation, MAIL FROM and RCPT TO, From, To, Subject, Message-ID.
 - Authentication results: SPF, DKIM and DMARC verdicts.
 - Attachments: file name, type, size, hash, and the antivirus or sandbox verdict.
-- URLs in the body and their reputation or rewrite.
+- URLs found in the body and their reputation or rewrite, when URL filtering is enabled.
 - Verdicts and actions: delivered, spam, quarantined, dropped, and DLP policy matches on outbound mail.
 
 | Investigation need | Best data source |

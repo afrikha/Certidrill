@@ -53,7 +53,7 @@ A process artifact names **what ran**: image path, process ID, parent process, c
 
 **File path.** The written file is named `svchost.exe`, a genuine Windows process name, but it sits in the user's `AppData\Roaming` folder. The real `svchost.exe` lives in `C:\Windows\System32` and is started by `services.exe`. A system name in the wrong folder, a misspelled name (`scvhost.exe`) or an executable in a temporary or user-writable folder is masquerading.
 
-**Registry.** The value written under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` makes the file run at every logon of that user. MITRE ATT&CK lists this as T1547.001 (Registry Run Keys / Startup Folder), with the `Run` and `RunOnce` keys under both `HKEY_CURRENT_USER` and `HKEY_LOCAL_MACHINE` and the Startup folders.
+**Registry.** The value written under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` makes the file run at every logon of that user. MITRE ATT&CK lists this under Registry Run Keys / Startup Folder, with the `Run` and `RunOnce` keys under both `HKEY_CURRENT_USER` and `HKEY_LOCAL_MACHINE` and the Startup folders.
 
 | Artifact | Normal | Suspicious |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Programs ask the operating system to act through **API calls** (Windows) or **sy
 | `URLDownloadToFile`, `InternetOpenUrl`, `HttpSendRequest` | Downloads content from the internet |
 | `CreateProcess`, `ShellExecute`, `WinExec` | Starts another program |
 | `RegSetValueEx` on a `Run` key, `CreateService` | Persistence |
-| `VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread` | Process injection: code written into and run inside another process (ATT&CK T1055.001 names these calls for DLL injection, with `LoadLibrary`) |
+| `VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread` | Process injection: code written into and run inside another process (ATT&CK's DLL injection technique names these calls, with `LoadLibrary`) |
 | `OpenProcess` + `ReadProcessMemory` on `lsass.exe` | Credential theft from memory |
 | `SetWindowsHookEx` with a keyboard hook | Keylogging |
 | `IsDebuggerPresent`, long `Sleep` calls | Anti-analysis: checks for a debugger or waits out the sandbox |
@@ -176,7 +176,7 @@ Quantifiers are **greedy**: they match as much as possible. Python's documentati
 | `\.(exe\|dll\|scr)$` | Names ending in .exe, .dll or .scr | Executable downloads |
 | `^[A-Za-z0-9._%+-]+@example\.com$` | An address of the example.com domain only | Sender filtering |
 
-On Linux, `grep -E` uses extended regular expressions; it does not support `\d`, so write `[0-9]` (Perl-compatible tools such as `grep -P`, Python and Wireshark accept `\d`).
+On Linux, `grep -E` uses POSIX extended regular expressions. The grep manual lists the few backslash escapes GNU grep adds (`\b`, `\w`, `\<`, `\>`); `\d` is not one of them, so write `[0-9]`. Perl-compatible engines (`grep -P`, Python, Wireshark's `matches`) accept `\d`.
 
 ```bash
 # Count requests refused with 4xx status codes in a web access log

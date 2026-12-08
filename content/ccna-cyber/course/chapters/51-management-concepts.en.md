@@ -118,11 +118,11 @@ Vulnerability management is the continuous program that finds vulnerabilities in
 | Accept | Rely on existing controls, or judge the impact low enough to do nothing more; by default, an organization accepts the risk of the software it runs |
 | Mitigate | Patch, disable the vulnerable feature, upgrade, or add controls (firewall, segmentation) that reduce exploitation |
 | Transfer | Share the consequences: cyber insurance, or move to SaaS so the provider patches |
-| Avoid | Remove the attack surface: uninstall the software, decommission the asset |
+| Avoid | Remove the attack surface: uninstall the software, decommission the asset, or disable computing capabilities that the asset can function without |
 
 **Finding vulnerabilities.** Scanners compare what they observe with known vulnerabilities (CVE identifiers). An **authenticated** (credentialed) scan logs on and sees installed software and versions; an **unauthenticated** scan sees only what the network exposes. A **penetration test** goes further: a tester exploits weaknesses, within an agreed scope, to prove impact.
 
-**Prioritizing.** A CVSS Base score (chapter 13) rates severity, not your risk. Combine it with exploitation status (a vulnerability known to be exploited in the wild, such as one listed in CISA's Known Exploited Vulnerabilities catalog, moves up), exposure (internet-facing or internal) and asset criticality from the inventory. The same CVE can be urgent on a public web server and low priority on an isolated lab machine. A rescan confirms remediation; accepted risks are documented with an owner and a review date.
+**Prioritizing.** A CVSS Base score (chapter 13) rates severity, not your risk. Combine it with exploitation status (a vulnerability known to be exploited in the wild, such as one listed in CISA's Known Exploited Vulnerabilities catalog, moves up), exposure (internet-facing or internal) and asset criticality from the inventory. The same CVE can be urgent on a public web server and low priority on an isolated lab machine. A rescan confirms remediation. SP 800-40 files "disable a vulnerable feature" under mitigate and "disable capabilities the asset does not need" under avoid: read which one a stem describes.
 
 > **Exam trap.** A vulnerability scan **identifies** potential weaknesses; a penetration test **exploits** them to show what an attacker could do. And a scanner finding is not an incident: it describes exposure, while an incident is a violation or imminent threat of violation of security policy (chapter 52).
 

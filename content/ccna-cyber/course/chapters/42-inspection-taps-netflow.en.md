@@ -29,7 +29,7 @@ Time      Src IP:Port            Dst IP:Port          Flags  Result
 11:02:41  203.0.113.50:44120     10.10.20.15:3389     [.]    ?
 ```
 
-- A stateless filter that allows inbound packets of "established" sessions by checking the ACK flag lets it through (on IOS ACLs, the `established` keyword matches any TCP packet with the ACK or RST bit set). This is how ACK scans map stateless filters.
+- A stateless filter that treats any inbound TCP packet with the ACK flag set as part of an "established" session lets it through: it checks flags, not a connection table. This is how ACK scans map stateless filters.
 - A stateful firewall finds no state entry for 203.0.113.50:44120 to 10.10.20.15:3389 and drops it.
 
 **What DPI cannot do.** DPI reads the payload only when it is readable. TLS, VPN tunnels and other encryption hide it: the device then sees only headers, the TLS handshake metadata (such as the server name in the ClientHello) and traffic patterns, unless a decryption policy terminates and re-encrypts the session. DPI must also reassemble fragments and TCP segments, or a malicious string split across segments evades matching.

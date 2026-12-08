@@ -82,7 +82,7 @@ The Base group has **exploitability** metrics (how hard the attack is), the **Sc
 | Attack Complexity (AC) | Low (L), High (H) | H if success depends on conditions beyond the attacker's control: winning a race condition, gathering information about the target first, being in the path of the traffic |
 | Privileges Required (PR) | None (N), Low (L), High (H) | The privileges the attacker needs **before** the attack. N: unauthenticated. L: a basic user account. H: administrative control of the component |
 | User Interaction (UI) | None (N), Required (R) | R if a user other than the attacker must do something: open a file, click a link, install an application |
-| Scope (S) | Unchanged (U), Changed (C) | C if exploiting the vulnerable component impacts resources of another **security authority**: escaping a virtual machine to the host, breaking out of a browser sandbox, a cross-site scripting flaw in a web server that runs code in the victim's browser |
+| Scope (S) | Unchanged (U), Changed (C) | C if exploiting the vulnerable component impacts resources of another **security authority**: escaping a virtual machine to the host, breaking out of a browser sandbox, a cross-site scripting or URL redirection flaw in a web application that affects the victims' browsers, a router, firewall or authentication manager whose failure takes down the primary availability of downstream components. A local user gaining root on the same OS stays Unchanged (one authority, the OS) |
 | Confidentiality (C), Integrity (I), Availability (A) | High (H), Low (L), None (N) | H: total loss (all data read, any file modified, service fully down). L: partial or limited loss. N: no impact on that property |
 
 Typical vectors and their CVSS v3.1 Base scores:
@@ -110,7 +110,7 @@ Typical vectors and their CVSS v3.1 Base scores:
 | Remediation Level (RL) | Not Defined (X), Unavailable (U), Workaround (W), Temporary Fix (T), Official Fix (O) |
 | Report Confidence (RC) | Not Defined (X), Confirmed (C), Reasonable (R), Unknown (U) |
 
-Each Temporal value is a multiplier of at most 1, so the Temporal score can only **lower** the Base score or leave it unchanged. In the vector above, a proof-of-concept exploit (E:P) and an official fix (RL:O) bring 9.8 down to 8.8. As exploit code matures to High, the score climbs back toward the Base score.
+For Remediation Level, Workaround means an unofficial, non-vendor solution; a temporary hotfix, tool or workaround issued by the vendor is a Temporary Fix, and a complete vendor patch or upgrade is an Official Fix. Each Temporal value is a multiplier of at most 1, so the Temporal score can only **lower** the Base score or leave it unchanged. In the vector above, a proof-of-concept exploit (E:P) and an official fix (RL:O) bring 9.8 down to 8.8. As exploit code matures to High, the score climbs back toward the Base score.
 
 **Environmental metrics** let the organization that runs the vulnerable system adapt the score:
 
@@ -143,5 +143,5 @@ Many vendor advisories and vulnerability databases now show v4.0 vectors (prefix
 - Risk responses: mitigate, avoid, transfer or share, accept. Residual risk always remains.
 - CVSS measures severity, not risk. Base (intrinsic, vendor), Temporal (exploit and fix status, can only lower the score), Environmental (your organization).
 - Base metrics: AV (N/A/L/P), AC (L/H), PR (N/L/H), UI (N/R), S (U/C), C/I/A (H/L/N). Severity bands: 0.1–3.9 Low, 4.0–6.9 Medium, 7.0–8.9 High, 9.0–10.0 Critical.
-- Scope Changed = the impact crosses a security authority (VM escape, sandbox escape, XSS).
+- Scope Changed = the impact crosses a security authority (VM escape, sandbox escape, XSS or URL redirection, a firewall that takes down downstream servers); local privilege escalation on one OS is Unchanged.
 - CVSS v4.0 retired Scope and renamed Temporal to Threat; the exam uses v3.1.

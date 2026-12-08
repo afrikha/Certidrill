@@ -70,7 +70,7 @@ A Run value pointing to an executable in a user-writable folder (`AppData`, `Tem
 
 The Windows file system is **NTFS**: it records owner, access control lists (ACLs) and timestamps for each file, and supports **alternate data streams**, extra named streams attached to a file that a normal directory listing does not show, a known hiding place. Paths that matter: `C:\Windows\System32` (system binaries), `C:\Program Files` (installed applications), `C:\Users\<user>` profiles with `AppData` and `Temp` (per-user, writable without administrator rights).
 
-> **Exam trap.** HKCU affects one user and needs no administrator rights; HKLM affects the whole computer and needs administrator rights. A persistence entry in HKLM therefore tells you the attacker already had administrative access.
+> **Exam trap.** HKCU affects one user, who can change it without administrator rights; HKLM affects the whole computer. A Run value under HKLM starts at the logon of every user, one under HKCU only at that user's logon, so read the hive before judging the scope of a persistence entry. Machine-wide changes are normally an administrator's task: an HKLM entry from an unknown program raises the question of how it obtained the rights to write there.
 
 <!-- section: windows-event-logs | objectives: 3.2.1 -->
 ## Windows event logs
@@ -86,7 +86,7 @@ Windows records events in logs viewed with Event Viewer (`.evtx` files in `C:\Wi
 | 4720 | Security | A user account was created |
 | 4732 | Security | A member was added to a security-enabled local group |
 | 1102 | Security | The audit log was cleared |
-| 7045 | System | A new service was installed |
+| 4697 | Security | A service was installed in the system |
 
 The **logon type** field of 4624 and 4625 tells how the account logged on:
 
@@ -177,7 +177,7 @@ Syslog messages carry a facility (the source, such as `auth` or `kern`) and a **
 
 - Kernel mode controls everything; user-mode processes have a PID, a parent, threads, virtual memory and an account's privileges (SID on Windows, UID on Linux, root is UID 0).
 - Normal Windows tree: `wininit.exe` starts `services.exe` and `lsass.exe`; `services.exe` starts `svchost.exe`. Wrong parent, wrong path, misspelled name or duplicate `lsass.exe` = suspicious.
-- Registry: HKLM machine-wide (administrator rights), HKCU per user; Run keys, services and scheduled tasks are persistence locations. NTFS alternate data streams hide data.
-- Event IDs: 4624/4625 logons (type 3 network, 10 RDP), 4688 process creation, 4720 account created, 1102 log cleared, 7045 service installed.
+- Registry: HKLM machine-wide, HKCU per user; Run keys, services and scheduled tasks are persistence locations. NTFS alternate data streams hide data.
+- Event IDs: 4624/4625 logons (type 3 network, 10 RDP), 4688 process creation, 4720 account created, 1102 log cleared, 4697 service installed.
 - Linux: systemd is PID 1, daemons run services, cron schedules tasks; `/etc/shadow` holds hashes; setuid and 777 permissions deserve a look.
 - Linux logs: `auth.log` or `secure` for authentication; syslog severity 0 (Emergency) is the most severe, 7 (Debug) the least.

@@ -5,7 +5,7 @@ The same network that a SOC monitors is also full of technologies that hide what
 
 **Access control lists.** An ACL drops or permits traffic at Layers 3 and 4. For visibility it has two effects:
 
-- Traffic denied at the edge never reaches the sensors behind it: an IDS inside the network does not see the scans the edge ACL dropped, and the only record is the ACL's own log entry, if logging is enabled on that entry (log messages are summarized and rate-limited on routers, so they are not a complete record).
+- Traffic denied at the edge never reaches the sensors behind it: an IDS inside the network does not see the scans the edge ACL dropped, and the only record is the ACL's own log entry, if logging is enabled on that entry (log messages are summarized and rate-limited on routers, so they are not a complete record; the ACL's match counters in `show access-lists` keep counting regardless of the logging interval).
 - ACLs give only Layer 3–4 information (addresses, ports, protocol, permit or deny), nothing about users or content.
 
 **NAT and PAT.** Translation replaces addresses (and, for PAT, ports). With PAT, hundreds of internal hosts share one public address.

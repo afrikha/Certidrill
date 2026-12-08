@@ -12,7 +12,7 @@ NIST (SP 800-150) defines **threat intelligence (TI)** as threat information tha
 | Tactical | Analysts, detection engineers | Tactics, techniques and procedures (TTPs) | "The group uses scheduled tasks for persistence" |
 | Technical | Security tools | Indicators of compromise (IOCs): hashes, IP addresses, domains, URLs | A feed of malicious domains loaded into the DNS security service |
 
-Sources include open-source intelligence (OSINT), commercial feeds, vendor research teams such as Cisco Talos, sector sharing groups (ISACs) and government agencies. Intelligence is exchanged in machine-readable form with **STIX** (the language describing indicators, actors and campaigns) carried over **TAXII** (the transport protocol), and its sharing limits are marked with the **Traffic Light Protocol** (TLP:RED, TLP:AMBER, TLP:GREEN, TLP:CLEAR).
+Sources include open-source intelligence (OSINT), commercial feeds, vendor research teams such as Cisco Talos, sector sharing groups (ISACs) and government agencies. Intelligence is exchanged in machine-readable form with **STIX** (the language describing indicators, actors and campaigns) carried over **TAXII** (the transport protocol), and its sharing limits are marked with the **Traffic Light Protocol** (TLP:RED, TLP:AMBER+STRICT, TLP:AMBER, TLP:GREEN, TLP:CLEAR).
 
 > **Exam tip.** IOCs at the bottom of the "pyramid of pain" (hashes, IP addresses, domains) are easy for an attacker to change; TTPs at the top are hard to change. Intelligence about TTPs has a longer useful life than a list of hashes.
 

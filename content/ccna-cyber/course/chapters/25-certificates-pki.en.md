@@ -1,4 +1,4 @@
-Certificates bind a public key to an identity, so that a client can trust the server it encrypts to. They make HTTPS, VPNs, signed code and secure email possible, and they also blind the SOC: encrypted sessions hide payloads from IDS signatures, and attackers obtain valid certificates too. CCNA Cybersecurity items show a certificate's fields, a TLS handshake in Wireshark or a cipher suite name and ask which component is which, what crosses the network, which key does what, and what an analyst can still see.
+Certificates bind a public key to an identity, so that a client can trust the server it encrypts to. They also blind the SOC: encrypted sessions hide payloads from IDS signatures, and attackers obtain valid certificates too. CCNA Cybersecurity items show a certificate's fields, a TLS handshake in Wireshark or a cipher suite name and ask which component is which, what crosses the network, which key does what, and what an analyst can still see.
 
 <!-- section: symmetric-asymmetric | objectives: 2.10.1 -->
 ## Symmetric and asymmetric cryptography
@@ -9,8 +9,6 @@ Certificates bind a public key to an identity, so that a client can trust the se
 | Speed | Fast: used for bulk data | Slow: used for small data (keys, signatures) |
 | Examples | AES (128, 256), ChaCha20; 3DES and RC4 are obsolete | RSA, Diffie-Hellman, elliptic curve (ECDH, ECDSA, EdDSA) |
 | Problem | Distributing the key securely; one key per pair of parties | Proving that a public key belongs to who claims it (solved by certificates) |
-
-Comparable strength (NIST SP 800-57): a 2048-bit RSA key gives about 112 bits of security; a 256-bit elliptic curve key about 128 bits, like AES-128 or RSA-3072.
 
 Which key for which goal:
 
@@ -39,7 +37,7 @@ A public key infrastructure (PKI) issues, distributes, validates and revokes cer
 | Certificate revocation list (CRL) | Signed list of revoked serial numbers, downloaded periodically |
 | Online Certificate Status Protocol (OCSP) | Real-time status query for one certificate (good, revoked, unknown); with OCSP stapling, the server attaches a signed OCSP response to the handshake |
 
-To trust a server certificate, the client builds the **chain of trust** from the leaf through each intermediate to a root in its trust store, and checks each certificate: signature valid with the issuer's public key, current date within the validity period, not revoked, name matches (the Subject Alternative Name), key usage allows the purpose, and the issuer has `CA:TRUE` in Basic Constraints.
+To trust a server certificate, the client builds the **chain of trust** from the leaf through each intermediate to a root in its trust store, and checks each certificate: signature valid with the issuer's public key, current date within the validity period, not revoked, name matches (the Subject Alternative Name), key usage allows the purpose, and the issuer has `CA:TRUE` in Basic Constraints. An expired intermediate therefore breaks the path even when the leaf is valid: the server must send a renewed intermediate certificate (one renewed with the same name and key still verifies the existing leaf certificates).
 
 Security impact for the SOC:
 
@@ -136,9 +134,9 @@ The CA's signature covers all these fields: changing any of them invalidates the
 | SSL 3.0 | Deprecated (RFC 7568); vulnerable to POODLE |
 | TLS 1.0, TLS 1.1 | Deprecated (RFC 8996, 2021) |
 | TLS 1.2 (RFC 5246) | Acceptable with AEAD cipher suites and ephemeral key exchange |
-| TLS 1.3 (RFC 8446) | Current; removes static RSA and static DH key exchange, CBC and RC4; always forward secret; handshake encrypted after the ServerHello |
+| TLS 1.3 (RFC 9846, July 2026, which replaces RFC 8446) | Current; removes static RSA and static DH key exchange and all non-AEAD ciphers; always forward secret; handshake encrypted after the ServerHello |
 
-The client offers its versions in the ClientHello and the server chooses. In a TLS 1.3 capture, the ClientHello's legacy version field reads TLS 1.2 (`0x0303`) for compatibility: the real offer is in the `supported_versions` extension (`0x0304` = TLS 1.3), and the ServerHello's `supported_versions` shows the version chosen. A **downgrade attack** forces both sides to an older, weaker version; TLS 1.3 includes protection against it.
+The client offers its versions in the ClientHello and the server chooses. In a TLS 1.3 capture, the ClientHello's legacy version field reads TLS 1.2 (`0x0303`) for compatibility: the real offer is in the `supported_versions` extension (`0x0304` = TLS 1.3), and the ServerHello's `supported_versions` shows the version chosen. A **downgrade attack** forces both sides to an older, weaker version; TLS 1.3 includes protection against it. RFC 9846 also obsoletes RFC 5246 and RFC 8422 (the TLS 1.2 elliptic curve suites) and forbids negotiating TLS 1.0 and 1.1; an older document that cites RFC 8446 for TLS 1.3 describes the same protocol version.
 
 > **Exam tip.** An alert for a server negotiating SSL 3.0, TLS 1.0 or TLS 1.1 is a configuration vulnerability (weak protocol), not proof of an attack. Read the version from `supported_versions`, not from the record header.
 
@@ -150,6 +148,7 @@ The key exchange lets client and server agree on the session secret over an untr
 | Method | How | Forward secrecy | Where |
 | --- | --- | --- | --- |
 | RSA key transport | Client encrypts a pre-master secret with the server's RSA public key | **No**: anyone with the server's private key can decrypt recorded sessions | TLS 1.2 and earlier; removed in TLS 1.3 |
+| Static DH or ECDH (`TLS_DH_RSA_...`, `TLS_ECDH_ECDSA_...`: no E) | The server's DH value is fixed in its certificate | **No**: the server side is not ephemeral | TLS 1.2 and earlier; removed in TLS 1.3 |
 | DHE (ephemeral Diffie-Hellman) | New DH values per session, signed by the server's key | Yes | TLS 1.2, TLS 1.3 |
 | ECDHE (ephemeral elliptic curve DH) | Same, on elliptic curves (X25519, P-256); faster | Yes | TLS 1.2, TLS 1.3 (most common) |
 | PSK | Pre-shared key or session resumption ticket | Only when combined with (EC)DHE | TLS 1.3 resumption, IoT |
@@ -171,7 +170,7 @@ TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
     SHA384       hash for the pseudorandom function (MAC with older CBC suites)
 ```
 
-TLS 1.3 suites name only the AEAD cipher and the hash, because key exchange (`supported_groups`, `key_share` extensions) and authentication (`signature_algorithms`) are negotiated separately. RFC 8446 defines `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`, `TLS_AES_128_CCM_SHA256` and `TLS_AES_128_CCM_8_SHA256`.
+TLS 1.3 suites name only the AEAD cipher and the hash, because key exchange (`supported_groups`, `key_share` extensions) and authentication (`signature_algorithms`) are negotiated separately. RFC 9846 defines `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`, `TLS_AES_128_CCM_SHA256` and `TLS_AES_128_CCM_8_SHA256`.
 
 | Weak element in a suite name | Problem |
 | --- | --- |
@@ -180,7 +179,7 @@ TLS 1.3 suites name only the AEAD cipher and the hash, because key exchange (`su
 | `RC4` | Broken stream cipher, prohibited in TLS (RFC 7465) |
 | `DES`, `3DES` | Short key or 64-bit block |
 | `MD5`, `SHA` (SHA-1) as MAC with `CBC` | Legacy constructions; prefer AEAD (GCM, CCM, ChaCha20-Poly1305) |
-| `RSA` as the key exchange (`TLS_RSA_WITH_...`) | No forward secrecy |
+| `RSA` as the key exchange (`TLS_RSA_WITH_...`), or `DH`/`ECDH` without the E | No forward secrecy |
 
 > **Exam trap.** In `TLS_ECDHE_RSA_WITH_...`, RSA is the **authentication** (signature) algorithm, not the key exchange: the key exchange is ECDHE and the suite is forward secret. In `TLS_RSA_WITH_AES_128_GCM_SHA256`, RSA does both, and there is no forward secrecy.
 
@@ -212,5 +211,5 @@ Other encodings: **DER** is binary; **PEM** is Base64 DER between `-----BEGIN CE
 - The certificate and public key cross the network; private keys and session keys never do. TLS 1.3 encrypts the certificate; ECH (RFC 9849) hides the server name.
 - X.509 v3: version, serial, signature algorithm, issuer, validity, subject, public key, extensions (SAN, Key Usage, EKU, Basic Constraints, CRL DP, AIA).
 - SSL 2.0/3.0, TLS 1.0/1.1 are deprecated; TLS 1.2 and 1.3 are current. TLS 1.3 shows `0x0303` in the legacy field and the real version in `supported_versions`.
-- ECDHE and DHE give forward secrecy; RSA key transport does not and is gone from TLS 1.3. TLS 1.2 suite = key exchange, authentication, cipher, hash; TLS 1.3 suite = AEAD cipher + hash.
+- ECDHE and DHE give forward secrecy; RSA key transport and static DH/ECDH do not and are gone from TLS 1.3 (RFC 9846, which replaced RFC 8446 in July 2026). TLS 1.2 suite = key exchange, authentication, cipher, hash; TLS 1.3 suite = AEAD cipher + hash.
 - PKCS #1 RSA, #7 certificate bundles (no private key), #8 private key, #10 CSR, #11 token API, #12 certificate with private key (`.pfx`, `.p12`).

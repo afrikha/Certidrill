@@ -100,7 +100,7 @@ Other elements of the phase:
 <!-- section: stakeholders | objectives: 5.5.1, 5.5.2, 5.5.3, 5.5.4 -->
 ## Stakeholders across the phases
 
-SP 800-61 Rev. 2 lists the groups every response team depends on, and the guide's other sections show where each one acts:
+SP 800-61 Rev. 2 lists the groups every response team depends on (section 2.4.4) but has no stakeholder-by-phase table: this one places each role where the guide's other sections show it acting. HR's disciplinary role and public affairs' statements are not tied to a phase by the guide; they sit in the containment column only because they usually follow detection.
 
 | Stakeholder | Preparation | Detection and analysis | Containment, eradication and recovery | Post-incident activity |
 | --- | --- | --- | --- | --- |
@@ -121,11 +121,11 @@ SP 800-61 Rev. 2 lists the groups every response team depends on, and the guide'
 <!-- section: cmmc | objectives: 5.5.1, 5.5.2, 5.5.3, 5.5.4 -->
 ## CMMC and the incident response requirements
 
-The exam topic pairs SP 800-61 with **CMMC**, the US Department of Defense's Cybersecurity Maturity Model Certification for defense contractors. Its Incident Response (IR) practices at Level 2 come from NIST SP 800-171 Rev. 2, section 3.6:
+The exam topic pairs SP 800-61 with **CMMC**, the US Department of Defense's Cybersecurity Maturity Model Certification for defense contractors. CMMC levels and assessments are not taught here: this section uses the NIST incident response requirements that federal contractors apply to controlled unclassified information (CUI) in their systems, NIST SP 800-171 Rev. 2, section 3.6:
 
 | SP 800-171 Rev. 2 requirement | Phases it covers |
 | --- | --- |
-| 3.6.1 Establish an operational incident-handling capability that includes preparation, detection, analysis, containment, recovery and user response activities | All four |
+| 3.6.1 Establish an operational incident-handling capability that includes preparation, detection, analysis, containment, recovery and user response activities | Preparation, detection and analysis, containment and recovery (the text does not name eradication or post-incident activity) |
 | 3.6.2 Track, document and report incidents to designated officials and authorities both internal and external to the organization | Detection and analysis (documentation, notification); post-incident reporting |
 | 3.6.3 Test the organizational incident response capability (checklists, walk-through or tabletop exercises, simulations, comprehensive exercises) | Preparation, and lessons learned from the tests |
 
@@ -139,4 +139,4 @@ SP 800-171 also names the stakeholders an effective capability coordinates: miss
 - Containment criteria: damage, evidence preservation, service availability, time and resources, effectiveness, duration. Eradication removes the cause; recovery restores and hardens.
 - Post-incident: lessons learned meeting within several days, follow-up report, incident metrics, evidence retention, program audit.
 - Stakeholders: management, information assurance, IT support, legal, public affairs, HR, business continuity, physical security, system owners, users; match each to what it does in the phase.
-- CMMC Level 2 IR practices = SP 800-171 Rev. 2 3.6.1 (capability across all phases), 3.6.2 (track, document, report), 3.6.3 (test the capability).
+- SP 800-171 Rev. 2 incident response requirements (used here for the CMMC topic): 3.6.1 (operational handling capability), 3.6.2 (track, document, report), 3.6.3 (test the capability).

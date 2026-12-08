@@ -88,7 +88,7 @@ query user
 tasklist /v
 ```
 
-`who` lists the current sessions and `last` the recent logins; `query user` lists the sessions on a Windows server with their state, idle time and logon time, and `tasklist /v` adds the user name of each process.
+`who` lists the current sessions and `last` the recent logins; `query user` lists the sessions on a Windows server with their state, idle time and logon time, `tasklist /v` displays verbose information for each process, and `tasklist /fi "USERNAME eq <user>"` lists only the processes of one account.
 
 > **Exam trap.** A service account is a frequent target because its password rarely changes and it often has broad rights. The profile element that exposes its abuse is **logged-in users/service accounts** (an interactive logon by an account that should only run a service), not running processes.
 

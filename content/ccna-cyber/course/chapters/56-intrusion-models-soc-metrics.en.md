@@ -8,14 +8,14 @@ The Kill Chain describes an intrusion as seven phases that the adversary must co
 | Phase | What the adversary does | What a defender can observe |
 | --- | --- | --- |
 | 1. Reconnaissance | Researches and selects targets: harvests email addresses and staff names, studies the website, scans internet-facing services | Web server logs of crawling, scans in firewall logs; much of it (public sources) is invisible |
-| 2. Weaponization | Couples an exploit with a backdoor into a deliverable payload, for example a malicious document or a trojanized installer | Nothing on the network: it happens on the adversary's side; malware analysis of the payload reveals the builder's artifacts |
+| 2. Weaponization | Couples an exploit with a backdoor into a deliverable payload, for example a malicious document or a trojanized installer | Not observable when it happens: it takes place on the adversary's side; analysis of a captured payload reveals the builder's artifacts, which defenders turn into detections |
 | 3. Delivery | Transmits the weapon to the target: email attachment or link, compromised website, USB drive, supply chain | Email gateway, web proxy and DNS logs; attachment sandbox verdicts |
 | 4. Exploitation | Triggers the payload: a vulnerability is exploited, or the user runs the file | EDR and HIDS alerts, application crashes, an Office process spawning a shell |
 | 5. Installation | Installs a backdoor or remote access tool to keep access (persistence) | New service, Run registry key, scheduled task, web shell, file in a startup folder |
 | 6. Command and Control (C2) | The implant connects out to the adversary's server, giving "hands on keyboard" control | Periodic beacons, long sessions, DNS queries to newly registered domains, connections to known C2 addresses |
 | 7. Actions on Objectives | Pursues the goal: collects and exfiltrates data, destroys or encrypts it, or uses the host to move laterally to further targets | Large outbound transfers, mass file changes, new logons from the compromised host to other systems |
 
-The original paper pairs the phases with six **courses of action** in a matrix: **detect, deny, disrupt, degrade, deceive, destroy**. For example, delivery can be detected by a sandbox, denied by an email filter and disrupted by in-line antivirus; C2 can be detected by an IDS signature, denied by a firewall rule or DNS sinkhole, and deceived by redirecting it.
+The original paper pairs the phases with six **courses of action** in a matrix: **detect, deny, disrupt, degrade, deceive, destroy**. In the paper's example matrix, delivery is detected by a vigilant user, denied by a proxy filter, disrupted by in-line antivirus and degraded by queuing; C2 is detected by a network IDS, denied by a firewall ACL and deceived by a DNS redirect. Learn the six actions and the idea of a control per phase, not the cells of one example.
 
 > **Exam trap.** **Weaponization** happens before any contact with the target, so no log of the victim records it. An email with a malicious attachment arriving in a mailbox is **delivery**; the user opening it and the macro running is **exploitation**; the dropped file that survives a reboot is **installation**.
 
@@ -57,7 +57,7 @@ The Diamond Model's atomic element is the **event**: for every intrusion event, 
 | Infrastructure | The physical and logical communication structures used to deliver the capability and control it | C2 IP addresses and domains, sending email addresses and mail servers, compromised websites, USB drives |
 | Victim | The target: the victim persona (organization, people) and the victim assets (hosts, networks, email addresses, accounts) | The finance department of Example Corp; host 10.20.5.14; `payroll@example.com` |
 
-Infrastructure is **Type 1** when the adversary fully controls it (its own servers) and **Type 2** when it is controlled by an intermediary, often an earlier victim (a compromised web server used as a relay), which hides the adversary.
+The paper distinguishes **Type 1** infrastructure, fully controlled or owned by the adversary, from **Type 2** infrastructure, controlled by a witting or unwitting intermediary (zombie hosts, hop-through points, compromised email accounts): what the victim usually sees, and what hides the adversary's origin.
 
 Each event also carries **meta-features**: timestamp, **phase** (where it sits in a chain such as the Kill Chain), result (success, failure, unknown), direction (for example infrastructure-to-victim), methodology (the class of activity, such as spear phishing) and resources (software, knowledge, funds, access the event needs). Two extended axes link the vertices: the **socio-political** axis (adversary to victim: why this victim, what the adversary wants) and the **technology** axis (capability to infrastructure: how the tool communicates).
 

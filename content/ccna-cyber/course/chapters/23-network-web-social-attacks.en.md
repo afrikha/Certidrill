@@ -1,4 +1,4 @@
-A SOC analyst must name an attack from what it leaves behind: half-open TCP connections, a gratuitous ARP reply for the gateway, `' OR 1=1--` in a URL, or a convincing voice call asking for a password reset. Exam items show a log line, a capture extract or a short story, then ask which attack it is, which CIA property it targets, or which control or data source reveals it.
+A SOC analyst must name an attack from what it leaves behind: half-open TCP connections, a gratuitous ARP reply for the gateway, `' OR 1=1--` in a URL, or a voice call asking for a password reset. Exam items show a log line, a capture extract or a short story, then ask which attack it is, which CIA property it targets, or which control reveals it.
 
 <!-- section: protocol-attacks | objectives: 2.5.1 -->
 ## Protocol-based network attacks
@@ -10,7 +10,7 @@ A protocol-based attack abuses a protocol that trusts what it receives without a
 | ARP spoofing (ARP poisoning) | Unsolicited, unauthenticated ARP replies are accepted | Gratuitous ARP replies; a new MAC address for the gateway's IP | Dynamic ARP Inspection, static ARP entries for critical hosts |
 | MAC flooding (CAM table overflow) | The switch's MAC table has a finite size | Thousands of source MACs on one port; unicast flooding | Port security (maximum MAC addresses) |
 | DHCP starvation | A DHCP server leases addresses to any client MAC that asks | Bursts of DISCOVER messages with random MACs | Port security, DHCP snooping rate limit |
-| Rogue DHCP server (DHCP spoofing) | Clients accept the first OFFER they receive | OFFERs from an unknown server with another gateway or DNS | DHCP snooping (trusted ports only) |
+| Rogue DHCP server (DHCP spoofing) | DHCP does not authenticate servers: a client takes its configuration from whichever OFFER it chooses (RFC 2131 lets it wait for several), so a fast rogue server often wins | OFFERs from an unknown server with another gateway or DNS | DHCP snooping (trusted ports only) |
 | DNS spoofing and cache poisoning | Classic DNS over UDP has no authentication of answers | Answers that differ from the authoritative zone | DNSSEC validation, source port randomisation |
 | IP address spoofing | Routers do not verify source addresses | Impossible sources (private or own addresses from the internet) | Ingress filtering (BCP 38, RFC 2827), uRPF |
 | VLAN hopping (switch spoofing, double tagging) | Dynamic trunk negotiation and the untagged native VLAN | DTP frames from an access port; frames with two 802.1Q tags | Static access ports, unused native VLAN |
@@ -38,7 +38,7 @@ A denial-of-service (DoS) attack targets **availability**. A **distributed** DoS
 09:14:02.120 IP 192.0.2.14.61200 > 203.0.113.10.443: Flags [S], seq 7760321, win 64240
 ```
 
-Many `[S]` from varied sources, the server's `[S.]` (SYN-ACK) answers, and no final ACK: a state-exhaustion attack. SYN cookies let the server avoid storing state until the handshake completes.
+Many `[S]` from varied sources, the server's `[S.]` (SYN-ACK) answers, and no final ACK: a state-exhaustion attack. SYN cookies avoid storing state until the handshake completes.
 
 **Reflection and amplification.** The attacker sends small requests to open UDP services (DNS resolvers, NTP, memcached, CLDAP, SSDP) with the **victim's address as the spoofed source**. The servers send their larger answers to the victim. Reflection hides the attacker; amplification multiplies the volume (answers much larger than requests). UDP has no handshake to prove the source.
 
@@ -80,11 +80,11 @@ Web application attacks arrive inside normal HTTP or HTTPS requests, so a statef
 | In-band, UNION-based | `UNION SELECT` appends the attacker's query results to the page |
 | Blind, Boolean-based | The page changes when an injected condition is true or false |
 | Blind, time-based | An injected delay function shows whether a condition is true |
-| Out-of-band | The database is made to send data over another channel (DNS, HTTP) |
+| Out-of-band | The database is made to send data over another channel, such as an HTTP request to a server the attacker controls |
 
 **Command injection** passes shell metacharacters (`;`, `&&`, `|`, backticks, `$( )`) to an application that builds a system command from input, chaining a second command after the expected one.
 
-Recognise them in web server logs, where the payloads are often URL-encoded (`%27` is `'`, `%20` a space, `%3B` `;`, `%7C` `|`):
+In web server logs the payloads are often URL-encoded (`%27` is `'`, `%20` a space, `%3B` `;`, `%7C` `|`):
 
 ```text
 203.0.113.66 - - [08/Dec/2026:10:02:11 +0000] "GET /products?id=12%27%20OR%20%271%27=%271 HTTP/1.1" 200 48211
@@ -109,7 +109,7 @@ Controls: parameterised queries (prepared statements) against SQL injection; no 
 | Stored (persistent) | In the application's data (comment, profile, ticket) | Every user who views the page runs it |
 | DOM-based | Nowhere on the server: client-side JavaScript writes untrusted data into the page | A crafted URL, often in the fragment after `#`, never sent to the server |
 
-Typical log indicator: `%3Cscript%3E` (an encoded `script` tag), `javascript:` or event handlers such as `onerror=` in a parameter. Controls: context-aware output encoding, input validation, a Content Security Policy (CSP) header, and the `HttpOnly` and `Secure` cookie flags.
+Log indicators: `%3Cscript%3E` (an encoded `script` tag), `javascript:` or handlers such as `onerror=` in a parameter. Controls: context-aware output encoding, input validation, a Content Security Policy (CSP) header, and the `HttpOnly` and `Secure` cookie flags.
 
 Other web attacks the exam may place next to them:
 
@@ -124,7 +124,7 @@ Other web attacks the exam may place next to them:
 <!-- section: social-engineering | objectives: 2.7.1 -->
 ## Social engineering, manual and generative AI
 
-Social engineering manipulates people rather than systems, through trust, authority, urgency, fear or curiosity.
+Social engineering manipulates people through trust, authority, urgency, fear or curiosity.
 
 | Attack | Channel and target |
 | --- | --- |
@@ -136,16 +136,16 @@ Social engineering manipulates people rather than systems, through trust, author
 | Smishing | SMS or messaging apps |
 | Pretexting | An invented scenario (auditor, new employee, vendor) that justifies the request |
 | Baiting | Infected USB drives or "free" downloads left for victims |
-| Tailgating and piggybacking | Physical entry behind an authorised person, without (tailgating) or with (piggybacking) their consent |
+| Tailgating and piggybacking | Physical entry by following an authorised person through a controlled door; sources differ on whether the person's consent separates the two terms |
 | Watering hole | Compromise a website the target group visits |
 | Pharming | Redirect a legitimate name to a fake site (DNS or hosts-file poisoning) |
 | MFA fatigue (push bombing) | Repeated push approval requests until the user accepts one |
 
-**Generative AI** changes the scale and the quality of social engineering rather than its principles:
+**Generative AI** changes the scale and quality of social engineering, not its principles:
 
 | Capability | Effect on the attack | What still helps |
 | --- | --- | --- |
-| Large language models writing messages | Fluent, error-free, personalised spear phishing at the scale of mass phishing, in any language; spelling mistakes are no longer a reliable clue | Check the sender domain, headers (SPF, DKIM, DMARC results) and the link target, not the writing quality |
+| Large language models writing messages | Fluent, personalised spear phishing at the scale of mass phishing, in any language; spelling mistakes are no longer a reliable clue | Check the sender domain, headers (SPF, DKIM, DMARC results) and the link target, not the writing quality |
 | Voice cloning | A vishing call in the voice of a known executive or colleague, from a few seconds of recorded speech | Call back on a known number; verification phrases; no approval of payments by voice alone |
 | Deepfake video | A video meeting where "the CFO" asks for an urgent transfer | Out-of-band confirmation; a second approver for payments |
 
@@ -156,7 +156,7 @@ Phishing-resistant MFA (FIDO2 security keys, passkeys, certificate-based authent
 <!-- section: key-points -->
 ## Key points
 
-- Protocol-based attacks (ARP spoofing, DHCP starvation, rogue DHCP, DNS spoofing, VLAN hopping) abuse protocols that trust unauthenticated messages; the packets are valid.
+- Protocol-based attacks (ARP spoofing, DHCP starvation, rogue DHCP, DNS spoofing, VLAN hopping) abuse unauthenticated messages; the packets are valid.
 - DoS and DDoS target availability: volumetric (bps), protocol (pps, SYN flood), application layer (rps). Reflection spoofs the victim as source; amplification uses larger answers.
 - MITM (on-path) attacks start with ARP or DHCP spoofing, rogue APs, DNS spoofing or BGP hijacking; TLS with certificate validation, HSTS and IPsec defeat them.
 - SQL injection runs in the database (fix: parameterised queries), command injection in the server's shell (fix: no shell calls, allow-lists), XSS in the victim's browser (fix: output encoding, CSP, `HttpOnly`). All three are in OWASP Top 10:2025 A05 Injection.

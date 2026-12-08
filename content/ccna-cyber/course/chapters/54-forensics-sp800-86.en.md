@@ -101,7 +101,7 @@ SHA-256 original, after imaging    3b7e...c91f   match
 Imaged by J. Ortiz, 2026-03-02 14:20 UTC, hardware write-blocker in place
 ```
 
-The 2006 guide names MD5 and SHA-1 as the common algorithms; NIST has since announced the retirement of SHA-1, and current practice uses SHA-256. For logical backups, digests are computed and compared for each file. Every tool used in the collection also gets its digest recorded.
+The 2006 guide names MD5 and SHA-1 as the common algorithms; NIST has since announced that it is transitioning away from SHA-1 for all applications (by December 31, 2030), and current practice uses SHA-256. For logical backups, digests are computed and compared for each file. Every tool used in the collection also gets its digest recorded.
 
 | Copy type | What it captures | Use |
 | --- | --- | --- |

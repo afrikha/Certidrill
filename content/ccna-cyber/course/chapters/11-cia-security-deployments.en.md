@@ -3,7 +3,7 @@ Every security control, alert and incident is about protecting one or more of th
 <!-- section: cia-triad | objectives: 1.1.1 -->
 ## The CIA triad
 
-The three properties come from US federal law and are used by NIST (FIPS 199):
+The three properties are defined in US federal law (44 U.S.C. 3542), and NIST uses those definitions (FIPS 199, FIPS 200):
 
 | Property | NIST definition (short) | Lost when | Typical controls |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ Log management is also a compliance requirement: logs must be retained for a def
 | Boundary to protect | The hypervisor: a **VM escape** lets code in a guest reach the host or other guests | The shared kernel and the container runtime: a **container escape** reaches the host and every other container on it |
 | Built from | An installed operating system or a template | An **image** pulled from a **registry**, often run by an **orchestrator** (Kubernetes) |
 
-NIST SP 800-190 (Application Container Security Guide) groups container risks by component: **images** (unpatched packages, embedded secrets such as passwords or keys, malware), **registries** (insecure connections, stale images, weak access control), **orchestrators** (unrestricted administrative access, mixing workloads of different sensitivity on the same hosts), **containers** themselves (runtime vulnerabilities, unrestricted network access, running as root) and the **host operating system** (a large attack surface, shared kernel). Countermeasures follow: scan images in the build pipeline, sign them and pull only from trusted registries, run containers with least privilege, and use a minimal container-specific host OS.
+NIST SP 800-190 (Application Container Security Guide) groups container risks by component: **images** (unpatched packages, configuration defects such as no non-root user to run as, embedded secrets such as passwords or keys, malware), **registries** (insecure connections, stale images, weak access control), **orchestrators** (unrestricted administrative access, mixing workloads of different sensitivity on the same hosts), **containers** themselves (runtime vulnerabilities, unrestricted network access, insecure runtime configurations such as privileged mode) and the **host operating system** (a large attack surface, shared kernel). Countermeasures follow: scan images in the build pipeline, sign them and pull only from trusted registries, run containers with least privilege, and use a minimal container-specific host OS.
 
 What changes for the analyst:
 
