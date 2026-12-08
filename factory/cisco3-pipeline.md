@@ -36,5 +36,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-5c (bank) | done 2026-12-08: 55 draft questions on 5.3.1 (40 single, 9 multi, 4 dragdrop, 2 ordering; 14/27/14; 18 exhibits), 0 problems; the RESTCONF guide says access must go through AAA, the Model Based AAA page also describes setups without aaa new-model |
 | Q-encor-3c (bank) | done 2026-12-08: 65 draft questions (3.1.3: 37, 3.2.1: 28; 47 single, 11 multi, 5 dragdrop, 2 ordering), 0 problems; interface command spanning-tree guard loop missing from the 17.12 configuration guide, confirmed only by a tech note and a 17.6 command-reference search snippet |
 | Q-encor-6a (bank) | done 2026-12-08: 48 draft questions (6.1.1: 24, 6.2.1: 24; 35 single, 8 multi, 3 dragdrop, 2 ordering; 12/24/12), 0 problems; 4 YANG-JSON (RFC 7951) items may overlap Q-encor-6b (written before 6b existed): check in FIX-bank |
+| Q-encor-4b (bank) | done 2026-12-08: 54 draft questions (18 each on 4.4.1, 4.5.1, 4.6.1; 39 single, 9 multi, 4 dragdrop, 2 ordering; 14/27/13; 17 exhibits), 0 problems; IP SLA return code name Timeout and the score of the inter-device link availability KPI not on any fetched page: FIX-bank |
 
 ## Review / FIX notes
