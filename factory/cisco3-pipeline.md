@@ -57,6 +57,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-23 | 10 questions on 2.2.2 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts and chapter remarks in report |
 | QZ-encor-22 | 10 questions on 2.2.1 (7 single, 1 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; two chapter remarks in report |
 | QZ-encor-31 | 10 questions (3.1.1: 4, 3.1.2: 6; 7 single, 2 multi, 1 dragdrop), check-quiz 0/0; no question relies on the LACP I-versus-s doubt |
+| QZ-encor-33 | 10 questions on 3.2.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; one point backed only by a Cisco example (see report) |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
