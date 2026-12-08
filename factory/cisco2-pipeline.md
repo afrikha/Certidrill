@@ -196,3 +196,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-cyber-31 | 10 questions en+fr (6 single, 3 multi, 1 dragdrop), check-quiz 0/0; chapter 31 points → FIX-ccst-cyber-course: PowerShell execution policy default, unsourced share+NTFS 'most restrictive wins' rule, hosts-file claim (nslookup does not use it, already logged) |
 | QZ-ccst-cyber-41 | 10 questions en+fr (9 objectives), check-quiz 0/0; three facts rest on the chapter only (the term OSINT, scan agents reporting off-network, CIS-CAT) |
 | QZ-ccst-cyber-24 | 10 questions en+fr (2.4.1–2.5.4), check-quiz 0/0; course fixes listed in the report → FIX-ccst-cyber-course |
+| Orchestrator | QZ-ccst-cyber-24 chapter points → FIX-ccst-cyber-course: ch24 IPsec line should say ESP travels inside UDP 4500 with NAT; 'Clientless (SSL/TLS)' VPN row may describe a feature Cisco ASA removed (reported as 9.17, unverified) → verify, keep only as a generic concept if confirmed |
