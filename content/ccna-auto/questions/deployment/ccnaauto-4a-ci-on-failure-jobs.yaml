@@ -1,0 +1,65 @@
+id: ccnaauto-4a-ci-on-failure-jobs
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows the jobs of a GitLab pipeline. In one run, `lint` succeeds and `unit_tests` fails with exit code 1.
+
+    Which jobs of the later stages run?
+exhibits:
+  - id: pipeline
+    title: { en: ".gitlab-ci.yml (extract)" }
+    body: |
+      ```text
+      stages:
+        - test
+        - build
+        - deploy
+        - notify
+
+      lint:
+        stage: test
+        script:
+          - yamllint inventory/
+
+      unit_tests:
+        stage: test
+        script:
+          - python -m unittest discover
+
+      build_image:
+        stage: build
+        script:
+          - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+
+      deploy_staging:
+        stage: deploy
+        script:
+          - ./deploy.sh staging
+
+      notify_team:
+        stage: notify
+        script:
+          - ./notify.sh "pipeline failed"
+        when: on_failure
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`build_image`, `deploy_staging` and `notify_team`, because a failed job affects only its own stage" } }
+    - { id: b, text: { en: "`notify_team` only, because the other jobs run only when all jobs of earlier stages succeed" } }
+    - { id: c, text: { en: "`build_image` only, because it does not use the output of `unit_tests`" } }
+    - { id: d, text: { en: "None, because a pipeline stops all remaining jobs at the first failed job" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The default `when: on_success` runs a job only when all jobs in earlier stages succeed, so the failure of `unit_tests` stops `build_image` and `deploy_staging`. `when: on_failure` runs a job when at least one job in an earlier stage fails, so `notify_team` runs and alerts the team: fail fast, then give feedback.
+  options:
+    a: { en: "A failure in the test stage blocks every later job that uses the default `on_success` condition." }
+    c: { en: "Stages are ordered: a job does not need to use another job's output to be blocked by its failure." }
+    d: { en: "Jobs with `when: on_failure` exist precisely to run after a failure, so not every remaining job stops." }
+references:
+  - title: "Introduction to Continuous Development (CICD) with GitLab"
+    url: https://www.cisco.com/c/dam/en_us/training-events/certifications/expert/intro-to-cicd-pipeline-with-gitlab.pdf
