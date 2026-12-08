@@ -1,0 +1,38 @@
+id: ccnacyber-4c-hdr-ipv6-ext-chain
+objective: "4.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A sensor rule alerts on IPv6 packets whose base header has Next Header 6 (TCP) and whose destination port is 22. It did not alert on the packet in the exhibit, which opened an SSH connection to a server.
+
+    Why did the rule not match?
+exhibits:
+  - id: pkt
+    title: { en: "Headers of the packet (decoded)" }
+    body: |
+      ```text
+      IPv6:  Src 2001:db8:5::44  Dst 2001:db8:1::10  Next Header: 0 (Hop-by-Hop Options)  Hop Limit: 58
+        Hop-by-Hop Options header:   Next Header: 60 (Destination Options)
+        Destination Options header:  Next Header: 44 (Fragment)
+        Fragment header:             Next Header: 6 (TCP)  Offset: 0  M flag: 1
+      TCP:   Src port 49812  Dst port 22  Flags: SYN
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The base header announces Hop-by-Hop Options, and TCP is only reached by following the chain of extension headers." } }
+    - { id: b, text: { en: "IPv6 packets carry no port numbers, so a rule cannot match a destination port in IPv6 traffic." } }
+    - { id: c, text: { en: "The Hop Limit of 58 shows a spoofed packet, which the sensor discards before it applies its rules." } }
+    - { id: d, text: { en: "The Fragment header shows that the TCP header is missing from this packet, so no port can be read in it." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "In IPv6, Next Header identifies the header that immediately follows; it uses the same values as the IPv4 Protocol field and also chains extension headers. Here the base header says 0 (Hop-by-Hop), which points to Destination Options (60), then Fragment (44), and only then TCP (6). A rule that checks only the base header misses the connection; extension header chains are used for exactly this kind of evasion."
+  options:
+    b: { en: "Ports belong to TCP and UDP, not to IP; TCP over IPv6 has the same port fields, as the decoded TCP header shows." }
+    c: { en: "Hop Limit is IPv6's equivalent of TTL and 58 is an ordinary value; it does not indicate spoofing." }
+    d: { en: "This is the first fragment (offset 0), so it contains the TCP header with destination port 22; the M flag only says that more fragments follow." }
+references:
+  - title: "RFC 8200: Internet Protocol, Version 6 (IPv6) Specification"
+    url: https://www.rfc-editor.org/rfc/rfc8200.html

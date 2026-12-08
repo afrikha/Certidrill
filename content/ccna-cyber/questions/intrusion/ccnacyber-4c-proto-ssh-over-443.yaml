@@ -1,0 +1,36 @@
+id: ccnacyber-4c-proto-ssh-over-443
+objective: "4.7.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The egress firewall of a law firm allows workstations to reach the internet only on TCP 80 and 443. The flow records label a six-hour session from workstation 10.1.8.50 to 198.51.100.200, TCP 443, as HTTPS. The analyst follows the TCP stream in the PCAP and sees the beginning shown in the exhibit, followed by binary data.
+
+    Which protocol does the session use, and what does it mean?
+exhibits:
+  - id: stream
+    title: { en: "Follow TCP Stream, ASCII view (first lines)" }
+    body: |
+      ```text
+      SSH-2.0-OpenSSH_9.6
+      SSH-2.0-OpenSSH_9.6
+      ....|.......curve25519-sha256,ecdh-sha2-nistp256,diffie-hellman-group14-sha256
+      ```
+body:
+  options:
+    - { id: a, text: { en: "HTTPS: TLS 1.3 encrypts its handshake, so the first bytes of the stream are random and the text is a coincidence." } }
+    - { id: b, text: { en: "SSH: the workstation runs SSH on port 443 to pass the egress filter, and the encrypted session can carry other traffic." } }
+    - { id: c, text: { en: "HTTP/2: browsers announce the protocol version in a text banner before they switch the connection to binary frames." } }
+    - { id: d, text: { en: "HTTPS: browsers fall back to SSH on port 443 when the TLS handshake fails, which is normal behaviour." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Each SSH side starts the connection with an identification string that begins with `SSH-2.0-`, followed by the key exchange algorithm lists, so the session is SSH regardless of the port. The port only told the flow collector what to expect. SSH to an unknown external host on the HTTPS port bypasses the egress policy and can tunnel any traffic, which the analyst must escalate."
+  options:
+    a: { en: "A TLS stream starts with a binary record header (content type 22 for a handshake), not with readable `SSH-2.0-` banners from both sides." }
+    c: { en: "HTTP/2 does not send an SSH-style banner: over TLS it is negotiated during the TLS handshake, and in cleartext it starts with the `PRI * HTTP/2.0` connection preface." }
+    d: { en: "Browsers do not fall back from HTTPS to SSH; a TLS failure ends the connection or produces a certificate error." }
+references:
+  - title: "7.2. Following Protocol Streams"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html

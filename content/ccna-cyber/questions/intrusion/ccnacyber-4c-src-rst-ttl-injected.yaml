@@ -1,0 +1,43 @@
+id: ccnacyber-4c-src-rst-ttl-injected
+objective: "4.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Users at a branch office report that some news sites stop loading as soon as they open them. An analyst captures the traffic of workstation 10.1.8.22 while it requests a page from 203.0.113.80. The extract in the exhibit starts after the client's SYN.
+
+    What does the capture show?
+exhibits:
+  - id: cap
+    title: { en: "tcpdump -v output (extract, TCP checksum details removed)" }
+    body: |
+      ```text
+      10:14:02.301118 IP (tos 0x0, ttl 52, id 0, offset 0, flags [DF], proto TCP (6), length 60)
+          203.0.113.80.80 > 10.1.8.22.50122: Flags [S.], seq 4012231, ack 2044801114, win 65160, length 0
+      10:14:02.344210 IP (tos 0x0, ttl 64, id 2207, offset 0, flags [DF], proto TCP (6), length 412)
+          10.1.8.22.50122 > 203.0.113.80.80: Flags [P.], seq 1:373, ack 1, win 502, length 372: HTTP: GET /news HTTP/1.1
+      10:14:02.346033 IP (tos 0x0, ttl 63, id 1, offset 0, flags [none], proto TCP (6), length 40)
+          203.0.113.80.80 > 10.1.8.22.50122: Flags [R.], seq 1, ack 373, win 0, length 0
+      10:14:02.389457 IP (tos 0x0, ttl 52, id 51882, offset 0, flags [DF], proto TCP (6), length 1500)
+          203.0.113.80.80 > 10.1.8.22.50122: Flags [.], seq 1:1461, ack 373, win 509, length 1460: HTTP: HTTP/1.1 200 OK
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The web server rejected the GET request with a reset, then sent the page again from a backup server that uses the same address." } }
+    - { id: b, text: { en: "The web server restarted between two packets, which reset its initial TTL and closed the connection." } }
+    - { id: c, text: { en: "A firewall near the web server rewrote the TTL of the server's packets, which made the client drop the connection." } }
+    - { id: d, text: { en: "The reset did not come from the web server: a device close to the client forged it with the server's address." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The server's packets arrive with TTL 52, and its answer to the GET takes about 45 ms, but the reset arrives 2 ms after the GET with TTL 63, one router away from the client. The real server's response then still arrives with TTL 52. The source address of the RST was forged by an on-path device near the client that injected a reset to tear the connection down."
+  options:
+    a: { en: "A backup server would not answer with the original server's sequence numbers 43 ms later, and the 200 OK packet has the same TTL and timing as the server's SYN/ACK, so it comes from the same host." }
+    b: { en: "A restart does not change the initial TTL that an operating system uses, and the server's later packet shows TTL 52 again, so nothing on the server changed." }
+    c: { en: "The server's packets all keep TTL 52; only the RST differs, and it arrives far too fast to have crossed the same path as the server's packets." }
+references:
+  - title: "RFC 791: Internet Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc791.html
+  - title: "RFC 9293: Transmission Control Protocol (TCP)"
+    url: https://www.rfc-editor.org/rfc/rfc9293.html

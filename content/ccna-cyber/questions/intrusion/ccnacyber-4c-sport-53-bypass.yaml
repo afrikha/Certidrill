@@ -1,0 +1,40 @@
+id: ccnacyber-4c-sport-53-bypass
+objective: "4.7.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The edge router of a small manufacturer filters inbound traffic with a stateless access list. Besides the web server's ports, the list permits every TCP and UDP packet whose source port is 53, so that DNS replies can reach internal hosts. An analyst captures the packets in the exhibit on the inside interface.
+
+    What does the source port of these packets indicate?
+exhibits:
+  - id: cap
+    title: { en: "tcpdump output" }
+    body: |
+      ```text
+      $ tcpdump -n -r inside.pcap 'host 198.51.100.90'
+      02:11:40.118220 IP 198.51.100.90.53 > 10.20.1.10.3389: Flags [S], seq 55102931, win 1024, length 0
+      02:11:40.118410 IP 198.51.100.90.53 > 10.20.1.10.445: Flags [S], seq 55102931, win 1024, length 0
+      02:11:40.118598 IP 198.51.100.90.53 > 10.20.1.10.22: Flags [S], seq 55102931, win 1024, length 0
+      02:11:40.118771 IP 198.51.100.90.53 > 10.20.1.10.1433: Flags [S], seq 55102931, win 1024, length 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "198.51.100.90 is a DNS server that returns large replies over TCP to queries made by 10.20.1.10." } }
+    - { id: b, text: { en: "The sender chose source port 53 so that its probes match the DNS rule and reach internal services." } }
+    - { id: c, text: { en: "10.20.1.10 is requesting a zone transfer from 198.51.100.90, which requires several TCP connections." } }
+    - { id: d, text: { en: "198.51.100.90 runs a DNS service, and each SYN asks 10.20.1.10 to register its name with that service." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "These are SYN segments, which open new connections, sent from port 53 to RDP, SMB, SSH and SQL Server ports. A DNS server never opens connections from port 53 to such services. The scanner chose source port 53 because a stateless filter that trusts the source port lets the packets in; a stateful firewall would only admit replies to queries that internal hosts made."
+  options:
+    a: { en: "A DNS reply over TCP belongs to a connection that the client opened to port 53. Here the packets are new SYNs toward the internal host's service ports." }
+    c: { en: "A zone transfer would be a connection from 10.20.1.10 to port 53 of the server, the reverse of these packets." }
+    d: { en: "DNS name registration does not work by opening TCP connections to a host's RDP, SMB or SSH ports." }
+references:
+  - title: "RFC 9293: Transmission Control Protocol (TCP)"
+    url: https://www.rfc-editor.org/rfc/rfc9293.html
+  - title: "tcpdump(1) man page | TCPDUMP & LIBPCAP"
+    url: https://www.tcpdump.org/manpages/tcpdump.1.html

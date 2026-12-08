@@ -1,0 +1,43 @@
+id: ccnacyber-4c-hdr-arp-gratuitous-failover
+objective: "4.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    At 02:14:07 the firewall cluster of a hospital logs a failover from unit A to unit B. At the same second, the network IDS raises "IP-to-MAC change for 10.1.1.1" (the default gateway, owned by the active unit). The analyst finds a single ARP packet at that time, shown in the exhibit; the asset inventory lists `00:1c:73:42:9e:02` as unit B's inside interface, and no other ARP packet claims 10.1.1.1 afterwards.
+
+    What is the most likely explanation?
+exhibits:
+  - id: arp
+    title: { en: "Wireshark packet details (extract)" }
+    body: |
+      ```text
+      Ethernet II, Src: 00:1c:73:42:9e:02, Dst: ff:ff:ff:ff:ff:ff
+      Address Resolution Protocol (request/gratuitous ARP)
+          Hardware type: Ethernet (1)
+          Protocol type: IPv4 (0x0800)
+          Opcode: request (1)
+          [Is gratuitous: True]
+          Sender MAC address: 00:1c:73:42:9e:02
+          Sender IP address: 10.1.1.1
+          Target MAC address: 00:00:00:00:00:00
+          Target IP address: 10.1.1.1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "An attacker is poisoning the hosts' ARP caches to intercept traffic sent to the gateway." } }
+    - { id: b, text: { en: "The packet is malformed, because an ARP request cannot carry the same sender and target IP address." } }
+    - { id: c, text: { en: "A host is checking whether 10.1.1.1 is free before it assigns that address to itself." } }
+    - { id: d, text: { en: "Unit B announced that it now owns the gateway address, so hosts update their caches after the failover." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A gratuitous ARP carries the sender's own IP address as both sender and target and is broadcast so that every host updates its cache. Here the sender MAC is the inventoried interface of unit B, the packet appears exactly when the cluster fails over, and it is not repeated. This is the expected announcement of the new active unit, so the IDS alert is a benign event."
+  options:
+    a: { en: "Poisoning comes from an unknown MAC address and usually repeats to keep the caches poisoned. This MAC belongs to the firewall itself, and the packet is a single one at the failover time." }
+    b: { en: "Identical sender and target IP addresses are exactly what defines a gratuitous ARP; the packet is well formed." }
+    c: { en: "An address conflict probe uses a sender IP address of 0.0.0.0; here the sender IP is 10.1.1.1, which announces ownership instead of testing it." }
+references:
+  - title: "RFC 826: An Ethernet Address Resolution Protocol: Or Converting Network Protocol Addresses to 48.bit Ethernet Address for Transmission on Ethernet Hardware"
+    url: https://www.rfc-editor.org/rfc/rfc826.html
