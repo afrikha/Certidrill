@@ -159,3 +159,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-51 | 10 questions (5 objectives), check-quiz 0/0; chapter 51 'Avoid' row of the risk-treatment table is incomplete → FIX-ccna-cyber-course |
 | QZ-ccna-cyber-45 | 10 questions (7 objectives), check-quiz 0/0 |
 | QZ-ccna-cyber-54 | 10 questions (5.6.1–5.6.4), check-quiz 0/0 on this file |
+| QZ-ccna-cyber-44 | 10 questions (4.8.1), check-quiz 0/0 on this file; chapter 44 points → FIX-ccna-cyber-course: SNI presented as always readable (Encrypted Client Hello not mentioned), MAC flooding wrongly limited to one VLAN, no TCP Fast Open caveat |

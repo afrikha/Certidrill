@@ -1,0 +1,405 @@
+chapter: 44-protocol-headers
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnacyber-qz-44-01
+    objective: "4.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst investigates a suspected ARP spoofing incident on an office VLAN. To review only the answers that hosts sent, and not the questions they asked, the analyst wants a display filter on one ARP header field.
+
+        Which ARP header field and value identify an ARP reply?
+    body:
+      options:
+        - { id: a, text: { en: "Operation (opcode) 1" } }
+        - { id: b, text: { en: "Operation (opcode) 2" } }
+        - { id: c, text: { en: "Hardware type 1" } }
+        - { id: d, text: { en: "Protocol type 0x0800" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The operation field, or opcode, tells requests from replies: 1 is a request and 2 is a reply. Filtering on opcode 2 lists every answer, including the unsolicited replies that an ARP spoofing attack sends without any matching request."
+      options:
+        a: { en: "Opcode 1 marks a request, the broadcast question \"who has this IPv4 address?\"." }
+        c: { en: "Hardware type 1 means Ethernet. Requests and replies on an Ethernet LAN both carry it, so it cannot separate them." }
+        d: { en: "Protocol type 0x0800 means that the addresses being resolved are IPv4 addresses. Requests and replies both carry it." }
+    references:
+      - title: "RFC 826: An Ethernet Address Resolution Protocol: Or Converting Network Protocol Addresses to 48.bit Ethernet Address for Transmission on Ethernet Hardware"
+        url: https://www.rfc-editor.org/rfc/rfc826.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnacyber-qz-44-02
+    objective: "4.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In ten minutes, workstation 10.1.8.40 sends about 900 DNS queries to the internal resolver. Each query is for a different random-looking name, such as `kq3vxz0ptl.example.net`, `w8hn2ycr5a.example.org` and `p0dmz7tqe1.example.com`. Almost every response has RCODE 3.
+
+        What is the most likely explanation?
+    body:
+      options:
+        - { id: a, text: { en: "DNS tunneling, in which the workstation sends data out in the labels of the queried names" } }
+        - { id: b, text: { en: "Fast flux hosting, in which the address of a malicious site changes with every query" } }
+        - { id: c, text: { en: "Malware that uses a domain generation algorithm to find its command-and-control server" } }
+        - { id: d, text: { en: "A cache poisoning attempt, in which forged responses try to guess the query ID" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "RCODE 3 is a name error (NXDOMAIN): the queried name does not exist. Malware with a domain generation algorithm computes many pseudo-random names and tries them in turn. Only the few names that its operator has registered resolve, so the host produces a burst of failed lookups for names that look random."
+      options:
+        a: { en: "Tunneling sends many encoded labels under one domain that the attacker controls, and that domain's server answers them, often with TXT data. Here the names belong to several domains and almost none exists." }
+        b: { en: "Fast flux shows one name that resolves successfully, with very low TTLs and addresses that keep changing. These names do not resolve at all." }
+        d: { en: "Cache poisoning shows forged responses arriving at the resolver for its own queries. Here a workstation sends many queries for different names and receives genuine name errors." }
+    references:
+      - title: "RFC 1035: Domain names - implementation and specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnacyber-qz-44-03
+    objective: "4.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The firewall of an insurance company allows outbound ICMP echo for network troubleshooting. An analyst reviews ICMP traffic from workstation 10.1.8.57 to an external host (exhibit). The same pattern continues for two hours.
+
+        Which conclusion does the exhibit support?
+    exhibits:
+      - id: cap
+        title: { en: "Capture at the internet edge" }
+        body: |
+          ```text
+          tcpdump -n icmp and host 10.1.8.57
+          11:02:14.101 IP 10.1.8.57 > 198.51.100.200: ICMP echo request, id 3021, seq 1, length 64
+          11:02:14.190 IP 198.51.100.200 > 10.1.8.57: ICMP echo reply, id 3021, seq 1, length 1032
+          11:02:15.102 IP 10.1.8.57 > 198.51.100.200: ICMP echo request, id 3021, seq 2, length 64
+          11:02:15.188 IP 198.51.100.200 > 10.1.8.57: ICMP echo reply, id 3021, seq 2, length 1032
+          11:02:16.104 IP 10.1.8.57 > 198.51.100.200: ICMP echo request, id 3021, seq 3, length 64
+          11:02:16.191 IP 198.51.100.200 > 10.1.8.57: ICMP echo reply, id 3021, seq 3, length 1032
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The replies carry data that the requests did not contain, so the echo exchange is a covert channel to the workstation." } }
+        - { id: b, text: { en: "The workstation monitors the host's reachability, and replies are larger because the responder adds its own timestamps." } }
+        - { id: c, text: { en: "The workstation runs a ping sweep, because each request carries a new sequence number." } }
+        - { id: d, text: { en: "The external host pads its replies to discover the path MTU toward the workstation." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "An echo reply must return the data received in the echo request, so a normal reply has the same length as its request. Here every 64-byte request gets a 1032-byte reply, steadily, for two hours: the remote host inserts its own data in the replies. ICMP echo is being used as a tunnel, for example to deliver commands or files to malware on the workstation."
+      options:
+        b: { en: "The echo reply does not add data of its own: it returns what the request carried, with the same identifier and sequence number. Monitoring would show equal lengths in both directions." }
+        c: { en: "A ping sweep sends requests to many addresses of a range. All these requests go to one host; incrementing sequence numbers is the normal behaviour of any ping." }
+        d: { en: "Path MTU discovery relies on the Don't Fragment bit and on ICMP \"fragmentation needed\" errors (type 3, code 4), not on echo replies that are larger than the requests." }
+    references:
+      - title: "RFC 792: Internet Control Message Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc792.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnacyber-qz-44-04
+    objective: "4.8.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A network sensor at a hospital captures a workstation's HTTPS session with 203.0.113.45 on TCP port 443. The session uses TLS 1.3, and the sensor has no access to the session keys, so it cannot decrypt the traffic. The analyst must decide what the capture can still show.
+
+        Which two items can the analyst read in the capture? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The URI path of each request that the browser sent" } }
+        - { id: b, text: { en: "The server name that the client requested in its ClientHello" } }
+        - { id: c, text: { en: "The User-Agent header field that identifies the browser" } }
+        - { id: d, text: { en: "The subject name in the certificate that the server sent" } }
+        - { id: e, text: { en: "The amount of data sent in each direction and its timing" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "TLS encrypts the HTTP messages, not the packets around them. The ClientHello is sent before any key exists, so the server name indication (SNI) that it carries is readable, along with addresses and ports. Packet sizes, byte counts and timing also stay visible: HTTPS hides what is requested, not who talks to which site or how much."
+      options:
+        a: { en: "The request line, including the method and URI path, travels inside the encrypted TLS records." }
+        c: { en: "User-Agent is an HTTP header field, so it is encrypted with the rest of the request." }
+        d: { en: "In TLS 1.3, every handshake message after the ServerHello is encrypted, including the server's Certificate. The certificate was visible in TLS 1.2, not in this session." }
+    references:
+      - title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc8446.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnacyber-qz-44-05
+    objective: "4.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The public web server 203.0.113.10 of an online retailer becomes unreachable. The server does not run an NTP service and synchronizes its clock with an internal server. The exhibit shows the largest flows that the edge router exported during the outage.
+
+        What is happening?
+    exhibits:
+      - id: flows
+        title: { en: "Edge flow records, 15:40 to 15:45" }
+        body: |
+          ```text
+          Src address     Src port   Dst address     Dst port  Proto  Packets  Bytes
+          192.0.2.17      123 (NTP)  203.0.113.10    47211     UDP    9120     4012800
+          198.51.100.33   123 (NTP)  203.0.113.10    3384      UDP    8870     3902800
+          192.0.2.140     123 (NTP)  203.0.113.10    61007     UDP    9410     4140400
+          198.51.100.58   123 (NTP)  203.0.113.10    22950     UDP    9005     3962200
+          (no flow from 203.0.113.10 to UDP port 123 during the period)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The web server is infected and synchronizes its clock with servers that a botnet controls." } }
+        - { id: b, text: { en: "External hosts are flooding an NTP service on the web server with time requests." } }
+        - { id: c, text: { en: "The external NTP servers are scanning the web server's UDP ports to find open services." } }
+        - { id: d, text: { en: "Requests forged with the web server's address make public NTP servers send it large replies." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The flows come from source port 123, so they are replies of NTP servers, and every packet is 440 bytes, sent to random high ports of a server that never queried them. UDP has no handshake, so an attacker sent small requests with 203.0.113.10 as their source address, and the servers reflected larger replies to it: a reflection and amplification attack."
+      options:
+        a: { en: "A client that synchronizes its clock sends requests to port 123 first; the records show no flow at all from the web server to port 123, and thousands of replies per server far exceed clock synchronization." }
+        b: { en: "Requests to an NTP service would go to destination port 123 on the web server. Here port 123 is the source, and the destinations are random high ports." }
+        c: { en: "A port scan sends small probes, mostly to well-known ports. These are thousands of identical 440-byte datagrams per source, each stream aimed at one high port." }
+    references:
+      - title: "UDP-Based Amplification Attacks | CISA"
+        url: https://www.cisa.gov/news-events/alerts/2014/01/17/udp-based-amplification-attacks
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnacyber-qz-44-06
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A user of `example.com` reports a message that claims to come from a bank. The exhibit shows the start of its header section as stored on the mailbox server. The servers that added the trace fields use different time zones.
+
+        In which order did the message pass through the hosts, from the host that submitted it to the mailbox server? To answer, move the appropriate hosts from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: hdr
+        title: { en: "Message header section" }
+        body: |
+          ```text
+          Return-Path: <billing@example.net>
+          Received: from mx1.example.com (mx1.example.com [192.0.2.25])
+                  by mbx2.example.com; Tue, 8 Dec 2026 10:14:09 +0100
+          Received: from relay7.example.org (relay7.example.org [203.0.113.70])
+                  by mx1.example.com; Tue, 8 Dec 2026 04:14:06 -0500
+          Received: from ws-0331 (unknown [198.51.100.144])
+                  by relay7.example.org; Tue, 8 Dec 2026 09:14:02 +0000
+          From: "Example Bank Alerts" <alerts@example.net>
+          To: <j.moreau@example.com>
+          Subject: Your account is locked
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: mbx2, text: { en: "mbx2.example.com" } }
+        - { id: mx1, text: { en: "mx1.example.com [192.0.2.25]" } }
+        - { id: netmx, text: { en: "A mail server of example.net, the domain of the From and Return-Path addresses" } }
+        - { id: ws, text: { en: "ws-0331 [198.51.100.144]" } }
+        - { id: mua, text: { en: "The recipient's mail client, when it downloaded the message from mbx2.example.com" } }
+        - { id: relay7, text: { en: "relay7.example.org [203.0.113.70]" } }
+    answer:
+      sequence: [ws, relay7, mx1, mbx2]
+    explanation:
+      correct:
+        en: "Each SMTP server that accepts a message inserts its Received field at the beginning of the message and never changes the existing ones, so the newest field is on top and the path is read from the bottom up. The bottom field shows relay7.example.org receiving the message from ws-0331 at 198.51.100.144; mx1.example.com received it from relay7; mbx2.example.com received it from mx1. In UTC the stamps confirm it: 09:14:02, 09:14:06, 09:14:09, although the local times, compared as written, look out of order."
+      options:
+        netmx: { en: "No Received field names a host of example.net: the From and Return-Path addresses are claims carried by the message, and the path shows it never passed through the bank's domain." }
+        mua: { en: "Received fields record SMTP transfers between servers. Retrieval by the recipient's client (POP3 or IMAP) adds no trace field, and it happens after the message reaches the mailbox server." }
+    references:
+      - title: "RFC 5321: Simple Mail Transfer Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc5321.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnacyber-qz-44-07
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Access switch SW1 of a manufacturing company serves VLAN 30 (finance) and VLAN 40 (engineering). Users of VLAN 30 report a slow network. The analyst collects the notes in the exhibit; port Gi1/0/14 is a VLAN 30 access port in a meeting room.
+
+        Which two statements are correct? (Choose two.)
+    exhibits:
+      - id: notes
+        title: { en: "Analyst's notes" }
+        body: |
+          ```text
+          SW1 MAC address table: full; 7,912 dynamic entries learned on Gi1/0/14 (VLAN 30)
+          SPAN of Gi1/0/14, about 20,000 frames per second; first four frames decoded:
+            src 3a:91:5c:07:e2:14  dst 6e:0b:d2:41:9a:c3  EtherType 0x0800  length 60
+            src d2:7f:08:aa:31:5b  dst 1c:44:e9:02:7d:16  EtherType 0x0800  length 60
+            src 96:0e:4b:c3:58:a0  dst 52:9b:11:f6:04:e8  EtherType 0x0800  length 60
+            src 0a:d5:72:9e:16:3c  dst e0:63:ad:08:c9:7e  EtherType 0x0800  length 60
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "SW1 can no longer learn addresses, so it floods frames for destinations it has not learned out of every port in VLAN 30." } }
+        - { id: b, text: { en: "The host on Gi1/0/14 also receives frames sent to VLAN 40 hosts, because a full table makes SW1 forward frames like a hub." } }
+        - { id: c, text: { en: "The host on Gi1/0/14 can capture part of the traffic exchanged by other VLAN 30 hosts without poisoning any ARP cache." } }
+        - { id: d, text: { en: "The frames are ARP replies that poison the caches of VLAN 30 hosts to redirect their traffic to Gi1/0/14." } }
+        - { id: e, text: { en: "The random source addresses carry double 802.1Q tags that deliver the frames into VLAN 40." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "Thousands of frames with random source MAC addresses from one port are MAC flooding: they fill the address table until the switch can learn no new entries. A frame whose destination is not in the table is then flooded out of every port of its VLAN, so the host on Gi1/0/14 receives, and can capture, frames exchanged by other VLAN 30 hosts without any ARP trick."
+      options:
+        b: { en: "Flooding stays inside the VLAN of the frame: the attacker sees only traffic of the VLAN that its port belongs to, here VLAN 30." }
+        d: { en: "EtherType 0x0800 announces IPv4 packets. ARP frames carry EtherType 0x0806, and ARP spoofing needs a few replies, not thousands of random source addresses." }
+        e: { en: "Double tagging would show EtherType 0x8100 tags after the source address. These frames carry IPv4 directly; their random source addresses are what floods the table." }
+    references:
+      - title: "Layer 2 Security Features on Cisco Catalyst Layer 3 Fixed Configuration Switches Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/switches/catalyst-3750-series-switches/72846-layer2-secftrs-catl3fixed.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnacyber-qz-44-08
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Engineers of a design firm report that large downloads from a partner's server, 203.0.113.80, keep stopping mid-transfer. The analyst captures on workstation 10.1.8.22 and finds that each download ends with a reset (exhibit; tcpdump shows relative sequence numbers). The workstation accepted the reset and closed the connection.
+
+        Which field indicates that the reset was most likely not sent by the server?
+    exhibits:
+      - id: cap
+        title: { en: "End of one download" }
+        body: |
+          ```text
+          tcpdump -n -v host 203.0.113.80
+          10:14:02.110 IP (tos 0x0, ttl 52, id 8812, offset 0, flags [DF], proto TCP (6), length 1500)
+              203.0.113.80.443 > 10.1.8.22.50514: Flags [.], cksum 0x51d0 (correct), seq 120001:121461, ack 2201, win 501, length 1460
+          10:14:02.111 IP (tos 0x0, ttl 52, id 8813, offset 0, flags [DF], proto TCP (6), length 1500)
+              203.0.113.80.443 > 10.1.8.22.50514: Flags [.], cksum 0x8e27 (correct), seq 121461:122921, ack 2201, win 501, length 1460
+          10:14:02.112 IP (tos 0x0, ttl 61, id 0, offset 0, flags [DF], proto TCP (6), length 40)
+              203.0.113.80.443 > 10.1.8.22.50514: Flags [R], cksum 0x2b6e (correct), seq 122921, win 0, length 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The sequence number 122921, because a reset sent by the server would carry a sequence number outside the window." } }
+        - { id: b, text: { en: "The missing ACK flag, because a receiver accepts a reset only when it also acknowledges data." } }
+        - { id: c, text: { en: "The TTL of 61, because the server's segments of the same connection arrive with a TTL of 52." } }
+        - { id: d, text: { en: "The window of 0, because a reset sent by the server would advertise the window of its previous segments." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Packets from the same host over the same path arrive with the same TTL. The server's data segments arrive with TTL 52, while the reset, which claims the same source, arrives with TTL 61: it left a device several hops closer to the workstation, which forged it. Its sequence number is exactly the next one expected, so the workstation accepted it as valid: the IP header, not the TCP header, betrays the injection."
+      options:
+        a: { en: "The opposite is true: a reset is valid only if its sequence number is in the receiver's window. A forger copies the next expected value precisely so that the reset is accepted." }
+        b: { en: "In an established connection, a reset is checked against the window by its sequence number; it does not need the ACK flag to be accepted." }
+        d: { en: "A reset aborts the connection, so the window it advertises has no meaning; a window of 0 in a reset is ordinary and proves nothing about the sender." }
+    references:
+      - title: "RFC 9293: Transmission Control Protocol (TCP)"
+        url: https://www.rfc-editor.org/rfc/rfc9293.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnacyber-qz-44-09
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The endpoint agent of a Windows 11 workstation detects malware a few seconds after its user read an article on a news site. The exhibit shows the web proxy's log of the workstation's requests during that minute, with the header fields that the proxy recorded.
+
+        Match each finding with the log entry that shows it. Each entry can be used once or not at all.
+    exhibits:
+      - id: proxy
+        title: { en: "Web proxy log, workstation 10.1.8.31" }
+        body: |
+          ```text
+          [1] 14:20:11 GET http://news.example.net/2026/12/rates.html  -> 200  Content-Type: text/html
+              User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)  Referer: -
+          [2] 14:20:11 GET http://news.example.net/static/ads.js  -> 200  Content-Type: application/javascript
+              User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)  Referer: http://news.example.net/2026/12/rates.html
+          [3] 14:20:12 GET http://203.0.113.9/r/7f3a  -> 302  Location: http://203.0.113.9/d/invoice.jpg
+              User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)  Referer: http://news.example.net/
+          [4] 14:20:12 GET http://203.0.113.9/d/invoice.jpg  -> 200  Content-Type: image/jpeg  First bytes: 4D 5A ("MZ")
+              User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)  Referer: http://news.example.net/
+          [5] 14:20:40 POST http://198.51.100.61/gate.php  -> 200  Content-Type: text/plain
+              User-Agent: Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)  Referer: -
+          [6] 14:21:05 GET http://news.example.net/2026/12/markets.html  -> 200  Content-Type: text/html
+              User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)  Referer: http://news.example.net/2026/12/rates.html
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: e1, text: { en: "Entry [1]" } }
+        - { id: e2, text: { en: "Entry [2]" } }
+        - { id: e3, text: { en: "Entry [3]" } }
+        - { id: e4, text: { en: "Entry [4]" } }
+        - { id: e5, text: { en: "Entry [5]" } }
+        - { id: e6, text: { en: "Entry [6]" } }
+      targets:
+        - { id: t1, text: { en: "The request for the compromised page where the infection chain started" } }
+        - { id: t2, text: { en: "The redirection that sent the browser to the attacker's server" } }
+        - { id: t3, text: { en: "The download of an executable disguised as an image" } }
+        - { id: t4, text: { en: "Command-and-control traffic from a program that is not the user's browser" } }
+    answer:
+      mapping: { t1: e1, t2: e3, t3: e4, t4: e5 }
+    explanation:
+      correct:
+        en: "The Referer of entries 3 and 4 shows that the browser was on a page of news.example.net when it was sent to the attacker's server, and the only page of that site open at 14:20:12 is rates.html (entry 1); entry 6 was opened later, from that same article. Entry 3 answers with a 302 whose Location points to the payload, and entry 4 delivers it labelled image/jpeg while its first bytes, MZ, are the signature of a Windows executable. Entry 5 comes from a program announcing Internet Explorer 6 on Windows XP (NT 5.1) on a Windows 11 workstation, with no Referer, posting to a bare IP address: the installed malware checking in."
+      options:
+        e2: { en: "Entry 2 is a script that the article loaded from its own site: a resource of the page, not the request for the page itself, and no entry shows it leading anywhere else." }
+        e6: { en: "Another article of the same site, opened afterwards from the first one, by the user's real browser: normal browsing." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnacyber-qz-44-10
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a user VLAN of an accounting firm, R1 is the only router: link-local address fe80::1, MAC `00:1c:73:42:9e:01`, no first-hop redundancy protocol. MAC `00:50:56:aa:31:07` belongs to workstation WS-17. Since 10:42, the IPv6 traffic that other workstations send off the VLAN reaches WS-17 before R1, and the hosts still list fe80::1 as their default router. The analyst reads the capture in the exhibit.
+
+        Which explanation fits the capture?
+    exhibits:
+      - id: cap
+        title: { en: "Capture on the user VLAN, ICMPv6 only, decoded" }
+        body: |
+          ```text
+          No.   Time      Src MAC            IPv6 src  IPv6 dst  Hop limit  ICMPv6
+          801   10:41:58  00:1c:73:42:9e:01  fe80::1   ff02::1   255        134 Router Advertisement
+                          source link-layer address option 00:1c:73:42:9e:01
+          914   10:42:03  00:50:56:aa:31:07  fe80::1   ff02::1   255        136 Neighbor Advertisement
+                          flags R=1 S=0 O=1, target fe80::1,
+                          target link-layer address option 00:50:56:aa:31:07
+          915   10:42:05  (same as 914; repeated every 2 seconds afterwards)
+          1022  10:42:58  00:1c:73:42:9e:01  fe80::1   ff02::1   255        134 Router Advertisement
+                          source link-layer address option 00:1c:73:42:9e:01
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "WS-17 sends rogue router advertisements so that the hosts choose it as their default router." } }
+        - { id: b, text: { en: "R1 announces a new link-layer address after an interface change, as unsolicited advertisements are meant to do." } }
+        - { id: c, text: { en: "WS-17 resolves the router's link-layer address before it sends traffic off the VLAN, as IPv6 hosts do instead of ARP." } }
+        - { id: d, text: { en: "WS-17 claims the router's address with unsolicited advertisements that make the hosts overwrite their cache entry for fe80::1." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Frames 914 onward leave WS-17's MAC address but use fe80::1 as their IPv6 source: they are Neighbor Advertisements (type 136) sent to all nodes, unsolicited (S=0), with the Override flag set and WS-17's MAC as the target's link-layer address. O=1 tells every host to replace its cached link-layer address for fe80::1, so frames for the default router go to WS-17: neighbor spoofing, the IPv6 counterpart of ARP cache poisoning. The default router itself does not change, which matches what the hosts report."
+      options:
+        a: { en: "Rogue router advertisements are type 134 and would make the hosts adopt WS-17's own address as default router. The only advertisements of type 134 come from R1's MAC, and the hosts still use fe80::1." }
+        b: { en: "Unsolicited advertisements do announce a changed link-layer address, but frame 1022 shows R1 still sending from 00:1c:73:42:9e:01 after 10:42, from a different MAC than the one announced: its address did not change." }
+        c: { en: "Address resolution uses a Neighbor Solicitation (type 135) from the host that needs the address, answered by the owner of fe80::1 with a solicited advertisement (S=1) carrying R1's MAC. WS-17 sends unrequested advertisements to all nodes instead." }
+    references:
+      - title: "RFC 4861: Neighbor Discovery for IP version 6 (IPv6)"
+        url: https://www.rfc-editor.org/rfc/rfc4861.html
