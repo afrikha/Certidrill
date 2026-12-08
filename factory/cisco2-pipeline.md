@@ -33,3 +33,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccna-cyber-3 | 4 chapters (23, 24, 25, 31), 0 problems; 23 and 25 slightly over 2,200 words (FIX course: trim); some RFC numbers and Windows event IDs from memory |
 | C-ccna-auto-6 | 4 chapters (55, 56, 61, 62), 0 problems; → FIX course: ch56 shows the async-task flow with an invented API (Catalyst Center task API unverified) — verify on developer.cisco.com and use the real one |
 | C-ccna-auto-5 | 4 chapters (51–54), 0 problems; developer.cisco.com returned 404 to fetch tools → pyATS/NSO from pubhub.devnetcloud.com and nso-docs.cisco.com (Cisco hosts, added to lib/vendors.ts) |
+| C-ccna-auto-2 | 4 chapters (21, 22, 23, 31), 0 problems; Webex webhook details unverified (developer.webex.com needs JavaScript) |
