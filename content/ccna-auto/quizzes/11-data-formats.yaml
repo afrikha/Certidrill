@@ -1,0 +1,500 @@
+chapter: 11-data-formats
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-11-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer copies a parsing script to a new server that has only a standard Python 3 installation, with no extra package. The script imports four modules to handle JSON, XML and YAML data.
+
+        Which import fails until a package is installed with `pip`?
+    body:
+      options:
+        - { id: a, text: "`import json`" }
+        - { id: b, text: "`import xml.etree.ElementTree as ET`" }
+        - { id: c, text: "`import xml.dom.minidom`" }
+        - { id: d, text: "`import yaml`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `yaml` module comes from PyYAML, a third-party package that is not part of the Python standard library: it is installed with `pip install pyyaml`. JSON and XML parsers ship with Python, so the other imports work on a standard installation.
+      options:
+        a: { en: "`json` is a standard library module: `json.loads`, `json.load`, `json.dumps` and `json.dump` are available without installing anything." }
+        b: { en: "`xml.etree.ElementTree` is the standard library's XML API, available in every Python 3 installation." }
+        c: { en: "`xml.dom.minidom` is also part of the standard library's `xml` package; Cisco NETCONF samples use it to pretty-print replies." }
+    references:
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+      - title: "json — JSON encoder and decoder"
+        url: https://docs.python.org/3/library/json.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-11-02
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An export tool saves the state of two switch ports in the file shown in the exhibit. When a script loads the file with an XML parser, the parser reports an error just after the first `</interface>` end tag.
+
+        What must be changed so that the file is well-formed XML?
+    exhibits:
+      - id: xml
+        title: { en: "ports.xml" }
+        body: |
+          ```text
+          <?xml version="1.0" encoding="UTF-8"?>
+          <interface>
+            <name>GigabitEthernet1/0/1</name>
+            <enabled>true</enabled>
+          </interface>
+          <interface>
+            <name>GigabitEthernet1/0/2</name>
+            <enabled>false</enabled>
+          </interface>
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Rename the second element `interface2`, because sibling elements must have different names." } }
+        - { id: b, text: { en: "Enclose both `interface` elements in one parent element, such as `<interfaces>`." } }
+        - { id: c, text: { en: "Delete the XML declaration, because it is allowed only before a single element." } }
+        - { id: d, text: { en: "Move `name` and `enabled` into attributes of each `interface` element." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A well-formed XML document has exactly one root element, which contains all the others. The file has two top-level `interface` elements, so the parser stops after the first one. Wrapping them in a single parent element such as `<interfaces>` gives the document one root; the two `interface` children then form a list.
+      options:
+        a: { en: "XML expresses a list by repeating the same element name; sibling elements can share a name. The file would still have two root elements." }
+        c: { en: "The XML declaration is optional and is not the problem: without it, the file still has two top-level elements." }
+        d: { en: "Attributes would change where the data sits, not the structure: the file would still contain two `interface` elements at the top level." }
+    references:
+      - title: "Extensible Markup Language (XML) 1.0 (Fifth Edition)"
+        url: https://www.w3.org/TR/xml/
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-11-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads a device description that a previous job saved in `device.json`. It fails with the error shown in the exhibit.
+
+        Which change fixes the script?
+    exhibits:
+      - id: code
+        title: { en: "Script and error" }
+        body: |
+          ```text
+          import json
+
+          with open("device.json") as f:
+              device = json.loads(f)
+          print(device["hostname"])
+
+          TypeError: the JSON object must be str, bytes or bytearray, not TextIOWrapper
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Open the file in binary mode with `open(\"device.json\", \"rb\")` and keep `json.loads(f)`." } }
+        - { id: b, text: { en: "Replace `json.loads(f)` with `json.dumps(f)`, which reads JSON text from a file." } }
+        - { id: c, text: { en: "Replace `json.loads(f)` with `json.load(f)`, which reads JSON from a file object." } }
+        - { id: d, text: { en: "Replace `json.loads(f)` with `json.loads(str(f))`, which passes the file as a string." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `json.load` takes a file object (anything with a `.read()` method) and parses its content; `json.loads` takes a `str`, `bytes` or `bytearray` that already holds the JSON text. The script passes the file object itself to `json.loads`, hence the `TypeError`.
+      options:
+        a: { en: "In binary mode `f` is still a file object, not `bytes`: `json.loads` raises the same `TypeError`, naming `BufferedReader` instead of `TextIOWrapper`." }
+        b: { en: "`json.dumps` serializes a Python object to a JSON string; it does not read anything, and a file object is not JSON serializable." }
+        d: { en: "`str(f)` is the text representation of the file object (`<_io.TextIOWrapper name=...>`), not the file content, so parsing it raises `json.JSONDecodeError`." }
+    references:
+      - title: "json — JSON encoder and decoder"
+        url: https://docs.python.org/3/library/json.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer stores the login banner of router R1 in the variables file shown in the exhibit. A provisioning script parses the file with PyYAML's `safe_load` function and sends the `banner` value to a device API.
+
+        Which Python string does the script send?
+    exhibits:
+      - id: yaml
+        title: { en: "r1.yml" }
+        body: |
+          ```text
+          hostname: R1
+          banner: >
+            Authorized access only.
+            Disconnect now if you are not authorized.
+          ```
+    body:
+      options:
+        - id: a
+          text: '`''Authorized access only.\nDisconnect now if you are not authorized.\n''`'
+        - id: b
+          text: '`''Authorized access only.\n  Disconnect now if you are not authorized.\n''`'
+        - id: c
+          text: '`''Authorized access only. Disconnect now if you are not authorized.\n''`'
+        - id: d
+          text: '`[''Authorized access only.'', ''Disconnect now if you are not authorized.'']`'
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `>` introduces a folded block scalar: the indented lines form one string in which each line break between two non-empty lines becomes a space. The literal style `|` would keep the line break. Either way the value is a single string that ends with one newline.
+      options:
+        a: { en: "This is the value of a literal block scalar, `banner: |`, which keeps the line breaks. The `>` indicator folds them into spaces." }
+        b: { en: "The indentation of a block scalar only marks which lines belong to it; it is removed from the content, and `>` also folds the line break." }
+        d: { en: "A block scalar is one string. A list would need `- ` items or the flow form `[...]`." }
+    references:
+      - title: "YAML Syntax"
+        url: https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-11-05
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A network team keeps its device variables in YAML files that a Python script loads with `yaml.safe_load`. New team members edit the files by hand in different editors, and some of their files fail to load.
+
+        Which two rules must the team follow so that the files load as mappings of keys and values? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Indent nested lines with spaces, never with tab characters." } }
+        - { id: b, text: { en: "Enclose every key in double quotes, as in `\"vlan\": 10`." } }
+        - { id: c, text: { en: "End each `key: value` line of a mapping with a comma." } }
+        - { id: d, text: { en: "Follow the colon after each key with a space, as in `vlan: 10`." } }
+        - { id: e, text: { en: "Start every file with a `---` line, or PyYAML does not load it." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          YAML shows structure with indentation made of spaces; PyYAML raises a `ScannerError` when it meets a tab used for indentation, and its documentation advises not to use tabs at all. A mapping indicator is a colon followed by a space: in a mapping, a line such as `vlan:10` is not read as a key and a value and makes the load fail.
+      options:
+        b: { en: "Quotes around keys are optional in YAML: `vlan: 10` is a valid mapping entry. Double-quoted names are a JSON requirement." }
+        c: { en: "Block mappings separate their entries with line breaks, not commas; commas belong to the flow form `{a: 1, b: 2}`." }
+        e: { en: "`---` marks the start of a document and is optional; a file without it loads normally." }
+    references:
+      - title: "YAML Syntax"
+        url: https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A validation job parses four files that engineers committed to a repository, shown in the exhibit. Each file is parsed by a strict parser of the format that its extension names.
+
+        Match each file with its assessment. Each assessment can be used once or not at all.
+    exhibits:
+      - id: files
+        title: { en: "Committed files" }
+        body: |
+          ```text
+          File a.json:
+          {
+            "hostname": "R1",
+            "vlans": [10, 20]  // access VLANs
+          }
+
+          File b.yml:
+          {hostname: R1, vlans: [10, 20], enabled: true}
+
+          File c.xml:
+          <device>
+            <hostname>R1
+            <vlan>10</hostname>
+            </vlan>
+          </device>
+
+          File d.xml:
+          <interface name="Gi1/0/1" enabled=true>
+            <mtu>1500</mtu>
+          </interface>
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: valid, text: { en: "Valid as written" } }
+        - { id: comment, text: { en: "Contains a comment, which the format does not allow" } }
+        - { id: overlap, text: { en: "Elements overlap instead of nesting inside each other" } }
+        - { id: unquoted, text: { en: "An attribute value is not enclosed in quotes" } }
+        - { id: keys, text: { en: "Keys are not enclosed in double quotes" } }
+        - { id: roots, text: { en: "Has more than one root element" } }
+      targets:
+        - { id: t1, text: "a.json" }
+        - { id: t2, text: "b.yml" }
+        - { id: t3, text: "c.xml" }
+        - { id: t4, text: "d.xml" }
+    answer:
+      mapping: { t1: comment, t2: valid, t3: overlap, t4: unquoted }
+    explanation:
+      correct:
+        en: |
+          JSON has no comment syntax, so `// access VLANs` makes a.json invalid. b.yml uses YAML's flow style, where braces, brackets and unquoted keys are legal: it loads as a mapping with `hostname`, `vlans` and `enabled`. In c.xml, `vlan` starts inside `hostname` but ends after it, so the elements do not nest properly. In d.xml, `enabled=true` has no quotes, and XML requires every attribute value in single or double quotes.
+      options:
+        keys: { en: "Unquoted keys would break a JSON file, but b.yml is YAML: its flow style accepts plain keys, and the other files are not broken by their keys." }
+        roots: { en: "c.xml and d.xml each have a single root element (`device` and `interface`); their problems are the nesting and the attribute quotes." }
+    references:
+      - title: "Extensible Markup Language (XML) 1.0 (Fifth Edition)"
+        url: https://www.w3.org/TR/xml/
+      - title: "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format"
+        url: https://www.rfc-editor.org/rfc/rfc8259
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-11-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reports how many VLANs each switch carries. It receives one XML document per switch from an inventory API and parses it with `xmltodict`, as shown in the exhibit.
+
+        What does the script print?
+    exhibits:
+      - id: code
+        title: { en: "vlan_count.py" }
+        body: |
+          ```text
+          import xmltodict
+
+          replies = {
+              "SW1": "<device><hostname>SW1</hostname><vlan>10</vlan><vlan>20</vlan></device>",
+              "SW2": "<device><hostname>SW2</hostname><vlan>100</vlan></device>",
+          }
+          for name, reply in replies.items():
+              data = xmltodict.parse(reply)
+              print(name, len(data["device"]["vlan"]))
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`SW1 2`, then `SW2 1`" } }
+        - { id: b, text: { en: "`SW1 2`, then `SW2 3`" } }
+        - { id: c, text: { en: "`SW1 2`, then `TypeError: object of type 'int' has no len()`" } }
+        - { id: d, text: { en: "`SW1 2`, then `KeyError: 'vlan'`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `xmltodict` turns a repeated element into a list, so SW1's `vlan` value is `['10', '20']`, of length 2. An element that appears once becomes a single value, not a list of one: SW2's `vlan` value is the string `'100'`, and `len()` counts its three characters. Code that must always get a list passes `force_list` or checks the type.
+      options:
+        a: { en: "One VLAN would give 1 only if `xmltodict` returned a list of one; for a single element it returns the value itself." }
+        c: { en: "`xmltodict` does not convert numbers: every value is a string, and `len()` of a string is its number of characters." }
+        d: { en: "The `vlan` key exists in SW2's dictionary; only its value changes form, from a list to a single string." }
+    references:
+      - title: "dne-dna-code/intro-mdp/netconf/get_interface_list.py at master · CiscoDevNet/dne-dna-code · GitHub"
+        url: https://github.com/CiscoDevNet/dne-dna-code/blob/master/intro-mdp/netconf/get_interface_list.py
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-11-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The file `switches.yml` holds one YAML document per switch, as shown in the exhibit. A script must create `switches.json`, a pretty-printed JSON array that contains one object per switch. The script already imports `json` and `yaml`, and it uses two separate `with` blocks, one after the other: the first reads the YAML file and the second writes the JSON file. Indentation inside the blocks is not shown.
+
+        Which four lines should the script contain, in order? To answer, move the appropriate lines from the list to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: yaml
+        title: { en: "switches.yml" }
+        body: |
+          ```text
+          hostname: SW1
+          vlans: [10, 20]
+          ---
+          hostname: SW2
+          vlans: [30]
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: openyml, text: "`with open(\"switches.yml\") as f:`" }
+        - { id: loadone, text: "`switches = yaml.safe_load(f)`" }
+        - { id: loadall, text: "`switches = list(yaml.safe_load_all(f))`" }
+        - { id: openjson, text: "`with open(\"switches.json\", \"w\") as out:`" }
+        - { id: dumps, text: "`json.dumps(switches, out, indent=2)`" }
+        - { id: dump, text: "`json.dump(switches, out, indent=2)`" }
+        - { id: write, text: "`out.write(switches)`" }
+    answer:
+      sequence: [openyml, loadall, openjson, dump]
+    explanation:
+      correct:
+        en: |
+          The file is a stream of two documents separated by `---`: `yaml.safe_load_all` parses every document and yields them one by one, and `list()` collects them into a list of two dictionaries. `json.dump` then serializes that list as a JSON array and writes it to the open file object; `indent=2` pretty-prints it.
+      options:
+        loadone: { en: "`yaml.safe_load` expects a single document: on this two-document stream PyYAML raises a `ComposerError` (\"expected a single document in the stream\")." }
+        dumps: { en: "`json.dumps` returns a string and writes nothing; it accepts only one positional argument, so passing `out` raises a `TypeError`." }
+        write: { en: "A file opened in text mode writes strings only: `out.write` with a list raises a `TypeError`, and the list is not converted to JSON." }
+    references:
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+      - title: "json — JSON encoder and decoder"
+        url: https://docs.python.org/3/library/json.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A site inventory API returns the JSON body in the exhibit. The team wants to keep the same data in a YAML file that a script loads with PyYAML's `yaml.safe_load`, and it compares five candidate files.
+
+        Which two YAML files produce exactly the same Python data as `json.loads` produces for the JSON body? Choose two.
+    exhibits:
+      - id: docs
+        title: { en: "JSON body and candidate YAML files" }
+        body: |
+          ```text
+          JSON body:
+          {"site": "0420", "vlan": 10, "enabled": true, "vrf": null, "build": "2026-12-08"}
+
+          File 1:
+          site: 0420
+          vlan: 10
+          enabled: true
+          vrf: null
+          build: "2026-12-08"
+
+          File 2:
+          site: "0420"
+          vlan: 10
+          enabled: true
+          vrf: null
+          build: 2026-12-08
+
+          File 3:
+          site: "0420"
+          vlan: "10"
+          enabled: true
+          vrf: ~
+          build: "2026-12-08"
+
+          File 4:
+          site: '0420'
+          vlan: 10
+          enabled: on
+          vrf:
+          build: '2026-12-08'
+
+          File 5:
+          site: "0420"
+          vlan: 10
+          enabled: True
+          vrf: ~
+          build: '2026-12-08'
+          ```
+    shuffle: false
+    body:
+      choose: 2
+      options:
+        - { id: f1, text: { en: "File 1" } }
+        - { id: f2, text: { en: "File 2" } }
+        - { id: f3, text: { en: "File 3" } }
+        - { id: f4, text: { en: "File 4" } }
+        - { id: f5, text: { en: "File 5" } }
+    answer: { optionIds: [f4, f5] }
+    explanation:
+      correct:
+        en: |
+          `json.loads` gives `{'site': '0420', 'vlan': 10, 'enabled': True, 'vrf': None, 'build': '2026-12-08'}`. PyYAML applies YAML 1.1 implicit typing: `on` and `True` load as `True`, an empty value and `~` load as `None`, and single or double quotes keep `0420` and the date as strings. Files 4 and 5 therefore load to the same dictionary.
+      options:
+        f1: { en: "Unquoted, `0420` has a leading zero and loads as an octal integer (272), not as the string `'0420'`." }
+        f2: { en: "Unquoted, `2026-12-08` matches the timestamp format and loads as a `datetime.date`, not as a string." }
+        f3: { en: "Quoted, `\"10\"` loads as the string `'10'`, while the JSON body holds the number 10." }
+    references:
+      - title: "PyYAML Documentation"
+        url: https://pyyaml.org/wiki/PyYAMLDocumentation
+      - title: "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format"
+        url: https://www.rfc-editor.org/rfc/rfc8259
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-11-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An IOS XE router returns the `ietf-interfaces` data in the exhibit to a script that requested XML. The script parses the data twice, once with ElementTree and once with `xmltodict`, and must build the list of the names of the disabled interfaces: `['Loopback0']`.
+
+        Which two expressions return `['Loopback0']`? Choose two.
+    exhibits:
+      - id: code
+        title: { en: "Parsed data" }
+        body: |
+          ```text
+          import xml.etree.ElementTree as ET
+          import xmltodict
+
+          reply = """<interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+            <interface>
+              <name>GigabitEthernet1</name>
+              <enabled>true</enabled>
+            </interface>
+            <interface>
+              <name>Loopback0</name>
+              <enabled>false</enabled>
+            </interface>
+          </interfaces>"""
+
+          root = ET.fromstring(reply)
+          ns = {"if": "urn:ietf:params:xml:ns:yang:ietf-interfaces"}
+          data = xmltodict.parse(reply)
+          ```
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: '`[i.find("if:name", ns).text for i in root.findall("if:interface", ns) if not i.find("if:enabled", ns).text]`'
+        - id: b
+          text: '`[i.find("if:name", ns).text for i in root.findall("if:interface", ns) if i.find("if:enabled", ns).text == "false"]`'
+        - id: c
+          text: '`[i.find("name").text for i in root.iter("interface") if i.find("enabled").text == "false"]`'
+        - id: d
+          text: '`[i["name"] for i in data["interfaces"]["interface"] if i["@enabled"] == "false"]`'
+        - id: e
+          text: '`[i["name"] for i in data["interfaces"]["interface"] if i["enabled"] == "false"]`'
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          XML values are text: both parsers return `'true'` and `'false'` as strings, so the test must compare with the string `"false"`. With ElementTree, the default namespace is part of every tag name, so the searches use the prefix map `ns`. With `xmltodict` (no namespace processing by default), the two repeated `interface` elements become a list of dictionaries whose keys are the child element names.
+      options:
+        a: { en: "`.text` is the non-empty string `'false'`, which is truthy, so `not ...` is never true and the list is empty." }
+        c: { en: "The tags carry the namespace (`{urn:ietf:params:xml:ns:yang:ietf-interfaces}interface`), so `iter(\"interface\")` matches nothing and the list is empty." }
+        d: { en: "The `@` prefix is for XML attributes; `enabled` is a child element, so the key is `enabled` and `i[\"@enabled\"]` raises `KeyError`." }
+    references:
+      - title: "xml.etree.ElementTree — The ElementTree XML API"
+        url: https://docs.python.org/3/library/xml.etree.elementtree.html
+      - title: "dne-dna-code/intro-mdp/netconf/get_interface_list.py at master · CiscoDevNet/dne-dna-code · GitHub"
+        url: https://github.com/CiscoDevNet/dne-dna-code/blob/master/intro-mdp/netconf/get_interface_list.py

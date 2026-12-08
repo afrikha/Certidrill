@@ -80,3 +80,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-2b | 51 questions, validate 0 problems; the six 2.4 data types (full packet, session, transaction, statistical, metadata, alert) have no authoritative definition on an accepted source → clear-cut cases only |
 | Q-ccna-cyber-2a | 50 questions (2.1.1, 2.2.1 × 25), validate 0 problems; web proxy / NGFW / email gateway exhibits use generic formats (no Cisco log-format page fetched) → FIX bank: make sure no answer depends on a vendor-specific field |
 | Q-ccna-cyber-2d | 50 questions (2.7.1, 2.8.1 × 25), validate 0 problems; ATT&CK moved T1656 → T1684.001 → FIX bank/course: grep T1656 and update; no answer should hinge on a technique ID; some exhibit layouts from knowledge |
+| QZ-ccna-auto-11 | 10 questions, check-quiz 0/0; some xmltodict / PyYAML facts confirmed by running code only |
