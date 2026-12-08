@@ -134,3 +134,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccst-cyber-2a | 43 questions en+fr, validate 0 problems; tcpdump -q 'UDP, length N' format unchecked (install refused); MAC flooding and router MAC-header rewrite weakly referenced → FIX bank |
 | Q-ccst-cyber-3a | 52 questions en+fr, validate 0 problems; ch31 wrongly says a modified hosts file shows up in nslookup results (nslookup queries DNS directly) → FIX course ccst-cyber ch31 (en+fr): fix |
 | QZ-ccna-cyber-12 | 10 questions, check-quiz 0/0; four intelligence levels, pyramid of pain, reverse-engineering definition rest on the chapter (no fetched source) → FIX course |
+| Q-ccst-cyber-4a | 44 questions en+fr, validate 0 problems; Nmap exhibits use documented 'Not shown: N closed ports' (newer versions print 'closed tcp ports (reset)') → no answer may depend on that line |
