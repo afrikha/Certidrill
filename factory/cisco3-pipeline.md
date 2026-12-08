@@ -69,6 +69,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-39 | 10 questions on 3.3.4 (6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; chapter 39: ip pim dr-priority found on no fetched Cisco page, Cisco IGMP querier-timeout figures contradictory: FIX-course |
 | QZ-encor-42 | 10 questions (4.2.1: 4, 4.3.1: 6; 6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts and chapter remarks in report |
 | QZ-encor-61 | 10 questions on 6.1.1 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts in report |
+| QZ-encor-44 | 10 questions on 4.5.1 (5 single, 2 multi, 2 dragdrop, 1 ordering: the agent reported 6 single), check-quiz 0/0; one step order inferred (see report) |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
