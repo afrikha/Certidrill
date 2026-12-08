@@ -256,3 +256,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-net-51 | 10 questions en+fr (5.1.1; 5 single, 3 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; chapter points in the report → FIX-ccst-net-course |
 | QZ-ccst-net-61 | 10 questions en+fr (6.1.1: 5, 6.2.1: 5), check-quiz 0/0; SSH 22 / Telnet 23 / TACACS+ 49 and Telnet cleartext not on a fetched page (RFC 4253/854 would source them) → FIX-ccst-net-course |
 | QZ-ccst-net-52 | 10 questions en+fr (5.2.1: 5, 5.3.1: 5), check-quiz 0/0; ch52 output blocks not checked against fetched pages → FIX-ccst-net-course |
+| QZ-ccst-net-62 | 10 questions en+fr (6.3.1), check-quiz 0/0; Q6 ordering arguable (no source order) and Q3 Wi-Fi 6 vs 6E wording → FIX-ccst-net-course. All 15 ccst-net quizzes written |
