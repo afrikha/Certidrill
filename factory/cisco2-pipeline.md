@@ -148,3 +148,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-25 | 10 questions, check-quiz 0/0; review: Q3 'stapled OCSP response is signed by the responder' from RFC 6960 (not fetched); Q6 exhibit uses simplified field labels, not Wireshark's tree labels; Q10 CA renewal goes beyond the chapter (stem rules out AIA fetching) |
 | QZ-ccna-cyber-31 | 10 questions, check-quiz 0/0; chapter points unverified: event 7045 and the '[UFW BLOCK]' log prefix; kernel log fields not documented one by one → FIX-ccna-cyber-course |
 | QZ-ccna-cyber-32 | 10 questions, check-quiz 0/0; chapter claim 'an HKLM Run entry proves administrator rights' not found on an allowed source → left out of the quiz, FIX-ccna-cyber-course |
+| QZ-ccna-cyber-33 | 10 questions covering the 8 objectives, check-quiz 0/0 |
