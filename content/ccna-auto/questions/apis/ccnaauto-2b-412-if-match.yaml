@@ -1,0 +1,45 @@
+id: ccnaauto-2b-412-if-match
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    To avoid overwriting changes made by others, a script reads a site object, edits it and writes it back with a conditional request. Between the read and the write, another administrator changed the same site. The exhibit shows the exchanges.
+
+    Why does the API answer 412?
+exhibits:
+  - id: http
+    title: { en: "HTTP exchanges" }
+    body: |
+      ```text
+      GET /api/v2/sites/42 HTTP/1.1
+      HTTP/1.1 200 OK
+      ETag: "a1f3"
+
+      PUT /api/v2/sites/42 HTTP/1.1
+      If-Match: "a1f3"
+      Content-Type: application/json
+
+      HTTP/1.1 412 Precondition Failed
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The server requires conditional requests, and the PUT did not include a condition" } }
+    - { id: b, text: { en: "The entity tag in If-Match no longer matches the current representation, so the PUT was not applied" } }
+    - { id: c, text: { en: "The copy held by the script is still valid, so the server did not need to apply the PUT" } }
+    - { id: d, text: { en: "The PUT body is not valid JSON, so the server could not evaluate it" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `412 Precondition Failed` means a condition in the request header fields evaluated to false on the server. The other administrator's change gave the site a new entity tag, so `If-Match: "a1f3"` is false and the server must not perform the PUT. The script reads the object again, reapplies its edit and retries.
+  options:
+    a: { en: "A server that requires a conditional request answers 428 Precondition Required (RFC 6585); this PUT carries If-Match." }
+    c: { en: "\"Your copy is still valid\" is 304 Not Modified, an answer to a conditional GET or HEAD, not to a PUT." }
+    d: { en: "Invalid JSON syntax gives 400 Bad Request; 412 is specifically about a failed precondition." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
+  - title: "RFC 6585: Additional HTTP Status Codes"
+    url: https://www.rfc-editor.org/rfc/rfc6585.html

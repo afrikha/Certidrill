@@ -52,3 +52,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccst-net-4 | 4 chapters en+fr (52, 53, 61, 62), 0 problems, 25/25 objectives covered (course complete); IOS/Windows output formats, '% Ambiguous command', console 9600 8N1 not fetched → FIX course: verify |
 | C-ccst-it-3 | 4 chapters en+fr (33, 41, 42, 43), 0 problems, 79/79 objectives covered (course complete); each ≈ 2,000–2,600 words (over fundamentals target, > 2,200 cap for some) → FIX course: trim; some UI labels unverified |
 | Q-ccna-auto-1a | 63 questions (1.1.1, 1.2.1, 1.3.1 × 21), validate 0 problems; TDD questions cite Python unittest docs (no accepted host describes TDD itself) |
+| Q-ccna-auto-2b | 50 questions (2.3.1, 2.4.1 × 25), validate 0 problems; Meraki bad-API-key status ambiguous (404 vs 401 on one page) → no question depends on it |
