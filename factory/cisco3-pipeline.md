@@ -73,6 +73,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te paraÃ
 | QZ-encor-45 | 10 questions on 4.6.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; Q7-Q9 rest on inferences; 2 fixes for chapter 45 in report (FIX-course) |
 | QZ-encor-53 | 10 questions on 5.3.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; Q4 (no ip http server) and Q6 inferred, sources in report; ch53 RFC 7617 wording noted for FIX-course |
 | QZ-encor-52 | 10 questions on 5.2.1-5.2.2 (6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; Q7 (active FTP vs established) inferred from RFC 959; Cisco ACL overview wildcard example error noted, not used (0.0.252.255 absent from encor content) |
+| QZ-encor-62 | 10 questions on 6.2.1-6.3.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; Q4 exhibit follows the RFC 8040 layout (not claimed as IOS XE output); Q7 and Q9 go beyond chapter 62, additions noted for FIX-course |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
@@ -85,6 +86,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te paraÃ
   - ch43: IP SLA responder syntax (`ipaddress`/`port` keywords in the syntax line, absent from the example).
   - ch51: applies a named ACL to VTY lines with `access-class`; the 17.15 Catalyst 9300 ACL guide says named ACLs cannot be applied to VTY lines. RADIUS default ports (1645 vs 1812): chapter gives the IANA ports and sets them explicitly.
   - ch52 (optional additions, from QZ-52): state that an inbound interface ACL also filters traffic addressed to the device, and that `drop` is the default CoPP exceed action (both on fetched Cisco pages).
+  - ch62 (from QZ-62; quiz Q7 and Q9 test these, so add them): `json.dumps()` writes `NaN`/`Infinity` with the default `allow_nan=True`; RFC 7951 Â§6.8 identityref values are qualified with the identity's module name. Optional: list of valid JSON escape sequences.
   - ch53: says RFC 7617 Basic sends the password "on every request"; the RFC only lets the client resend credentials preemptively (MAY). Reword as client practice, not a protocol rule.
   - ch54: still names "Cisco Umbrella" for the DNS layer (table row, exam tip, key points); Umbrella DNS is now Cisco Secure Access DNS Defense (end of sale 2027-01-31, see factory/reports/FIX-encor-bank-security.md).
   - ch63: multivendor SDK and some Catalyst Center paging values not re-verified.
