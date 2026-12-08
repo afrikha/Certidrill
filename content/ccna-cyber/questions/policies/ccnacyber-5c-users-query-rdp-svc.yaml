@@ -1,0 +1,40 @@
+id: ccnacyber-5c-users-query-rdp-svc
+objective: "5.8.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The server profile of DB01, a Windows database server, says that only the two members of the DBA team sign in interactively, by Remote Desktop from the jump host, and that the account `svc_sqlagent` only runs the SQL Server Agent service. During an investigation, an analyst runs `query user` on DB01.
+
+    Which entry departs from the server profile?
+exhibits:
+  - id: qu
+    title: { en: "query user on DB01" }
+    body: |
+      ```text
+      C:\>query user
+       USERNAME              SESSIONNAME        ID  STATE   IDLE TIME  LOGON TIME
+      >dba.mlopez            rdp-tcp#4           2  Active          .  11/24/2026 9:05 AM
+       dba.kchen                                 3  Disc         1:12  11/24/2026 7:48 AM
+       svc_sqlagent          rdp-tcp#7           4  Active          4  11/24/2026 3:17 AM
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The disconnected session of dba.kchen, because a profiled administrator must sign out instead of disconnecting" } }
+    - { id: b, text: { en: "The session of dba.mlopez marked with >, because two administrators should not be signed in at the same time" } }
+    - { id: c, text: { en: "The active Remote Desktop session of svc_sqlagent, because this service account should never sign in interactively" } }
+    - { id: d, text: { en: "None of the entries, because all three accounts are known accounts that the profile of DB01 lists" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The logged-in users and service accounts element of a server profile records who normally holds a session on the server and which accounts only run services. svc_sqlagent is profiled as a service identity, yet it holds an active Remote Desktop session opened at 03:17: an interactive logon by a service account is a classic sign that its password was stolen and is being used by a person. The analyst should find the source of that session and treat the account as compromised."
+  options:
+    a: { en: "A disconnected session of a profiled administrator is not a profile deviation; the profile constrains who signs in and from where, not how a session ends." }
+    b: { en: "The > symbol only marks the session from which query user was run. Both DBA members are allowed to sign in, so two DBA sessions fit the profile." }
+    d: { en: "Being a known account is not enough: the profile also says how each account is used, and a service account must not hold an interactive session." }
+references:
+  - title: "query user | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/query-user
+  - title: "Service Accounts in Windows Server | Microsoft Learn"
+    url: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-service-accounts

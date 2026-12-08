@@ -1,0 +1,44 @@
+id: ccnacyber-5c-proc-ps-php-child
+objective: "5.8.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    WEB02 runs nginx and PHP-FPM. Its server profile lists the nginx master and worker processes, the PHP-FPM master and pool processes, and the usual system processes. An analyst lists the processes running on the server.
+
+    Which process departs from the profile, and why?
+exhibits:
+  - id: ps
+    title: { en: "ps -ef on WEB02 (extract)" }
+    body: |
+      ```text
+      $ ps -ef
+      UID          PID    PPID  C STIME TTY          TIME CMD
+      root           1       0  0 Nov20 ?        00:00:09 /sbin/init
+      root         790       1  0 Nov20 ?        00:00:12 php-fpm: master process (/etc/php/8.3/fpm/php-fpm.conf)
+      www-data     901     790  0 Nov20 ?        00:00:09 php-fpm: pool www
+      root         812       1  0 Nov20 ?        00:00:00 nginx: master process /usr/sbin/nginx
+      www-data     813     812  0 Nov20 ?        00:00:41 nginx: worker process
+      www-data    4417     901  0 02:13 ?        00:00:00 sh -c /var/tmp/.cache/upd
+      www-data    4419    4417 12 02:13 ?        00:41:10 /var/tmp/.cache/upd
+      ```
+body:
+  options:
+    - { id: a, text: { en: "PID 4419, because its parent chain leads to a PHP pool process, which the profile never shows starting a program" } }
+    - { id: b, text: { en: "PID 813, because an nginx worker process should run as root, like the nginx master process" } }
+    - { id: c, text: { en: "PID 790, because the PHP-FPM master process should run as www-data instead of root" } }
+    - { id: d, text: { en: "PID 901, because a PHP-FPM pool process should be a direct child of /sbin/init" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The PPID column links PID 4419 to the shell 4417, which was started by the PHP pool process 901. A web application that spawns a shell to run a hidden binary from /var/tmp is not in the profile: it typically means a web shell or an exploited application. The binary has also used 41 minutes of CPU since 02:13, which fits a cryptocurrency miner."
+  options:
+    b: { en: "nginx starts its master as root and its workers under an unprivileged account such as www-data; this matches the profile." }
+    c: { en: "A PHP-FPM master running as root with pools under www-data is the normal layout; the profile lists both." }
+    d: { en: "Pool processes are children of the PHP-FPM master (PPID 790), which is the expected tree." }
+references:
+  - title: "ps(1) - Linux manual page"
+    url: https://man7.org/linux/man-pages/man1/ps.1.html
+  - title: "Computer Security Incident Handling Guide"
+    url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf
