@@ -1,0 +1,36 @@
+id: encor-3d-ospf-filter-implicit-deny
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R3 is the ABR between area 0 and area 2. An engineer adds the configuration in the exhibit to hide the lab network 10.2.99.0/24 from the rest of the domain. Immediately afterward, the routers in area 0 and area 1 lose their routes to 10.2.1.0/24 and 10.2.2.0/24 as well. The routers in area 2 are not affected.
+
+    What should the engineer do to restore those routes while still hiding the lab network?
+exhibits:
+  - id: cfg
+    title: { en: "R3 changes" }
+    body: |
+      ```text
+      R3(config)# ip prefix-list BLOCK-LAB seq 5 deny 10.2.99.0/24
+      R3(config)# router ospf 1
+      R3(config-router)# area 2 filter-list prefix BLOCK-LAB out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the filter direction to `area 2 filter-list prefix BLOCK-LAB in`." } }
+    - { id: b, text: { en: "Add `ip prefix-list BLOCK-LAB seq 10 permit 0.0.0.0/0 le 32`." } }
+    - { id: c, text: { en: "Apply the list with `area 0 filter-list prefix BLOCK-LAB in` instead." } }
+    - { id: d, text: { en: "Add `area 2 range 10.2.0.0 255.255.0.0` so that area 2 is advertised as one summary." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A prefix list ends with an implicit deny, and `area filter-list` drops every prefix that does not match a permit entry. With only a deny entry, all type 3 LSAs leaving area 2 are filtered. Adding a permit-everything entry after the deny lets the other area 2 prefixes through while 10.2.99.0/24 stays blocked."
+  options:
+    a: { en: "The `in` direction filters type 3 LSAs entering area 2; the lab prefix would then be advertised to the other areas again, and the implicit deny would hit the prefixes sent into area 2." }
+    c: { en: "The same list applied toward area 0 still denies every prefix through its implicit deny, so area 0 would still lose all area 2 routes." }
+    d: { en: "When an area range is configured and the filter-list denies all of its component prefixes, the summary LSA is not sent either, so nothing is restored." }
+references:
+  - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
