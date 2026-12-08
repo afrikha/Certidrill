@@ -1,0 +1,29 @@
+id: ccnaauto-2c-ts-delete-retry-404
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A cleanup script removes old webhook registrations from an internal API. The API documentation says that `DELETE /api/v1/webhooks/{webhookId}` returns `204 No Content` on success and `404 Not Found` if the webhook does not exist.
+
+    The script sends `DELETE /api/v1/webhooks/wh-77`. No response arrives within the client timeout of 30 seconds, so the script sends the same request again and receives `404 Not Found`. A `GET /api/v1/webhooks` sent afterwards does not list `wh-77`.
+
+    What is the most likely explanation?
+body:
+  options:
+    - { id: a, text: { en: "The retry used a different webhook ID, so `wh-77` still exists on the server." } }
+    - { id: b, text: { en: "DELETE is not idempotent, so the retry deleted another webhook and then failed." } }
+    - { id: c, text: { en: "The token expired during the timeout, and the API reports expired tokens with `404`." } }
+    - { id: d, text: { en: "The server processed the first DELETE although its response was lost, so the retry found nothing to delete." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A client timeout only means the response did not arrive; the server may still have completed the request. DELETE is idempotent: the intended effect on the server is the same whether it is sent once or twice, but the response to the second call can differ. Here the first call removed `wh-77`, the retry got the documented `404`, and the list confirms the webhook is gone, so the script can treat this `404` as success."
+  options:
+    a: { en: "The script resent the same request, and the list shows that `wh-77` no longer exists." }
+    b: { en: "DELETE is idempotent, and a request names one resource: it cannot delete a different webhook." }
+    c: { en: "An invalid or expired token is reported with `401 Unauthorized`; nothing in the documentation maps it to `404`." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

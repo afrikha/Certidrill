@@ -1,0 +1,41 @@
+id: ccnaauto-2c-ts-env-key-none
+objective: "2.5.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A script works on the developer's laptop but fails when it runs as a scheduled job on the automation server. The relevant code and the request it sends from the server are shown:
+
+    ```text
+    api_key = os.environ.get("INVENTORY_API_KEY")
+    r = requests.get("https://inventory.example.com/api/v1/sites",
+                     headers={"Authorization": f"Bearer {api_key}"})
+    ```
+
+    ```text
+    GET /api/v1/sites HTTP/1.1
+    Host: inventory.example.com
+    Authorization: Bearer None
+
+    HTTP/1.1 401 Unauthorized
+    ```
+
+    What is the cause of the failure?
+body:
+  options:
+    - { id: a, text: { en: "The API key has been revoked, so the API rejects it." } }
+    - { id: b, text: { en: "The API expects the key in an `X-API-Key` header instead of `Authorization`." } }
+    - { id: c, text: { en: "The `INVENTORY_API_KEY` environment variable is not set for the scheduled job, so no key is sent." } }
+    - { id: d, text: { en: "The scheduled job's account is not allowed to read sites." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The request shows `Bearer None`: `os.environ.get()` returned `None` because the variable does not exist in the environment of the scheduled job, and the f-string turned it into the text `None`. Without a valid credential the API answers `401 Unauthorized`. The variable must be defined for the job (for example from a secrets store), not only in the developer's interactive shell."
+  options:
+    a: { en: "A revoked key would appear in the header as a key value; here no key at all is sent, and the same code works on the laptop." }
+    b: { en: "The same header works from the laptop, so the API accepts the key in `Authorization`." }
+    d: { en: "A permission problem with valid credentials gives `403 Forbidden`; the API cannot know any account from `Bearer None`." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

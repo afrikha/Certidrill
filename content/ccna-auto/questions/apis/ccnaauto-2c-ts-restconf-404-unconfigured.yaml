@@ -1,0 +1,38 @@
+id: ccnaauto-2c-ts-restconf-404-unconfigured
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script reads several settings of R1, an IOS XE router, with RESTCONF. Its request for the hostname (`.../Cisco-IOS-XE-native:native/hostname`) returns `200 OK`. Its request for the monitor logging level fails:
+
+    ```text
+    $ curl -s -o /dev/null -w "%{http_code}\n" -k -u "netops:<password>" \
+      -H "Accept: application/yang-data+json" \
+      "https://192.0.2.30/restconf/data/Cisco-IOS-XE-native:native/logging/monitor/severity"
+    404
+    ```
+
+    On R1, `show running-config | include logging monitor` displays nothing.
+
+    What is the cause of the `404`?
+body:
+  options:
+    - { id: a, text: { en: "Configuration data must be read under `/restconf/operations` instead of `/restconf/data`." } }
+    - { id: b, text: { en: "The `Accept` header must ask for `application/yang-data+xml` to read logging settings." } }
+    - { id: c, text: { en: "The account `netops` is not allowed to read logging settings." } }
+    - { id: d, text: { en: "No `logging monitor` command is configured on R1, so the requested data resource does not exist." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "RFC 8040 requires a RESTCONF server to answer `404 Not Found` when a retrieval request names a data instance that does not exist. The same script and credentials read the hostname, so the URL root, the media type and the authentication are fine; the running configuration confirms that the monitor logging level is not configured, so there is nothing to return."
+  options:
+    a: { en: "`/restconf/operations` holds RPC operations; configuration and state data are under `/restconf/data`, as the working hostname request shows." }
+    b: { en: "Both RESTCONF encodings are supported, and an unsupported encoding gives `406 Not Acceptable`, not `404`." }
+    c: { en: "A permission problem is reported as `401` or `403` (error-tag `access-denied`), not `404`." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.15.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1715/b_1715_programmability_cg/m_1715_prog_restconf.html

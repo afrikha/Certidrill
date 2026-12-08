@@ -1,0 +1,40 @@
+id: ccnaauto-2c-ts-restconf-put-replace
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Interface GigabitEthernet1/0/3 of SW1, an IOS XE switch, has a description, is an access port and is in VLAN 20. An engineer wants to change only its description and sends this RESTCONF request:
+
+    ```text
+    PUT /restconf/data/Cisco-IOS-XE-native:native/interface/GigabitEthernet=1%2F0%2F3 HTTP/1.1
+    Host: 192.0.2.21
+    Authorization: Basic <credentials>
+    Content-Type: application/yang-data+json
+
+    {"Cisco-IOS-XE-native:GigabitEthernet": [{"name": "1/0/3", "description": "Printer-Room-2"}]}
+
+    HTTP/1.1 204 No Content
+    ```
+
+    Afterwards, the interface has the new description, but its access VLAN configuration is gone. Why?
+body:
+  options:
+    - { id: a, text: { en: "A `204` response means the request was only partly applied, and the switch rolled back the VLAN settings." } }
+    - { id: b, text: { en: "PUT replaced the whole interface entry with the body, so the settings missing from the body were removed." } }
+    - { id: c, text: { en: "The slashes of the interface name must not be percent-encoded, so the switch updated another interface." } }
+    - { id: d, text: { en: "The body must be XML, so the switch applied only the parts of the JSON body that it could parse." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "In RESTCONF (RFC 8040), PUT creates or replaces the target data resource with the content of the body; `204 No Content` reports that an existing resource was replaced. Because the body contained only the name and the description, the replaced interface entry no longer holds its switchport settings. To change one leaf and keep the rest, the engineer should use PATCH, which merges the body into the existing data, or PUT on the `description` leaf itself."
+  options:
+    a: { en: "`204 No Content` is a success code: the server fulfilled the request and has no body to return." }
+    c: { en: "Cisco's RESTCONF examples encode the slashes of interface names as `%2F` in the URL, and the description changed on the intended interface." }
+    d: { en: "`application/yang-data+json` is one of the two RESTCONF media types, and the JSON body was applied as written." }
+references:
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.15.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1715/b_1715_programmability_cg/m_1715_prog_restconf.html
