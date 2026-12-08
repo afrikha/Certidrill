@@ -26,3 +26,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | A-ccst-cyber | 5 domains, 83 objectives (1.1, 1.2, 2.1, 2.3 one each; 4.3 split in 7), 16 chapters + intro; weights 0.10/0.20/0.30/0.25/0.15; maxPerObjective 3; check-cert OK. Same CVSS/SP 800-61 rule as ccna-cyber. |
 | Writing | 101 tasks (27 course, 74 bank) queued in factory/cisco2queue.txt; first 10 launched 2026-12-08 |
 | C-ccna-auto-7 | 2 chapters (63, 64), 0 problems; doubt: proxy 407 → requests ProxyError / curl exit 56 from memory |
+| C-ccna-auto-1 | 4 chapters (00, 11, 12, 13), 0 problems; xmltodict checked by running only; git pull on divergent branches needs merge/rebase choice |
