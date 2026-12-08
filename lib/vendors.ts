@@ -199,7 +199,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
         "/en-us/powershell/module/microsoft.powershell.core/", "/en-us/powershell/module/defender/", "/en-us/cpp/build/reference/gs-buffer-security-check",
       ],
-      "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/"],
+      "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],

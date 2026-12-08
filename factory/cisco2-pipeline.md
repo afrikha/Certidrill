@@ -184,3 +184,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-cyber-13 | 10 questions en+fr, check-quiz 0/0 |
 | QZ-ccst-cyber-12 | 10 questions en+fr (1.2.1), check-quiz 0/0; chapter remarks → FIX-ccst-cyber-course: the ransom-payment claim is not on the fetched CISA page; no accepted source for the OWASP IoT Top 10 order |
 | Q-ccst-it-4b | 52 questions en+fr, validate 0/0; Google Cloud / Azure product names checked but not citable (docs.cloud.google.com not an accepted host) |
+| Orchestrator | lib/vendors.ts: support.microsoft.com now accepts /en-us/outlook/ (Q-ccst-it-4c references), vendor tests 40 pass |
