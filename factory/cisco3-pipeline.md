@@ -26,5 +26,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-1c (bank) | done 2026-12-08: 41 draft questions on 1.4.1 (30 single, 7 multi, 3 dragdrop, 1 ordering; 10/21/10), 0 problems; router QoS behaviour taken from the IOS XE 17.x guide written around the ASR 1000, ISR 4000 and Catalyst 8000 may differ |
 | Q-encor-1a (bank) | done 2026-12-08: 63 draft questions (21 each on 1.1.1, 1.1.2, 1.2.1; 46 single, 11 multi, 4 dragdrop, 2 ordering; 16/31/16; 20 exhibits), 0 problems; HSRP-is-Cisco wording in fhrp-multivendor not quoted from a fetched page; sdwan-multi-edge-connections close to encor-1b-sdwan-ha-two (for FIX) |
 | Q-encor-3b (bank) | done 2026-12-08: 37 draft questions on 3.1.2 (27 single, 6 multi, 3 dragdrop, 1 ordering; 9/19/9), 0 problems; the 17.15 guide says LACP members with no partner are suspended (s) while chapter 31 says stand-alone (I): chapter to recheck in FIX-course |
+| Q-encor-3a (bank) | done 2026-12-08: 37 draft questions on 3.1.1, 0 problems; the 17.15 Catalyst 9300 guide contradicts itself on Layer 3 subinterfaces (encor-3a-subif-native-keyword follows the subinterface chapter) |
 
 ## Review / FIX notes
