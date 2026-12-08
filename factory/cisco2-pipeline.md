@@ -93,3 +93,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-23 | 10 questions, check-quiz 0/0; suggested chapter fix (webhook receiver returns 2xx only after durable acceptance) → FIX course ch23 |
 | QZ-ccna-auto-21 | 10 questions, check-quiz 0/0; REST constraints, two Bash behaviours and NX-API response format not on a fetched accepted page → FIX course: verify |
 | QZ-ccna-auto-31 | 10 questions (3.1.1 ×7, 3.7.1 ×3), check-quiz 0/0; Webex and Catalyst Center SDKs left out (docs not fetched); outdated / badly referenced mock questions listed in report → FIX bank platforms |
+| QZ-ccna-auto-32 | 10 questions, check-quiz 0/0; 4 unverified facts and 3 possible chapter-32 errors listed in report → FIX course |
