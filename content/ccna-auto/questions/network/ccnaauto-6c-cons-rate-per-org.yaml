@@ -1,0 +1,39 @@
+id: ccnaauto-6c-cons-rate-per-org
+objective: "6.9.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Two automation servers in different data centers run separate scripts against the same Meraki organization through the Dashboard API. Each script sends about 6 calls per second and has never been throttled when it runs alone. When both run at the same time, both scripts receive responses such as the one in the exhibit.
+
+    What is the cause?
+exhibits:
+  - id: resp
+    title: { en: "Response received by both scripts (headers)" }
+    body: |
+      ```text
+      HTTP/1.1 429 Too Many Requests
+      Retry-After: 1
+      Content-Type: application/json
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The limit of 10 calls per second applies to the organization, and the two scripts together send about 12" } }
+    - { id: b, text: { en: "Both servers reach the dashboard through the same NAT address, and the limit of 10 calls per second applies to each source IP address" } }
+    - { id: c, text: { en: "The two scripts use the same API key, and a key can be used by only one client at a time" } }
+    - { id: d, text: { en: "The dashboard answers 429 when the calls of two clients arrive out of order" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The Meraki Dashboard API limits calls to ten per second per organization, whatever the number of clients or source addresses. Each script alone stays under the limit, but together they send about 12 calls per second, so the API answers 429 and tells each client in `Retry-After` how many seconds to wait. The scripts must share the budget, for example by spreading their calls or running at different times.
+  options:
+    b: { en: "The servers are in different data centers, and the general limit is counted per organization, not per source address; only a few claim endpoints have a per-IP limit." }
+    c: { en: "An API key can be used by several clients at once; 429 reports the call rate, not a key conflict." }
+    d: { en: "429 means too many requests in a given time; ordering plays no part." }
+references:
+  - title: "How to Use the Cisco Meraki Dashboard API"
+    url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+  - title: "RFC 6585: Additional HTTP Status Codes"
+    url: https://www.rfc-editor.org/rfc/rfc6585.html

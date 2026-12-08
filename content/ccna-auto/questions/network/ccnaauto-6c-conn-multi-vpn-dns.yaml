@@ -1,0 +1,45 @@
+id: ccnaauto-6c-conn-multi-vpn-dns
+objective: "6.8.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A remote engineer is connected to the corporate VPN. A script that calls `https://cc.corp.example.com/dna/intent/api/v1/network-device` fails with a name resolution error. The engineer runs the tests in the exhibit. The controller's certificate is issued to `cc.corp.example.com`.
+
+    Which two actions would each let the script reach the controller by its name? (Choose two.)
+exhibits:
+  - id: tests
+    title: { en: "Tests from the laptop" }
+    body: |
+      ```text
+      $ nc -zv 10.10.20.30 443
+      Connection to 10.10.20.30 443 port [tcp/https] succeeded!
+      $ nslookup cc.corp.example.com
+      Server:         192.168.1.1
+      Address:        192.168.1.1#53
+
+      ** server can't find cc.corp.example.com: NXDOMAIN
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Configure the VPN to give the client the corporate DNS servers for the `corp.example.com` domain" } }
+    - { id: b, text: { en: "Add 10.10.20.0/24 to the split-tunnel network list of the VPN" } }
+    - { id: c, text: { en: "Add the entry `10.10.20.30 cc.corp.example.com` to the laptop's hosts file" } }
+    - { id: d, text: { en: "Pass `verify=False` in the script's requests" } }
+    - { id: e, text: { en: "Permit inbound UDP 53 from the internet on the corporate firewall" } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: |
+      The controller is reachable on 10.10.20.30:443 through the tunnel, but the laptop asks its home router (192.168.1.1), which knows nothing about the internal zone. Giving the VPN client the corporate DNS servers for that domain fixes resolution for every internal name; a hosts-file entry fixes it for this one name. Both keep the name in the URL, so the certificate check still matches.
+  options:
+    b: { en: "The address already answers on TCP 443 through the VPN; the problem is resolving the name, not routing." }
+    d: { en: "Certificate checking happens after name resolution; the call fails before any connection, and disabling verification is insecure." }
+    e: { en: "The laptop never queries the corporate DNS servers; opening them to the internet exposes them without fixing the client's resolver." }
+references:
+  - title: "Configure Secure Client with Split Tunneling on an ASA"
+    url: https://www.cisco.com/c/en/us/support/docs/security/anyconnect-secure-mobility-client/119006-configure-anyconnect-00.html
+  - title: "RFC 1035: Domain Names - Implementation and Specification"
+    url: https://www.rfc-editor.org/rfc/rfc1035.html

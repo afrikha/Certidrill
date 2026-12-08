@@ -1,0 +1,41 @@
+id: ccnaauto-6c-conn-proxy-407
+objective: "6.8.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    In a new office, every internet request must go through the proxy `proxy.example.com:3128`. A script that calls an internet API fails there, and the engineer repeats the call with `curl` through the same proxy. The exhibit shows the relevant lines.
+
+    What is the cause of the failure?
+exhibits:
+  - id: curl
+    title: { en: "curl -v (extract)" }
+    body: |
+      ```text
+      > CONNECT api.example.com:443 HTTP/1.1
+      > Host: api.example.com:443
+      >
+      < HTTP/1.1 407 Proxy Authentication Required
+      < Proxy-Authenticate: Basic realm="corp-proxy"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The API rejected the script's API key" } }
+    - { id: b, text: { en: "The proxy could not reach the API and its connection timed out" } }
+    - { id: c, text: { en: "The API server is overloaded and asks the client to retry later" } }
+    - { id: d, text: { en: "The proxy requires the client to authenticate to the proxy itself" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `407 Proxy Authentication Required` comes from the proxy, before any tunnel to the API exists: the client must authenticate to the proxy, which states its scheme in the `Proxy-Authenticate` header. The client then repeats the request with `Proxy-Authorization`; with Python requests, the proxy URL takes the form `http://user:password@proxy.example.com:3128`, with the credentials read from a secret store rather than written in the code.
+  options:
+    a: { en: "A rejected API credential is a 401 from the API server; here the API was never reached." }
+    b: { en: "A proxy that gets no timely answer from the upstream server returns 504 Gateway Timeout." }
+    c: { en: "An overloaded server answers 503 Service Unavailable; 407 concerns authentication to the proxy." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
