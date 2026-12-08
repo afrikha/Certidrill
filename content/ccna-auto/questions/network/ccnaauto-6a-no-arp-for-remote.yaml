@@ -1,0 +1,42 @@
+id: ccnaauto-6a-no-arp-for-remote
+objective: "6.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Linux automation host (`192.168.10.25/24`, default gateway `192.168.10.1`) calls an API at `203.0.113.80`. The call succeeds. The developer then lists the host's neighbor cache and is surprised that the API server is missing.
+
+    Why does the neighbor cache contain no entry for `203.0.113.80`?
+exhibits:
+  - id: out
+    title: { en: "Host output" }
+    body:
+      en: |
+        ```bash
+        $ curl -s -o /dev/null -w "%{http_code}\n" https://203.0.113.80/api/v1/status
+        200
+        $ ip neigh
+        192.168.10.1 dev eth0 lladdr 00:a3:d1:f4:2c:40 REACHABLE
+        192.168.10.31 dev eth0 lladdr 00:50:56:aa:01:31 STALE
+        ```
+body:
+  options:
+    - { id: a, text: { en: "The entry was created and already aged out, because HTTPS connections are short-lived" } }
+    - { id: b, text: { en: "The API server is off the host's subnet, so the host resolved and used the MAC address of its gateway" } }
+    - { id: c, text: { en: "TLS encrypts the Ethernet header, so the host never learns the API server's MAC address" } }
+    - { id: d, text: { en: "The host sends every frame for a public address to the broadcast MAC address" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The host compares `203.0.113.80` with its own subnet `192.168.10.0/24` and finds that it is remote, so it sends the frames to its default gateway: it only needs, and only resolves, the gateway's MAC address. The `192.168.10.1` entry is that resolution; the server's own MAC address is local to a link the host is not on.
+  options:
+    a: { en: "No entry was ever created for the remote server, because a host resolves MAC addresses only for next hops on its own link; the gateway entry shows the resolution that did happen." }
+    c: { en: "TLS protects the application data inside TCP; Ethernet headers are never encrypted by TLS, and the host still needs a destination MAC address for each frame." }
+    d: { en: "Unicast traffic to a remote destination is addressed to the gateway's MAC address, not to the broadcast address." }
+references:
+  - title: "Configure a Gateway of Last Resort that Uses IP Commands"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/16448-default.html
+  - title: "ip-route(8) - Linux manual page"
+    url: https://man7.org/linux/man-pages/man8/ip-route.8.html

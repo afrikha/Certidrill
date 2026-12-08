@@ -1,0 +1,40 @@
+id: ccnaauto-6a-traceroute-no-switch
+objective: "6.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An automation server (`10.10.20.15`) is connected to access switch SW1, which has a management address `10.10.20.5`. SW1 is a Layer 2 switch whose uplink goes to router R1 (`10.10.20.1`). The server runs a traceroute to an API server, and a developer wonders why SW1 is not listed even though every packet crosses it.
+
+    Why is SW1 missing from the output?
+exhibits:
+  - id: out
+    title: { en: "Automation server output" }
+    body:
+      en: |
+        ```bash
+        $ traceroute -n 198.51.100.40
+        traceroute to 198.51.100.40 (198.51.100.40), 30 hops max, 60 byte packets
+         1  10.10.20.1  0.512 ms  0.430 ms  0.401 ms
+         2  10.0.0.2  1.204 ms  1.188 ms  1.150 ms
+         3  198.51.100.40  2.031 ms  1.998 ms  1.962 ms
+        ```
+body:
+  options:
+    - { id: a, text: { en: "SW1 forwards frames without decrementing the TTL, so it never returns an ICMP Time Exceeded message" } }
+    - { id: b, text: { en: "SW1 blocks the ICMP messages that traceroute needs" } }
+    - { id: c, text: { en: "Traceroute lists only firewalls and routers that run a routing protocol" } }
+    - { id: d, text: { en: "SW1's management address is in the server's own subnet, so traceroute hides it" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Traceroute sends probes with a TTL of 1, 2, 3 and so on; each router that decrements the TTL to zero discards the probe and returns an ICMP Time Exceeded message, which reveals that hop. A Layer 2 switch forwards frames by MAC address and does not touch the IP TTL, so it never shows up as a hop.
+  options:
+    b: { en: "Blocked replies would appear as `*` for a hop; here no hop is missing, and a Layer 2 switch is simply not an IP hop." }
+    c: { en: "Any router that decrements the TTL is listed, with or without a routing protocol; firewalls are listed only if they route the traffic." }
+    d: { en: "The management address of a switch is not involved in forwarding transit frames; traceroute lists the routers that the packets cross." }
+references:
+  - title: "Understand Ping and Traceroute Commands"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-software-releases-121-mainline/12778-ping-traceroute.html
