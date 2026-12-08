@@ -136,3 +136,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-12 | 10 questions, check-quiz 0/0; four intelligence levels, pyramid of pain, reverse-engineering definition rest on the chapter (no fetched source) → FIX course |
 | Q-ccst-cyber-4a | 44 questions en+fr, validate 0 problems; Nmap exhibits use documented 'Not shown: N closed ports' (newer versions print 'closed tcp ports (reset)') → no answer may depend on that line |
 | Q-ccst-cyber-3c | 52 questions en+fr (37 single, 9 multi, 4 dragdrop, 2 ordering), validate 0 problems; doubts: French Event Viewer labels not checked on fr-fr pages (same as C-ccst-cyber-3 item 6) → FIX-ccst-cyber-bank; Start-MpScan values from chapter 33 (reference path /powershell/module/defender/ not accepted) |
+| QZ-ccna-cyber-14 | 10 questions, check-quiz 0/0; Q8 states the ASCII authentication type in the stem (RFC 8907 also allows PAP inbound login with no CONTINUE) |
