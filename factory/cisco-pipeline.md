@@ -94,3 +94,5 @@ FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
 - QZ 33–34 → FIX course: chapter 34 claims unconfirmed on Cisco pages — HSRP virtual IP must differ from the interface address; VRRP priority 255 = address owner (RFC only). OSPFv3 router-ID doubt (ch33) still open; no quiz question relies on it.
 | FIX-ccna-bank-services | 178/231 files changed (175 reference titles, 2 rewrites: 4b-nat-inside-role (duplicate), 4d-snoop-rate-starvation (err-disable answer unconfirmed), 4 RFC references added); validate 0/0 |
 - FIX bank services: the two rewrites were not compared with quizzes 42 and 46 (not written yet) → re-run check-quiz once they exist.
+| QZ 44–46 | 3 quizzes, check-quiz 0/0 (also checked against the services rewrites) |
+- QZ 44–46 → FIX course: ch44 "tunnel mode is the default" contradicted by Cisco (IKEv2 default transform set in transport mode; crypto maps transport-only from IOS XE 17.10); ch46 DHCP snooping rate limit → err-disable unconfirmed on the Cisco DHCP page (same doubt as the bank, question rewritten there).
