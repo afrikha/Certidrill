@@ -1,0 +1,39 @@
+id: ccnacyber-1b-did-perimeter-internal
+objective: "1.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Workstation 10.1.20.15 in the user VLAN was infected by malware. The malware opened an SMB session to the file server FS-02 (10.1.50.10). The exhibit shows the relevant configuration and logs.
+
+    Why did the edge firewall rule not stop the session?
+exhibits:
+  - id: ex1
+    title: { en: "Configuration and logs" }
+    body:
+      en: |
+        ```text
+        FW-EDGE  rule 10: deny tcp from outside any to 10.1.50.0/24 port 445   (hits: 1,204)
+        CORE-SW  no ACL between VLAN 20 (users, 10.1.20.0/24) and VLAN 50 (servers, 10.1.50.0/24)
+        FS-02    host firewall: allow tcp from any to local port 445
+        FS-02    SMB session established 10.1.20.15:51544 -> 10.1.50.10:445
+        ```
+body:
+  options:
+    - { id: a, text: { en: "Rule 10 filters port 445, but SMB sessions from workstations use port 139 instead." } }
+    - { id: b, text: { en: "The hit count shows that the edge firewall was overloaded and stopped filtering traffic." } }
+    - { id: c, text: { en: "The host firewall on FS-02 blocked the session, so the session log on FS-02 is a false positive." } }
+    - { id: d, text: { en: "The session never crossed the edge firewall, and no internal layer restricted SMB to the server." } }
+answer:
+  optionId: d
+explanation:
+  correct:
+    en: "The edge firewall only sees traffic between the outside and the inside. A session from VLAN 20 to VLAN 50 stays inside, and both internal layers that could have stopped it are open: no ACL between the VLANs, and a host firewall that admits port 445 from any address. A perimeter-only design leaves nothing to stop an attacker who is already inside."
+  options:
+    a: { en: "The FS-02 log shows the session on port 445. The rule did not apply because the traffic never reached the edge, not because of the port." }
+    b: { en: "The hits show that the rule blocked 1,204 attempts from outside. Nothing indicates that the firewall stopped filtering." }
+    c: { en: "The host firewall rule allows port 445 from any source, and FS-02 logged an established session." }
+references:
+  - title: defense-in-depth - Glossary | CSRC
+    url: https://csrc.nist.gov/glossary/term/defense_in_depth
