@@ -59,6 +59,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-31 | 10 questions (3.1.1: 4, 3.1.2: 6; 7 single, 2 multi, 1 dragdrop), check-quiz 0/0; no question relies on the LACP I-versus-s doubt |
 | QZ-encor-33 | 10 questions on 3.2.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; one point backed only by a Cisco example (see report) |
 | QZ-encor-32 | 10 questions on 3.1.3 (6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0; Q7 (RSTP proposal/agreement ordering) close to encor-3c-rstp-sync, Q5 and Q10 rest partly on an inference: FIX-course |
+| QZ-encor-34 | 10 questions on 3.2.2 (5 single, 3 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; avoids the two logged chapter 34 doubts (OSPFv3 interface form, default E2 type) |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:

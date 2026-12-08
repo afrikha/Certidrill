@@ -1,0 +1,360 @@
+chapter: 34-ospf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-34-01
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company adds area 3 to its OSPFv2 network. R5 has one interface in area 0 and two interfaces in area 3. R5 also redistributes static routes toward a partner network into OSPF.
+
+        Which OSPF roles does R5 have?
+    body:
+      options:
+        - { id: a, text: { en: "An internal router and an ASBR" } }
+        - { id: b, text: { en: "An ABR and an ASBR" } }
+        - { id: c, text: { en: "An ABR, but not an ASBR" } }
+        - { id: d, text: { en: "An ASBR, but not an ABR" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An area border router attaches to several areas, here area 0 and area 3, so R5 is an ABR. A router that brings routing information from another source into OSPF, such as redistributed static routes, is an AS boundary router. The two roles are independent, so R5 holds both (and, with an interface in area 0, it is also a backbone router).
+      options:
+        a: { en: "An internal router has all its interfaces in one area; R5 has interfaces in area 0 and area 3." }
+        c: { en: "Redistributing routes from another source into OSPF is exactly what makes a router an ASBR." }
+        d: { en: "With interfaces in area 0 and area 3, R5 attaches to two areas and is an ABR; redistribution does not remove that role." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-34-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is an internal router of area 1, and R2 is the ABR between area 1 and area 0. On R1, interface Loopback1 has the address 10.1.100.1 255.255.255.0 and is enabled with `ip ospf 1 area 1`. Every other OSPF router shows a route to 10.1.100.1/32 instead of 10.1.100.0/24.
+
+        All OSPF routers, including those in area 1, must receive the route 10.1.100.0/24. Which command meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`R1(config-router)# passive-interface Loopback1`" } }
+        - { id: b, text: { en: "`R2(config-router)# area 1 range 10.1.100.0 255.255.255.0`" } }
+        - { id: c, text: { en: "`R1(config-if)# ip ospf network point-to-point` on Loopback1" } }
+        - { id: d, text: { en: "`R1(config-router)# summary-address 10.1.100.0 255.255.255.0`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          OSPF treats a loopback as a host and advertises it as a /32, whatever mask is configured. With the point-to-point network type on the loopback, OSPF advertises the configured subnet instead, so every router, inside and outside area 1, learns 10.1.100.0/24.
+      options:
+        a: { en: "A passive interface stops sending hellos but its address is advertised exactly as before, still as a /32 for a loopback." }
+        b: { en: "`area range` acts only on the type 3 LSAs R2 sends to the other areas; routers inside area 1 still see the /32 from R1's router LSA." }
+        d: { en: "`summary-address` summarizes external routes on an ASBR; the loopback is an internal OSPF network of area 1, so the command does not change it." }
+    references:
+      - title: "Review OSPF Frequently Asked Questions"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/9237-9.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: ip ospf fast-reroute per-prefix through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-34-03
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 is an internal router of area 1. R2 is the ABR between area 1 and area 0, and R3 is the ABR between area 0 and area 2. The OSPF cost of R1's interface toward R2 is 10, the cost of R2's interface toward R3 is 5, and the cost of R3's interface on 10.2.1.0/24, a LAN in area 2, is 1. R4, a router in area 0, redistributes the partner network 172.20.0.0/16 as an external type 2 route with metric 20. R1's shortest internal path to R4 costs 25.
+
+        Which two routes does R1 install? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An `O IA` route to 10.2.1.0/24 with metric 16" } }
+        - { id: b, text: { en: "An `O IA` route to 10.2.1.0/24 with metric 6" } }
+        - { id: c, text: { en: "An `O IA` route to 10.2.1.0/24 with metric 15" } }
+        - { id: d, text: { en: "An `O E2` route to 172.20.0.0/16 with metric 20" } }
+        - { id: e, text: { en: "An `O E2` route to 172.20.0.0/16 with metric 45" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          R2 advertises 10.2.1.0/24 into area 1 in its own type 3 LSA, with its own cost to the prefix: 5 to R3 plus 1 for the LAN, so 6. R1 adds its cost to reach R2, 10, and installs `O IA` with metric 16. A type 2 external route keeps the metric set by the ASBR, so R1 shows 20 for 172.20.0.0/16 wherever it sits; the internal cost to R4 only breaks ties between equal E2 routes.
+      options:
+        b: { en: "6 is the cost that R2 advertises in its type 3 LSA; R1 must still add the cost of its own interface toward R2." }
+        c: { en: "15 leaves out the cost of R3's interface on the LAN, which is part of the cost R2 advertises." }
+        e: { en: "Adding the internal cost to the ASBR is what a type 1 external metric does; an E2 route keeps the metric 20." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-34-04
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2 is the ABR between area 1 and area 0. Area 1 contains four LANs, 10.1.0.0/24 to 10.1.3.0/24, and R2 reaches each of them with the same OSPF cost. R2 has `area 1 range 10.1.0.0 255.255.252.0` under `router ospf 1`. The LAN 10.1.2.0/24 goes down; the three other LANs stay up.
+
+        What do the routers in area 0 and area 2 see?
+    body:
+      options:
+        - { id: a, text: { en: "They lose 10.1.0.0/22 and receive the three remaining LANs as separate `O IA` routes." } }
+        - { id: b, text: { en: "They lose 10.1.0.0/22 until 10.1.2.0/24 comes back, because every component must be reachable." } }
+        - { id: c, text: { en: "They keep 10.1.0.0/22, and R2 floods area 1's router LSAs into area 0 so that the failure is known." } }
+        - { id: d, text: { en: "They keep the same `O IA` route to 10.1.0.0/22, and their routing tables do not change." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An ABR originates the type 3 LSA for a range as long as at least one component network is reachable, with a cost taken from the component networks. Three LANs remain and all components have the same cost, so the summary LSA does not change and the other areas see nothing. Hiding the instability of one area from the others is a main reason to summarize at the ABR.
+      options:
+        a: { en: "Networks inside a configured range are advertised only through the range; they are not split into separate /24 routes when one component fails." }
+        b: { en: "The range stays advertised while any component network is reachable, not only when all of them are." }
+        c: { en: "Router and network LSAs never leave their area; the other areas learn area 1 only through R2's type 3 LSAs." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-34-05
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R2 must be the ABR between area 1 and area 0. Its GigabitEthernet0/0/0 (10.0.12.2/30) connects to R1, an internal router of area 1 whose interface is enabled with `ip ospf 1 area 1`. Its GigabitEthernet0/0/1 (10.0.23.1/30) connects to R3 in area 0. R2 becomes fully adjacent with R3, but never with R1. Timers, MTU and authentication match on the R1-R2 link.
+
+        What is the cause?
+    exhibits:
+      - id: cfg
+        title: { en: "R2 OSPF configuration" }
+        body: |
+          ```text
+          router ospf 1
+           router-id 2.2.2.2
+           network 10.0.0.0 0.255.255.255 area 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The network statement places GigabitEthernet0/0/0 in area 0, so the area IDs in the R1 and R2 hellos differ." } }
+        - { id: b, text: { en: "The wildcard 0.255.255.255 does not match the /30 mask of GigabitEthernet0/0/0, so OSPF is not enabled there." } }
+        - { id: c, text: { en: "R1 uses an interface command while R2 uses a network statement, and both ends must enable OSPF the same way." } }
+        - { id: d, text: { en: "R2 has no loopback interface in area 0, so it cannot act as an ABR and cannot form adjacencies in area 1." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A `network` statement attaches every interface whose address matches the address and wildcard to the area it names. 10.0.12.2 matches 10.0.0.0 0.255.255.255, so R2's interface toward R1 is in area 0 while R1's end is in area 1. The area ID carried in the hellos must match, so no adjacency forms, and R2 is not an ABR. Placing GigabitEthernet0/0/0 in area 1 fixes it.
+      options:
+        b: { en: "The wildcard is compared with the interface address, not with its mask: 10.0.12.2 falls inside 10.0.0.0 0.255.255.255, so OSPF runs on the interface, in area 0." }
+        c: { en: "`ip ospf area` and `network ... area` are two equivalent ways to enable OSPF on an interface; the hellos do not show which one was used." }
+        d: { en: "An ABR needs interfaces in area 0 and another area, which can be any interfaces; a loopback is not required for that role or for an adjacency." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: ip ospf fast-reroute per-prefix through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html
+      - title: "Troubleshoot OSPF Neighbor Problems"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13699-29.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-34-06
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A company runs multi-area OSPFv3 for IPv6. While reading `show ospfv3 database` on an internal router, an engineer needs to know which LSA carries each piece of information.
+
+        Drag the OSPFv3 LSA on the left to the information it carries on the right. Each LSA can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: rtr, text: { en: "Router-LSA (0x2001)" } }
+        - { id: net, text: { en: "Network-LSA (0x2002)" } }
+        - { id: iap, text: { en: "Inter-area-prefix-LSA (0x2003)" } }
+        - { id: iar, text: { en: "Inter-area-router-LSA (0x2004)" } }
+        - { id: lnk, text: { en: "Link-LSA (0x0008)" } }
+        - { id: intra, text: { en: "Intra-area-prefix-LSA (0x2009)" } }
+      targets:
+        - { id: t1, text: { en: "A router's link-local address, sent to the other routers of one link and flooded no further" } }
+        - { id: t2, text: { en: "The IPv6 prefixes of the area, attached to the router or transit link they belong to" } }
+        - { id: t3, text: { en: "A path to an ASBR located in another area, advertised by an ABR" } }
+        - { id: t4, text: { en: "The list of routers attached to a broadcast link, originated by the link's DR" } }
+    answer:
+      mapping: { t1: lnk, t2: intra, t3: iar, t4: net }
+    explanation:
+      correct:
+        en: |
+          The link-LSA has link-local flooding scope and gives the router's link-local address and the link's prefixes to the routers of that link. In OSPFv3 the router and network LSAs describe only topology, so the area's prefixes move to the intra-area-prefix-LSA, which references the router-LSA or network-LSA they belong to. The inter-area-router-LSA is the former type 4: an ABR's path to an ASBR in another area. The DR of a broadcast link originates the network-LSA that lists the routers fully adjacent to it.
+      options:
+        rtr: { en: "The router-LSA describes the router's interfaces and neighbors in the area, without any prefix; it is not originated by the DR for the link." }
+        iap: { en: "The inter-area-prefix-LSA, the former type 3, carries prefixes from other areas, not the prefixes of the area itself or a path to an ASBR." }
+    references:
+      - title: "RFC 5340: OSPF for IPv6"
+        url: https://www.rfc-editor.org/rfc/rfc5340.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-34-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R2 is the ABR between area 1 and area 0. The area 0 subnet 10.0.99.0/24 hosts management servers, and R4, an ASBR in area 0, redistributes the partner network 172.20.0.0/16. All areas are normal areas, and the domain has no default route. To keep both networks away from area 1, an engineer configures R2 as shown in the exhibit.
+
+        Which two statements describe the result? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "Configuration added on R2" }
+        body: |
+          ```text
+          ip prefix-list BLOCK seq 5 deny 10.0.99.0/24
+          ip prefix-list BLOCK seq 10 deny 172.20.0.0/16
+          ip prefix-list BLOCK seq 20 permit 0.0.0.0/0 le 32
+          router ospf 1
+           area 1 filter-list prefix BLOCK in
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The routers in area 1 no longer have a route to 10.0.99.0/24." } }
+        - { id: b, text: { en: "R2 removes 10.0.99.0/24 from its own routing table." } }
+        - { id: c, text: { en: "The routers in area 1 still have an external route to 172.20.0.0/16." } }
+        - { id: d, text: { en: "The routers in area 1 lose their routes to area 2 because of the implicit deny." } }
+        - { id: e, text: { en: "R2 originates a default route into area 1 in place of the filtered prefixes." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          `area 1 filter-list prefix BLOCK in` filters the type 3 LSAs that R2 originates into area 1 from other areas' information, so the type 3 LSA for 10.0.99.0/24 is no longer sent into area 1. 172.20.0.0/16 is an external route carried in a type 5 LSA, which is flooded unchanged through all normal areas; the filter-list acts only on type 3 LSAs, so area 1 keeps the route. Hiding it would need another tool, such as `summary-address ... not-advertise` on R4, which removes it from the whole domain.
+      options:
+        b: { en: "The filter changes only the LSAs R2 originates into area 1; R2 still computes its route to 10.0.99.0/24 from the area 0 database." }
+        d: { en: "The `permit 0.0.0.0/0 le 32` entry permits every other prefix, so the type 3 LSAs for area 2 are still sent into area 1." }
+        e: { en: "A filter-list removes LSAs and adds nothing; a default route into a normal area would need separate configuration." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-34-08
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 is an internal router of area 1. R2 is the ABR between area 1 and area 0, and R3 is the ABR between area 0 and area 2. A new LAN, 10.2.5.0/24, is added on a router inside area 2. No summarization or filtering is configured.
+
+        Which five steps lead to R1 installing a route to 10.2.5.0/24? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: s3, text: { en: "R2 installs 10.2.5.0/24 as an inter-area route through R3" } }
+        - { id: x1, text: { en: "R2 floods the type 3 LSA originated by R3 into area 1 unchanged" } }
+        - { id: s1, text: { en: "R3 computes an intra-area route to 10.2.5.0/24 from the area 2 database" } }
+        - { id: s5, text: { en: "R1 installs 10.2.5.0/24 as an inter-area route through R2" } }
+        - { id: x2, text: { en: "R3 floods the area 2 router LSA that describes 10.2.5.0/24 into area 0" } }
+        - { id: s4, text: { en: "R2 originates its own type 3 LSA for 10.2.5.0/24 into area 1, with its own cost" } }
+        - { id: s2, text: { en: "R3 originates a type 3 LSA for 10.2.5.0/24 into area 0" } }
+    answer:
+      sequence: [s1, s2, s3, s4, s5]
+    explanation:
+      correct:
+        en: |
+          Summary LSAs are built from an ABR's routing table and are flooded within a single area. R3 first computes the intra-area route from area 2's LSAs, then describes it to the backbone in a type 3 LSA. R2 computes an inter-area route from that LSA, then originates a new type 3 LSA into area 1 with its own cost to the prefix. R1 installs the route as `O IA` through R2: this distance vector behaviour is why area 1 never sees R3 as the source.
+      options:
+        x1: { en: "Summary LSAs have area flooding scope: R2 does not relay R3's LSA into area 1, it originates its own with its own advertising router ID and cost." }
+        x2: { en: "Router LSAs never leave their area; R3 describes area 2 to the backbone only with type 3 LSAs." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-34-09
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1, R2, R3 and R4 share an Ethernet segment in area 0 with the default broadcast network type. Their router IDs are 1.1.1.1, 2.2.2.2, 5.5.5.5 and 4.4.4.4. R1 is the DR and R2 is the BDR, both with the default priority. After the election, an engineer set `ip ospf priority 0` on R3 and `ip ospf priority 100` on R4, and nothing else changed. R1 then loses power. Later, R1 boots again with its configuration unchanged.
+
+        Which two statements are true once the segment is stable again? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "R4 is the DR, because it has the highest priority on the segment." } }
+        - { id: b, text: { en: "R2 is the DR." } }
+        - { id: c, text: { en: "R3 is the BDR, because it has the highest router ID on the segment." } }
+        - { id: d, text: { en: "R4 is the BDR." } }
+        - { id: e, text: { en: "R1 is the DR again, because it was the DR before it lost power." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          When the DR fails, the BDR takes over as DR, so R2 becomes the DR without a new DR election. A new BDR is then elected among the remaining eligible routers by priority, then router ID: R3 has priority 0 and is ineligible, so R4 becomes the BDR. The election is not preemptive: when R1 returns it accepts the existing DR and BDR and stays a DROTHER.
+      options:
+        a: { en: "A higher priority does not preempt: the BDR, R2, becomes the DR when R1 fails, and R4's priority only wins the new BDR election." }
+        c: { en: "A router with priority 0 can never be DR or BDR, whatever its router ID." }
+        e: { en: "A router that joins a segment with a DR and BDR in place accepts them; R1 does not take its former role back." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: ip ospf fast-reroute per-prefix through R [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-i1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-34-10
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R3 is the ABR between area 0 and area 2 and has the configuration in the exhibit. Area 2 contains the user LANs 10.2.4.0/24, 10.2.5.0/24, 10.2.6.0/24 and 10.2.7.0/24, and the lab network 10.2.99.0/24. The OSPF domain has no default route. Prefix list NO-LAB, which denies 10.2.99.0/24 and permits every other prefix, already exists on R3.
+
+        A new policy requires that no router outside area 2 has any route that matches a lab address, while the other areas keep reaching the four user LANs through a single inter-area route. Which change on R3 meets the requirement?
+    exhibits:
+      - id: cfg
+        title: { en: "R3 OSPF configuration" }
+        body: |
+          ```text
+          router ospf 1
+           router-id 3.3.3.3
+           area 2 range 10.2.0.0 255.255.0.0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Keep the /16 range and add `area 2 range 10.2.99.0 255.255.255.0 not-advertise`." } }
+        - { id: b, text: { en: "Replace the /16 range with `area 2 range 10.2.4.0 255.255.252.0` and add `area 2 filter-list prefix NO-LAB in`." } }
+        - { id: c, text: { en: "Replace the /16 range with `area 2 range 10.2.4.0 255.255.252.0` and add `area 2 range 10.2.99.0 255.255.255.0 not-advertise`." } }
+        - { id: d, text: { en: "Keep the /16 range and add `area 2 filter-list prefix NO-LAB out`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          10.2.4.0/22 covers exactly 10.2.4.0 to 10.2.7.255, the four user LANs, so the other areas get one type 3 LSA that does not include the lab. A network outside every configured range is advertised in its own type 3 LSA, so the lab also needs a range with `not-advertise`, which suppresses it. The routers in area 2 keep their intra-area route to the lab.
+      options:
+        a: { en: "The /16 summary is still advertised because user LANs remain inside it, and 10.2.0.0/16 matches every lab address." }
+        b: { en: "10.2.99.0/24 is outside 10.2.4.0/22, so R3 advertises it in its own type 3 LSA; the `in` filter-list acts on prefixes sent into area 2 from other areas, not on those leaving area 2." }
+        d: { en: "With an `out` filter-list, the summary is sent as long as one component is permitted; the user LANs are permitted, so 10.2.0.0/16 still reaches the other areas and still covers the lab." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
