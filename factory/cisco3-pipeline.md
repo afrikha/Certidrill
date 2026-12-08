@@ -34,5 +34,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-3d (bank) | done 2026-12-08: 56 draft questions (3.2.2: 28, 3.2.3: 28; 41 single, 9 multi, 4 dragdrop, 2 ordering; 19 exhibits), 0 problems; chapter 34 writes ospfv3 1 ipv6 area 1, the IOS XE 17.x OSPFv3 Address Families guide shows ospfv3 1 area 1 ipv4 (question uses the guide form): FIX-course |
 | Q-encor-5a (bank) | done 2026-12-08: 56 draft questions (5.1.1: 28, 5.1.2: 28), 0 problems; the Catalyst 9300 17.15 ACL guide says named ACLs cannot be applied to VTY lines, chapter 51 applies one with access-class (questions use numbered ACLs only): FIX-course |
 | Q-encor-5c (bank) | done 2026-12-08: 55 draft questions on 5.3.1 (40 single, 9 multi, 4 dragdrop, 2 ordering; 14/27/14; 18 exhibits), 0 problems; the RESTCONF guide says access must go through AAA, the Model Based AAA page also describes setups without aaa new-model |
+| Q-encor-3c (bank) | done 2026-12-08: 65 draft questions (3.1.3: 37, 3.2.1: 28; 47 single, 11 multi, 5 dragdrop, 2 ordering), 0 problems; interface command spanning-tree guard loop missing from the 17.12 configuration guide, confirmed only by a tech note and a 17.6 command-reference search snippet |
 
 ## Review / FIX notes
