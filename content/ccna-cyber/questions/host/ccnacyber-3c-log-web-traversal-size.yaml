@@ -1,0 +1,39 @@
+id: ccnacyber-3c-log-web-traversal-size
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The download page of a Linux web server returns the requested file, or a "file not found" page of 196 bytes with status 404. The exhibit shows requests from one client.
+
+    What should the analyst conclude?
+exhibits:
+  - id: access
+    title: { en: "Web server access log (combined format)" }
+    body: |
+      ```text
+      198.51.100.90 - - [08/Dec/2026:11:02:15 +0000] "GET /download.php?file=report.pdf HTTP/1.1" 200 84211 "-" "curl/8.5.0"
+      198.51.100.90 - - [08/Dec/2026:11:02:24 +0000] "GET /download.php?file=..%2f..%2f..%2fboot.ini HTTP/1.1" 404 196 "-" "curl/8.5.0"
+      198.51.100.90 - - [08/Dec/2026:11:02:31 +0000] "GET /download.php?file=..%2f..%2f..%2fetc%2fhostname HTTP/1.1" 200 6 "-" "curl/8.5.0"
+      198.51.100.90 - - [08/Dec/2026:11:02:40 +0000] "GET /download.php?file=..%2f..%2f..%2fetc%2fpasswd HTTP/1.1" 200 1843 "-" "curl/8.5.0"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The traversal failed: the application answers 200 to every request, so the codes say nothing" } }
+    - { id: b, text: { en: "The traversal worked only for boot.ini, which shows that the server runs Windows" } }
+    - { id: c, text: { en: "The requests probe for SQL injection, and none of them reached the database" } }
+    - { id: d, text: { en: "The traversal worked: files outside the web folder were returned, with plausible sizes" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Decoded, %2f is /, so the requests ask for ../../../etc/hostname and ../../../etc/passwd. They got 200 with sizes that fit the real files (6 bytes for a short host name, 1,843 bytes for a passwd file) and not the 196-byte not-found page, while boot.ini, which does not exist on Linux, got 404. The application reads files outside its folder: a successful directory traversal."
+  options:
+    a: { en: "The stem says missing files get a 404, and the boot.ini request shows it: the 200 responses are real successes." }
+    b: { en: "boot.ini got the 404 not-found page; it is the Linux files that were returned." }
+    c: { en: "The parameter carries ../ path sequences and file names, not SQL syntax." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html
+  - title: "Guide to Computer Security Log Management"
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-92.pdf

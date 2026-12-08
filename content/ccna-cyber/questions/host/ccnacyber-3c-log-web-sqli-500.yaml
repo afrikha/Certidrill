@@ -1,0 +1,37 @@
+id: ccnacyber-3c-log-web-sqli-500
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows two consecutive entries from the access log of an online store. A normal product page is about 6,000 bytes.
+
+    What does the log show?
+exhibits:
+  - id: access
+    title: { en: "Web server access log (combined format)" }
+    body: |
+      ```text
+      203.0.113.14 - - [08/Dec/2026:10:17:02 +0000] "GET /products.php?id=7%20UNION%20SELECT%20username,password%20FROM%20users-- HTTP/1.1" 500 612 "-" "Mozilla/5.0"
+      203.0.113.14 - - [08/Dec/2026:10:17:09 +0000] "GET /products.php?id=7%20UNION%20SELECT%20username,password,NULL%20FROM%20users-- HTTP/1.1" 200 15834 "-" "Mozilla/5.0"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "SQL injection: a first query that caused a server error, then a variant answered normally with a much larger page" } }
+    - { id: b, text: { en: "Cross-site scripting: a script injected into the page twice, and blocked by the visitor's browser the second time" } }
+    - { id: c, text: { en: "Directory traversal: two attempts to read files outside the web root, both refused by the web server" } }
+    - { id: d, text: { en: "Command injection: an operating system command that ran on the server and returned its output" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Decoded, the id parameter carries UNION SELECT username,password FROM users: a SQL injection that tries to append the users table to the product query. The first attempt broke the query (500), the adjusted one with an extra column ran (200) and returned 15,834 bytes instead of about 6,000, which suggests that data from the users table was returned. The database and application logs must be checked next."
+  options:
+    b: { en: "There is no script tag in the requests, and a web server log cannot show what a browser blocked." }
+    c: { en: "Traversal requests contain ../ sequences and file paths; neither request was refused (500 is a server error, 200 a success)." }
+    d: { en: "The payload is SQL syntax sent to the database through the id parameter, not a shell command." }
+references:
+  - title: "SQL Injection Prevention - OWASP Cheat Sheet Series"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

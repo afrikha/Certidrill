@@ -1,0 +1,37 @@
+id: ccnacyber-3c-log-asa-teardown-bytes
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    FS02 (10.40.2.15) is an internal file server with no reason to exchange data with the internet. 10.40.2.30 is an administrator's workstation. The exhibit shows messages from the perimeter Cisco Secure Firewall ASA.
+
+    What do the messages show?
+exhibits:
+  - id: syslog
+    title: { en: "ASA syslog messages" }
+    body: |
+      ```text
+      Dec 08 2026 02:20:14: %ASA-6-302013: Built outbound TCP connection 884213 for outside:203.0.113.50/443 (203.0.113.50/443) to inside:10.40.2.15/51022 (198.51.100.10/51022)
+      Dec 08 2026 02:50:18: %ASA-6-302013: Built outbound TCP connection 884377 for outside:198.51.100.200/443 (198.51.100.200/443) to inside:10.40.2.30/49811 (198.51.100.10/49811)
+      Dec 08 2026 02:50:19: %ASA-6-302014: Teardown TCP connection 884213 for outside:203.0.113.50/443 to inside:10.40.2.15/51022 duration 0:30:05 bytes 2040109465 TCP FINs
+      Dec 08 2026 02:50:19: %ASA-6-302014: Teardown TCP connection 884377 for outside:198.51.100.200/443 to inside:10.40.2.30/49811 duration 0:00:01 bytes 5320 TCP Reset-O
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A 30-minute connection from FS02 to the internet that carried about 2 GB, closed normally: possible exfiltration" } }
+    - { id: b, text: { en: "A connection from the internet to FS02, initiated on the outside and closed by a reset from the outside" } }
+    - { id: c, text: { en: "A transfer of about 2 GB from the administrator's workstation, closed by a reset from the outside" } }
+    - { id: d, text: { en: "A blocked attempt by FS02 to reach 203.0.113.50, so no data left the network" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Messages 302013 and 302014 are paired by the connection ID, since connections overlap in the log. Connection 884213 was built outbound from FS02 to 203.0.113.50:443 and torn down after 0:30:05 with 2,040,109,465 bytes and the reason TCP FINs (normal close). A file server moving about 2 GB to an internet address at night must be investigated as possible exfiltration; the byte counter covers the whole connection, so the direction is confirmed with other sources such as NetFlow."
+  options:
+    b: { en: "The connection is marked outbound (initiated from the inside), and the Reset-O reason belongs to connection 884377, not to FS02's connection." }
+    c: { en: "The workstation's connection 884377 lasted one second and carried 5,320 bytes; the 2 GB belong to connection 884213 from FS02." }
+    d: { en: "A Built and a Teardown message with a byte count mean the connection was allowed and carried data; a denied packet would produce a Deny message." }
+references:
+  - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 302003 to 342008 [Cisco Secure Firewall ASA] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-302003-to-342008.html
