@@ -1,0 +1,56 @@
+id: encor-2a-vrf-crossed-vlans
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Routers R1 and R2 are connected by a trunk link and run OSPF in VRF STAFF and in VRF GUEST. After the change shown in the exhibits, guest hosts behind R2 can reach the staff servers behind R1, and R1's STAFF table contains guest subnets.
+
+    What is the cause?
+exhibits:
+  - id: r1
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      interface GigabitEthernet0/0/0.110
+       encapsulation dot1Q 110
+       vrf forwarding STAFF
+       ip address 10.0.110.1 255.255.255.252
+      interface GigabitEthernet0/0/0.120
+       encapsulation dot1Q 120
+       vrf forwarding GUEST
+       ip address 10.0.120.1 255.255.255.252
+      ```
+  - id: r2
+    title: { en: "R2 configuration" }
+    body: |
+      ```text
+      interface GigabitEthernet0/0/0.110
+       encapsulation dot1Q 110
+       vrf forwarding GUEST
+       ip address 10.0.110.2 255.255.255.252
+      interface GigabitEthernet0/0/0.120
+       encapsulation dot1Q 120
+       vrf forwarding STAFF
+       ip address 10.0.120.2 255.255.255.252
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The subinterfaces of each VLAN are in the same subnet, so OSPF cannot form adjacencies in the VRFs." } }
+    - { id: b, text: { en: "VLAN 110 joins VRF STAFF on R1 to VRF GUEST on R2, so the two VRFs exchange routes over that link." } }
+    - { id: c, text: { en: "Each router falls back to the global routing table when a VRF has no route to the destination." } }
+    - { id: d, text: { en: "OSPF rejects neighbors whose VRF name differs, so traffic is sent over the other VLAN." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A VRF exists only on the router where it is configured: the VRF name is not carried on the link. In VRF-lite, separation across a link depends on each router mapping the same VLAN to the matching VRF. Here VLAN 110 is in STAFF on R1 but in GUEST on R2, so OSPF peers STAFF with GUEST and the two VRFs exchange routes."
+  options:
+    a: { en: "Both ends of each VLAN must be in the same subnet for OSPF to form an adjacency, and they are." }
+    c: { en: "A VRF does not fall back to the global routing table; each VRF uses its own table." }
+    d: { en: "The VRF name is local to each router and is not sent in OSPF packets, so OSPF cannot compare it." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Multi-VRF CE [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/rtng/b_1718_rtng_9300_cg/configuring_multi_vrf_ce.html
+  - title: "Configure Route Leaking with Route Replication Feature"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/interior-gateway-protocol-igp/226098-configure-route-leaking-with-route.html

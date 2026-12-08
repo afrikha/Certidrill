@@ -29,5 +29,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-3a (bank) | done 2026-12-08: 37 draft questions on 3.1.1, 0 problems; the 17.15 Catalyst 9300 guide contradicts itself on Layer 3 subinterfaces (encor-3a-subif-native-keyword follows the subinterface chapter) |
 | Q-encor-4a (bank) | done 2026-12-08: 56 draft questions (4.1.1: 19, 4.2.1: 19, 4.3.1: 18; 41 single, 9 multi, 4 dragdrop, 2 ordering; 14/28/14), 0 problems; chapter 41 says syslog timestamps are on by default, the 17.15 Catalyst 9300 guide says off (no question depends on it): FIX-course |
 | Q-encor-2b (bank) | done 2026-12-08: 55 draft questions (2.2.2: 19, 2.3.1: 18, 2.3.2: 18; 40 single, 9 multi, 4 dragdrop, 2 ordering; 13/28/14; 17 exhibits), 0 problems; LISP commands (two database-mapping lines for one prefix) from an older IOS tech note; 50-byte VXLAN overhead computed from RFC header sizes |
+| Q-encor-2a (bank) | done 2026-12-08: 55 draft questions (40 single, 9 multi, 4 dragdrop, 2 ordering), 0 problems; multiprotocol VRF facts (address removal, vrf upgrade-cli, show vrf) from the old IOS XE 3S guide, the 16 and 17 versions return 404 |
 
 ## Review / FIX notes
