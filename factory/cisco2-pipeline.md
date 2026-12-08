@@ -150,3 +150,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-32 | 10 questions, check-quiz 0/0; chapter claim 'an HKLM Run entry proves administrator rights' not found on an allowed source → left out of the quiz, FIX-ccna-cyber-course |
 | QZ-ccna-cyber-33 | 10 questions covering the 8 objectives, check-quiz 0/0 |
 | QZ-ccna-cyber-23 | 10 questions (2.5.1, 2.6.1, 2.7.1), check-quiz 0/0 |
+| Orchestrator | QZ-ccna-cyber-23 chapter points → FIX-ccna-cyber-course: ch23 rogue-DHCP row says clients accept the first OFFER (RFC 2131 lets a client choose among offers); out-of-band SQLi 'DNS, HTTP' only HTTP sourced; tailgating vs piggybacking consent distinction unverified (soften the row) |
