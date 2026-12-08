@@ -32,3 +32,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccna-cyber-1 | 4 chapters (00, 11, 12, 13), 0 problems; unverified: SP 800-190 risk categories, TI levels, STIX/TAXII/TLP, CASB/CSPM/CWPP |
 | C-ccna-cyber-3 | 4 chapters (23, 24, 25, 31), 0 problems; 23 and 25 slightly over 2,200 words (FIX course: trim); some RFC numbers and Windows event IDs from memory |
 | C-ccna-auto-6 | 4 chapters (55, 56, 61, 62), 0 problems; → FIX course: ch56 shows the async-task flow with an invented API (Catalyst Center task API unverified) — verify on developer.cisco.com and use the real one |
+| C-ccna-auto-5 | 4 chapters (51–54), 0 problems; developer.cisco.com returned 404 to fetch tools → pyATS/NSO from pubhub.devnetcloud.com and nso-docs.cisco.com (Cisco hosts, added to lib/vendors.ts) |

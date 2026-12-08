@@ -168,6 +168,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.ansible.com", "developer.hashicorp.com",
       // Cisco Cloud Control (AI Canvas, AI Assistant), named by the CCNA v2.0 exam topics on agentic AI.
       "cloud.cisco.com",
+      // Cisco developer documentation served outside developer.cisco.com (pyATS, NSO, older API references).
+      "pubhub.devnetcloud.com", "nso-docs.cisco.com",
       // Cisco Talos, Snort and Webex, Intersight developer and help sites (CCNA Cybersecurity, CCNA Automation, CCST).
       "talosintelligence.com", "blog.talosintelligence.com", "www.snort.org", "developer.webex.com", "help.webex.com", "intersight.com",
       // Client operating systems and the software support technicians meet (CCNA 1.6, CCST IT Support): their own references.
