@@ -120,3 +120,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | FIX-ccna-auto-bank-platforms | 39 files fixed (Catalyst Center SDK → dnacentersdk docs, Meraki/Intersight SDKs cite their GitHub repos, unverifiable sandbox / support-case / Meraki 404 claims rewritten); validate 0/0; left: Secure Endpoint page 404 to fetch tools, ucsmsdk docs host not accepted, possible forums overlap |
 | FIX-ccna-auto-bank-network | 78 files fixed (full reference titles, IOS SLB citations → AWS ELB pages, 4 near-duplicates rewritten, exhibit/distractor/unsourced-claim fixes); validate 0/0 — all ccna-auto FIX bank done; FIX-ccna-auto-course launched from hold |
 | Q-ccna-cyber-4d | 35 questions, validate 0 problems; Sysmon field names in exhibits not on the fetched Sysmon page → FIX bank: verify or make answers independent of field names |
+| Q-ccna-cyber-5a | 57 questions, validate 0 problems; CVSS reference title (page title vs H1) → FIX bank: normalize |
