@@ -42,5 +42,18 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-5d (bank) | done 2026-12-08: 56 draft questions (14 each on 5.4.1-5.4.4; 41 single, 9 multi, 4 dragdrop, 2 ordering; 14/28/14; 18 exhibits), 0 problems; Umbrella DNS wording and ISE-FMC pxGrid quarantine rest only on search excerpts: FIX-bank |
 | Q-encor-6b (bank) | done 2026-12-08: 48 draft questions (6.3.1: 24, 6.4.1: 24; 35 single, 8 multi, 3 dragdrop, 2 ordering; 12/24/12; 16 exhibits), 0 problems; a failed SD-WAN Manager j_security_check login is documented only by its HTML body, not its status code |
 | Q-encor-6c (bank) | done 2026-12-08: 69 draft questions (23 each on 6.5.1, 6.6.1, 6.7.1; 50 single, 12 multi, 5 dragdrop, 2 ordering; 17/35/17; 23 exhibits), 0 problems; docs.chef.io says Chef Infra Server reached end of life on 2026-11-30 and documents an agentless mode and YAML recipes: chapter 64 to recheck in FIX-course |
+| QZ-encor (29 quizzes), FIX-encor-bank-* (6 domains) | queued 2026-12-08; FIX-encor-course held in factory/cisco3hold.txt until they finish |
 
 ## Review / FIX notes
+- encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
+  - ch12: SD-WAN default values taken from a design guide based on SD-WAN Manager 20.6, recheck on current releases.
+  - ch23: transform-set configuration prompt written `cfg-crypto-trans`; the IOS XE 17.x guides print `cfg-crypto-tran`. Some show-output exhibits shortened or on an old tech-note layout.
+  - ch31: LACP member with no partner shown as stand-alone (I); the 17.15 Catalyst 9300 guide says suspended (s).
+  - ch34: OSPFv3 interface command `ospfv3 1 ipv6 area 1` vs `ospfv3 1 area 1 ipv4` in the 17.x OSPFv3 Address Families guide (question encor-3d uses the guide form); default E2 type for redistributed routes confirmed only by an old command reference.
+  - ch36: NAT outside-to-inside order of operations cites tech note 6209-5, not re-fetched.
+  - ch41: says syslog timestamps are on by default; the 17.15 Catalyst 9300 guide says off.
+  - ch43: IP SLA responder syntax (`ipaddress`/`port` keywords in the syntax line, absent from the example).
+  - ch51: applies a named ACL to VTY lines with `access-class`; the 17.15 Catalyst 9300 ACL guide says named ACLs cannot be applied to VTY lines. RADIUS default ports (1645 vs 1812): chapter gives the IANA ports and sets them explicitly.
+  - ch63: multivendor SDK and some Catalyst Center paging values not re-verified.
+  - ch64: docs.chef.io says Chef Infra Server reached end of life on 2026-11-30 and documents an agentless mode and YAML recipes: update the agent vs agentless comparison.
+- encor, for FIX-bank: facts used without a fetched page (Q-encor-4b: IP SLA return code name "Timeout", score of the inter-device link availability KPI; Q-encor-5d: Umbrella DNS wording, ISE-FMC pxGrid quarantine; Q-encor-1b: application-aware routing "last hour" window); near-duplicates across batches (encor-1a sdwan-multi-edge-connections vs encor-1b-sdwan-ha-two; encor-6a YANG-JSON items vs encor-6b).
