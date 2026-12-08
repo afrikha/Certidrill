@@ -79,6 +79,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-54 | 10 questions on 5.4.1-5.4.4 (6 single, 3 multi, 1 dragdrop), check-quiz 0/0; DNS layer named Cisco Secure Access DNS Defense; Q6 tap-mode step inferred; Q9, Q4, Q7 facts missing from ch54 noted for FIX-course |
 | QZ-encor-64 | 10 questions on 6.6.1-6.7.1 (7 single, 2 multi, 1 dragdrop; agent reported 6 single), check-quiz 0/0; no Chef question; Q7, Q8, Q10 rest on combined EEM pages; ch64 typo and additions noted for FIX-course |
 | QZ-encor-63 | 10 questions on 6.4.1-6.5.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; Q10 exhibit follows the RFC 8040 layout (not IOS XE); ch63 paging confirmed, XSRF 403 claim noted for FIX-course |
+| FIX-encor-course-3 | chapters 51, 52, 53, 54, 62, 63, 64, quiz 53 and profile fixed (VTY numbered ACL, login delay, type 6 migration, inbound ACL and default CoPP drop, RFC 7617 MAY, Model Based AAA, Secure Access DNS Defense, ISE posture types, MACsec on member ports, must-secure default, MKA fallback, JSON escapes and NaN, RFC 7951 identityref, XSRF 403 sourced, EEM action typo, event snmp exit criteria, regexp variables, Chef agentless and Infra Server end of life); validate/check-cert/check-quiz 0; bank encor-5c-mtls-client-cert and encor-5c-basic-captured keep 'every request' wording (client practice, left as is) |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:

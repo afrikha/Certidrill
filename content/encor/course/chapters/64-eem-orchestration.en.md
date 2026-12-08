@@ -7,7 +7,7 @@ Embedded Event Manager (EEM) automates a single IOS XE device from the inside: w
 | --- | --- |
 | Event detectors | Software agents that watch one source each (syslog, CLI, timer, SNMP, interface counters, Enhanced Object Tracking, IP SLA, none…) and notify the EEM server when an event of interest occurs |
 | EEM server | Matches published events against the registered policies and schedules them |
-| Policies | Define the event and the actions. **Applets** are written in the CLI configuration; **Tcl scripts** are written off the device, copied to flash, then registered with `event manager policy` |
+| Policies | Define the event and the actions. **Applets** are written in the CLI configuration; **Tcl scripts** are written off the device, copied to the flash directory set with `event manager directory user policy`, then registered with `event manager policy` |
 
 Rules that decide exam answers:
 
@@ -38,13 +38,15 @@ Rules that decide exam answers:
 
 Most event statements accept `maxrun`. Comparison operators are `gt`, `ge`, `eq`, `ne`, `lt`, `le`.
 
+**`event snmp` exit criteria.** When the entry criterion matches, the event triggers and monitoring is disabled until the optional exit criteria are met (`exit-op` with `exit-val`, or `exit-time`). Without exit criteria, monitoring is re-enabled at once, so the applet can trigger again at the next poll while the value stays past the threshold. With `exit-op` and `exit-val`, monitoring resumes only when the polled value meets the exit condition, which gives one run per threshold crossing.
+
 **`event cli` options.** `sync yes` runs the applet **before** the command and waits; the command then runs only if the applet sets `_exit_status` to 1 (the default, 0, skips it). `sync no` runs the applet in parallel and must be paired with `skip yes` (the command is not executed) or `skip no` (it is).
 
 ```text
 R1(config)# event manager applet CLI-AUDIT
 R1(config-applet)# event cli pattern "write memory.*" sync yes
 R1(config-applet)# action 1.0 syslog msg "$_cli_msg Command Executed"
-R1(config-applet)# set 2.0 _exit_status 1
+R1(config-applet)# action 2.0 set _exit_status 1
 ```
 
 > **Exam trap.** With `sync yes` and no `_exit_status 1`, the matched command is never executed: the applet "blocks" the command by accident. To block a command on purpose, use `sync no skip yes`.
@@ -60,12 +62,14 @@ R1(config-applet)# set 2.0 _exit_status 1
 | `action L info type routername` | Puts the device name in `$_info_routername` |
 | `action L set VAR VALUE` | Sets a variable |
 | `action L if A eq B` … `action L else` … `action L end` | Branching (`while` … `end` for loops) |
-| `action L regexp "PATTERN" "$_cli_result" MATCH SUB1` | Extracts text from an output |
+| `action L regexp "PATTERN" "$_cli_result" MATCH SUB1` | Extracts text from an output: `$_regexp_result` is 1 if the pattern matches, 0 otherwise; the optional first variable stores the entire match, the next ones the parenthesized submatches |
 | `action L track read N` / `track set N state up` | Reads (`$_track_state`) or sets a `track stub-object` |
 | `action L counter name C value V op inc` | Updates a named EEM counter |
 | `action L snmp-trap strdata "TEXT"` | Sends an EEM SNMP trap |
 | `action L puts "TEXT"` | Prints to the terminal of a manual run |
 | `action L reload` | Reloads the device |
+
+With `action 1.0 regexp "(.*) (.*) (.*)" "one two three" _match _sub1`, Cisco's example prints `match is one two three` for `$_match` and `submatch 1 is one` for `$_sub1`. To pull one field out of a `show` output, put the field in parentheses and use the first submatch variable, not the match variable, and test `$_regexp_result` before using them.
 
 **Built-in variables** depend on the event: `$_syslog_msg` (the syslog message that triggered the applet), `$_cli_msg` (the fully expanded command), `$_event_type`, `$_cli_result` (the output of the last `cli command`). **Environment variables** are set globally with `event manager environment NAME VALUE` and used in any applet as `$NAME`, which keeps addresses out of the applet body (the mail server must accept the device's messages):
 
@@ -158,18 +162,18 @@ R1# debug event manager action cli
 
 | | Ansible | Puppet | Chef | Salt |
 | --- | --- | --- | --- | --- |
-| Model | **Agentless**, push | **Agent** (Puppet agent), pull | **Agent** (Chef Infra Client), pull | **Agent** (minion) with master; agentless with Salt SSH |
-| Central component | Control node (any Linux host with Ansible) | Puppet primary server (Puppet Server) | Chef Infra Server; authoring on Chef Workstation (`knife`) | Salt master |
-| Transport | SSH (or NETCONF, HTTPS API for network devices) | HTTPS, agent connects out on TCP 8140, mutual certificate authentication | HTTPS to Chef Infra Server | Minions connect to the master on TCP 4505 (publish) and 4506 (returns, files) |
-| Code | YAML playbooks, modules, inventory | Manifests (`.pp`) in the declarative Puppet language, grouped in modules | Recipes in a Ruby DSL, grouped in cookbooks | SLS state files, YAML rendered with Jinja; `top.sls` maps states to minions |
+| Model | **Agentless**, push | **Agent** (Puppet agent), pull | **Agent** (Chef Infra Client), pull; also an Agentless mode over SSH, for Linux nodes only | **Agent** (minion) with master; agentless with Salt SSH |
+| Central component | Control node (any Linux host with Ansible) | Puppet primary server (Puppet Server) | Chef Infra Server (deprecated, end of life in November 2026; Chef 360 Platform is Chef's current platform); authoring on Chef Workstation (`knife`) | Salt master |
+| Transport | SSH (or NETCONF, HTTPS API for network devices) | HTTPS, agent connects out on TCP 8140, mutual certificate authentication | HTTPS to Chef Infra Server; SSH in Agentless mode | Minions connect to the master on TCP 4505 (publish) and 4506 (returns, files) |
+| Code | YAML playbooks, modules, inventory | Manifests (`.pp`) in the declarative Puppet language, grouped in modules | Recipes, mostly in a Ruby DSL (YAML and JSON recipes for basic cases), grouped in cookbooks | SLS state files, YAML rendered with Jinja; `top.sls` maps states to minions |
 | Default schedule | Runs when started | Agent run every 30 minutes (`runinterval`) | `chef-client` interval 1800 seconds, with optional `splay` | Master publishes jobs to connected minions on demand |
-| Network devices | Modules run on the control node (`ansible.netcommon.network_cli`, `netconf`, `httpapi`; `ansible_network_os: cisco.ios.ios`) | Needs an agent or an agentless companion (Bolt) | Needs the client on the node | Proxy minion (`salt-proxy`) for devices that cannot run a minion |
+| Network devices | Modules run on the control node (`ansible.netcommon.network_cli`, `netconf`, `httpapi`; `ansible_network_os: cisco.ios.ios`) | Needs an agent or an agentless companion (Bolt) | Needs the client on the node, or Agentless mode, which only runs on Linux nodes | Proxy minion (`salt-proxy`) for devices that cannot run a minion |
 
 **Details worth knowing.**
 
 - **Ansible**: Python on the control node; Linux targets usually run Python modules copied over SSH, but network modules run on the control node because most network devices cannot run Python, and backups are written on the control node. Playbooks are idempotent: running one again changes nothing if the device already matches.
 - **Puppet**: the agent sends its facts, receives a compiled **catalog** (desired state of every resource) from the primary server, enforces it, then submits a report. Puppet's **Bolt** is a separate, agentless tool that runs commands, tasks and plans over SSH or WinRM.
-- **Chef**: the Chef Infra Client on each node asks the Chef Infra Server for its configuration (run list of recipes) and converges the node; `chef-client --local-mode` works from a local repository instead of the server.
+- **Chef**: in the classic model, the Chef Infra Client on each node asks the Chef Infra Server for its configuration (run list of recipes) and converges the node; `chef-client --local-mode` works from a local repository instead of the server. Chef Infra Server is deprecated (end of life in November 2026), and Chef now documents an **Agentless mode**: a control system runs Chef Infra Client against nodes that do not have it installed, over SSH, on Linux nodes only. Recipes are usually written in Ruby; YAML and JSON recipes exist for basic cases, with significant limitations.
 - **Salt**: connections are always opened by the minion, never by the master, so only the master needs open ports; the master still **pushes** jobs instantly over the publish channel to connected minions (ZeroMQ publish/subscribe). **Salt SSH** needs no agent, only SSH (and Python on the target unless raw commands are sent), but is substantially slower than the master-minion model.
 
 | Requirement | Answer |
@@ -180,9 +184,9 @@ R1# debug event manager action cli
 | Thousands of nodes must receive a command within seconds over persistent connections | Salt master and minions |
 | Playbooks written in YAML, run from a laptop over SSH | Ansible |
 
-> **Exam trap.** Push versus pull is not the same question as agent versus agentless. Salt uses agents (minions) yet pushes jobs from the master; Puppet and Chef use agents that pull. Ansible is the classic agentless, push tool; "Ansible requires an agent on IOS XE" is always wrong.
+> **Exam trap.** Push versus pull is not the same question as agent versus agentless. Salt uses agents (minions) yet pushes jobs from the master; Puppet and classic Chef use agents that pull. Ansible is the classic agentless, push tool; "Ansible requires an agent on IOS XE" is always wrong.
 
-> **Exam trap.** Language pairs are favorite distractors: Ansible uses YAML playbooks, Puppet uses its own declarative language in `.pp` manifests, Chef uses Ruby recipes and cookbooks, Salt uses YAML SLS files. Puppet manifests are not Ruby, and Chef recipes are not YAML.
+> **Exam trap.** Language pairs are favorite distractors: Ansible uses YAML playbooks, Puppet uses its own declarative language in `.pp` manifests, Chef uses recipes and cookbooks, mostly in Ruby, Salt uses YAML SLS files. Puppet manifests are not Ruby, and "Chef recipes are YAML playbooks" is wrong: YAML recipes exist only for basic cases, and playbooks are Ansible's.
 
 <!-- section: key-points -->
 ## Key points
@@ -193,4 +197,4 @@ R1# debug event manager action cli
 - Actions: `cli command` (output in `$_cli_result`), `syslog`, `mail`, `info type routername`, `set`, `if`/`else`/`end`, `regexp`, `track read`, `puts`; environment variables with `event manager environment`.
 - `event cli … sync yes`: command runs only with `_exit_status` 1; `sync no skip yes` blocks it.
 - Verify with `show event manager policy registered`, `show event manager history events`, `debug event manager action cli`.
-- Agentless push: Ansible (SSH, YAML, control node), Salt SSH, Puppet Bolt. Agent pull: Puppet (TCP 8140, 30 minutes, `.pp` manifests, catalog), Chef (Infra Client, Ruby cookbooks, 1800 s). Salt: minions on 4505/4506, master pushes, proxy minions for network gear.
+- Agentless push: Ansible (SSH, YAML, control node), Salt SSH, Puppet Bolt. Agent pull: Puppet (TCP 8140, 30 minutes, `.pp` manifests, catalog), Chef (Infra Client, cookbooks mostly in Ruby, 1800 s; Infra Server deprecated, end of life November 2026; Agentless mode over SSH for Linux nodes). Salt: minions on 4505/4506, master pushes, proxy minions for network gear.

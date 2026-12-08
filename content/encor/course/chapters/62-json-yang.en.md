@@ -9,7 +9,7 @@ JSON (RFC 8259) represents four primitive types (strings, numbers, booleans and 
 | --- | --- | --- |
 | Object | `{ }` around comma-separated `"name": value` members | `{"hostname": "SW1", "vlan": 10}` |
 | Array | `[ ]` around comma-separated values, ordered | `["Gi1/0/1", "Gi1/0/2"]` |
-| String | Double quotes only; `"` and `\` must be escaped | `"uplink to \"core\""` |
+| String | Double quotes only; `"`, `\` and control characters must be escaped | `"uplink to \"core\""` |
 | Number | Decimal digits, optional minus sign, fraction and exponent; no leading zeros, no hexadecimal, no `NaN` or `Infinity` | `10`, `-1`, `12.5`, `1e3` |
 | Boolean | `true` or `false`, lowercase | `"enabled": true` |
 | Null | `null`, lowercase | `"description": null` |
@@ -20,6 +20,7 @@ Rules the exam checks:
 - **Commas separate**, they do not terminate: no comma after the last member or element (`[10, 20,]` is invalid), and a missing comma between two members is invalid.
 - The literal names `true`, `false` and `null` **must be lowercase** (`True`, `NULL` are invalid). A quoted `"true"` is valid JSON, but it is a string, not a boolean.
 - **No comments** of any kind.
+- The only escapes in a string are `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t` and `\u` followed by four hexadecimal digits: a Windows path written `"C:\dir"` or a sequence such as `\d` makes the payload invalid (write `\\`).
 - Values can be nested to any depth: an object can contain arrays of objects.
 - Whitespace and line breaks between tokens do not matter; the order of members in an object carries no meaning, the order of elements in an array does.
 - Names within an object **should** be unique (RFC 8259 says SHOULD, not MUST); with a duplicate, many parsers, including Python's, silently keep the last value.
@@ -85,7 +86,7 @@ Invalid JSON: Illegal trailing comma before end of array: line 1 column 18 (char
 
 - `json.dumps()` writes `True` as `true` and `None` as `null`; `indent=2` pretty-prints.
 - Printing a Python dictionary is **not** JSON: Python shows single quotes and `True`. Send `json.dumps(body)`, or let `requests` encode it with `json=body`, which also sets `Content-Type: application/json`.
-- A syntax error raises `json.JSONDecodeError` with the line and column of the problem (the message wording depends on the Python version; this output is from Python 3.13). Note that Python's parser is more permissive than RFC 8259 on two points: it accepts `NaN` and `Infinity`, and it keeps the last of duplicate names.
+- A syntax error raises `json.JSONDecodeError` with the line and column of the problem (the message wording depends on the Python version; this output is from Python 3.13). Note that Python's `json` module is more permissive than RFC 8259: its parser accepts `NaN` and `Infinity` and keeps the last of duplicate names, and `json.dumps()`, with its default `allow_nan=True`, **writes** `NaN`, `Infinity` and `-Infinity` for such float values, which is not valid JSON. With `allow_nan=False`, it raises `ValueError` instead.
 
 > **Exam tip.** To decide whether a payload is valid, scan it in this order: every opening `{` and `[` has its closing pair; every name is in double quotes; a comma between members but not after the last one; strings in double quotes; literals in lowercase; numbers without quotes, leading zeros or hexadecimal.
 
@@ -224,6 +225,8 @@ The same rules apply to real models. The standard `ietf-interfaces` module (RFC 
 }
 ```
 
+The `type` value shows the RFC 7951 rule for **identityref** values: the value is the identity's name, and when the identity is defined in a module other than the one of the leaf, it **must** be qualified with the name of the module that defines it. `ethernetCsmacd` is defined in `iana-if-type`, not in `ietf-interfaces`, so `"type": "ethernetCsmacd"` alone is not valid here, and neither is the short prefix `ianaift:`.
+
 > **Exam trap.** The module prefix in a JSON member name is the **module name** (`ietf-interfaces:interfaces`), not the short `prefix` declared inside the module; it appears on the top-level member and wherever a node comes from another module (an augmentation), not on every member. And a YANG list is a JSON **array**, even when it has a single entry.
 
 <!-- section: key-points -->
@@ -237,4 +240,5 @@ The same rules apply to real models. The standard `ietf-interfaces` module (RFC 
 - Benefits: structured data, validation, vendor-neutral models, config versus state, one model for several protocols, tooling.
 - Nodes: leaf (one value), leaf-list (array of values), container (object), list with key (array of objects).
 - Tree diagrams: `rw` config, `ro` state, `*` list or leaf-list, `[key]`, `?` optional.
-- RFC 7951 JSON: top-level member `module-name:node`; 64-bit numbers as strings; `empty` as `[null]`.
+- RFC 7951 JSON: top-level member `module-name:node`; identityref values from another module as `module-name:identity`; 64-bit numbers as strings; `empty` as `[null]`.
+- Python `json.dumps()` writes `NaN` and `Infinity` by default (`allow_nan=True`): not valid JSON.

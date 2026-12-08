@@ -30,7 +30,7 @@ When a command is set to a level, the commands whose syntax is a subset of it mo
 | 0 | Clear text | Only as input; never stored this way on a hardened device |
 | 5 | MD5 hash | Legacy; Cisco asks to migrate type 5 secrets to type 8 or 9 |
 | 6 | Reversible AES-128 encryption with a master key | For secrets the device must reuse in clear (for example TACACS+ and RADIUS keys): `key config-key password-encrypt` then `password encryption aes` |
-| 7 | Weak reversible encoding from `service password-encryption` | Only hides passwords from casual view |
+| 7 | Weak reversible encoding from `service password-encryption` | Only hides passwords from casual view; the Catalyst 9300 guide says type 0 and 7 passwords used for administrator logins must be migrated to type 6 |
 | 8 | PBKDF2 with SHA-256 (`algorithm-type sha256`) | Strong hash |
 | 9 | scrypt (`algorithm-type scrypt`) | Recommended hash; a plain-text `secret` is stored as type 9 since IOS XE 16.10.1 |
 
@@ -48,9 +48,7 @@ R1(config)# crypto key generate rsa modulus 2048
 R1(config)# ip ssh version 2
 R1(config)# username netadmin privilege 15 algorithm-type scrypt secret Adm1n-Pa55
 R1(config)# username helpdesk privilege 1 algorithm-type scrypt secret H3lp-Pa55
-R1(config)# ip access-list standard MGMT-HOSTS
-R1(config-std-nacl)# permit 10.10.10.0 0.0.0.255
-R1(config-std-nacl)# exit
+R1(config)# access-list 10 permit 10.10.10.0 0.0.0.255
 R1(config)# line console 0
 R1(config-line)# login local
 R1(config-line)# exec-timeout 5 0
@@ -58,7 +56,7 @@ R1(config-line)# exit
 R1(config)# line vty 0 15
 R1(config-line)# login local
 R1(config-line)# transport input ssh
-R1(config-line)# access-class MGMT-HOSTS in
+R1(config-line)# access-class 10 in
 R1(config-line)# exec-timeout 10 0
 ```
 
@@ -67,14 +65,14 @@ R1(config-line)# exec-timeout 10 0
 | `login` | Checks the line `password`; no username is asked |
 | `login local` | Checks the local username database (`username ... secret ...`) |
 | `transport input ssh` | Only SSH is accepted on the line; `transport input all` also accepts Telnet |
-| `access-class MGMT-HOSTS in` | Filters which **source addresses** may open a session on the line (standard or extended ACL) |
+| `access-class 10 in` | Filters which **source addresses** may open a session on the line (standard or extended ACL). Cisco documents **numbered** ACLs here: the Catalyst 9300 guide says named ACLs cannot be applied to lines. IPv6 uses `ipv6 access-class` with a named IPv6 ACL |
 | `exec-timeout 10 0` | Idle session timeout in minutes and seconds; the default is 10 minutes; `no exec-timeout` (shown as `exec-timeout 0 0`) removes it |
 | `privilege level 15` (line mode) | Users of that line start at level 15 without typing `enable`; they can still move with `enable` and `disable` |
 | `username ... privilege 15` | That user lands directly at `R1#`; level 1 users need the enable secret |
 
 SSH needs a hostname, a domain name and an RSA key pair: generating the key enables the SSH server (`show ip ssh` shows the version and the default 120-second authentication timeout with 3 retries). On a switch, `line vty 0 15` covers sixteen sessions; the 9300 guide shows that up to 99 VTY lines (0 to 98) exist.
 
-**Brute-force protection.** `login block-for` must come first: it enables the login enhancements, with a default one-second delay between attempts. Here, three failures within 60 seconds block logins for 120 seconds:
+**Brute-force protection.** `login block-for` must come first: Cisco states that it must be issued before any other login command (`login delay`, `login quiet-mode access-class`...). It enables the login enhancements with a default one-second delay between attempts; `login delay seconds` sets a longer delay between successive login attempts. Here, three failures within 60 seconds block logins for 120 seconds:
 
 ```text
 R1(config)# login block-for 120 attempts 3 within 60
@@ -87,7 +85,7 @@ All failed login is logged and generate SNMP traps.
 Router enabled to watch for login Attacks.
 If more than 2 login failures occur in 60 seconds or less, logins will be disabled for 120 seconds.
 R1# configure terminal
-R1(config)# login quiet-mode access-class MGMT-HOSTS
+R1(config)# login quiet-mode access-class 10
 ```
 
 During quiet mode every Telnet and SSH login is refused. Without `login quiet-mode access-class`, no source is exempt; with it, the stations permitted by the ACL (here the management subnet) can still log in.
@@ -130,7 +128,7 @@ R1(config)# aaa group server radius NET-RAD
 R1(config-sg-radius)# server name ISE-RAD
 ```
 
-Servers in a group are tried in the order listed when one does not answer. The **source interface** fixes the address the server sees, which must match the network device entry on the server; a loopback keeps it stable when a physical link fails. Check with `show aaa servers` (state, counters) and `show tacacs`.
+The RADIUS ports are set explicitly because older servers still listen on 1645 and 1646, and Cisco's Catalyst 9300 guide is not consistent about the default; make them match the server. Servers in a group are tried in the order listed when one does not answer. The **source interface** fixes the address the server sees, which must match the network device entry on the server; a loopback keeps it stable when a physical link fails. Check with `show aaa servers` (state, counters) and `show tacacs`.
 
 > **Exam tip.** "Authorize each configuration command an administrator types and log it" means TACACS+. "Authenticate 802.1X endpoints" means RADIUS.
 
@@ -204,8 +202,8 @@ The key behaviour: the next method is tried **only when the previous one returns
 
 - Levels 0 to 15; level 1 is user EXEC, level 15 privileged EXEC; `privilege exec level n command` moves a command and its shorter forms.
 - Prefer `secret` with `algorithm-type scrypt` (type 9); type 7 from `service password-encryption` is reversible; type 6 needs a master key.
-- `login` = line password, `login local` = local users; `transport input ssh`, `access-class ... in`, `exec-timeout` (default 10 minutes).
-- `login block-for seconds attempts n within seconds` plus `login quiet-mode access-class` against brute force.
+- `login` = line password, `login local` = local users; `transport input ssh`, `access-class 10 in` (numbered ACL), `exec-timeout` (default 10 minutes).
+- `login block-for seconds attempts n within seconds` first (default delay 1 second), then `login delay` and `login quiet-mode access-class` against brute force.
 - TACACS+: TCP 49, body obfuscated, separate AAA, per-command authorization. RADIUS: UDP 1812/1813, password hidden only, authentication and authorization combined.
 - `aaa new-model`, servers, groups, then `aaa authentication login`, `aaa authorization exec` and `commands`, `aaa accounting ... start-stop`, applied with `login authentication` and `authorization` on lines.
 - The next method is used only on error, never after a rejection; keep `local` last and a local admin account.

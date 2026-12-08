@@ -11,7 +11,7 @@ Catalyst Center's developer documentation groups its programmable interfaces by 
 | Eastbound | Events and notifications | Catalyst Center publishes events (for example Assurance and software image management events) to external systems, including through webhook REST endpoints, so they can react automatically |
 | Westbound | Integration API | Integrates Assurance workflows and data with third-party IT service management (ITSM) tools for incident, change and problem management |
 
-Older material adds a southbound "multivendor SDK" for third-party devices; the current Platform User Guide describes only these three.
+The current developer documentation names only these three directions; treat a southbound interface found in older study material as history, not as a current Catalyst Center API.
 
 **Intent API properties.** REST over HTTPS with JSON bodies; `GET`, `POST`, `PUT` and `DELETE`; every call authenticated and subject to role-based access control (RBAC); the API catalog is under Platform > Developer Toolkit > APIs. Paths start with `/dna/intent/api/` for intent resources, `/dna/system/api/` for system calls such as authentication, and `/dna/data/api/` for some newer data resources.
 
@@ -75,7 +75,7 @@ SD-WAN Manager's REST API controls, configures and monitors the overlay's device
 
 1. `POST /j_security_check`, form-encoded `j_username` and `j_password`. Success: empty body and `Set-Cookie: JSESSIONID=...`. Failure: the body is the HTML login page, so the client checks the body for `<html>` rather than the status code.
 2. `GET /dataservice/client/token` with the `JSESSIONID` cookie returns the cross-site request forgery (XSRF) token as a plain string.
-3. Later requests send the cookie and the **`X-XSRF-TOKEN`** header: required for most `POST` requests, optional for `GET`. A missing or wrong token gets `403 Forbidden`.
+3. Later requests send the cookie and the **`X-XSRF-TOKEN`** header. Cisco's SD-WAN Getting Started Guide (API Cross-Site Request Forgery Prevention) says the token is required for all `POST` APIs and some `GET` APIs, except endpoints on an allowed list, and that SD-WAN Manager rejects a request without a valid token with response code `403` (forbidden).
 4. A session lasts at most 24 hours and expires after 30 minutes idle; beyond 100 sessions, the least recently used one is invalidated. Log out with `/logout`.
 
 **JWT authentication** (from release 20.18.1, alongside sessions): `POST /jwt/login` with a JSON body (`username`, `password`, optional `duration`; default lifetime 1,800 seconds) returns `token`, `refresh` and `csrf`; requests then send `Authorization: Bearer <JWT>`, plus `X-XSRF-TOKEN` on `POST`. A failed login returns `401`; there is no JWT logout.

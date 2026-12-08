@@ -50,14 +50,14 @@ R1(config-if)# ip access-group EDGE-IN in
 R1(config-if)# ipv6 traffic-filter EDGE6-IN in
 R1(config-if)# exit
 R1(config)# line vty 0 15
-R1(config-line)# access-class MGMT-HOSTS in
+R1(config-line)# access-class 10 in
 ```
 
 | Rule | Detail |
 | --- | --- |
 | One ACL per interface, per direction, per protocol | A second `ip access-group ... in` replaces the first |
-| `in` | Checked before routing; `out` checked after routing, on the egress interface |
-| VTY lines | `access-class` (IPv4) or `ipv6 access-class` filters who can open a management session; it does not filter transit traffic |
+| `in` | Checked before routing, on transit traffic **and** on traffic addressed to the device itself (for example SSH or routing protocol packets to an interface address); `out` checked after routing, on the egress interface |
+| VTY lines | `access-class` (IPv4, numbered ACL: Cisco says vty uses only numbered access lists) or `ipv6 access-class` (named IPv6 ACL) filters who can open a management session; it does not filter transit traffic |
 | Placement guideline | Extended ACLs close to the source (drop early), standard ACLs close to the destination (they only see the source) |
 | Traffic the device generates | Platform-dependent: on Catalyst 9000, egress ACLs are applied to some locally generated packets (IPv4 ping) and bypassed by others (OSPF, BGP, IPv6 ping) |
 
@@ -113,7 +113,7 @@ R1# show ip interface GigabitEthernet0/0/0
 | A permit entry never matches | An earlier, broader entry matches first; reorder with sequence numbers |
 | Return traffic of outbound sessions is dropped by an inbound ACL | No `established` (TCP) or explicit return entries |
 | IPv6 hosts lose their neighbors after an ACL change | An explicit `deny ipv6 any any` placed before the implicit ND permits |
-| Management access works from anywhere despite an interface ACL | Management sessions are filtered by `access-class` on the VTY lines, which is missing |
+| Management access works from anywhere despite an interface ACL | The sessions arrive on another interface, or the ACL is outbound; `access-class` on the VTY lines, which filters sessions whatever the interface, is missing |
 
 <!-- section: copp-concepts | objectives: 5.2.2 -->
 ## Control plane policing with MQC
@@ -145,8 +145,10 @@ R1(config-cp)# service-policy input COPP-POLICY
 | Rule | Detail |
 | --- | --- |
 | ACL `permit` | The packet belongs to the class and gets that class's action |
+| Class order | A packet belongs to the **first** class it matches, in the order of the classes in the policy map |
 | ACL `deny` | The packet is **not** in this class (it is not dropped by the ACL): it is tested against the next class, then `class-default` |
 | `class-default` | Everything not matched; police it too, rather than leave unknown traffic unlimited |
+| `police` actions | `conform-action transmit` and `exceed-action drop` are written out above, but `drop` is already the default action for traffic that exceeds the rate |
 | `service-policy input` | Applies to traffic received by the control plane; `output` polices traffic the control plane sends, silently |
 | Match criteria | Standard and extended ACLs, DSCP, IP precedence, `match protocol arp`, `match protocol ipv6`; `match input-interface` is not supported |
 
@@ -203,7 +205,7 @@ The last command lists each CPU queue with its default rate, set rate and drop c
 
 - ACLs: first match wins, implicit deny at the end; standard = source only, extended = protocol, addresses, ports; IPv6 ACLs are named and implicitly permit ND NA and NS before their final deny.
 - Edit named lists with sequence numbers; `established` matches TCP return traffic; `log` gives `%SEC-6-IPACCESSLOG` messages.
-- One ACL per interface, direction and protocol: `ip access-group`, `ipv6 traffic-filter`; `access-class` protects the VTY lines.
+- One ACL per interface, direction and protocol: `ip access-group`, `ipv6 traffic-filter`; an inbound ACL also filters traffic to the device; `access-class` (numbered ACL) protects the VTY lines.
 - Catalyst 9000: port ACL, VLAN map, router ACL; ingress precedence PACL, VACL, RACL; in a VLAN map the ACL selects and `action` decides.
-- CoPP: MQC policy under `control-plane` with `service-policy input`; an ACL deny only excludes traffic from a class.
+- CoPP: MQC policy under `control-plane` with `service-policy input`; first matching class wins; an ACL deny only excludes traffic from a class; `drop` is the default exceed action.
 - Catalyst 9000 CoPP: `system-cpp-policy`, system classes only, police in pps, `cpp system-default`, check `show policy-map control-plane` and the FED CPU policer statistics.

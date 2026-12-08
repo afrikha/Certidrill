@@ -38,13 +38,13 @@ The **OWASP API Security Top 10 (2023 edition)** is the reference list of API-sp
 
 | Method | What the client sends | Strengths | Weaknesses | Cisco example |
 | --- | --- | --- | --- | --- |
-| HTTP Basic (RFC 7617) | `Authorization: Basic` + Base64 of `user:password`, on every request | Simple, supported everywhere | The password travels with each call; Base64 is not encryption | RESTCONF on IOS XE; the Catalyst Center token request |
+| HTTP Basic (RFC 7617) | `Authorization: Basic` + Base64 of `user:password`, in each request that carries credentials | Simple, supported everywhere | Scripts usually resend the password with each call; Base64 is not encryption | RESTCONF on IOS XE; the Catalyst Center token request |
 | API key | A long random string in a header (or, worse, in the URL) | No login step; can be revoked | Long-lived; whoever copies it acts with its rights | Meraki Dashboard API (`Authorization: Bearer` + key) |
 | Custom token | Credentials once, then a temporary token in a vendor header | The password is not repeated; the token expires | A stolen token works until it expires | Catalyst Center: `X-Auth-Token`, valid 1 hour |
 | OAuth 2.0 bearer token (RFC 6749, RFC 6750) | `Authorization: Bearer` + access token issued by an authorization server | Delegated, scoped, short-lived access; no password shared with the client | Bearer tokens can be replayed by whoever holds them | Webex integrations |
 | Client certificate (mutual TLS) | An X.509 certificate during the TLS handshake | Strong, no shared secret in the request | Certificate lifecycle (issuing, renewing, revoking) | Machine-to-machine APIs |
 
-**HTTP Basic.** The header carries the Base64 encoding of `username:password`. RFC 7617 states that Basic "is not a secure method of user authentication" unless used with an external secure system such as TLS, because the user-id and password are passed over the network as cleartext.
+**HTTP Basic.** The header carries the Base64 encoding of `username:password`. Once a request has been accepted, RFC 7617 lets the client send the same header preemptively with later requests for the same protection space, without waiting for a new challenge (a MAY, not a protocol obligation); scripts that call RESTCONF with `curl -u` simply send it every time. RFC 7617 also states that Basic "is not a secure method of user authentication" unless used with an external secure system such as TLS, because the user-id and password are passed over the network as cleartext.
 
 ```bash
 echo -n 'apiuser:Ex4mple!' | base64
@@ -114,7 +114,7 @@ Good practices for API clients and API servers:
 <!-- section: restconf-hardening | objectives: 5.3.1 -->
 ## Securing RESTCONF on an IOS XE device
 
-On IOS XE, RESTCONF is served by an internal NGINX web server that provides TLS-based HTTPS, and the configuration guide requires that NETCONF and RESTCONF connections be authenticated with **AAA**: users defined with **privilege level 15** are allowed. A hardened configuration enables AAA, creates a privilege 15 account (or uses RADIUS/TACACS+ users with privilege 15), enables the HTTPS server and RESTCONF, keeps the plain HTTP server off, and limits the clients with a **service-level ACL**:
+On IOS XE, RESTCONF is served by an internal NGINX web server that provides TLS-based HTTPS. The RESTCONF chapter of the configuration guide says that NETCONF and RESTCONF connections must be authenticated using **AAA** and that users defined with **privilege level 15** are allowed. The Model Based AAA chapter (NACM) explains why level 15 matters: on a device with no NACM configuration, the initial rules deny read, write and execute access to everyone except privilege level 15 users; with `aaa new-model` the level comes from the methods of `aaa authorization exec default`, without it from the locally configured level. A hardened configuration enables AAA, creates a privilege 15 account (or uses RADIUS/TACACS+ users with privilege 15), enables the HTTPS server and RESTCONF, keeps the plain HTTP server off, and limits the clients with a **service-level ACL**:
 
 ```text
 R1(config)# aaa new-model
@@ -134,18 +134,18 @@ R1(config)# restconf ipv4 access-list name RESTCONF-CLIENTS
 - The client uses HTTPS and Basic credentials, and the YANG media types: `Accept: application/yang-data+json` (or `+xml`).
 - The configuration guide's examples use `curl -k`, which skips certificate validation: acceptable in a lab, not in production, where the device should present a certificate the client trusts.
 
-> **Exam tip.** For RESTCONF on IOS XE, three things must be true: `restconf` is configured, the HTTPS server is enabled with `ip http secure-server`, and the user authenticates through AAA with privilege level 15. Give RESTCONF clients a privilege level 15 account and protect it accordingly: it has full control of the device.
+> **Exam tip.** For RESTCONF on IOS XE, three things must be true: `restconf` is configured, the HTTPS server is enabled with `ip http secure-server`, and the client logs in with an account of privilege level 15 (the guide's procedure authenticates it through AAA). Give RESTCONF clients a privilege level 15 account and protect it accordingly: it has full control of the device.
 
 <!-- section: key-points -->
 ## Key points
 
 - REST API security = TLS in transit + authentication + authorization + accounting, plus validation and rate limiting.
 - TLS always authenticates the server, optionally the client (mutual TLS); it never authorizes the API call.
-- Basic = Base64(`user:password`) on every request, cleartext without TLS.
+- Basic = Base64(`user:password`) in the `Authorization` header, which clients usually resend with each request; cleartext without TLS.
 - Catalyst Center: `POST /dna/system/api/v1/auth/token` with Basic credentials, then `X-Auth-Token`, valid one hour.
 - OAuth 2.0 roles: resource owner, client, authorization server, resource server. Grants: authorization code, implicit, password, client credentials; RFC 9700 discourages implicit and forbids password.
 - Bearer token: whoever holds it can use it; protect it like a password.
 - JWT claims are signed, not encrypted.
 - `401` = not authenticated, `403` = not authorized, `429` = rate limited.
 - OWASP API Security Top 10 2023: API1 Broken Object Level Authorization is the top risk.
-- IOS XE RESTCONF: `restconf` + `ip http secure-server`, AAA with privilege 15 users, service-level ACL with `restconf ipv4 access-list name` (named ACLs only).
+- IOS XE RESTCONF: `restconf` + `ip http secure-server`, privilege 15 users (AAA in the guide, NACM initial rules), service-level ACL with `restconf ipv4 access-list name` (named ACLs only).

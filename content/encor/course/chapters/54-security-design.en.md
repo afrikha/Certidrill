@@ -9,7 +9,7 @@ No single product stops every attack, so a threat defense design is **layered (d
 | --- | --- | --- |
 | Threat intelligence | Researches threats and feeds signatures, reputations and indicators to the products | Cisco Talos |
 | Perimeter and internal segmentation | Stateful access control, application control, intrusion prevention, URL filtering, malware inspection | Cisco Secure Firewall (Firewall Threat Defense) |
-| DNS and web layer | Blocks requests to malicious destinations before a connection is established, on and off the corporate network | Cisco Umbrella |
+| DNS layer | DNS requests precede IP connections, so requests to malicious or unwanted destinations are blocked before a connection is established, for all network devices, office locations and roaming users | Cisco Secure Access DNS Defense (formerly Cisco Umbrella DNS; Umbrella DNS end of sale on 2027-01-31) |
 | Network telemetry and anomaly detection | Uses existing network data with behavioral modeling and machine learning to detect unknown malware and insider threats, including in encrypted traffic | Cisco Secure Network Analytics |
 | Identity and access policy | Authenticates users and devices, checks posture, assigns authorization such as a Security Group Tag | Cisco Identity Services Engine (ISE) |
 | Endpoint protection and response | Prevents, detects and responds to attacks on hosts | Cisco Secure Endpoint |
@@ -20,7 +20,7 @@ Two ideas recur in design questions:
 - **The network as a sensor**: switches and routers export telemetry (for example Flexible NetFlow) that analytics platforms use to detect anomalies such as a host scanning the network.
 - **The network as an enforcer**: the infrastructure itself blocks or isolates traffic, with ACLs, TrustSec SGACLs or a quarantine authorization from ISE, instead of relying only on a firewall at the edge.
 
-> **Exam tip.** Match the verb to the layer: "block access to malicious domains for roaming users" is DNS-layer security (Umbrella); "detect a compromised host from flow data" is network analytics (Secure Network Analytics); "block an exploit in transit" is the IPS of a next-generation firewall; "quarantine the endpoint" is ISE or the endpoint agent.
+> **Exam tip.** Match the verb to the layer: "block access to malicious domains for roaming users" is DNS-layer security (Cisco Secure Access DNS Defense); "detect a compromised host from flow data" is network analytics (Secure Network Analytics); "block an exploit in transit" is the IPS of a next-generation firewall; "quarantine the endpoint" is ISE or the endpoint agent.
 
 <!-- section: endpoint-security | objectives: 5.4.2 -->
 ## Endpoint security
@@ -41,7 +41,7 @@ Cisco components:
 
 - **Cisco Secure Endpoint** (formerly AMP for Endpoints): cloud-native endpoint protection with built-in EDR, threat hunting, USB device control, and integration with Cisco XDR.
 - **Cisco Secure Client** (including AnyConnect): one agent with modules such as the AnyConnect VPN/ZTNA module, the Umbrella roaming module and the Secure Endpoint module.
-- **Cisco ISE posture**: the endpoint's posture status is **Compliant**, **Noncompliant** or **Unknown**, and ISE uses it in its authorization policy, for example to give a noncompliant laptop access only to a remediation network.
+- **Cisco ISE posture**: the endpoint's posture status is **Compliant**, **Noncompliant** or **Unknown**, and ISE uses it in its authorization policy, for example to restrict a noncompliant laptop. Each posture requirement has a type: **Mandatory** (the user must remediate within the remediation timer, otherwise the endpoint becomes Noncompliant), **Optional** (the user may skip it and the endpoint is Compliant) or **Audit** (for internal purposes: the agent shows no message and asks for no input). Devices without a posture agent take the **Default Posture Status** set in the posture settings, Compliant or Noncompliant.
 - **Cisco Duo**: multifactor authentication.
 
 > **Exam trap.** Antivirus decides once, when the file arrives; EDR keeps watching what the file does afterwards and can isolate the host. A requirement for "visibility into what happened on the endpoint after the infection" or "retrospective detection" points to EDR, not to signature antivirus.
@@ -135,7 +135,9 @@ SW2(config)# cts sxp connection peer 10.0.0.1 password default mode local speake
 - **Switch-to-host** (downlinks): MKA with 802.1X authentication of the host, the switch acting as key server; interface command `macsec`.
 - **Switch-to-switch** (uplinks): MKA with a pre-shared key (key chain) or certificates; interface command `macsec network-link`. Cisco TrustSec also defines switch-to-switch MACsec negotiated with **SAP** (Security Association Protocol) after NDAC authentication.
 - The default cipher suite of an MKA policy is **GCM-AES-128**; GCM-AES-256 and the XPN suites (recommended for 40 Gbps and above) are options that need the Network Advantage license on Catalyst 9300 switches.
-- With switch-to-switch MACsec, all traffic is encrypted **except EAPOL** packets. The `should-secure` policy encrypts only if the peer supports MACsec; `must-secure` drops unencrypted traffic (except EAPOL).
+- With switch-to-switch MACsec, all traffic is encrypted **except EAPOL** packets. The `should-secure` policy encrypts only if the peer supports MACsec; `must-secure` drops unencrypted traffic (except EAPOL). On switch-to-switch links, must-secure is the default.
+- MACsec is **not supported on EtherChannel (port-channel) interfaces**: configure it on each member port of the EtherChannel.
+- A **fallback key** keeps MKA up when the primary pre-shared keys do not match: `mka pre-shared-key key-chain KC-UPLINK fallback key-chain KC-FALLBACK`. The fallback key chain holds one key with an infinite lifetime, and its CKN (key ID) must not match any CKN of the primary key chain.
 
 Switch-to-switch MACsec with a pre-shared key on IOS XE:
 
@@ -169,11 +171,11 @@ SW1(config-if)# mka pre-shared-key key-chain KC-UPLINK
 <!-- section: key-points -->
 ## Key points
 
-- Threat defense = layers sharing intelligence: Talos, Secure Firewall, Umbrella (DNS layer), Secure Network Analytics (telemetry), ISE (identity, posture), Secure Endpoint, XDR.
-- Endpoint security: antimalware, EDR, host firewall, patching, MFA, posture (Compliant, Noncompliant, Unknown). Secure Endpoint was formerly AMP for Endpoints.
+- Threat defense = layers sharing intelligence: Talos, Secure Firewall, Secure Access DNS Defense (DNS layer, formerly Umbrella DNS), Secure Network Analytics (telemetry), ISE (identity, posture), Secure Endpoint, XDR.
+- Endpoint security: antimalware, EDR, host firewall, patching, MFA, posture (Compliant, Noncompliant, Unknown; Mandatory, Optional and Audit requirements; Default Posture Status for devices without an agent). Secure Endpoint was formerly AMP for Endpoints.
 - NGFW = stateful firewall + application control, IPS, malware protection, identity, TLS decryption, threat intelligence.
 - Secure Firewall Threat Defense: routed mode (router hop) or transparent mode (Layer 2, bump in the wire, bridge group + BVI).
 - IPS-only: inline set (can block), tap mode (copy, no block), passive (SPAN-fed, detect only).
 - TrustSec: SGT is 16 bits; classify at ingress, propagate inline (CMD, `0x8909`) or with SXP (speaker to listener over TCP), enforce SGACLs at egress.
 - `cts role-based enforcement` (routed) and `vlan-list` (switched); `cts role-based permissions from` source `to` destination.
-- MACsec = IEEE 802.1AE, Layer 2, hop by hop; keys by MKA (802.1X); default cipher GCM-AES-128; `macsec` for hosts, `macsec network-link` for switch-to-switch.
+- MACsec = IEEE 802.1AE, Layer 2, hop by hop; keys by MKA (802.1X); default cipher GCM-AES-128; `macsec` for hosts, `macsec network-link` for switch-to-switch, on EtherChannel member ports, not the port-channel; must-secure by default; fallback key chain with a different CKN.
