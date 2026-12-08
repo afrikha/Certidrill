@@ -200,3 +200,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-cyber-33 | 10 questions en+fr (8 objectives), check-quiz 0/0; chapter 33 says Defender event 1118 = action failed, threat may be active, escalate; Microsoft Learn calls 1118 a noncritical failure (only 1119 is critical) → FIX-ccst-cyber-course, and bank questions relying on 1118 → FIX-ccst-cyber-bank-endpoint |
 | QZ-ccst-cyber-42 | 10 questions en+fr (4.3.1–4.3.7), check-quiz 0/0; HIPAA page returned 403, Q8 rests on NIST SP 800-122 |
 | QZ-ccst-cyber-32 | 10 questions en+fr, check-quiz 0/0; 11 objectives for 10 questions: 3.4.3 (drivers) tested inside Q10 |
+| FIX-ccst-cyber-bank-principles | 52 questions reviewed en+fr, 11 files changed (password-length item rewritten so nothing depends on 8 vs 15, Cisco reference titles completed in 8, 2 explanation fixes); validate 0/0 |
