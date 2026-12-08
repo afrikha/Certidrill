@@ -5,9 +5,9 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    An inventory script returns the port data of SW1, a Layer 2 switch with no SVI. No router and no other switch is connected to SW1. The host `dev-vm1` sends an ARP request to the broadcast address.
+    An inventory script returns the port data of SW1, a Layer 2 switch. Gi1/0/48 is an 802.1Q trunk to the distribution switch. The host `dev-vm1` sends an ARP request to the broadcast address `ffff.ffff.ffff`.
 
-    Which two statements are true? Choose two.
+    Which two statements describe how SW1 forwards this frame? Choose two.
 exhibits:
   - id: json
     title: { en: "Inventory output" }
@@ -15,29 +15,31 @@ exhibits:
       en: |
         ```json
         [
-          {"port": "Gi1/0/5", "mode": "access", "vlan": 10, "host": "dev-vm1",   "ip": "10.1.10.15/24"},
-          {"port": "Gi1/0/6", "mode": "access", "vlan": 20, "host": "api-srv1",  "ip": "10.1.20.30/24"},
-          {"port": "Gi1/0/7", "mode": "access", "vlan": 10, "host": "build-srv", "ip": "10.1.10.40/24"},
-          {"port": "Gi1/0/8", "mode": "access", "vlan": 30, "host": "camera-07", "ip": "10.1.30.8/24"}
+          {"port": "Gi1/0/5",  "mode": "access", "vlan": 10, "host": "dev-vm1"},
+          {"port": "Gi1/0/6",  "mode": "access", "vlan": 20, "host": "api-srv1"},
+          {"port": "Gi1/0/7",  "mode": "access", "vlan": 10, "host": "build-srv"},
+          {"port": "Gi1/0/48", "mode": "trunk", "allowed": "10,20,99", "native": 99}
         ]
         ```
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "`build-srv` receives the ARP request" } }
-    - { id: b, text: { en: "`api-srv1` receives the ARP request, because a switch floods broadcasts out of all its ports" } }
-    - { id: c, text: { en: "`camera-07` receives the ARP request, because VLAN 30 is the highest VLAN on the switch" } }
-    - { id: d, text: { en: "`dev-vm1` cannot reach `api-srv1` until a Layer 3 device routes between VLAN 10 and VLAN 20" } }
-    - { id: e, text: { en: "`dev-vm1` can reach `api-srv1` by sending frames directly to the MAC address of `api-srv1`" } }
+    - { id: a, text: { en: "The frame leaves Gi1/0/48 with an 802.1Q tag that carries VLAN ID 10" } }
+    - { id: b, text: { en: "The frame leaves Gi1/0/48 untagged, because a trunk never tags broadcast frames" } }
+    - { id: c, text: { en: "The frame leaves Gi1/0/48 with an 802.1Q tag that carries VLAN ID 99, the native VLAN" } }
+    - { id: d, text: { en: "The frame leaves Gi1/0/7 untagged, toward `build-srv`" } }
+    - { id: e, text: { en: "The frame leaves Gi1/0/6 untagged, toward `api-srv1`" } }
 answer: { optionIds: [a, d] }
 explanation:
   correct:
     en: |
-      `dev-vm1` and `build-srv` are on access ports in VLAN 10, the same broadcast domain, so the broadcast reaches `build-srv`. `api-srv1` is in VLAN 20 and in another subnet: traffic between VLANs must be routed, and SW1 has no SVI and no router attached.
+      A broadcast is flooded only to the ports of its VLAN, here VLAN 10: the access port Gi1/0/7 and the trunk Gi1/0/48, which allows VLAN 10. An access port sends frames without a tag, because its host belongs to a single VLAN. On the 802.1Q trunk, a frame is sent untagged only when its VLAN is the native VLAN of the port; VLAN 10 is not the native VLAN 99, so the frame carries a tag with VLAN ID 10 and the distribution switch keeps it in VLAN 10.
   options:
-    b: { en: "A switch floods a broadcast only to the ports of the VLAN in which it was received, not to every port." }
-    c: { en: "The VLAN number does not change flooding; VLAN 30 is a separate broadcast domain." }
-    e: { en: "Each VLAN has its own MAC address table and frames never leave their VLAN on a switch; the host would also send off-subnet traffic to its gateway." }
+    b: { en: "Tagging depends on the VLAN, not on the frame type: frames of VLANs other than the native VLAN are tagged on an 802.1Q trunk, broadcasts included." }
+    c: { en: "The frame keeps the VLAN it was received in, VLAN 10; native VLAN 99 frames are the ones that cross the trunk untagged." }
+    e: { en: "Gi1/0/6 is an access port in VLAN 20, another broadcast domain: broadcasts of VLAN 10 are never flooded to it." }
 references:
-  - title: "VLAN Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring VLANs"
+  - title: "VLAN Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring VLAN Trunks [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/vlan/b_1712_vlan_9300_cg/configuring_vlan_trunks.html
+  - title: "VLAN Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring VLANs [Cisco Catalyst 9300 Series Switches] - Cisco"
     url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/vlan/b_1712_vlan_9300_cg/configuring_vlans.html
