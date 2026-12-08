@@ -45,3 +45,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccst-cyber-3 | 4 chapters en+fr (31, 32, 33, 41), 0 problems, 83/83 objectives covered; ~30 facts unverified online (event IDs, Linux/macOS commands, RFC 5424 values, GDPR numbers) and French Windows menu names → FIX course: verify (list in report) |
 | C-ccst-it-4 | 2 chapters en+fr (51, 61), 0 problems; ≈ 2,075 and 1,680 words (over the 1,200 fundamentals target) → FIX course: tighten; Windows Remote Assistance described generically (no current Microsoft page) |
 | C-ccst-it-1 | 4 chapters en+fr (00, 11, 21, 22), 0 problems; tool fields (ifconfig/ipconfig, Event Viewer, Task Manager), French UI names and help-desk terms from general knowledge → FIX course: verify; Thunderbolt speeds left out |
+| C-ccst-net-1 | 4 chapters en+fr (00, 11, 12, 13), 0 problems; Ethernet frame / IPv4 header values and Windows ping output from standard knowledge → FIX course: verify |
