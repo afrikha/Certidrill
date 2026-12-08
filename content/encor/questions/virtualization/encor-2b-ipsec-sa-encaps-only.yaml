@@ -1,0 +1,43 @@
+id: encor-2b-ipsec-sa-encaps-only
+objective: "2.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Users at the site behind R1 report that they cannot reach servers in 10.2.2.0/24 behind R2 over the IPsec VPN. The engineer generates traffic from the 10.1.1.0/24 network for several minutes and then collects the output in the exhibit on R1.
+
+    What does the output indicate?
+exhibits:
+  - id: out
+    title: { en: "R1 output (excerpt)" }
+    body: |
+      ```text
+      R1# show crypto ipsec sa
+        interface: GigabitEthernet0/0/0
+          Crypto map tag: VPN, local addr. 198.51.100.1
+         local  ident (addr/mask/prot/port): (10.1.1.0/255.255.255.0/0/0)
+         remote ident (addr/mask/prot/port): (10.2.2.0/255.255.255.0/0/0)
+         current_peer: 203.0.113.2
+           PERMIT, flags={origin_is_acl,}
+          #pkts encaps: 2487, #pkts encrypt: 2487, #pkts digest 2487
+          #pkts decaps: 0, #pkts decrypt: 0, #pkts verify 0
+           local crypto endpt.: 198.51.100.1, remote crypto endpt.: 203.0.113.2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "IKE phase 1 has failed, so R1 drops the traffic that matches the crypto ACL instead of encrypting it." } }
+    - { id: b, text: { en: "No traffic from 10.1.1.0/24 matches the crypto ACL, so R1 sends all of it unencrypted to the internet." } }
+    - { id: c, text: { en: "The transform sets do not match, so R2 cannot decrypt the packets that R1 encrypts and sends." } }
+    - { id: d, text: { en: "R1 encrypts traffic toward R2 but receives no ESP packets back; the return path must be checked." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The IPsec SAs exist for the 10.1.1.0/24 to 10.2.2.0/24 flow, and the encaps and encrypt counters grow, so R1 is protecting and sending the traffic. The decaps and decrypt counters stay at 0: nothing comes back from 203.0.113.2. The troubleshooting moves to R2 and the path back, for example R2 not routing the replies into its crypto map or a device dropping ESP toward R1."
+  options:
+    a: { en: "IPsec SAs with a current peer and growing encrypt counters can only exist after phase 1 and phase 2 have completed." }
+    b: { en: "The encaps counter shows that traffic matches the crypto ACL and is being encrypted." }
+    c: { en: "The transform set is agreed during phase 2; if the sets did not match, no IPsec SA would exist." }
+references:
+  - title: "Understand and Use Debug Commands to Troubleshoot IPsec"
+    url: https://www.cisco.com/c/en/us/support/docs/security-vpn/ipsec-negotiation-ike-protocols/5409-ipsec-debug-00.html

@@ -1,0 +1,49 @@
+id: encor-2b-lisp-auth-key
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Branch xTR2 must register EID prefix 10.20.0.0/16 with MS1, which acts as Map-Server and Map-Resolver. xTR2 can reach 192.0.2.100, but MS1 shows no registration for 10.20.0.0/16. The exhibit shows part of both configurations.
+
+    What prevents the registration?
+exhibits:
+  - id: cfg
+    title: { en: "Configurations (excerpts)" }
+    body: |
+      ```text
+      ! xTR2
+      router lisp
+       database-mapping 10.20.0.0/16 192.0.2.20 priority 1 weight 100
+       ipv4 itr map-resolver 192.0.2.100
+       ipv4 itr
+       ipv4 etr map-server 192.0.2.100 key LISP-BR2
+       ipv4 etr
+      ! MS1
+      router lisp
+       site BRANCH2
+        authentication-key LISP-BR-2
+        eid-prefix 10.20.0.0/16 accept-more-specifics
+       ipv4 map-server
+       ipv4 map-resolver
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `ipv4 etr map-server` key on xTR2 does not match the `authentication-key` of site BRANCH2 on MS1." } }
+    - { id: b, text: { en: "xTR2 must also use `accept-more-specifics` in its `database-mapping` for MS1 to accept the prefix." } }
+    - { id: c, text: { en: "MS1 needs `ipv4 itr` configured before it can accept Map-Register messages from ETRs." } }
+    - { id: d, text: { en: "The RLOC 192.0.2.20 must be an address inside the EID prefix 10.20.0.0/16 that it registers." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Map-Register messages carry authentication data derived from a secret shared by the ETR and the Map-Server. The key configured with `ipv4 etr map-server ... key` on the ETR must be the same as the `authentication-key` of the site on the Map-Server; here LISP-BR2 and LISP-BR-2 differ, so MS1 rejects every registration and counts authentication failures."
+  options:
+    b: { en: "`accept-more-specifics` is a Map-Server site option that allows more specific registrations; it is not part of the ETR's database-mapping." }
+    c: { en: "`ipv4 map-server` is what lets MS1 accept registrations; the ITR function is unrelated." }
+    d: { en: "An RLOC is an underlay address of the ETR, routable outside the site; it is not taken from the EID prefix." }
+references:
+  - title: "Configure and Troubleshoot LISP"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/locator-id-separation-protocol-lisp/200216-Configure-and-Troubleshoot-LISP.html
+  - title: "RFC 9301: Locator/ID Separation Protocol (LISP) Control Plane"
+    url: https://www.rfc-editor.org/rfc/rfc9301.html
