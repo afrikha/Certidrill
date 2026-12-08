@@ -103,3 +103,7 @@ FIX-ccna-course-2 launched 2026-12-08 (all quizzes and all bank FIX done).
 | FIX-ccna-course-1 | 7 chapters fixed (11, 12, 13, 14, 21, 22, 24); 00, 15, 16, 23 unchanged; 11, 14, 21, 22 now ≤ 2,200 words; validate/check-cert/check-quiz 0 |
 - FIX course-1 → FIX-QZ-ccna: quiz 11 Q3 (CRC side in explanation), 12 Q7 (overlap refusal), 13 Q8 (duplicate link-local disables IPv6), 24 Q7 (receiving-port cost); bank 1b-accepted-interface-addresses, 1b-overlap-rejected (IOS refusing broadcast/subnet/overlapping address unconfirmed), 2b-poe-budget-deny and 2b-ap-low-power-no-cdp (`power-deny` state not on the 9300 PoE page).
 - Still unconfirmed (human review): receiving-port cost rule (IEEE 802.1D only), `spanning-tree portfast disable`, exact %IP-4-DUPADDR / %CDP-4-* / BPDU-guard log texts.
+| FIX-ccna-course-2 | 8 chapters fixed (32, 33, 34, 42, 44, 46, 51, 53); 46 → 2,191 words, 51 → 2,177; validate/check-cert/check-quiz 0 |
+- FIX course-2 → FIX-QZ-ccna: quiz 53 Q9 exhibit `snmp-server view NOC-VIEW iso included` → OID form 1.3.6.1.2.1 as in the chapter.
+- Still unconfirmed (human review): OSPF p2p/broadcast mismatch symptom "Full but routes missing" (bank 3c-p2p-one-side-only), `FULL/  -` neighbor layout, PORT_SECURITY/OSPF-ADJCHG log texts.
+FIX-QZ-ccna launched 2026-12-08 (quiz and bank items flagged by the two course fixes).

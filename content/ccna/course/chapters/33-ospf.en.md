@@ -182,7 +182,7 @@ OSPFv3 keeps the same areas, states, network types, timers, DR/BDR election and 
 | Hello source / neighbor address | Interface IPv4 address | Link-local address |
 | Multicast groups | `224.0.0.5`, `224.0.0.6` | `FF02::5`, `FF02::6` |
 | Same subnet required | Yes | No: neighbors talk over link-local addresses |
-| Router ID | Chosen from IPv4 addresses | Same rule; with no IPv4 address on the router, `router-id` is mandatory or the process does not start |
+| Router ID | Chosen from IPv4 addresses | Same 32-bit ID, same rule; on a router with no IPv4 address, set it with `router-id` |
 | Prerequisite | none | `ipv6 unicast-routing` and IPv6 enabled on the interfaces |
 
 Classic syntax, still the one most CCNA material shows:
@@ -202,7 +202,7 @@ R1(config-if)# ipv6 ospf network point-to-point
 
 Cisco's IOS XE guides now recommend `router ospfv3 1`; entering it converts the existing `ipv6 router ospf` and `ipv6 ospf` interface commands to the new form (interface: `ospfv3 1 ipv6 area 0`). Verify with `show ospfv3 neighbor` or the classic `show ipv6 ospf neighbor`: the table has the same `Neighbor ID`, `Pri` and `State` columns, but lists the neighbor's interface ID instead of an IPv4 address.
 
-> **Exam trap.** An IPv6-only router whose OSPFv3 process shows no neighbors and no router ID is missing `router-id`: OSPFv3 cannot pick an ID from IPv6 addresses.
+> **Exam trap.** The OSPFv3 router ID is not an IPv6 address: it is the same 32-bit value as in OSPFv2, written `router-id 1.1.1.1`, and two OSPFv3 routers with the same ID cannot become neighbors. Set it by hand on IPv6-only routers, which have no IPv4 address to take it from.
 
 <!-- section: key-points -->
 ## Key points
@@ -213,4 +213,4 @@ Cisco's IOS XE guides now recommend `router ospfv3 1`; entering it converts the 
 - ExStart/Exchange = MTU; 2WAY/DROTHER = normal on broadcast segments.
 - Point-to-point: no DR/BDR, `FULL/  -`; set on both ends of a two-router Ethernet link.
 - DR/BDR: highest priority (default 1), then highest router ID; 0 = never; no preemption.
-- OSPFv3: link-local neighbors, `FF02::5`/`FF02::6`, manual router ID on IPv6-only routers.
+- OSPFv3: link-local neighbors, `FF02::5`/`FF02::6`, 32-bit router ID set by hand on IPv6-only routers.

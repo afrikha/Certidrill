@@ -18,13 +18,13 @@ The members of a group elect one forwarder. It answers ARP requests for the virt
 | --- | --- | --- |
 | Standard | Cisco proprietary | IETF, VRRPv3 in RFC 5798 (IPv4 and IPv6) |
 | Forwarder / others | Active / Standby (more members: Listen) | Master / Backup |
-| Default priority | 100 | 100 (configurable 1-254); 255 = owner of the virtual address |
+| Default priority | 100 | 100 (backups 1-254, RFC 5798); 255 = owner of the virtual address |
 | Preemption by default | **Disabled** | **Enabled** |
 | Timers | Hello 3 s, hold 10 s | Advertisement 1 s (VRRPv3 shows 1000 msec) |
 | IPv4 virtual MAC | v1 `0000.0c07.acXX`, v2 `0000.0c9f.fXXX` (XX/XXX = group in hex) | `0000.5e00.01XX` |
 | Messages | v1 to `224.0.0.2`, v2 to `224.0.0.102`, UDP 1985 | `224.0.0.18` (IPv6 `FF02::12`), IP protocol 112 |
 | Groups | v1 0-255, v2 0-4095 | 1-255 |
-| Virtual IP = an interface address | No, it must be a separate address | Allowed: that router is the owner and becomes master |
+| Virtual IP = an interface address | No owner role: configure a spare address of the subnet | Allowed (RFC 5798): that router is the address owner, has priority 255 and is master whenever it is up |
 | IPv6 | HSRP version 2 | VRRPv3 |
 
 Election in both protocols: highest priority wins; on a tie, the highest interface IP address wins. Without preemption, a device that comes back with a higher priority does **not** take the role back.
@@ -86,7 +86,7 @@ HSRP states, in the order a device goes through them:
 
 | State | Meaning |
 | --- | --- |
-| Initial | HSRP is not running: just configured, or interface down |
+| Init (Initial) | HSRP is not running: just configured, or interface down |
 | Learn | No virtual IP configured locally and none learned yet from the active router |
 | Listen | Knows the virtual IP, but is neither active nor standby (third member) |
 | Speak | Sends hellos and takes part in the election |

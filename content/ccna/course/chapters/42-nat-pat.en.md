@@ -29,7 +29,7 @@ Packet from PC1 to the web server, before and after R1:
 
 The reply arrives with destination `203.0.113.2`; R1 finds the translation entry and rewrites it back to `192.168.10.11`.
 
-> **Exam trap.** "Global" doesn't mean "public" and "local" doesn't mean "private": they describe where the address is seen. The inside global address is the one the internet sees for an inside host, even if it is itself a private address in a lab.
+> **Exam trap.** Inside or outside says **whose** address it is; local or global says **where** it is seen. Cisco defines the inside global address as a legitimate address assigned by the NIC or service provider that represents inside local addresses to the outside world: in a translation table, the inside global is the public address and the inside local the private one. Don't confuse the inside global (the inside host as the internet sees it) with the outside global (the remote server's own address).
 
 <!-- section: nat-interfaces-order | objectives: 4.3.1 -->
 ## Interface roles and order of operations
@@ -78,7 +78,7 @@ R1(config)# ip nat inside source static tcp 192.168.10.10 443 203.0.113.4 443
 R1(config)# ip nat inside source static tcp 192.168.10.20 22 203.0.113.4 2222
 ```
 
-Syntax order: `ip nat inside source static [tcp | udp] <local-ip> [<local-port>] <global-ip> [<global-port>]`, always **local first, global second**. Outside users reach the SSH service at `203.0.113.4` port 2222. The `extendable` keyword lets the same inside local address appear in more than one static entry (for example, one per ISP).
+Syntax order: `ip nat inside source static [tcp | udp] <local-ip> [<local-port>] <global-ip> [<global-port>]`, always **local first, global second**. Outside users reach the SSH service at `203.0.113.4` port 2222.
 
 > **Exam trap.** Static NAT needs no ACL and no pool. An ACL in a static NAT question is a distractor, unless it is applied to an interface and blocks the traffic.
 

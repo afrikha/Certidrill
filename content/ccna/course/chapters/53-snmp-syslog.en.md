@@ -54,7 +54,7 @@ R1(config)# snmp-server enable traps
 SNMPv3 with authentication and encryption:
 
 ```text
-R1(config)# snmp-server view NOC-VIEW iso included
+R1(config)# snmp-server view NOC-VIEW 1.3.6.1.2.1 included
 R1(config)# snmp-server group NOC v3 priv read NOC-VIEW
 R1(config)# snmp-server user nocuser NOC v3 auth sha AuthKey-2027 priv aes 128 PrivKey-2027
 R1(config)# snmp-server host 10.0.50.10 version 3 priv nocuser
@@ -63,7 +63,7 @@ R1(config)# snmp-server enable traps
 
 | Command | What it sets |
 | --- | --- |
-| `snmp-server view` | A view: the OID subtrees included or excluded |
+| `snmp-server view` | A view: the OID subtrees included or excluded (here MIB-II, `1.3.6.1.2.1`; on IOS XE 17.12.x and 17.15.x a view keeps the form it was given, OID or MIB name) |
 | `snmp-server group NAME v3 {noauth / auth / priv}` | The group, its security level and its read, write and notify views |
 | `snmp-server user USER GROUP v3 auth ... priv ...` | The user, its group, authentication algorithm and key, encryption algorithm and key |
 | `snmp-server host ... version 3 priv USER` | Where notifications go, with which version, level and user |
@@ -88,7 +88,7 @@ seq no:timestamp: %FACILITY-SEVERITY-MNEMONIC: description
 | Field | In the first message | Meaning |
 | --- | --- | --- |
 | Sequence number | `000187` | Present only with `service sequence-numbers`; reveals missing messages |
-| Timestamp | `*Dec  7 09:14:02.517` | Present with `service timestamps log datetime` (here with `msec`) or `uptime`; a leading `*` means the clock is not synchronized to an authoritative source |
+| Timestamp | `*Dec  7 09:14:02.517` | Present with `service timestamps log datetime` (here with `msec`) or `uptime` |
 | Facility | `LINK` | The hardware device, protocol or software module that produced the message (`LINK`, `LINEPROTO`, `OSPF`, `SYS`, `SNMP`...) |
 | Severity | `3` | 0 to 7; the lower the number, the more severe |
 | Mnemonic | `UPDOWN` | Short code that identifies the message |

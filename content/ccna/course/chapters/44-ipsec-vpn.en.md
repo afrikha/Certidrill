@@ -71,7 +71,7 @@ Tunnel mode:       [IP hdr GW1->GW2][ESP hdr][IP hdr A->B][TCP][Data][ESP traile
 | Typical use | Site-to-site VPNs between gateways; remote access | Host-to-host protection; GRE over IPsec, where GRE already provides the outer header |
 | Overhead | Higher (one more IP header) | Lower |
 
-Tunnel mode is the default for IPsec on Cisco IOS XE, and the only mode used by IPsec virtual tunnel interfaces.
+On IOS XE, the mode of a transform set (`mode tunnel` or `mode transport`) applies only to traffic whose source and destination are the IPsec peers themselves, such as GRE between the two routers; Cisco states that all other traffic, such as LAN-to-LAN traffic between two sites, is protected in tunnel mode. IPsec virtual tunnel interfaces use tunnel mode.
 
 > **Exam trap.** Private addresses such as `10.1.1.0/24` can cross the internet inside a tunnel-mode VPN, because the outer header carries the gateways' public addresses. In transport mode, the original (private) header would be routed on the internet and fail.
 
@@ -119,5 +119,5 @@ Without an explicit IKEv2 proposal or transform set, IOS XE applies the **IKEv2 
 - Site-to-site: two gateways, transparent to the hosts, permanent. Remote access: client software (Cisco Secure Client) to a head-end, per user, IPsec IKEv2 or TLS/DTLS.
 - IKE (UDP 500, UDP 4500 with NAT-T) negotiates and authenticates; ESP (IP 50) encrypts and authenticates; AH (IP 51) authenticates only and doesn't survive NAT.
 - IKEv2: `IKE_SA_INIT` then `IKE_AUTH`; IKEv1: phase 1 (main or aggressive mode) then phase 2 (quick mode).
-- Tunnel mode encapsulates the whole packet behind a new IP header (site-to-site, default); transport mode protects the payload and keeps the original header (host-to-host, GRE over IPsec).
+- Tunnel mode encapsulates the whole packet behind a new IP header (site-to-site traffic between LANs, VTIs); transport mode protects the payload and keeps the original header (host-to-host, GRE over IPsec).
 - Crypto maps select traffic with an ACL; VTIs are routed interfaces that carry routing protocols and multicast.

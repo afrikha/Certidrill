@@ -135,16 +135,18 @@ R1(config)# ipv6 route ::/0 2001:db8:ff::1 200
 | Primary route source | Default AD | Floating static AD must be |
 | --- | --- | --- |
 | Static | 1 | 2 or more |
-| EIGRP internal / external | 90 / 170 | above the AD of the route actually installed |
+| EIGRP internal / external | 90 / 170 | above the AD of every route source it must stay behind |
 | OSPF | 110 | 111 or more |
-| eBGP / iBGP | 20 / 200 | above the AD of the route actually installed |
+| eBGP / iBGP | 20 / 200 | above the AD of every route source it must stay behind |
+
+When several sources offer the prefix, compare the backup with all of them, not only with the installed route: with EIGRP installed (90) and OSPF also learning the prefix (110), a static route with AD 100 replaces the OSPF route as soon as EIGRP fails. Use an AD above 110.
 
 An AD of 255 means "unknown": such a route is never installed. A floating route that is absent from `show ip route` while the primary works is **normal**; check it in `show running-config | include ip route`.
 
 Conditions for the switchover:
 
 - The primary route must actually leave the routing table. A static primary through an Ethernet next hop stays installed as long as the local interface is up, even if the remote router or the provider fails behind a switch, so the backup never activates. Tracking (`ip route ... track number` with an IP SLA probe) or a dynamic protocol removes the primary on a remote failure.
-- The backup's own next hop must stay resolvable. Cisco's tech note shows a primary next hop that kept resolving through a less specific static route after the link failed, so the primary stayed installed and blocked the floating route: prefer fully specified routes on Ethernet.
+- The backup's own next hop must be reachable once the primary path has failed. And a recursive primary can outlive its link: Cisco's tech note shows a primary next hop that kept resolving through a less specific static route after the link failed, so the primary stayed installed and blocked the floating route. Prefer fully specified routes on Ethernet.
 
 > **Exam trap.** `ip route 10.20.0.0 255.255.0.0 10.0.13.2 100` with OSPF as the primary is not floating: 100 is lower than 110, so the static route is installed and replaces the OSPF route permanently.
 
@@ -194,5 +196,5 @@ The brackets read `[AD/metric]`: `[1/0]` is a static route with its default AD; 
 - A static route is installed only if its interface is up and its next hop resolves.
 - Default route: `0.0.0.0 0.0.0.0` or `::/0`, shown as `S*` and gateway of last resort. Host route: /32 or /128.
 - Longest prefix match first, then AD between routes to the same prefix.
-- Floating static: AD above the primary (above 110 for OSPF); invisible in the table until the primary leaves it; 255 is never installed.
+- Floating static: AD above every route source it must stay behind (above 110 for OSPF); invisible in the table until the primary leaves it; 255 is never installed.
 - Always check the return path.
