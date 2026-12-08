@@ -1,0 +1,50 @@
+id: encor-5b-multi-copp-trusted-deny
+objective: "5.2.2"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs the CoPP configuration in the exhibit. The policy has no other class. Host 10.10.10.5 is the jump server of the operations team.
+
+    Which two statements about this policy are true? (Choose two.)
+exhibits:
+  - id: cfg
+    title: { en: "CoPP configuration of R1" }
+    body: |
+      ```text
+      ip access-list extended COPP-SSH
+       10 deny tcp host 10.10.10.5 any eq 22
+       20 permit tcp any any eq 22
+      class-map match-all COPP-SSH
+       match access-group name COPP-SSH
+      policy-map COPP-POLICY
+       class COPP-SSH
+        police rate 20 pps
+         conform-action transmit
+         exceed-action drop
+      control-plane
+       service-policy input COPP-POLICY
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "SSH packets from 10.10.10.5 to R1 are not limited by this policy." } }
+    - { id: b, text: { en: "SSH packets from 10.10.10.5 to R1 are dropped, because entry 10 denies them." } }
+    - { id: c, text: { en: "SSH packets to R1 from 10.10.10.9 that exceed 20 packets per second are dropped." } }
+    - { id: d, text: { en: "SSH sessions between two other hosts that transit R1 are also limited to 20 packets per second." } }
+    - { id: e, text: { en: "The policy also limits the SSH packets that R1 sends back to its clients." } }
+answer:
+  optionIds: [a, c]
+explanation:
+  correct:
+    en: "In a CoPP class, an ACL permit puts the packet in the class and an ACL deny only keeps it out of the class. SSH from 10.10.10.5 therefore skips COPP-SSH and falls into class-default, which has no policer here. SSH from any other host matches entry 20 and is policed at 20 pps, with the excess dropped."
+  options:
+    b: { en: "The deny entry does not drop anything: it excludes the trusted host from the policed class, which is how Cisco's examples exempt trusted hosts." }
+    d: { en: "Transit SSH is forwarded by the data plane and never reaches the control plane, so CoPP does not see it." }
+    e: { en: "The policy is attached with `input`; packets sent by the control plane would need an output policy." }
+references:
+  - title: "QoS: Policing and Shaping Configuration Guide - Control Plane Policing [Cisco ASR 1000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_plcshp/configuration/xe-16/qos-plcshp-xe-16-book/qos-plcshp-ctrl-pln-plc.html
+  - title: "Harden IOS Devices"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html

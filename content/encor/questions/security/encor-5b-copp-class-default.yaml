@@ -1,0 +1,48 @@
+id: encor-5b-copp-class-default
+objective: "5.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 runs the CoPP configuration in the exhibit. ACL COPP-ROUTING permits OSPF, and ACL COPP-MGMT permits SSH and SNMP from the management subnet. During an attack, a flood of UDP packets to random high ports on R1's own addresses drives the route processor CPU to 100 percent.
+
+    Why does the policy not limit the flood?
+exhibits:
+  - id: cfg
+    title: { en: "CoPP configuration of R1" }
+    body: |
+      ```text
+      class-map match-any COPP-ROUTING
+       match access-group name COPP-ROUTING
+      class-map match-any COPP-MGMT
+       match access-group name COPP-MGMT
+      policy-map COPP-POLICY
+       class COPP-ROUTING
+        police rate 2000 pps
+         conform-action transmit
+         exceed-action drop
+       class COPP-MGMT
+        police rate 500 pps
+         conform-action transmit
+         exceed-action drop
+      control-plane
+       service-policy input COPP-POLICY
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Class maps with `match-any` cannot match UDP packets." } }
+    - { id: b, text: { en: "CoPP polices only TCP and routing protocol traffic; UDP is always punted unpoliced." } }
+    - { id: c, text: { en: "The flood matches neither class and falls into class-default, which has no policer." } }
+    - { id: d, text: { en: "The policy must be attached with `service-policy output` to protect the CPU." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Packets that match no configured class fall into class-default. In this policy class-default has no action, so the unknown UDP traffic reaches the route processor as is. Policing class-default as well, at a rate that leaves room for the other classes, limits traffic that no class anticipated."
+  options:
+    a: { en: "`match-any` means that a packet matching any one of the class's criteria belongs to the class; it does not restrict protocols." }
+    b: { en: "CoPP can classify any punted IP traffic with standard or extended ACLs, UDP included." }
+    d: { en: "`output` polices packets that the control plane sends; protecting the CPU from received floods needs `input`, as configured." }
+references:
+  - title: "QoS: Policing and Shaping Configuration Guide - Control Plane Policing [Cisco ASR 1000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/qos_plcshp/configuration/xe-16/qos-plcshp-xe-16-book/qos-plcshp-ctrl-pln-plc.html

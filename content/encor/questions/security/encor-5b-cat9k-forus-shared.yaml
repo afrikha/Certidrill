@@ -1,0 +1,43 @@
+id: encor-5b-cat9k-forus-shared
+objective: "5.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    During an ARP storm in VLAN 10, SSH sessions to the management SVI of Catalyst 9300 switch SW1 time out and pings to SW1 fail, while the OSPF adjacencies of SW1 stay up. CoPP runs with default rates. The engineer collects the output in the exhibit.
+
+    Why are SSH and ping to SW1 affected?
+exhibits:
+  - id: out
+    title: { en: "Output from SW1" }
+    body: |
+      ```text
+      SW1# show platform hardware fed switch 1 qos queue stats internal cpu policer
+      CPU Queue Statistics
+      ============================================================================================
+      (default) (set)     Queue        Queue
+      QId PlcIdx  Queue Name                Enabled   Rate     Rate      Drop(Bytes)  Drop(Frames)
+      --------------------------------------------------------------------------------------------
+      2    14     Forus traffic               Yes     1000      1000     81920        1280
+      4    2      Routing Control             Yes     5400      5400     0            0
+      5    14     Forus Address resolution    Yes     4000      4000     98304000     1536000
+      <output truncated>
+      ```
+body:
+  options:
+    - { id: a, text: { en: "SSH and ICMP to the switch are placed in the Routing Control queue, which OSPF fills first." } }
+    - { id: b, text: { en: "The ARP flood fills the Routing Control queue, but OSPF is protected because its hello timers are long." } }
+    - { id: c, text: { en: "When any CPU queue drops packets, CoPP blocks all management protocols until the drops stop." } }
+    - { id: d, text: { en: "ARP and host traffic to the switch share policer 14 of class `system-cpp-police-forus`, which the ARP flood exhausts." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Both queues show policer index 14, the policer of `system-cpp-police-forus`. ARP shares this class with host protocols such as Telnet, SSH, ICMP, FTP and SNMP, so an ARP or ICMP flood above the class rate makes the hardware policer drop all of them. Routing protocols use the separate `system-cpp-police-routing-control` class, whose queue shows no drops."
+  options:
+    a: { en: "SSH and ping to the switch are Forus traffic; the Routing Control queue carries routing protocols such as OSPF and BGP and shows no drops." }
+    b: { en: "ARP to the switch uses the Forus Address resolution queue, not Routing Control, which has no drops." }
+    c: { en: "Each class has its own policer; drops in one class do not block traffic of the other classes." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Control Plane Policing [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_control_plane_policing.html
