@@ -1,0 +1,41 @@
+id: ccnaauto-5a-md-scraping-breaks
+objective: "5.1.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A script collects the status of every interface on a group of IOS XE routers. It logs in over SSH, sends a `show` command and splits each line of text into words, as shown in the exhibit. It returns wrong values for some interfaces, and it must be rewritten after each change to the output layout.
+
+    The team plans to replace it with a RESTCONF request that returns interface data from a YANG model. Which problem does this change solve?
+exhibits:
+  - id: script
+    title: { en: "Current script (extract)" }
+    body: |
+      ```text
+      output = conn.send_command("show ip interface brief")
+      for line in output.splitlines()[1:]:
+          fields = line.split()
+          name, status = fields[0], fields[4]
+          print(name, status)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The script depends on the layout of text written for people; modeled data has named, typed fields that a standard parser reads" } }
+    - { id: b, text: { en: "The SSH session sends the output in clear text; a RESTCONF request adds the encryption that the CLI session lacks" } }
+    - { id: c, text: { en: "The `show` command returns only configuration data; a RESTCONF request also returns the operational state of each interface" } }
+    - { id: d, text: { en: "The CLI session needs privilege level 15; a RESTCONF request works for any user without an authorization check" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      CLI output is formatted for humans, so a script must guess where each value sits in the text: a status such as `administratively down` is two words and shifts the columns, and any change of format breaks the parser. With model-driven programmability the device returns structured data (JSON or XML) whose node names and types come from the YANG model, so the script reads `name` and `enabled` or `oper-status` by name with a standard library.
+  options:
+    b: { en: "SSH is already encrypted. The benefit of RESTCONF here is structured data, not transport security." }
+    c: { en: "`show` commands return operational state; the problem is how the script parses that text, not which data the command returns." }
+    d: { en: "RESTCONF on IOS XE also requires AAA authentication, and RADIUS or TACACS+ users need privilege level 15; it does not remove access control." }
+references:
+  - title: "RFC 3535: Overview of the 2002 IAB Network Management Workshop"
+    url: https://www.rfc-editor.org/rfc/rfc3535.html
+  - title: "Programmability Configuration Guide, Cisco IOS XE Dublin 17.12.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1712/b_1712_programmability_cg/m_1712_prog_restconf.html

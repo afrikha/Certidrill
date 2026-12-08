@@ -1,0 +1,47 @@
+id: ccnaauto-5a-ctl-two-scripts-multi
+objective: "5.2.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A company runs the two scripts in the exhibit. Script A changes 60 campus routers that no controller manages. Script B creates a tenant in a Cisco ACI fabric of 2 spine and 12 leaf switches.
+
+    Which two statements are true? Choose two.
+exhibits:
+  - id: scripts
+    title: { en: "Scripts (extracts)" }
+    body: |
+      ```text
+      # Script A
+      for ip in routers:                      # 60 router addresses
+          requests.patch(f"https://{ip}/restconf/data/ietf-interfaces:interfaces",
+                         json=body, headers=headers, auth=(user, password))
+
+      # Script B
+      s = requests.Session()
+      s.post(f"{APIC}/api/aaaLogin.json",
+             json={"aaaUser": {"attributes": {"name": user, "pwd": password}}})
+      s.post(f"{APIC}/api/mo/uni.json",
+             json={"fvTenant": {"attributes": {"name": "Sales"}}})
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "If router 31 rejects its request, routers 1 to 30 keep the change unless script A undoes it" } }
+    - { id: b, text: { en: "Script A applies the change to the 60 routers as one transaction that RESTCONF rolls back on error" } }
+    - { id: c, text: { en: "Script B needs the address and the credentials of each of the 14 switches of the fabric" } }
+    - { id: d, text: { en: "The APIC stores the tenant in its model and pushes the policy to the switches; script B contacts no switch" } }
+    - { id: e, text: { en: "Both scripts are controller-level management, because both send REST requests with JSON bodies" } }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: |
+      Script A is device-level: each PATCH is an independent request to one router, so a failure in the middle leaves the routers already changed as they are, and the script must handle the partial result. Script B is controller-level: after `aaaLogin`, the session carries the `APIC-cookie` token, the APIC updates its logical model and pushes the policy to all switch nodes, where the concrete model is updated.
+  options:
+    b: { en: "A RESTCONF request covers one device; nothing groups 60 separate devices into a single transaction." }
+    c: { en: "Script B talks only to the APIC; the controller already manages the switch nodes and pushes the policy to them." }
+    e: { en: "REST and JSON say how a script talks, not where; script A addresses each router directly, which is device-level." }
+references:
+  - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html
