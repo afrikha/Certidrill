@@ -1,6 +1,6 @@
 # Certidrill content factory — brief for every agent
 
-You produce exam-preparation content for Certidrill (certidrill.com): courses and mock-exam question banks for Microsoft certifications, in **English and French**. Work in `/home/claude/afrikha/certidrill` (a clone of the repository). Your task file in `factory/tasks/` says what to produce; this brief says how.
+You produce exam-preparation content for Certidrill (certidrill.com): courses and mock-exam question banks for Microsoft certifications, in **English and French**. Work in `/home/user/Certidrill` (a clone of the repository). Your task file in `factory/tasks/` says what to produce; this brief says how.
 
 ## Rules for everyone
 

@@ -1,0 +1,44 @@
+id: ccna-4b-acl-outside-global
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Refer to the exhibit. The HTTPS server 192.168.10.10 is published at 203.0.113.3. Access list 101 must allow internet users to reach only this HTTPS service. Since the ACL was applied, internet users cannot connect to https://203.0.113.3.
+
+    Which change fixes the problem and keeps the security requirement?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (excerpt)" }
+    body: |
+      ```text
+      interface GigabitEthernet0/0/0
+       ip address 203.0.113.2 255.255.255.248
+       ip nat outside
+       ip access-group 101 in
+      !
+      interface GigabitEthernet0/0/1
+       ip address 192.168.10.1 255.255.255.0
+       ip nat inside
+      !
+      ip nat inside source static 192.168.10.10 203.0.113.3
+      access-list 101 permit tcp any host 192.168.10.10 eq 443
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace the ACL entry with `access-list 101 permit tcp any eq 443 host 192.168.10.10`." } }
+    - { id: b, text: { en: "Replace the ACL entry with `access-list 101 permit tcp any host 203.0.113.3 eq 443`." } }
+    - { id: c, text: { en: "Replace the static NAT with `ip nat inside source static tcp 192.168.10.10 443 203.0.113.3 443`." } }
+    - { id: d, text: { en: "Apply access list 101 inbound on GigabitEthernet0/0/1 instead of GigabitEthernet0/0/0." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "From outside to inside, R1 checks the input access list before it translates the destination from global to local. An inbound ACL on the outside interface therefore sees the inside global address 203.0.113.3, so the entry must permit TCP 443 to 203.0.113.3; the implicit deny still blocks everything else."
+  options:
+    a: { en: "This entry matches a source port of 443 and still uses the inside local address, which the inbound ACL never sees." }
+    c: { en: "Static PAT limits the mapping to port 443, but ACL 101 still drops the traffic because it permits only the inside local address." }
+    d: { en: "Inbound on the LAN interface, the ACL filters traffic coming from the inside hosts, so it no longer restricts what internet users can reach." }
+references:
+  - title: "Understand the NAT Order of Operation"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html

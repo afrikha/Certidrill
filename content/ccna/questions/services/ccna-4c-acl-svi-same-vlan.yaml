@@ -1,0 +1,40 @@
+id: ccna-4c-acl-svi-same-vlan
+objective: "4.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Multilayer switch SW1 routes between VLAN 20 (users, 10.1.20.0/24) and VLAN 50 (servers, 10.1.50.0/24). After the configuration in the exhibit, the users can no longer reach server 10.1.50.10, as intended, but they can still print to printer 10.1.20.200, which is in VLAN 20.
+
+    Why does the second entry not stop the printing traffic?
+exhibits:
+  - id: ex
+    title: { en: "SW1 configuration commands" }
+    body: |
+      ```text
+      SW1(config)# ip access-list extended USERS-IN
+      SW1(config-ext-nacl)# deny ip 10.1.20.0 0.0.0.255 host 10.1.50.10
+      SW1(config-ext-nacl)# deny ip 10.1.20.0 0.0.0.255 host 10.1.20.200
+      SW1(config-ext-nacl)# permit ip any any
+      SW1(config-ext-nacl)# interface Vlan20
+      SW1(config-if)# ip access-group USERS-IN in
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Traffic between two hosts of VLAN 20 is switched, not routed, so the SVI ACL never sees it." } }
+    - { id: b, text: { en: "The first entry matches all traffic from 10.1.20.0/24, so the second entry is never reached." } }
+    - { id: c, text: { en: "The ACL must be applied outbound on interface Vlan20 to filter traffic toward the printer." } }
+    - { id: d, text: { en: "An extended ACL on an SVI matches only TCP traffic, and the printing traffic uses UDP." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      A router ACL applied to an SVI controls the traffic routed between VLANs. A user and the printer are both in VLAN 20, so their frames are switched inside the VLAN and never routed through interface Vlan20: the ACL never sees them. Filtering traffic inside a VLAN needs another feature, such as a VLAN map or a port ACL.
+  options:
+    b: { en: "The first entry matches only traffic to the host 10.1.50.10; printing traffic does not match it." }
+    c: { en: "In either direction, an ACL on the SVI only sees traffic routed into or out of VLAN 20, not traffic between two of its hosts." }
+    d: { en: "An entry with the `ip` keyword matches every IPv4 packet that the ACL checks, whatever the transport protocol." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches) - IPv4 ACLs [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html

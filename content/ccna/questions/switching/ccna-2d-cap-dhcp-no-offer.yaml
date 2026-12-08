@@ -1,0 +1,48 @@
+id: ccna-2d-cap-dhcp-no-offer
+objective: "2.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Clients in VLAN 30 receive no IPv4 address. Layer 3 switch SW1 routes for VLAN 30 with interface Vlan30. The DHCP server, 10.9.9.10, is in another subnet, has a pool for 10.1.30.0/24, and serves the other VLANs correctly. The exhibits show a capture taken on a client's port and the configuration of Vlan30.
+
+    Which configuration change solves the problem?
+exhibits:
+  - id: cap
+    title: { en: "Capture" }
+    body: |
+      ```text
+      No.  Source    Destination      Protocol  Info
+      1    0.0.0.0   255.255.255.255  DHCP      DHCP Discover - Transaction ID 0x5e2a91c4
+      2    0.0.0.0   255.255.255.255  DHCP      DHCP Discover - Transaction ID 0x5e2a91c4
+      3    0.0.0.0   255.255.255.255  DHCP      DHCP Discover - Transaction ID 0x5e2a91c4
+      ```
+  - id: cfg
+    title: { en: "SW1 output" }
+    body: |
+      ```text
+      SW1# show running-config | section interface Vlan30
+      interface Vlan30
+       ip address 10.1.30.1 255.255.255.0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `ip helper-address 10.1.30.1` on the interface of SW1 that faces the DHCP server." } }
+    - { id: b, text: { en: "Add `ip helper-address 10.9.9.10` under interface Vlan30 of SW1." } }
+    - { id: c, text: { en: "Add `ip address dhcp` under interface Vlan30 of SW1." } }
+    - { id: d, text: { en: "Add `ip default-gateway 10.9.9.10` in the global configuration of SW1." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The clients broadcast DHCP Discover messages (source 0.0.0.0, destination 255.255.255.255) and never get an Offer. A router does not forward these broadcasts, and the server is in another subnet, so the client-facing interface must act as a relay agent: `ip helper-address 10.9.9.10` on interface Vlan30 forwards the Discover messages to the server as unicast, with 10.1.30.1 as the gateway address that selects the right pool.
+  options:
+    a: { en: "The helper address must be configured on the interface that receives the client broadcasts (Vlan30) and must point to the server, not to the SVI's own address." }
+    c: { en: "`ip address dhcp` makes the SVI a DHCP client that requests its own address; it does not relay the clients' requests." }
+    d: { en: "`ip default-gateway` is used by a switch without IP routing for its own management traffic; it does not forward DHCP broadcasts." }
+references:
+  - title: "Troubleshoot DHCP in Enterprise Networks"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/27470-100.html
+  - title: "Network Management Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Packet Capture"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/nmgmt/b_1712_nmgmt_9300_cg/configuring_packet_capture.html

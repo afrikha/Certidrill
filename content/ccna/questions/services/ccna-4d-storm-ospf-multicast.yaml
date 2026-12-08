@@ -1,0 +1,38 @@
+id: ccna-4d-storm-ospf-multicast
+objective: "4.7.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Routers R1 and R2 are OSPF neighbors over VLAN 50, through access ports Gi1/0/23 and Gi1/0/24 of switch SW1. R2 also forwards a multicast video stream into VLAN 50. The engineer adds the configuration in the exhibit. During a busy multicast stream, R1 logs that its OSPF adjacency with R2 went down because the dead timer expired. Gi1/0/24 stays up and Rapid PVST+ shows no topology change.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      interface GigabitEthernet1/0/24
+       description R2
+       switchport access vlan 50
+       switchport mode access
+       storm-control multicast level 2.00
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Storm control error-disabled Gi1/0/24 for the duration of the storm, which dropped the adjacency." } }
+    - { id: b, text: { en: "Storm control blocked R2's spanning-tree BPDUs, so SW1 blocked Gi1/0/24 for a few seconds." } }
+    - { id: c, text: { en: "Above the threshold, SW1 blocked all multicast received from R2, including its OSPF hellos." } }
+    - { id: d, text: { en: "OSPF hellos are broadcast frames, and the multicast threshold also counts broadcast traffic." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "When multicast traffic on Gi1/0/24 exceeds 2 percent, storm control blocks all multicast received on the port. The switch does not distinguish routing updates such as OSPF hellos (sent to 224.0.0.5) from multicast data, so R1 stops receiving R2's hellos and its dead timer expires. Control traffic such as BPDUs and CDP frames is not blocked."
+  options:
+    a: { en: "Error-disabling requires `storm-control action shutdown`; the default action filters the traffic, and the stem says the port stayed up." }
+    b: { en: "Multicast storm control does not block control traffic such as BPDUs and CDP, and no topology change occurred." }
+    d: { en: "OSPF hellos are multicast to 224.0.0.5, and each storm control traffic type is measured separately." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Port-Based Traffic Control [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/sec/b_1712_sec_9300_cg/configuring_port_based_traffic_control.html

@@ -1,5 +1,5 @@
 import json,sys,os
-Q='/home/claude/afrikha/certidrill/factory/quizqueue.json'; L='/home/claude/afrikha/certidrill/factory/quizlaunched.txt'
+Q='/home/user/Certidrill/factory/quizqueue.json'; L='/home/user/Certidrill/factory/quizlaunched.txt'
 pairs=json.load(open(Q)); done=set(open(L).read().split()) if os.path.exists(L) else set()
 todo=[p for p in pairs if '|'.join(p) not in done]
 n=int(sys.argv[1]) if len(sys.argv)>1 else 1

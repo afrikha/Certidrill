@@ -5,7 +5,7 @@
   make_tasks.py cases <cert>
 """
 import sys, os, json, math, yaml
-ROOT = "/home/claude/afrikha/certidrill"
+ROOT = "/home/user/Certidrill"
 T = os.path.join(ROOT, "factory", "tasks")
 mode, *args = sys.argv[1:]
 

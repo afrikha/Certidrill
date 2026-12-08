@@ -1,0 +1,37 @@
+id: ccna-2c-fw-transparent-bpduguard
+objective: "2.2.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Cisco Secure Firewall ASA named FW1 runs in transparent mode with its default settings. It bridges VLAN 10 and VLAN 110 of switch SW1: its inside interface connects to GigabitEthernet1/0/11 (access port, VLAN 10) and its outside interface to GigabitEthernet1/0/12 (access port, VLAN 110). SW1 is configured with `spanning-tree portfast default` and `spanning-tree portfast bpduguard default`. Shortly after FW1 is connected, SW1 logs the messages in the exhibit, and the same happens on GigabitEthernet1/0/12.
+
+    What is the cause?
+exhibits:
+  - id: log
+    title: { en: "SW1 log" }
+    body: |
+      ```text
+      %SPANTREE-2-BLOCK_BPDUGUARD: Received BPDU on port GigabitEthernet1/0/11 with BPDU Guard enabled. Disabling port.
+      %PM-4-ERR_DISABLE: bpduguard error detected on Gi1/0/11, putting Gi1/0/11 in err-disable state
+      ```
+body:
+  options:
+    - { id: a, text: { en: "FW1 runs Rapid PVST+ and claims the root bridge role on both access ports." } }
+    - { id: b, text: { en: "FW1 passes BPDUs between its interfaces, so the BPDUs of SW1 arrive on PortFast ports protected by BPDU guard." } }
+    - { id: c, text: { en: "The ports must be trunks, because a transparent firewall tags the frames of both VLANs." } }
+    - { id: d, text: { en: "PortFast is not supported on ports that connect a firewall, so SW1 disables them." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A transparent firewall is a bump in the wire that bridges its interfaces, and by default it passes BPDUs so that spanning tree can still detect loops. The BPDUs that SW1 sends out of one port come back on the other. Because `spanning-tree portfast bpduguard default` protects every PortFast port, SW1 err-disables the ports. Such ports must not use BPDU guard (or the firewall must be configured to block BPDUs)."
+  options:
+    a: { en: "The firewall does not take part in spanning tree; it forwards the BPDUs it receives, it does not originate its own." }
+    c: { en: "In this design each firewall interface sits in one VLAN, so access ports are correct; the problem is the BPDUs, not tagging." }
+    d: { en: "PortFast can be enabled on any port that leads to an end device; the ports are disabled by BPDU guard because a BPDU was received." }
+references:
+  - title: "CLI Book 1: Cisco Secure Firewall ASA General Operations CLI Configuration Guide, 9.20 - Transparent or Routed Firewall Mode"
+    url: https://www.cisco.com/c/en/us/td/docs/security/asa/asa920/configuration/general/asa-920-general-config/intro-fw.html
+  - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Optional Spanning-Tree Features"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_optional_spanning_tree_features.html

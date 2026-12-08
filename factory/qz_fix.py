@@ -1,7 +1,7 @@
 """python3 factory/qz_fix.py <cert> [...] -> factory/tasks/FIX-QZ-<cert>.md: correction pass after the end-of-chapter quizzes."""
 import sys, yaml
 
-R = "/home/claude/afrikha/cd-main"
+R = "/home/user/Certidrill"
 for cert in sys.argv[1:]:
     bp = yaml.safe_load(open(f"{R}/content/{cert}/blueprint.yaml"))
     en_only = bp["certification"].get("languages", ["en", "fr"]) == ["en"]

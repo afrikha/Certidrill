@@ -3,7 +3,7 @@ Done: gcp-pca, gcp-ace (branch gcp-pca pushed).
 Remaining (13): gcp-cdl gcp-gail gcp-gwa gcp-adp gcp-paa gcp-pdbe gcp-pcd gcp-pde gcp-pcde gcp-pcse gcp-pcne gcp-pmle gcp-psoe
 Steps per cert: A (architect agent) -> check-cert -> make_tasks course/questions(/cases) + EN-only patch -> C,Q,K agents -> validate+simulate -> QZ tasks -> quiz agents + FIX agents -> final checks -> spec SPECS-GOOGLE-CLOUD.md -> device tree + user command.
 Agents: one-line final answers; max ~20 concurrent.
-Scripts: python3 factory/gcp_tasks.py write <cert> (C/Q/K tasks), python3 factory/gcp_tasks.py quiz <cert> (QZ tasks). Agent prompt: "Repository /home/claude/afrikha/certidrill. Execute factory/tasks/<id>.md exactly. No git, no sub-agents, no model identifier. Final answer: one line."
+Scripts: python3 factory/gcp_tasks.py write <cert> (C/Q/K tasks), python3 factory/gcp_tasks.py quiz <cert> (QZ tasks). Agent prompt: "Repository /home/user/Certidrill. Execute factory/tasks/<id>.md exactly. No git, no sub-agents, no model identifier. Final answer: one line."
 Quiz agents: prompt = factory/QUIZ-AGENT.md + GCP overrides (docs.cloud.google.com, English only, don't edit chapters/bank).
 FIX: per cert, model factory/tasks/FIX-gcp-ace.md (course + bank halves), then a second course pass from QZ reports.
 Vendor hosts: add any new hosts to lib/vendors.ts google entry + factory/gcp-local.diff + docs/SPECS-GOOGLE-CLOUD.md §3.1.

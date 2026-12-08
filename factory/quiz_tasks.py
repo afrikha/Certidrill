@@ -2,7 +2,7 @@
 Usage: python3 factory/quiz_tasks.py <cert> [<cert> ...]   -> writes factory/tasks/QZ-<cert>-<chapter>.md, prints the ids."""
 import sys, json, yaml
 
-ROOT = "/home/claude/afrikha/cd-main"
+ROOT = "/home/user/Certidrill"
 TODAY = "2026-12-05"
 
 for cert in sys.argv[1:]:

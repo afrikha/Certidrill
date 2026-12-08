@@ -1,0 +1,44 @@
+id: ccna-4c-ipsec-crypto-acl-new-subnet
+objective: "4.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Branch router R1 protects traffic to the headquarters subnet 10.2.2.0/24 with the crypto map in the exhibit. Users in 10.1.1.0/24 reach headquarters through the VPN. A new user VLAN, 10.1.3.0/24, was added on R1. Its users cannot reach 10.2.2.0/24, although R1 routes their traffic out of GigabitEthernet0/0/0.
+
+    What is the cause?
+exhibits:
+  - id: ex
+    title: { en: "R1 configuration (excerpt)" }
+    body: |
+      ```text
+      crypto map VPN-MAP 10 ipsec-isakmp
+       set peer 203.0.113.2
+       set transform-set TS-AES
+       match address 110
+      !
+      interface GigabitEthernet0/0/0
+       ip address 198.51.100.1 255.255.255.0
+       crypto map VPN-MAP
+      !
+      access-list 110 permit ip 10.1.1.0 0.0.0.255 10.2.2.0 0.0.0.255
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Access list 110 does not select the traffic of 10.1.3.0/24, so the crypto map does not protect it." } }
+    - { id: b, text: { en: "Access list 110 is applied inbound on GigabitEthernet0/0/0, and its implicit deny drops the new subnet." } }
+    - { id: c, text: { en: "The crypto map must also be applied to the interface of the new VLAN." } }
+    - { id: d, text: { en: "Transform set TS-AES accepts only one source subnet for each peer." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      In a crypto map, the access list referenced by `match address` defines which packets IPsec protects. Only 10.1.1.0/24 to 10.2.2.0/24 matches ACL 110, so packets from 10.1.3.0/24 leave GigabitEthernet0/0/0 unencrypted, with a private source address, and never reach headquarters. The engineer must add an entry for 10.1.3.0/24 to ACL 110 and the mirror entry on the headquarters router.
+  options:
+    b: { en: "ACL 110 is referenced by the crypto map, not applied with `ip access-group`: it selects the traffic to protect and filters nothing." }
+    c: { en: "A crypto map is applied to the interface through which the IPsec traffic leaves, here the internet interface, not to the LAN interfaces." }
+    d: { en: "A transform set defines the security protocols and algorithms, for example ESP with AES; it says nothing about subnets." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Security for VPNs with IPsec [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-vpn-ipsec-0.html

@@ -1,0 +1,41 @@
+id: ccna-1e-acl-blocks-discover
+objective: "1.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Refer to the exhibit.
+
+    ```text
+    SW1# show running-config interface vlan 10 | include address|access-group
+     ip address 10.1.10.1 255.255.255.0
+     ip helper-address 10.1.1.67
+     ip access-group USERS-IN in
+    SW1# show ip access-lists USERS-IN
+    Extended IP access list USERS-IN
+        10 permit ip 10.1.10.0 0.0.0.255 any (15230 matches)
+    ```
+
+    An engineer applied the ACL USERS-IN inbound on the VLAN 10 SVI of multilayer switch SW1 to allow only traffic sourced from the VLAN 10 subnet. Since then, hosts that already had a lease keep working and renew normally, but newly connected hosts receive no address.
+
+    Why do the new hosts fail?
+body:
+  options:
+    - { id: a, text: { en: "The ACL blocks the DHCPOFFER that SW1 forwards from the server to the new hosts." } }
+    - { id: b, text: { en: "Their DHCPDISCOVER messages are sourced from 0.0.0.0, which the ACL does not permit." } }
+    - { id: c, text: { en: "The ACL must permit the destination 10.1.1.67 before SW1 can relay any request to the server." } }
+    - { id: d, text: { en: "An inbound ACL on an SVI disables the relay function for clients that have no lease." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A host without an address sends DHCPDISCOVER from 0.0.0.0 to 255.255.255.255. The only entry permits sources in 10.1.10.0/24, so the implicit deny drops the discover before SW1 can relay it. Renewals are sent from the host's leased 10.1.10.x address, which is why existing hosts still work; an entry such as `permit udp host 0.0.0.0 host 255.255.255.255 eq bootps` fixes it."
+  options:
+    a: { en: "The ACL is applied inbound, so it filters packets that the hosts send to SW1, not the offers that SW1 sends out to them." }
+    c: { en: "`permit ip 10.1.10.0 0.0.0.255 any` already permits any destination, 10.1.1.67 included; the source address of the discover is what fails." }
+    d: { en: "The relay keeps working with an ACL on the SVI, as the renewals show; only the packets that the ACL denies are lost." }
+references:
+  - title: "Troubleshoot DHCP in Enterprise Networks"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/27470-100.html
+  - title: "RFC 2131: Dynamic Host Configuration Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc2131

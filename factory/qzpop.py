@@ -1,5 +1,5 @@
 import sys
-R="/home/claude/afrikha/cd-main/factory/"
+R="/home/user/Certidrill/factory/"
 n=int(sys.argv[1]); q=[l.strip() for l in open(R+"qzqueue.txt") if l.strip()]
 done=set(l.strip() for l in open(R+"qzlaunched.txt") if l.strip())
 out=[g for g in q if g not in done][:n]

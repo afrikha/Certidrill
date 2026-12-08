@@ -1,0 +1,387 @@
+chapter: 43-dns
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccna-qz-43-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The example.com zone contains this record:
+
+        ```text
+        www.example.com.  3600  IN  A  192.0.2.80
+        ```
+
+        What does the value 3600 control?
+    body:
+      options:
+        - { id: a, text: { en: "How many seconds resolvers may keep the record in their caches" } }
+        - { id: b, text: { en: "How many router hops a DNS answer for the record may cross" } }
+        - { id: c, text: { en: "How many seconds a client keeps its TCP session to 192.0.2.80 open" } }
+        - { id: d, text: { en: "How many seconds the secondary servers wait before copying the zone" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "3600 is the TTL of the record: the time, in seconds, that a resolver may keep it in its cache before it must ask again. During that time, cached answers are reused even if the record changes on the authoritative server, which is why the TTL is lowered before a planned change."
+      options:
+        b: { en: "Hop limits belong to the IP header (TTL or Hop Limit of the packet), not to DNS records." }
+        c: { en: "DNS TTLs control caching of the record only; they say nothing about connections to the address it contains." }
+        d: { en: "Zone transfer timing comes from the refresh field of the zone's SOA record, not from the TTL of an A record." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccna-qz-43-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The example.com zone contains these records, and both mail servers are running:
+
+        ```text
+        example.com.  3600  IN  MX  10 mx1.example.com.
+        example.com.  3600  IN  MX  10 mx2.example.com.
+        ```
+
+        How does a sending mail server that follows the SMTP standard use these records?
+    body:
+      options:
+        - { id: a, text: { en: "It always tries mx1 first, because it is listed first in the zone." } }
+        - { id: b, text: { en: "It sends a copy of each message to both servers, for redundancy." } }
+        - { id: c, text: { en: "It picks between them at random, which spreads the load across both." } }
+        - { id: d, text: { en: "It rejects the domain, because two MX records cannot share a value." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Lower preference values are tried first, and when several mail exchangers have the same preference, RFC 5321 requires the sender to randomize them to spread the load. Each message is delivered once, to one of them; the other is tried if the first does not answer."
+      options:
+        a: { en: "The order of records in a zone has no meaning, and DNS answers can list them in any order; the sender randomizes equal preferences." }
+        b: { en: "A message is delivered to one mail exchanger only; the second is used if delivery to the first fails." }
+        d: { en: "Equal preference values are valid and are the standard way to share mail between servers." }
+    references:
+      - title: "RFC 5321: Simple Mail Transfer Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc5321.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccna-qz-43-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch clients in 10.20.0.0/16 use the DNS server 10.9.9.53. This ACL is applied inbound on the clients' interface of the branch router:
+
+        ```text
+        ip access-list extended CLIENTS-IN
+         permit udp 10.20.0.0 0.0.255.255 host 10.9.9.53 eq domain
+         permit tcp 10.20.0.0 0.0.255.255 any eq 443
+         deny   ip any any
+        ```
+
+        Most names resolve, but names whose answers contain many records fail: the client receives a truncated answer, retries, and then times out. No other filter exists. Which change fixes the problem?
+    body:
+      options:
+        - { id: a, text: { en: "Add `permit udp host 10.9.9.53 eq domain 10.20.0.0 0.0.255.255` so that the large replies can return." } }
+        - { id: b, text: { en: "Add `permit tcp 10.20.0.0 0.0.255.255 host 10.9.9.53 eq domain` before the `deny` entry." } }
+        - { id: c, text: { en: "Lower the TTL of the large record sets so that their answers fit in one UDP message." } }
+        - { id: d, text: { en: "Enter `ip domain lookup` on the branch router so that it answers the large queries itself." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A DNS answer over UDP is limited in size; a longer answer is truncated and the TC bit is set, so the client repeats the query over TCP port 53. The ACL permits only UDP 53 to the server, so the TCP retry is denied. Permitting TCP 53 to 10.9.9.53 lets large answers through."
+      options:
+        a: { en: "The ACL filters only packets that enter from the clients, so the server's replies are not affected by it; the client's TCP query is what is denied." }
+        c: { en: "The TTL controls caching only; it does not change the size of an answer." }
+        d: { en: "`ip domain lookup` makes the router resolve names for its own commands; it does not turn it into a DNS server for the clients." }
+    references:
+      - title: "RFC 1035: Domain names - implementation and specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccna-qz-43-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The web server web1.example.com uses the IPv6 address 2001:db8:10::80. Its log analysis tool shows only addresses, and the engineer must create the PTR record for this address in the reverse zone.
+
+        Which name does the PTR record use?
+    body:
+      options:
+        - { id: a, text: { en: "`2.0.0.1.0.d.b.8.0.0.1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.0.ip6.arpa`" } }
+        - { id: b, text: { en: "`80.0.0.0.0.10.db8.2001.ip6.arpa`" } }
+        - { id: c, text: { en: "`0.8.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.1.0.0.8.b.d.0.1.0.0.2.ip6.arpa`" } }
+        - { id: d, text: { en: "`0.8.0.0.0.1.0.0.8.b.d.0.1.0.0.2.ip6.arpa`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "An IPv6 reverse name lists all 32 nibbles (hexadecimal digits) of the fully expanded address, lowest-order nibble first, separated by dots, under ip6.arpa. 2001:db8:10::80 expands to 2001:0db8:0010:0000:0000:0000:0000:0080, so the name starts with 0.8 and ends with 1.0.0.2.ip6.arpa."
+      options:
+        a: { en: "The nibbles are in the address's own order; reverse names start with the lowest-order nibble." }
+        b: { en: "Reverse names use one label per nibble, not per 16-bit group, and the groups must be expanded with their leading zeros." }
+        d: { en: "The zeros compressed by `::` must be written out: the name always has 32 nibble labels, and this one has only 16." }
+    references:
+      - title: "RFC 3596: DNS Extensions to Support IP Version 6"
+        url: https://www.rfc-editor.org/rfc/rfc3596.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccna-qz-43-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To fix a slow lookup, a user changed the DNS server of a laptop to 192.0.2.53, the company's authoritative server for example.com. The laptop can still open intranet.example.com, but no internet name resolves any more. The engineer runs this query:
+
+        ```text
+        $ dig @192.0.2.53 www.example.org A
+        ;; ->>HEADER<<- opcode: QUERY, status: REFUSED, id: 1207
+        ;; flags: qr rd; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+        ;; WARNING: recursion requested but not available
+        ```
+
+        What is the cause, and what should be done?
+    body:
+      options:
+        - { id: a, text: { en: "www.example.org does not exist; ask its owner to create the missing A record." } }
+        - { id: b, text: { en: "192.0.2.53 cannot reach the servers of example.org; open UDP and TCP 53 on its firewall." } }
+        - { id: c, text: { en: "www.example.org exists but has no A record; query its AAAA record instead." } }
+        - { id: d, text: { en: "192.0.2.53 refuses recursion for this client; point the laptop back to the recursive resolver." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "REFUSED means the server declines the request for policy reasons; it answered, so the network path works. An authoritative-only server answers for its own zone (intranet.example.com still works) but does not resolve other names for clients, which the missing `ra` flag confirms. The laptop must use a resolver that offers recursion."
+      options:
+        a: { en: "A name that does not exist returns NXDOMAIN from a resolver that looked it up; this server did not look it up at all." }
+        b: { en: "When a resolver cannot get an answer from the authoritative servers, it returns SERVFAIL, not REFUSED." }
+        c: { en: "A name without a record of the requested type returns NOERROR with an empty answer, not REFUSED." }
+    references:
+      - title: "RFC 1035: Domain names - implementation and specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccna-qz-43-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Before a new zone is loaded on the authoritative servers, an engineer reviews it against the DNS standards. The exhibit shows the zone.
+
+        Drag the verdict on the left onto each record on the right. Each verdict can be used once, more than once, or not at all.
+    exhibits:
+      - id: zone
+        title: { en: "Zone example.com" }
+        body: |
+          ```text
+          $ORIGIN example.com.
+          @      3600  IN  SOA    ns1.example.com. hostmaster.example.com. (
+                                  2026120801 7200 3600 1209600 300 )
+          @      3600  IN  NS     ns1.example.com.
+          @      3600  IN  MX     10 192.0.2.25
+          @       300  IN  CNAME  web1.example.com.
+          ns1    3600  IN  A      192.0.2.53
+          web1    300  IN  A      192.0.2.80
+          web1    300  IN  AAAA   2001:db8:10::80
+          www     300  IN  CNAME  web1.example.com.
+          blog    300  IN  CNAME  blog.hosting.example.net
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: valid, text: { en: "Valid as written" } }
+        - { id: address, text: { en: "Invalid: the data must be a host name, not an address" } }
+        - { id: dot, text: { en: "Invalid: the target lacks its final dot and becomes a name inside example.com" } }
+        - { id: share, text: { en: "Invalid: a CNAME cannot share its owner name with other records" } }
+        - { id: alias, text: { en: "Invalid: the target of this record type must not be an alias" } }
+      targets:
+        - { id: t1, text: { en: "`@ 3600 IN MX 10 192.0.2.25`" } }
+        - { id: t2, text: { en: "`@ 300 IN CNAME web1.example.com.`" } }
+        - { id: t3, text: { en: "`web1 300 IN AAAA 2001:db8:10::80`" } }
+        - { id: t4, text: { en: "`www 300 IN CNAME web1.example.com.`" } }
+        - { id: t5, text: { en: "`blog 300 IN CNAME blog.hosting.example.net`" } }
+    answer:
+      mapping: { t1: address, t2: share, t3: valid, t4: valid, t5: dot }
+    explanation:
+      correct:
+        en: "MX data is a preference and a host name, never an address. The apex already has SOA, NS and MX records, so a CNAME there breaks the rule that a CNAME owner has no other data. web1 may hold both an A and an AAAA record, and www may be an alias of web1. A name without a final dot is relative to the origin, so the blog alias points to blog.hosting.example.net.example.com."
+      options:
+        alias: { en: "MX and NS targets must not be aliases, but no record in this zone points an MX or NS to a CNAME; the CNAME records themselves may point to any name." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+      - title: "RFC 1035: Domain names - implementation and specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccna-qz-43-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Refer to the exhibit. IPv6-only test clients cannot open www.example.com, while IPv4 clients can. The web server web1.example.com is configured with 2001:db8:10::80 and listens on it, and the IPv6 path to it works. In the example.com zone, www is an alias of web1, which has an A record.
+
+        Which change lets the IPv6-only clients open the site?
+    exhibits:
+      - id: out
+        title: { en: "Query from an IPv6-only client" }
+        body: |
+          ```text
+          $ dig www.example.com AAAA
+          ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 3381
+          ;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 1, ADDITIONAL: 1
+
+          ;; ANSWER SECTION:
+          www.example.com.    300  IN  CNAME  web1.example.com.
+
+          ;; AUTHORITY SECTION:
+          example.com.  300  IN  SOA  ns1.example.com. hostmaster.example.com. 2026120801 7200 3600 1209600 300
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add the record `www 300 IN AAAA 2001:db8:10::80` next to the CNAME of www." } }
+        - { id: b, text: { en: "Add the record `web1 300 IN AAAA 2001:db8:10::80` next to the A record of web1." } }
+        - { id: c, text: { en: "Replace the CNAME of www with an A record that points to the server's IPv4 address." } }
+        - { id: d, text: { en: "Add a PTR record for 2001:db8:10::80 that points to web1.example.com." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The resolver follows the CNAME to web1.example.com and finds no AAAA record there, so the answer holds only the alias (NOERROR, no address). A CNAME chain must end on a name that has the requested type: adding the AAAA record to web1 completes it, and www keeps following web1."
+      options:
+        a: { en: "A name that has a CNAME cannot have any other record, so an AAAA record cannot sit next to the CNAME of www." }
+        c: { en: "An A record gives an IPv4 address, which IPv6-only clients cannot use; the AAAA record would still be missing." }
+        d: { en: "A PTR record serves reverse lookups from address to name; forward AAAA queries for www do not use it." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+      - title: "RFC 3596: DNS Extensions to Support IP Version 6"
+        url: https://www.rfc-editor.org/rfc/rfc3596.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccna-qz-43-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The A record of app.example.com has a TTL of 3600 seconds. The company's recursive resolver last fetched it from the authoritative server ns1.example.com at 9:40, and Windows laptop L1 got the answer from that resolver at 9:50. At 10:00, the administrator changes the address of the record on ns1 from 192.0.2.80 to 192.0.2.90, without changing the TTL.
+
+        Which two statements are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The resolver can keep answering 192.0.2.80 until 10:40." } }
+        - { id: b, text: { en: "Running `ipconfig /flushdns` on L1 at 10:05 makes L1 use 192.0.2.90 at once." } }
+        - { id: c, text: { en: "A query sent directly to ns1.example.com at 10:01 returns 192.0.2.90." } }
+        - { id: d, text: { en: "Lowering the TTL to 60 on ns1 at 10:05 makes the resolver drop its copy by 10:06." } }
+        - { id: e, text: { en: "The resolver can keep answering 192.0.2.80 until 11:00, one TTL after the change." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "A cached record may be kept for its TTL from the moment it was cached: 9:40 plus 3600 seconds is 10:40, whatever happens on ns1 in the meantime. The authoritative server holds the zone itself, so it answers the new address as soon as the change is made."
+      options:
+        b: { en: "Flushing L1's cache only makes it ask the resolver again, and the resolver still returns its cached 192.0.2.80 until 10:40." }
+        d: { en: "The resolver does not see the new TTL until it fetches the record again; its cached copy keeps the TTL it arrived with." }
+        e: { en: "The TTL counts from when the resolver cached the record (9:40), not from when the record changed." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+      - title: "RFC 1035: Domain names - implementation and specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccna-qz-43-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A user's PC looks up www.example.com for the first time. The company's recursive resolver has just restarted: its cache is empty, and it knows only the addresses of the root servers.
+
+        Which five steps resolve the name, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: com, text: { en: "The resolver queries a com server and receives a referral that lists the name servers of example.com." } }
+        - { id: client-auth, text: { en: "The PC queries an authoritative server of example.com directly, using the referral." } }
+        - { id: stub, text: { en: "The PC's stub resolver sends a recursive query for www.example.com to the company resolver." } }
+        - { id: answer, text: { en: "The resolver returns the address to the PC and caches it for the TTL of the record." } }
+        - { id: root-a, text: { en: "A root server returns the A record of www.example.com to the resolver." } }
+        - { id: root, text: { en: "The resolver queries a root server and receives a referral to the com name servers." } }
+        - { id: auth, text: { en: "The resolver queries an authoritative server of example.com and receives the A record." } }
+    answer:
+      sequence: [stub, root, com, auth, answer]
+    explanation:
+      correct:
+        en: "The stub resolver hands the whole job to the recursive resolver. With an empty cache, the resolver starts at the root, which refers it to the com servers; these refer it to the servers listed in the NS records of example.com, which hold the zone and answer. The resolver then returns the answer to the PC and caches it."
+      options:
+        client-auth: { en: "The PC asked for recursion, so it only receives the final answer; the referrals are followed by the resolver." }
+        root-a: { en: "Root servers do not hold the example.com zone; they answer with a referral to the servers of the com zone." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccna-qz-43-10
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Refer to the exhibit. After a zone edit, some internet resolvers report errors for example.com, and a query to ns1 for the second name server of the zone returns NXDOMAIN. The server ns2 is running at 198.51.100.53 and holds a copy of the zone.
+
+        What is the cause?
+    exhibits:
+      - id: zone
+        title: { en: "Zone example.com on ns1" }
+        body: |
+          ```text
+          $ORIGIN example.com.
+          @                3600  IN  NS  ns1.example.com.
+          @                3600  IN  NS  ns2.example.com.
+          ns1              3600  IN  A   192.0.2.53
+          ns2.example.com  3600  IN  A   198.51.100.53
+          www               300  IN  A   192.0.2.80
+          ```
+      - id: out
+        title: { en: "Query" }
+        body: |
+          ```text
+          $ dig @ns1.example.com ns2.example.com A
+          ;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 2741
+          ;; flags: qr aa rd; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The name server ns2 must be in a different zone from the zone it serves." } }
+        - { id: b, text: { en: "A name server's address must be only in the parent zone, so ns1 ignores it." } }
+        - { id: c, text: { en: "The owner name has no final dot, so the record belongs to ns2.example.com.example.com." } }
+        - { id: d, text: { en: "The NS record of ns2 needs a matching PTR record before ns1 answers for it." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In a zone file, a name without a final dot is relative and the origin is appended to it. The owner `ns2.example.com` therefore becomes ns2.example.com.example.com, and ns2.example.com has no record at all, hence the authoritative NXDOMAIN. Writing the owner as `ns2` or `ns2.example.com.` fixes it."
+      options:
+        a: { en: "Name servers inside the zone they serve are common, as ns1 shows; the parent then also publishes their addresses as glue." }
+        b: { en: "The zone should contain the address records of its own name servers; ns1 answers for ns1.example.com from this same zone." }
+        d: { en: "Forward resolution of a name server never depends on a PTR record, which serves reverse lookups only." }
+    references:
+      - title: "RFC 1035: Domain names - implementation and specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html

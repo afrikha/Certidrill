@@ -1,0 +1,47 @@
+id: ccna-2d-cap-return-path
+objective: "2.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Client 10.1.10.50, on port GigabitEthernet1/0/5 of switch SW1, cannot open an application on TCP port 8443 of server 10.2.20.10, on port GigabitEthernet1/0/20 of switch SW2. The engineer captures both ports at the same time. The exhibit shows the results.
+
+    Where is the problem?
+exhibits:
+  - id: cap2
+    title: { en: "Capture on SW2 Gi1/0/20 (server)" }
+    body: |
+      ```text
+      No.  Source       Destination  Protocol  Info
+      1    10.1.10.50   10.2.20.10   TCP       50200 → 8443 [SYN]
+      2    10.2.20.10   10.1.10.50   TCP       8443 → 50200 [SYN, ACK]
+      3    10.1.10.50   10.2.20.10   TCP       [TCP Retransmission] 50200 → 8443 [SYN]
+      4    10.2.20.10   10.1.10.50   TCP       [TCP Retransmission] 8443 → 50200 [SYN, ACK]
+      ```
+  - id: cap1
+    title: { en: "Capture on SW1 Gi1/0/5 (client)" }
+    body: |
+      ```text
+      No.  Source       Destination  Protocol  Info
+      1    10.1.10.50   10.2.20.10   TCP       50200 → 8443 [SYN]
+      2    10.1.10.50   10.2.20.10   TCP       [TCP Retransmission] 50200 → 8443 [SYN]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The application on the server does not listen on TCP port 8443." } }
+    - { id: b, text: { en: "The client's default gateway is wrong, so its SYN never leaves the client's VLAN." } }
+    - { id: c, text: { en: "The server's SYN-ACK segments are lost on the return path from the server subnet to the client." } }
+    - { id: d, text: { en: "A firewall on the server drops the incoming SYN segments before the application sees them." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The SYN reaches the server's port, and the server answers with a SYN-ACK, so the forward path and the application work. The SYN-ACK never arrives at the client's port, so it is lost somewhere between the server and the client: the server's default gateway, a missing route back to 10.1.10.0/24, or an ACL on the return path. Captures at both ends locate the fault without guessing.
+  options:
+    a: { en: "A server that does not listen on the port answers with a reset; this server answers with a SYN-ACK." }
+    b: { en: "The SYN from the client reaches the server's switch port, so the client's gateway forwards it correctly." }
+    d: { en: "The server answers the SYN with a SYN-ACK, so the SYN is not dropped before the application." }
+references:
+  - title: "Network Management Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Packet Capture"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/nmgmt/b_1712_nmgmt_9300_cg/configuring_packet_capture.html

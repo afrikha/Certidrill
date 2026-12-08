@@ -3,7 +3,7 @@
   python3 factory/gcp_tasks.py quiz <cert>    -> QZ- tasks
 Prints the task ids."""
 import sys, os, subprocess, json, yaml
-ROOT = "/home/claude/afrikha/certidrill"
+ROOT = "/home/user/Certidrill"
 mode, cert = sys.argv[1], sys.argv[2]
 bp = yaml.safe_load(open(f"{ROOT}/content/{cert}/blueprint.yaml"))
 langs = bp["certification"].get("languages", ["en", "fr"])

@@ -1,6 +1,6 @@
 # Instructions for an end-of-chapter quiz agent
 
-Working directory: /home/claude/afrikha/certidrill (no git here; never run git).
+Working directory: /home/user/Certidrill (no git here; never run git).
 
 Execute the task files you were given (`factory/tasks/QZ-<cert>-<chapter>.md`), one after the other, exactly. Read each task file first, then every brief and file it lists.
 
