@@ -212,3 +212,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-it-11 | 10 questions en+fr, check-quiz 0/0; 11 objectives for 10 questions: 1.3.6 tested inside Q9 and Q10 |
 | QZ-ccst-it-24 | 10 questions en+fr (2.5.1–2.5.5), check-quiz 0/0 |
 | QZ-ccst-it-23 | 10 questions en+fr (2.4.1–2.4.5), check-quiz 0/0; three PC-hardware facts (M.2 size codes, PCIe slot width, lane sharing) have no page on an accepted host → FIX-ccst-it-bank / course |
+| QZ-ccst-it-31 | 10 questions en+fr, check-quiz 0/0; Q10 item t3 (share permissions do not restrict a local or Remote Desktop user) rests on an old previous-versions Windows Server 2008 R2 page whose path is not accepted → FIX-ccst-it-course: cite a current accepted page or rewrite t3 so nothing depends on it |
