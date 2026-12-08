@@ -1,0 +1,38 @@
+id: encor-3e-pbr-verify-availability
+objective: "3.2.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 is an ISR router. Track object 123 follows an IP SLA ICMP echo operation to 10.1.1.1, and track object 124 follows an operation to 10.2.2.2; both addresses are adjacent to R1. The route map DUAL-WAN is applied on the LAN interface.
+
+    ```text
+    R1# show route-map DUAL-WAN
+    route-map DUAL-WAN, permit, sequence 10
+      Match clauses:
+        ip address (access-lists): 101
+      Set clauses:
+        ip next-hop verify-availability 10.1.1.1 10 track 123  [down]
+        ip next-hop verify-availability 10.2.2.2 20 track 124  [up]
+      Policy routing matches: 5212 packets, 498310 bytes
+    ```
+
+    Where does R1 send a packet that ACL 101 permits?
+body:
+  options:
+    - { id: a, text: { en: "To 10.1.1.1, because its sequence number 10 is the lowest" } }
+    - { id: b, text: { en: "By the routing table, because the first next hop of the entry is down" } }
+    - { id: c, text: { en: "To 10.2.2.2, because its tracked object is up" } }
+    - { id: d, text: { en: "Nowhere, until track object 123 is up again" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "With `set ip next-hop verify-availability`, PBR forwards to a next hop only while its tracked object is up, and tries the next hops in sequence order. 10.1.1.1 (sequence 10) is tracked down, so the packet goes to 10.2.2.2 (sequence 20). Only if both were down would policy routing fail and the routing table be used."
+  options:
+    a: { en: "The sequence number orders the next hops, but a next hop whose tracked object is down is skipped." }
+    b: { en: "The routing table is used only when no listed next hop is available; 10.2.2.2 is still up." }
+    d: { en: "PBR does not hold or drop matching packets while a tracked next hop is down; it uses the next available one or normal routing." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - PBR Support for Multiple Tracking Options [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr-mult-track-0.html
