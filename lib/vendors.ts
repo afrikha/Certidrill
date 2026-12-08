@@ -179,7 +179,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "docs.python.org", "requests.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
       "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
-      "owasp.org", "cheatsheetseries.owasp.org", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
+      "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
       // Regulations the cybersecurity topics name (HIPAA, PCI DSS, GDPR, FERPA).
       "www.hhs.gov", "www.pcisecuritystandards.org", "eur-lex.europa.eu", "studentprivacy.ed.gov",
     ],
