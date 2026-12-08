@@ -15,5 +15,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | C-encor-1..8, Q-encor-1a, Q-encor-1b | launched 2026-12-08 |
 | C-encor-1 (course) | done 2026-12-08: chapters 00, 11, 12, 13 (English), 0 problems; SD-WAN defaults from a design guide based on SD-WAN Manager 20.6, not rechecked on current releases |
 | C-encor-6 (course) | done 2026-12-08: chapters 44, 45, 51, 52 (English), 0 problems; Catalyst 9300 17.15 guide conflicting on RADIUS default ports (1645 vs 1812): chapter gives the IANA ports and sets them explicitly |
+| C-encor-7 (course) | done 2026-12-08: chapters 53, 54, 61, 62 (English), 0 problems; SXP TCP port and MACsec frame format not verified, left out |
 
 ## Review / FIX notes
