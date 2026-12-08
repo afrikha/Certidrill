@@ -1,0 +1,43 @@
+id: encor-6c-eem-label-order
+objective: "6.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer configures the applet in the exhibit on SW1 to shut a guest port every weekday at 18:00. AAA command authorization is not configured. At 18:00 the applet runs, but GigabitEthernet1/0/10 stays up.
+
+    What is the cause?
+exhibits:
+  - id: applet
+    title: { en: "SW1 configuration" }
+    body: |
+      ```text
+      SW1(config)# event manager applet GUEST-OFF
+      SW1(config-applet)# event timer cron cron-entry "0 18 * * 1-5"
+      SW1(config-applet)# action 5 cli command "enable"
+      SW1(config-applet)# action 10 cli command "configure terminal"
+      SW1(config-applet)# action 20 cli command "interface GigabitEthernet1/0/10"
+      SW1(config-applet)# action 30 cli command "shutdown"
+      SW1(config-applet)# action 40 cli command "end"
+      SW1(config-applet)# end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The cron entry fires at 18 minutes past midnight instead of 18:00." } }
+    - { id: b, text: { en: "The applet needs the authorization bypass keyword even when AAA is not configured." } }
+    - { id: c, text: { en: "Action labels are sorted as strings, so action 5 (enable) runs after actions 10 to 40." } }
+    - { id: d, text: { en: "The applet exceeds the default maxrun of 20 seconds before it reaches the shutdown action." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "EEM runs actions in ascending alphanumeric order of their labels, so 10, 20, 30 and 40 sort before 5. The configuration commands are sent in user EXEC mode and fail, and enable runs last. Labels of equal length with gaps, such as 0010 to 0050, keep the intended order."
+  options:
+    a: { en: "The fields are minute, hour, day of month, month and day of week, so \"0 18 * * 1-5\" means 18:00 Monday to Friday." }
+    b: { en: "authorization bypass only matters when AAA command authorization would check the applet's commands." }
+    d: { en: "Five short CLI commands finish well within 20 seconds; the order of the actions is the problem." }
+references:
+  - title: "Understand Best Practices and Useful Scripts for EEM"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-16/216091-best-practices-and-useful-scripts-for-ee.html
+  - title: "Cisco IOS Embedded Event Manager Command Reference - A through action snmp Commands [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-a1.html
