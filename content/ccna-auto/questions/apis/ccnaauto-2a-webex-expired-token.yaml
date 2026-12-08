@@ -1,0 +1,38 @@
+id: ccnaauto-2a-webex-expired-token
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An integration registered a Webex webhook several weeks ago with a user's OAuth access token. Notifications still arrive and their signatures verify, but the call that reads each message fails, as the log in the exhibit shows.
+
+    What is the most likely cause, and what should the integration do?
+exhibits:
+  - id: log
+    title: { en: "Integration log" }
+    body: |
+      ```text
+      2026-12-08T09:14:02Z POST /webex/events signature=valid resource=messages event=created data.id=Y2lzY29zcGFyazovL3VzL01FU1NBR0UvNDI
+      2026-12-08T09:14:02Z GET https://webexapis.com/v1/messages/Y2lzY29zcGFyazovL3VzL01FU1NBR0UvNDI -> 401 Unauthorized
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The webhook secret was rotated; the integration must recreate the webhook with the new secret." } }
+    - { id: b, text: { en: "The message was deleted before the call; the integration must ignore the event and wait for the next one." } }
+    - { id: c, text: { en: "The access token has expired; deliveries continue without it, but the integration must refresh the token before calling the API." } }
+    - { id: d, text: { en: "Reading messages requires an organization-owned webhook; the integration must recreate it with `ownedBy` set to `org`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      An existing webhook keeps sending notifications after the token used to register it expires, as long as the endpoint acknowledges the deliveries. Authenticated API calls, such as reading the message, still need a valid token: `401` means the credentials are missing or invalid. The integration must obtain a new access token, for example with its refresh token, and retry.
+  options:
+    a: { en: "The log shows that the signatures verify, so the secret is correct; the failure is on the API call, not on the notification." }
+    b: { en: "A missing resource is reported with `404 Not Found`; `401` reports an authentication problem." }
+    d: { en: "`ownedBy` changes which events a webhook receives; it has nothing to do with authenticating an API call that reads a message." }
+references:
+  - title: "Webex Webhooks API | Register and manage webhooks"
+    url: https://developer.webex.com/docs/register-and-manage-webhooks
+  - title: "List Messages"
+    url: https://developer.webex.com/docs/api/v1/messages/list-messages

@@ -1,0 +1,53 @@
+id: ccnaauto-2a-webex-signature-reserialize
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The receiver in the exhibit rejects every Webex notification with `401`, although `WEBHOOK_SECRET` holds exactly the secret that was used to create the webhook. The function `enqueue()` is defined elsewhere.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "receiver.py" }
+    body: |
+      ```text
+      import hashlib
+      import hmac
+      import json
+      import os
+      from flask import Flask, request
+
+      app = Flask(__name__)
+      SECRET = os.environ["WEBHOOK_SECRET"].encode()
+
+      @app.post("/webex/events")
+      def events():
+          event = request.get_json()
+          body = json.dumps(event).encode()
+          expected = hmac.new(SECRET, body, hashlib.sha1).hexdigest()
+          received = request.headers.get("X-Spark-Signature", "")
+          if not hmac.compare_digest(expected, received):
+              return "Invalid signature", 401
+          enqueue(event)
+          return "", 204
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The HMAC is computed over JSON re-serialized by `json.dumps()`, not over the raw bytes that Webex signed." } }
+    - { id: b, text: { en: "`X-Spark-Signature` is an HMAC-SHA256, so `hashlib.sha1` produces a different digest." } }
+    - { id: c, text: { en: "`hmac.compare_digest()` accepts only bytes, so comparing two strings always returns `False`." } }
+    - { id: d, text: { en: "Webex sends the header name in lowercase, and `request.headers.get()` looks it up case-sensitively." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Webex computes the signature over the unmodified raw request body. Parsing the JSON and dumping it again changes the bytes (spacing, key order, escaping), so the HMAC differs even with the right secret. The receiver must hash the raw body, for example `request.get_data()`, before it parses anything.
+  options:
+    b: { en: "`X-Spark-Signature` is an HMAC-SHA1; the SHA-256 and SHA-512 signatures are in the separate `X-Webex-Signature` header." }
+    c: { en: "`hmac.compare_digest()` accepts two ASCII strings as well as two bytes-like objects, and hex digests are ASCII." }
+    d: { en: "Header names are case-insensitive, and Flask's `request.headers` looks them up case-insensitively, so a lowercase header is found." }
+references:
+  - title: "Webex Webhooks API | Receive and verify events"
+    url: https://developer.webex.com/docs/receive-and-verify-webhooks

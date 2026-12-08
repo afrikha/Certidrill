@@ -1,0 +1,53 @@
+id: ccnaauto-2a-cc-token-keyerror
+objective: "2.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer runs the script in the exhibit against Cisco Catalyst Center. The server certificate is signed by a trusted CA, the credentials are correct, and `raise_for_status()` does not raise an exception.
+
+    Why does the script fail?
+exhibits:
+  - id: code
+    title: { en: "inventory.py and its output" }
+    body: |
+      ```text
+      import os
+      import requests
+      from requests.auth import HTTPBasicAuth
+
+      BASE = "https://cc.example.com"
+      r = requests.post(f"{BASE}/dna/system/api/v1/auth/token",
+                        auth=HTTPBasicAuth("netops", os.environ["CC_PASSWORD"]), timeout=30)
+      r.raise_for_status()
+      token = r.json()["token"]
+      devices = requests.get(f"{BASE}/dna/intent/api/v1/network-device",
+                             headers={"X-Auth-Token": token}, timeout=30)
+
+      $ python3 inventory.py
+      Traceback (most recent call last):
+        File "inventory.py", line 9, in <module>
+          token = r.json()["token"]
+      KeyError: 'token'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The token request must use `GET`, so the server returned an empty JSON object." } }
+    - { id: b, text: { en: "`HTTPBasicAuth` sends the credentials in the body, so the server returned an error object without a token." } }
+    - { id: c, text: { en: "The response body is XML, so `r.json()` returns a string that has no `token` key." } }
+    - { id: d, text: { en: "The response holds the token under the key `Token`, and Python dictionary keys are case-sensitive." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The Catalyst Center token response is a JSON object whose key is `Token`, with a capital T. `r.json()` returns a dictionary, and indexing it with `"token"` raises `KeyError` because dictionary keys are case-sensitive. The line must read `r.json()["Token"]`; the token then goes in the `X-Auth-Token` header, as the script already does.
+  options:
+    a: { en: "The token is requested with `POST /dna/system/api/v1/auth/token`, as the script does; the call succeeded because `raise_for_status()` did not raise." }
+    b: { en: "`HTTPBasicAuth` builds the `Authorization: Basic` header from the Base64-encoded `username:password`; it does not put credentials in the body." }
+    c: { en: "If the body were not JSON, `r.json()` would raise a JSON decoding exception, not a `KeyError`." }
+references:
+  - title: "Use Catalyst Center APIs with Python"
+    url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
