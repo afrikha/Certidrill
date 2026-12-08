@@ -19,5 +19,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | C-encor-5 (course) | done 2026-12-08: chapters 39, 41, 42, 43 (English), 0 problems; IP SLA responder syntax: the 9300 syntax line has ipaddress/port keywords but its example omits them, chapter follows the syntax line |
 | C-encor-3 (course) | done 2026-12-08: chapters 31, 32, 33, 34 (English), 0 problems; default E2 metric type for routes redistributed into OSPF confirmed only by an old command-reference copy |
 | C-encor-8 (course) | done 2026-12-08: chapters 63, 64 (English), 0 problems; multivendor SDK and some Catalyst Center paging values not re-verified |
+| C-encor-2 (course) | done 2026-12-08: chapters 14, 21, 22, 23 (English), 0 problems; transform-set prompt written cfg-crypto-trans (SD-WAN command reference) while the IOS XE 17.x guides print cfg-crypto-tran: to settle in FIX-course; some show-output exhibits shortened or on an old tech-note layout |
 
 ## Review / FIX notes
