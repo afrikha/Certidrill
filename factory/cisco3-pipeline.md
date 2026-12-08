@@ -21,5 +21,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | C-encor-8 (course) | done 2026-12-08: chapters 63, 64 (English), 0 problems; multivendor SDK and some Catalyst Center paging values not re-verified |
 | C-encor-2 (course) | done 2026-12-08: chapters 14, 21, 22, 23 (English), 0 problems; transform-set prompt written cfg-crypto-trans (SD-WAN command reference) while the IOS XE 17.x guides print cfg-crypto-tran: to settle in FIX-course; some show-output exhibits shortened or on an old tech-note layout |
 | C-encor-4 (course) | done 2026-12-08: chapters 35, 36, 37, 38 (English), course complete 30 chapters, 47/47 objectives, 0 problems; NAT outside-to-inside order cites tech note 6209-5, not re-fetched |
+| Q-encor-3f, Q-encor-4a, Q-encor-4b | launched 2026-12-08 (course writers done, back to 10 agents) |
 
 ## Review / FIX notes
