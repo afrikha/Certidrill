@@ -216,3 +216,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-it-21 | 10 questions en+fr (4 single, 3 multi, 2 dragdrop, 1 ordering; 2.1.1, 2.2.1–2.2.3), check-quiz 0/0 |
 | QZ-ccst-it-22 | 10 questions en+fr (2.3.1), check-quiz 0/0; facts resting on the chapter alone and course points listed in the report → FIX-ccst-it-course |
 | QZ-ccst-it-33 | 10 questions en+fr, check-quiz 0/0; ipconfig / netstat output labels in exhibits unverified → FIX-ccst-it-course |
+| QZ-ccst-it-41 | 10 questions en+fr (all nine 4.1.x objectives), check-quiz 0/0 after Q7 was reworded (it matched ccstit-4a-acc-sticky-keys); chapter 41 fixes → FIX-ccst-it-course: Edge sync claim too broad, BitLocker help-desk recovery step order differs from Microsoft's |
