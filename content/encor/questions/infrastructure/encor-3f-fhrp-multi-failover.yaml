@@ -1,0 +1,51 @@
+id: encor-3f-fhrp-multi-failover
+objective: "3.3.3"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows the HSRP configuration of DSW1 and DSW2 for VLAN 10. When uplink Gi1/0/48 of DSW1 fails, DSW2 must become the active router, and DSW1 must take the role back when the uplink recovers. Today, DSW1 stays active when its uplink fails.
+
+    Which two changes together meet the requirement? (Choose two.)
+exhibits:
+  - id: cfg
+    title: { en: "Running configuration (extracts)" }
+    body: |
+      ```text
+      ! DSW1
+      track 1 interface GigabitEthernet1/0/48 line-protocol
+      !
+      interface Vlan10
+       ip address 10.1.10.2 255.255.255.0
+       standby 10 ip 10.1.10.1
+       standby 10 priority 110
+       standby 10 preempt
+       standby 10 track 1 decrement 5
+
+      ! DSW2
+      interface Vlan10
+       ip address 10.1.10.3 255.255.255.0
+       standby 10 ip 10.1.10.1
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "On DSW1, add `standby 10 preempt delay minimum 60`" } }
+    - { id: b, text: { en: "On DSW2, add `standby 10 preempt`" } }
+    - { id: c, text: { en: "On DSW2, configure `standby 10 priority 90`" } }
+    - { id: d, text: { en: "On both switches, configure `standby version 2`" } }
+    - { id: e, text: { en: "On DSW1, change the tracking to `standby 10 track 1 decrement 20`" } }
+answer:
+  optionIds: [b, e]
+explanation:
+  correct:
+    en: |
+      Two conditions are missing. With a decrement of 5, DSW1 drops only to 105, still above DSW2's default 100; a decrement of 20 brings it to 90. And DSW2 has no `standby 10 preempt`, so it would not take over even with the higher priority. After the uplink recovers, DSW1 returns to 110 and its own preemption gives it the active role back.
+  options:
+    a: { en: "A preemption delay on DSW1 only postpones its takeover; it does not make DSW2 take over during the failure." }
+    c: { en: "Lowering DSW2 to 90 makes the gap larger: DSW1 at 105 would stay active." }
+    d: { en: "The version changes the group range, MAC addresses and hello address, not the priority logic." }
+references:
+  - title: "Network Services Configuration Guide, Cisco IOS XE 17.x - Configuring HSRP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ntw-servs/b-network-services/m_fhp-hsrp-0.html

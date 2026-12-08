@@ -1,0 +1,40 @@
+id: encor-3f-nat-order-routing
+objective: "3.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Host 192.168.10.21 cannot reach 198.51.100.80. R1 translates the inside hosts with `ip nat inside source list 10 interface GigabitEthernet0/0/1 overload`, access list 10 permits the host, and the interface roles are correct. `show ip nat translations` never shows an entry for the host.
+
+    The engineer enables `debug ip packet detail` and `debug ip nat`, and the host pings 198.51.100.80. The exhibit shows the output; `debug ip nat` prints nothing. What is the most likely cause?
+exhibits:
+  - id: dbg
+    title: { en: "R1 debug output" }
+    body: |
+      ```text
+      IP: s=192.168.10.21 (GigabitEthernet0/0/0), d=198.51.100.80, len 100, unroutable
+          ICMP type=8, code=0
+      IP: s=192.168.10.1 (local), d=192.168.10.21 (GigabitEthernet0/0/0), len 56, sending
+          ICMP type=3, code=1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Access list 10 is checked before routing and drops the echo request" } }
+    - { id: b, text: { en: "NAT has no free address, so R1 returns an ICMP host unreachable message" } }
+    - { id: c, text: { en: "An inbound access list on GigabitEthernet0/0/1 blocks the echo replies" } }
+    - { id: d, text: { en: "R1 has no route to 198.51.100.80, and inside-to-outside packets are routed before they are translated" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      For inside-to-outside traffic, R1 routes the packet first and translates it afterward. The debug marks the echo request as unroutable, and R1 answers with ICMP type 3 code 1 (host unreachable), so the packet never reaches the NAT stage and no translation is created. Adding a route (usually a default route to the provider) solves the problem.
+  options:
+    a: { en: "The NAT access list only selects packets for translation; a packet it does not match is forwarded untranslated, not dropped. The debug shows a routing failure." }
+    b: { en: "R1 uses interface overload, which shares one address through ports; there is no pool to exhaust, and `debug ip nat` would show activity if NAT were reached." }
+    c: { en: "No echo request leaves R1, so there is no reply for an outside access list to block." }
+references:
+  - title: "Understand the NAT Order of Operation"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html
+  - title: "Verify and Troubleshoot Basic NAT Connectivity"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/8605-13.html

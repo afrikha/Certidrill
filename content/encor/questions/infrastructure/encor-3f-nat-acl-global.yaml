@@ -1,0 +1,41 @@
+id: encor-3f-nat-acl-global
+objective: "3.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 must translate the hosts of 10.20.0.0/16 to a pool of public addresses with PAT. Both interfaces have the correct `ip nat inside` and `ip nat outside` commands, and R1 has a default route to the provider. R1 itself can ping internet hosts, but the inside hosts cannot, and no translation appears. The NAT configuration is shown in the exhibit.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R1 NAT configuration" }
+    body: |
+      ```text
+      ip nat pool INET 198.51.100.10 198.51.100.14 netmask 255.255.255.248
+      ip nat inside source list 20 pool INET overload
+      !
+      ip access-list standard 20
+       10 permit 198.51.100.8 0.0.0.7
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Access list 20 permits the inside global range instead of the inside local addresses 10.20.0.0/16" } }
+    - { id: b, text: { en: "A pool used with `overload` must contain exactly one address" } }
+    - { id: c, text: { en: "The pool netmask must match the mask of the inside network 10.20.0.0/16" } }
+    - { id: d, text: { en: "PAT works only with the `interface` keyword, so a pool cannot be overloaded" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The access list of `ip nat inside source list` selects the packets to translate by their inside local source address. Access list 20 permits 198.51.100.8/29, the range of the pool, so no packet from 10.20.0.0/16 matches and nothing is translated. R1's own pings work because they leave with R1's outside interface address and need no translation.
+  options:
+    b: { en: "A pool of several addresses can be overloaded; Cisco's examples overload pools of many addresses." }
+    c: { en: "The netmask of `ip nat pool` describes the network of the pool addresses (198.51.100.8/29 here), not the inside network." }
+    d: { en: "`overload` works with both the `pool` and the `interface` forms of `ip nat inside source list`." }
+references:
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
+  - title: "Configure Network Address Translation"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html

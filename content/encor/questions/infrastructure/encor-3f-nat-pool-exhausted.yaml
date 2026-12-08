@@ -1,0 +1,50 @@
+id: encor-3f-nat-pool-exhausted
+objective: "3.3.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Users report that only some hosts of 192.168.10.0/24 can reach the internet through R1 at any one time; the others fail until an active host stops. R1 translates the subnet with `ip nat inside source list 10 pool PUBLIC`. The engineer captures the output in the exhibit.
+
+    Which change allows every host to reach the internet with the two existing public addresses?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show ip nat statistics
+      Total active translations: 2 (0 static, 2 dynamic; 0 extended)
+      Outside interfaces:
+        GigabitEthernet0/0/1
+      Inside interfaces:
+        GigabitEthernet0/0/0
+      Hits: 5120  Misses: 37
+      Expired translations: 4
+      Dynamic mappings:
+      -- Inside Source
+      [Id: 1] access-list 10 pool PUBLIC refcount 2
+       pool PUBLIC: id 1, netmask 255.255.255.248
+              start 203.0.113.5 end 203.0.113.6
+              type generic, total addresses 2, allocated 2 (100%), misses 4
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Increase the translation timeout with `ip nat translation timeout`" } }
+    - { id: b, text: { en: "Add the `overload` keyword to the `ip nat inside source list 10 pool PUBLIC` statement" } }
+    - { id: c, text: { en: "Change access list 10 to `permit any` so that more hosts match" } }
+    - { id: d, text: { en: "Reset the counters with `clear ip nat statistics`" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Both pool addresses are allocated (100 %), and without `overload` each active host holds one address; when NAT runs out of addresses it drops the packet. With `overload`, the two addresses are shared by all hosts through port numbers, so every host can be translated at the same time.
+  options:
+    a: { en: "A longer timeout keeps idle translations even longer, so pool addresses are freed later and fewer hosts get one." }
+    c: { en: "The access list already matches the hosts; the limit is the number of pool addresses. Cisco also states that NAT does not support `permit ip any any` in such lists." }
+    d: { en: "Clearing statistics resets counters only; it frees no address and changes no translation." }
+references:
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
+  - title: "Verify and Troubleshoot Basic NAT Connectivity"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/8605-13.html

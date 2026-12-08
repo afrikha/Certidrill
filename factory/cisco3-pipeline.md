@@ -38,5 +38,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-6a (bank) | done 2026-12-08: 48 draft questions (6.1.1: 24, 6.2.1: 24; 35 single, 8 multi, 3 dragdrop, 2 ordering; 12/24/12), 0 problems; 4 YANG-JSON (RFC 7951) items may overlap Q-encor-6b (written before 6b existed): check in FIX-bank |
 | Q-encor-4b (bank) | done 2026-12-08: 54 draft questions (18 each on 4.4.1, 4.5.1, 4.6.1; 39 single, 9 multi, 4 dragdrop, 2 ordering; 14/27/13; 17 exhibits), 0 problems; IP SLA return code name Timeout and the score of the inter-device link availability KPI not on any fetched page: FIX-bank |
 | Q-encor-5b (bank) | done 2026-12-08: 54 draft questions (5.2.1: 27, 5.2.2: 27; 39 single, 9 multi, 4 dragdrop, 2 ordering), 0 problems; router CoPP facts from the IOS XE 16 ASR 1000 guide (XE 17 page returned 404) |
+| Q-encor-3f (bank) | done 2026-12-08: 81 draft questions (27 NAT/PAT, 27 FHRP, 27 multicast; 59 single, 13 multi, 6 dragdrop, 3 ordering), 0 problems; ip pim ssm default = 232/8 not written as such on a fetched Cisco page; 19 exhibits instead of about 27 |
 
 ## Review / FIX notes
