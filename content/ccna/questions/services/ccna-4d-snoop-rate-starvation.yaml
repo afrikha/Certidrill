@@ -5,23 +5,25 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    Switch SW1 runs DHCP snooping in VLAN 10. The user ports Gi1/0/1 to Gi1/0/24 are untrusted and configured with `ip dhcp snooping limit rate 15`. A user on Gi1/0/11 starts a tool that sends about 300 DHCPDISCOVER messages per second, each with a different random client hardware address and the same address as Ethernet source MAC.
+    Switch SW1 runs DHCP snooping in VLAN 10; uplink Gi1/0/48 toward the DHCP server is trusted, and user ports Gi1/0/1 to Gi1/0/24 are untrusted with no other DHCP snooping setting. A user on Gi1/0/11 starts a tool that sends about 300 DHCPDISCOVER messages per second, each from a different random MAC address, to exhaust the server's address pool.
 
-    How does SW1 react?
+    Which command should the engineer add on the user ports so that SW1 detects and stops such a flood at the port where it enters?
 body:
   options:
-    - { id: a, text: { en: "SW1 forwards 15 DHCP packets per second from Gi1/0/11, drops the rest, and keeps the port up." } }
-    - { id: b, text: { en: "SW1 drops every message because the client hardware addresses are not in the binding table." } }
-    - { id: c, text: { en: "SW1 forwards every message, because the rate limit applies only to DHCP server messages." } }
-    - { id: d, text: { en: "SW1 puts Gi1/0/11 in the error-disabled state because the rate limit is exceeded." } }
-answer: { optionId: d }
+    - { id: a, text: { en: "`ip dhcp snooping trust`" } }
+    - { id: b, text: { en: "`ip dhcp snooping limit rate 15`" } }
+    - { id: c, text: { en: "`ip arp inspection limit rate 15`" } }
+    - { id: d, text: { en: "`ip dhcp snooping vlan 10`" } }
+answer: { optionId: b }
 explanation:
   correct:
-    en: "When an untrusted port receives more DHCP packets per second than its `ip dhcp snooping limit rate`, the switch error-disables the port. This stops a DHCP starvation attack, in which forged requests with random MAC addresses exhaust the server's pool. The port comes back with `shutdown` and `no shutdown` or with automatic error-disable recovery."
+    en: "`ip dhcp snooping limit rate` sets how many DHCP packets per second an untrusted interface may receive; no limit is configured by default. A normal client sends a few DHCP messages per lease, far below 15 per second, while the tool sends 300, so SW1 reports that Gi1/0/11 receives more than the threshold and acts on that port before the flood exhausts the server's pool."
   options:
-    a: { en: "This describes a policer. DHCP snooping does not keep the port up and drop the excess: it error-disables the port." }
-    b: { en: "Discover messages create no binding yet, and the source MAC matches the client hardware address, so MAC verification does not drop them." }
-    c: { en: "The limit counts the DHCP packets received on the untrusted port, which are client messages here." }
+    a: { en: "Trusting the user ports does not limit client messages, and it would let a rogue DHCP server on those ports answer clients." }
+    c: { en: "This limits ARP packets for dynamic ARP inspection; DHCPDISCOVER messages are not ARP packets." }
+    d: { en: "DHCP snooping already runs in VLAN 10; enabling it there again adds no per-port limit." }
 references:
+  - title: "IP Addressing Services Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring DHCP [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/ip/b_1712_ip_9300_cg/configuring_dhcp.html
   - title: "Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches"
     url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html

@@ -92,3 +92,5 @@ FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
 | QZ 51–53 | 3 quizzes, check-quiz 0/0; no chapter error found; some command/behaviour details taken from the chapter rather than a fetched page (listed in the reports) |
 | QZ 33–34 | 2 quizzes, check-quiz 0/0 |
 - QZ 33–34 → FIX course: chapter 34 claims unconfirmed on Cisco pages — HSRP virtual IP must differ from the interface address; VRRP priority 255 = address owner (RFC only). OSPFv3 router-ID doubt (ch33) still open; no quiz question relies on it.
+| FIX-ccna-bank-services | 178/231 files changed (175 reference titles, 2 rewrites: 4b-nat-inside-role (duplicate), 4d-snoop-rate-starvation (err-disable answer unconfirmed), 4 RFC references added); validate 0/0 |
+- FIX bank services: the two rewrites were not compared with quizzes 42 and 46 (not written yet) → re-run check-quiz once they exist.
