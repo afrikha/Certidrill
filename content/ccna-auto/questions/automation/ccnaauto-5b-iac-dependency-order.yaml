@@ -1,0 +1,42 @@
+id: ccnaauto-5b-iac-dependency-order
+objective: "5.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The file in the exhibit is applied with Terraform to an APIC on which neither object exists yet. The VRF block is written before the tenant block.
+
+    In what order does Terraform create the two objects?
+exhibits:
+  - id: hcl
+    title: { en: "main.tf (extract)" }
+    body: |
+      ```text
+      resource "aci_vrf" "prod" {
+        parent_dn = aci_tenant.finance.id
+        name      = "PROD"
+      }
+
+      resource "aci_tenant" "finance" {
+        name = "FINANCE"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The VRF first, because Terraform creates resources in the order in which they appear in the file" } }
+    - { id: b, text: { en: "The tenant first, because the VRF refers to the tenant's ID and Terraform orders resources by their dependencies" } }
+    - { id: c, text: { en: "Both at the same time, and the VRF fails on the first apply and succeeds on a second apply" } }
+    - { id: d, text: { en: "The tenant first, because Terraform creates resources in alphabetical order of their type" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      A declarative tool works out the order of operations itself. Terraform calculates the dependencies between resources: the expression `aci_tenant.finance.id` makes the VRF depend on the tenant, so the tenant is created first and its ID is then used for the VRF. The order of the blocks in the file does not matter.
+  options:
+    a: { en: "Block order in the files is not the execution order; Terraform uses the references between resources." }
+    c: { en: "Terraform does not start a resource before the resources it references exist, so the VRF never waits for a second apply." }
+    d: { en: "The tenant is created first because of the reference, not because of the alphabetical order of the types." }
+references:
+  - title: "What is Infrastructure as Code with Terraform?"
+    url: https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code

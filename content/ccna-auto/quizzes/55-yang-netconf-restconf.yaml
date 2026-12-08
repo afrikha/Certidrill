@@ -1,0 +1,510 @@
+chapter: 55-yang-netconf-restconf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-55-01
+    objective: "5.11.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A firewall vendor publishes the access-list model of its devices. The module starts with these statements:
+
+        ```text
+        module example-acl {
+          yang-version 1.1;
+          namespace "urn:example:acl";
+          prefix eacl;
+
+          revision 2026-10-01 {
+            description "Initial revision.";
+          }
+
+          container acls {
+        ```
+
+        A script reads the access lists of a device over NETCONF. In the `rpc-reply`, which value does the `xmlns` attribute of the `<acls>` element carry?
+    body:
+      options:
+        - { id: a, text: "`eacl`" }
+        - { id: b, text: "`example-acl`" }
+        - { id: c, text: "`urn:example:acl`" }
+        - { id: d, text: "`example-acl:acls`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `namespace` statement gives the URI that qualifies the module's nodes in the XML encoding, so the `<acls>` element of a NETCONF reply carries `xmlns="urn:example:acl"`. The XML of NETCONF never uses the module name or the prefix to identify the model: it uses this namespace URI.
+      options:
+        a: { en: "`eacl` is the module's prefix: a short local alias used inside YANG statements (and by importing modules), not the XML namespace sent on the wire." }
+        b: { en: "The module name qualifies nodes in the JSON encoding of RESTCONF; NETCONF XML identifies the model by its namespace URI instead." }
+        d: { en: "`example-acl:acls` is how the top-level node is named in RESTCONF JSON and URIs; it is not an XML namespace value." }
+    references:
+      - title: "RFC 7950: The YANG 1.1 Data Modeling Language"
+        url: https://www.rfc-editor.org/rfc/rfc7950.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-55-02
+    objective: "5.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer finds this message in the debug log of an automation tool that manages router R1 (IOS XE):
+
+        ```text
+        <rpc-reply message-id="7" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+          <data>
+            <native xmlns="http://cisco.com/ns/yang/Cisco-IOS-XE-native">
+              <hostname>R1</hostname>
+            </native>
+          </data>
+        </rpc-reply>
+        ```
+
+        Which protocol produced this message, and which transport and default port does it use?
+    body:
+      options:
+        - { id: a, text: { en: "NETCONF, over SSH on TCP port 830" } }
+        - { id: b, text: { en: "RESTCONF, over HTTPS on TCP port 443" } }
+        - { id: c, text: { en: "NETCONF, over HTTPS on TCP port 830" } }
+        - { id: d, text: { en: "RESTCONF, over SSH on TCP port 830" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An `rpc-reply` element with a `message-id` attribute in the `urn:ietf:params:xml:ns:netconf:base:1.0` namespace is a NETCONF message: the server answers each `rpc` with a reply carrying the same `message-id`. NETCONF runs over SSH, on TCP port 830 by default, and always encodes data in XML.
+      options:
+        b: { en: "RESTCONF does use HTTPS, but its responses are plain YANG data (or an `ietf-restconf:errors` body) with an HTTP status code; it has no `rpc-reply` envelope or `message-id`." }
+        c: { en: "Port 830 is right for NETCONF, but the transport is SSH, not HTTPS: NETCONF over SSH is the mandatory transport and the one IOS XE uses." }
+        d: { en: "RESTCONF is an HTTP-based protocol; port 830 over SSH is the default for NETCONF, and the envelope in the log is NETCONF's." }
+    references:
+      - title: "RFC 6242: Using the NETCONF Protocol over Secure Shell (SSH)"
+        url: https://www.rfc-editor.org/rfc/rfc6242.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - NETCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/netconf_protocol.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-55-03
+    objective: "5.11.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 implements the `ietf-interfaces` and `ietf-ip` models. This extract of the `ietf-ip` tree diagram shows what `ietf-ip` adds to each interface. The module describes `ipv4` with the text "Enables IPv4 unless the 'enabled' leaf (which defaults to 'true') is set to 'false'".
+
+        ```text
+        module: ietf-ip
+          augment /if:interfaces/if:interface:
+            +--rw ipv4!
+            |  +--rw enabled?      boolean
+            |  +--rw forwarding?   boolean
+            |  +--rw mtu?          uint16
+            |  +--rw address* [ip]
+        ```
+
+        Interface Loopback5 has no `ipv4` node. A script sends a RESTCONF `PATCH` to `/restconf/data/ietf-interfaces:interfaces/interface=Loopback5` with the body `{"ietf-interfaces:interface": [{"name": "Loopback5", "ietf-ip:ipv4": {}}]}`, and R1 answers `204 No Content`.
+
+        What does the configuration of Loopback5 now contain?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing new, because a container without children carries no data and is not stored" } }
+        - { id: b, text: { en: "An `ipv4` node, whose presence enables IPv4 on Loopback5 without any address" } }
+        - { id: c, text: { en: "An `ipv4` node with `enabled` set to false, because the body did not include that leaf" } }
+        - { id: d, text: { en: "Nothing new, because `ipv4` must be written in a separate request to `/restconf/data/ietf-ip:ipv4`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `!` after `ipv4` marks a presence container: its existence alone carries meaning, here that IPv4 is enabled on the interface. The empty `ietf-ip:ipv4` object creates that container, and `enabled` takes its default value, `true`. No `address` entry was sent, so IPv4 is enabled without an address.
+      options:
+        a: { en: "That is true of a non-presence container, which exists only to hold children; `ipv4!` is a presence container, so an empty one is stored and has a meaning." }
+        c: { en: "A leaf that is not given takes its YANG default; `enabled` defaults to `true`, as the module's text states." }
+        d: { en: "`ipv4` is added by an `augment` under each interface entry, not at the top level: it is written inside the interface, qualified with its module name `ietf-ip`." }
+    references:
+      - title: "RFC 8344: A YANG Data Model for IP Management"
+        url: https://www.rfc-editor.org/rfc/rfc8344.html
+      - title: "RFC 8340: YANG Tree Diagrams"
+        url: https://www.rfc-editor.org/rfc/rfc8340.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-55-04
+    objective: "5.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must read the hostname of a network controller at 192.0.2.40. The controller is not an IOS XE device; it supports RESTCONF, and its YANG module `example-system` has a top-level container `system` with a leaf `hostname`. The script first sends the request in the exhibit and receives the response shown.
+
+        ```text
+        GET /.well-known/host-meta HTTP/1.1
+        Host: 192.0.2.40
+        Accept: application/xrd+xml
+
+        HTTP/1.1 200 OK
+        Content-Type: application/xrd+xml
+
+        <XRD xmlns='http://docs.oasis-open.org/ns/xri/xrd-1.0'>
+            <Link rel='restconf' href='/top/restconf'/>
+        </XRD>
+        ```
+
+        Which request returns the hostname?
+    body:
+      options:
+        - { id: a, text: "`GET https://192.0.2.40/restconf/data/example-system:system/hostname`" }
+        - { id: b, text: "`GET https://192.0.2.40/top/restconf/operations/example-system:system/hostname`" }
+        - { id: c, text: "`GET https://192.0.2.40/top/restconf/data/system/hostname`" }
+        - { id: d, text: "`GET https://192.0.2.40/top/restconf/data/example-system:system/hostname`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `/.well-known/host-meta` response tells the client where the RESTCONF API starts: the `Link` with `rel='restconf'` gives `/top/restconf`, which the client must use as the beginning of every request path. Data resources sit under `{root}/data`, and the top-level node is qualified with its module name, so the path is `/top/restconf/data/example-system:system/hostname`.
+      options:
+        a: { en: "`/restconf` is the root IOS XE uses, but this server announced `/top/restconf`; the client must use the discovered root, not assume the usual one." }
+        b: { en: "`{root}/operations` holds the RPC operations of the server; configuration and state data, such as the hostname, are under `{root}/data`." }
+        c: { en: "The first node after `data` is a top-level node, so it must be qualified with its module name (`example-system:system`)." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-55-05
+    objective: "5.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs this script against router R1 (IOS XE), which already returns JSON to the team's other RESTCONF scripts:
+
+        ```python
+        import requests
+
+        r = requests.get(
+            "https://198.51.100.10/restconf/data/ietf-interfaces:interfaces",
+            auth=("netops", "example-pass"),
+            headers={"Accept": "application/yang-data+xml"},
+            verify=False,
+        )
+        print(r.status_code)
+        data = r.json()
+        ```
+
+        The script prints `200`, then `r.json()` raises a JSON decoding error. What should the engineer change so that `data` holds the interfaces?
+    body:
+      options:
+        - { id: a, text: { en: "Add the header `Content-Type: application/yang-data+json` to the request" } }
+        - { id: b, text: { en: "Set the `Accept` header to `application/yang-data+json`" } }
+        - { id: c, text: { en: "Append `.json` to the URI so that R1 encodes the response in JSON" } }
+        - { id: d, text: { en: "Replace `r.json()` with `json.loads(r.text)` after importing `json`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In RESTCONF, the `Accept` header tells the server which encoding the client wants for the response. The script asks for `application/yang-data+xml`, so R1 returns XML, which a JSON decoder cannot parse. Asking for `application/yang-data+json` makes R1 return the same data in JSON.
+      options:
+        a: { en: "`Content-Type` describes the encoding of a request body; this `GET` sends no body, so the header does not choose the response encoding." }
+        c: { en: "RESTCONF does not use file extensions to choose the encoding; the URI would name a different resource and the encoding still comes from `Accept`." }
+        d: { en: "`json.loads` parses the same XML text and fails the same way; the problem is the encoding requested, not the function that decodes it." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - RESTCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/restconf_protocol.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-55-06
+    objective: "5.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A provisioning script sends the request in the exhibit to router R1 over NETCONF and receives the reply shown. R1 does not use a candidate datastore.
+
+        Which two statements are true? Choose two.
+    exhibits:
+      - id: exchange
+        title: { en: "Request and reply" }
+        body: |
+          ```text
+          <rpc message-id="301" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+            <edit-config>
+              <target><running/></target>
+              <config xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0">
+                <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+                  <interface nc:operation="create">
+                    <name>Loopback30</name>
+                    <description>BGP router ID</description>
+                    <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:softwareLoopback</type>
+                  </interface>
+                </interfaces>
+              </config>
+            </edit-config>
+          </rpc>
+
+          <rpc-reply message-id="301" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+            <rpc-error>
+              <error-type>application</error-type>
+              <error-tag>data-exists</error-tag>
+              <error-severity>error</error-severity>
+              <error-path xmlns:if="urn:ietf:params:xml:ns:yang:ietf-interfaces">/if:interfaces/if:interface[if:name='Loopback30']</error-path>
+            </rpc-error>
+          </rpc-reply>
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Loopback30 was already in the running datastore when R1 processed message 301." } }
+        - { id: b, text: { en: "R1 rejected the request because the operation attribute must be set on the `<config>` element." } }
+        - { id: c, text: { en: "The same request without the `nc:operation` attribute would set the description of the existing Loopback30." } }
+        - { id: d, text: { en: "The SSH transport raised the error, so the script must open a new session before it retries." } }
+        - { id: e, text: { en: "The same request with `nc:operation=\"replace\"` would fail with the same error tag." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The `create` operation adds the data only if it does not exist yet; otherwise the server returns an `rpc-error` with the tag `data-exists`, and the `error-path` names the `interface` entry whose key is `Loopback30`. Without the attribute, `edit-config` uses its default operation, `merge`, which merges the description into the existing entry instead of failing.
+      options:
+        b: { en: "The `operation` attribute can be set on any element of the configuration data; placing it on `<interface>` applies it to that entry, which is what R1 evaluated." }
+        d: { en: "The `error-type` is `application`: the data model content caused the error, not the transport. The session stays usable and the script can send its next RPC." }
+        e: { en: "`replace` replaces the existing entry, or creates it when it is absent; unlike `create`, it never fails because the data already exists." }
+    references:
+      - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+        url: https://www.rfc-editor.org/rfc/rfc6241.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-55-07
+    objective: "5.10.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Router R1 runs a RESTCONF server that follows RFC 8040. Interface Loopback10 is configured on R1; Loopback20 and Loopback30 do not exist. A script sends each request below on its own, starting from this configuration, with valid credentials and, where there is a body, a well-formed body that matches the `ietf-interfaces` model and names the interface of the request.
+
+        Match each request with the status code R1 returns. Each status code can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: s200, text: "200 OK" }
+        - { id: s201, text: "201 Created" }
+        - { id: s204, text: "204 No Content" }
+        - { id: s400, text: "400 Bad Request" }
+        - { id: s404, text: "404 Not Found" }
+        - { id: s409, text: "409 Conflict" }
+      targets:
+        - { id: t1, text: { en: "`PUT /restconf/data/ietf-interfaces:interfaces/interface=Loopback20` with a body that describes Loopback20" } }
+        - { id: t2, text: { en: "`PUT /restconf/data/ietf-interfaces:interfaces/interface=Loopback10` with a body that gives Loopback10 a new description" } }
+        - { id: t3, text: { en: "`POST /restconf/data/ietf-interfaces:interfaces` with a body that holds one `interface` entry named Loopback10" } }
+        - { id: t4, text: { en: "`GET /restconf/data/ietf-interfaces:interfaces/interface=Loopback30`" } }
+    answer:
+      mapping: { t1: s201, t2: s204, t3: s409, t4: s404 }
+    explanation:
+      correct:
+        en: |
+          A `PUT` creates or replaces its target: `201 Created` when the resource did not exist (Loopback20), `204 No Content` when an existing resource is replaced (Loopback10). A `POST` creates a child of its target and must fail with `409 Conflict` when that child already exists, as Loopback10 does. A `GET` on an instance that does not exist, such as Loopback30, returns `404 Not Found`.
+      options:
+        s200: { en: "`200 OK` comes with a body, for example after a successful `GET` of existing data; none of the four requests succeeds with returned data." }
+        s400: { en: "`400 Bad Request` reports a malformed request or an invalid or unknown element; every body here is well formed and matches the model." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-55-08
+    objective: "5.11.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Switch SW1 implements the `ietf-interfaces` and `ietf-ip` models. A script must read, with one RESTCONF `GET` and `Accept: application/yang-data+json`, the IPv6 address entries of interface GigabitEthernet1/0/1, and nothing else. The request URI starts with `https://192.0.2.20/restconf/data`. The exhibit shows extracts of the two tree diagrams.
+
+        Which four path segments complete the URI? To answer, move the appropriate segments from the list of segments to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: trees
+        title: { en: "Tree diagram extracts" }
+        body: |
+          ```text
+          module: ietf-interfaces
+            +--rw interfaces
+               +--rw interface* [name]
+                  +--rw name           string
+                  +--rw description?   string
+                  +--rw type           identityref
+                  +--rw enabled?       boolean
+
+          module: ietf-ip
+            augment /if:interfaces/if:interface:
+              +--rw ipv6!
+                 +--rw enabled?      boolean
+                 +--rw forwarding?   boolean
+                 +--rw mtu?          uint32
+                 +--rw address* [ip]
+                    +--rw ip               inet:ipv6-address-no-zone
+                    +--rw prefix-length    uint8
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: ipv6q, text: "/ietf-ip:ipv6" }
+        - { id: ifs, text: "/interfaces" }
+        - { id: ifenc, text: "/interface=GigabitEthernet1%2F0%2F1" }
+        - { id: addr, text: "/address" }
+        - { id: ipv6, text: "/ipv6" }
+        - { id: ifsq, text: "/ietf-interfaces:interfaces" }
+        - { id: ifraw, text: "/interface=GigabitEthernet1/0/1" }
+    answer:
+      sequence: [ ifsq, ifenc, ipv6q, addr ]
+    explanation:
+      correct:
+        en: |
+          The path follows the tree from the top: the container `interfaces`, qualified with its module because it is a top-level node; the `interface` list entry, given as `list=key` with the `/` characters of the key percent-encoded as `%2F`; then `ipv6`, qualified with `ietf-ip` because that module adds it by `augment` under a node of another module; and finally the `address` list, which is in the same module as its parent and needs no prefix. Without a key, `address` returns all of its entries.
+      options:
+        ifs: { en: "A top-level node must carry its module name: `/interfaces` alone does not identify the `ietf-interfaces` container." }
+        ifraw: { en: "Unencoded, each `/` of the key starts a new path segment, so the server would read `GigabitEthernet1` as the key and `0` and `1` as child nodes." }
+        ipv6: { en: "`ipv6` is defined in `ietf-ip`, not in `ietf-interfaces` like its parent, so its module name is mandatory in the URI." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "RFC 8344: A YANG Data Model for IP Management"
+        url: https://www.rfc-editor.org/rfc/rfc8344.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-55-09
+    objective: "5.11.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A data-center controller exposes its racks through RESTCONF with this module:
+
+        ```text
+        module example-dc {
+          yang-version 1.1;
+          namespace "urn:example:dc";
+          prefix dc;
+
+          container racks {
+            list rack {
+              key "site number";
+              leaf number {
+                type uint16;
+              }
+              leaf site {
+                type string;
+              }
+              leaf power-budget {
+                type uint32;
+                units "watts";
+              }
+            }
+          }
+        }
+        ```
+
+        A capacity script must read only the power budget of rack 12 at site PAR-1. Which URI path should the script request?
+    body:
+      options:
+        - { id: a, text: "`/restconf/data/example-dc:racks/rack=12,PAR-1/power-budget`" }
+        - { id: b, text: "`/restconf/data/example-dc:racks/rack=PAR-1/rack=12/power-budget`" }
+        - { id: c, text: "`/restconf/data/example-dc:racks/rack=PAR-1,12/power-budget`" }
+        - { id: d, text: "`/restconf/data/example-dc:racks/rack=PAR-1/power-budget`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A list with several keys is addressed in one path segment: the list name, `=`, then the value of each key leaf in the order of the `key` statement, separated by commas. The `key` statement lists `site` before `number`, so the entry is `rack=PAR-1,12`, followed by the leaf to read.
+      options:
+        a: { en: "The key values follow the order of the `key` statement (`site number`), not the order in which the leaves are declared in the list." }
+        b: { en: "All the keys of one entry go in a single segment; a second `rack=` segment would address a `rack` list inside a rack, which the model does not define." }
+        d: { en: "Every key of the list must be given; RESTCONF does not accept a partial key, and the site alone would not single out rack 12." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "RFC 7950: The YANG 1.1 Data Modeling Language"
+        url: https://www.rfc-editor.org/rfc/rfc7950.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-55-10
+    objective: "5.11.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Router R1 runs a RESTCONF server that follows RFC 8040 and implements the `ietf-interfaces` and `ietf-ip` models. An engineer wants to give interface GigabitEthernet2 the description `Uplink to SW2`. The first exhibit shows the configuration of the interface before the change, the second the request the engineer sends and R1's response.
+
+        Which two statements describe the configuration of GigabitEthernet2 after the request? Choose two.
+    exhibits:
+      - id: before
+        title: { en: "GET .../interface=GigabitEthernet2?content=config (before)" }
+        body: |
+          ```json
+          {
+            "ietf-interfaces:interface": [
+              {
+                "name": "GigabitEthernet2",
+                "description": "Spare",
+                "type": "iana-if-type:ethernetCsmacd",
+                "enabled": false,
+                "ietf-ip:ipv4": {
+                  "address": [
+                    {
+                      "ip": "198.51.100.1",
+                      "netmask": "255.255.255.0"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+          ```
+      - id: change
+        title: { en: "Request and response" }
+        body: |
+          ```text
+          PUT /restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet2
+          Content-Type: application/yang-data+json
+
+          {
+            "ietf-interfaces:interface": [
+              {
+                "name": "GigabitEthernet2",
+                "description": "Uplink to SW2",
+                "type": "iana-if-type:ethernetCsmacd"
+              }
+            ]
+          }
+
+          HTTP/1.1 204 No Content
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The interface is enabled, because `enabled` is absent and its default value is `true`." } }
+        - { id: b, text: { en: "The interface stays disabled, because a leaf left out of the body keeps its current value." } }
+        - { id: c, text: { en: "The address 198.51.100.1 is no longer configured on the interface." } }
+        - { id: d, text: { en: "The address 198.51.100.1 is still configured, because the body does not name the `ietf-ip` module." } }
+        - { id: e, text: { en: "Nothing changed, because R1 answers `201 Created` when a `PUT` changes the configuration." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          `PUT` replaces the target resource, the whole GigabitEthernet2 entry, with the body: every child that the body leaves out is removed, including `enabled` and the `ietf-ip:ipv4` container that `ietf-ip` adds to the entry. With no configured value, `enabled` takes its YANG default, `true`, so the interface is now enabled, and its IPv4 address is gone. A `PATCH` with the same body would only have changed the description.
+      options:
+        b: { en: "Keeping the leaves that the body leaves out is the merge behaviour of `PATCH`; a `PUT` replaces the entry, so the stored `false` is removed and the default applies." }
+        d: { en: "The `ipv4` container belongs to the interface entry, even though another module defines it; replacing the entry replaces all its children, whatever their module." }
+        e: { en: "`201 Created` is returned when a `PUT` creates a resource that did not exist; replacing an existing resource returns `204 No Content`, which is a success." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040.html
+      - title: "RFC 8343: A YANG Data Model for Interface Management"
+        url: https://www.rfc-editor.org/rfc/rfc8343.html

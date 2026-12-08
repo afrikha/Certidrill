@@ -1,0 +1,40 @@
+id: ccnacyber-2e-evade-packed-sections
+objective: "2.9.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The email gateway's signature scan found nothing in invoice_0412.exe, but a user who ran the file now shows signs of compromise. The analyst's static analysis of the file gives the summary in the exhibit: almost no readable strings and only a few imported functions.
+
+    Which technique explains why static signatures found nothing?
+exhibits:
+  - id: static
+    title: { en: "Static analysis summary of invoice_0412.exe (extract)" }
+    body: |
+      ```text
+      Section  Raw size  Virtual size  Entropy
+      UPX0     0x0       0x2A000       -
+      UPX1     0x9C00    0xA000        7.93
+      .rsrc    0x1200    0x1200        4.10
+
+      Imports: KERNEL32.DLL  LoadLibraryA, GetProcAddress, VirtualProtect
+      Readable strings: 14 (no URL, no IP address, no registry path)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Steganography: the code is hidden in the pixel data of an icon stored in the .rsrc section." } }
+    - { id: b, text: { en: "Polymorphic code: the file rewrites its own bytes with a new key each time it is scanned." } }
+    - { id: c, text: { en: "Software packing: the original code is compressed and is restored in memory only when the file runs." } }
+    - { id: d, text: { en: "Timestomping: the section timestamps were altered so that the scanner skipped the file as old." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The UPX0 and UPX1 section names, an empty UPX0 section with a large virtual size (space reserved for the unpacked code), an entropy close to the maximum of 8 (compressed or encrypted data) and a minimal import table used to resolve everything else at run time are the marks of a packed executable. Packing changes the file's bytes so that signatures written for the original code do not match; the code appears only in memory, where dynamic analysis or unpacking reveals it."
+  options:
+    a: { en: "The .rsrc section has normal entropy and nothing points to data hidden in an image; the high-entropy section is UPX1, which holds the compressed code." }
+    b: { en: "Polymorphic code changes between copies or executions; one sample cannot show that, and a file does not change because it is scanned. The evidence here is a packer's layout." }
+    d: { en: "Signature scanners do not skip files because of their timestamps, and timestomping changes file system times, not section contents." }
+references:
+  - title: "Obfuscated Files or Information: Software Packing, Sub-technique T1027.002 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1027/002/

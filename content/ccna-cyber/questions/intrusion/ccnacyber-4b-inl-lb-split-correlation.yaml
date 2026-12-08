@@ -1,0 +1,43 @@
+id: ccnacyber-4b-inl-lb-split-correlation
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An IDS load balancer receives a copy of the internet traffic from a tap and distributes it to two passive sensors with the rules in the exhibit. Both sensors run the same correlation rule. Workstation 10.9.4.12 resolved a newly registered domain and downloaded an executable from it 5 seconds later, over plain HTTP. Neither sensor alerted, although the rule fires when a single sensor receives all the traffic.
+
+    Why did the rule not fire?
+exhibits:
+  - id: ex1
+    title: { en: "Load balancer rules and correlation rule" }
+    body: |
+      ```text
+      Rule 1: TCP 80, TCP 443          -> Sensor A
+      Rule 2: all other traffic        -> Sensor B
+
+      Correlation rule (Sensor A and Sensor B):
+        DNS query for a newly registered domain
+        followed within 60 s by an HTTP download of an executable
+        from that domain by the same host
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The load balancer cannot forward DNS traffic, because it is carried over UDP" } }
+    - { id: b, text: { en: "The load balancer strips the payload, so Sensor A cannot see the HTTP download" } }
+    - { id: c, text: { en: "Each sensor saw only one of the two steps, so neither could match the sequence" } }
+    - { id: d, text: { en: "Passive sensors cannot correlate events that occur in different sessions" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Rule 1 sends the HTTP download to Sensor A, and Rule 2 sends the DNS query (UDP 53) to Sensor B. NIST SP 800-94 warns that splitting traffic among sensors can reduce detection accuracy when related events are seen by different sensors: each step looks benign on its own, and only the sequence is malicious."
+  options:
+    a:
+      en: "Rule 2 sends all other traffic, including UDP, to Sensor B; the DNS query was delivered, just not to the sensor that saw the download."
+    b:
+      en: "A load balancer distributes full copies of the traffic; Sensor A received the HTTP packets with their payload."
+    d:
+      en: "The same rule fires when one sensor sees all the traffic, so passive sensors can correlate events across sessions. The problem is how the traffic was split."
+references:
+  - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf

@@ -1,0 +1,41 @@
+id: ccnaauto-5d-sd-webhook-receiver-failing
+objective: "5.14.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team's webhook receiver turns Meraki alerts into tickets. It answers Meraki only after the ticketing API has answered:
+
+    ```text
+    Meraki cloud            Alert receiver                Ticketing API
+      |                           |                              |
+      | 1. POST (JSON alert)      |                              |
+      |-------------------------->|                              |
+      |                           | 2. POST /api/v1/tickets      |
+      |                           |----------------------------->|
+      |                           | 3. 503 Service Unavailable   |
+      |                           |<- - - - - - - - - - - - - - -|
+      | 4. 500 Internal Server Error                             |
+      |<- - - - - - - - - - - - - |                              |
+    ```
+
+    The ticketing API is down for a whole day, during which about 300 alerts are sent to the receiver. What happens to the receiver's webhook deliveries?
+body:
+  options:
+    - { id: a, text: { en: "Meraki disables the receiver after more than 100 failed attempts in 24 hours and emails the administrators" } }
+    - { id: b, text: { en: "Nothing: Meraki ignores the status code the receiver returns and keeps delivering" } }
+    - { id: c, text: { en: "Meraki detects the ticketing outage and sends the alerts to the ticketing API directly" } }
+    - { id: d, text: { en: "Meraki stops generating the alerts until the receiver answers with 200 again" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Step 4 makes every delivery fail. Meraki disables a webhook receiver when delivery fails consistently, for more than 100 attempts in 24 hours, and emails the organization administrators; brief failures do not trigger it. Answering Meraki with a 2xx and handling the ticket separately would keep the receiver healthy.
+  options:
+    b: { en: "A receiver must respond with a 2xx status code; a 500 is a failed delivery." }
+    c: { en: "Meraki only knows the receiver's URL; it has no link to the ticketing API, which the receiver calls." }
+    d: { en: "The documented consequence of failed deliveries is that the receiver is disabled, not that alert generation pauses." }
+references:
+  - title: "How to Set Up Webhooks in the Meraki Dashboard"
+    url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/Webhooks

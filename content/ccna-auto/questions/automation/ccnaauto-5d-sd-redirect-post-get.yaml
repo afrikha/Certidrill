@@ -1,0 +1,44 @@
+id: ccnaauto-5d-sd-redirect-post-get
+objective: "5.14.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script creates a network in a Meraki organization. A trace of its calls gives this sequence:
+
+    ```text
+    Script                   api.meraki.com              Regional API host
+      |                            |                             |
+      | 1. POST /api/v1/organizations/{organizationId}/networks  |
+      |--------------------------->|                             |
+      | 2. 308 Permanent Redirect  |                             |
+      |    Location: https://<regional host>/api/v1/organizations/{organizationId}/networks
+      |<- - - - - - - - - - - - - -|                             |
+      | 3. GET https://<regional host>/api/v1/organizations/{organizationId}/networks
+      |--------------------------------------------------------->|
+      | 4. 200 OK [ existing networks ]                          |
+      |<- - - - - - - - - - - - - - - - - - - - - - - - - - - - -|
+    ```
+
+    The script reports success, but no network was created. What is the cause?
+body:
+  options:
+    - { id: a, text: { en: "The HTTP library followed the redirect with GET instead of repeating the POST, so step 3 only lists networks" } }
+    - { id: b, text: { en: "A 308 means that the request failed permanently, so the API discarded the new network" } }
+    - { id: c, text: { en: "The Location header is informational, so step 3 had to be sent to api.meraki.com again" } }
+    - { id: d, text: { en: "The regional host needs a different API key, so it ignored the request body" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Meraki redirects requests to the host that serves the organization, with 307 or 308 for methods other than GET, and client applications must follow these redirects with the same method. Some HTTP libraries switch the method to GET, so step 3 reads the network list and returns 200. Meraki recommends getting the organization's URL with a GET first and sending later calls to it.
+  options:
+    b: { en: "3xx codes are redirections, not failures: 308 tells the client to send the request to the Location URI." }
+    c: { en: "For a 3xx response, Location gives the target to which the request must be redirected." }
+    d: { en: "The same API key works on the regional host; the body was lost because the method became GET." }
+references:
+  - title: "How to Use the Cisco Meraki Dashboard API"
+    url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

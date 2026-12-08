@@ -1,0 +1,448 @@
+chapter: 34-logs-sandbox-reports
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnacyber-qz-34-01
+    objective: "3.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst opens the record in the exhibit from the SOC's queue.
+
+        Which kind of platform produced this record?
+    exhibits:
+      - id: record
+        title: { en: "Record from the SOC queue" }
+        body: |
+          ```text
+          Rule:      Executable download followed by periodic outbound connections
+          Severity:  High          Events: 32
+          Host:      WS-40 (10.20.4.40)     First: 10:21:44Z    Last: 10:51:44Z
+          Contributing:  1 x Proxy:     GET http://files.example.net/q4/tool.exe  200  ALLOWED
+                         1 x Sysmon 1:  C:\Users\mlopez\Downloads\tool.exe
+                        30 x Firewall:  allow tcp 10.20.4.40 -> 203.0.113.80:443
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "A SOAR platform, which recorded the steps of an automated response playbook" } }
+        - { id: b, text: { en: "A sandbox, which recorded what a file did while it ran in a virtual machine" } }
+        - { id: c, text: { en: "A SIEM, which correlated events from several log sources into one alert" } }
+        - { id: d, text: { en: "The Sysmon service of WS-40, which logged the activity of one process" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A rule name, a severity and a list of contributing events from different sources (proxy, Sysmon, firewall) are the marks of a SIEM alert: the SIEM collects and normalizes logs, then correlates them and alerts when a rule matches. The analyst reads which rule fired and which events it groups.
+      options:
+        a: { en: "A SOAR record lists playbook steps, such as enrichment or blocking, with their status; this record lists no step, only events that a rule grouped." }
+        b: { en: "A sandbox report describes one sample's processes, files, registry and network activity in an analysis VM, not events from production logs." }
+        d: { en: "Sysmon writes one event per activity on its own host; it doesn't group proxy and firewall events under a rule with a severity." }
+    references:
+      - title: "What Is SIEM? - Security Information and Event Management"
+        url: https://www.cisco.com/site/us/en/learn/topics/security/what-is-siem.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnacyber-qz-34-02
+    objective: "3.6.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A sandbox report combines static and dynamic analysis of a suspicious file.
+
+        Which finding can come only from dynamic analysis?
+    body:
+      options:
+        - { id: a, text: { en: "The document contains a macro that is set to run when the file opens." } }
+        - { id: b, text: { en: "The file named scan.pdf is in fact a PE32 executable." } }
+        - { id: c, text: { en: "The strings of the file include the URL of a download server." } }
+        - { id: d, text: { en: "The file wrote a Run value in the registry while it was running." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Dynamic analysis runs the sample in an isolated, instrumented virtual machine and records what it does: processes, files, registry changes and network activity. A Run value written during execution is behaviour, so only a run can show it. Static analysis examines the file without running it.
+      options:
+        a: { en: "An embedded macro and its auto-run setting are visible in the file's content without opening it: static analysis." }
+        b: { en: "The real file type is read from the file's structure, whatever its extension, without running it: static analysis." }
+        c: { en: "Strings are extracted from the file's bytes without running it: static analysis. The run shows whether the URL is actually contacted." }
+    references:
+      - title: "Sandbox - Glossary"
+        url: https://csrc.nist.gov/glossary/term/sandbox
+      - title: "Cisco Secure Malware Analytics Appliance (SMA) Administrator Guide Version 2.20.2 - Introduction [Cisco Secure Malware Analytics (Threat Grid)]"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-malware-analytics/admin-guide/v2-20-2/secure-malware-analytics-guide/m_introduction.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnacyber-qz-34-03
+    objective: "3.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst compares the SHA-256 value of a dropped file, taken from a sandbox report, with the hash that Sysmon recorded for a process image on workstation WS-08. A junior analyst says that the two values do not match.
+
+        What should the analyst answer?
+    exhibits:
+      - id: values
+        title: { en: "Sandbox report and Sysmon Event ID 1, WS-08" }
+        body: |
+          ```text
+          Sandbox report   Dropped: msupd.exe
+                           SHA-256 ebfb022a961eab23f60aad5cce760f7a0562898e643da270d568a14dd30dbf6b
+          Sysmon (WS-08)   Image:  C:\Users\tkaur\AppData\Local\Temp\msupd.exe
+                           Hashes: SHA256=EBFB022A961EAB23F60AAD5CCE760F7A0562898E643DA270D568A14DD30DBF6B
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "They differ: Sysmon hashes the image in memory, while the sandbox hashes the file on disk." } }
+        - { id: b, text: { en: "They match: hexadecimal is case-insensitive, so both encode the same 256-bit value." } }
+        - { id: c, text: { en: "They differ: the change of case shows that one byte of the file was modified on WS-08." } }
+        - { id: d, text: { en: "They can't be compared: the uppercase output shows that Sysmon used SHA-1." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Hex (Base 16) encoding is case-insensitive: a and A are the same digit. Read character by character, the two 64-digit values are identical, so WS-08 ran exactly the file that the sandbox saw dropped, and the workstation must be handled as infected. Tools print hashes in upper or lower case; normalize the case before comparing or searching.
+      options:
+        a: { en: "Sysmon's process creation event records a full hash of the image file with the configured algorithms, not a hash of memory." }
+        c: { en: "Changing one byte changes the whole digest, not the case of its letters; these values have the same digits in the same order." }
+        d: { en: "The case says nothing about the algorithm; 64 hex digits are 256 bits, which is SHA-256, and the field is labelled SHA256." }
+    references:
+      - title: "RFC 4648: The Base16, Base32, and Base64 Data Encodings"
+        url: https://www.rfc-editor.org/rfc/rfc4648
+      - title: "Sysmon - Sysinternals"
+        url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnacyber-qz-34-04
+    objective: "3.6.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's own domain is example.com. The URL analysis of a phishing email lists the following link, which the email displays as "Example single sign-on":
+
+        `https://example.com.account-check.example.net/sso/login`
+
+        Which statement about this URL is correct?
+    body:
+      options:
+        - { id: a, text: { en: "The host is a subdomain of example.com, so the company's DNS zone controls where it points." } }
+        - { id: b, text: { en: "The browser connects to example.com first, which then redirects it to example.net." } }
+        - { id: c, text: { en: "The browser treats example.com as a user name and connects to account-check.example.net." } }
+        - { id: d, text: { en: "The host belongs to the example.net domain; its first labels only imitate the company's name." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A domain name is read from the most specific label on the left to the root on the right, and a name is a subdomain of another only if it ends with that name. This host ends with example.net, so whoever controls account-check.example.net chose the labels "example.com" to deceive the reader. The host to block and report is example.com.account-check.example.net, not the company's domain.
+      options:
+        a: { en: "To be a subdomain of example.com, the name would have to end with example.com; this one ends with example.net." }
+        b: { en: "The browser resolves and connects to the whole host name at once; nothing in the URL sends it to example.com." }
+        c: { en: "Only text before an @ in the authority is user information; this URL has no @, so every label is part of the host." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnacyber-qz-34-05
+    objective: "3.6.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A user ran setup_helper.exe from a download site. The exhibit shows its sandbox report. The next day, EDR shows that on the user's laptop the file with the same SHA-256 value started at 08:00, then at 08:31 wrote a Run value and began connecting to 203.0.113.90:443 every 60 seconds.
+
+        What is the most likely reason the sandbox report shows no activity?
+    exhibits:
+      - id: report
+        title: { en: "Sandbox report (extract)" }
+        body: |
+          ```text
+          Sample:       setup_helper.exe (PE32 executable)
+          SHA-256:      e57c9d82daff119eebe326bd35b6a783bc846e08554b96cfc7d91d6059cdba4e
+          Environment:  Windows 11 x64   Run as: local administrator   Internet: enabled   Run time: 180 s
+          Processes:    setup_helper.exe (2740) started; still running when the run ended
+          Files: none   Registry: none   Network: none
+          Score:        9/100
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The sample needs administrator rights to act, and the sandbox ran it as a standard user." } }
+        - { id: b, text: { en: "The sample waited longer than the 180-second run before acting, so the run ended first." } }
+        - { id: c, text: { en: "The sandbox analyzed a different build of the file than the one that ran on the laptop." } }
+        - { id: d, text: { en: "The sample couldn't reach its server, because the analysis VM had no internet access." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The sample was still running, silent, when the 180-second run ended, and on the laptop its first actions came 31 minutes after it started. Delaying execution beyond a sandbox's run time is a known way to leave a clean report. A clean report is not proof of safety: the EDR evidence makes the file malicious, and a resubmission with a much longer run time can capture its behaviour.
+      options:
+        a: { en: "The environment line shows that the sample ran as local administrator, and writing a per-user Run value doesn't need those rights anyway." }
+        c: { en: "The SHA-256 values are the same, so the sandbox analyzed exactly the file that ran on the laptop." }
+        d: { en: "The environment line shows internet access enabled, and the sample made no network attempt at all, not even a DNS query." }
+    references:
+      - title: "Virtualization/Sandbox Evasion: Time Based Checks, Sub-technique T1497.003 - Enterprise"
+        url: https://attack.mitre.org/techniques/T1497/003/
+      - title: "Sandbox - Glossary"
+        url: https://csrc.nist.gov/glossary/term/sandbox
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnacyber-qz-34-06
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A SOC writes the hunting guide for the following environment:
+
+        - Every Windows host logs process creation (event 4688) with command lines, and PowerShell script block logging is enabled.
+        - Sysmon, configured to hash images with SHA256, runs on the workstations only, not on the domain controllers.
+        - Linux servers run auditd with a rule that records every execve system call.
+
+        Match each requirement with the log source that meets it. Each log source can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: e4688, text: { en: "Security log, event 4688" } }
+        - { id: e4104, text: { en: "PowerShell Operational log, event 4104" } }
+        - { id: sys1, text: { en: "Sysmon event ID 1" } }
+        - { id: sys3, text: { en: "Sysmon event ID 3" } }
+        - { id: hist, text: "~/.bash_history" }
+        - { id: audit, text: { en: "auditd log" } }
+      targets:
+        - id: t1
+          text: { en: "Read the script that a workstation's PowerShell ran from a Base64 -EncodedCommand argument." }
+        - id: t2
+          text: { en: "Find every workstation where an executable with a given SHA-256 value started." }
+        - id: t3
+          text: { en: "List the commands that a web shell on a Linux server ran through non-interactive shells." }
+        - id: t4
+          text: { en: "See the command line and the parent of a process started on a domain controller." }
+    answer:
+      mapping: { t1: e4104, t2: sys1, t3: audit, t4: e4688 }
+    explanation:
+      correct:
+        en: |
+          With script block logging, PowerShell records the content of every script block it processes, that is, the code after decoding, in the PowerShell Operational log as event 4104; 4688 and Sysmon only show the Base64 argument. Sysmon event 1 records a hash of each new process image, which event 4688 doesn't. Bash history is on by default only in interactive shells, so a web shell leaves no history, while an auditd execve rule records every program it runs. On the domain controllers, without Sysmon, event 4688 with command-line auditing gives the command line and the creator process.
+      options:
+        e4688: { en: "Event 4688 has no hash field, and it shows an -EncodedCommand argument still encoded; it is the answer only where Sysmon is absent." }
+        hist: { en: "~/.bash_history only receives commands from interactive Bash sessions, and an attacker can clear it." }
+        sys3: { en: "Sysmon event 3 records network connections, not process starts or command lines." }
+    references:
+      - title: "about_Logging_Windows - PowerShell"
+        url: https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows
+      - title: "The Set Builtin (Bash Reference Manual)"
+        url: https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnacyber-qz-34-07
+    objective: "3.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        svc_deploy is a standard domain account that the deployment servers 10.20.30.15 and 10.20.30.16 use for network logons to server APP02. Nobody is supposed to use it interactively. The exhibit shows events from APP02's Security log.
+
+        From which source did the session that started PowerShell come?
+    exhibits:
+      - id: events
+        title: { en: "APP02 Security log, 2026-12-08" }
+        body: |
+          ```text
+          09:58:12  4624  New Logon: Account Name: svc_deploy  Logon ID: 0x5A21C3
+                          Logon Type: 3   Source Network Address: 10.20.30.15
+          10:02:47  4624  New Logon: Account Name: svc_deploy  Logon ID: 0x5A4F10
+                          Logon Type: 10  Source Network Address: 198.51.100.73
+          10:03:05  4624  New Logon: Account Name: svc_deploy  Logon ID: 0x5A5102
+                          Logon Type: 3   Source Network Address: 10.20.30.16
+          10:04:31  4688  Creator Subject: Account Name: svc_deploy  Logon ID: 0x5A4F10
+                          New Process Name: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+                          Creator Process Name: C:\Windows\System32\cmd.exe
+                          Process Command Line: powershell.exe -nop -w hidden -enc JABwAD0A...
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "10.20.30.16, the logon that came closest before the process started" } }
+        - { id: b, text: { en: "10.20.30.15, the first logon of svc_deploy on APP02 that morning" } }
+        - { id: c, text: { en: "198.51.100.73, the Remote Desktop logon with the same Logon ID" } }
+        - { id: d, text: { en: "Unknown, because event 4688 doesn't record the source network address" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The Logon ID in the Creator Subject of event 4688 identifies the logon session that started the process, and it matches the Logon ID of the 4624 event for that session. 0x5A4F10 is the logon type 10 (RemoteInteractive) session from 198.51.100.73: someone used the service account over Remote Desktop from the internet and ran hidden, encoded PowerShell. The account's credentials must be treated as compromised.
+      options:
+        a: { en: "Time proximity doesn't link events when one account has several sessions open; the Logon ID of 10.20.30.16's session is 0x5A5102, not 0x5A4F10." }
+        b: { en: "The session from 10.20.30.15 has Logon ID 0x5A21C3; it is the deployment server's normal network logon." }
+        d: { en: "Event 4688 has no address field, but its Logon ID correlates it with the 4624 event that holds the source address." }
+    references:
+      - title: "4688(S) A new process has been created. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688
+      - title: "4624(S) An account was successfully logged on. - Windows 10"
+        url: https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnacyber-qz-34-08
+    objective: "3.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Users received a macro-enabled document, invoice_8841.docm. Its sandbox report shows the payload that it drops. The analyst then searches the Sysmon process creation events of all workstations; the exhibit shows the report extract and the results.
+
+        Which two workstations ran the same file as the payload that the sandbox saw dropped? (Choose two.)
+    exhibits:
+      - id: results
+        title: { en: "Sandbox report and SIEM search results" }
+        body: |
+          ```text
+          Sandbox report   Dropped: C:\Users\admin\AppData\Roaming\upd\upd.exe
+                           SHA-256 0bb6c4e14c3a8c515d7df6537d67a090a24f011800c5de9d5e923b974559c0be
+
+          SIEM search: Sysmon Event ID 1, last 7 days
+          WS-11  Image:       C:\Users\akim\AppData\Roaming\upd\upd.exe
+                 Hashes:      SHA256=4538929367E8F4CFDA0333787AC3D8AA7F20C7F15F2D18C131273B1036840274
+          WS-12  Image:       C:\ProgramData\Intel\igfxsvc.exe
+                 Hashes:      SHA256=0BB6C4E14C3A8C515D7DF6537D67A090A24F011800C5DE9D5E923B974559C0BE
+          WS-13  Image:       C:\Users\lchen\AppData\Roaming\upd\upd.exe
+                 Hashes:      SHA256=0BB6C4E14C3A8C515D7DF6537D67A0E0B24F011800C5DE9D5E923B974559C0BE
+          WS-14  Image:       C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE
+                 CommandLine: /n "C:\Users\rpatel\Downloads\invoice_8841.docm"
+          WS-15  Image:       C:\Users\pdiaz\Downloads\upd.exe
+                 Hashes:      SHA256=0BB6C4E14C3A8C515D7DF6537D67A090A24F011800C5DE9D5E923B974559C0BE
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "WS-11" }
+        - { id: b, text: "WS-12" }
+        - { id: c, text: "WS-13" }
+        - { id: d, text: "WS-14" }
+        - { id: e, text: "WS-15" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A SHA-256 value identifies one exact content, whatever the file's name or path, and its hex digits can be printed in either case. On WS-12 and WS-15 all 64 digits equal the report's value: WS-12 runs the payload renamed igfxsvc.exe in another folder, and WS-15 runs it from the Downloads folder. Both workstations are infected with the payload.
+      options:
+        a: { en: "WS-11 runs a file with the same name and path but a completely different hash: a different file, possibly a variant, to investigate separately." }
+        c: { en: "WS-13's value starts and ends like the report's, but digits 31 and 33 differ (E and B instead of 9 and A), so the content is different. Compare every digit, not the ends." }
+        d: { en: "WS-14 shows that a user opened the document in Word; the payload's hash appears in no process event there, so nothing proves that it ran." }
+    references:
+      - title: "Sysmon - Sysinternals"
+        url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+      - title: "RFC 4648: The Base16, Base32, and Base64 Data Encodings"
+        url: https://www.rfc-editor.org/rfc/rfc4648
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnacyber-qz-34-09
+    objective: "3.6.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The exhibit shows a sandbox report, grouped by section. The analyst reconstructs the chain of cause and effect that leads from the download of the payload to its first check-in with the command-and-control server: each event of the chain is required for the next one.
+
+        Which five events form this chain, in order? To answer, move the appropriate events from the list of events to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: report
+        title: { en: "Sandbox report (extract)" }
+        body: |
+          ```text
+          Sample:     order_7731.js (JScript)   Environment: Windows 11 x64, 300 s
+          Processes:  wscript.exe (1904) order_7731.js
+                      wscript.exe (1904) -> powershell.exe (2216) -nop -w hidden -enc JABwAD0A...
+                      powershell.exe (2216) -> rtk.exe (2588)
+          Files:      powershell.exe (2216) created C:\Users\jdoe\AppData\Local\Temp\rtk.exe
+          Registry:   rtk.exe (2588) set HKCU\Software\Microsoft\Windows\CurrentVersion\Run\RtkSync
+          DNS:        svchost.exe (1188) ctldl.windowsupdate.com
+                      rtk.exe (2588) api.sync-cdn.example.org -> 203.0.113.140
+          HTTP:       powershell.exe (2216) GET http://198.51.100.44/a/rtk.bin  200  (PE32 executable)
+                      rtk.exe (2588) POST http://api.sync-cdn.example.org/gate  200
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: runkey, text: { en: "rtk.exe writes the RtkSync value under the Run key." } }
+        - { id: post, text: { en: "rtk.exe sends a POST request to /gate." } }
+        - { id: get, text: { en: "PowerShell downloads rtk.bin from 198.51.100.44." } }
+        - { id: osdns, text: { en: "svchost.exe resolves ctldl.windowsupdate.com." } }
+        - { id: start, text: { en: "PowerShell starts rtk.exe." } }
+        - { id: dns, text: { en: "rtk.exe resolves api.sync-cdn.example.org." } }
+        - { id: write, text: { en: "PowerShell creates rtk.exe in the Temp folder." } }
+    answer:
+      sequence: [get, write, start, dns, post]
+    explanation:
+      correct:
+        en: |
+          PowerShell fetches a PE32 executable from an IP address (no DNS needed), writes it as rtk.exe, then starts it (rtk.exe's parent is PowerShell 2216). rtk.exe must resolve api.sync-cdn.example.org before it can send its POST to /gate, its check-in. The Run value is persistence, written by rtk.exe but not needed for the check-in, and the svchost.exe query is the analysis VM's own traffic, outside the sample's process tree.
+      options:
+        runkey: { en: "The Run value restarts rtk.exe at the next logon; nothing in the chain to the first check-in depends on it, and its order relative to the DNS query isn't shown." }
+        osdns: { en: "svchost.exe isn't in the sample's process tree: the operating system of the analysis VM makes this request on its own." }
+    references:
+      - title: "SP 800-83 Rev. 1, Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final
+      - title: "Sysmon - Sysinternals"
+        url: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnacyber-qz-34-10
+    objective: "3.6.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Nine employees opened a malicious attachment from their mailboxes before the email gateway removed the message. A SOAR playbook then ran on the sandbox report. The company filters names with a DNS-layer security service and sends web traffic on ports 80 and 443 through its proxy; the perimeter firewall also allows outbound TCP 8443 directly. The exhibit shows the report extract and the playbook record, in which every step succeeded.
+
+        Which two actions must the analyst still take to contain the workstations that are already infected? (Choose two.)
+    exhibits:
+      - id: records
+        title: { en: "Sandbox report and SOAR playbook record" }
+        body: |
+          ```text
+          Sandbox report: statement_0412.docm
+            SHA-256    24deba71105706a74420f78572a3f87b3333b43d31288f1770c81f2190d6e09f
+            Processes  WINWORD.EXE (2044) -> powershell.exe (3120) -> svcmgr.exe (3388)
+            HTTP       powershell.exe  GET https://dl.example.net/s/logo.png  200  (PE32 executable)
+            Files      created C:\Users\admin\AppData\Local\Temp\svcmgr.exe
+                       SHA-256 9a27cd607de9dbd5b5d17bc9d1bddc2d8afec1cb85a0bb337e20d63c7800ba08
+            TCP        svcmgr.exe  10.0.2.15:49720 -> 203.0.113.140:8443  every 60 s, no DNS query
+          SOAR playbook "sandbox-ioc-response", INC-21418
+            block_hash_endpoints  success  24deba71...2190d6e09f
+            block_domain_dns      success  dl.example.net
+            block_url_proxy       success  https://dl.example.net/s/logo.png
+            hunt_hash_edr         success  24deba71...2190d6e09f: found on 0 hosts
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Hunt for and block the SHA-256 value of svcmgr.exe on the endpoints." } }
+        - { id: b, text: { en: "Add 203.0.113.140 to the block list of the DNS-layer security service." } }
+        - { id: c, text: { en: "Block outbound connections to 203.0.113.140 on the perimeter firewall." } }
+        - { id: d, text: { en: "Close the containment task, since the hash hunt found the sample on no host." } }
+        - { id: e, text: { en: "Add dl.example.net to the URL block list of the email gateway." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Every step succeeded, but with the wrong indicators for infected hosts. The playbook blocked and hunted the document's hash, while what stays on an infected workstation is the dropped svcmgr.exe, which has its own hash. It also blocked the download domain and URL, while svcmgr.exe beacons to 203.0.113.140:8443 without any DNS query, on a port that bypasses the proxy. Hunting the payload's hash finds and stops the implant, and a firewall block on the address cuts its command-and-control channel.
+      options:
+        b: { en: "A DNS-layer service acts on names that hosts ask it to resolve; svcmgr.exe connects to a hard-coded address and makes no DNS query." }
+        d: { en: "The hunt searched for the document's hash; finding no document proves nothing about the payload it dropped on the nine workstations." }
+        e: { en: "Blocking the link in new emails prevents future deliveries but does nothing for workstations that already run the payload." }
+    references:
+      - title: "indicator - Glossary"
+        url: https://csrc.nist.gov/glossary/term/indicator
+      - title: "SP 800-83 Rev. 1, Guide to Malware Incident Prevention and Handling for Desktops and Laptops"
+        url: https://csrc.nist.gov/pubs/sp/800/83/r1/final

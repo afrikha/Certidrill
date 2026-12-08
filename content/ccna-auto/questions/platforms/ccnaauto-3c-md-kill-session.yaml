@@ -1,0 +1,47 @@
+id: ccnaauto-3c-md-kill-session
+objective: "3.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A backup tool that uses NETCONF crashed on host 192.0.2.50 while it held a lock on router R1. Since then, the `<edit-config>` requests of the provisioning script (user `netops`) are denied. The exhibit shows the sessions on R1.
+
+    What should the provisioning script do to release the lock?
+exhibits:
+  - id: cli
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show netconf-yang sessions
+      R: Global-lock on running datastore
+      C: Global-lock on candidate datastore
+      S: Global-lock on startup datastore
+
+      Number of sessions : 2
+
+      session-id  transport    username  source-host   global-lock
+      ---------------------------------------------------------------
+      24          netconf-ssh  backup    192.0.2.50    R
+      31          netconf-ssh  netops    192.0.2.60    None
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Send `<unlock>` with the running datastore as the target." } }
+    - { id: b, text: { en: "Send `<kill-session>` with session ID 24." } }
+    - { id: c, text: { en: "Send `<close-session>`, then reconnect." } }
+    - { id: d, text: { en: "Send `<lock>` with the running datastore as the target." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Session 24 (`backup`) holds the global lock on the running datastore (`R`). A `<kill-session>` request with that session ID forces the session to end, and the server releases all its locks and resources. An administrator could also clear the session from the CLI with `clear netconf-yang session`.
+  options:
+    a: { en: "Only the session that holds a lock can unlock it; session 31 does not own the lock." }
+    c: { en: "`<close-session>` ends the script's own session (31); the lock of session 24 stays." }
+    d: { en: "A lock request fails while another session holds the lock on that datastore." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - NETCONF Protocol"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/netconf-protocol.html
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html

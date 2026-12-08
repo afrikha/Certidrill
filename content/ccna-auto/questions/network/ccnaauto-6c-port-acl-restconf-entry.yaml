@@ -1,0 +1,40 @@
+id: ccnaauto-6c-port-acl-restconf-entry
+objective: "6.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The management interface of router R1 filters inbound traffic with the ACL in the exhibit. The automation subnet 10.10.50.0/24 already manages R1 through the SSH CLI and NETCONF. The team now enables RESTCONF on R1 with its default HTTPS server settings, and its first script fails to connect.
+
+    Which ACL entry should the team add so that RESTCONF works?
+exhibits:
+  - id: acl
+    title: { en: "R1 management ACL" }
+    body: |
+      ```text
+      ip access-list extended MGMT-IN
+       10 permit tcp 10.10.50.0 0.0.0.255 any eq 22
+       20 permit tcp 10.10.50.0 0.0.0.255 any eq 830
+       30 deny ip any any log
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`25 permit udp 10.10.50.0 0.0.0.255 any eq 443`" } }
+    - { id: b, text: { en: "`25 permit tcp 10.10.50.0 0.0.0.255 any eq 80`" } }
+    - { id: c, text: { en: "`40 permit tcp 10.10.50.0 0.0.0.255 any eq 443`" } }
+    - { id: d, text: { en: "`25 permit tcp 10.10.50.0 0.0.0.255 any eq 443`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      RESTCONF on IOS XE is served by the HTTPS server (`ip http secure-server`), so its requests go to TCP 443. The entry must permit TCP 443 and must be evaluated before the `deny ip any any` at sequence 30: sequence number 25 places it between the NETCONF entry and the deny.
+  options:
+    a: { en: "HTTPS runs over TCP, so an entry for UDP 443 does not match RESTCONF requests." }
+    b: { en: "Port 80 is HTTP. RESTCONF uses the HTTPS server on port 443." }
+    c: { en: "Sequence 40 places the entry after `30 deny ip any any log`; the ACL stops at the first match, so RESTCONF packets are denied before they reach entry 40." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE Dublin 17.12.x - RESTCONF Protocol [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1712/b_1712_programmability_cg/m_1712_prog_restconf.html
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

@@ -1,0 +1,414 @@
+chapter: 23-python-requests-webhooks
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-23-01
+    objective: "2.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer copies an inventory script to a new Linux server where Python 3 and pip are installed, but no third-party package. The script starts with `import requests`, and it stops at once with `ModuleNotFoundError: No module named 'requests'`.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `python3 -m pip install requests` on the server, then start the script again." } }
+        - { id: b, text: { en: "Replace `import requests` with `import urllib.requests`, which ships with Python." } }
+        - { id: c, text: { en: "Run `python3 -m venv requests` in the script's folder, then start the script again." } }
+        - { id: d, text: { en: "Run `export PYTHONPATH=requests` in the shell, then start the script again." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `requests` is a third-party library, not part of the Python standard library, so a fresh installation does not have it. The Requests documentation installs it with `python -m pip install requests`; after that, `import requests` works and the script can call the API.
+      options:
+        b: { en: "There is no `urllib.requests` module: the standard library has `urllib.request` (singular), a different, lower-level API. The import would fail again, and the script's `requests.get()` calls would not exist." }
+        c: { en: "`python3 -m venv requests` creates an empty virtual environment in a folder named `requests`; it installs no package, and the folder is not an importable module." }
+        d: { en: "`PYTHONPATH` only adds folders to the module search path. No folder on the server contains the library, so the import still fails." }
+    references:
+      - title: "Installation of Requests — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/install/
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-23-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script starts a software image distribution job on a network controller through its REST API. The API answers `202 Accepted` with a job ID as soon as the job starts, and the job can run for up to two hours. The controller can send webhooks for job events, and the operations team has a receiver at `https://hooks.example.com/jobs` that the controller can reach. The team wants the next step to start as soon as the job ends, without a stream of status requests.
+
+        Which approach should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "Send a GET request for the job status every 30 seconds until the job reports that it has finished." } }
+        - { id: b, text: { en: "Set `timeout=7200` on the request that starts the job, so that its response arrives when the job ends." } }
+        - { id: c, text: { en: "Register the receiver for the job-completion event, so that the controller posts a notification when the job ends." } }
+        - { id: d, text: { en: "Send the job request through a `requests.Session`, so that the controller returns the result on the kept-alive connection." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          This is the completion-callback pattern: instead of being polled, the platform sends an HTTP `POST` with a JSON payload to the registered URL when the long job finishes. The receiver learns the result in near real time, and no API call is spent on "not finished yet" answers.
+      options:
+        a: { en: "This is polling: it works, but it sends up to 240 requests per job, most of them with no news, and it learns the end up to 30 seconds late." }
+        b: { en: "The job is asynchronous: the API answers `202 Accepted` as soon as it has accepted the job, not when the job ends. A longer timeout does not make the server hold the response for two hours." }
+        d: { en: "A Session reuses the TCP connection for the client's own requests. HTTP is request-response: the server cannot send a result on that connection unless the client sends a request first." }
+    references:
+      - title: "Webhooks | Overview"
+        url: https://developer.webex.com/docs/webhooks
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-23-03
+    objective: "2.9.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A backup job posts a summary to a Webex space every night with the code in the exhibit. The message appears in the space every morning, but the job log always contains `failed 200`.
+
+        What should the developer change?
+    exhibits:
+      - id: code
+        title: { en: "Notification code" }
+        body: |
+          ```text
+          r = requests.post("https://webexapis.com/v1/messages",
+                            headers={"Authorization": f"Bearer {os.environ['WEBEX_TOKEN']}"},
+                            json={"roomId": ROOM_ID, "markdown": "Backup of **SW1** completed"},
+                            timeout=30)
+          if r.status_code == 201:
+              print("posted", r.json()["id"])
+          else:
+              print("failed", r.status_code)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Send the body with `data=` instead of `json=`, so that Webex answers `201 Created`." } }
+        - { id: b, text: { en: "Test for `200`, the success code that Webex documents for Create a Message." } }
+        - { id: c, text: { en: "Send the request with `PUT`, which Webex answers with `201` for a new message." } }
+        - { id: d, text: { en: "Call `r.raise_for_status()` first, because `200` means that the message is only queued." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Webex API reference lists `200 OK` as the success response of Create a Message (`POST /v1/messages`), with the created message, including its `id`, in the body. The script treats every code other than `201` as a failure, so it logs `failed 200` although the call worked. Testing for `200` (or using `r.ok`, or `raise_for_status()` alone) fixes the log.
+      options:
+        a: { en: "`data=` with a dictionary sends a form-encoded body instead of JSON; it does not change which success code Webex returns, and it can make the call fail." }
+        c: { en: "Create a Message is a `POST` operation. `PUT` is not how a message is created, and the documented success code of the operation is `200`, not `201`." }
+        d: { en: "`raise_for_status()` raises only for `4xx` and `5xx` codes, so it does nothing here; and `200` with the message in the body means that the message was created, as the space shows." }
+    references:
+      - title: "Create a Message"
+        url: https://developer.webex.com/docs/api/v1/messages/create-a-message
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-23-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script must change the description of 2,400 switch ports through the bulk-update operation of a network controller. The API documentation states that one request can carry at most 200 ports, and that each client can send at most five requests per second; above that rate the API answers `429 Too Many Requests`. The change must finish as quickly as these limits allow.
+
+        Which approach should the script use?
+    body:
+      options:
+        - { id: a, text: { en: "Send one request with all 2,400 ports and compress the body with gzip, so that it fits under the limit." } }
+        - { id: b, text: { en: "Send 2,400 requests with one port each, and pace them at five requests per second." } }
+        - { id: c, text: { en: "Send 12 requests with 200 ports each, all at the same moment from 12 parallel threads." } }
+        - { id: d, text: { en: "Send 12 requests with 200 ports each, and pace them at no more than five per second." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Two constraints apply at once: a payload limit (200 ports per request) and a rate limit (five requests per second). 2,400 / 200 = 12 requests, the smallest number the payload limit allows; pacing them at five per second keeps every call under the rate limit, and the work takes about three seconds.
+      options:
+        a: { en: "The limit is on the number of ports in a request, not on the size of the compressed body: 2,400 ports is still twelve times the documented maximum, so the request is rejected." }
+        b: { en: "This respects both limits, but 2,400 requests at five per second take 480 seconds instead of about three: it does not finish as quickly as the limits allow." }
+        c: { en: "Twelve requests in the same second exceed the limit of five per second, so about seven of them get `429` and must be sent again." }
+    references:
+      - title: "RFC 6585: Additional HTTP Status Codes"
+        url: https://www.rfc-editor.org/rfc/rfc6585.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-23-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script uses the helper in the exhibit. During a burst of calls from other tools, the controller answers every attempt of one call with `429 Too Many Requests` and the header `Retry-After: 2`, for a whole minute.
+
+        What happens during this call?
+    exhibits:
+      - id: code
+        title: { en: "Helper and call" }
+        body: |
+          ```text
+          def get_with_retry(url, headers, max_attempts=5):
+              for _ in range(max_attempts):
+                  r = requests.get(url, headers=headers, timeout=30)
+                  if r.status_code != 429:
+                      return r
+                  time.sleep(int(r.headers.get("Retry-After", 1)))
+              r.raise_for_status()
+
+          r = get_with_retry("https://controller.example.com/api/v1/sites", HEADERS)
+          print(r.status_code, len(r.json()))
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The helper returns the fifth response, and the script prints `429` and the length of the error body." } }
+        - { id: b, text: { en: "The helper raises `requests.exceptions.HTTPError` after the fifth attempt, and the `print` line does not run." } }
+        - { id: c, text: { en: "The helper returns `None` after the fifth attempt, and the `print` line raises an `AttributeError`." } }
+        - { id: d, text: { en: "The helper keeps sending the request every two seconds until the controller stops answering `429`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The loop makes at most five attempts and waits the `Retry-After` delay (two seconds) after each `429`. After the fifth `429`, the loop ends and `r.raise_for_status()` runs on that last response: `429` is a `4xx` code, so it raises `requests.exceptions.HTTPError`. The exception leaves the helper, and the `print` line is never reached unless the caller catches it.
+      options:
+        a: { en: "The helper returns a response only when its code is not `429`. A `429` response is never returned: the last line raises instead." }
+        c: { en: "`raise_for_status()` raises for a `4xx` code before the function can end and return `None`. The function would return `None` only if that last response were not an error, which cannot happen here." }
+        d: { en: "`range(max_attempts)` bounds the loop to five attempts; the helper gives up after about ten seconds of waiting." }
+    references:
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+      - title: "RFC 6585: Additional HTTP Status Codes"
+        url: https://www.rfc-editor.org/rfc/rfc6585.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-23-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A network automation team reviews four integration projects. Each project receives its trigger either from a platform webhook or from the team's own scheduled requests.
+
+        Match each project with the integration pattern it follows. Each pattern can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: chatops, text: { en: "ChatOps" } }
+        - { id: alert, text: { en: "Alerting and ticketing" } }
+        - { id: eda, text: { en: "Event-driven automation" } }
+        - { id: callback, text: { en: "Completion callback" } }
+        - { id: polling, text: { en: "Polling on a schedule, without a webhook" } }
+      targets:
+        - id: t1
+          text: { en: "When the controller reports that an access switch has become unreachable, an incident is opened in the IT service management tool and assigned to the NOC queue." }
+        - id: t2
+          text: { en: "When the dashboard reports a configuration change on a branch firewall, a pipeline compares the new configuration with the approved baseline and restores the baseline if they differ." }
+        - id: t3
+          text: { en: "An engineer types \"@netbot vlan 20 SW12\" in a Webex space, and the bot answers in the same space with the ports of VLAN 20 on SW12." }
+        - id: t4
+          text: { en: "A capacity report needs the utilization of every WAN uplink, sampled every five minutes, whether or not anything has changed." }
+    answer:
+      mapping: { t1: alert, t2: eda, t3: chatops, t4: polling }
+    explanation:
+      correct:
+        en: |
+          A platform event that becomes an incident for people to handle is alerting and ticketing (t1). An event that starts a script or pipeline that acts on the network by itself is event-driven automation (t2). A user's message to a bot, delivered by a Webex webhook and answered through the Messages API, is ChatOps (t3). Periodic measurements are not events: the utilization must be read every five minutes even when nothing changes, so the team polls the API on a schedule (t4).
+      options:
+        callback: { en: "A completion callback notifies the end of a long asynchronous job that the client started. None of the four projects waits for the end of a job." }
+        polling: { en: "Polling is wrong for t1 to t3: the triggers are events that the platform can push as they happen, which avoids constant requests with no news." }
+    references:
+      - title: "Webhooks | Overview"
+        url: https://developer.webex.com/docs/webhooks
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-23-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A Webex bot answers `@netbot status <device>` commands posted in group spaces. Its webhook for `messages` `created` was registered with a `secret`. To acknowledge deliveries quickly, the receiver hands each accepted event to a worker through a durable queue.
+
+        Which five steps take place for one command, in order? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: queue, text: { en: "The receiver stores the event in the durable queue, then returns a 2xx response." } }
+        - { id: reply, text: { en: "The worker sends POST /v1/messages with the roomId of the space to post the answer." } }
+        - { id: text, text: { en: "The worker reads the command from the text field of the notification's data object." } }
+        - { id: post, text: { en: "Webex sends an HTTP POST with a JSON notification to the webhook's targetUrl." } }
+        - { id: compare, text: { en: "The receiver checks that the X-Spark-Signature header equals the stored secret." } }
+        - { id: get, text: { en: "The worker sends GET /v1/messages/{id}, with the id taken from data.id, to read the command." } }
+        - { id: verify, text: { en: "The receiver computes an HMAC-SHA1 of the raw body with the secret and compares it with X-Spark-Signature." } }
+    answer:
+      sequence: [post, verify, queue, get, reply]
+    explanation:
+      correct:
+        en: |
+          Webex starts the exchange with a `POST` to the `targetUrl`. The receiver verifies the signature over the raw bytes before it accepts anything, then stores the event durably and acknowledges with a 2xx code, as Webex recommends. The notification holds only IDs, so the worker reads the message with `GET /v1/messages/{id}` and the bot's token, then answers with `POST /v1/messages` in the same `roomId`.
+      options:
+        text: { en: "Message text is sensitive: Webex leaves it out of the notification, which carries the message ID in `data.id`. The worker must fetch the message to read the command." }
+        compare: { en: "The secret is never sent. `X-Spark-Signature` carries an HMAC computed with it, so comparing the header with the secret rejects every genuine notification." }
+    references:
+      - title: "Webex Webhooks API | Receive and verify events"
+        url: https://developer.webex.com/docs/receive-and-verify-webhooks
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-23-08
+    objective: "2.9.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring script runs the code in the exhibit against Cisco Catalyst Center. During a maintenance window, the controller completes the TCP and TLS handshakes and receives the request, but it then sends nothing for 60 seconds.
+
+        What does the script print?
+    exhibits:
+      - id: code
+        title: { en: "Script" }
+        body: |
+          ```text
+          URL = "https://cc.example.com/dna/intent/api/v1/network-device"
+          try:
+              r = requests.get(URL, headers=HEADERS, timeout=10)
+              r.raise_for_status()
+              print("devices:", len(r.json()["response"]))
+          except requests.exceptions.HTTPError:
+              print("API error", r.status_code)
+          except requests.exceptions.ConnectionError:
+              print("cannot reach controller")
+          except requests.exceptions.Timeout:
+              print("controller too slow")
+          except requests.exceptions.RequestException:
+              print("request failed")
+          ```
+    body:
+      options:
+        - { id: a, text: "cannot reach controller" }
+        - { id: b, text: "API error 504" }
+        - { id: c, text: "request failed" }
+        - { id: d, text: "controller too slow" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The connection is established, so the 10-second limit that expires is the read timeout: no byte arrives after the request is sent. requests raises `ReadTimeout`, a subclass of `Timeout` (itself a `RequestException`) but not of `ConnectionError`. Python runs the first `except` clause whose class matches, so the `ConnectionError` clause is skipped and the `Timeout` clause prints `controller too slow`.
+      options:
+        a: { en: "`ConnectionError` covers DNS failures, refused connections and unreachable networks. Here the connection succeeded; only a failure to connect within the timeout (`ConnectTimeout`, which is both a `ConnectionError` and a `Timeout`) would reach this clause." }
+        b: { en: "No HTTP response arrives, so there is no status code and `raise_for_status()` is never called. A `504` would exist only if a gateway in front of the controller answered." }
+        c: { en: "`RequestException` is the base class of all the others, but its clause comes last: the more specific `Timeout` clause matches first." }
+    references:
+      - title: "Developer Interface — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/api/
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-23-09
+    objective: "2.9.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A setup script registers the webhook of a Webex bot. Create a Webhook expects the bot's access token as a bearer token and the registration fields in a JSON request body. The exhibit shows the variables that the script prepares; `token` holds the bot's access token, and `json` and `requests` are imported.
+
+        Which two calls register the webhook correctly? Choose two.
+    exhibits:
+      - id: code
+        title: { en: "Prepared variables" }
+        body: |
+          ```text
+          URL = "https://webexapis.com/v1/webhooks"
+          body = {
+              "name": "netbot-mentions",
+              "targetUrl": "https://bot.example.com/webex/events",
+              "resource": "messages",
+              "event": "created",
+              "filter": "mentionedPeople=me",
+              "secret": WEBHOOK_SECRET,
+          }
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "requests.post(URL, headers={\"Authorization\": f\"Bearer {token}\"}, data=body, timeout=30)" }
+        - { id: b, text: "requests.post(URL, headers={\"Authorization\": f\"Bearer {token}\"}, json=body, timeout=30)" }
+        - { id: c, text: "requests.post(URL, auth=(\"Bearer\", token), json=body, timeout=30)" }
+        - { id: d, text: "requests.post(URL, headers={\"Authorization\": f\"Bearer {token}\"}, params=body, timeout=30)" }
+        - { id: e, text: "requests.post(URL, headers={\"Authorization\": f\"Bearer {token}\", \"Content-Type\": \"application/json\"}, data=json.dumps(body), timeout=30)" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `json=body` serializes the dictionary and sets `Content-Type: application/json`. `data=json.dumps(body)` sends the same JSON text, and because the script sets `Content-Type: application/json` itself, the request is equivalent. Both carry the token in `Authorization: Bearer <token>`.
+      options:
+        a: { en: "`data=` with a dictionary form-encodes it (`name=netbot-mentions&targetUrl=...`) with `Content-Type: application/x-www-form-urlencoded`: the body is not JSON." }
+        c: { en: "`auth=(\"Bearer\", token)` is HTTP Basic authentication: requests sends `Authorization: Basic` with the Base64 of `Bearer:<token>`, not a bearer token." }
+        d: { en: "`params=` puts the fields in the query string of the URL and sends no body, so the call does not carry the JSON body, and the secret ends up in the URL, where proxies and logs can record it." }
+    references:
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+      - title: "Webex Webhooks API | Register and manage webhooks"
+        url: https://developer.webex.com/docs/register-and-manage-webhooks
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-23-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer reviews the function in the exhibit, which collects the device inventory of a cloud controller. The API pages its list results with RFC 8288 `Link` headers and enforces a rate limit with `429` responses. The exhibit also shows the `Link` header of the first page.
+
+        Which three statements about the function are true? Choose three.
+    exhibits:
+      - id: code
+        title: { en: "Function and first-page header" }
+        body: |
+          ```text
+          def get_all(url, headers):
+              items = []
+              params = {"perPage": 500}
+              while url:
+                  r = requests.get(url, headers=headers, params=params, timeout=30)
+                  if r.status_code == 429:
+                      time.sleep(int(r.headers["Retry-After"]))
+                      continue
+                  r.raise_for_status()
+                  items.extend(r.json())
+                  url = r.links.get("next", {}).get("url")
+                  params = None
+              return items
+
+          Link: <https://controller.example.com/api/v1/devices?perPage=500&startingAfter=Q2XX-0500>; rel=next
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "When a request gets 429, the function waits for the Retry-After delay and requests the same page again." } }
+        - { id: b, text: { en: "A 429 response without a Retry-After header makes the function wait one second before it retries." } }
+        - { id: c, text: { en: "On the last page, r.links has no next entry, so url becomes None and the function returns all the items." } }
+        - { id: d, text: { en: "If the API answers 429 five times in a row for the same page, the function raises an HTTPError." } }
+        - { id: e, text: { en: "For every page after the first, the function sends the URL of the Link header without adding perPage again." } }
+        - { id: f, text: { en: "A 404 response on any page is skipped, and the function returns the items collected so far." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          On `429`, the function sleeps for `Retry-After` seconds and `continue` restarts the loop with the same `url` and `params`, so the same page is requested again. `r.links` parses the `Link` header; on the last page there is no `next` entry, `.get("next", {}).get("url")` returns `None`, and the `while` loop ends. After the first page, `params` is `None`, so requests sends the next URL as given; that URL already holds `perPage` and `startingAfter`.
+      options:
+        b: { en: "`r.headers[\"Retry-After\"]` uses indexing, not `.get()` with a default: a `429` without the header raises a `KeyError` that stops the function." }
+        d: { en: "Nothing counts the attempts: the loop retries as long as the API answers `429`. Only a helper with a bounded loop, such as `range(max_attempts)`, gives up." }
+        f: { en: "`r.raise_for_status()` raises `HTTPError` for a `404`, and the function does not catch it: the exception propagates and the collected items are lost." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+      - title: "RFC 6585: Additional HTTP Status Codes"
+        url: https://www.rfc-editor.org/rfc/rfc6585.html

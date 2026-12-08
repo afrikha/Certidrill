@@ -1,0 +1,42 @@
+id: ccnacyber-4c-hdr-dns-txid-forged
+objective: "4.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The internal resolver 10.1.1.53 of an energy supplier asks the authoritative server of `example.com`, 198.51.100.10, for the address of `portal.example.com`, whose real address is 192.0.2.80. The exhibit shows the packets captured next to the resolver.
+
+    What do the packets between the query and the last response show?
+exhibits:
+  - id: cap
+    title: { en: "tcpdump output" }
+    body: |
+      ```text
+      $ tcpdump -n -r resolver.pcap 'udp port 53'
+      08:44:10.101203 IP 10.1.1.53.40211 > 198.51.100.10.53: 4410 A? portal.example.com. (36)
+      08:44:10.101377 IP 198.51.100.10.53 > 10.1.1.53.40211: 1187 1/0/0 A 203.0.113.66 (52)
+      08:44:10.101402 IP 198.51.100.10.53 > 10.1.1.53.40211: 1188 1/0/0 A 203.0.113.66 (52)
+      08:44:10.101429 IP 198.51.100.10.53 > 10.1.1.53.40211: 1189 1/0/0 A 203.0.113.66 (52)
+      08:44:10.101455 IP 198.51.100.10.53 > 10.1.1.53.40211: 1190 1/0/0 A 203.0.113.66 (52)
+      08:44:10.139882 IP 198.51.100.10.53 > 10.1.1.53.40211: 4410* 1/0/0 A 192.0.2.80 (52)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The authoritative server retransmitted its answer several times because the first copies were lost." } }
+    - { id: b, text: { en: "Forged responses that guess the query ID, in an attempt to poison the resolver's cache with 203.0.113.66." } }
+    - { id: c, text: { en: "A DNS amplification attack that uses the authoritative server to flood the resolver." } }
+    - { id: d, text: { en: "DNS tunneling, in which the resolver exfiltrates data through the ID field of its responses." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A resolver accepts a response only if its 16-bit ID matches the query's ID (4410 here) and it arrives on the query's port. Within microseconds of the query, responses with consecutive wrong IDs claim another address for the name, while the genuine answer, with ID 4410 and the authoritative flag (`*`), arrives 38 ms later. Someone forged the server's address and is guessing the ID: a cache poisoning attempt."
+  options:
+    a: { en: "A retransmission repeats the same response with the same ID and the same data. These packets carry different IDs and a different address." }
+    c: { en: "Amplification sends large responses to a victim that never asked. These are small answers aimed at the exact port of an outstanding query." }
+    d: { en: "Tunneling hides data in query names and record data of real queries, not in a burst of responses with sequential IDs." }
+references:
+  - title: "RFC 1035: Domain names - implementation and specification"
+    url: https://www.rfc-editor.org/rfc/rfc1035.html
+  - title: "tcpdump(1) man page"
+    url: https://www.tcpdump.org/manpages/tcpdump.1.html

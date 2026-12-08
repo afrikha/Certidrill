@@ -1,0 +1,52 @@
+id: ccnaauto-5d-nc-delete-vs-remove
+objective: "5.10.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A cleanup script removes interface Loopback99 from many routers. Some routers have it, others do not. On R3, the request and the reply are:
+
+    ```text
+    <rpc message-id="57" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+      <edit-config>
+        <target><running/></target>
+        <config>
+          <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"
+                      xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0">
+            <interface nc:operation="delete">
+              <name>Loopback99</name>
+            </interface>
+          </interfaces>
+        </config>
+      </edit-config>
+    </rpc>
+
+    <rpc-reply message-id="57" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+      <rpc-error>
+        <error-type>application</error-type>
+        <error-tag>data-missing</error-tag>
+        <error-severity>error</error-severity>
+      </rpc-error>
+    </rpc-reply>
+    ```
+
+    The script must remove Loopback99 where it exists and must not fail where it does not. What should the engineer change in the request?
+body:
+  options:
+    - { id: a, text: { en: "Replace `nc:operation=\"delete\"` with `nc:operation=\"remove\"`" } }
+    - { id: b, text: { en: "Replace `nc:operation=\"delete\"` with `nc:operation=\"create\"`" } }
+    - { id: c, text: { en: "Replace `nc:operation=\"delete\"` with `nc:operation=\"replace\"`" } }
+    - { id: d, text: { en: "Add `<default-operation>none</default-operation>` to the `edit-config`" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The `data-missing` error means that the entry to delete does not exist on R3: the `delete` operation fails in that case. The `remove` operation deletes the entry when it is present and is silently ignored when it is not, which is exactly the behaviour the script needs.
+  options:
+    b: { en: "`create` adds the entry, and fails with `data-exists` if it is already there: it would create Loopback99 instead of removing it." }
+    c: { en: "`replace` replaces the entry with the content of the request and creates it if it does not exist: Loopback99 would be configured, not removed." }
+    d: { en: "`default-operation` applies to the nodes that carry no `operation` attribute; the `delete` attribute on the interface still fails with `data-missing`." }
+references:
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html

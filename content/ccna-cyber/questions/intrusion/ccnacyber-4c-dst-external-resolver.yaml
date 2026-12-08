@@ -1,0 +1,39 @@
+id: ccnacyber-4c-dst-external-resolver
+objective: "4.7.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    At an insurance company, workstations must resolve names through the internal resolvers 10.1.1.53 and 10.1.1.54, which log every query and apply a DNS block list. The perimeter firewall still allows outbound UDP 53 from every internal address. An analyst reads the capture of workstation 10.1.8.40 in the exhibit.
+
+    Which conclusion does the destination address of the first packet support?
+exhibits:
+  - id: cap
+    title: { en: "tcpdump output" }
+    body: |
+      ```text
+      $ tcpdump -n -r ws40.pcap
+      10:31:04.201377 IP 10.1.8.40.53111 > 198.51.100.53.53: 4113+ A? update.example.net. (36)
+      10:31:04.244018 IP 198.51.100.53.53 > 10.1.8.40.53111: 4113 1/0/0 A 203.0.113.80 (52)
+      10:31:04.246501 IP 10.1.8.40.50288 > 203.0.113.80.8080: Flags [S], seq 3017741520, win 64240, length 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The internal resolver forwarded the query to 198.51.100.53, which is the normal recursion path for names outside the company." } }
+    - { id: b, text: { en: "198.51.100.53 is sending forged DNS responses to 10.1.8.40 as part of a reflection attack against the workstation." } }
+    - { id: c, text: { en: "The workstation queried an external server directly, so the internal resolvers neither logged nor filtered this lookup." } }
+    - { id: d, text: { en: "The response must be forged, because a DNS server outside the company cannot answer a query from an internal address." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The query leaves the workstation itself with destination 198.51.100.53, not 10.1.8.40 to an internal resolver. The lookup therefore bypassed the resolvers' logging and block list, and the workstation connected to the returned address about 2 ms later. The analyst should find the process that chose this resolver and close outbound DNS for everything except the resolvers."
+  options:
+    a: { en: "If the internal resolver had forwarded the query, the source of the packet would be 10.1.1.53 or 10.1.1.54, not the workstation." }
+    b: { en: "The response answers the workstation's own query (same ID 4113 and port 53111), and one small answer is not a reflection flood." }
+    d: { en: "The firewall allows outbound UDP 53, so an external server can receive the query and its reply returns through the stateful session. Nothing in the packet suggests forgery." }
+references:
+  - title: "RFC 1035: Domain names - implementation and specification"
+    url: https://www.rfc-editor.org/rfc/rfc1035.html
+  - title: "tcpdump(1) man page"
+    url: https://www.tcpdump.org/manpages/tcpdump.1.html

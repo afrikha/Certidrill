@@ -1,0 +1,36 @@
+id: ccnaauto-5b-iac-append-not-idempotent
+objective: "5.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A pipeline runs the script in the exhibit on the team's Linux automation servers every time the repository changes, to make sure each server uses the internal DNS resolver. During review, a colleague says the script does not follow infrastructure as code principles.
+
+    What is the problem with the script?
+exhibits:
+  - id: script
+    title: { en: "set-dns.sh" }
+    body: |
+      ```text
+      #!/bin/bash
+      echo "nameserver 192.0.2.53" >> /etc/resolv.conf
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is imperative, and imperative scripts cannot be stored in version control or run by a pipeline" } }
+    - { id: b, text: { en: "It changes the servers in place, and infrastructure as code allows only immutable infrastructure" } }
+    - { id: c, text: { en: "It is not idempotent: every run appends another copy of the line instead of ensuring that one line exists" } }
+    - { id: d, text: { en: "It runs without an agent on the servers, so the pipeline cannot know whether the script succeeded" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `>>` appends to the file, so each pipeline run adds one more identical line: the result of running it ten times differs from running it once. An idempotent definition describes the desired state (this line is present once) and makes no change when it is already true, for example with Ansible's `ansible.builtin.lineinfile` module.
+  options:
+    a: { en: "Imperative scripts can be versioned and run by pipelines; the issue is that this one changes the file on every run." }
+    b: { en: "Infrastructure as code also manages mutable infrastructure, such as servers and network devices changed in place." }
+    d: { en: "The exit status of a script tells the pipeline whether it succeeded; no agent is needed for that." }
+references:
+  - title: "Glossary"
+    url: https://docs.ansible.com/ansible/latest/reference_appendices/glossary.html

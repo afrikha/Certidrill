@@ -1,0 +1,49 @@
+id: ccnaauto-5a-ctl-device-loop
+objective: "5.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer writes the script in the exhibit to set the description of the WAN interface on 120 IOS XE edge routers. No controller manages these routers.
+
+    Which statement describes this approach?
+exhibits:
+  - id: script
+    title: { en: "Python script (extract)" }
+    body: |
+      ```text
+      import requests
+
+      routers = ["198.51.100.11", "198.51.100.12", "198.51.100.13"]  # 120 in production
+      headers = {"Content-Type": "application/yang-data+json",
+                 "Accept": "application/yang-data+json"}
+      body = {"ietf-interfaces:interface": [{"name": "GigabitEthernet1",
+                                             "description": "WAN uplink"}]}
+
+      for ip in routers:
+          url = f"https://{ip}/restconf/data/ietf-interfaces:interfaces/interface=GigabitEthernet1"
+          r = requests.patch(url, json=body, headers=headers,
+                             auth=(user, password), verify="ca.pem")
+          print(ip, r.status_code)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is controller-level management, because it uses a REST API and YANG-modeled JSON instead of the CLI" } }
+    - { id: b, text: { en: "It is device-level management, and RESTCONF applies the change to all 120 routers as a single transaction" } }
+    - { id: c, text: { en: "It is controller-level management, because the first router in the list forwards the change to the others" } }
+    - { id: d, text: { en: "It is device-level management: the script needs each router's address and credentials and must handle partial failures" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The script talks to the RESTCONF interface of every router, one request per device. That is device-level management, whatever the encoding: the script holds the inventory and the credentials, and if router 60 fails, routers 1 to 59 already have the new description, so the script itself must detect and handle the partial result.
+  options:
+    a: { en: "REST and YANG describe how the script talks, not where; a controller-level script calls one controller, not each device." }
+    b: { en: "Each PATCH is a separate request to a separate device; nothing groups the 120 changes into one transaction." }
+    c: { en: "Each request goes to its own router's address; routers do not relay RESTCONF requests to each other." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE Dublin 17.12.x - RESTCONF Protocol [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1712/b_1712_programmability_cg/m_1712_prog_restconf.html
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040.html

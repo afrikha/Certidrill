@@ -1,0 +1,387 @@
+chapter: 64-application-connectivity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-64-01
+    objective: "6.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company installs Meraki appliances and access points in its stores. The devices get private addresses by DHCP, and each store reaches the internet through an ISP router that performs PAT, with no port forwarding and no inbound rule. The devices show as online in the Meraki dashboard, and configuration changes made in the dashboard reach them.
+
+        Why does cloud management work without any inbound NAT entry?
+    body:
+      options:
+        - { id: a, text: { en: "The Meraki cloud opens connections to the private address of each device across the ISP network" } }
+        - { id: b, text: { en: "Each device initiates its management tunnel outbound to the cloud, and the cloud's requests come back inside it" } }
+        - { id: c, text: { en: "PAT forwards connections that arrive on TCP 443 of the store's public address to every Meraki device" } }
+        - { id: d, text: { en: "The Meraki cloud reaches the devices through a site-to-site VPN that the ISP router builds automatically" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Because the dashboard is on the public internet, the secure tunnel between a Meraki device and the cloud is always initiated outbound from the device. PAT creates the translation for that outbound connection, and the cloud's management traffic returns inside the same tunnel, so no inbound NAT entry or port forwarding is needed; the upstream firewall only has to permit the outbound ports Meraki lists.
+      options:
+        a: { en: "Private addresses are not routed on the internet: nothing outside the store can open a connection to them." }
+        c: { en: "PAT only translates connections that inside hosts open; without a static entry, an inbound connection to the public address matches no translation, and the stem says none exists." }
+        d: { en: "No VPN is involved: the management tunnel is opened by each device toward the cloud, not built by the ISP router." }
+    references:
+      - title: "Upstream Firewall Rules for Cloud Connectivity"
+        url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Design_and_Configure/Configuration_Guides/Routing_and_Firewall/Upstream_Firewall_Rules_for_Cloud_Connectivity
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-64-02
+    objective: "6.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring script polls a controller across a WAN link with `r = requests.get(url, headers=headers)` and no other argument. One night, the controller accepts the TCP connection and receives the request, but a fault stops it from ever sending the response.
+
+        What does the call do?
+    body:
+      options:
+        - { id: a, text: { en: "It raises `ReadTimeout` when the default read timeout of the library expires" } }
+        - { id: b, text: { en: "It retries the request a few times by default, then raises `ConnectionError`" } }
+        - { id: c, text: { en: "It keeps waiting for the response, because no timeout applies unless one is set" } }
+        - { id: d, text: { en: "It raises `ConnectTimeout` after about 3 seconds, the TCP retransmission window" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, requests does not time out unless a timeout value is set explicitly, so a call to a server that never answers can hang for minutes or more. Scripts that run across real networks should always pass `timeout`, a single value or a (connect, read) tuple.
+      options:
+        a: { en: "requests has no default read timeout; `ReadTimeout` is raised only when a read timeout was passed." }
+        b: { en: "By default, requests does not retry failed connections; retries must be configured, for example with urllib3's `Retry`." }
+        d: { en: "The connection was established, so no connect timeout applies; the 3-second figure is only the documentation's advice for choosing a connect timeout." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-64-03
+    objective: "6.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer starts a small inventory API on a Linux VM whose address is 10.20.0.15. On the VM, `curl http://127.0.0.1:8080/health` succeeds. From the automation server, `curl http://10.20.0.15:8080/health` fails at once with "Connection refused". The VM's host firewall has no rules, and nothing filters traffic between the two hosts. The exhibit shows output on the VM.
+
+        What should the developer do?
+    exhibits:
+      - id: ss
+        title: { en: "Listening sockets on the VM" }
+        body: |
+          ```text
+          $ ss -tln
+          State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+          LISTEN 0      128          0.0.0.0:22         0.0.0.0:*
+          LISTEN 0      5          127.0.0.1:8080       0.0.0.0:*
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Open TCP 8080 inbound on a firewall between the automation server and the VM" } }
+        - { id: b, text: { en: "Run the API as root so that it accepts TCP 8080 connections from other hosts" } }
+        - { id: c, text: { en: "Call the API with `https://10.20.0.15:8080/health` from the automation server" } }
+        - { id: d, text: { en: "Make the API listen on 0.0.0.0 or on 10.20.0.15, and restart it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `ss -tln` lists the listening TCP sockets with numeric addresses: the API listens on 127.0.0.1:8080 only, so it accepts connections from the VM itself and nothing else. A connection to 10.20.0.15:8080 finds no listening socket, and the VM answers with a reset, which the client reports as "Connection refused". Binding the API to 0.0.0.0 (all addresses) or to 10.20.0.15 fixes it, as SSH on 0.0.0.0:22 shows.
+      options:
+        a: { en: "The stem rules out any filtering, and a refusal means the VM itself answered; a firewall that drops traffic produces a timeout instead." }
+        b: { en: "Running as root does not change the address the socket is bound to: 127.0.0.1 still accepts only local connections." }
+        c: { en: "The scheme changes nothing at the transport layer: there is still no socket listening on 10.20.0.15:8080, and the API serves plain HTTP." }
+    references:
+      - title: "ss(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/ss.8.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-64-04
+    objective: "6.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp blocks direct outbound HTTPS and sends it through `proxy.example.com:3128`, which inspects TLS and re-signs the server certificates with the company's internal CA. On an automation server, `HTTPS_PROXY` points to the proxy, and a script calling `https://api.meraki.com/api/v1/organizations` fails with `requests.exceptions.SSLError` and `CERTIFICATE_VERIFY_FAILED`. Managed laptops open the same URL in a browser without warnings. The internal CA certificate is saved on the server as `/etc/pki/corp-root-ca.pem`, and the security policy requires certificate validation on every connection.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `REQUESTS_CA_BUNDLE=/etc/pki/corp-root-ca.pem` for the script" } }
+        - { id: b, text: { en: "Pass `verify=False` in each call to the Meraki Dashboard API" } }
+        - { id: c, text: { en: "Add `api.meraki.com` to `NO_PROXY` so the call bypasses the proxy" } }
+        - { id: d, text: { en: "Change `HTTPS_PROXY` to `https://proxy.example.com:3128`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A TLS-inspecting proxy presents certificates signed by the enterprise CA, which the default bundle of requests does not contain; the managed laptops trust that CA, which is why browsers show no warning. Pointing `REQUESTS_CA_BUNDLE` (or `verify=`) to the enterprise CA certificate lets requests validate these certificates and keeps verification on. Since all outbound HTTPS from this server goes through the proxy, every certificate it receives is signed by that CA.
+      options:
+        b: { en: "`verify=False` accepts any certificate, including an attacker's, which breaks the policy that requires validation." }
+        c: { en: "Direct outbound HTTPS is blocked, so a call that bypasses the proxy cannot reach the internet at all." }
+        d: { en: "Encrypting the hop to the proxy does not change the certificate the proxy presents for `api.meraki.com`: it is still signed by a CA that the script does not trust." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-64-05
+    objective: "6.9.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A provisioning script calls a controller's REST API across a lossy WAN link. Some calls raise `ReadTimeout`: the request was sent, but no response came back, so the script cannot tell whether the controller acted on it. The team wants the script to repeat such calls automatically, but only when a repeat cannot create a duplicate or change the outcome.
+
+        Which two calls can the script repeat automatically? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A `POST` request that creates a new site named Branch-12" } }
+        - { id: b, text: { en: "A `GET` request that reads the list of devices of one site" } }
+        - { id: c, text: { en: "A `PATCH` request that appends one VLAN to a trunk's allowed list" } }
+        - { id: d, text: { en: "A `POST` request that starts a job running `show version` on 20 devices" } }
+        - { id: e, text: { en: "A `PUT` request that replaces a device's whole configuration document" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Retrying after a timeout is safe only for idempotent methods, whose intended effect is the same whether a request runs once or several times: PUT, DELETE and the safe methods such as GET. A `GET` changes nothing, and a `PUT` that sends the same full document leaves the device in the same state however many times it runs. HTTP itself says a client should not automatically retry a request with a non-idempotent method.
+      options:
+        a: { en: "`POST` is not idempotent: if the first request was processed, the repeat can create a second Branch-12 or fail with a conflict." }
+        c: { en: "`PATCH` is neither safe nor idempotent by definition, and an append in particular adds the VLAN again on each repeat." }
+        d: { en: "Each `POST` starts a new job, so a repeat can run the command a second time on the 20 devices." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+      - title: "RFC 5789: PATCH Method for HTTP"
+        url: https://www.rfc-editor.org/rfc/rfc5789.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-64-06
+    objective: "6.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A webhook receiver runs on server 10.1.1.50 in a branch office and accepts HTTPS on TCP 443 only. Router R1 translates the branch's outbound traffic with PAT to its outside address 203.0.113.10. An engineer added a static PAT entry that maps TCP 203.0.113.10:8443 to 10.1.1.50:443, and the edge ACL permits TCP 8443 inbound to 203.0.113.10.
+
+        A cloud platform is registered to post alerts to `https://hooks.example.com/alerts`, and `hooks.example.com` resolves to 203.0.113.10 on the internet. The platform reports a connection timeout for every delivery. No other service uses TCP 443 on 203.0.113.10, and the receiver's certificate is issued to `hooks.example.com`.
+
+        Which two changes would each let the deliveries succeed? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Register the target URL as `https://hooks.example.com:8443/alerts`" } }
+        - { id: b, text: { en: "Make the receiver listen on TCP 8443 instead of TCP 443" } }
+        - { id: c, text: { en: "Register the target URL as `https://10.1.1.50/alerts`" } }
+        - { id: d, text: { en: "Map TCP 203.0.113.10:443 to 10.1.1.50:443 instead, and permit TCP 443 inbound" } }
+        - { id: e, text: { en: "Give 10.1.1.50 its own address from a dynamic NAT pool on R1" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A URL without a port uses the scheme's default, so the platform connects to 203.0.113.10 on TCP 443, where R1 has no translation and the ACL permits nothing: the SYN is dropped and the delivery times out. Either the URL names the published port 8443, which R1 translates to 10.1.1.50:443, or the static entry and the ACL are moved to TCP 443, which is free on the outside address. Both keep the name `hooks.example.com`, so the certificate still matches.
+      options:
+        b: { en: "The static entry still sends 8443 to 10.1.1.50:443, where nothing would listen any more, and the platform still connects to port 443, which has no translation." }
+        c: { en: "10.1.1.50 is a private address that is not routed on the internet, so the cloud platform cannot reach it; it would not match the certificate either." }
+        e: { en: "Dynamic translations are created by outbound traffic from the inside host; they do not publish a service, and the name still resolves to 203.0.113.10." }
+    references:
+      - title: "RFC 3022: Traditional IP Network Address Translator (Traditional NAT)"
+        url: https://www.rfc-editor.org/rfc/rfc3022.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-64-07
+    objective: "6.9.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An automation team reviews four slow or failing jobs. The WAN links cannot be upgraded this year, and the APIs involved offer no bulk endpoint.
+
+        Match each situation with the change that addresses its cause. Each change can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: session, text: { en: "Send all the calls through one `requests.Session()` object" } }
+        - { id: retryafter, text: { en: "Wait for the number of seconds given in `Retry-After` before the next call" } }
+        - { id: push, text: { en: "Have the devices push changes with webhooks or model-driven telemetry" } }
+        - { id: local, text: { en: "Copy the file once to a server at the site and serve it locally" } }
+        - { id: noverify, text: { en: "Set `verify=False` so that the TLS handshake is skipped" } }
+        - { id: timeout, text: { en: "Raise the read timeout of every call to 120 seconds" } }
+      targets:
+        - { id: t1, text: { en: "A compliance script sends 900 sequential `GET` calls to a controller 80 ms away. A capture shows a new TCP and TLS handshake before every call, and the link stays almost idle." } }
+        - { id: t2, text: { en: "A script receives `429 Too Many Requests` with `Retry-After: 2`, sends the call again at once, and receives 429 again several times." } }
+        - { id: t3, text: { en: "A tool polls 400 switches at a satellite-connected site every 30 seconds to detect interface changes, which are rare; the polls use a large part of the link." } }
+        - { id: t4, text: { en: "Every night, 60 switches at a site each download the same 800 MB image from the data center across a 20 Mbps link." } }
+    answer:
+      mapping: { t1: session, t2: retryafter, t3: push, t4: local }
+    explanation:
+      correct:
+        en: |
+          The compliance script is latency-bound: a `Session` keeps the connection open between calls, so the TCP and TLS handshakes happen once and each call then costs about one round trip instead of several. A 429 with `Retry-After` tells the client how long to wait; calling again at once only collects more 429 responses. Rare changes polled often waste the link: pushed notifications or telemetry send data only when something changes. Sixty copies of the same image cross the WAN when one copy to a local server would do.
+      options:
+        noverify: { en: "`verify=False` only stops the certificate check: the TLS handshake still takes place, and the client accepts any certificate." }
+        timeout: { en: "A longer read timeout lets slow calls finish but makes none of these jobs faster, and it does nothing against 429 responses." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-64-08
+    objective: "6.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A SaaS API accepts calls only from the source addresses in its allow list, which contains 203.0.113.40, the PAT address of the company's internet edge. Engineers who work from home use the corporate remote-access VPN. Last week, the VPN policy changed from tunneling all traffic to split tunneling with the network list 10.0.0.0/8. Since then, from home, calls to the SaaS API return `403 Forbidden` with the API's JSON error body, while calls to the controller at 10.10.20.30 still work. From the office, both work. The exhibit shows the routing table of an engineer's laptop.
+
+        What is the cause of the 403 responses?
+    exhibits:
+      - id: routes
+        title: { en: "Laptop routing table" }
+        body: |
+          ```text
+          $ ip route
+          default via 192.168.1.1 dev wlan0 proto dhcp metric 600
+          10.0.0.0/8 dev tun0 scope link
+          192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.23 metric 600
+          198.51.100.5 via 192.168.1.1 dev wlan0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The calls still use the tunnel, but the headend no longer translates them, so the API sees the laptop's tunnel address" } }
+        - { id: b, text: { en: "The laptop no longer uses the corporate DNS servers, so the API name resolves to an address that refuses the calls" } }
+        - { id: c, text: { en: "The calls now leave through the home router, so the API sees the home ISP's public address, which is not allowed" } }
+        - { id: d, text: { en: "The calls now go through the corporate proxy, which refuses them because the laptop does not authenticate to it" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With split tunneling, only the networks in the list (here 10.0.0.0/8) are routed into `tun0`; all other traffic follows the default route through the home router and its own internet connection. The SaaS API therefore receives the calls from the home ISP's public address instead of the corporate PAT address 203.0.113.40, and its allow list rejects them. Before the change, the full tunnel carried these calls to the corporate edge.
+      options:
+        a: { en: "The SaaS API's public address is not in 10.0.0.0/8, so the routing table sends its traffic through `wlan0`, not `tun0`." }
+        b: { en: "The response is the API's own 403 with its JSON error body, which proves that the name resolved to the API and that the request reached it." }
+        d: { en: "Nothing in the scenario configures a proxy for this traffic, and a proxy that wants credentials answers `407 Proxy Authentication Required`, not the API's 403." }
+    references:
+      - title: "Configure Secure Client with Split Tunneling on an ASA"
+        url: https://www.cisco.com/c/en/us/support/docs/security/anyconnect-secure-mobility-client/119006-configure-anyconnect-00.html
+      - title: "RFC 3022: Traditional IP Network Address Translator (Traditional NAT)"
+        url: https://www.rfc-editor.org/rfc/rfc3022.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-64-09
+    objective: "6.9.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script uses the loop in the exhibit to read a device list from a cloud API. During one run, the five calls of the loop have the outcomes shown in the exhibit.
+
+        Which four waits does the script perform? To answer, move the appropriate waits from the list of waits to the answer area and arrange them in the order in which they happen.
+    exhibits:
+      - id: code
+        title: { en: "Retry loop and outcomes" }
+        body: |
+          ```python
+          session = requests.Session()
+          for attempt in range(5):
+              try:
+                  r = session.get(url, timeout=(3.05, 30))
+              except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+                  time.sleep(2 ** attempt)
+                  continue
+              if r.status_code == 429:
+                  time.sleep(int(r.headers.get("Retry-After", 2 ** attempt)))
+                  continue
+              break
+          ```
+
+          ```text
+          Call 1: ConnectTimeout (no connection within 3.05 seconds)
+          Call 2: 429 Too Many Requests, header Retry-After: 10
+          Call 3: ReadTimeout (no response within 30 seconds)
+          Call 4: 429 Too Many Requests, no Retry-After header
+          Call 5: 200 OK
+          ```
+    body:
+      count: 4
+      actions:
+        - { id: w2, text: { en: "Sleeps 2 seconds" } }
+        - { id: w10, text: { en: "Sleeps 10 seconds" } }
+        - { id: w16, text: { en: "Sleeps 16 seconds" } }
+        - { id: w1, text: { en: "Sleeps 1 second" } }
+        - { id: w8, text: { en: "Sleeps 8 seconds" } }
+        - { id: w4, text: { en: "Sleeps 4 seconds" } }
+    answer:
+      sequence: [w1, w10, w4, w8]
+    explanation:
+      correct:
+        en: |
+          `attempt` runs from 0 to 4. Call 1 raises `ConnectTimeout`, a subclass of both `ConnectionError` and `Timeout`, so the script sleeps 2 ** 0 = 1 second. Call 2 returns 429 with `Retry-After: 10`, so it sleeps 10 seconds. Call 3 raises `ReadTimeout`, a `Timeout`, so it sleeps 2 ** 2 = 4 seconds. Call 4 returns 429 without the header, so `get` returns the default 2 ** 3 = 8. Call 5 returns 200 and the loop breaks without waiting.
+      options:
+        w2: { en: "2 seconds would be the first backoff only if `attempt` started at 1; `range(5)` starts at 0." }
+        w16: { en: "2 ** 4 = 16 would apply only if call 5 failed too; it returns 200, so the loop ends without a wait." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-64-10
+    objective: "6.8.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An automation server runs Python scripts that use requests with the environment in the exhibit. No script passes a `proxies` argument, and no other proxy variable, in uppercase or lowercase, is set. The proxy reaches internet destinations only.
+
+        Match each call with the way requests sends it. Each way can be used once, more than once, or not at all.
+    exhibits:
+      - id: env
+        title: { en: "Proxy environment" }
+        body: |
+          ```text
+          $ env | grep -i proxy
+          HTTPS_PROXY=http://proxy.example.com:3128
+          NO_PROXY=.corp.example.com,10.10.0.0/16
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: proxy, text: { en: "Through proxy.example.com:3128" } }
+        - { id: direct, text: { en: "Directly to the destination" } }
+      targets:
+        - { id: t1, text: { en: "`requests.get(\"https://api.meraki.com/api/v1/organizations\", headers=h)`" } }
+        - { id: t2, text: { en: "`requests.get(\"https://cc.corp.example.com/dna/intent/api/v1/site\", headers=h)`" } }
+        - { id: t3, text: { en: "`requests.get(\"https://10.10.20.30/restconf/data/Cisco-IOS-XE-native:native/hostname\", headers=h)`" } }
+        - { id: t4, text: { en: "`requests.get(\"https://10.30.4.7/restconf/data/Cisco-IOS-XE-native:native/hostname\", headers=h)`" } }
+        - { id: t5, text: { en: "`requests.post(\"http://hooks-test.example.net:8080/alerts\", json=event)`" } }
+    answer:
+      mapping: { t1: proxy, t2: direct, t3: direct, t4: proxy, t5: direct }
+    explanation:
+      correct:
+        en: |
+          requests picks the proxy by the URL's scheme: `HTTPS_PROXY` applies to `https` URLs, and with no `HTTP_PROXY` or `ALL_PROXY`, the `http` call to the test receiver goes directly. `NO_PROXY` exempts the names that end in `corp.example.com` and, for URLs that use an IP address, the addresses inside 10.10.0.0/16: the Catalyst Center call by name and the RESTCONF call to 10.10.20.30 go directly. `api.meraki.com` and 10.30.4.7 match no entry, so they go through the proxy; for 10.30.4.7, an internal switch outside 10.10.0.0/16, the call then fails because the proxy only reaches the internet.
+      options:
+        t3: { en: "A URL with an IP address is compared with the address entries of `NO_PROXY`; 10.10.20.30 lies inside 10.10.0.0/16, so it bypasses the proxy." }
+        t4: { en: "10.30.4.7 is outside 10.10.0.0/16, and no name entry applies to an address, so the call is sent to the proxy." }
+        t5: { en: "`HTTPS_PROXY` covers only `https` URLs; an `http` URL would need `HTTP_PROXY` or `ALL_PROXY`." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/

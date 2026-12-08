@@ -1,0 +1,433 @@
+chapter: 42-devops-cicd-unit-tests
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-42-01
+    objective: "4.12.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script pushed a wrong access list to 30 branch routers and caused a two-hour outage. Service is now restored. The engineer who ran the script expects to be blamed, and the team lead wants to respond in line with DevOps culture.
+
+        What should the team do next?
+    body:
+      options:
+        - { id: a, text: "Name the engineer who ran the script in the incident report and remove his right to run automation" }
+        - { id: b, text: "Stop using automation scripts and return to manual configuration of each branch router" }
+        - { id: c, text: "Hold a blameless postmortem on how the process let the error through, and share the fixes" }
+        - { id: d, text: "Allow only the team lead to run automation scripts against the branch routers from now on" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          DevOps culture treats a failure as a reason to inquire, not to find a scapegoat. A blameless postmortem asks how the process allowed a wrong access list to reach production (no test, no review, no staged rollout), fixes that process and shares the lessons, so people report problems instead of hiding them.
+      options:
+        a: { en: "Punishing the person who ran the script is scapegoating: it teaches the team to hide mistakes and leaves the process that let the error through unchanged." }
+        b: { en: "Returning to manual changes removes the automation that makes changes repeatable and fast, and manual configuration of 30 routers is more error prone, not less." }
+        d: { en: "Concentrating the right in one person creates a bottleneck and still assumes the cause was an individual, while nothing tests or reviews the change before it reaches the routers." }
+    references:
+      - title: "DORA | Capabilities: Generative organizational culture"
+        url: https://dora.dev/capabilities/generative-organizational-culture/
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-42-02
+    objective: "4.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The test job of a team's CI pipeline runs `python -m unittest discover -s tests` on a runner. When any test fails, the pipeline must stop and must not build or deploy anything.
+
+        How does the CI server know that the test job failed?
+    body:
+      options:
+        - { id: a, text: "unittest sends a webhook to the CI server with the number of failed tests" }
+        - { id: b, text: "The unittest command ends with a non-zero exit status, and the job fails" }
+        - { id: c, text: "The runner compares the number of tests with the previous pipeline run" }
+        - { id: d, text: "The CI server reads the test file and looks for assertion methods" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When unittest runs from the command line, it calls `sys.exit()` with exit code 0 when the tests succeed and 1 when a test fails or ends with an error. The runner treats a non-zero exit status of a script command as a failed job, and the later stages do not run.
+      options:
+        a: { en: "unittest does not send any HTTP request: it prints the results and sets the exit status of the process." }
+        c: { en: "The number of tests says nothing about their results; a run with the same number of tests can contain failures." }
+        d: { en: "The CI server does not analyze the test code: it only runs the command and checks how the command ended." }
+    references:
+      - title: "unittest — Unit testing framework"
+        url: https://docs.python.org/3/library/unittest.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-42-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team's pipeline builds a container image, runs the unit tests, pushes the image to the registry and deploys it to staging. A security review finds that a developer committed a Webex bot token in a Python file, and that a library listed in `requirements.txt` has a known vulnerability. Both reached the registry. The team wants these problems caught automatically on every push, before any image is published.
+
+        What should the team add to the pipeline?
+    body:
+      options:
+        - { id: a, text: "A manual approval job before the production deployment, in which the release manager reviews the image" }
+        - { id: b, text: "A penetration test of the production application, run by an external company once per quarter" }
+        - { id: c, text: "A production monitoring alert that notifies the team when the bot token is used from an unknown address" }
+        - { id: d, text: "A scan stage for secrets and vulnerable dependencies that runs before the push and fails the pipeline" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Static analysis and security scans are a pipeline component: secret detection and dependency vulnerability scanning run automatically on every push, and a finding fails the pipeline before the publish stage, so the image never reaches the registry. Building security checks into the pipeline catches problems early instead of at the end of the process.
+      options:
+        a: { en: "The approval comes after the image is already in the registry and staging, and a person reviewing an image is neither automatic nor reliable for finding a token in the code." }
+        b: { en: "A quarterly test is not run on every push and happens after deployment, so the token and the vulnerable library are published long before it." }
+        c: { en: "Monitoring detects the misuse of a token that is already exposed; it does not stop the token or the vulnerable library from being published." }
+    references:
+      - title: "DORA | Capabilities: Pervasive security"
+        url: https://dora.dev/capabilities/pervasive-security/
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-42-04
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The function `vlan_exists(vlans, 30)` must return the boolean `True` or `False`. A bug makes it return the matching VLAN dictionary, for example `{"id": 30, "name": "VOICE"}`, instead of `True`. A developer needs an assertion that fails as long as this bug exists.
+
+        Which assertion should the developer write?
+    body:
+      options:
+        - { id: a, text: "`self.assertTrue(vlan_exists(vlans, 30))`" }
+        - { id: b, text: "`self.assertIsNotNone(vlan_exists(vlans, 30))`" }
+        - { id: c, text: "`self.assertNotEqual(vlan_exists(vlans, 30), False)`" }
+        - { id: d, text: "`self.assertIs(vlan_exists(vlans, 30), True)`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `assertIs(a, b)` passes only when `a is b`: the dictionary is not the `True` object, so the assertion fails while the bug exists and passes once the function returns `True`.
+      options:
+        a: { en: "`assertTrue(x)` checks `bool(x)`, and a non-empty dictionary is truthy, so the test passes with the bug." }
+        b: { en: "The dictionary is not `None`, so `assertIsNotNone` passes with the bug." }
+        c: { en: "A dictionary is not equal to `False`, so `assertNotEqual` passes with the bug." }
+    references:
+      - title: "unittest — Unit testing framework"
+        url: https://docs.python.org/3/library/unittest.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-42-05
+    objective: "4.12.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A DevOps team tracks the lead time for changes of every change that reaches production. The exhibit shows the history of one change.
+
+        What is the lead time for changes of this change?
+    exhibits:
+      - id: timeline
+        title: { en: "History of the change" }
+        body:
+          en: |
+            ```text
+            Mon 09:00  Ticket NET-412 opened: add VLAN 30 to the campus switches
+            Tue 10:00  Engineer commits the change to a feature branch
+            Tue 14:00  Merge request approved and merged into main
+            Tue 14:20  Pipeline deploys the change to staging; all tests pass
+            Thu 10:00  Pipeline deploys the change to production
+            ```
+    body:
+      options:
+        - { id: a, text: "4 hours 20 minutes" }
+        - { id: b, text: "44 hours" }
+        - { id: c, text: "48 hours" }
+        - { id: d, text: "73 hours" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The lead time for changes runs from the moment the change is committed to version control to the moment it is deployed in production: from Tuesday 10:00 to Thursday 10:00, that is 48 hours.
+      options:
+        a: { en: "4 hours 20 minutes ends at the staging deployment. A change counts as delivered only when it runs in production." }
+        b: { en: "44 hours starts at the merge into main. The measure starts earlier, when the change is committed." }
+        d: { en: "73 hours starts when the ticket was opened. The lead time for changes starts at the commit, not at the request." }
+    references:
+      - title: "DORA | DORA's software delivery performance metrics"
+        url: https://dora.dev/guides/dora-metrics/
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-42-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A network automation team designs the CI/CD pipeline of a Python application that configures routers through RESTCONF. The pipeline runs unit tests, scans the code, publishes a container image, deploys it to a staging network of virtual routers and releases it to production by continuous delivery.
+
+        Match each check or action with the pipeline stage where it belongs. Each check or action can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: unit, text: { en: "A `unittest` test that feeds a saved RESTCONF JSON reply to the parser, with `requests.get` patched" } }
+        - { id: scan, text: { en: "A check that no committed file contains a token and that no package in `requirements.txt` has a known vulnerability" } }
+        - { id: integ, text: { en: "A test that configures OSPF on the virtual routers through RESTCONF and checks that the adjacencies come up" } }
+        - { id: approve, text: { en: "The network change manager reviews the staging results and starts the production deployment" } }
+        - { id: hand, text: { en: "An engineer logs in to each production router and applies the same change by hand to confirm it" } }
+      targets:
+        - { id: t1, text: { en: "Unit test stage, before the image is built" } }
+        - { id: t2, text: { en: "Security scan stage, before the image is published" } }
+        - { id: t3, text: { en: "Staging stage, after the image is deployed" } }
+        - { id: t4, text: { en: "Release stage, before production" } }
+    answer:
+      mapping: { t1: unit, t2: scan, t3: integ, t4: approve }
+    explanation:
+      correct:
+        en: |
+          A unit test is fast and isolated: with `requests.get` patched and a saved reply, it needs no device, so it runs first. Secret detection and dependency vulnerability scans belong to the scan stage before publication. A test that configures virtual routers needs a deployed environment: it is an integration test of the staging stage. With continuous delivery, a person decides the release to production. Configuring production routers by hand is not a pipeline stage: it bypasses the tested artifact and the automation.
+      options:
+        unit: { en: "The word RESTCONF does not make it an integration test: the test sends no request, because `requests.get` is patched and the reply is a saved file." }
+        integ: { en: "This test needs running virtual routers and real RESTCONF requests, so it cannot run in the unit test stage, which runs before anything is deployed." }
+        hand: { en: "A manual change on production routers is the opposite of a pipeline: it is not repeatable and bypasses the tests and the approval." }
+    references:
+      - title: "Introduction to Continuous Development (CICD) with GitLab"
+        url: https://www.cisco.com/c/dam/en_us/training-events/certifications/expert/intro-to-cicd-pipeline-with-gitlab.pdf
+      - title: "DORA | Capabilities: Pervasive security"
+        url: https://dora.dev/capabilities/pervasive-security/
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-42-07
+    objective: "4.12.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A network team's metrics for the last quarter are shown in the exhibit. Management wants a shorter lead time for changes without a higher change failure rate. An auditor requires that a second person approves every change before it reaches production.
+
+        Which two actions should the team take? (Choose two.)
+    exhibits:
+      - id: metrics
+        title: { en: "Delivery metrics, last quarter" }
+        body:
+          en: |
+            ```text
+            Process:  commit -> weekly change approval board (CAB) -> deploy
+            Lead time for changes (median)   9 days, of which 6 days waiting for the CAB
+            Deployment frequency             1 per week, about 15 changes each
+            Change failure rate              18 %
+            Tests                            run by hand before each CAB meeting
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "Group the changes of each month into one release so that the CAB reviews fewer releases" }
+        - { id: b, text: "Replace the CAB with a peer review of each merge request, recorded in the Git platform" }
+        - { id: c, text: "Keep the CAB and require a more detailed risk document for each change request" }
+        - { id: d, text: "Run the unit and integration tests automatically on every merge request, and block failing ones" }
+        - { id: e, text: "Remove the CAB and let engineers deploy their own changes as soon as the tests pass" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Most of the lead time is spent waiting for a weekly board, and large weekly batches raise the risk of each deployment. A peer review of each merge request keeps the second-person approval the auditor requires, recorded in the development platform, without the weekly wait. Automated tests on every merge request give fast feedback and stop bad changes before they are merged, which lets the team ship small changes without raising the change failure rate.
+      options:
+        a: { en: "Monthly releases make the batches bigger and the lead time longer, and bigger batches are riskier, so the change failure rate tends to rise." }
+        c: { en: "More paperwork for an external board adds waiting time, and heavier external approval has not been shown to lower the change failure rate." }
+        e: { en: "Deploying without a second person's approval violates the auditor's requirement, even if the tests pass." }
+    references:
+      - title: "DORA | Capabilities: Streamlining change approval"
+        url: https://dora.dev/capabilities/streamlining-change-approval/
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-42-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A CI job runs the tests of an access list parser with the command shown in the exhibit. The job uses the default options of unittest.
+
+        Which three statements about this run are true? (Choose three.)
+    exhibits:
+      - id: output
+        title: { en: "Job log" }
+        body:
+          en: |
+            ```text
+            $ python -m unittest -v test_acl
+            test_deny_telnet (test_acl.TestAcl.test_deny_telnet) ... ok
+            test_lab_router (test_acl.TestAcl.test_lab_router) ... skipped 'LAB_HOST not set'
+            test_parse_entries (test_acl.TestAcl.test_parse_entries) ... FAIL
+            test_permit_ssh (test_acl.TestAcl.test_permit_ssh) ... ERROR
+
+            ======================================================================
+            ERROR: test_permit_ssh (test_acl.TestAcl.test_permit_ssh)
+            ----------------------------------------------------------------------
+            Traceback (most recent call last):
+              File "/builds/netops/acl/test_acl.py", line 24, in test_permit_ssh
+                rule = self.acl["entries"][0]
+            KeyError: 'entries'
+
+            ======================================================================
+            FAIL: test_parse_entries (test_acl.TestAcl.test_parse_entries)
+            ----------------------------------------------------------------------
+            Traceback (most recent call last):
+              File "/builds/netops/acl/test_acl.py", line 18, in test_parse_entries
+                self.assertEqual(len(entries), 3)
+            AssertionError: 2 != 3
+
+            ----------------------------------------------------------------------
+            Ran 4 tests in 0.004s
+
+            FAILED (failures=1, errors=1, skipped=1)
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "In `test_parse_entries`, an assertion method compared a value with the expected one and found a difference." }
+        - { id: b, text: "`test_permit_ssh` stopped on an exception that is not an assertion failure, raised by the test code itself." }
+        - { id: c, text: "The command ends with a non-zero exit status, so the CI job that runs it is marked as failed." }
+        - { id: d, text: "`test_lab_router` is counted as a failure, so its test code must be fixed before the job can pass." }
+        - { id: e, text: "unittest stopped running the tests of the class after the first test that did not pass." }
+        - { id: f, text: "Two of the four tests passed, and the other two need a fix in the code under test." }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: |
+          `FAIL` means an assertion method raised `AssertionError`: `assertEqual` found 2 entries instead of 3. `ERROR` means another exception: the test raised `KeyError` at line 24, in its own code, while it read `self.acl`. A run with a failure or an error ends with exit status 1, which fails the CI job.
+      options:
+        d: { en: "The test was skipped, as the `skipped 'LAB_HOST not set'` mark and `skipped=1` show. A skipped test is neither a failure nor an error and does not fail the run." }
+        e: { en: "Without `-f` (failfast), unittest runs every test: `test_permit_ssh` ran after `test_parse_entries` failed." }
+        f: { en: "Only `test_deny_telnet` passed: a skipped test did not run, so it did not pass. And the `KeyError` comes from the test's own line, which may need a fix in the test or its fixture rather than in the code under test." }
+    references:
+      - title: "unittest — Unit testing framework"
+        url: https://docs.python.org/3/library/unittest.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-42-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The exhibit shows part of a GitLab pipeline. A release manager must approve every production deployment. At 10:00, pipeline 41 for commit `a1b2c3` passes all the staging tests. At 10:25, pipeline 42 for commit `d4e5f6` pushes its image; its staging tests fail at 10:40. At 10:30, the release manager starts `deploy_production` in pipeline 41. Production now runs the code of commit `d4e5f6`.
+
+        Which change ensures that each production deployment runs exactly the image that passed staging in the same pipeline?
+    exhibits:
+      - id: pipeline
+        title: { en: ".gitlab-ci.yml (extract)" }
+        body:
+          en: |
+            ```text
+            build_image:
+              stage: build
+              script:
+                - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+                - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+            deploy_staging:
+              stage: staging
+              script:
+                - ./deploy.sh staging $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+                - ./integration_tests.sh staging
+
+            deploy_production:
+              stage: production
+              script:
+                - ./deploy.sh production $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+              when: manual
+            ```
+    body:
+      options:
+        - { id: a, text: "Tag the image with `latest` instead of the branch name in the three jobs" }
+        - { id: b, text: "Tag the image with the commit ID in `build_image` and deploy that tag in both deploy jobs" }
+        - { id: c, text: "Rebuild the image from the pipeline's commit at the start of `deploy_production`" }
+        - { id: d, text: "Remove `when: manual` so that `deploy_production` starts right after staging" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Both pipelines run on `main`, so both push the same tag, `main`: a tag is mutable, and pipeline 42 moved it to its own image before pipeline 41's production job pulled it. A tag unique to each commit (or the image digest) names exactly the artifact that was built once and tested in staging, and the release manager keeps the manual approval.
+      options:
+        a: { en: "`latest` is just as mutable: every pipeline pushes it again, so the same race remains." }
+        c: { en: "A rebuild produces a new artifact that never passed staging, which breaks the build-once rule; dependencies or base images can differ from the tested image." }
+        d: { en: "Removing the manual job removes the approval the release manager must give, and the shared branch tag can still be overwritten by another pipeline." }
+    references:
+      - title: "Building best practices"
+        url: https://docs.docker.com/build/building/best-practices/
+      - title: "Introduction to Continuous Development (CICD) with GitLab"
+        url: https://www.cisco.com/c/dam/en_us/training-events/certifications/expert/intro-to-cicd-pipeline-with-gitlab.pdf
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-42-10
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer writes the module `test_inventory.py` shown in the exhibit and expects both tests to pass. He runs `python -m unittest test_inventory`.
+
+        Which result does unittest report?
+    exhibits:
+      - id: module
+        title: { en: "test_inventory.py" }
+        body:
+          en: |
+            ```python
+            import unittest
+
+
+            class Inventory:
+                def __init__(self):
+                    self.devices = []
+
+                def add(self, name):
+                    self.devices.append(name)
+
+
+            class TestInventory(unittest.TestCase):
+
+                def setUp(self):
+                    self.inv = Inventory()
+
+                def test_count_after_add(self):
+                    self.assertEqual(len(self.inv.devices), 1)
+
+                def test_add_switch(self):
+                    self.inv.add("SW1")
+                    self.assertIn("SW1", self.inv.devices)
+
+
+            if __name__ == "__main__":
+                unittest.main()
+            ```
+    body:
+      options:
+        - { id: a, text: "`..` then `OK`" }
+        - { id: b, text: "`F.` then `FAILED (failures=1)`" }
+        - { id: c, text: "`.F` then `FAILED (failures=1)`" }
+        - { id: d, text: "`.E` then `FAILED (errors=1)`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Tests run in the alphabetical order of their names, so `test_add_switch` runs first and passes (`.`). Before `test_count_after_add`, `setUp()` runs again and creates a new empty `Inventory`, because each test gets a fresh fixture: the list is empty, `assertEqual(0, 1)` fails, and the second mark is `F`.
+      options:
+        a: { en: "The alphabetical order is right, but tests do not share state: `setUp()` runs before each test, so the device added by `test_add_switch` is gone." }
+        b: { en: "Tests do not run in the order of the file: `test_add_switch` sorts before `test_count_after_add`, so the first mark belongs to `test_add_switch`, which passes." }
+        d: { en: "No exception other than `AssertionError` occurs: `self.inv` exists because `setUp()` created it, and the wrong count makes an assertion fail, which is `F`, not `E`." }
+    references:
+      - title: "unittest — Unit testing framework"
+        url: https://docs.python.org/3/library/unittest.html

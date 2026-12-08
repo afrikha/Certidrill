@@ -1,0 +1,53 @@
+id: ccnaauto-5c-ans-when-family
+objective: "5.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The `monitored` inventory group contains `srv-a` (Ubuntu) and `srv-b` (RHEL). A play with `become: true` gathers facts and runs the tasks in the exhibit on both hosts.
+
+    What happens on srv-b?
+exhibits:
+  - id: tasks
+    title: { en: "Tasks" }
+    body: |
+      ```text
+      - name: SNMP agent (Debian family)
+        ansible.builtin.apt:
+          name: snmpd
+          state: present
+        when: ansible_facts['os_family'] == "Debian"
+
+      - name: SNMP agent (Red Hat family)
+        ansible.builtin.dnf:
+          name: net-snmp
+          state: present
+        when: ansible_facts['os_family'] == "RedHat"
+
+      - name: Agent service
+        ansible.builtin.service:
+          name: snmpd
+          state: started
+          enabled: true
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The apt task fails on srv-b, so Ansible stops running the remaining tasks on that host." } }
+    - { id: b, text: { en: "Both installation tasks run, and srv-b ends up with both the snmpd and the net-snmp packages." } }
+    - { id: c, text: { en: "The apt task is skipped, dnf installs net-snmp, and the snmpd service is started and enabled at boot." } }
+    - { id: d, text: { en: "Both installation tasks are skipped, because conditions are evaluated with the facts of the control node." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `when` evaluates its condition for each host with that host's facts. On srv-b, `os_family` is `RedHat`, so the apt task is skipped and the dnf task installs net-snmp. The last task has no condition and runs on every host: it ensures snmpd is running and enabled at boot.
+  options:
+    a: { en: "A task whose `when` condition is false is skipped, not run, so it cannot fail." }
+    b: { en: "Only the task whose condition is true for the host runs; the Debian task is skipped on srv-b." }
+    d: { en: "Facts are gathered from each managed host, and conditions use the facts of the host being processed." }
+references:
+  - title: "Conditionals"
+    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_conditionals.html
+  - title: "ansible.builtin.service module – Manage services"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/service_module.html

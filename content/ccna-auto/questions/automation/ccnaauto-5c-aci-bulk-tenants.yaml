@@ -1,0 +1,52 @@
+id: ccnaauto-5c-aci-bulk-tenants
+objective: "5.7.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A network engineer at a logistics company runs the Python script in the exhibit against the APIC of a Cisco ACI fabric. `PASSWORD` is read from an environment variable earlier in the script.
+
+    Which workflow does the script automate?
+exhibits:
+  - id: code
+    title: { en: "Python script" }
+    body: |
+      ```text
+      import requests
+
+      APIC = "https://apic1.example.com"
+      s = requests.Session()
+      s.verify = "/etc/ssl/certs/lab-ca.pem"
+
+      login = {"aaaUser": {"attributes": {"name": "netops", "pwd": PASSWORD}}}
+      s.post(f"{APIC}/api/aaaLogin.json", json=login).raise_for_status()
+
+      with open("tenants.txt") as f:
+          for line in f:
+              name = line.strip()
+              body = {"fvTenant": {"attributes": {"name": name}}}
+              r = s.post(f"{APIC}/api/mo/uni.json", json=body)
+              print(name, r.status_code)
+
+      s.post(f"{APIC}/api/aaaLogout.json",
+             json={"aaaUser": {"attributes": {"name": "netops"}}})
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It logs in, reads every tenant of the fabric, writes their names to tenants.txt, and logs out." } }
+    - { id: b, text: { en: "It logs in, creates one local APIC user account for each name in tenants.txt, and logs out." } }
+    - { id: c, text: { en: "It logs in, creates or updates one tenant for each name in tenants.txt, prints each status code, and logs out." } }
+    - { id: d, text: { en: "It logs in, deletes the tenant named on each line of tenants.txt, prints each status code, and logs out." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      The script logs in with `aaaLogin` (the session keeps the returned `APIC-cookie`), then reads `tenants.txt` line by line and posts an `fvTenant` object with that name to the policy universe `uni`. On the APIC REST API, a POST to `/api/mo/uni` with an object in the body creates it, or updates it when it already exists. The last call ends the session with `aaaLogout`.
+  options:
+    a: { en: "The file is opened for reading and the only requests that carry tenants are POSTs; listing tenants would need a GET on `/api/class/fvTenant.json`." }
+    b: { en: "`aaaUser` appears only in the login and logout bodies; the objects posted to `uni` are of class `fvTenant`, which are tenants." }
+    d: { en: "Deleting an object needs `\"status\": \"deleted\"` in its attributes or an HTTP DELETE; these bodies only carry a name." }
+references:
+  - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API [Cisco Application Policy Infrastructure Controller (APIC)]"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html

@@ -1,0 +1,36 @@
+id: ccnaauto-2c-ts-auth-redirect-offhost
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Python script reads reports with `requests.get("https://api.example.com/v2/reports", headers={"Authorization": "Bearer " + token})`. The operations team has moved the reporting service, and `api.example.com` now answers this request with:
+
+    ```text
+    HTTP/1.1 302 Found
+    Location: https://reports.example.net/v2/reports
+    ```
+
+    The script now ends with `401 Unauthorized` from `reports.example.net`. The same token works when the engineer sends it with curl directly to `https://reports.example.net/v2/reports`.
+
+    What is the cause of the `401`?
+body:
+  options:
+    - { id: a, text: { en: "The token expired while the redirect was processed, so it must be renewed before each call." } }
+    - { id: b, text: { en: "requests does not follow redirects for GET, so the `401` was returned by `api.example.com`." } }
+    - { id: c, text: { en: "requests removed the `Authorization` header when it followed the redirect to another host." } }
+    - { id: d, text: { en: "The new service expects the token in a query parameter instead of a header." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "requests follows redirects by default for every method except HEAD, but it removes `Authorization` headers when the redirect leads off-host, so that credentials are not leaked to another server. The second request reached `reports.example.net` without the token, hence `401`. The fix is to call the new host directly (after checking that it is legitimate)."
+  options:
+    a: { en: "The same token still works with curl, so it has not expired." }
+    b: { en: "requests follows redirects for GET by default; the `401` came from the new host, as the script shows." }
+    d: { en: "curl sent the token in the `Authorization` header and the new host accepted it." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

@@ -1,0 +1,37 @@
+id: ccnacyber-4d-api-sequence-match
+objective: "4.9.4"
+type: dragdrop
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An EDR records Windows API call sequences made by four unknown processes on different hosts. The calls are listed in the order the processes made them.
+
+    Match each API call sequence with the behaviour it indicates. Each behaviour can be used once or not at all.
+body:
+  reuse: false
+  items:
+    - { id: cred, text: { en: "Credential theft from the memory of a system process" } }
+    - { id: keys, text: { en: "Capture of the user's keystrokes" } }
+    - { id: inject, text: { en: "Code injection into another running process" } }
+    - { id: persist, text: { en: "Automatic start at each logon of the user" } }
+    - { id: encrypt, text: { en: "Encryption of the user's documents" } }
+    - { id: download, text: { en: "Download of a file from a web server" } }
+  targets:
+    - { id: t1, text: { en: "OpenProcess (lsass.exe) → CreateFileW (C:\\Windows\\Temp\\d.dmp) → MiniDumpWriteDump" } }
+    - { id: t2, text: { en: "SetWindowsHookExW (WH_KEYBOARD_LL) → GetForegroundWindow → WriteFile (%TEMP%\\k.log)" } }
+    - { id: t3, text: { en: "OpenProcess (explorer.exe) → VirtualAllocEx → WriteProcessMemory → CreateRemoteThread" } }
+    - { id: t4, text: { en: "RegOpenKeyExW (HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run) → RegSetValueExW" } }
+answer:
+  mapping: { t1: cred, t2: keys, t3: inject, t4: persist }
+explanation:
+  correct:
+    en: "MiniDumpWriteDump writes a process's memory to a file; aimed at lsass.exe, whose memory holds credential material after logons, it is credential dumping. SetWindowsHookExW with WH_KEYBOARD_LL installs a hook that monitors low-level keyboard input, and writing the captured keys to a file, together with the window in the foreground, is a keylogger. VirtualAllocEx, WriteProcessMemory and CreateRemoteThread allocate memory in another process, write code there and run it as a new thread: injection. Writing a value under the user's Run key makes a program start at each of that user's logons."
+  options:
+    encrypt: { en: "Encrypting documents would show file enumeration, reads, encryption calls and rewrites of many files; no sequence here does that." }
+    download: { en: "A download shows HTTP or URL download calls followed by a file write; none of the sequences contacts a web server." }
+references:
+  - title: "SetWindowsHookExW function (winuser.h) - Win32 apps"
+    url: https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowshookexw
+  - title: "OS Credential Dumping: LSASS Memory, Sub-technique T1003.001 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1003/001/

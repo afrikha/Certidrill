@@ -1,0 +1,46 @@
+id: ccnacyber-4b-x-strip-http-headers
+objective: "4.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An analyst followed the TCP stream of an executable download, selected only the server-to-client direction, chose Raw, and saved the data. The response uses neither content encoding nor chunked transfer coding. The exhibit shows the beginning of the saved file.
+
+    What must the analyst do to obtain the executable exactly as the server sent it?
+exhibits:
+  - id: ex1
+    title: { en: "Beginning of the saved file" }
+    body: |
+      ```text
+      analyst$ xxd download.raw | head -7
+      00000000: 4854 5450 2f31 2e31 2032 3030 204f 4b0d  HTTP/1.1 200 OK.
+      00000010: 0a43 6f6e 7465 6e74 2d54 7970 653a 2061  .Content-Type: a
+      00000020: 7070 6c69 6361 7469 6f6e 2f78 2d6d 7364  pplication/x-msd
+      00000030: 6f77 6e6c 6f61 640d 0a43 6f6e 7465 6e74  ownload..Content
+      00000040: 2d4c 656e 6774 683a 2037 3332 3136 0d0a  -Length: 73216..
+      00000050: 0d0a 4d5a 9000 0300 0000 0400 0000 ffff  ..MZ............
+      00000060: 0000 b800 0000 0000 0000 4000 0000 0000  ..........@.....
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove bytes 0x00 to 0x51, up to the empty line, so that the file starts with 4d5a" } }
+    - { id: b, text: { en: "Remove the first 54 bytes, which hold the Ethernet, IPv4 and TCP headers" } }
+    - { id: c, text: { en: "Remove only the status line, so that the file starts with Content-Type" } }
+    - { id: d, text: { en: "Keep the file as it is, because Windows ignores the HTTP headers" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Follow TCP Stream saves the application data, so the server's data begins with the HTTP status line and headers. The headers end with an empty line (0d0a 0d0a at offsets 0x4e to 0x51), and the body starts at 0x52 with 4d5a, the MZ bytes of a Windows executable. After the cut, the file should be exactly 73,216 bytes, the Content-Length, which confirms the extraction."
+  options:
+    b:
+      en: "A stream save contains no Ethernet, IP or TCP headers; those lower layers are never part of the followed data."
+    c:
+      en: "Every header line belongs to the HTTP message, not to the file; the body begins only after the empty line."
+    d:
+      en: "An executable must start with its own header; with 82 bytes of HTTP text in front it is not a valid file and its hash will not match."
+references:
+  - title: "7.2. Following Protocol Streams"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html
+  - title: "PE Format - Win32 apps"
+    url: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format

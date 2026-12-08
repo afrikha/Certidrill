@@ -1,0 +1,46 @@
+id: ccnaauto-5d-sd-assistant-429
+objective: "5.14.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script must update a setting on 300 networks of one Meraki organization. An AI assistant analyzed the first run and produced this diagram and recommendation:
+
+    ```text
+    Script                                    Meraki Dashboard API
+      |  par [one thread per network: 300 threads]     |
+      | 1. PUT /api/v1/networks/{networkId}/...        |
+      |----------------------------------------------->|
+      | 2. 200 OK              (a few calls)           |
+      |<- - - - - - - - - - - - - - - - - - - - - - - -|
+      | 2'. 429 Too Many Requests  (most calls)        |
+      |<- - - - - - - - - - - - - - - - - - - - - - - -|
+      |  end par                                       |
+
+    Assistant: "The 429 responses mean that the API is overloaded by
+    other customers. Resend every failed call immediately, in parallel,
+    until each one returns 200."
+    ```
+
+    What is wrong with the recommendation?
+body:
+  options:
+    - { id: a, text: { en: "Nothing: immediate parallel retries are the fastest way to finish the job" } }
+    - { id: b, text: { en: "429 means the key lacks write access, so the script needs a key with full organization access" } }
+    - { id: c, text: { en: "429 means this client exceeded the rate limit, so it must slow down and wait before retrying" } }
+    - { id: d, text: { en: "429 means another administrator locked the networks, so the script must wait for an unlock event" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `429 Too Many Requests` means that the client sent too many requests in a given time. The Meraki Dashboard API allows ten calls per second per organization, and 300 parallel calls exceed it. Immediate parallel retries keep exceeding the limit; the script must pace its calls and wait before retrying, honoring `Retry-After` when the response includes it.
+  options:
+    a: { en: "Retrying at once and in parallel sends even more requests in the same second and keeps triggering 429." }
+    b: { en: "Some calls succeeded with the same key, and missing permissions are reported with 401 or 403, not 429." }
+    d: { en: "429 is about request rate, not locks; the API does not send unlock events to the script." }
+references:
+  - title: "How to Use the Cisco Meraki Dashboard API"
+    url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+  - title: "RFC 6585: Additional HTTP Status Codes"
+    url: https://www.rfc-editor.org/rfc/rfc6585.html

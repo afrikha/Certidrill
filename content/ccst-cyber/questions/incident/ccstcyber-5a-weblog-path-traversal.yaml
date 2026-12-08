@@ -1,0 +1,47 @@
+id: ccstcyber-5a-weblog-path-traversal
+objective: "5.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The SIEM of a small publisher flags the web server access log entries in the exhibit. The page `download.php` lets visitors download the PDF reports of the `reports` folder.
+
+    What do these entries show?
+  fr: |
+    Le SIEM d'un petit éditeur signale les entrées du journal d'accès du serveur web présentées dans la pièce. La page `download.php` permet aux visiteurs de télécharger les rapports PDF du dossier `reports`.
+
+    Que montrent ces entrées ?
+exhibits:
+  - id: access
+    title: { en: "Web server access log", fr: "Journal d'accès du serveur web" }
+    body: |
+      ```text
+      198.51.100.23 - - [08/Dec/2026:10:15:31 +0000] "GET /download.php?file=report-2026.pdf HTTP/1.1" 200 48211 "-" "Mozilla/5.0"
+      198.51.100.23 - - [08/Dec/2026:10:15:33 +0000] "GET /download.php?file=../../../../etc/passwd HTTP/1.1" 200 1843 "-" "Mozilla/5.0"
+      198.51.100.23 - - [08/Dec/2026:10:15:34 +0000] "GET /download.php?file=..%2f..%2f..%2f..%2fetc%2fshadow HTTP/1.1" 403 199 "-" "Mozilla/5.0"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Path traversal; one request got status 200 and may have returned a system file", fr: "Traversée de répertoires ; une requête a reçu le statut 200 et a peut-être renvoyé un fichier système" } }
+    - { id: b, text: { en: "Path traversal; the server rejected every attempt with an error status", fr: "Traversée de répertoires ; le serveur a rejeté chaque tentative avec un statut d'erreur" } }
+    - { id: c, text: { en: "SQL injection attempts against the database behind the download page", fr: "Des tentatives d'injection SQL contre la base de données derrière la page de téléchargement" } }
+    - { id: d, text: { en: "A denial-of-service attack that floods the download page with requests", fr: "Une attaque par déni de service qui inonde la page de téléchargement de requêtes" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The `../` sequences, plain or URL-encoded as `%2f`, try to climb out of the reports folder to reach system files: this is path (directory) traversal. The request for `/etc/passwd` got status 200 with 1,843 bytes, so the server probably sent the file, while the request for `/etc/shadow` was refused (403). The technician should escalate: the application is vulnerable and data may have been read."
+    fr: "Les séquences `../`, en clair ou encodées en `%2f` dans l'URL, tentent de remonter hors du dossier des rapports pour atteindre des fichiers système : c'est une traversée de répertoires (path traversal). La requête pour `/etc/passwd` a reçu le statut 200 avec 1 843 octets, le serveur a donc probablement envoyé le fichier, alors que la requête pour `/etc/shadow` a été refusée (403). Le technicien doit procéder à l'escalade : l'application est vulnérable et des données ont pu être lues."
+  options:
+    b:
+      en: "Only the last request got an error (403); the `/etc/passwd` request got 200, the success status."
+      fr: "Seule la dernière requête a reçu une erreur (403) ; la requête `/etc/passwd` a reçu 200, le statut de réussite."
+    c:
+      en: "SQL injection inserts SQL syntax such as quotes and `OR` conditions into parameters; these parameters contain file paths with `../`, not SQL."
+      fr: "L'injection SQL insère dans les paramètres une syntaxe SQL comme des apostrophes et des conditions `OR` ; ces paramètres contiennent des chemins de fichiers avec `../`, pas du SQL."
+    d:
+      en: "Three requests in three seconds are not a flood; their content, not their number, is what is suspicious."
+      fr: "Trois requêtes en trois secondes ne sont pas une inondation ; c'est leur contenu, pas leur nombre, qui est suspect."
+references:
+  - title: "Path Traversal"
+    url: https://community.owasp.org/attacks/Path_Traversal

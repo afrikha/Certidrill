@@ -1,0 +1,51 @@
+id: ccnaauto-5c-cc-poll-multi
+objective: "5.7.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A network operations center runs the script in the exhibit for several days against Cisco Catalyst Center. `SERIAL` is the serial number of one core switch.
+
+    Which two statements describe the script? Choose two.
+exhibits:
+  - id: code
+    title: { en: "Python script (extract)" }
+    body: |
+      ```text
+      def new_token():
+          r = requests.post(f"{CC}/dna/system/api/v1/auth/token",
+                            auth=HTTPBasicAuth(USER, PASSWORD), verify=CA_BUNDLE)
+          return r.json()["Token"]
+
+      token = new_token()
+      while True:
+          r = requests.get(f"{CC}/dna/intent/api/v1/network-device",
+                           headers={"X-Auth-Token": token}, verify=CA_BUNDLE,
+                           params={"serialNumber": SERIAL})
+          if r.status_code == 401:
+              token = new_token()
+              continue
+          print(time.ctime(), r.json()["response"][0]["softwareVersion"])
+          time.sleep(900)
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The script requests a new token before every device query, every 15 minutes." } }
+    - { id: b, text: { en: "The token is sent to Catalyst Center in an Authorization: Bearer header on each device query." } }
+    - { id: c, text: { en: "The user name and password are sent only in token requests, in an HTTP Basic Authorization header." } }
+    - { id: d, text: { en: "Every 15 minutes, the script prints the time and the software version of one switch." } }
+    - { id: e, text: { en: "Every 15 minutes, the script upgrades the switch to the version that Catalyst Center reports." } }
+answer: { optionIds: [c, d] }
+explanation:
+  correct:
+    en: |
+      `new_token()` posts to the token endpoint with HTTP Basic authentication, the only place where the credentials appear; the token comes back in `Token` and is valid for one hour. The loop queries the device list filtered by `serialNumber`, prints the time and `softwareVersion` of the switch, and sleeps 900 seconds.
+  options:
+    a: { en: "`new_token()` runs once at start and again only when a query returns 401, not before each query." }
+    b: { en: "The token goes in the `X-Auth-Token` header, as Catalyst Center requires, not in a bearer Authorization header." }
+    e: { en: "The loop only sends GET requests and prints a value; nothing is installed on the switch." }
+references:
+  - title: "Use Catalyst Center APIs with Python"
+    url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html

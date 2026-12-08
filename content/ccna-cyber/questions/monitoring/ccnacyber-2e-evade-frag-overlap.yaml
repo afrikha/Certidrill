@@ -1,0 +1,29 @@
+id: ccnacyber-2e-evade-frag-overlap
+objective: "2.9.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A legacy packet filter in front of an industrial network blocks inbound TCP connection requests (SYN without ACK). It checks the TCP flags only in the first fragment of a fragmented packet and passes all later fragments. A capture behind the filter shows one fragmented packet to 10.40.1.5: the first fragment carries a TCP header with SYN=0 and ACK=1; the second fragment starts at offset 8 bytes, overlaps the TCP flags field, and sets SYN=1 and ACK=0. The host then answered with a SYN-ACK.
+
+    What explains the result?
+body:
+  options:
+    - { id: a, text: { en: "The first fragment was too small to hold the TCP header, so the filter never saw any TCP flags." } }
+    - { id: b, text: { en: "The host discarded the second fragment, and the SYN-ACK answered the first fragment alone." } }
+    - { id: c, text: { en: "The filter reassembled the packet before checking it, and the host then dropped the overlap." } }
+    - { id: d, text: { en: "The host let the later fragment overwrite the flags, rebuilding a SYN that the filter blocks." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "This is the overlapping fragment attack: the first fragment shows harmless flags and passes the filter, the second fragment is not checked because its offset is not zero, and a host that lets later data overwrite earlier data rebuilds a connection request. Countermeasures are to drop TCP fragments with a very small offset, or to reassemble before filtering; an IDS must likewise reassemble fragments the way the target does, or attackers use the difference to evade it."
+  options:
+    a: { en: "That describes the tiny fragment attack. Here the first fragment contained the flags (SYN=0, ACK=1); the evasion came from the overlapping second fragment." }
+    b: { en: "A first fragment with SYN=0 and ACK=1 is not a connection request, so a SYN-ACK shows that the host used the overwritten flags from the second fragment." }
+    c: { en: "A filter that reassembled first would have seen SYN=1, ACK=0 and blocked the packet. The stem states that it checks only the first fragment." }
+references:
+  - title: "RFC 1858: Security Considerations for IP Fragment Filtering"
+    url: https://www.rfc-editor.org/rfc/rfc1858
+  - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf

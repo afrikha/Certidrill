@@ -1,0 +1,42 @@
+id: ccnacyber-4b-inl-reset-too-late
+objective: "4.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Passive sensor IDS1 receives a copy of the traffic to web server 10.80.2.15 from a network tap. IDS1 detected an exploit in packet 41 and sent the resets shown in packets 44 and 45. The investigation later finds that the exploit ran on the server. The exhibit shows the tap capture.
+
+    What does the capture show?
+exhibits:
+  - id: ex1
+    title: { en: "Tap capture (Wireshark packet list)" }
+    body: |
+      ```text
+      No.  Time      Source         Destination    Protocol  Info
+      41   0.000000  198.51.100.66  10.80.2.15     TCP       51022 → 8080 [PSH, ACK] Seq=1 Ack=1 Len=612
+      42   0.000740  10.80.2.15     198.51.100.66  TCP       8080 → 51022 [PSH, ACK] Seq=1 Ack=613 Len=88
+      43   0.000802  198.51.100.66  10.80.2.15     TCP       51022 → 8080 [ACK] Seq=613 Ack=89 Len=0
+      44   0.031950  198.51.100.66  10.80.2.15     TCP       51022 → 8080 [RST] Seq=613 Win=0 Len=0
+      45   0.031952  10.80.2.15     198.51.100.66  TCP       8080 → 51022 [RST] Seq=89 Win=0 Len=0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The resets carried wrong sequence numbers, so both endpoints ignored them" } }
+    - { id: b, text: { en: "IDS1 should have sent a reset to the attacker only, not to the server" } }
+    - { id: c, text: { en: "The server reply in packet 42 proves that IDS1 is inline and failed open" } }
+    - { id: d, text: { en: "The payload was delivered and answered about 31 ms before the resets were sent" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "IDS1 analyzes a copy of the traffic, so the original packet 41 reached the server immediately, and the server answered 0.74 ms later. The resets left IDS1 about 31 ms after the exploit, when the payload had already been processed. NIST SP 800-94 notes that resets often arrive too late because the traffic must first be monitored, analyzed and detected."
+  options:
+    a:
+      en: "The sequence numbers match the session: the server's next byte is 89 and the client's is 613, as packets 42 and 43 show. The resets were valid but late."
+    b:
+      en: "Session sniping sends resets to both endpoints on purpose. Whatever the recipients, a reset cannot undo a payload that was already delivered."
+    c:
+      en: "A server reply is expected whether or not a sensor watches the link. Nothing in the capture suggests an inline device; IDS1 is described as fed by a tap."
+references:
+  - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf

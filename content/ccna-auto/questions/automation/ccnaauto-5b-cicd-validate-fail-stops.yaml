@@ -1,0 +1,38 @@
+id: ccnaauto-5b-cicd-validate-fail-stops
+objective: "5.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit summarizes a pipeline whose stages run in order. The `lab.yml` inventory points to a Cisco Modeling Labs lab. An engineer pushes a commit with a badly indented task, and the `syntax` job fails.
+
+    What is the result?
+exhibits:
+  - id: stages
+    title: { en: "Pipeline stages and jobs" }
+    body: |
+      ```text
+      validate   syntax       ansible-playbook --syntax-check site.yml
+      test       lab-test     ansible-playbook -i inventories/lab.yml site.yml
+                              pyats run job tests/site_job.py --testbed-file inventories/lab-testbed.yaml
+      deploy     production   ansible-playbook -i inventories/production.yml site.yml
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The `test` stage still runs so that the lab shows which devices the broken task would affect" } }
+    - { id: b, text: { en: "The `deploy` stage applies the last commit that passed, so production stays up to date" } }
+    - { id: c, text: { en: "The lab devices receive the tasks that come before the badly indented one, and the rest is skipped" } }
+    - { id: d, text: { en: "The later stages do not run, and no lab or production device is changed by this commit" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `--syntax-check` checks the playbook without executing it, so it touches no device. Stages run in order and a failed job stops the later stages: the broken commit never reaches the lab or production. The engineer fixes the indentation and pushes a new commit, which starts a new pipeline.
+  options:
+    a: { en: "A failed stage stops the pipeline; the test stage does not run for a commit that failed validation." }
+    b: { en: "A failed pipeline deploys nothing; it does not fall back to deploying an earlier commit." }
+    c: { en: "The syntax check does not execute any task, and the stages that would apply tasks do not run after the failure." }
+references:
+  - title: "ansible-playbook"
+    url: https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html

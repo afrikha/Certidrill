@@ -1,0 +1,39 @@
+id: ccnaauto-6c-conn-vpn-overlap
+objective: "6.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A remote engineer connects to the corporate VPN from home. The VPN gives the laptop a route to the corporate range 192.168.0.0/16. The engineer can reach the corporate test server 192.168.20.10, but connections to the corporate controller at 192.168.1.40 time out, although colleagues in the office reach it. The exhibit shows the laptop's routing table.
+
+    What is the cause?
+exhibits:
+  - id: routes
+    title: { en: "Laptop routing table" }
+    body: |
+      ```text
+      $ ip route
+      default via 192.168.1.1 dev wlan0 proto dhcp metric 600
+      192.168.0.0/16 dev tun0 scope link
+      192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.23 metric 600
+      198.51.100.5 via 192.168.1.1 dev wlan0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The home LAN uses 192.168.1.0/24, a longer match than the VPN route, so traffic to 192.168.1.40 stays on the home network" } }
+    - { id: b, text: { en: "The VPN tunnel drops packets larger than its MTU, so only small exchanges with 192.168.20.10 succeed" } }
+    - { id: c, text: { en: "The corporate DNS server is not used while the VPN is connected, so the controller's name does not resolve" } }
+    - { id: d, text: { en: "The route to the VPN headend 198.51.100.5 sends all corporate traffic through the home router" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The routing table chooses the longest matching prefix. 192.168.20.10 matches only 192.168.0.0/16 and goes into `tun0`, but 192.168.1.40 also matches the home LAN 192.168.1.0/24 on `wlan0`, which is more specific, so the packets never enter the tunnel. The subnets overlap; renumbering the home LAN, or reaching the controller by another address, fixes it.
+  options:
+    b: { en: "The engineer connects by address and the connection itself times out; an MTU problem lets connections open and stalls only large transfers." }
+    c: { en: "The controller is reached by its address 192.168.1.40, so name resolution plays no part in this failure." }
+    d: { en: "That host route only carries the tunnel's own encrypted packets to the headend; traffic to 192.168.20.10 goes through `tun0` and works." }
+references:
+  - title: "Configure Secure Client with Split Tunneling on an ASA"
+    url: https://www.cisco.com/c/en/us/support/docs/security/anyconnect-secure-mobility-client/119006-configure-anyconnect-00.html

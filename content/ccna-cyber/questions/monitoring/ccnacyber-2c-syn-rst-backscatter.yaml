@@ -1,0 +1,38 @@
+id: ccnacyber-2c-syn-rst-backscatter
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The web server 203.0.113.10 receives a flood of TCP SYN segments, and its backlog of half-open connections is full. In the capture, most sources, such as 192.0.2.77, never answer the server's SYN-ACK. A few sources, such as 198.51.100.40, answer it with a reset.
+
+    What best explains the reset sent by 198.51.100.40?
+exhibits:
+  - id: cap
+    title: { en: "tcpdump -n -S (absolute sequence numbers) on the server's segment (extract)" }
+    body: |
+      ```text
+      14:22:31.004112 IP 198.51.100.40.51544 > 203.0.113.10.443: Flags [S], seq 2849110, win 64240, length 0
+      14:22:31.004120 IP 203.0.113.10.443 > 198.51.100.40.51544: Flags [S.], seq 7712004, ack 2849111, win 65160, length 0
+      14:22:31.004298 IP 192.0.2.77.40813 > 203.0.113.10.443: Flags [S], seq 1180332, win 64240, length 0
+      14:22:31.004305 IP 203.0.113.10.443 > 192.0.2.77.40813: Flags [S.], seq 4401298, ack 1180333, win 65160, length 0
+      14:22:31.031877 IP 198.51.100.40.51544 > 203.0.113.10.443: Flags [R], seq 2849111, win 0, length 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "198.51.100.40 is the attacker, which resets its own connections to free resources for more SYNs." } }
+    - { id: b, text: { en: "198.51.100.40 is a real host whose address was spoofed: it never sent the SYN, so it rejects the SYN-ACK." } }
+    - { id: c, text: { en: "198.51.100.40 completed the handshake and then closed the session normally." } }
+    - { id: d, text: { en: "The server reset the half-open connection because its SYN-RECEIVED timer expired." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "In a SYN flood the attacker forges the source addresses. When a forged address belongs to a live host, that host receives a SYN-ACK for a connection it never opened and answers with a reset, which frees the server's entry; RFC 4987 notes this, and attackers therefore prefer unreachable addresses such as 192.0.2.77 here. The reset's sequence number 2849111 is exactly the server's acknowledgment number, the normal reply to an unexpected SYN-ACK."
+  options:
+    a: { en: "An attacker that spoofs its sources does not receive the SYN-ACKs. Resetting would also free the server's entries, the opposite of what a SYN flood wants." }
+    c: { en: "198.51.100.40 never sent the final ACK of the handshake, and a normal close uses FIN segments, not an immediate reset." }
+    d: { en: "The reset comes from 198.51.100.40 to the server, as the source and destination fields show; the server did not send it." }
+references:
+  - title: "RFC 4987: TCP SYN Flooding Attacks and Common Mitigations"
+    url: https://www.rfc-editor.org/rfc/rfc4987

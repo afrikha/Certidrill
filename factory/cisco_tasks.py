@@ -1,4 +1,4 @@
-"""Cisco task generation (CCNA), modelled on gcp_tasks.py / gcp_fix.py. Usage:
+"""Cisco task generation (CCNA, CCST, CCNA Automation, CCNA Cybersecurity), modelled on gcp_tasks.py / gcp_fix.py. Usage:
   python3 factory/cisco_tasks.py write <cert>   -> C- and Q- tasks (make_tasks.py), adapted to BRIEF-CISCO + BRIEF-EN-ONLY
   python3 factory/cisco_tasks.py quiz <cert>    -> QZ- tasks
   python3 factory/cisco_tasks.py fix <cert>     -> FIX-<cert>-bank-<domain> and FIX-<cert>-course tasks
@@ -6,14 +6,15 @@ Prints the task ids."""
 import os, sys, subprocess, json, yaml
 
 ROOT = "/home/user/Certidrill"
-TODAY = "2026-12-07"
+TODAY = "2026-12-08"
 mode, cert = sys.argv[1], sys.argv[2]
 bp = yaml.safe_load(open(f"{ROOT}/content/{cert}/blueprint.yaml"))
 en_only = bp["certification"].get("languages", ["en", "fr"]) == ["en"]
 title = bp["certification"]["title"]
 formats = [t for t, m in bp["blueprint"]["typeMix"].items() if t != "single" and (m or {}).get("max", 0) > 0]
 BRIEFS = "`factory/BRIEF-CISCO.md`" + (" and `factory/BRIEF-EN-ONLY.md`" if en_only else "")
-DOCS = "the Cisco documentation and the standards named in factory/BRIEF-CISCO.md rule 2 (www.cisco.com, developer.cisco.com, documentation.meraki.com, RFCs, IEEE, docs.ansible.com)"
+DOCS = ("the Cisco documentation and the standards named in factory/BRIEF-CISCO.md rule 2 (www.cisco.com, developer.cisco.com, documentation.meraki.com, RFCs, IEEE, docs.ansible.com)"
+        + ("" if cert == "ccna" else " and the additional sources of its section \"Other Cisco certifications\" (hosts accepted by `lib/vendors.ts`, cisco entry)"))
 TYPES = ("Types: `single` (4 options), `multi` (\"Choose two.\"/\"Choose three.\", 5 options for two answers, 6 for three), "
          "`dragdrop` (matching) and `ordering`, all scored all or nothing: no per-element scoring NOTE.")
 
@@ -27,13 +28,16 @@ def write(name, text):
 # configure/troubleshoot topics weigh more than describe topics. A topic's count is split equally among its
 # lettered sub-topics. make_tasks.py splits per objective, which gives a four-sub-topic topic four times the
 # questions of a one-objective topic: not suited to the CCNA outline.
-TOPIC_WEIGHT = {
+TOPIC_WEIGHTS = {"ccna": {
     "1.1": 1.0, "1.2": 0.6, "1.3": 1.4, "1.4": 1.2, "1.5": 1.2, "1.6": 0.8, "1.7": 0.8,
     "2.1": 1.2, "2.2": 1.0, "2.3": 0.7, "2.4": 1.0, "2.5": 1.2,
     "3.1": 1.0, "3.2": 1.0, "3.3": 1.4, "3.4": 0.6,
     "4.1": 1.0, "4.2": 0.6, "4.3": 1.2, "4.4": 0.8, "4.5": 0.8, "4.6": 1.4, "4.7": 1.2,
     "5.1": 1.0, "5.2": 1.0, "5.3": 1.0, "5.4": 0.9, "5.5": 1.1, "5.6": 1.0,
-}
+}}
+# Other certifications: equal weight per topic unless set here.
+TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
+NETWORK = cert in ("ccna", "ccst-net")
 
 
 def questions():
@@ -102,9 +106,11 @@ if mode == "write":
             s = s.replace(f"each in English and French (`content/{cert}/course/chapters/<id>.en.md` and `.fr.md`)", f"**in English only** (`content/{cert}/course/chapters/<id>.en.md`, no `.fr.md`)")
             s += "\n**English only**: localized fields `{ en: … }` only, no `fr` key, no `.fr.md` file (see `factory/BRIEF-EN-ONLY.md`).\n"
         if t.startswith("Q-"):
-            s += f"\n{TYPES} Model files for `dragdrop` and `ordering`: grep `type: dragdrop` / `type: ordering` in `content/aif-c01/questions/` (format only). Use exhibits (```` ```text ```` blocks with `show` output or configuration) in about a third of the questions, as BRIEF-CISCO rule 5–6 says.\n"
-        if t.startswith("C-"):
+            s += f"\n{TYPES} Model files for `dragdrop` and `ordering`: grep `type: dragdrop` / `type: ordering` in `content/aif-c01/questions/` (format only). Use exhibits (```` ```text ```` blocks: `show` output, configuration, logs, command or tool output, code) in about a third of the questions where the topic allows, as BRIEF-CISCO rule 5–6 says.\n"
+        if t.startswith("C-") and NETWORK:
             s += "\nIOS XE commands in ```` ```text ```` blocks with the device prompt; every command, keyword and default value checked on the Cisco command reference or configuration guide.\n"
+        elif t.startswith("C-"):
+            s += "\nEvery command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.\n"
         s += (f"\nCurrent names and retired products: last bullet of `factory/profiles/{cert}.md`. Verify facts on {DOCS} with WebFetch (today is {TODAY}); "
               f"before writing questions, grep the stems already in `content/{cert}/questions/` and test different decisions. "
               f"Report doubts in `factory/reports/<task id>.md`. **Final answer: ONE line** (count or files, check result, main doubt).\n")
@@ -132,7 +138,7 @@ Write `content/{cert}/quizzes/{cid}.yaml`: 10 questions, ids `{short}-qz-{num}-0
 - Chapter objectives (each tested at least once): {', '.join(c['objectives'])}.
 - Read first and do NOT repeat the mock-exam questions of these objectives (grep the codes in `content/{cert}/questions/`, all subfolders): a different decision, a different trap, different wording.
 - {TYPES} Positions 6–10 use at least two formats among {', '.join(formats)}.
-- Positions 1–5: difficulty 1→2, consolidation of what the chapter teaches. Positions 6–10: difficulty 3, as hard as the hardest real CCNA questions (exhibits with `show` output or configuration welcome), 10 = hardest.
+- Positions 1–5: difficulty 1→2, consolidation of what the chapter teaches. Positions 6–10: difficulty 3, as hard as the hardest real {title} questions (exhibits welcome), 10 = hardest.
 - Facts current on {TODAY}, verified with WebFetch on {DOCS}; references only to pages you fetched; never a retired product as the correct answer.
 
 Check: `npx tsx factory/check-quiz.ts {cert} {cid}` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity, subnetting arithmetic) and re-run the check.
@@ -142,7 +148,10 @@ Write only the quiz file and `factory/reports/QZ-{cert}-{cid}.md` (doubts, unver
     print(" ".join(ids))
 
 elif mode == "fix":
-    common = f"""Read `factory/BRIEF.md`, {BRIEFS} and `factory/profiles/{cert}.md` (last bullet: current names, retired products). Verify every change on {DOCS} with WebFetch, and every IOS XE command and keyword on the Cisco command reference. Fix only what the docs confirm; if a deciding fact cannot be confirmed, rewrite so nothing depends on it. Keep ids, objectives, types, difficulty, section markers and `status: draft`. Do not create or delete files. No git, no sub-agents, no model identifier in any file. Also read the "review / FIX notes" section of `factory/cisco-pipeline.md` (orchestrator notes, settled facts).
+    PIPELINE = ("the \"review / FIX notes\" section of `factory/cisco-pipeline.md`" if cert == "ccna"
+                else f"the Decisions section and the `{cert}` rows of the Runs and Review / FIX notes sections of `factory/cisco2-pipeline.md`")
+    BILINGUAL = "" if en_only else " Every fix to an English text (chapter, question, quiz) is made in the French text too, so both say the same thing."
+    common = f"""Read `factory/BRIEF.md`, {BRIEFS} and `factory/profiles/{cert}.md` (last bullet: current names, retired products). Verify every change on {DOCS} with WebFetch, and every IOS XE command and keyword on the Cisco command reference. Fix only what the docs confirm; if a deciding fact cannot be confirmed, rewrite so nothing depends on it. Keep ids, objectives, types, difficulty, section markers and `status: draft`. Do not create or delete files. No git, no sub-agents, no model identifier in any file. Also read {PIPELINE} (orchestrator notes, settled facts).{BILINGUAL}
 """
     ids = []
     for d in bp["domains"]:

@@ -1,0 +1,58 @@
+id: ccnaauto-5d-nc-getconfig-no-state
+objective: "5.10.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    An engineer queries router R1 over NETCONF. He expected the reply to show the operational status of GigabitEthernet2, but it does not.
+
+    ```text
+    <rpc message-id="21" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+      <get-config>
+        <source><running/></source>
+        <filter type="subtree">
+          <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+            <interface>
+              <name>GigabitEthernet2</name>
+            </interface>
+          </interfaces>
+        </filter>
+      </get-config>
+    </rpc>
+
+    <rpc-reply message-id="21" xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+      <data>
+        <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces">
+          <interface>
+            <name>GigabitEthernet2</name>
+            <description>WAN uplink</description>
+            <type xmlns:ianaift="urn:ietf:params:xml:ns:yang:iana-if-type">ianaift:ethernetCsmacd</type>
+            <enabled>true</enabled>
+          </interface>
+        </interfaces>
+      </data>
+    </rpc-reply>
+    ```
+
+    Why is the operational status missing from the reply?
+body:
+  options:
+    - { id: a, text: { en: "The subtree filter selects only the name leaf, so R1 returns no other leaf of the entry" } }
+    - { id: b, text: { en: "The get-config operation returns configuration data only, and oper-status is state data" } }
+    - { id: c, text: { en: "R1 leaves out oper-status when enabled is true, because the two leaves carry the same value" } }
+    - { id: d, text: { en: "The source must be the candidate datastore for the reply to include operational data" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      `get-config` retrieves configuration data only, from the datastore named in `source`. `oper-status` is a read-only state leaf (`config false`), so it is returned by the `get` operation, which retrieves both configuration and state data.
+  options:
+    a: { en: "A `name` leaf with a value is a content match node: it selects the matching list entry, and the reply indeed contains its description, type and enabled leaves." }
+    c: { en: "`enabled` is the configured, desired state; `oper-status` is the actual state. They are different leaves and one is never dropped because of the other." }
+    d: { en: "No configuration datastore holds state data. The candidate datastore, when it exists, holds configuration being prepared, not operational status." }
+references:
+  - title: "RFC 6241: Network Configuration Protocol (NETCONF)"
+    url: https://www.rfc-editor.org/rfc/rfc6241.html
+  - title: "RFC 8343: A YANG Data Model for Interface Management"
+    url: https://www.rfc-editor.org/rfc/rfc8343.html

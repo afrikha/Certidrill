@@ -1,0 +1,40 @@
+id: ccnacyber-4d-api-hollowing
+objective: "4.9.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A sandbox report for the file `loader.exe` contains the API trace in the exhibit. After the trace, the network section shows an HTTPS connection from `svchost.exe` (PID 4720) to 203.0.113.66.
+
+    Which conclusion is correct?
+exhibits:
+  - id: trace
+    title: { en: "API trace (sandbox report extract)" }
+    body: |
+      ```text
+      [loader.exe  PID 3016]
+      CreateProcessW        C:\Windows\System32\svchost.exe  flags=CREATE_SUSPENDED  -> PID 4720
+      NtUnmapViewOfSection  process=4720
+      VirtualAllocEx        process=4720  size=0x2E000  protect=PAGE_EXECUTE_READWRITE
+      WriteProcessMemory    process=4720  bytes=188416
+      SetThreadContext      process=4720  (main thread)
+      ResumeThread          process=4720  (main thread)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "loader.exe overwrote the svchost.exe file in System32, so every service host now runs malicious code." } }
+    - { id: b, text: { en: "svchost.exe was started by the Service Control Manager, so its connection is ordinary Windows traffic." } }
+    - { id: c, text: { en: "loader.exe debugged svchost.exe to collect crash data, which svchost.exe then uploaded." } }
+    - { id: d, text: { en: "PID 4720 runs code that loader.exe wrote into it, so its connection belongs to the malware." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "This is process hollowing: the loader creates a legitimate process in a suspended state, unmaps its memory, writes its own code into it, points the main thread at that code and resumes it. The process keeps the name and path of svchost.exe, but what runs inside is the loader's payload, so the connection to 203.0.113.66 is malware traffic. The parent, loader.exe instead of the Service Control Manager that starts services, is a second clue."
+  options:
+    a: { en: "Every call targets the memory of process 4720; nothing in the trace writes to the file on disk, and other svchost.exe processes are unaffected." }
+    b: { en: "The trace shows that loader.exe created process 4720, not the Service Control Manager." }
+    c: { en: "Crash data collection would read memory and write a dump file; here memory is unmapped, replaced and executed." }
+references:
+  - title: "Process Injection: Process Hollowing, Sub-technique T1055.012 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1055/012/

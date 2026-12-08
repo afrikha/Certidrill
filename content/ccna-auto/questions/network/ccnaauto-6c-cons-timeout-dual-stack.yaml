@@ -1,0 +1,35 @@
+id: ccnaauto-6c-cons-timeout-dual-stack
+objective: "6.9.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A health-check script must report an unreachable API within about 5 seconds. The name `api.example.com` resolves to one IPv4 address and one IPv6 address. During an outage, the server answers on neither, and the call in the exhibit raises `ConnectTimeout` only after about 10 seconds.
+
+    Why does the failure take about 10 seconds?
+exhibits:
+  - id: code
+    title: { en: "Health-check call" }
+    body: |
+      ```text
+      r = requests.get("https://api.example.com/v1/status", timeout=(5, 30))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The read timeout of 30 seconds starts as soon as the connect timeout expires and is cut short by the server" } }
+    - { id: b, text: { en: "requests retries every failed connection once by default, so the 5-second attempt runs twice" } }
+    - { id: c, text: { en: "The connect timeout is doubled automatically for `https` URLs to leave time for the TLS handshake" } }
+    - { id: d, text: { en: "The connect timeout applies to each IP address, and the two addresses of the name are tried one after the other" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      In requests, the connect timeout applies to each connection attempt to one IP address. When a name has several addresses, urllib3 tries them in turn, so a server that is unresponsive on both IPv4 and IPv6 makes the perceived connect timeout twice as long. The script should account for this, for example with a shorter connect timeout.
+  options:
+    a: { en: "The read timeout only starts after a connection is established; here no connection was ever made." }
+    b: { en: "By default, requests does not retry failed connections; retries need a configured adapter." }
+    c: { en: "The connect timeout is used as given; the TLS handshake happens after the TCP connection and is not added to it." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

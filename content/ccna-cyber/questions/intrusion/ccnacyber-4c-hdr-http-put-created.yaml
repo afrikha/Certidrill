@@ -1,0 +1,37 @@
+id: ccnacyber-4c-hdr-http-put-created
+objective: "4.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An application server of a travel agency logged the requests in the exhibit overnight. The `/uploads/` folder is served by a servlet container that runs JSP files.
+
+    What do the requests show?
+exhibits:
+  - id: log
+    title: { en: "Access log (extract)" }
+    body: |
+      ```text
+      203.0.113.77 - - [08/Dec/2026:03:12:44 +0000] "OPTIONS /uploads/ HTTP/1.1" 200 0 "-" "curl/8.5.0"
+      203.0.113.77 - - [08/Dec/2026:03:12:45 +0000] "PUT /uploads/status.jsp HTTP/1.1" 201 0 "-" "curl/8.5.0"
+      203.0.113.77 - - [08/Dec/2026:03:12:47 +0000] "GET /uploads/status.jsp?c=id HTTP/1.1" 200 54 "-" "curl/8.5.0"
+      203.0.113.77 - - [08/Dec/2026:03:12:52 +0000] "GET /uploads/status.jsp?c=cat+/etc/passwd HTTP/1.1" 200 1648 "-" "curl/8.5.0"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The PUT was refused, so the GET requests only returned an existing status page." } }
+    - { id: b, text: { en: "The OPTIONS request exploited the server, and the later requests only downloaded static files." } }
+    - { id: c, text: { en: "The client checked the allowed methods, then read the server's configuration without changing anything." } }
+    - { id: d, text: { en: "The PUT created a new server-side script, and the client then ran system commands through it." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Status 201 Created means that the PUT created a new resource, `status.jsp`, in a folder where JSP files are executed. The following GET requests pass commands (`id`, then `cat /etc/passwd`) in the `c` parameter and get output of matching sizes: the attacker uploaded and used a web shell. The PUT method must be disabled on that folder and the server investigated."
+  options:
+    a: { en: "201 is a success code; a refusal would be a 4xx code such as 403 or 405." }
+    b: { en: "OPTIONS only asks which methods are allowed. The damage comes from the PUT and from the requests to the new script." }
+    c: { en: "A PUT that returns 201 changed the server by creating a file, and the later requests run commands rather than reading configuration." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

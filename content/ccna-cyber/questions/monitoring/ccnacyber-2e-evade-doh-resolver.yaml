@@ -1,0 +1,40 @@
+id: ccnacyber-2e-evade-doh-resolver
+objective: "2.9.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The SOC of a media company detects malicious domains in the query log of its internal resolver. Workstations are configured to use only that resolver, and the firewall blocks outbound UDP and TCP port 53. A workstation infected by a remote access trojan contacts its C2 server by name every five minutes, yet no query for the C2 domain ever appears in the resolver log. Firewall logs show a short HTTPS session from the workstation to 203.0.113.53, the address of a public resolver, just before each C2 session (exhibit).
+
+    What explains the missing queries?
+exhibits:
+  - id: fw
+    title: { en: "Firewall connection log for 10.12.4.31 (extract)" }
+    body: |
+      ```text
+      Time      Source            Destination         Proto  Action  Bytes
+      08:00:02  10.12.4.31:52144  203.0.113.53:443    TCP    allow   4,210
+      08:00:03  10.12.4.31:52146  198.51.100.90:443   TCP    allow   18,734
+      08:05:02  10.12.4.31:52190  203.0.113.53:443    TCP    allow   4,198
+      08:05:03  10.12.4.31:52192  198.51.100.90:443   TCP    allow   17,902
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The trojan sends its DNS queries in ICMP echo requests, which the firewall allows outbound." } }
+    - { id: b, text: { en: "The internal resolver answered from its cache, so the repeated queries were not written to the log." } }
+    - { id: c, text: { en: "The trojan resolves the C2 name with DNS over HTTPS, so its queries travel encrypted to the public resolver." } }
+    - { id: d, text: { en: "The trojan uses a hard-coded IP address for the C2 server, so it never needs to resolve a name." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "DNS over HTTPS (DoH) carries DNS messages inside HTTPS, normally on port 443, with TLS protecting them. The queries never reach the internal resolver, port 53 blocking does not apply, and a sensor without TLS inspection sees only an HTTPS session to the public resolver. Blocking or alerting on known DoH resolvers, TLS inspection and endpoint telemetry restore visibility."
+  options:
+    a: { en: "Nothing in the evidence shows ICMP traffic, and the HTTPS session to a public resolver just before each C2 session points to encrypted DNS over HTTPS." }
+    b: { en: "Query logging records the queries that clients send, whether the answer comes from the cache or not, so cached answers would still appear." }
+    d: { en: "The trojan contacts its server by name, and a lookup to a public resolver precedes each C2 session: it does resolve a name, just not through the internal resolver." }
+references:
+  - title: "RFC 8484: DNS Queries over HTTPS (DoH)"
+    url: https://www.rfc-editor.org/rfc/rfc8484
+  - title: "Protocol Tunneling, Technique T1572 - Enterprise"
+    url: https://attack.mitre.org/techniques/T1572/

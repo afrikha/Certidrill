@@ -1,0 +1,364 @@
+chapter: 44-application-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-44-01
+    objective: "4.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A packet capture on a branch LAN shows the request in the exhibit. An inventory script sent it to a controller on TCP port 80.
+
+        What can anyone who captures this request do with the `Authorization` header?
+    exhibits:
+      - id: ex1
+        title: { en: "Captured HTTP request" }
+        body:
+          en: |
+            ```text
+            GET /api/v1/inventory HTTP/1.1
+            Host: 192.0.2.10
+            Authorization: Basic bmV0YWRtaW46QnI0bmNoLTIwMjY=
+            Accept: application/json
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Nothing useful without the controller's private key, because the header value is encrypted" } }
+        - { id: b, text: { en: "Reuse it only for a few minutes, because it is a short-lived token issued by the controller" } }
+        - { id: c, text: { en: "Decode it with Base64 and read the user name and the password in clear text" } }
+        - { id: d, text: { en: "Try to crack it offline, because it is a salted hash of the password" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          HTTP Basic authentication sends `user-id:password` encoded in Base64, and Base64 is an encoding that anyone can reverse. This value decodes to `netadmin:Br4nch-2026`. Basic authentication is acceptable only inside TLS (HTTPS); over plain HTTP the credentials are exposed to anyone on the path.
+      options:
+        a: { en: "No key is involved: Base64 is encoding, not encryption. Only TLS would have encrypted the header, and this request used plain HTTP on port 80." }
+        b: { en: "A short-lived token would be sent as a bearer token or a custom header such as `X-Auth-Token`. The Basic scheme carries the long-term user name and password with every request." }
+        d: { en: "There is no hash and no salt: decoding the value gives the password directly, with no cracking needed." }
+    references:
+      - title: "RFC 7617: The 'Basic' HTTP Authentication Scheme"
+        url: https://www.rfc-editor.org/rfc/rfc7617
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-44-02
+    objective: "4.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trainer explains to a network automation team why cross-site scripting (XSS) and cross-site request forgery (CSRF) are often confused, even though both involve the victim's browser.
+
+        Which statement describes the difference between the two attacks?
+    body:
+      options:
+        - { id: a, text: { en: "XSS forges a request from another site, while CSRF injects a script into the pages of the trusted site" } }
+        - { id: b, text: { en: "XSS runs the attacker's script inside the trusted site, while CSRF makes the browser send a forged request and injects no code" } }
+        - { id: c, text: { en: "XSS changes the statements that the database runs, while CSRF runs the attacker's script in the browser" } }
+        - { id: d, text: { en: "XSS is prevented by serving the site over HTTPS, while CSRF is prevented by encoding the output of each page" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In XSS, untrusted data placed in a page without encoding lets the attacker's script run in the context of the trusted site, where it can read the page and act as the user. In CSRF, a page of another site makes the victim's browser send a state-changing request; the browser adds the session cookie by itself, and no code is injected into the target site.
+      options:
+        a: { en: "This swaps the two attacks: the script injection is XSS, the forged cross-site request is CSRF." }
+        c: { en: "Changing the statements that the database runs is SQL injection, not XSS." }
+        d: { en: "HTTPS stops neither attack. Output encoding is the main defence against XSS; CSRF needs anti-CSRF tokens, origin checks or `SameSite` cookies." }
+    references:
+      - title: "Cross-Site Request Forgery Prevention"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+      - title: "Cross Site Scripting Prevention"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-44-03
+    objective: "4.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Python script calls the REST API of Cisco Catalyst Center at `https://cc.example.com` with `requests`. The controller's certificate is issued by the company's internal certificate authority, and each call fails with `requests.exceptions.SSLError` because the certificate cannot be verified. The internal CA certificate is available on the automation server as `/etc/pki/corp-root-ca.pem`.
+
+        Which change fixes the error and keeps the controller authenticated?
+    body:
+      options:
+        - { id: a, text: { en: "Add `verify=False` to each call so that the certificate is not checked" } }
+        - { id: b, text: { en: "Add `cert=\"/etc/pki/corp-root-ca.pem\"` to each call" } }
+        - { id: c, text: { en: "Change the base URL to `http://cc.example.com` so that no certificate is involved" } }
+        - { id: d, text: { en: "Add `verify=\"/etc/pki/corp-root-ca.pem\"` to each call" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `verify` argument of `requests` accepts the path of a CA bundle. With the internal CA certificate as the trusted CA, the controller's certificate validates, so the traffic stays encrypted and the script still knows it is talking to the real controller.
+      options:
+        a: { en: "`verify=False` keeps the encryption but accepts any certificate, so a man-in-the-middle could present its own certificate and capture the credentials and token." }
+        b: { en: "`cert` provides a client-side certificate (and its key) that the script presents to the server. It does not change which CAs the script trusts for the server's certificate." }
+        c: { en: "Plain HTTP removes both encryption and server authentication: the credentials and the token would cross the network in clear text." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-44-04
+    objective: "4.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A penetration test of a network inventory portal finds a stored cross-site scripting flaw. The injected script reads `document.cookie` and sends the session cookie to an external host, where the tester reuses the session. The developers will fix the output encoding in the next release. Until then, they want to prevent scripts in the page from reading the session cookie.
+
+        Which attribute should they add to the session cookie?
+    body:
+      options:
+        - { id: a, text: "`HttpOnly`" }
+        - { id: b, text: "`Secure`" }
+        - { id: c, text: "`SameSite=Strict`" }
+        - { id: d, text: "`Max-Age=900`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `HttpOnly` tells the browser not to expose the cookie to scripts through `document.cookie`, so an injected script can no longer steal the session identifier. It only limits the damage: the script still runs in the portal's origin and can send requests as the user, so the output encoding must still be fixed.
+      options:
+        b: { en: "`Secure` makes the browser send the cookie only over HTTPS. Scripts on the page can still read it." }
+        c: { en: "`SameSite=Strict` stops the cookie from being sent with cross-site requests, a CSRF defence. It does not hide the cookie from a script that runs on the portal itself." }
+        d: { en: "A shorter lifetime limits how long a stolen session cookie remains valid, but the script can still read and send it." }
+    references:
+      - title: "Session Management"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-44-05
+    objective: "4.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In an Ansible repository, `group_vars/routers.yml` defines about twenty variables, including `ansible_password: Cisco-Lab-42` in clear text. The password must stay in the Git repository, but only in encrypted form, and the other variables of the file must stay readable in code reviews. The playbooks must keep using the password.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `ansible-vault encrypt group_vars/routers.yml` and commit the encrypted file" } }
+        - { id: b, text: { en: "Add `no_log: true` to every task that uses `ansible_password`, so that the value never appears in the output" } }
+        - { id: c, text: { en: "Run `ansible-vault encrypt_string --vault-password-file vault_pass.txt 'Cisco-Lab-42' --name 'ansible_password'` and paste its output in place of the variable" } }
+        - { id: d, text: { en: "Store the password encoded with the `ansible.builtin.b64encode` filter and decode it in the playbooks" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `ansible-vault encrypt_string` encrypts a single value and formats it as a `!vault` variable that can be pasted into a variables file. The rest of the file stays in plain text, and Ansible decrypts the value when the playbook runs with the vault password. The vault password file itself must stay out of the repository.
+      options:
+        a: { en: "`ansible-vault encrypt` encrypts the whole file, so the other twenty variables would no longer be readable in code reviews." }
+        b: { en: "`no_log` hides a task's values from Ansible's output and logs. The password would still be stored in clear text in the repository." }
+        d: { en: "Base64 is encoding, not encryption: anyone who reads the repository can decode the value without any key." }
+    references:
+      - title: "Encrypting content with Ansible Vault — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/vault_guide/vault_encrypting_content.html
+      - title: "Frequently Asked Questions — Ansible Community Documentation"
+        url: https://docs.ansible.com/ansible/latest/reference_appendices/faq.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-44-06
+    objective: "4.10.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A security team classifies the findings of a test of a network operations portal against the OWASP Top 10:2025.
+
+        Match each finding with its OWASP Top 10:2025 category. Each category can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: bac, text: { en: "Broken Access Control" } }
+        - { id: inj, text: { en: "Injection" } }
+        - { id: crypto, text: { en: "Cryptographic Failures" } }
+        - { id: authn, text: { en: "Authentication Failures" } }
+        - { id: misconf, text: { en: "Security Misconfiguration" } }
+        - { id: supply, text: { en: "Software Supply Chain Failures" } }
+      targets:
+        - id: t1
+          text: { en: "A \"test my webhook URL\" feature makes the server send a request to any URL a user enters; the tester uses it to read `http://10.0.0.5/admin` on the internal network." }
+        - id: t2
+          text: { en: "A troubleshooting page passes the address that the user types to `ping` through a shell; the input `192.0.2.1; cat /etc/passwd` returns the content of the file." }
+        - id: t3
+          text: { en: "The portal stores its users' passwords as unsalted MD5 hashes; after a database dump leaks, most passwords are recovered within hours." }
+        - id: t4
+          text: { en: "Attackers replay thousands of user name and password pairs stolen from another site against the login API, which neither limits failed attempts nor offers multifactor authentication." }
+    answer:
+      mapping: { t1: bac, t2: inj, t3: crypto, t4: authn }
+    explanation:
+      correct:
+        en: |
+          t1 is server-side request forgery (SSRF): in the 2025 edition it is no longer a category of its own but part of Broken Access Control. t2 is OS command injection, in the Injection category with SQL injection and XSS. t3 is a weak, unsalted, fast hash used for passwords, a Cryptographic Failure (OWASP lists weakly hashed password stores there). t4 is credential stuffing against a login with no throttling and no MFA, an Authentication Failure.
+      options:
+        misconf: { en: "Security Misconfiguration covers default accounts, verbose errors, unneeded features and missing security headers. None of the four findings is a configuration default; each is a flaw of the code or the design." }
+        supply: { en: "Software Supply Chain Failures covers vulnerable or compromised libraries, images and build tools. No finding involves a third-party component." }
+    references:
+      - title: "A01 Broken Access Control - OWASP Top 10:2025"
+        url: https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/
+      - title: "A04 Cryptographic Failures - OWASP Top 10:2025"
+        url: https://top10.owasp.org/2025/A04_2025-Cryptographic_Failures/
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-44-07
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A change-request portal written in Python authenticates its own users. The developers must store the passwords with the standard library so that a dump of the user table does not reveal them, and check them at each login. The portal never needs to recover a password.
+
+        Which five steps, from account creation to a later successful login, should the portal perform, in order? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: cmp, text: { en: "Compare the new value with the stored value by using `hmac.compare_digest()`." } }
+        - { id: salt, text: { en: "Generate a 16-byte random salt with `os.urandom(16)`." } }
+        - { id: store, text: { en: "Store the salt, the cost parameters and the derived value in the user's record." } }
+        - { id: newsalt, text: { en: "Generate a new salt with `os.urandom(16)` and derive a value from the submitted password with `hashlib.scrypt()` and that salt." } }
+        - { id: derive, text: { en: "Derive a value from the password with `hashlib.scrypt()`, the salt and the chosen cost parameters." } }
+        - { id: decrypt, text: { en: "Decrypt the stored value with the salt to recover the password, then compare it with the submitted password." } }
+        - { id: rederive, text: { en: "Derive a value from the submitted password with `hashlib.scrypt()`, using the salt and the cost parameters read from the user's record." } }
+    answer:
+      sequence: [salt, derive, store, rederive, cmp]
+    explanation:
+      correct:
+        en: |
+          At account creation the portal draws a unique random salt, derives a slow, salted value from the password with scrypt and stores the salt and parameters with the result. At login it repeats the same derivation on the submitted password with the stored salt and parameters, and compares both values with `hmac.compare_digest()`, which avoids timing leaks. The password itself is never stored and never needs to be recovered.
+      options:
+        newsalt: { en: "A new salt produces a different value even for the correct password, so every login would fail. Verification must reuse the salt stored at account creation." }
+        decrypt: { en: "scrypt is a one-way key derivation function: nothing can be decrypted. The portal compares derived values, it never recovers the password." }
+    references:
+      - title: "hashlib — Secure hashes and message digests"
+        url: https://docs.python.org/3/library/hashlib.html
+      - title: "Password Storage"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-44-08
+    objective: "4.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A network operations portal is a single-page application. In version 1, the page called the portal's REST API with a session cookie. In version 2, the page obtains an OAuth access token at sign-in, keeps it in a JavaScript variable and sends it in the `Authorization: Bearer` header of every API call; the API no longer accepts the session cookie. The page and the API share one origin, and the API returns no CORS headers.
+
+        Which two statements about version 2 are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A hidden form on another site can still send authenticated API requests, because the browser adds the `Authorization` header to cross-site requests." } }
+        - { id: b, text: { en: "A page on another site can no longer make the victim's browser send authenticated API requests, because the browser does not attach the token by itself." } }
+        - { id: c, text: { en: "Setting `SameSite=Strict` on the access token would stop an injected script from using it." } }
+        - { id: d, text: { en: "A cross-site scripting flaw in the portal would still let an attacker call the API as the signed-in user." } }
+        - { id: e, text: { en: "Moving the token into a cookie that the browser sends automatically would keep the API just as safe from CSRF." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          CSRF works because browsers attach cookies to requests automatically. A bearer token kept by the page's JavaScript is sent only when the page's own code adds the header, and a form or page on another site cannot set that header, so classic CSRF no longer applies. XSS is different: an injected script runs in the portal's own origin, alongside the code that holds the token, so it can call the API as the user; OWASP reminds that XSS defeats every CSRF defence.
+      options:
+        a: { en: "Browsers never add an `Authorization: Bearer` header on their own, and an HTML form cannot set request headers. A cross-origin request with a custom header also needs a CORS preflight, which this API does not allow." }
+        c: { en: "`SameSite` is a cookie attribute; the token is not a cookie. Even for cookies, it only concerns cross-site requests, not a script running on the site itself." }
+        e: { en: "A cookie sent automatically is an ambient credential again: the API would be exposed to CSRF and would need anti-CSRF tokens or origin checks." }
+    references:
+      - title: "Cross-Site Request Forgery Prevention"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-44-09
+    objective: "4.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An in-house automation tool logs in to 300 routers over SSH with a local account whose password differs on each router. The tool keeps these passwords in its PostgreSQL database and must be able to send them to the routers at each run. An audit requires that a copy of the database, on its own, must not reveal the passwords.
+
+        How should the tool store the router passwords?
+    body:
+      options:
+        - { id: a, text: { en: "Encrypt each password with AES-256-GCM, with a key held in a key management service that only the tool can use" } }
+        - { id: b, text: { en: "Encrypt each password with AES-256-GCM and keep the key in another column of the same table" } }
+        - { id: c, text: { en: "Keep the passwords in clear text and require TLS on every connection to the database" } }
+        - { id: d, text: { en: "Hash each password with Argon2id and a unique salt, and store the salt and the hash" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The tool must present each password to a router, so it needs a reversible protection: symmetric encryption. With the key held in a key management service, apart from the data, a copy of the database contains only ciphertext. This is the edge case where OWASP allows encrypting passwords: the application must use them to authenticate to another system.
+      options:
+        d: { en: "Argon2id is right for passwords that the application only verifies. Here it is one-way: the tool could not recover the passwords to log in to the routers." }
+        b: { en: "A key stored next to the data is copied with it, so a database copy would reveal every password. Keys must be stored apart from the encrypted data." }
+        c: { en: "TLS protects data in transit only. The database files, dumps and backups would still hold the passwords in clear text." }
+    references:
+      - title: "Password Storage"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+      - title: "Cryptographic Storage"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-44-10
+    objective: "4.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A reviewer reads the function in the exhibit, from an internal web tool. The values of `site` and `owner` come from the query string of the request. Operators edit device descriptions on another page of the tool, and the descriptions are stored exactly as typed.
+
+        Which two statements about this function are true? Choose two.
+    exhibits:
+      - id: ex1
+        title: { en: "device_table function" }
+        body:
+          en: |
+            ```text
+            import html
+
+            def device_table(conn, site, owner):
+                cur = conn.execute(
+                    "SELECT hostname, descr FROM devices "
+                    "WHERE site = ? AND owner = '" + owner + "'",
+                    (site,),
+                )
+                rows = "".join(
+                    f"<tr><td>{html.escape(name)}</td><td>{descr}</td></tr>"
+                    for name, descr in cur.fetchall()
+                )
+                return f"<h2>Devices at {html.escape(site)}</h2><table>{rows}</table>"
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A crafted `site` value can change the structure of the SQL statement." } }
+        - { id: b, text: { en: "A crafted `owner` value can change the structure of the SQL statement." } }
+        - { id: c, text: { en: "A crafted `site` value in a link can run a script in the browser of the user who opens it." } }
+        - { id: d, text: { en: "A hostname that contains a `<script>` element runs in the browser of anyone who opens the table." } }
+        - { id: e, text: { en: "A description saved earlier can run a script in the browser of anyone who opens the table." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Only `site` is bound to a placeholder; `owner` is concatenated into the SQL text, so a value such as `x' OR '1'='1` changes the statement: SQL injection. In the HTML, `name` and `site` go through `html.escape()`, but `descr` is inserted as stored, so a description that contains markup runs as script for every viewer: stored XSS. The fixes are a second placeholder for `owner` and `html.escape(descr)`.
+      options:
+        a: { en: "`site` is passed as a bound parameter of the `?` placeholder, so the driver sends it as data and it cannot change the statement." }
+        c: { en: "`site` is HTML-escaped before it is placed in the heading, so a reflected script in the link would be displayed as text." }
+        d: { en: "Hostnames go through `html.escape()`, which turns `<` and `>` into entities, so the element is displayed, not run." }
+    references:
+      - title: "SQL Injection Prevention"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
+      - title: "html — HyperText Markup Language support"
+        url: https://docs.python.org/3/library/html.html

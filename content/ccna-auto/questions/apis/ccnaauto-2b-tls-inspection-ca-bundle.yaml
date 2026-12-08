@@ -1,0 +1,37 @@
+id: ccnaauto-2b-tls-inspection-ca-bundle
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script works from an engineer's home network but fails in the office, where a security proxy inspects TLS and re-signs server certificates with the company's internal CA. Security policy forbids disabling certificate validation. The exhibit shows the error.
+
+    What should the engineer change?
+exhibits:
+  - id: err
+    title: { en: "Traceback (last line)" }
+    body: |
+      ```text
+      requests.exceptions.SSLError: HTTPSConnectionPool(host='api.meraki.com', port=443): Max retries exceeded
+      with url: /api/v1/organizations (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED]
+      certificate verify failed: self-signed certificate in certificate chain')))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Pass verify=False on each call so that requests accepts the proxy's certificate" } }
+    - { id: b, text: { en: "Change the base URL to http://api.meraki.com so that no certificate is involved" } }
+    - { id: c, text: { en: "Add timeout=(3.05, 27) so that the TLS handshake through the proxy has time to finish" } }
+    - { id: d, text: { en: "Pass verify with the path of a CA bundle that includes the internal CA, or set REQUESTS_CA_BUNDLE" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      requests verifies certificates by default and raises `SSLError` when the chain does not lead to a trusted CA. Behind a TLS-inspecting proxy, the chain ends at the company CA, so the client must trust it: `verify` accepts the path of a CA bundle, and the `REQUESTS_CA_BUNDLE` environment variable sets it for every call. Validation stays on.
+  options:
+    a: { en: "verify=False makes requests accept any certificate, which disables validation and breaks the security policy." }
+    b: { en: "The Dashboard API is an HTTPS API; plain HTTP would also send the API key unencrypted." }
+    c: { en: "The failure is a certificate verification error, not a timeout; more time does not make the chain trusted." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

@@ -1,0 +1,44 @@
+id: ccnacyber-4c-payload-traversal-success
+objective: "4.7.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An IDS alerts on a request to the Linux customer portal of an energy supplier. The analyst follows the TCP stream in the PCAP and reads the exchange in the exhibit.
+
+    What should the analyst conclude from the payloads?
+exhibits:
+  - id: stream
+    title: { en: "Follow TCP Stream (extract)" }
+    body: |
+      ```text
+      GET /portal/download?file=..%2F..%2F..%2F..%2Fetc%2Fpasswd HTTP/1.1
+      Host: portal.example.com
+      User-Agent: Mozilla/5.0
+
+      HTTP/1.1 200 OK
+      Content-Type: application/octet-stream
+      Content-Length: 1648
+
+      root:x:0:0:root:/root:/bin/bash
+      daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+      www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The traversal succeeded: the server returned the system's account list, which the attacker can use to plan further attacks." } }
+    - { id: b, text: { en: "The traversal succeeded and exposed the password hashes of every account, which the attacker can now crack offline." } }
+    - { id: c, text: { en: "The traversal failed, because the server cannot decode `%2F`, and the response is the portal's default download page." } }
+    - { id: d, text: { en: "The request uploaded a file named `passwd` to the server, which the server then echoed back to confirm the upload." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "`%2F` is a URL-encoded `/`, so the parameter decodes to `../../../../etc/passwd`, and the response body is the content of that file: the traversal escaped the download folder. The `x` in the second field of each line means that the password hashes are stored elsewhere (in `/etc/shadow`), so the attacker obtained account names, IDs and shells, and proof that any readable file can be retrieved."
+  options:
+    b: { en: "On current Linux systems the `x` in the password field means that no hash is stored in `/etc/passwd`. The hashes would require reading `/etc/shadow`, which this response does not show." }
+    c: { en: "The body is the content of `/etc/passwd`, not a portal page, which proves that the server decoded the parameter and opened the file." }
+    d: { en: "A `GET` request with an empty body uploads nothing; the server sent the file's content to the client." }
+references:
+  - title: "7.2. Following Protocol Streams"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html

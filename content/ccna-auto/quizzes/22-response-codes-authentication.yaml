@@ -1,0 +1,414 @@
+chapter: 22-response-codes-authentication
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-22-01
+    objective: "2.4.1"
+    difficulty: 1
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        The documentation of a controller API says that `POST /api/v1/firmware-upgrades` queues an upgrade job and answers at once with a task ID that the client polls. When the response is sent, the upgrade has not started yet.
+
+        Which status code should a successful call of this operation return?
+    body:
+      options:
+        - { id: a, text: "200 OK" }
+        - { id: b, text: "201 Created" }
+        - { id: c, text: "202 Accepted" }
+        - { id: d, text: "204 No Content" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `202 Accepted` means that the request was accepted for processing but that the processing has not been completed, and might still fail later. It is the code of asynchronous operations: the response gives the client a way to check the job, such as a task ID to poll.
+      options:
+        a: { en: "`200 OK` reports a request that has succeeded; here the upgrade has not even started when the response is sent." }
+        b: { en: "`201 Created` means that the request has been fulfilled and a new resource created; the upgrade is still only queued." }
+        d: { en: "`204 No Content` reports a fulfilled request with no content; this response carries a task ID, and the work is not done yet." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-22-02
+    objective: "2.7.1"
+    difficulty: 1
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A network team lists the authentication mechanisms of the APIs its scripts call. It wants to know which scripts can authenticate their very first request without calling a login or token endpoint beforehand.
+
+        Which two mechanisms allow this? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "HTTP Basic credentials sent to RESTCONF on an IOS XE router" } }
+        - { id: b, text: { en: "A Cisco Catalyst Center token sent in the X-Auth-Token header" } }
+        - { id: c, text: { en: "A Cisco Meraki Dashboard API key sent with the Bearer scheme" } }
+        - { id: d, text: { en: "A Webex integration access token obtained through OAuth" } }
+        - { id: e, text: { en: "A session cookie set by the response of a login endpoint" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          With HTTP Basic authentication, the client puts the Base64 encoding of `user-id:password` in the `Authorization` header of every request, so the first request is already authenticated. A Meraki Dashboard API key is generated in the dashboard and sent as `Authorization: Bearer <key>` on every request; no login call is needed.
+      options:
+        b: { en: "The Catalyst Center token must first be obtained with `POST /dna/system/api/v1/auth/token` and Basic credentials; only then can it be sent in X-Auth-Token." }
+        d: { en: "An integration first sends the user through the OAuth flow and exchanges the authorization code for an access token before it can call the API." }
+        e: { en: "A session cookie only exists after a first request to the login endpoint has returned it." }
+    references:
+      - title: "RFC 7617: The 'Basic' HTTP Authentication Scheme"
+        url: https://www.rfc-editor.org/rfc/rfc7617
+      - title: "How to Use the Cisco Meraki Dashboard API"
+        url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-22-03
+    objective: "2.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Ten minutes ago, an engineer signed in to the Webex Developer Portal, copied her personal access token into the shell variable `WEBEX_TOKEN` and tested the List Rooms API. The exhibit shows the command and the response.
+
+        What should the engineer change?
+    exhibits:
+      - id: curl
+        title: { en: "Test of the List Rooms API" }
+        body: |
+          ```text
+          $ curl -i https://webexapis.com/v1/rooms -H "Authorization: $WEBEX_TOKEN"
+          HTTP/1.1 401 Unauthorized
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Copy a new personal access token, because the current one has already expired" } }
+        - { id: b, text: { en: "Send the token in an X-Auth-Token header instead of the Authorization header" } }
+        - { id: c, text: { en: "Add a Content-Type: application/json header, because the API returns JSON" } }
+        - { id: d, text: { en: "Put the word Bearer and a space before the token in the Authorization header" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Webex expects the access token in the `Authorization` header with the Bearer scheme: `Authorization: Bearer <token>`. The command sends the bare token, without a scheme, so the API finds no valid credentials and answers `401`. The token itself is fine: a personal access token is valid for 12 hours after signing in to the Developer Portal.
+      options:
+        a: { en: "The token was copied ten minutes ago, and personal access tokens stay valid for 12 hours after signing in to the Developer Portal." }
+        b: { en: "X-Auth-Token is the custom header of Catalyst Center; Webex reads the token from the Authorization header." }
+        c: { en: "Content-Type describes a request body, and this GET has none; the response format is not related to authentication." }
+    references:
+      - title: "Webex Messaging"
+        url: https://developer.webex.com/messaging/docs/basics
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-22-04
+    objective: "2.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script creates VLAN 300 through an internal network API with the code in the exhibit. The first run prints `Creation failed: 201`. The engineer runs the script again without changing anything, and it prints `Creation failed: 409`.
+
+        What explains the two results?
+    exhibits:
+      - id: code
+        title: { en: "create_vlan.py (extract)" }
+        body: |
+          ```text
+          r = requests.post(f"{BASE}/api/v1/vlans", headers=headers,
+                            json={"vlanId": 300, "name": "Voice"})
+          if r.status_code == 200:
+              print("VLAN created")
+          else:
+              print("Creation failed:", r.status_code)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The first POST was only queued, and the second one conflicts with that job, which was still running" } }
+        - { id: b, text: { en: "The first POST created the VLAN, which the script ignores; the second conflicts with the VLAN it created" } }
+        - { id: c, text: { en: "The first POST failed and left a lock on VLAN 300, so the second one conflicts with that lock" } }
+        - { id: d, text: { en: "The API creates VLANs only with PUT, and the second POST was rejected because of the wrong method" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `201 Created` is a success: the request was fulfilled and a new resource was created. The script counts only `200` as a success, so it reports a failure although VLAN 300 now exists. The second POST asks to create the same VLAN again, which conflicts with the current state of the server, hence `409 Conflict`. The script should accept `201` (for example by checking the documented code, or any 2xx code).
+      options:
+        a: { en: "A request accepted but not yet processed is reported with `202 Accepted`, not `201 Created`." }
+        c: { en: "`201` is not a failure code; it reports that the resource was created." }
+        d: { en: "A method that the resource does not support is reported with `405 Method Not Allowed`, not `409`, and the first POST did create the VLAN." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-22-05
+    objective: "2.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script requests a token from Cisco Catalyst Center with the code in the exhibit. The body of the response is `{"Token": "eyJ0eXAiOiJKV1QiLCJhbGciOi..."}`.
+
+        Which line builds the headers that the script must send with its next call, `GET /dna/intent/api/v1/network-device`?
+    exhibits:
+      - id: code
+        title: { en: "Token request" }
+        body: |
+          ```text
+          r = requests.post("https://cc.example.com/dna/system/api/v1/auth/token",
+                            auth=(USER, PASSWORD))
+          ```
+    body:
+      options:
+        - { id: a, text: '`headers = {"X-Auth-Token": r.headers["X-Auth-Token"]}`' }
+        - { id: b, text: '`headers = {"Authorization": "Bearer " + r.json()["Token"]}`' }
+        - { id: c, text: '`headers = {"X-Auth-Token": r.json()["Token"]}`' }
+        - { id: d, text: '`headers = {"X-Auth-Token": r.json()["token"]}`' }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `auth=(USER, PASSWORD)` tuple makes requests send HTTP Basic credentials, as the token API expects. The token comes back in the JSON body under the key `Token`, and every following Catalyst Center call sends it as the value of the custom `X-Auth-Token` header.
+      options:
+        a: { en: "The token is in the response body, not in a response header, so this lookup raises a KeyError." }
+        b: { en: "Catalyst Center reads its token from the X-Auth-Token header; sending it with the Bearer scheme gets a 401." }
+        d: { en: "Dictionary keys are case-sensitive: the body contains `Token`, so `token` raises a KeyError." }
+    references:
+      - title: "Use Catalyst Center APIs with Python"
+        url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html
+      - title: "Authentication — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/authentication/
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-22-06
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provisioning script creates IP address pools in an internal IPAM API, which it reaches through the company's API gateway. The API documentation contains:
+
+        ```text
+        POST /api/v1/ip-pools         Create a pool. Returns 201 Created.
+                                      Pool names are not checked for uniqueness.
+        GET  /api/v1/ip-pools?name=   List the pools that have this name.
+        ```
+
+        The script sends `POST /api/v1/ip-pools` with the body `{"name": "Branch-27-Data", "cidr": "10.27.0.0/24"}` and receives:
+
+        ```text
+        HTTP/1.1 504 Gateway Timeout
+        Server: api-gw
+        ```
+
+        The run must end with exactly one pool named Branch-27-Data. What should the script do next?
+    body:
+      options:
+        - { id: a, text: { en: "Send the same POST again at once, because the gateway did not forward the request to the IPAM API" } }
+        - { id: b, text: { en: "Send the body with PUT to /api/v1/ip-pools, because PUT is idempotent and can be retried safely" } }
+        - { id: c, text: { en: "Check with GET /api/v1/ip-pools?name=Branch-27-Data and send the POST again only if no pool is listed" } }
+        - { id: d, text: { en: "Correct the body before sending it again, because a 5xx code reports a syntax error in the request" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `504` means that the gateway did not receive a timely response from the upstream server; the IPAM API may still have created the pool. POST is not idempotent and the API does not reject duplicate names, so a blind retry can leave two pools. The script must first find out whether the original request was applied, here with the documented GET filtered by name, and repeat the POST only if the pool is missing.
+      options:
+        a: { en: "A 504 says that the gateway got no timely answer from the upstream server, not that the request never reached it; the pool may exist already." }
+        b: { en: "The documentation defines no PUT on the collection, so the API would refuse the method (405); PUT is idempotent only on a resource that supports it." }
+        d: { en: "5xx codes are server-side errors; a malformed request gets a 4xx code such as 400 Bad Request." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-22-07
+    objective: "2.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit shows an extract of the documentation of a network API. An engineer tests five calls against it. VLAN 30 exists in every test, and every key used is valid.
+
+        Match each call with the status code that the API returns. Each status code may be used once or not at all.
+    exhibits:
+      - id: doc
+        title: { en: "Network API documentation (extract)" }
+        body: |
+          ```text
+          Base URL: https://netapi.example.com/api/v2
+          Authentication: send the key in the header  X-API-Key: <key>
+                          Keys are issued read-only or read-write.
+
+          GET    /vlans        List the VLANs
+          POST   /vlans        Create a VLAN. Body (application/json):
+                               {"id": integer 1-4094, "name": string}
+          GET    /vlans/{id}   Get one VLAN
+          DELETE /vlans/{id}   Delete one VLAN
+
+          Error codes follow RFC 9110.
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: c400, text: "400 Bad Request" }
+        - { id: c401, text: "401 Unauthorized" }
+        - { id: c403, text: "403 Forbidden" }
+        - { id: c404, text: "404 Not Found" }
+        - { id: c405, text: "405 Method Not Allowed" }
+        - { id: c415, text: "415 Unsupported Media Type" }
+      targets:
+        - { id: t1, text: { en: "`GET /api/v2/vlans` with `Authorization: Bearer <read-write key>`" } }
+        - { id: t2, text: { en: "`DELETE /api/v2/vlans/30` with `X-API-Key: <read-only key>`" } }
+        - { id: t3, text: { en: "`POST /api/v2/vlans/30` with `X-API-Key: <read-write key>`, `Content-Type: application/json` and a valid body" } }
+        - { id: t4, text: { en: "`POST /api/v2/vlans` with `X-API-Key: <read-write key>`, `Content-Type: application/x-www-form-urlencoded` and the body `id=40&name=Voice`" } }
+        - { id: t5, text: { en: "`POST /api/v2/vlans` with `X-API-Key: <read-write key>`, `Content-Type: application/json` and the body `{\"id\": 40, \"name\": \"Voice\"` (closing brace missing)" } }
+    answer:
+      mapping: { t1: c401, t2: c403, t3: c405, t4: c415, t5: c400 }
+    explanation:
+      correct:
+        en: |
+          The API reads the key only from X-API-Key, so a key sent in the Authorization header means no valid credentials: `401`. A valid read-only key identifies the client, but deleting is not allowed with it: `403`. `/vlans/30` exists but supports only GET and DELETE, so a POST to it gets `405` with an Allow header. A form-encoded body is a format the operation does not accept: `415`. A JSON body with a missing brace is malformed syntax: `400`.
+      options:
+        c404: { en: "`404` would mean that the target resource does not exist; `/vlans/30` exists, and the POST fails because of its method, which gives `405`." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-22-08
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer schedules a Python script that posts a network health summary to a Webex space every morning at 07:00. During development, she signed in to the Webex Developer Portal and stored her personal access token in the script's environment variable. The run on that day succeeds; the next morning the script receives `401 Unauthorized`.
+
+        The summary must be posted every day without anyone signing in, and the messages must not appear as sent by the engineer or by any other person. What should she do?
+    body:
+      options:
+        - { id: a, text: { en: "Sign in to the Developer Portal each morning before 07:00 and store the new personal access token in the variable" } }
+        - { id: b, text: { en: "Create a bot, add it to the space, and have the script send the bot's access token with the Bearer scheme" } }
+        - { id: c, text: { en: "Create an integration, authorize it once with her account, and renew its access token with the refresh token" } }
+        - { id: d, text: { en: "Send her Webex user name and password in an Authorization: Basic header, so that no token has to be renewed" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A bot has its own identity in Webex: it does not act on behalf of a user, and the access token issued when the bot is created authenticates it with the REST API, sent as `Authorization: Bearer <token>`. Once the bot is a member of the space, the script can post as the bot every day with no one signing in.
+      options:
+        a: { en: "Personal access tokens expire 12 hours after signing in to the Developer Portal and are not meant for production; a daily sign-in also breaks the requirement." }
+        c: { en: "An integration's access token represents the user who authorized it, so the messages would appear as sent by the engineer." }
+        d: { en: "Webex REST API requests must carry an access token in the Authorization header; user names and passwords are not sent to the API." }
+    references:
+      - title: "Webex Messaging"
+        url: https://developer.webex.com/messaging/docs/bots
+      - title: "Webex Messaging"
+        url: https://developer.webex.com/messaging/docs/basics
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-22-09
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: multi
+    stem:
+      en: |
+        A synchronization script calls a controller API with requests. To save bandwidth, every GET carries `If-None-Match` with the ETag of the script's last copy, and the script also creates, updates and deletes objects. After each call, it runs:
+
+        ```text
+        r.raise_for_status()
+        data = r.json()
+        ```
+
+        Some calls end with `requests.exceptions.JSONDecodeError`. The team wants to skip `r.json()` for the status codes whose responses, according to RFC 9110, can never contain content.
+
+        Which two status codes must the script check for? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "200 OK" }
+        - { id: b, text: "201 Created" }
+        - { id: c, text: "202 Accepted" }
+        - { id: d, text: "204 No Content" }
+        - { id: e, text: "304 Not Modified" }
+    answer: { optionIds: [d, e] }
+    explanation:
+      correct:
+        en: |
+          RFC 9110 says that 204 and 304 responses end with the header section and cannot contain content. `204` reports a success with nothing to send, often after a DELETE or PUT; `304` answers a conditional GET whose `If-None-Match` still matches, telling the script to use its stored copy. Neither is a 4xx or 5xx code, so `raise_for_status()` lets both through, and `r.json()` fails on the empty body.
+      options:
+        a: { en: "A 200 response to a GET normally carries the representation; it may contain content." }
+        b: { en: "A 201 response typically describes and links to the created resource; it may contain content (some APIs send none, but it is not forbidden)." }
+        c: { en: "A 202 response may contain content, such as a task ID or a status link that the client polls." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-22-10
+    objective: "2.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script in the exhibit saves the Cisco Catalyst Center device list every ten minutes. It works for about an hour. After that, its debug log shows a token request followed by a `401`, again and again without pause, and no device list is saved any more.
+
+        What is the cause, and what fixes it?
+    exhibits:
+      - id: code
+        title: { en: "inventory_sync.py (extract)" }
+        body: |
+          ```text
+          def get_token():
+              r = requests.post(f"{BASE}/dna/system/api/v1/auth/token",
+                                auth=(USER, PASSWORD))
+              r.raise_for_status()
+              return r.json()["Token"]
+
+          token = get_token()
+          headers = {"X-Auth-Token": token, "Accept": "application/json"}
+
+          while True:
+              r = requests.get(f"{BASE}/dna/intent/api/v1/network-device",
+                               headers=headers)
+              if r.status_code == 401:
+                  token = get_token()
+                  continue
+              r.raise_for_status()
+              save(r.json()["response"])
+              time.sleep(600)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The loop skips time.sleep after a 401, so the API rate-limits the script; move the sleep to the start of the loop" } }
+        - { id: b, text: { en: "A renewed token must be sent with the Bearer scheme; replace X-Auth-Token with Authorization in the 401 branch" } }
+        - { id: c, text: { en: "Catalyst Center issues one token per hour per account; wait 60 minutes in the 401 branch before calling get_token()" } }
+        - { id: d, text: { en: "The headers dictionary still holds the expired token; store the new token in headers[\"X-Auth-Token\"] in the 401 branch" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A Catalyst Center token is valid for one hour, so the first 401 after an hour is expected and the script correctly requests a new token. But `headers` was built once with the value of the first token: rebinding the name `token` does not change the string stored in the dictionary. Every retry sends the expired token again, gets 401 and requests yet another token. Updating `headers["X-Auth-Token"]` with the new token fixes the loop.
+      options:
+        a: { en: "The missing pause does make the loop hammer the API, but a rate limit is reported with 429; the calls fail with 401 because the expired token is still sent." }
+        b: { en: "Every Catalyst Center token, first or renewed, is sent in the X-Auth-Token header; the Bearer scheme would get a 401 too." }
+        c: { en: "The documentation sets no such limit: after a token expires, a new one is generated with the same API, which the script already does at once." }
+    references:
+      - title: "Use Catalyst Center APIs with Python"
+        url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html

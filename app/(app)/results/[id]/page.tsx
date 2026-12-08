@@ -135,7 +135,7 @@ export default async function ResultsPage({ params }: Readonly<{ params: Promise
         </Card>
       )}
 
-      <p className="text-sm text-muted-foreground" data-testid="score-note">{tVendor(`${vendorOf(r.certification.vendor).key}.scoreNote`)}</p>
+      <p className="text-sm text-muted-foreground" data-testid="score-note">{tVendor(`${vendorOf(r.certification.vendor).key}.scoreNote`, { n: r.passScore })}</p>
       <Link href={`/results/${r.id}/review`} className={buttonClasses("primary")}>{t("seeCorrection")} →</Link>
     </div>
   );

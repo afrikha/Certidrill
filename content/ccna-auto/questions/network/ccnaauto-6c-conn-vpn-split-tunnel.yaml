@@ -1,0 +1,39 @@
+id: ccnaauto-6c-conn-vpn-split-tunnel
+objective: "6.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer works from home on a Linux laptop connected to the company's remote-access VPN, which uses split tunneling. Calls to internet APIs and to Catalyst Center at 10.10.20.30 work. Every connection to the lab switches in 10.30.0.0/16 times out. The exhibit shows the laptop's routing table.
+
+    What is the most likely cause?
+exhibits:
+  - id: routes
+    title: { en: "Laptop routing table" }
+    body: |
+      ```text
+      $ ip route
+      default via 192.168.1.1 dev wlan0 proto dhcp metric 600
+      10.10.0.0/16 dev tun0 scope link
+      192.168.1.0/24 dev wlan0 proto kernel scope link src 192.168.1.23 metric 600
+      198.51.100.5 via 192.168.1.1 dev wlan0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The VPN is disconnected, so no corporate destination can be reached" } }
+    - { id: b, text: { en: "The lab switches have no NETCONF or RESTCONF service enabled" } }
+    - { id: c, text: { en: "The split-tunnel network list does not include 10.30.0.0/16, so that traffic leaves through the home router" } }
+    - { id: d, text: { en: "The home router blocks TCP 22, 443 and 830 toward all destinations" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      With split tunneling, only the networks in the tunnel list are routed into the VPN; here the laptop has a route for 10.10.0.0/16 through `tun0` and nothing for 10.30.0.0/16. Traffic to the lab follows the default route to the home router, which sends private addresses toward the internet where they are dropped. Adding 10.30.0.0/16 to the split-tunnel network list on the VPN headend fixes it.
+  options:
+    a: { en: "The `tun0` route is present and 10.10.20.30 answers through it, so the tunnel is up." }
+    b: { en: "A disabled service would refuse connections; timeouts and the missing route point to the path, not the switches." }
+    d: { en: "Traffic to the lab should not use the home router at all; and internet APIs on TCP 443 work through it." }
+references:
+  - title: "Configure Secure Client with Split Tunneling on an ASA"
+    url: https://www.cisco.com/c/en/us/support/docs/security/anyconnect-secure-mobility-client/119006-configure-anyconnect-00.html

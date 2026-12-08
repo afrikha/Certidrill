@@ -1,0 +1,28 @@
+id: ccnaauto-6c-conn-vpn-mtu
+objective: "6.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script in the head office manages branch routers across site-to-site IPsec tunnels. RESTCONF GET requests for small leaves, such as the hostname, succeed at once. A GET of the full native configuration connects, then hangs until it raises a read timeout. A firewall along the path drops all ICMP messages. The same GET works against routers in the head office.
+
+    What is the most likely cause?
+body:
+  options:
+    - { id: a, text: { en: "The routers rate-limit RESTCONF and silently ignore requests for large resources" } }
+    - { id: b, text: { en: "Full-size packets exceed the tunnel MTU, and the blocked ICMP messages prevent path MTU discovery from lowering their size" } }
+    - { id: c, text: { en: "The `Accept` header asks for JSON, and the native configuration can only be returned in XML over a tunnel" } }
+    - { id: d, text: { en: "The branch routers refuse TCP 443 connections from the head office" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Small responses fit in small packets, but the large configuration is sent in full-size segments that, with the IPsec overhead, exceed the tunnel MTU. Path MTU discovery depends on ICMP "fragmentation needed and DF set" messages; when they are blocked, the sender never lowers its segment size and the big packets keep being dropped. Permitting those ICMP messages, or lowering the TCP MSS with `ip tcp adjust-mss`, fixes it.
+  options:
+    a: { en: "A rate limit would answer with an error such as 429 or refuse requests by count, not stall only the large responses." }
+    c: { en: "The encoding does not depend on the path; the small GETs with the same headers succeed." }
+    d: { en: "The connections open and small requests succeed, so TCP 443 is reachable." }
+references:
+  - title: "Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html

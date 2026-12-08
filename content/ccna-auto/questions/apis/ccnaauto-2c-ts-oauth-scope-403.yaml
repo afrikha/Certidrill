@@ -1,0 +1,48 @@
+id: ccnaauto-2c-ts-oauth-scope-403
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An integration obtains an OAuth 2.0 access token for an inventory API at start-up. The API documentation lists, for each operation, the scope that the token must carry:
+
+    ```text
+    GET  /api/v1/devices/{serial}   Required scope: inventory:read
+    PUT  /api/v1/devices/{serial}   Required scope: inventory:write
+    ```
+
+    `GET` calls with the token succeed. An update fails:
+
+    ```text
+    PUT /api/v1/devices/FOC2345X0AB HTTP/1.1
+    Host: inventory.example.com
+    Authorization: Bearer <access token>
+    Content-Type: application/json
+
+    {"location": "Building 2, rack 14"}
+
+    HTTP/1.1 403 Forbidden
+    Content-Type: application/json
+
+    {"error": "insufficient_scope", "required_scope": "inventory:write"}
+    ```
+
+    What should the developer do?
+body:
+  options:
+    - { id: a, text: { en: "Use the refresh token to obtain a new access token with the same scopes, then resend the update." } }
+    - { id: b, text: { en: "Request an access token that includes the `inventory:write` scope, then resend the update." } }
+    - { id: c, text: { en: "Send the update with POST, because PUT requires an administrator token." } }
+    - { id: d, text: { en: "Wait for the access token to be validated by the API, then resend the same request." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The token is valid, since the GET calls work and the server answered `403`, not `401`. The error body says why the server refuses: the operation requires the `inventory:write` scope and the token only carries what it was granted. The integration must obtain a token whose granted scopes include `inventory:write`."
+  options:
+    a: { en: "A token refreshed with the same scopes still lacks `inventory:write`, so the same `403` comes back." }
+    c: { en: "The documentation defines the update as a PUT; changing the method does not grant a missing scope and would not match the documented operation." }
+    d: { en: "`403` is a final refusal for these credentials, not a temporary state; sending the same request again gives the same answer." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

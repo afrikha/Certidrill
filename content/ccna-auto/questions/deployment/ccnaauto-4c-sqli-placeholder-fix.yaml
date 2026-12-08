@@ -1,0 +1,35 @@
+id: ccnaauto-4c-sqli-placeholder-fix
+objective: "4.10.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A Python script stores network data in SQLite with the `sqlite3` module. A code review flags the line in the exhibit as vulnerable to SQL injection, because `site` comes from a web form.
+
+    Which line should replace it?
+exhibits:
+  - id: code
+    title: { en: "Flagged line" }
+    body: |
+      ```text
+      cur.execute("SELECT name, mgmt_ip FROM devices WHERE site = '%s'" % site)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`cur.execute(\"SELECT name, mgmt_ip FROM devices WHERE site = '{}'\".format(site))`" } }
+    - { id: b, text: { en: "`cur.execute(\"SELECT name, mgmt_ip FROM devices WHERE site = '%s'\" % site.strip())`" } }
+    - { id: c, text: { en: "`cur.execute(\"SELECT name, mgmt_ip FROM devices WHERE site = ?\", (site,))`" } }
+    - { id: d, text: { en: "`cur.execute(\"SELECT name, mgmt_ip FROM devices WHERE site = ?\" + site)`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      A `?` placeholder (qmark style) with the values passed as a sequence in the second argument of `execute()` binds `site` as data. The driver never interprets the value as SQL, so the input cannot change the query, whatever characters it contains.
+  options:
+    a: { en: "`str.format()` is still string assembly: the input is pasted into the SQL text, exactly as with the `%` operator." }
+    b: { en: "Removing leading and trailing spaces does not neutralize quotes or SQL keywords; the query is still assembled from the input." }
+    d: { en: "Concatenating the input after the placeholder pastes it into the SQL text and leaves the placeholder without a bound value." }
+references:
+  - title: "sqlite3 — DB-API 2.0 interface for SQLite databases"
+    url: https://docs.python.org/3/library/sqlite3.html

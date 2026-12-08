@@ -1,0 +1,38 @@
+id: ccnacyber-1d-tuple-handshake-flags
+objective: "1.10.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Two workstations appear in the grouped firewall logs with connections to a known C2 address. The analyst reads the egress capture for that address (TCP options are not shown):
+
+    ```text
+    $ tcpdump -n -r egress.pcap 'host 203.0.113.45'
+    10:05:01.204511 IP 10.40.3.14.50812 > 203.0.113.45.8443: Flags [S], seq 3125406721, win 64240, length 0
+    10:05:01.231877 IP 203.0.113.45.8443 > 10.40.3.14.50812: Flags [R.], seq 0, ack 3125406722, win 0, length 0
+    10:05:03.880102 IP 10.40.7.51.61733 > 203.0.113.45.8443: Flags [S], seq 2011873450, win 64240, length 0
+    10:05:03.906534 IP 203.0.113.45.8443 > 10.40.7.51.61733: Flags [S.], seq 918273645, ack 2011873451, win 65160, length 0
+    10:05:03.906790 IP 10.40.7.51.61733 > 203.0.113.45.8443: Flags [.], ack 1, win 502, length 0
+    10:05:03.907245 IP 10.40.7.51.61733 > 203.0.113.45.8443: Flags [P.], seq 1:318, ack 1, win 502, length 317
+    ```
+
+    Which host established a TCP session with the C2 server and sent it data?
+body:
+  options:
+    - { id: a, text: { en: "10.40.3.14 only" } }
+    - { id: b, text: { en: "10.40.7.51 only" } }
+    - { id: c, text: { en: "Both 10.40.3.14 and 10.40.7.51" } }
+    - { id: d, text: { en: "Neither host, because the server reset both connections" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      10.40.7.51 sent a SYN (`[S]`), received a SYN-ACK (`[S.]`), answered with an ACK (`[.]`) and then pushed 317 bytes of data (`[P.]`, length 317): the handshake completed and data reached the server. 10.40.3.14's SYN was answered with a reset (`[R.]`), so no session was established. Both hosts tried to reach the C2 address and both need checking, but 10.40.7.51 is the one in contact.
+  options:
+    a: { en: "10.40.3.14 received an RST-ACK in reply to its SYN: the server refused the connection and no data was exchanged." }
+    c: { en: "Only one handshake completed; 10.40.3.14's attempt ended with a reset." }
+    d: { en: "The server answered 10.40.7.51 with a SYN-ACK, not a reset, and the session then carried data." }
+references:
+  - title: "tcpdump(1) man page"
+    url: https://www.tcpdump.org/manpages/tcpdump.1.html

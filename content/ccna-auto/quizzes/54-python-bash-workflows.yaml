@@ -1,0 +1,489 @@
+chapter: 54-python-bash-workflows
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-54-01
+    objective: "5.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer writes a Python script that lists the devices managed by Cisco Catalyst Center. One line of the script is incomplete in the exhibit.
+
+        Which entry completes the `headers` dictionary so that the device request is authenticated?
+    exhibits:
+      - id: code
+        title: { en: "Python script (extract)" }
+        body: |
+          ```text
+          CC = "https://cc.example.com"
+          r = requests.post(f"{CC}/dna/system/api/v1/auth/token",
+                            auth=HTTPBasicAuth(USER, PASSWORD), verify=CA_BUNDLE)
+          token = r.json()["Token"]
+          headers = {__________, "Accept": "application/json"}
+          devices = requests.get(f"{CC}/dna/intent/api/v1/network-device",
+                                 headers=headers, verify=CA_BUNDLE)
+          ```
+    body:
+      options:
+        - { id: a, text: "\"Authorization\": f\"Bearer {token}\"" }
+        - { id: b, text: "\"Cookie\": f\"APIC-cookie={token}\"" }
+        - { id: c, text: "\"Token\": token" }
+        - { id: d, text: "\"X-Auth-Token\": token" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Catalyst Center authenticates in two steps: a POST to `/dna/system/api/v1/auth/token` with HTTP basic authentication returns the token in the `Token` field, and every later Intent API call sends that value in the `X-Auth-Token` request header. The token is valid for one hour, after which the script must request a new one.
+      options:
+        a: { en: "A bearer token in the `Authorization` header is how the Meraki Dashboard API and Webex receive their credentials. Catalyst Center expects its token in `X-Auth-Token`, so this request is not authenticated." }
+        b: { en: "`APIC-cookie` is the session cookie that the Cisco ACI APIC returns after `aaaLogin`. Catalyst Center does not read its token from a cookie of that name." }
+        c: { en: "`Token` is the name of the field in the JSON body of the token response, not the name of the request header. Catalyst Center reads the token from `X-Auth-Token`." }
+    references:
+      - title: "Use Catalyst Center APIs with Python"
+        url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-54-02
+    objective: "5.9.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network engineer runs the backup script in the exhibit as root from `/root`. The directories `/etc/collector` and `/var/backups` exist.
+
+        Which directory does the `tar` command archive?
+    exhibits:
+      - id: script
+        title: { en: "backup-collector.sh" }
+        body: |
+          ```text
+          #!/bin/bash
+          cd /etc/collector || exit 1
+          cd /var/backups || exit 1
+          cd - > /dev/null
+          tar -czf /var/backups/collector-conf.tar.gz .
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "/var/backups, because cd - prints the previous directory without moving to it" } }
+        - { id: b, text: { en: "/etc/collector, because cd - moves back to the directory the script was in before" } }
+        - { id: c, text: { en: "/root, because cd - moves back to the directory where the script was started" } }
+        - { id: d, text: { en: "/, because cd - moves to the root directory of the file system" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `cd -` changes to the previous working directory (the value of `OLDPWD`). After `cd /etc/collector` and `cd /var/backups`, the previous directory is `/etc/collector`, so `tar` archives `.`, which is `/etc/collector`, into a compressed file in `/var/backups`. `cd -` also prints the new directory, which is why the script sends its output to `/dev/null`.
+      options:
+        a: { en: "`cd -` does print the directory, but it also changes to it, like any `cd`. The script leaves `/var/backups`, where only the archive file is written." }
+        c: { en: "`/root` was the working directory before the first `cd`, but `OLDPWD` is updated at each directory change: after two changes, `cd -` returns to `/etc/collector`, not to the starting directory." }
+        d: { en: "`cd` without an argument goes to the home directory and `cd /` to the root directory. The `-` argument means the previous directory." }
+    references:
+      - title: "Bourne Shell Builtins (Bash Reference Manual)"
+        url: https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-54-03
+    objective: "5.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before running the script in the exhibit, an engineer runs `export MERAKI_DASHBOARD_API_KEY=<key>` in the same shell with a valid Dashboard API key. The script uses the official Meraki Python library.
+
+        Which statement describes what the script does?
+    exhibits:
+      - id: code
+        title: { en: "list-orgs.py" }
+        body: |
+          ```text
+          import meraki
+
+          dashboard = meraki.DashboardAPI()
+          for org in dashboard.organizations.getOrganizations():
+              print(org["id"], org["name"])
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It reads the key from the environment variable, sends it with every request, and prints the ID and name of each organization that the key can access." } }
+        - { id: b, text: { en: "It reads the key from the environment variable, exchanges it once for a session token, and prints the ID and name of the first organization only." } }
+        - { id: c, text: { en: "It sends its requests without a key, because none is passed to DashboardAPI(), and prints the ID and name of each public organization." } }
+        - { id: d, text: { en: "It reads the key from the environment variable, creates one organization per entry, and prints the ID and name of each new organization." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The Meraki library is meant to get the API key from the `MERAKI_DASHBOARD_API_KEY` environment variable, which is why `DashboardAPI()` needs no argument here (hard-coding the key in the source is discouraged). Every Dashboard API request carries the key in a request header; there is no login call. `getOrganizations()` is the SDK form of `GET /organizations`, and the loop prints the ID and name of each organization the key gives access to.
+      options:
+        b: { en: "The Dashboard API has no session token: the API key itself is the credential, sent with each request. The `for` loop also goes through every organization returned, not only the first." }
+        c: { en: "The key does not have to be an argument: the library reads it from `MERAKI_DASHBOARD_API_KEY`. The Dashboard API answers only authenticated requests, and there are no public organizations to list." }
+        d: { en: "`getOrganizations()` is a read (GET) call. Creating an organization is a different, write operation; this script only lists and prints." }
+    references:
+      - title: "GitHub - meraki/dashboard-api-python: Official Dashboard API library (SDK) for Python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python
+      - title: "How to Use the Cisco Meraki Dashboard API"
+        url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-54-04
+    objective: "5.9.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cron job runs the script in the exhibit as root every five minutes on the Linux server that hosts a network documentation portal.
+
+        Which workflow does the script automate?
+    exhibits:
+      - id: script
+        title: { en: "nginx-watch.sh" }
+        body: |
+          ```text
+          #!/bin/bash
+          systemctl is-active --quiet nginx || {
+              systemctl restart nginx
+              echo "$(date '+%F %T') nginx was down, restarted" >> /var/log/nginx-watch.log
+          }
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Every five minutes, it restarts nginx whatever its state and adds a dated line to the log file." } }
+        - { id: b, text: { en: "Every five minutes, it restarts nginx only when nginx is active, and replaces the log file with a dated line." } }
+        - { id: c, text: { en: "Every five minutes, it restarts nginx only when nginx is not active, and adds a dated line to the log file." } }
+        - { id: d, text: { en: "Every five minutes, it prints the state of nginx and, when nginx is not active, enables it to start at the next boot." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `systemctl is-active` returns exit code 0 when the unit is active and a non-zero code otherwise; `--quiet` suppresses the state it would print. With `||`, the block in braces runs only when the test fails, that is when nginx is not active: `systemctl restart` starts a unit that is not running, and `>>` appends a timestamped line to the log. This is a simple service watchdog.
+      options:
+        a: { en: "The restart is on the right side of `||`, so it runs only when `is-active` fails. When nginx is active, the script does nothing." }
+        b: { en: "This is the logic of `&&`, not `||`. And `>>` appends to the log file; only `>` would overwrite it." }
+        d: { en: "`--quiet` suppresses the state output, and the block calls `restart`, which starts the service now. `enable` would only set it to start at boot, and the script does not call it." }
+    references:
+      - title: "systemctl(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/systemctl.1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-54-05
+    objective: "5.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs the script in the exhibit against a Cisco IOS XE router at 198.51.100.10. `AUTH` holds valid credentials. Before the run, the router already has interface Loopback101 with an IP address and the description `MGMT`; Loopback100 and Loopback102 do not exist.
+
+        What is the result?
+    exhibits:
+      - id: code
+        title: { en: "Python script (extract)" }
+        body: |
+          ```text
+          BASE = "https://198.51.100.10/restconf/data"
+          HDRS = {"Accept": "application/yang-data+json",
+                  "Content-Type": "application/yang-data+json"}
+          for num in [100, 101, 102]:
+              body = {"Cisco-IOS-XE-native:Loopback": [{"name": num,
+                                                        "description": "BGP-PEERING"}]}
+              r = requests.post(f"{BASE}/Cisco-IOS-XE-native:native/interface",
+                                json=body, headers=HDRS, auth=AUTH, verify=CA_BUNDLE)
+              print(num, r.status_code)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It prints 100 201, 101 409 and 102 201; Loopback101 keeps its IP address and the description MGMT." } }
+        - { id: b, text: { en: "It prints 100 201, 101 204 and 102 201; Loopback101 keeps its IP address and gets the description BGP-PEERING." } }
+        - { id: c, text: { en: "It prints 100 201, 101 201 and 102 201; Loopback101 is replaced by an interface with only the description BGP-PEERING." } }
+        - { id: d, text: { en: "It prints 100 201, then stops with an exception at Loopback101, so Loopback102 is not created." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A RESTCONF POST creates a child resource under the target, here a Loopback entry under the native `interface` container, and a success returns `201 Created`. If the resource already exists, the POST must fail with `409 Conflict` and nothing is changed, so Loopback101 keeps its configuration. The script prints each status code and goes on with the next number.
+      options:
+        b: { en: "Merging into an existing resource is what PATCH does (`204 No Content`). POST only creates: on an existing entry it fails with `409 Conflict`." }
+        c: { en: "Replacing an existing resource is what PUT does. POST never replaces: on an existing entry it fails and the entry is left as it was." }
+        d: { en: "`requests` does not raise an exception for a 4xx response unless the script calls `raise_for_status()`, which it does not. The loop prints `101 409` and continues with Loopback102." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.17.x - RESTCONF Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1717/b_1717_programmability_cg/restconf-protocol.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-54-06
+    objective: "5.9.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A cron job runs the script in the exhibit every morning on a telemetry server. Today the log rotation has not run yet, so `collector.log.1` does not exist. `collector.log` exists and contains three lines with the word `TIMEOUT`. The directory `/srv/reports` exists and is writable.
+
+        Which two statements describe what happens when the script runs today? Choose two.
+    exhibits:
+      - id: script
+        title: { en: "timeout-report.sh" }
+        body: |
+          ```text
+          #!/bin/bash
+          set -eo pipefail
+          cd /var/log/collector
+          cat collector.log.1 collector.log | grep -c "TIMEOUT" > /srv/reports/timeouts.txt
+          echo "report written"
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "/srv/reports/timeouts.txt contains the number 3." } }
+        - { id: b, text: { en: "The script prints report written after the pipeline." } }
+        - { id: c, text: { en: "The script ends with a non-zero exit status." } }
+        - { id: d, text: { en: "/srv/reports/timeouts.txt is not written, because the shell stops at cat before grep runs." } }
+        - { id: e, text: { en: "Without the pipefail option, set -e alone would also stop the script after the pipeline." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          All commands of a pipeline run: `cat` reports the missing file on standard error, still sends `collector.log` down the pipe, and exits with a non-zero status; `grep -c` counts the 3 matching lines, writes 3 to the report and exits with 0. With `pipefail`, the pipeline's status is that of the last command that failed, here `cat`, so `set -e` stops the script before `echo`, and the script exits with a non-zero status.
+      options:
+        b: { en: "`set -e` makes the shell exit as soon as the pipeline returns a non-zero status, which `pipefail` causes here. The `echo` line is never reached." }
+        d: { en: "The commands of a pipeline run at the same time and the redirection is set up for `grep`. A failing `cat` does not prevent `grep` from reading what it received and writing its count." }
+        e: { en: "Without `pipefail`, a pipeline returns the status of its last command, `grep`, which succeeded. The script would print report written and exit with 0, hiding the missing file." }
+    references:
+      - title: "bash(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/bash.1.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-54-07
+    objective: "5.7.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A script has logged in to the APIC of a Cisco ACI fabric with a `requests.Session` named `s`. The fabric has several tenants, among them SALES; endpoint groups (EPGs) named `web` exist in SALES and in other tenants. The script sends the four GET requests in the exhibit, all relative to `https://apic1.example.com`.
+
+        Match each request with the objects that its response contains. Each description can be used once or not at all.
+    exhibits:
+      - id: code
+        title: { en: "GET requests sent by the script" }
+        body: |
+          ```text
+          R1  /api/class/fvTenant.json
+          R2  /api/mo/uni/tn-SALES.json
+          R3  /api/mo/uni/tn-SALES.json?query-target=subtree&target-subtree-class=fvAEPg
+          R4  /api/class/fvAEPg.json?query-target-filter=eq(fvAEPg.name,"web")
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: alltenants, text: { en: "Every tenant of the fabric" } }
+        - { id: sales, text: { en: "Tenant SALES only" } }
+        - { id: salesepgs, text: { en: "Every EPG of tenant SALES" } }
+        - { id: webfabric, text: { en: "Every EPG named web, in every tenant" } }
+        - { id: websales, text: { en: "The EPG named web of tenant SALES only" } }
+        - { id: children, text: { en: "Only the objects directly under tenant SALES" } }
+        - { id: subtree, text: { en: "Tenant SALES and every object below it" } }
+      targets:
+        - { id: t1, text: "R1" }
+        - { id: t2, text: "R2" }
+        - { id: t3, text: "R3" }
+        - { id: t4, text: "R4" }
+    answer:
+      mapping: { t1: alltenants, t2: sales, t3: salesepgs, t4: webfabric }
+    explanation:
+      correct:
+        en: |
+          A class query (`/api/class/<class>`) returns the objects of that class wherever they are in the tree, so R1 returns every tenant, and R4, filtered with `query-target-filter=eq(...)`, returns every EPG whose name is web in all tenants. A managed-object query (`/api/mo/<dn>`) uses `query-target=self` by default and returns only the object named by the DN (R2). With `query-target=subtree`, the MO and its subtree are considered, and `target-subtree-class=fvAEPg` keeps only the EPGs: R3 returns every EPG under tenant SALES.
+      options:
+        websales: { en: "R4 is a class query: the filter selects on the name only, not on the tenant. Limiting it to SALES would need a query on the tenant's DN." }
+        children: { en: "That is `query-target=children`, which none of these requests uses. R3 uses `subtree`, which goes down every level." }
+        subtree: { en: "`query-target=subtree` without `target-subtree-class` would return the tenant and all its descendants; in R3, the class filter keeps only `fvAEPg` objects." }
+    references:
+      - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-54-08
+    objective: "5.9.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An administrator runs `./onboard.sh lena` as root on a Linux automation server to give a new team member access. The account lena does not exist; the groups netops and docker and the directory `/srv/projects` exist; `useradd` uses the default home base directory `/home`. Every command succeeds.
+
+        Which five actions does the script perform? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the order in which the script performs them.
+    exhibits:
+      - id: script
+        title: { en: "onboard.sh" }
+        body: |
+          ```text
+          #!/bin/bash
+          set -e
+          USR=$1
+          PROJ=/srv/projects/$USR
+
+          link_home() { ln -s "$PROJ" "/home/$USR/projects"; }
+          make_proj() { mkdir -p "$PROJ"; chown "$USR:netops" "$PROJ"; }
+
+          if id "$USR" > /dev/null 2>&1; then
+              echo "$USR already exists"
+          else
+              useradd -m -s /bin/bash -G netops "$USR"
+          fi
+          make_proj
+          [ -d "/home/$USR" ] && link_home
+          usermod -aG docker "$USR"
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: link, text: { en: "Create /home/lena/projects as a symbolic link to /srv/projects/lena" } }
+        - { id: docker, text: { en: "Add lena to the docker group and keep her other supplementary groups" } }
+        - { id: mkdir, text: { en: "Create the directory /srv/projects/lena" } }
+        - { id: exists, text: { en: "Print lena already exists" } }
+        - { id: create, text: { en: "Create the account lena with a home directory, Bash as login shell and the supplementary group netops" } }
+        - { id: copy, text: { en: "Copy the content of /srv/projects/lena into /home/lena/projects" } }
+        - { id: chown, text: { en: "Make lena the owner and netops the group of /srv/projects/lena" } }
+    answer:
+      sequence: [ create, mkdir, chown, link, docker ]
+    explanation:
+      correct:
+        en: |
+          Functions run when they are called, not where they are defined. `id lena` fails, so the `else` branch creates the account with `useradd -m -s /bin/bash -G netops`. `make_proj` then creates the project directory and sets its owner and group. Because `-m` created `/home/lena`, the `[ -d ]` test succeeds and `&&` runs `link_home`, which creates a symbolic link. Last, `usermod -aG docker` appends the docker group.
+      options:
+        exists: { en: "This `echo` is in the branch for an existing account. lena does not exist, so `id` fails and the script takes the `else` branch." }
+        copy: { en: "`ln -s` creates a symbolic link that points to the project directory; it copies nothing." }
+    references:
+      - title: "bash(1) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man1/bash.1.html
+      - title: "useradd(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/useradd.8.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-54-09
+    objective: "5.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A camera will be connected to port GigabitEthernet1/0/24 of a Cisco IOS XE switch, which is shut down today. An engineer only wants to change the port's description and runs the script in the exhibit. A GET on the same URL just before the run returned the data shown. Assume the switch applies RFC 8040 and the ietf-interfaces YANG model exactly.
+
+        Which two statements describe the result of the request? Choose two.
+    exhibits:
+      - id: before
+        title: { en: "GET response before the run" }
+        body: |
+          ```text
+          {"ietf-interfaces:interface": [
+            {"name": "GigabitEthernet1/0/24",
+             "description": "SPARE",
+             "type": "iana-if-type:ethernetCsmacd",
+             "enabled": false}
+          ]}
+          ```
+      - id: code
+        title: { en: "Python script (extract)" }
+        body: |
+          ```text
+          URL = f"{BASE}/ietf-interfaces:interfaces/interface=GigabitEthernet1%2F0%2F24"
+          body = {"ietf-interfaces:interface": [{
+                      "name": "GigabitEthernet1/0/24",
+                      "type": "iana-if-type:ethernetCsmacd",
+                      "description": "RESERVED-CAMERA-07"}]}
+          r = requests.put(URL, json=body, headers=HDRS, auth=AUTH, verify=CA_BUNDLE)
+          print(r.status_code)
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The description of GigabitEthernet1/0/24 becomes RESERVED-CAMERA-07." } }
+        - { id: b, text: { en: "GigabitEthernet1/0/24 stays shut down, because the leaves left out of a PUT body keep their values." } }
+        - { id: c, text: { en: "GigabitEthernet1/0/24 is administratively enabled after the request." } }
+        - { id: d, text: { en: "The script prints 201, because the PUT creates a new entry for the interface." } }
+        - { id: e, text: { en: "The script prints 409, because an entry for the interface already exists." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          PUT replaces the target resource with the body: the interface entry now holds exactly the name, the type and the new description. The `enabled` leaf is not in the body, so it is no longer configured and takes its YANG default, which is `true` in ietf-interfaces: the port that was shut down is enabled. To change only the description, the script should use PATCH, which merges the body into the existing entry.
+      options:
+        b: { en: "That is the behaviour of PATCH (merge). PUT replaces the whole entry, so `enabled: false` disappears and the default `true` applies." }
+        d: { en: "PUT returns `201 Created` only when it creates a resource. The interface entry exists, so it is replaced and the answer is `204 No Content`." }
+        e: { en: "`409 Conflict` is the answer to a POST on a resource that already exists. PUT creates or replaces, so an existing entry is not an error." }
+    references:
+      - title: "RFC 8040: RESTCONF Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc8040
+      - title: "RFC 8343: A YANG Data Model for Interface Management"
+        url: https://www.rfc-editor.org/rfc/rfc8343
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-54-10
+    objective: "5.7.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A network team runs the script in the exhibit against the APIC of its Cisco ACI fabric. `LOGIN` holds a valid `aaaUser` body. Tenant FINANCE exists and contains EPGs; tenant RETAIL does not exist. Every request succeeds.
+
+        Which five requests does the script send? To answer, move the appropriate requests from the list of requests to the answer area and arrange them in the order in which the script sends them.
+    exhibits:
+      - id: code
+        title: { en: "Python script" }
+        body: |
+          ```text
+          import requests
+          APIC = "https://apic1.example.com"
+          s = requests.Session()
+          s.verify = "/etc/ssl/certs/lab-ca.pem"
+
+          def tenant_exists(name):
+              flt = f'eq(fvTenant.name,"{name}")'
+              r = s.get(f"{APIC}/api/class/fvTenant.json",
+                        params={"query-target-filter": flt})
+              return len(r.json()["imdata"]) > 0
+
+          def epgs(name):
+              r = s.get(f"{APIC}/api/mo/uni/tn-{name}.json",
+                        params={"query-target": "subtree",
+                                "target-subtree-class": "fvAEPg"})
+              return [o["fvAEPg"]["attributes"]["name"] for o in r.json()["imdata"]]
+
+          s.post(f"{APIC}/api/aaaLogin.json", json=LOGIN).raise_for_status()
+          for tenant in ["FINANCE", "RETAIL"]:
+              if tenant_exists(tenant):
+                  print(tenant, epgs(tenant))
+              else:
+                  body = {"fvTenant": {"attributes": {"name": tenant}}}
+                  s.post(f"{APIC}/api/mo/uni.json", json=body).raise_for_status()
+          ```
+    body:
+      count: 5
+      actions:
+        - { id: epgret, text: "GET /api/mo/uni/tn-RETAIL.json?query-target=subtree&target-subtree-class=fvAEPg" }
+        - { id: findfin, text: "GET /api/class/fvTenant.json?query-target-filter=eq(fvTenant.name,\"FINANCE\")" }
+        - { id: postret, text: "POST /api/mo/uni.json with {\"fvTenant\": {\"attributes\": {\"name\": \"RETAIL\"}}}" }
+        - { id: login, text: "POST /api/aaaLogin.json with the aaaUser body" }
+        - { id: postfin, text: "POST /api/mo/uni.json with {\"fvTenant\": {\"attributes\": {\"name\": \"FINANCE\"}}}" }
+        - { id: findret, text: "GET /api/class/fvTenant.json?query-target-filter=eq(fvTenant.name,\"RETAIL\")" }
+        - { id: epgfin, text: "GET /api/mo/uni/tn-FINANCE.json?query-target=subtree&target-subtree-class=fvAEPg" }
+    answer:
+      sequence: [ login, findfin, epgfin, findret, postret ]
+    explanation:
+      correct:
+        en: |
+          The script logs in first; the session keeps the APIC cookie for the next calls. For FINANCE, the filtered class query returns one tenant, so `epgs()` sends a subtree query on the tenant's DN and the script prints its EPG names. For RETAIL, the class query returns an empty `imdata` list, so the script creates the tenant with a POST to its parent, `uni`. The workflow is "report the EPGs of each listed tenant, and create the tenants that are missing".
+      options:
+        postfin: { en: "FINANCE exists: `tenant_exists()` returns True, so the script takes the `if` branch and does not post a tenant body for it." }
+        epgret: { en: "RETAIL does not exist, so the script takes the `else` branch and never calls `epgs()` for it." }
+    references:
+      - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html

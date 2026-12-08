@@ -1,0 +1,28 @@
+id: ccnaauto-6c-conn-nat-idle-timeout
+objective: "6.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An automation service opens one NETCONF session to each remote router at startup and keeps it open to send changes when tickets arrive. A stateful firewall in the path removes a TCP connection from its table after 60 minutes without traffic, and drops later packets of that connection silently. After quiet periods of more than an hour, the next RPC hangs until the client times out; a restart of the service fixes it.
+
+    Which change fixes the problem?
+body:
+  options:
+    - { id: a, text: { en: "Raise the client's read timeout to several hours so that the RPC waits for the router's reply" } }
+    - { id: b, text: { en: "Permit UDP 830 on the firewall so that idle NETCONF sessions are not tracked" } }
+    - { id: c, text: { en: "Move the NETCONF sessions to TCP 22, because firewalls do not expire SSH connections" } }
+    - { id: d, text: { en: "Send keepalives within the idle limit, or open a new NETCONF session for each change" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Once the firewall has removed the idle connection, the packets of the old TCP session no longer match any state and are dropped, so the RPC can never be answered. Traffic before the idle limit (keepalives) keeps the entry alive; opening a session for each change avoids relying on a long-lived connection. NATs have the same issue: RFC 5382 sets a floor of 2 hours 4 minutes for idle established TCP mappings, and keepalives exist to probe idle sessions.
+  options:
+    a: { en: "The router's reply is never delivered, because the firewall drops the packets of the forgotten connection; waiting longer does not help." }
+    b: { en: "NETCONF over SSH uses TCP 830; a UDP rule matches no NETCONF traffic." }
+    c: { en: "An idle timeout applies to TCP connections whatever their port, and NETCONF is offered on TCP 830 by default, not 22." }
+references:
+  - title: "RFC 5382: NAT Behavioral Requirements for TCP"
+    url: https://www.rfc-editor.org/rfc/rfc5382.html

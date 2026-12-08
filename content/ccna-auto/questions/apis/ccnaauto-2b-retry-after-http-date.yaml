@@ -1,0 +1,43 @@
+id: ccnaauto-2b-retry-after-http-date
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script handles rate limiting with the code in the exhibit. It worked for weeks against one API, but after it was pointed at another API it crashed on the response shown under the code.
+
+    What is the cause of the crash?
+exhibits:
+  - id: code
+    title: { en: "Script and output" }
+    body: |
+      ```text
+      r = requests.get(url, headers=headers, timeout=30)
+      if r.status_code == 429:
+          time.sleep(int(r.headers["Retry-After"]))
+          r = requests.get(url, headers=headers, timeout=30)
+
+      HTTP/1.1 429 Too Many Requests
+      Retry-After: Wed, 09 Dec 2026 10:15:00 GMT
+
+      ValueError: invalid literal for int() with base 10: 'Wed, 09 Dec 2026 10:15:00 GMT'
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Retry-After can carry an HTTP-date instead of a number of seconds, and the script assumes an integer" } }
+    - { id: b, text: { en: "Header names are case-sensitive in requests, so the script must read the key \"retry-after\"" } }
+    - { id: c, text: { en: "A 429 response never carries Retry-After, so the script read a value from another header" } }
+    - { id: d, text: { en: "The second API returns a date only when the API key has expired, so the key must be renewed first" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      RFC 9110 defines the `Retry-After` value as either an HTTP-date or a delay in seconds. The first API sent seconds, the second sends a date, and `int()` cannot parse a date, hence the `ValueError`. A robust client handles both forms, for example by computing the delay from the date.
+  options:
+    b: { en: "The headers of a requests response are a case-insensitive dictionary, and a wrong key would raise KeyError, not ValueError." }
+    c: { en: "RFC 6585 says a 429 response MAY include Retry-After, and the exhibit shows the header with a date value." }
+    d: { en: "An expired or invalid credential gives 401, not 429; the date in Retry-After only tells the client when to try again." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

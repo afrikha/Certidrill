@@ -1,0 +1,44 @@
+id: ccnaauto-2c-ts-str-payload-400
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The documentation of an internal inventory API says that `POST /api/v1/sites` takes a JSON body with the required fields `name` and `address`. A script creates a site with this code:
+
+    ```text
+    headers = {"Authorization": "Bearer " + token,
+               "Content-Type": "application/json"}
+    payload = {"name": "Lyon-DC", "address": "12 Rue de la Gare"}
+    r = requests.post("https://inventory.example.com/api/v1/sites",
+                      headers=headers, data=str(payload))
+    print(r.status_code, r.text)
+    ```
+
+    The script prints:
+
+    ```text
+    400 {"error": "Malformed JSON in request body"}
+    ```
+
+    What is the cause of the error?
+body:
+  options:
+    - { id: a, text: { en: "`str(payload)` produces the Python representation of the dictionary, with single quotes, which is not valid JSON." } }
+    - { id: b, text: { en: "The `Content-Type` header must be `application/x-www-form-urlencoded` when the body is passed with `data=`." } }
+    - { id: c, text: { en: "requests ignores the `headers` argument when the body is passed with `data=`, so the token is not sent." } }
+    - { id: d, text: { en: "The space characters in the address must be percent-encoded inside a JSON body." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "`str()` on a Python dictionary returns `{'name': 'Lyon-DC', 'address': '12 Rue de la Gare'}`: JSON requires double quotes around keys and strings, so the server cannot parse the body and answers `400` with its own error message. Passing `json=payload` (or `data=json.dumps(payload)`) serializes the dictionary as real JSON; `json=` also sets `Content-Type: application/json`."
+  options:
+    b: { en: "The API documents a JSON body, so `application/json` is the right media type; form encoding would not match the documentation." }
+    c: { en: "requests sends the custom headers whatever the body argument is; a missing token would give `401`, not a JSON parsing error." }
+    d: { en: "Spaces are valid inside a JSON string; percent-encoding applies to URLs, not to JSON bodies." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

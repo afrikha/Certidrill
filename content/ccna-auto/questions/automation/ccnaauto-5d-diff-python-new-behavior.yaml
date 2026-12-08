@@ -1,0 +1,50 @@
+id: ccnaauto-5d-diff-python-new-behavior
+objective: "5.12.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A colleague asks you to review this change to a Catalyst Center inventory script:
+
+    ```text
+    --- a/cc_inventory.py
+    +++ b/cc_inventory.py
+    @@ -1,11 +1,13 @@
+     import requests
+
+     BASE = "https://cc.example.com"
+    +CA_BUNDLE = "/etc/ssl/certs/example-ca.pem"
+
+
+     def get_token(user, password):
+         url = f"{BASE}/dna/system/api/v1/auth/token"
+    -    r = requests.post(url, auth=(user, password), verify=False)
+    +    r = requests.post(url, auth=(user, password), verify=CA_BUNDLE, timeout=10)
+    +    r.raise_for_status()
+         return r.json()["Token"]
+
+
+    ```
+
+    What does the new version of `get_token` do?
+body:
+  options:
+    - { id: a, text: { en: "It checks the certificate against the CA bundle, retries for up to 10 seconds, and returns None on an error status" } }
+    - { id: b, text: { en: "It stops checking the certificate, waits up to 10 seconds for data, and raises an exception on an error status" } }
+    - { id: c, text: { en: "It checks the certificate against the CA bundle, waits up to 10 seconds for data, and raises an exception on an error status" } }
+    - { id: d, text: { en: "It checks the certificate against the CA bundle, waits up to 10 seconds for data, and applies the same settings to all calls" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `verify` given a path uses that CA bundle to check the server's TLS certificate, instead of disabling the check with `False`. `timeout=10` limits how long the call waits for the server to send data. `raise_for_status()` raises `HTTPError` for a 4xx or 5xx response, before the script tries to read the token.
+  options:
+    a: { en: "`timeout` does not retry, and `raise_for_status()` raises an exception rather than returning None." }
+    b: { en: "The removed line had `verify=False`; the new one passes a CA bundle path, which enables the check." }
+    d: { en: "The hunk changes only `get_token`; other functions of the file are not shown, so they are unchanged." }
+references:
+  - title: "Developer Interface — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/api/
+  - title: "Git - git-diff Documentation"
+    url: https://git-scm.com/docs/git-diff

@@ -1,0 +1,34 @@
+id: ccnacyber-2e-evade-url-encoding
+objective: "2.9.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A network IDS in front of a Linux web server, which is reached over plain HTTP, has a signature that alerts on the string `../` in requests. It raised no alert for the request logged in the exhibit, and the server answered with status 200.
+
+    Why did the IDS miss the request, and what would let it detect such requests?
+exhibits:
+  - id: access
+    title: { en: "Web server access log (extract)" }
+    body: |
+      ```text
+      198.51.100.61 - - [07/Dec/2026:14:22:05 +0000] "GET /app/download?file=..%2f..%2f..%2fetc%2fpasswd HTTP/1.1" 200 1837
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The request was encrypted; the IDS needs the server's private key to read the request line." } }
+    - { id: b, text: { en: "The sequence was split across TCP segments; the IDS needs a lower alert threshold for the signature." } }
+    - { id: c, text: { en: "The slashes are URL-encoded, which the server decodes but the IDS did not; it must decode as the server does." } }
+    - { id: d, text: { en: "The status 200 shows the request was harmless, so the signature correctly stayed silent." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "%2f is the URL encoding of /, so the server decodes the parameter to ../../../etc/passwd while an IDS that matches raw bytes sees no ../ string. Attackers use encodings that the target understands, hoping that the sensor does not. IDS products counter this by normalizing traffic, that is, by decoding requests the same way the target does before matching signatures."
+  options:
+    a: { en: "The server is reached over plain HTTP, so the request crossed the sensor in clear text; encryption is not the reason here." }
+    b: { en: "A threshold does not help a signature that never matches: the string is not present in its literal form at all." }
+    d: { en: "A 200 status means the server processed the request successfully; for a path traversal attempt it suggests the file was returned, which is worse, not harmless." }
+references:
+  - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf

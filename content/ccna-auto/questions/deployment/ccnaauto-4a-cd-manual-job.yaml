@@ -1,0 +1,62 @@
+id: ccnaauto-4a-cd-manual-job
+objective: "4.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows part of the `.gitlab-ci.yml` file of a project. A commit is pushed to the main branch, and the `unit_tests` and `build_image` jobs succeed.
+
+    What happens next?
+exhibits:
+  - id: pipeline
+    title: { en: ".gitlab-ci.yml (extract)" }
+    body: |
+      ```text
+      stages:
+        - test
+        - build
+        - deploy
+
+      unit_tests:
+        stage: test
+        script:
+          - python -m unittest discover
+
+      build_image:
+        stage: build
+        script:
+          - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+          - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+      deploy_staging:
+        stage: deploy
+        script:
+          - ./deploy.sh staging
+
+      deploy_production:
+        stage: deploy
+        script:
+          - ./deploy.sh production
+        when: manual
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`deploy_staging` and `deploy_production` both run automatically, because they are in the same stage" } }
+    - { id: b, text: { en: "`deploy_production` runs only if a job in an earlier stage fails, and `deploy_staging` runs automatically" } }
+    - { id: c, text: { en: "`deploy_staging` runs automatically, and `deploy_production` waits until a person starts it" } }
+    - { id: d, text: { en: "Neither deploy job runs until a person starts the whole `deploy` stage from the pipeline view" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      Jobs run by default (`when: on_success`) when no job of an earlier stage fails, so `deploy_staging` starts after `build_image`. `when: manual` adds `deploy_production` to the pipeline as a manual job that waits for a person to start it: the team releases the tested build on demand, which is continuous delivery rather than continuous deployment.
+  options:
+    a: { en: "Jobs of one stage run in parallel, but `when: manual` overrides the default for `deploy_production`." }
+    b: { en: "Running only after a failure is `when: on_failure`, not `when: manual`." }
+    d: { en: "`when: manual` applies to the job that carries it; `deploy_staging` keeps the default and runs automatically." }
+references:
+  - title: "Introduction to Continuous Development (CICD) with GitLab"
+    url: https://www.cisco.com/c/dam/en_us/training-events/certifications/expert/intro-to-cicd-pipeline-with-gitlab.pdf
+  - title: "CI/CD YAML syntax reference"
+    url: https://docs.gitlab.com/ci/yaml/

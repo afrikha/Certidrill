@@ -1,0 +1,50 @@
+id: ccnaauto-5c-ans-restarted-task
+objective: "5.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer runs the play in the exhibit twice in a row on an Ubuntu server. Nothing changes on the server or in `files/snmpd.conf` between the two runs.
+
+    What happens during the second run?
+exhibits:
+  - id: playbook
+    title: { en: "Play" }
+    body: |
+      ```text
+      - name: SNMP agent
+        hosts: srv-mon1
+        become: true
+        tasks:
+          - name: Configuration
+            ansible.builtin.copy:
+              src: files/snmpd.conf
+              dest: /etc/snmp/snmpd.conf
+              mode: "0600"
+
+          - name: Agent
+            ansible.builtin.service:
+              name: snmpd
+              state: restarted
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Both tasks report ok, and snmpd keeps running without a restart." } }
+    - { id: b, text: { en: "The Configuration task reports ok, and the Agent task restarts snmpd and reports changed." } }
+    - { id: c, text: { en: "Both tasks report changed: the file is copied again, and snmpd is restarted." } }
+    - { id: d, text: { en: "The Configuration task reports ok, and the Agent task is skipped because the file did not change." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The file on the server already matches the source, so `copy` reports `ok`. `state: restarted` always bounces the service, so the Agent task restarts snmpd on every run, whatever happened before. To restart only after a configuration change, the restart belongs in a handler notified by the Configuration task.
+  options:
+    a: { en: "Unlike `started`, the `restarted` state is not idempotent: it acts on every run." }
+    c: { en: "`copy` replaces the file only when its content differs, so the unchanged file reports `ok`." }
+    d: { en: "A task in the `tasks` list runs every time; only a handler depends on another task's change." }
+references:
+  - title: "ansible.builtin.service module – Manage services"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/service_module.html
+  - title: "ansible.builtin.copy module – Copy files to remote locations"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/copy_module.html

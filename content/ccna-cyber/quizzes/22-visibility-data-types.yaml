@@ -1,0 +1,397 @@
+chapter: 22-visibility-data-types
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnacyber-qz-22-01
+    objective: "2.4.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The SIEM of a regional bank enriches each IDS alert before an analyst opens it. For the external address in the alert, it adds the autonomous system number, the hosting provider, the country and the creation date of the domain that resolves to that address.
+
+        Which type of security monitoring data do these added fields represent?
+    body:
+      options:
+        - { id: a, text: { en: "Transaction data" } }
+        - { id: b, text: { en: "Metadata" } }
+        - { id: c, text: { en: "Statistical data" } }
+        - { id: d, text: { en: "Session data" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The added fields describe the address and the domain without containing any traffic: they are data about data, added as context. Enrichment such as ASN, provider, geolocation, WHOIS dates and reputation is metadata, and its role is to let the analyst triage the alert quickly."
+      options:
+        a: { en: "Transaction data records the request and response exchanges inside a session, such as an HTTP request and its status code or a DNS query and its answer. The enrichment fields are not exchanges." }
+        c: { en: "Statistical data is computed over time from other data: totals, averages, baselines. An ASN or a country is a descriptive attribute, not an aggregate." }
+        d: { en: "Session data summarizes one conversation: 5-tuple, times, duration, bytes and packets. None of the added fields describes a conversation." }
+    references:
+      - title: "metadata - Glossary"
+        url: https://csrc.nist.gov/glossary/term/metadata
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnacyber-qz-22-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The internet firewall of a school district performs PAT for its 3,000 inside hosts, which all share the public address 203.0.113.10. The SOC will deploy one network IDS sensor and wants each alert to name the workstation involved directly, without a lookup in the firewall's translation log.
+
+        Where should the SOC connect the sensor?
+    body:
+      options:
+        - { id: a, text: { en: "On the outside segment, between the firewall and the ISP router" } }
+        - { id: b, text: { en: "On the DMZ segment, where the district's public web servers sit" } }
+        - { id: c, text: { en: "On the inside segment, between the core switch and the firewall" } }
+        - { id: d, text: { en: "On the management segment, where the firewall sends its syslog messages" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "PAT replaces the inside address and port of each workstation with 203.0.113.10 and a translated port. A sensor on the inside of the translation point sees the real inside addresses, so its alerts name the workstation; only a sensor outside the firewall would need the translation log to find it."
+      options:
+        a: { en: "Outside the firewall, every workstation's traffic carries 203.0.113.10 as its address: the alerts would need the translation log, with port and time, to be tied to a host." }
+        b: { en: "The DMZ carries the traffic of the public servers, not the workstations' traffic to the internet, so most workstation activity would never reach the sensor." }
+        d: { en: "The management segment carries the firewall's log messages, not a copy of the workstations' traffic: an IDS sensor there would have nothing to inspect." }
+    references:
+      - title: "RFC 3022: Traditional IP Network Address Translator (Traditional NAT)"
+        url: https://www.rfc-editor.org/rfc/rfc3022
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnacyber-qz-22-03
+    objective: "2.4.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        After an alert for repeated failed logons on jump server 10.6.1.10, the SOC of a hospital reviews the flow records in the exhibit. Bytes out are sent by the source of each record, and bytes in are received by it.
+
+        What does the last record most likely indicate?
+    exhibits:
+      - id: ex1
+        title: { en: "Flow records for 10.6.4.20 to the jump server" }
+        body:
+          en: |
+            ```text
+            Start     Dur(s)  Proto  Src IP:Port        Dst IP:Port       Bytes out   Bytes in    End
+            02:11:04  1.8     TCP    10.6.4.20:51002    10.6.1.10:3389    3,412       4,906       RST
+            02:11:07  1.9     TCP    10.6.4.20:51005    10.6.1.10:3389    3,398       4,911       RST
+            02:11:10  1.8     TCP    10.6.4.20:51009    10.6.1.10:3389    3,420       4,902       RST
+            (66 similar records, about every 3 seconds, from 02:11:13 to 02:14:28)
+            02:14:37  2,310   TCP    10.6.4.20:51388    10.6.1.10:3389    2,804,113   48,227,906  FIN
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "A failed logon attempt that stayed open until the jump server closed it with FIN" } }
+        - { id: b, text: { en: "A port scan of the jump server, because the source port changes from one record to the next" } }
+        - { id: c, text: { en: "An upload of about 48 MB from 10.6.4.20 to the jump server after the attempts stopped" } }
+        - { id: d, text: { en: "An interactive RDP session of about 38 minutes, which suggests that one attempt succeeded" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Session data shows the shape of each conversation. Dozens of short connections to TCP 3389 with a few kilobytes each look like failed logon attempts; the last one lasts 2,310 seconds (about 38 minutes) and receives about 48 MB, the screen updates of a working RDP session. Session data cannot show the account or the logon result, so the analyst confirms with the jump server's logon events."
+      options:
+        a: { en: "A FIN close is a normal end of session and says nothing about failure. A failed attempt looks like the earlier records, a couple of seconds and a few kilobytes, not 38 minutes and 48 MB received by the client." }
+        b: { en: "Clients pick a new ephemeral source port for every connection; all records target the same destination port, 3389, on one host, which is not a scan pattern." }
+        c: { en: "Bytes in are received by the source, 10.6.4.20: the 48 MB went from the jump server to the workstation, as RDP display traffic does. The workstation sent about 2.8 MB." }
+    references:
+      - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+        url: https://www.rfc-editor.org/rfc/rfc7011
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnacyber-qz-22-04
+    objective: "2.4.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The SOC of an engineering firm alerts on any single outbound session larger than 500 MB. An investigation finds that workstation 10.3.4.88 sent design files to a well-known public cloud storage service for two weeks, in TLS sessions of 20 to 40 MB each that added up to several gigabytes a day, and no alert fired. The SOC wants a detection that catches this pattern whatever the size of each session.
+
+        Which approach should the SOC use?
+    body:
+      options:
+        - { id: a, text: { en: "Alert on connections to destinations that have a bad reputation in the enrichment data" } }
+        - { id: b, text: { en: "Add IDS content signatures for design file formats on the internet link sensor" } }
+        - { id: c, text: { en: "Compare each host's daily outbound bytes with that host's own baseline and flag large deviations" } }
+        - { id: d, text: { en: "Lower the existing rule to alert on any single outbound session larger than 20 MB" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "No single session stands out; the anomaly appears only in the total per host and per day. Statistical data, aggregated over time and compared with a baseline profile of normal behavior, reveals a host whose outbound volume is far above its usual level, whatever the size of each transfer. The analyst then pivots to session and transaction data to see where the data went."
+      options:
+        a: { en: "The destination is a well-known cloud storage service, whose addresses do not carry a bad reputation: a reputation check stays silent." }
+        b: { en: "The transfers are TLS-encrypted and the firm does not decrypt them, so content signatures never see the file formats." }
+        d: { en: "A per-session threshold still fails as soon as the sessions get smaller, which the requirement rules out, and it flags every legitimate large upload." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnacyber-qz-22-05
+    objective: "2.4.3"
+    difficulty: 2
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        While investigating workstation 10.4.2.61, an analyst at a hospital collects four records from different tools. All four describe the same activity of the workstation.
+
+        Match each record with the type of security monitoring data it is. Each data type can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: fpc, text: { en: "Full packet capture" } }
+        - { id: session, text: { en: "Session data" } }
+        - { id: transaction, text: { en: "Transaction data" } }
+        - { id: statistical, text: { en: "Statistical data" } }
+        - { id: metadata, text: { en: "Metadata" } }
+        - { id: alert, text: { en: "Alert data" } }
+      targets:
+        - { id: r1, text: { en: "`10:02:14 10.4.2.61 query A cdn.example.net, answer 192.0.2.40, NOERROR`" } }
+        - { id: r2, text: { en: "`10:02:15 TCP 10.4.2.61:51120 -> 192.0.2.40:443, 41 s, 12,804 bytes out, 1,904,377 bytes in`" } }
+        - { id: r3, text: { en: "`10.4.2.61, 10:00-11:00: 3,904 DNS queries (30-day hourly mean: 212)`" } }
+        - { id: r4, text: { en: "`192.0.2.40: TLS server name cdn.example.net, issuer CN=Example Issuing CA, AS64500, first seen 2 days ago`" } }
+    answer:
+      mapping: { r1: transaction, r2: session, r3: statistical, r4: metadata }
+    explanation:
+      correct:
+        en: "r1 is one request and its response inside a DNS exchange: transaction data. r2 summarizes one conversation with its 5-tuple, duration and bytes in each direction, without content: session data. r3 is an aggregate over an hour compared with a 30-day mean: statistical data. r4 describes the destination with attributes taken from the TLS handshake and added by enrichment (ASN, first-seen date): metadata."
+      options:
+        fpc: { en: "None of the records holds the packets themselves; full packet capture would contain the headers and payload of every packet." }
+        alert: { en: "No record is a detection: none names a rule, a priority or a classification." }
+    references:
+      - title: "metadata - Glossary"
+        url: https://csrc.nist.gov/glossary/term/metadata
+      - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+        url: https://www.rfc-editor.org/rfc/rfc7011
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnacyber-qz-22-06
+    objective: "2.4.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        At a university, 10.10.2.15 is kb.example.com, the internal knowledge-base server where the IT department publishes how-to articles, and 10.4.8.33 is a help desk workstation. A tier 1 analyst opens the alert in the first exhibit and reassembles the matching packets from full packet capture, as shown in the second exhibit.
+
+        Which conclusion do the data support?
+    exhibits:
+      - id: ex1
+        title: { en: "Alert" }
+        body:
+          en: |
+            ```text
+            Time         2026-12-08 14:22:31 UTC
+            Sensor       ids-campus-3
+            Rule         1000417  Possible web shell command: "cmd.exe" in HTTP request URI
+            Priority     1 (high)
+            Protocol     TCP
+            Source       10.4.8.33:61022
+            Destination  10.10.2.15:80
+            ```
+      - id: ex2
+        title: { en: "Packets reassembled for this 5-tuple and time" }
+        body:
+          en: |
+            ```text
+            GET /kb/search?q=open+cmd.exe+as+administrator HTTP/1.1
+            Host: kb.example.com
+            User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+            Referer: http://kb.example.com/kb/
+
+            HTTP/1.1 200 OK
+            Content-Type: text/html; charset=utf-8
+
+            <title>Search results: open cmd.exe as administrator</title>
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "A web shell on the knowledge-base server ran cmd.exe, because the request URI carries the string that the rule detects." } }
+        - { id: b, text: { en: "The rule matched a search term typed on the knowledge-base search page, and the server returned an ordinary results page." } }
+        - { id: c, text: { en: "No conclusion is possible yet, because packet data may be reviewed only after the session data of the 5-tuple." } }
+        - { id: d, text: { en: "The help desk workstation is compromised, because a priority 1 alert means that the sensor has confirmed the attack." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "An alert is a tool's judgment that traffic matched a rule, not proof of an attack. The packets show a browser request to the search page of the knowledge base, with the string in the q parameter, a Referer from the same site and a normal results page in the response: benign activity matched the rule, which is a false positive."
+      options:
+        a: { en: "The string appears as a search query sent to a documentation site, and the response is a results page, not command output. Matching the rule's string is exactly what the alert already said; the packets show what it meant." }
+        c: { en: "Analysts validate an alert with whichever data answers the question, and full packet capture of the 5-tuple and time is the most complete. No order forces session data first." }
+        d: { en: "Priority ranks alerts for triage; it does not confirm anything. Here the workstation is the client of an ordinary search request." }
+    references:
+      - title: "False Positive - Glossary"
+        url: https://csrc.nist.gov/glossary/term/false_positive
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnacyber-qz-22-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The campus of a manufacturing company reaches its data center through two routers, R1 and R2, and traffic is load-balanced across both paths. The IDS sensor receives a copy of the traffic on the R1 path only, and it reports many TCP sessions as incomplete. The analyst captures one of them on the sensor (exhibit). The user of 10.1.5.23 reports that the application on 10.50.0.10 works normally.
+
+        Why does the sensor see this session as incomplete?
+    exhibits:
+      - id: ex1
+        title: { en: "Capture on the sensor (R1 path)" }
+        body:
+          en: |
+            ```text
+            $ sudo tcpdump -i eth1 -n -S host 10.1.5.23 and port 443
+            09:14:02.100211 IP 10.1.5.23.52114 > 10.50.0.10.443: Flags [S], seq 3021945001, win 64240, options [mss 1460,nop,wscale 8,nop,nop,sackOK], length 0
+            09:14:02.101530 IP 10.1.5.23.52114 > 10.50.0.10.443: Flags [.], ack 2210931446, win 1026, length 0
+            09:14:02.101702 IP 10.1.5.23.52114 > 10.50.0.10.443: Flags [P.], seq 3021945002:3021945519, ack 2210931446, win 1026, length 517
+            09:14:02.104988 IP 10.1.5.23.52114 > 10.50.0.10.443: Flags [.], ack 2210935826, win 1026, length 0
+            09:14:02.106120 IP 10.1.5.23.52114 > 10.50.0.10.443: Flags [P.], seq 3021945519:3021945645, ack 2210935826, win 1026, length 126
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "An ACL on R1 drops the server's SYN-ACK, so the TCP handshake never completes on this path." } }
+        - { id: b, text: { en: "The session uses TLS, so the sensor cannot decode the server's packets and discards them." } }
+        - { id: c, text: { en: "R1 applies PAT to the server's replies, so the capture filter on 10.1.5.23 no longer matches them." } }
+        - { id: d, text: { en: "The server's replies, including the SYN-ACK, return through R2, so the sensor sees one direction only." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Every captured packet goes from the client to the server, yet the client acknowledges server data: its ack number grows from 2210931446 to 2210935826, so it received 4,380 bytes from the server that never crossed the R1 path. With load balancing, the return traffic takes the R2 path (asymmetric routing), and a stateful sensor that sees only one direction cannot rebuild the session. A sensor on both paths, or a device that aggregates both copies, restores the full view."
+      options:
+        a: { en: "If the SYN-ACK were dropped, the client would keep resending its SYN and could not acknowledge server data. The growing ack numbers and the working application show the replies arrive by another path." }
+        b: { en: "Encryption hides the payload, not the packets: the sensor would still capture the server's TLS packets with their headers. Here, no packet from the server appears at all." }
+        c: { en: "If the replies were translated to another address, the client would not receive them and could not acknowledge 4,380 bytes of server data; the filter also matches traffic to 10.1.5.23 whatever the server address." }
+    references:
+      - title: "tcpdump(1) man page"
+        url: https://www.tcpdump.org/manpages/tcpdump.1.html
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnacyber-qz-22-08
+    objective: "2.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A water utility keeps full packet capture of its management VLAN for seven days, without TLS decryption. On the morning of 8 December, the SOC learns that stolen administrator credentials have been used from 10.9.0.77 to reach several devices. The analyst must rebuild the content of each session to see what was done on each device.
+
+        Which two sessions can the analyst rebuild from the capture? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A Telnet session to switch SW3 on the night of 7 December" } }
+        - { id: b, text: { en: "An SSH session to router R1 on the night of 7 December" } }
+        - { id: c, text: { en: "An HTTPS session to the web interface of WLC1 on the night of 7 December" } }
+        - { id: d, text: { en: "An HTTP session to the web interface of a UPS card on the night of 7 December" } }
+        - { id: e, text: { en: "A Telnet session to switch SW4 on the night of 28 November" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Full packet capture keeps headers and payload, so a clear-text session can be replayed as the application saw it (Wireshark's Follow TCP Stream), including the commands typed over Telnet and the pages and form posts of a plain HTTP interface. Both sessions of 7 December are inside the seven-day retention and unencrypted."
+      options:
+        b: { en: "SSH encrypts the session: the capture keeps only ciphertext, so the commands must come from the router's own logging, not from the packets." }
+        c: { en: "HTTPS is TLS-encrypted and the utility does not decrypt it; Wireshark needs the session keys to follow a TLS stream." }
+        e: { en: "28 November is ten days before 8 December, beyond the seven-day retention: the packets have already been deleted, even though Telnet is clear text." }
+    references:
+      - title: "7.2. Following Protocol Streams"
+        url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvFollowStreamSection.html
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnacyber-qz-22-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The edge router of a logistics company logs the denied entries of its inbound ACL to the SIEM, and no device behind it records traffic that the ACL drops. A manager reads the exhibit as "three packets from 198.51.100.23 were denied" and asks the analyst to confirm before closing the report.
+
+        Which two statements are correct? Choose two.
+    exhibits:
+      - id: ex1
+        title: { en: "ACL log messages from the edge router" }
+        body:
+          en: |
+            ```text
+            Dec  8 02:10:41.118: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied udp 198.51.100.23(40112) -> 203.0.113.25(161), 1 packet
+            Dec  8 02:15:41.120: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied udp 198.51.100.23(40112) -> 203.0.113.25(161), 57 packets
+            Dec  8 02:20:41.121: %SEC-6-IPACCESSLOGP: list OUTSIDE-IN denied udp 198.51.100.23(40112) -> 203.0.113.25(161), 112 packets
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The messages report 170 denied packets: the first packet at once, then the packets matched in each five-minute interval." } }
+        - { id: b, text: { en: "The router denied exactly three packets from 198.51.100.23, because it writes one log message for each packet it denies." } }
+        - { id: c, text: { en: "The packet counts are cumulative, so the router denied 112 packets from 198.51.100.23 in total during the period shown." } }
+        - { id: d, text: { en: "The log can still undercount, because ACL logging can be rate-limited; the ACL entry's match counters are updated regardless." } }
+        - { id: e, text: { en: "The IDS on the inside segment recorded these packets, so its records give the exact number of denied packets." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Cisco routers log the first packet that matches a log-enabled entry immediately, then count later matches and report them at five-minute intervals, each message giving the packets matched since the previous one: 1 + 57 + 112 = 170. ACL logs are summarized and can be rate-limited, so they are not a complete record; the match counters of the ACL (show access-lists) are updated even when logging is rate-limited."
+      options:
+        b: { en: "Logging is summarized: only the first matching packet produces its own message, and later messages carry a packet count for the interval." }
+        c: { en: "Each periodic message counts the packets matched since the previous message, not since the first one, so the counts add up." }
+        e: { en: "The ACL drops the packets at the edge, so they never reach sensors behind the router; the stem also states that no device behind it records them." }
+    references:
+      - title: "Understanding Access Control List Logging"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/access_control_list_logging.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnacyber-qz-22-10
+    objective: "2.4.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Today is 8 December. The SOC of a retail company has the data sources in the exhibit, and four questions from an investigation. For each question, only one source can answer it.
+
+        Match each question with the source that can answer it. Each source can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Data sources of the SOC" }
+        body:
+          en: |
+            ```text
+            Source                Placement                                Retention  Notes
+            Full packet capture   Internet link, outside the PAT firewall  3 days     No TLS decryption
+            Flow records (IPFIX)  Core switch, inside the firewall         180 days   5-tuple, times, bytes
+            Web proxy log         Explicit proxy for all web traffic       90 days    Decrypts HTTPS
+            DNS query log         Internal resolvers                       14 days    Client, query, answer
+            IDS alerts            Inside segment                           1 year     Rule, priority, 5-tuple
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: fpc, text: { en: "Full packet capture" } }
+        - { id: flow, text: { en: "Flow records (IPFIX)" } }
+        - { id: proxy, text: { en: "Web proxy log" } }
+        - { id: dns, text: { en: "DNS query log" } }
+        - { id: ids, text: { en: "IDS alerts" } }
+      targets:
+        - { id: q1, text: { en: "Which inside hosts exchanged traffic with 198.51.100.99, on any port, 45 days ago, and how many bytes?" } }
+        - { id: q2, text: { en: "Which full URL did 10.1.5.23 request on an HTTPS site 10 days ago, and which status code did it get?" } }
+        - { id: q3, text: { en: "What did the ZIP file that a plain HTTP site returned to a workstation yesterday contain?" } }
+        - { id: q4, text: { en: "Which inside hosts looked up update.example.net in the last week, including hosts that never connected to it?" } }
+    answer:
+      mapping: { q1: flow, q2: proxy, q3: fpc, q4: dns }
+    explanation:
+      correct:
+        en: "q1: only the flow records reach 45 days back and, captured inside the firewall, show the real inside addresses with byte counts; the packet capture keeps 3 days and sees only the PAT address. q2: a URL and a status code are transaction fields, and only the decrypting proxy logs them for HTTPS, for 90 days. q3: only full packet capture holds payload, and yesterday is within its 3 days; plain HTTP is readable even outside the PAT firewall. q4: a lookup without a connection leaves no flow and no proxy entry; the resolvers' query log keeps 14 days."
+      options:
+        ids: { en: "IDS alerts exist only where a rule fired and carry a rule, a priority and a 5-tuple: none of the four questions depends on a detection." }
+    references:
+      - title: "RFC 7011: Specification of the IP Flow Information Export (IPFIX) Protocol for the Exchange of Flow Information"
+        url: https://www.rfc-editor.org/rfc/rfc7011
+      - title: "RFC 3022: Traditional IP Network Address Translator (Traditional NAT)"
+        url: https://www.rfc-editor.org/rfc/rfc3022

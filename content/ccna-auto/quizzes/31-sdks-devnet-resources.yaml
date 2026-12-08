@@ -1,0 +1,421 @@
+chapter: 31-sdks-devnet-resources
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script built with the Meraki Dashboard API Python library reads the clients of several hundred networks, one call after the other. The engineer wants to rewrite it with `asyncio` so that many calls are in progress at the same time, still with the same library.
+
+        Which client should the new script create?
+    body:
+      options:
+        - { id: a, text: { en: "`meraki.DashboardAPI(wait_on_rate_limit=False)`, so that calls no longer wait for each other" } }
+        - { id: b, text: { en: "`meraki.DashboardAPI(maximum_retries=10)`, so that more calls can be sent at once" } }
+        - { id: c, text: { en: "`meraki.aio.AsyncDashboardAPI()`, opened with `async with` and whose calls are awaited" } }
+        - { id: d, text: { en: "`meraki.DashboardAPI(total_pages=\"all\")`, so that every call returns all its pages at once" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The library ships a separate asynchronous client, `meraki.aio.AsyncDashboardAPI`, for concurrent calls with `asyncio`. Its methods have the same scopes and names as the synchronous client but are coroutines: the script opens the client with `async with` and awaits each call, for example `await aiomeraki.organizations.getOrganizations()`.
+      options:
+        a: { en: "`wait_on_rate_limit=False` only stops the client from waiting and retrying after a `429` response; the synchronous client still sends one call at a time." }
+        b: { en: "`maximum_retries` sets how many times a call is retried after a `429` or a server error; it does not make calls run concurrently." }
+        d: { en: "`total_pages` is an argument of the paginated methods, not of the client constructor, and fetching all pages has nothing to do with concurrency." }
+    references:
+      - title: "GitHub - meraki/dashboard-api-python: Official Dashboard API library (SDK) for Python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-31-02
+    objective: "3.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operations team wants to connect its AI assistant to the Meraki Dashboard API through a Model Context Protocol (MCP) server. Before building its own server, the team wants to know whether Cisco already curates MCP server projects that it could adapt.
+
+        Which DevNet resource should the team search?
+    body:
+      options:
+        - { id: a, text: { en: "API documentation" } }
+        - { id: b, text: { en: "Learning Labs" } }
+        - { id: c, text: { en: "DevNet Sandbox" } }
+        - { id: d, text: { en: "Code Exchange" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Code Exchange is the catalog of curated GitHub projects for Cisco platforms: sample code, SDKs and, today, MCP servers and AI agents. It can be filtered by product, such as Meraki, so it is where the team looks for an existing project to reuse before writing its own.
+      options:
+        a: { en: "The API documentation describes the operations the MCP server would call; it does not list ready-made projects." }
+        b: { en: "Learning Labs are step-by-step tutorials that teach a technology; they are not a catalog of projects to adapt." }
+        c: { en: "A sandbox provides a provisioned platform to test code against, not the code itself." }
+    references:
+      - title: "Cisco Code Exchange"
+        url: https://developer.cisco.com/codeexchange/
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team plans to replace the `requests` calls of its Meraki scripts with the Meraki Dashboard API Python library. During the design review, a colleague asks what the team takes on in exchange for the code it will no longer write.
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The library is one more dependency that the team must install, pin and upgrade on every machine that runs the scripts." } }
+        - { id: b, text: { en: "The scripts must still catch `429` responses and sleep for the `Retry-After` time before they call again." } }
+        - { id: c, text: { en: "An operation added to the API after the installed library release has no method until the library is upgraded." } }
+        - { id: d, text: { en: "The scripts must still call `.json()` on each result to decode the response body into Python objects." } }
+        - { id: e, text: { en: "The API key must be written in the scripts, because the library cannot read it from the environment." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          An SDK is a library like any other: it must be installed with `pip`, pinned (for example in `requirements.txt`) and upgraded. Its methods are generated for a given API version, so an operation that the installed release does not know has no method; until the upgrade, that call goes back to a raw REST request.
+      options:
+        b: { en: "With its default settings the library honours `Retry-After` and retries the call itself; that is one of the tasks it removes." }
+        d: { en: "The library returns the decoded JSON (lists and dictionaries), so there is no response object to decode." }
+        e: { en: "When no `api_key` argument is passed, the library reads the key from the `MERAKI_DASHBOARD_API_KEY` environment variable." }
+    references:
+      - title: "GitHub - meraki/dashboard-api-python: Official Dashboard API library (SDK) for Python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python
+      - title: "How to Use the Cisco Meraki Dashboard API"
+        url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script uses the Meraki Dashboard API Python library and holds a network ID in `net_id`. It must rename SSID number 3 of that network to `Guest` and enable it. The exhibit shows the documentation of the operation.
+
+        Which call meets the requirement?
+    exhibits:
+      - id: doc
+        title: { en: "Operation documentation" }
+        body:
+          en: |
+            ```text
+            Update the attributes of an MR SSID
+              Operation ID:     updateNetworkWirelessSsid
+              Request:          PUT /networks/{networkId}/wireless/ssids/{number}
+              Tags:             wireless, configure, ssids
+              Path parameters:  networkId (string), number (string)
+              Body parameters:  name (string), enabled (boolean),
+                                authMode (string), psk (string), ...
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`dashboard.networks.updateNetworkWirelessSsid(net_id, \"3\", name=\"Guest\", enabled=True)`" } }
+        - { id: b, text: { en: "`dashboard.wireless.updateNetworkWirelessSsid(net_id, \"3\", name=\"Guest\", enabled=True)`" } }
+        - { id: c, text: { en: "`dashboard.wireless.updateNetworkWirelessSsid(net_id, name=\"Guest\", enabled=True)`" } }
+        - { id: d, text: { en: "`dashboard.wireless.updateNetworkWirelessSsid({\"networkId\": net_id, \"number\": \"3\", \"name\": \"Guest\", \"enabled\": True})`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The library groups operations into scopes named after the operation's tag, here `wireless`, even though the path starts with `/networks`. Both path parameters (`networkId` and `number`) are positional arguments, and the body parameters are keyword arguments named as in the documentation.
+      options:
+        a: { en: "The operation is tagged `wireless`, so its method belongs to the `wireless` scope; the `networks` scope has no `updateNetworkWirelessSsid` method." }
+        c: { en: "`number` is a required path parameter: without it the method call fails with a `TypeError` before any request is sent." }
+        d: { en: "The method does not take one dictionary: the dictionary would be taken as `networkId`, and the required `number` argument would still be missing." }
+    references:
+      - title: "dashboard-api-python/meraki/api/wireless.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/api/wireless.py
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-31-05
+    objective: "3.7.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer has written a script that changes SSID settings through the Meraki Dashboard API. Before it runs in production, she must check which body fields the SSID update operation accepts and which values each field allows. She must then run the script for two days against a lab environment that she holds for herself, so that nobody else's tests change the results.
+
+        Which two DevNet resources should she use? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An always-on sandbox" } }
+        - { id: b, text: { en: "The API documentation" } }
+        - { id: c, text: { en: "Code Exchange" } }
+        - { id: d, text: { en: "An on-demand (reserved) sandbox" } }
+        - { id: e, text: { en: "Learning Labs" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The API documentation on developer.cisco.com is the reference for each operation's parameters, request body and allowed values. An on-demand sandbox is reserved for the hours or days she needs (up to seven days, extendable), so the environment is hers for the two-day test.
+      options:
+        a: { en: "Always-on sandboxes open right away without a booking, but they are not reserved for her: the environment she holds for herself is the one she reserves." }
+        c: { en: "Code Exchange lists projects to reuse; her script already exists, and projects are not the reference for an operation's fields." }
+        e: { en: "Learning Labs teach a technology step by step; they are neither the field-by-field reference nor a lab she holds for two days." }
+    references:
+      - title: "Sandbox"
+        url: https://developer.cisco.com/site/sandbox/
+      - title: "Cisco DevNet: APIs, SDKs, Sandbox, and Community for software developers and network engineers"
+        url: https://developer.cisco.com/
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team standardizes how its scripts create the client of the Meraki Dashboard API Python library, `meraki.DashboardAPI(...)`. Each requirement below applies to a different script, and every other setting stays at the library's default.
+
+        Match each requirement with the constructor argument that meets it. Each argument may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: outlog, text: "`output_log=False`" }
+        - { id: suppress, text: "`suppress_logging=True`" }
+        - { id: console, text: "`print_console=False`" }
+        - { id: wait, text: "`wait_on_rate_limit=False`" }
+        - { id: simulate, text: "`simulate=True`" }
+        - { id: key, text: "`api_key=vault_key`" }
+      targets:
+        - { id: t1, text: { en: "The CI runner's working directory is read-only: no log file may be created, but the request log must still appear in the job output." } }
+        - { id: t2, text: { en: "A nightly batch job must produce no log at all, neither in a file nor on the console." } }
+        - { id: t3, text: { en: "A scheduler retries failed jobs itself, so when the dashboard answers `429`, the call must raise an exception at once instead of waiting and retrying." } }
+        - { id: t4, text: { en: "The key is read from the team's secret vault into a variable; no environment variable is set." } }
+    answer:
+      mapping: { t1: outlog, t2: suppress, t3: wait, t4: key }
+    explanation:
+      correct:
+        en: |
+          `output_log=False` stops the log file while console output, on by default, keeps the log in the job output. `suppress_logging=True` disables all logging. `wait_on_rate_limit=False` makes the client raise `meraki.APIError` on a `429` instead of waiting and retrying. Without the `MERAKI_DASHBOARD_API_KEY` environment variable, the key must be passed with `api_key=`.
+      options:
+        console: { en: "`print_console=False` only stops the console output: the log file is still written, which is the opposite of what the CI runner needs." }
+        simulate: { en: "`simulate=True` keeps POST, PUT and DELETE calls from being sent so that nothing changes; it has nothing to do with logging, rate limits or the key." }
+    references:
+      - title: "dashboard-api-python/meraki/config.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/config.py
+      - title: "dashboard-api-python/meraki/__init__.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/__init__.py
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-31-07
+    objective: "3.7.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team that has never used NETCONF must deliver a script that changes interface settings on IOS XE devices. The team has no lab equipment. It must test the script for four consecutive days in an environment that it holds for itself. The team asks an AI assistant for a plan and receives the recommendation in the exhibit.
+
+        Which step of the recommendation should the team change?
+    exhibits:
+      - id: plan
+        title: { en: "AI assistant recommendation" }
+        body:
+          en: |
+            ```text
+            Step 1  Follow the Learning Labs track on YANG data models and NETCONF
+                    for IOS XE devices, to learn the protocol before coding.
+            Step 2  Search Code Exchange for a curated NETCONF project for IOS XE;
+                    its projects are public GitHub repositories you can adapt.
+            Step 3  Look up the YANG data models and API details you need in the
+                    documentation on developer.cisco.com.
+            Step 4  Run the four-day test on an always-on IOS XE sandbox: it opens
+                    right away, with no booking, and you keep it as long as needed.
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Step 1" } }
+        - { id: b, text: { en: "Step 2" } }
+        - { id: c, text: { en: "Step 3" } }
+        - { id: d, text: { en: "Step 4" } }
+    shuffle: false
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Always-on sandboxes open right away, but they are not held by one team: an environment that the team keeps for itself is an on-demand sandbox, reserved for the hours or days needed, up to seven days and extendable. Four consecutive days fit in one reservation, so step 4 should reserve an IOS XE sandbox instead.
+      options:
+        a: { en: "Learning Labs include a track on YANG data models and NETCONF for IOS XE devices, which is the right start for a team new to NETCONF." }
+        b: { en: "Code Exchange lists curated projects that are public GitHub repositories, so searching it for an existing NETCONF project is a sound step." }
+        c: { en: "developer.cisco.com hosts API, SDK and data model documentation, which is where the team looks up the models and calls it needs." }
+    references:
+      - title: "Sandbox"
+        url: https://developer.cisco.com/site/sandbox/
+      - title: "Cisco DevNet: APIs, SDKs, Sandbox, and Community for software developers and network engineers"
+        url: https://developer.cisco.com/
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs the script in the exhibit on a new automation server. He forgot to set any environment variable on that server, and `org_id` holds a valid organization ID.
+
+        What happens when the script runs?
+    exhibits:
+      - id: code
+        title: { en: "inventory.py" }
+        body:
+          en: |
+            ```text
+            import meraki
+
+            try:
+                dashboard = meraki.DashboardAPI(output_log=False)
+                nets = dashboard.organizations.getOrganizationNetworks(
+                    org_id, total_pages="all")
+                print(len(nets), "networks")
+            except meraki.APIError as err:
+                print("API error:", err.status, err.message)
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The request is sent without an `Authorization` header, and the script prints `API error: 401` with the error body." } }
+        - { id: b, text: { en: "The client is created, the first call fails, and the script prints `API error: None None` because no response was received." } }
+        - { id: c, text: { en: "The script stops with an unhandled `meraki.APIKeyError` traceback while the client is created, before any request is sent." } }
+        - { id: d, text: { en: "The request is sent with an empty bearer token, the dashboard answers `403`, and the script prints `API error: 403` with the error body." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With no `api_key` argument, the constructor reads `MERAKI_DASHBOARD_API_KEY`; when neither gives a key, it raises `APIKeyError` ("Meraki API key needs to be defined") at once. `APIKeyError` is not a subclass of `APIError`, which the library raises for error responses from the dashboard, so the `except` clause does not catch it and the script ends with a traceback.
+      options:
+        a: { en: "The library never sends a request without a key: the check happens in the constructor, before the first call." }
+        b: { en: "The client is never created, and the exception raised is `APIKeyError`, which the `except meraki.APIError` clause does not catch." }
+        d: { en: "No request reaches the dashboard, so there is no `403`; besides, a missing or wrong key is an authentication problem, not an authorization one." }
+    references:
+      - title: "dashboard-api-python/meraki/__init__.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/__init__.py
+      - title: "dashboard-api-python/meraki/exceptions.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/exceptions.py
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A script must print, for every network of an organization, the number and the name of each SSID. When a call fails with an error status, it must print the network name, the HTTP status code and the error message returned by the dashboard, then go on with the next network. The key is in `MERAKI_DASHBOARD_API_KEY` and `org_id` holds the organization ID. The exhibit shows the script, which uses the Meraki Dashboard API Python library.
+
+        Which two lines must be changed for the script to meet the requirements? Choose two.
+    exhibits:
+      - id: code
+        title: { en: "ssids.py" }
+        body:
+          en: |
+            ```text
+             1  import meraki
+             2  dashboard = meraki.DashboardAPI(output_log=False)
+             3  nets = dashboard.organizations.getOrganizationNetworks(org_id, total_pages="all")
+             4  for net in nets:
+             5      try:
+             6          ssids = dashboard.wireless.getNetworkWirelessSsids(net["id"])
+             7      except meraki.APIError as err:
+             8          print(net["name"], err.status_code, err.message)
+             9          continue
+            10      for ssid in ssids:
+            11          print(net["name"], ssid.number, ssid.name)
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Line 3" } }
+        - { id: b, text: { en: "Line 6" } }
+        - { id: c, text: { en: "Line 7" } }
+        - { id: d, text: { en: "Line 8" } }
+        - { id: e, text: { en: "Line 11" } }
+    shuffle: false
+    answer: { optionIds: [d, e] }
+    explanation:
+      correct:
+        en: |
+          `meraki.APIError` exposes the HTTP status as `status` (with `reason` and `message`), so `err.status_code` on line 8 raises `AttributeError` inside the handler. The library returns decoded JSON, a list of dictionaries, so each SSID is read with `ssid["number"]` and `ssid["name"]`; the attribute access on line 11 fails although the API call succeeded.
+      options:
+        a: { en: "Line 3 is correct: `getOrganizationNetworks` is in the `organizations` scope, `org_id` is the positional path parameter, and `total_pages=\"all\"` returns every network." }
+        b: { en: "Line 6 is correct: the SSID operations are tagged `wireless`, so they belong to the `wireless` scope, and the network ID is read from the dictionary with `net[\"id\"]`." }
+        c: { en: "Line 7 is correct: the library raises `meraki.APIError` for error responses, and it carries the status and the message the script needs." }
+    references:
+      - title: "dashboard-api-python/meraki/exceptions.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/exceptions.py
+      - title: "dashboard-api-python/meraki/api/wireless.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/api/wireless.py
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Before the run, SSID 3 of the network in `net_id` is named `Staff` and is disabled. An engineer runs the script in the first exhibit, which uses the Meraki Dashboard API Python library with its default settings. The second exhibit is an extract of the library's source code for the method.
+
+        What is the result?
+    exhibits:
+      - id: script
+        title: { en: "Script" }
+        body:
+          en: |
+            ```text
+            import meraki
+            dashboard = meraki.DashboardAPI(output_log=False)
+            result = dashboard.wireless.updateNetworkWirelessSsid(
+                net_id, "3", enabled=True, ssid_name="Guest")
+            print(result["name"], result["enabled"])
+            ```
+      - id: source
+        title: { en: "Library source (extract)" }
+        body:
+          en: |
+            ```text
+            def updateNetworkWirelessSsid(self, networkId: str, number: str, **kwargs):
+                kwargs.update(locals())
+                ...
+                resource = f"/networks/{networkId}/wireless/ssids/{number}"
+                body_params = ["name", "enabled", "authMode", "encryptionMode", "psk", ...]
+                payload = {k.strip(): v for k, v in kwargs.items() if k.strip() in body_params}
+                if self._session._validate_kwargs:
+                    ...  # log a warning for each unrecognized keyword argument
+                return self._session.put(metadata, resource, payload)
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The call raises `TypeError` because `ssid_name` is not a parameter of the method, and nothing is sent." } }
+        - { id: b, text: { en: "The dashboard rejects the unknown field `ssid_name`, and the call raises `meraki.APIError` with status `400`." } }
+        - { id: c, text: { en: "SSID 3 is renamed `Guest` and enabled, and the script prints `Guest True`." } }
+        - { id: d, text: { en: "SSID 3 is enabled but keeps the name `Staff`, and the script prints `Staff True`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `**kwargs` accepts any keyword, so the call is valid Python. The method then keeps only the keywords listed in `body_params`: `enabled` is sent, while `ssid_name` is silently dropped, because `validate_kwargs` is off by default and nothing is logged. The PUT changes only `enabled`, and the dashboard returns the updated SSID, still named `Staff`.
+      options:
+        a: { en: "The method signature ends with `**kwargs`, so an unknown keyword does not raise `TypeError`; it is filtered out when the payload is built." }
+        b: { en: "`ssid_name` never reaches the dashboard: the payload contains only the keywords found in `body_params`." }
+        c: { en: "The body parameter is named `name`; the library does not map other keyword names to it, so the name is not changed." }
+    references:
+      - title: "dashboard-api-python/meraki/api/wireless.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/api/wireless.py
+      - title: "dashboard-api-python/meraki/config.py at main · meraki/dashboard-api-python · GitHub"
+        url: https://github.com/meraki/dashboard-api-python/blob/main/meraki/config.py

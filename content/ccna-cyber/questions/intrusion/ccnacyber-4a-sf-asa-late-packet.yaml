@@ -1,0 +1,39 @@
+id: ccnacyber-4a-sf-asa-late-packet
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The messages in the exhibit concern one HTTPS session from workstation 10.20.5.18 to an internal server in the DMZ. No NAT applies between the inside and the DMZ.
+
+    Why did the firewall deny the packet at 10:20:41?
+exhibits:
+  - id: ex1
+    title: { en: "Firewall syslog messages" }
+    body:
+      en: |
+        ```text
+        10:20:01 %ASA-6-302013: Built outbound TCP connection 51207 for dmz:10.30.1.40/443 (10.30.1.40/443) to inside:10.20.5.18/53311 (10.20.5.18/53311)
+        10:20:09 %ASA-6-302014: Teardown TCP connection 51207 for dmz:10.30.1.40/443 to inside:10.20.5.18/53311 duration 0:00:08 bytes 18833 TCP FINs
+        10:20:41 %ASA-6-106015: Deny TCP (no connection) from 10.30.1.40/443 to 10.20.5.18/53311 flags ACK  on interface dmz
+        ```
+body:
+  options:
+    - { id: a, text: { en: "The connection had been closed and removed, so the late packet matched no connection" } }
+    - { id: b, text: { en: "An access list denies traffic from TCP port 443 in the DMZ toward the inside" } }
+    - { id: c, text: { en: "Deep packet inspection found malicious content in the server's reply" } }
+    - { id: d, text: { en: "No rule allows the DMZ server to send any traffic to the inside network" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The ASA built the connection at 10:20:01 (302013) and tore it down at 10:20:09 after a normal close (302014, TCP FINs). At 10:20:41 a packet of the same session arrived; message 106015, Deny TCP (no connection), means it matched no connection in the table, and a packet without SYN cannot open one. The stateful check dropped it."
+  options:
+    b: { en: "An access list deny would be logged as a deny by access-group (106023), not as a packet with no connection." }
+    c: { en: "Message 106015 is a state check on a TCP packet, not an inspection verdict on its content." }
+    d: { en: "The server's replies passed for eight seconds (18,833 bytes) while the connection existed: return traffic is allowed by state, not by a rule." }
+references:
+  - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 101001 to 199027 [Cisco Secure Firewall ASA]"
+    url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-101001-to-199021.html
+  - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 302003 to 342008 [Cisco Secure Firewall ASA]"
+    url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-302003-to-342008.html

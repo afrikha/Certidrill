@@ -1,0 +1,38 @@
+id: ccnaauto-2d-async-202-failed-task
+objective: "2.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The documentation of an internal provisioning API at `netops.example.com` says that `POST /api/v2/discoveries` starts a device discovery, answers `202 Accepted` with a `statusUrl` in the body, and that the job behind it ends as `success` or `failed`. The exhibit shows the relevant code. The script logged "Discovery completed", but no new device appears in the inventory.
+
+    What is wrong with the script's logic?
+exhibits:
+  - id: code
+    title: { en: "Python script extract" }
+    body: |
+      ```text
+      r = requests.post(f"{BASE}/api/v2/discoveries",
+                        headers=headers, json=discovery, timeout=30)
+      if r.status_code == 202:
+          print("Discovery completed")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It must check for 201 Created, which the API sends on the same request when the discovery finishes" } }
+    - { id: b, text: { en: "It treats 202 as the outcome, but 202 only means accepted; it must query the status URL and check the job result" } }
+    - { id: c, text: { en: "It must use data= instead of json=, because the API ignores JSON bodies on POST" } }
+    - { id: d, text: { en: "It must set timeout=None so that requests waits until the discovery is completely finished" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      An asynchronous API answers 202 as soon as it accepts the request, and RFC 9110 describes this answer as intentionally noncommittal: the request might not be acted upon, and the response ought to point to a status monitor. Here the job can still end as `failed`, so the script must query the status URL and report success only when the job ends as `success`.
+  options:
+    a: { en: "The POST response arrives before the work is done, and HTTP has no way to send a second status code for the same request later." }
+    c: { en: "json= sends the body with Content-Type: application/json, which is what a JSON API expects; the body format is not the problem." }
+    d: { en: "The server already answered with 202; waiting longer on this request cannot reveal the job outcome." }
+references:
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110

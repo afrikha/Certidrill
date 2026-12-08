@@ -1,8 +1,11 @@
 /**
  * The Cisco vendor (docs/SPECS-CISCO.md): its names, documentation hosts,
- * English-only links, all-or-nothing scoring and its texts.
+ * links, all-or-nothing scoring and its texts.
  */
+import { readFileSync } from "node:fs";
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 import { docsPage, groupByVendor, isDocsUrl, knownVendor, localizeDocsUrl, VENDORS, vendorOfUrl } from "@/lib/vendors";
@@ -28,26 +31,50 @@ describe("the Cisco vendor", () => {
       "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
       "https://support.apple.com/guide/mac-help/welcome/mac",
       "https://man7.org/linux/man-pages/man8/ip.8.html",
+      "https://github.com/CiscoDevNet/ydk-gen",
+      "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows",
+      "https://learn.microsoft.com/en-us/powershell/module/defender/start-mpscan",
+      "https://learn.microsoft.com/en-us/cpp/build/reference/gs-buffer-security-check",
+      "https://support.microsoft.com/en-us/onedrive/save-disk-space-with-onedrive-files-on-demand-for-windows",
+      "https://support.google.com/websearch/answer/2466433",
+      "https://support.google.com/googleplay/answer/2812853",
+      "https://support.microsoft.com/en-us/outlook/getstarted/outlook-for-windows-not-responding-hangs-freezes-or-stops-working",
+      "https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+      "https://dnacentersdk.readthedocs.io/en/latest/",
+      // Wave 2: CCST, CCNA Automation, CCNA Cybersecurity.
+      "https://support.apple.com/en-us/102346",
+      "https://docs.python.org/3/library/json.html",
+      "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "https://www.first.org/cvss/v3.1/specification-document",
+      "https://learn.microsoft.com/en-us/windows/security/",
+      "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/en-us/102346", "https://man7.org/tlpi/"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.
     expect(vendorOfUrl("https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig")?.key).toBe("microsoft");
+    expect(vendorOfUrl("https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html")?.key).toBe("aws");
   });
 
-  it("keeps its links as they are (English only)", () => {
+  it("keeps Cisco links in English and gives Microsoft and Apple support articles in French", () => {
     const url = "https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7039-1.html";
     expect(localizeDocsUrl(url, "fr")).toBe(url);
     expect(docsPage(url)).toBe(url);
+    expect(localizeDocsUrl("https://support.apple.com/en-us/102346", "fr")).toBe("https://support.apple.com/fr-fr/102346");
+    expect(localizeDocsUrl("https://support.apple.com/en-us/102346", "en")).toBe("https://support.apple.com/en-us/102346");
+    // Learn keeps Microsoft's own localization.
+    expect(localizeDocsUrl("https://learn.microsoft.com/en-us/windows/security/", "fr")).toBe("https://learn.microsoft.com/fr-fr/windows/security/");
   });
 
   it("has its trademark and score notes, in English and French", () => {
     expect(en.vendors.cisco.trademark).toContain("Cisco Systems, Inc.");
     expect(fr.vendors.cisco.trademark).toContain("Cisco Systems, Inc.");
-    expect(en.vendors.cisco.scoreNote).toContain("80%");
-    expect(fr.vendors.cisco.scoreNote).toContain("80 %");
+    // The threshold comes from the blueprint, not from the text.
+    const { passScore } = parse(readFileSync("content/ccna/blueprint.yaml", "utf8")).blueprint;
+    expect(createTranslator({ locale: "en", messages: en })("vendors.cisco.scoreNote", { n: passScore })).toContain(`${passScore}% is Certidrill's practice threshold`);
+    expect(createTranslator({ locale: "fr", messages: fr })("vendors.cisco.scoreNote", { n: passScore })).toContain(`${passScore} % est le seuil`);
   });
 
   it("is a fifth group of the catalogue, after Google Cloud", () => {

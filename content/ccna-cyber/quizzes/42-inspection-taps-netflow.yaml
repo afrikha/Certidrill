@@ -1,0 +1,345 @@
+chapter: 42-inspection-taps-netflow
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnacyber-qz-42-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 at the internet edge of a small accounting office filters inbound traffic statelessly: an inbound TCP packet is permitted only if its ACK flag or its RST flag is set, so that replies to inside users get through. R1 keeps no record of the connections that inside hosts open.
+
+        Which inbound packet does R1 drop?
+    body:
+      options:
+        - { id: a, text: { en: "A SYN-ACK from a web server that answers a request sent by an inside user" } }
+        - { id: b, text: { en: "An ACK-only packet from an internet host that no inside user has contacted" } }
+        - { id: c, text: { en: "A SYN from an internet host that tries to open a connection to the file server" } }
+        - { id: d, text: { en: "A RST from a mail server that refuses a connection opened by an inside user" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A stateless packet filter judges each packet on its own header fields. The only packet in the list with neither the ACK flag nor the RST flag set is the SYN that opens a new connection, so it is the only one the rule drops."
+      options:
+        a: { en: "A SYN-ACK has the ACK flag set, so the rule permits it; here it is also a legitimate reply." }
+        b: { en: "This packet has the ACK flag set, so R1 permits it although it belongs to no connection: without a state table, R1 cannot tell. Only a stateful firewall would drop it." }
+        d: { en: "The RST flag is set, so the rule permits the packet." }
+    references:
+      - title: "Guidelines on Firewalls and Firewall Policy"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnacyber-qz-42-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A bank's SOC must record every packet that crosses the uplink of its core switch, to keep complete evidence for fraud investigations. The switch is heavily loaded during the end-of-day batch processing. A maintenance window and a hardware budget have been approved. The recorder must work on a copy of the traffic and must add no latency to the uplink.
+
+        How should the SOC feed its packet recorder?
+    body:
+      options:
+        - { id: a, text: { en: "From a SPAN session on the core switch that mirrors the uplink port" } }
+        - { id: b, text: { en: "From a network tap installed on the cable of the uplink" } }
+        - { id: c, text: { en: "From an inline sensor on the uplink that forwards copies to the recorder" } }
+        - { id: d, text: { en: "From NetFlow records that the core switch exports for the uplink" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A network tap connects to the physical medium and copies all the traffic it carries, whatever the load of the switch. Its drawbacks, installation downtime and the cost of add-on hardware, are covered by the approved maintenance window and budget."
+      options:
+        a: { en: "Spanning is resource-intensive: when a switch is under heavy load, its spanning port might not see all traffic, or spanning might be temporarily disabled, so the evidence could have gaps during the batch." }
+        c: { en: "Traffic must pass through an inline sensor, which adds latency to every packet of the uplink and a new point of failure; the requirement asks for a copy without added latency." }
+        d: { en: "NetFlow records summarize flows without payload; they are not a record of every packet." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnacyber-qz-42-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer runs two sensors with the same signatures. IPS1 is inline on the link to the payment servers, with the drop action enabled. IDS1 is a passive sensor, fed by a tap on the link to the warehouse servers and configured to alert only. After an update, a new signature matches the nightly inventory synchronization, which is legitimate and crosses both links.
+
+        What is the effect of this false positive?
+    body:
+      options:
+        - { id: a, text: { en: "IPS1 and IDS1 both raise alerts, and the synchronization is delivered on both links" } }
+        - { id: b, text: { en: "IPS1 blocks the synchronization on its link, and IDS1 blocks it on its link through the tap" } }
+        - { id: c, text: { en: "IPS1 lets the synchronization pass uninspected because it fails open, and IDS1 raises alerts" } }
+        - { id: d, text: { en: "IPS1 blocks the synchronization on its link, and IDS1 raises alerts while its link delivers it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Detection is the same on both sensors, but the response differs. The traffic passes through IPS1, so a drop action on a false positive blocks legitimate traffic. IDS1 sees only a copy, so the original traffic is delivered and the false positive costs only an unnecessary alert. This is why new signatures are usually tested before prevention is enabled."
+      options:
+        a: { en: "IPS1 has the drop action enabled, so a match on its link blocks the traffic, legitimate or not." }
+        b: { en: "A tap gives IDS1 only a copy of the traffic; nothing IDS1 does to that copy affects the original packets, and it is set to alert only." }
+        c: { en: "Fail-open applies when the inline sensor fails or is overloaded. A working IPS1 that matches a signature with a drop action drops the traffic." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnacyber-qz-42-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application at a medical laboratory sends UDP requests to a partner's results server, which answers from the port it was sent to, sometimes several minutes later. The laboratory's stateful firewall permits outbound UDP to that server, has no rule that permits inbound traffic, and removes a UDP state entry after 120 seconds without traffic. Answers that come within two minutes reach the application; slower answers are logged as denied.
+
+        Why are the slower answers denied?
+    body:
+      options:
+        - { id: a, text: { en: "A stateful firewall cannot track UDP, so the faster answers pass only through an implicit rule" } }
+        - { id: b, text: { en: "The entry created by the request has expired, so a later answer matches no entry in the table" } }
+        - { id: c, text: { en: "The firewall closes a UDP entry when the first answer arrives, so further answers are unsolicited" } }
+        - { id: d, text: { en: "The server answers slowly from a different source port, so its answers match no state entry" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "UDP has no connection setup or teardown, so a stateful firewall tracks a UDP exchange by addresses and ports and removes the entry after a preconfigured timeout. An answer that arrives after the 120-second timeout finds no entry; with no rule that permits inbound traffic, the firewall denies it as unsolicited."
+      options:
+        a: { en: "Stateful firewalls do track UDP, by source and destination addresses and ports; the fast answers pass because they match the entry created by the request, and the stem lists no inbound rule." }
+        c: { en: "Closing the entry after the first answer is what an application-level firewall that recognizes DNS can do. Here each request gets one answer, and only the slow ones are denied, which points to the timeout." }
+        d: { en: "The stem says the server answers from the port the request was sent to, so the answer's addresses and ports match the entry while it exists." }
+    references:
+      - title: "Guidelines on Firewalls and Firewall Policy"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnacyber-qz-42-05
+    objective: "4.5.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An insurance company's SOC sets the retention of the data collected on its internet link. It must be able to list every internal host that exchanged traffic with any address named by threat intelligence during the previous 180 days, with times and volumes. For an incident detected within 72 hours, it must also recover the files and commands transferred in clear-text sessions. Storing 180 days of full packet capture is not affordable. The edge router can export unsampled NetFlow version 9 records, and a network tap feeds a capture appliance.
+
+        Which two retention settings meet the requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the unsampled NetFlow records of the internet link for 180 days" } }
+        - { id: b, text: { en: "Keep NetFlow records sampled at 1 packet in 100 for 180 days, to save space" } }
+        - { id: c, text: { en: "Keep NetFlow records for 72 hours and the full packet capture for 180 days" } }
+        - { id: d, text: { en: "Keep the full packet capture from the tap for a rolling 72 hours" } }
+        - { id: e, text: { en: "Keep the IDS alerts of the capture appliance for 180 days and no packets" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Flow records are small and answer who talked to whom, when and how much, so 180 days of unsampled NetFlow can list every host that exchanged traffic with an address. Only packet data holds the payload needed to recover files and commands, and its volume makes a short rolling window the affordable choice; 72 hours covers the incident requirement."
+      options:
+        b: { en: "With 1-in-100 sampling, a short connection of a few packets is likely to have no sampled packet and no record, so the list of hosts would be incomplete." }
+        c: { en: "This swaps the two windows: 180 days of full capture is the storage the company cannot afford, and 72 hours of flows cannot answer a 180-day question." }
+        e: { en: "Alerts cover only traffic that matched a signature: they cannot list every host that contacted a new indicator, and without packets no file or command can be recovered." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnacyber-qz-42-06
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Router R1 exports unsampled NetFlow version 9 records to collector NFC1, which already stores the template that R1 uses. An inside host opens a TCP session to a web server, sends a request and closes the session with FIN.
+
+        Which five events produce and use the record of the host-to-server direction of this session, in order? To answer, move the appropriate events from the list of events to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: export, text: { en: "R1 places the record in an export packet and sends it to NFC1 in a UDP datagram." } }
+        - { id: both, text: { en: "R1 adds the server's replies to the same entry, so that one record describes the whole conversation." } }
+        - { id: update, text: { en: "R1 adds the packets and bytes of each later packet in that direction to the entry and ORs its TCP flags in." } }
+        - { id: decode, text: { en: "NFC1 decodes the fields of the record with the template that it stored for it." } }
+        - { id: payload, text: { en: "R1 copies the first bytes of the HTTP request into the entry, so that NFC1 can match signatures." } }
+        - { id: create, text: { en: "R1 receives the host's SYN, finds no cache entry with the same key fields, and creates one." } }
+        - { id: expire, text: { en: "R1 detects the FIN in that direction and expires the entry." } }
+    answer:
+      sequence: [create, update, expire, export, decode]
+    explanation:
+      correct:
+        en: "A flow is a unidirectional sequence of packets with common properties: the first packet creates a cache entry, and each later packet updates its counters and the cumulative TCP flags. The entry is exported when the end of the flow is detected (FIN or RST), or after an inactive or active timeout. Export packets travel in UDP datagrams, and the collector can interpret data records only with the matching template that it stored."
+      options:
+        both: { en: "NetFlow version 9 flows are unidirectional: the server's replies form a separate flow and a separate record." }
+        payload: { en: "Flow records carry key fields and counters, never payload; signature matching on content needs packet data from a tap or SPAN port." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnacyber-qz-42-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A manufacturer's SOC has two requirements. Exploit traffic from the internet must be dropped before it reaches any internal network. Exploit attempts between the office VLANs and the production server VLANs, which core switch CORE1 routes, must be detected by signature. The production team forbids any new device in the traffic path inside the plant, because a failure there would stop production; the internet link is not subject to that restriction.
+
+        Which two deployments together meet the requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A passive IDS sensor fed by a network tap on the internet link" } }
+        - { id: b, text: { en: "An inline IPS on the internet link, between the edge firewall and the internal network" } }
+        - { id: c, text: { en: "An inline IPS between CORE1 and the production server VLANs, configured to fail open" } }
+        - { id: d, text: { en: "NetFlow export from CORE1 to a collector that alerts on exploit signatures" } }
+        - { id: e, text: { en: "A passive IDS sensor fed by a SPAN session on CORE1 that mirrors the production server VLANs" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "Dropping traffic requires an inline sensor, and the border with the internet is where an inline IPS is typically placed; the restriction does not apply there. Inside the plant only detection is required and no device may be added to the path, so a passive sensor that receives a copy from a SPAN session on CORE1 inspects the inter-VLAN traffic without affecting it."
+      options:
+        a: { en: "A passive sensor works on a copy of the traffic, so it cannot drop exploit packets before they reach the internal network." }
+        c: { en: "Fail-open keeps traffic flowing if the IPS fails, but the IPS is still a new device in the plant's traffic path, which the production team forbids, and it adds latency." }
+        d: { en: "NetFlow records carry no payload, so no signature can match the content of an exploit in them." }
+    references:
+      - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnacyber-qz-42-08
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Edge router R1 is the only path between a design office's network and the internet. It exports unsampled NetFlow version 9 records for both directions of traffic. The exhibit shows the records of four connections that inside host 10.8.3.27 attempted; all four had ended when their records were exported. The Flags column shows the TCP_FLAGS field in the order U A P R S F.
+
+        Match each pair of records with the outcome it shows. Each outcome can be used once or not at all.
+    exhibits:
+      - id: flows
+        title: { en: "NetFlow records for host 10.8.3.27" }
+        body: |
+          ```text
+          Pair  Start     Dur(s)  Src IP:Port           Dst IP:Port           Flags   Pkts  Bytes
+          P1    09:12:04  0.0     10.8.3.27:50211       198.51.100.14:8443    ....S.  1     60
+                09:12:04  0.0     198.51.100.14:8443    10.8.3.27:50211       .A.R..  1     40
+          P2    09:13:30  1.0     10.8.3.27:50214       192.0.2.80:22         ....S.  2     120
+                (no record in the opposite direction)
+          P3    09:15:02  4.2     10.8.3.27:50219       203.0.113.9:443       .AP.SF  14    2,310
+                09:15:02  4.2     203.0.113.9:443       10.8.3.27:50219       .AP.SF  12    9,844
+          P4    09:17:45  0.9     10.8.3.27:50223       203.0.113.40:443      .AP.S.  6     1,180
+                09:17:45  0.9     203.0.113.40:443      10.8.3.27:50223       .APRS.  5     3,402
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: refused, text: { en: "Refused: the SYN was answered by a reset" } }
+        - { id: noanswer, text: { en: "Unanswered: nothing came back to the host" } }
+        - { id: halfopen, text: { en: "Handshake not completed: the server answered, but the host never sent the final ACK" } }
+        - { id: normal, text: { en: "Established, data exchanged, closed with FIN" } }
+        - { id: reset, text: { en: "Established, data exchanged, then ended by a reset" } }
+      targets:
+        - { id: p1, text: { en: "P1" } }
+        - { id: p2, text: { en: "P2" } }
+        - { id: p3, text: { en: "P3" } }
+        - { id: p4, text: { en: "P4" } }
+    answer:
+      mapping: { p1: refused, p2: noanswer, p3: normal, p4: reset }
+    explanation:
+      correct:
+        en: "P1: one SYN out and one packet back with ACK and RST, typically the answer of a host with no service listening on port 8443. P2: two SYNs (a retransmission) and no record in the other direction, although R1 is the only path, so nothing answered. P3: both directions carry SYN, ACK, PSH and FIN and no RST, a normal session closed with FIN. P4: both directions carry SYN, ACK and PSH, so data was exchanged, and the server's direction carries RST while no FIN appears: the session ended with a reset."
+      options:
+        halfopen: { en: "A half-open handshake would show a SYN-ACK in the server's record (S and A) with only a SYN in the host's record; in every pair where the server answered with S and A, the host's record also shows A and P." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnacyber-qz-42-09
+    objective: "4.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A draft incident report states that workstation 10.14.2.50 opened four separate SSH sessions to server 198.51.100.61 during the night. Router R1 exports the records in the exhibit without sampling, with an inactive timeout of 15 seconds and an active timeout of 30 minutes. The Flags column shows the TCP_FLAGS field in the order U A P R S F.
+
+        What do the records show?
+    exhibits:
+      - id: flows
+        title: { en: "NetFlow records, workstation to server" }
+        body: |
+          ```text
+          Start     End       Src IP:Port          Dst IP:Port          Flags   Pkts   Bytes
+          01:02:11  01:32:11  10.14.2.50:49822     198.51.100.61:22     .AP.S.  9,410  1.9 M
+          01:32:11  02:02:11  10.14.2.50:49822     198.51.100.61:22     .AP...  9,388  1.9 M
+          02:02:11  02:32:11  10.14.2.50:49822     198.51.100.61:22     .AP...  9,402  1.9 M
+          02:32:11  02:47:36  10.14.2.50:49822     198.51.100.61:22     .AP..F  4,870  1.0 M
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Four SSH sessions, opened one after another by a task scheduled every 30 minutes" } }
+        - { id: b, text: { en: "One SSH session that went idle three times, each idle period ending a record" } }
+        - { id: c, text: { en: "One SSH session of about 1 hour 45 minutes, exported in four records by the active timeout" } }
+        - { id: d, text: { en: "Four SSH sessions that each lasted 30 minutes because the server limits session length" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "All four records share the same 5-tuple, including source port 49822. Only the first carries SYN and only the last carries FIN, and each record ends exactly when the next starts, after 30 minutes. A long-lived flow is exported at regular intervals by the active timeout, so this is one session from 01:02:11 to 02:47:36 split into four records."
+      options:
+        a: { en: "A new session would start with a SYN, and a new client connection would normally use a new source port; records 2 to 4 have no SYN and the port never changes." }
+        b: { en: "An inactive timeout of 15 seconds would end a record at the last packet before a pause, leaving a gap before the next record; here each record ends at the second the next one starts." }
+        d: { en: "The last record lasts about 15 minutes, not 30, and only the last record carries a FIN, so the sessions were not closed every 30 minutes." }
+    references:
+      - title: "RFC 3954: Cisco Systems NetFlow Services Export Version 9"
+        url: https://www.rfc-editor.org/rfc/rfc3954
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnacyber-qz-42-10
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A university's hosts use public addresses in 203.0.113.0/24, without NAT. Two independent stateful firewalls with the same rules connect the campus to two providers; both permit connections opened from the campus and deny connections opened from the internet. Since a routing change on Monday, users cannot open any website, while FW1 logs their outbound connections normally. The exhibit shows the paths and FW2's log.
+
+        What is the cause?
+    exhibits:
+      - id: net
+        title: { en: "Paths and FW2 log" }
+        body: |
+          ```text
+          CORE1 --- FW1 --- ISP-A   path of traffic from the campus to the internet
+          CORE1 --- FW2 --- ISP-B   path of traffic from the internet to the campus (since Monday)
+
+          FW2, Monday 08:41
+          %ASA-6-106015: Deny TCP (no connection) from 198.51.100.20/443 to 203.0.113.45/51544 flags SYN ACK on interface outside
+          %ASA-6-106015: Deny TCP (no connection) from 192.0.2.66/443 to 203.0.113.71/60218 flags SYN ACK on interface outside
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The state entries on FW2 time out before the servers answer, because the replies take the longer path" } }
+        - { id: b, text: { en: "FW2's rules deny connections opened from the internet, and it treats each SYN-ACK as a new inbound connection" } }
+        - { id: c, text: { en: "FW2's deep packet inspection rejects the SYN-ACK segments because they carry no application data" } }
+        - { id: d, text: { en: "FW2 has no state entry for these connections because their SYNs crossed FW1, so it drops the replies" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A stateful firewall creates the entry of a connection when it sees the first packet, here the campus host's SYN, and then permits the packets that match the entry. Since Monday the SYNs cross FW1 and the replies cross FW2, which never saw the SYNs: message 106015 says that FW2 discards the SYN-ACK because no matching connection exists. Return traffic must cross the firewall that holds the state."
+      options:
+        a: { en: "FW2 never created entries for these connections, so nothing could time out; the replies are dropped on arrival, not after a delay." }
+        b: { en: "A SYN-ACK is a reply, not a request to open a connection, and the log reason is \"no connection\", not a rule denying a new connection; the same rules permitted these replies before Monday, when they crossed the firewall that saw the SYNs." }
+        c: { en: "The message reports a missing connection, not an inspection verdict; a SYN-ACK normally carries no application data, and the same segments were accepted before Monday." }
+    references:
+      - title: "Guidelines on Firewalls and Firewall Policy"
+        url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-41r1.pdf
+      - title: "Cisco Secure Firewall ASA Series Syslog Messages - Syslog Messages 101001 to 199027 [Cisco Secure Firewall ASA]"
+        url: https://www.cisco.com/c/en/us/td/docs/security/asa/syslog/asa-syslog/syslog-messages-101001-to-199021.html

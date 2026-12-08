@@ -49,6 +49,8 @@ export interface Vendor {
 }
 
 const LEARN_LOCALE = /^https:\/\/learn\.microsoft\.com\/[a-z]{2}-[a-z]{2}\//i;
+/** A Microsoft or Apple support article in US English. */
+const SUPPORT_EN_US = /^(https:\/\/support\.(?:microsoft|apple)\.com\/)en-us\//;
 /** docs.aws.amazon.com, with or without a language (fr_fr, ja_jp…) after the host. */
 const AWS_DOCS = /^https:\/\/docs\.aws\.amazon\.com\/(?:[a-z]{2}_[a-z]{2}\/)?/i;
 
@@ -158,31 +160,68 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     name: "Cisco",
     docsName: "Cisco Documentation",
     // The Cisco documentation (configuration guides, command references, white papers), the exam topics
-    // (Cisco Learning Network), Cisco DevNet and Meraki (cloud-managed devices); the standards the CCNA
-    // exam topics rest on (IETF RFCs, IEEE 802, Wi-Fi Alliance); the automation tools they name (Ansible, Terraform).
+    // (Cisco Learning Network), Cisco DevNet and Meraki (cloud-managed devices); the standards the exam topics
+    // rest on (IETF RFCs, IEEE 802, Wi-Fi Alliance); the automation tools they name (Ansible, Terraform).
     docsHosts: [
       "www.cisco.com", "cisco.com", "learningnetwork.cisco.com", "learningcontent.cisco.com", "developer.cisco.com", "documentation.meraki.com",
       "www.rfc-editor.org", "datatracker.ietf.org", "standards.ieee.org", "www.ieee802.org", "www.wi-fi.org",
       "docs.ansible.com", "developer.hashicorp.com",
-      // Cisco Cloud Control (AI Canvas, AI Assistant), named by the v2.0 exam topics on agentic AI.
+      // Cisco Cloud Control (AI Canvas, AI Assistant), named by the CCNA v2.0 exam topics on agentic AI.
       "cloud.cisco.com",
-      // Client operating systems (objective 1.6: Windows, MacOS and Linux clients): their own command references.
-      "learn.microsoft.com", "support.apple.com", "man7.org",
+      // Cisco developer documentation served outside developer.cisco.com (pyATS, NSO, older API references).
+      "pubhub.devnetcloud.com", "nso-docs.cisco.com",
+      // Cisco Talos, Snort and Webex, Intersight developer and help sites (CCNA Cybersecurity, CCNA Automation, CCST).
+      "talosintelligence.com", "blog.talosintelligence.com", "www.snort.org", "developer.webex.com", "help.webex.com", "intersight.com",
+      // Client operating systems and the software support technicians meet (CCNA 1.6, CCST IT Support): their own references.
+      "learn.microsoft.com", "support.microsoft.com", "support.apple.com", "support.google.com", "man7.org", "docs.aws.amazon.com",
+      "help.dropbox.com", "support.box.com", "docs.delinea.com", "www.teamviewer.com", "help.realvnc.com",
+      // Hardware interfaces, safety and recycling (CCST IT Support), network testing (CCST Networking).
+      "www.usb.org", "www.vesa.org", "www.hdmi.org", "www.osha.gov", "www.epa.gov", "software.es.net",
+      // Programming and automation (CCNA Automation).
+      "docs.python.org", "requests.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
+      // Cisco SDK references outside developer.cisco.com, the DORA software-delivery metrics and GitLab CI/CD.
+      "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev", "docs.gitlab.com",
+      // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
+      "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
+      "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "wstg.owasp.org", "community.owasp.org", "sec.cloudapps.cisco.com", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
+      // Regulations the cybersecurity topics name (HIPAA, PCI DSS, GDPR, FERPA, CMMC).
+      "www.hhs.gov", "www.pcisecuritystandards.org", "eur-lex.europa.eu", "studentprivacy.ed.gov", "dodcio.defense.gov",
     ],
-    // Client OS hosts are not Cisco's: only their command and networking references count as documentation here
-    // (learn.microsoft.com stays Microsoft's for vendorOfUrl).
+    // Shared hosts are not Cisco's: only the references these exams need count as documentation here
+    // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
     docsPaths: {
-      "learn.microsoft.com": ["/en-us/windows-server/administration/windows-commands/", "/en-us/troubleshoot/windows-client/networking/", "/en-us/windows-server/networking/", "/en-us/powershell/module/nettcpip/", "/en-us/powershell/module/netadapter/"],
-      "support.apple.com": ["/guide/mac-help/", "/en-us/guide/mac-help/"],
+      "learn.microsoft.com": [
+        "/en-us/windows-server/administration/windows-commands/", "/en-us/windows-server/networking/", "/en-us/windows-server/identity/",
+        "/en-us/windows-server/remote/", "/en-us/troubleshoot/windows-client/", "/en-us/troubleshoot/windows-server/",
+        "/en-us/powershell/module/nettcpip/", "/en-us/powershell/module/netadapter/", "/en-us/powershell/module/microsoft.powershell.security/",
+        "/en-us/powershell/scripting/", "/en-us/windows/", "/en-us/entra/", "/en-us/defender-endpoint/", "/en-us/intune/",
+        "/en-us/sysinternals/", "/en-us/previous-versions/windows/it-pro/windows-10/security/",
+        "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
+        "/en-us/powershell/module/microsoft.powershell.core/", "/en-us/powershell/module/defender/", "/en-us/cpp/build/reference/gs-buffer-security-check",
+        "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
+      ],
+      "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
+      "support.apple.com": ["/guide/", "/en-us/"],
+      "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
+      "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/"],
+      "www.w3.org": ["/tr/"],
+      "www.lockheedmartin.com": ["/en-us/capabilities/cyber/cyber-kill-chain.html"],
+      "www.hhs.gov": ["/hipaa/"],
+      "dodcio.defense.gov": ["/cmmc/"],
+      "www.epa.gov": ["/recycle/"],
+      "intersight.com": ["/apidocs/", "/help/"],
     },
-    // English only: the CCNA exam is not offered in French.
-    localizeDocsUrl: (url) => url,
+    // Cisco documents in English. The CCST exams are offered in French: Microsoft and Apple support articles
+    // have French pages (learn.microsoft.com and docs.aws.amazon.com are localized by their own vendor entry).
+    localizeDocsUrl: (url, locale) => (locale === "fr" ? url.replace(SUPPORT_EN_US, "$1fr-fr/") : url),
     docsPage: (url) => url,
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccna"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber"],
   },
 };
 

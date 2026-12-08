@@ -1,0 +1,37 @@
+id: ccnaauto-4c-xff-client-address
+objective: "4.9.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A web application limits each client IP address to 100 requests per minute. After the application is placed behind a reverse proxy at 10.0.0.5, every user receives HTTP 429 errors within seconds. The exhibit shows part of the application log.
+
+    What should the developers change?
+exhibits:
+  - id: log
+    title: { en: "Application log" }
+    body: |
+      ```text
+      10.0.0.5 - "GET /api/v1/sites HTTP/1.1" 200  X-Forwarded-For: 192.0.2.43
+      10.0.0.5 - "GET /api/v1/sites HTTP/1.1" 200  X-Forwarded-For: 198.51.100.77
+      10.0.0.5 - "GET /api/v1/devices HTTP/1.1" 429  X-Forwarded-For: 203.0.113.9
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Enable session persistence on the reverse proxy so that each client always reaches the same application instance" } }
+    - { id: b, text: { en: "Apply the limit to the client address that the trusted reverse proxy reports in the X-Forwarded-For header" } }
+    - { id: c, text: { en: "Apply the limit to the address in the X-Forwarded-For header of every request, whichever host sends it" } }
+    - { id: d, text: { en: "Open TCP port 443 on the firewall from the Internet directly to the application servers" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      A reverse proxy opens its own connections to the application, so every request appears to come from the proxy's address 10.0.0.5 and all users share one rate-limit counter. The proxy discloses the original client address in a header such as X-Forwarded-For (or the standard `Forwarded` header of RFC 7239). The application must read that header, but only when the request comes from the trusted proxy.
+  options:
+    a: { en: "Session persistence decides which server receives a client's requests; the source address that the application sees is still the proxy's." }
+    c: { en: "Any client can write its own X-Forwarded-For header; trusting it from every host lets an attacker change its apparent address and evade the limit." }
+    d: { en: "Bypassing the reverse proxy removes the TLS termination and protection it provides; the problem is how the application identifies clients, not reachability." }
+references:
+  - title: "RFC 7239: Forwarded HTTP Extension"
+    url: https://www.rfc-editor.org/rfc/rfc7239.html

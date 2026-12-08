@@ -1,0 +1,62 @@
+id: ccnaauto-5c-ans-dashboard-multi
+objective: "5.8.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer reads the playbook in the exhibit before running it. The `dashboard` package and user already exist on the hosts, and `/srv/dashboard` does not exist yet.
+
+    Which two statements are true? Choose two.
+exhibits:
+  - id: playbook
+    title: { en: "Playbook" }
+    body: |
+      ```text
+      - name: Metrics dashboard
+        hosts: dashboards
+        become: true
+        vars:
+          http_port: 3000
+        tasks:
+          - name: Data directory
+            ansible.builtin.file:
+              path: /srv/dashboard/data
+              state: directory
+              owner: dashboard
+              mode: "0750"
+
+          - name: Configuration
+            ansible.builtin.template:
+              src: dashboard.ini.j2
+              dest: /etc/dashboard/dashboard.ini
+            notify: Restart dashboard
+
+        handlers:
+          - name: Restart dashboard
+            ansible.builtin.service:
+              name: dashboard
+              state: restarted
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "The Data directory task fails, because the parent directory /srv/dashboard does not exist." } }
+    - { id: b, text: { en: "The Data directory task creates /srv/dashboard as well as /srv/dashboard/data." } }
+    - { id: c, text: { en: "The tasks run with root privileges on the control node, which then copies the results to the hosts." } }
+    - { id: d, text: { en: "The dashboard service is restarted at the end of every run of the playbook." } }
+    - { id: e, text: { en: "A reference to {{ http_port }} in dashboard.ini.j2 is written as 3000 in the deployed file." } }
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: |
+      With `state: directory`, the `file` module creates the directory and any missing intermediate directories. The `template` module renders the Jinja2 file with the play's variables, so `{{ http_port }}` becomes 3000 in the file written to `/etc/dashboard/dashboard.ini`.
+  options:
+    a: { en: "Missing intermediate directories are created, like `mkdir -p`; the task does not fail." }
+    c: { en: "`become: true` escalates privileges on the managed hosts of `dashboards`, where the tasks run." }
+    d: { en: "The handler runs only when the Configuration task reports a change, not on every run." }
+references:
+  - title: "ansible.builtin.file module – Manage files and file properties"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/file_module.html
+  - title: "ansible.builtin.template module – Template a file out to a target host"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/template_module.html

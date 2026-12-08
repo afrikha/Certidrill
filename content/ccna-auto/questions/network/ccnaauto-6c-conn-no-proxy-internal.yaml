@@ -1,0 +1,39 @@
+id: ccnaauto-6c-conn-no-proxy-internal
+objective: "6.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    To reach cloud APIs, an engineer sets a proxy on an automation server, as the exhibit shows. Calls to the Meraki Dashboard API now work, but every call to the internal Catalyst Center at `https://cc.corp.example.com` fails with `requests.exceptions.ProxyError`. The proxy only serves internet destinations, and the server can reach Catalyst Center directly.
+
+    What should the engineer do?
+exhibits:
+  - id: env
+    title: { en: "Server environment and script calls" }
+    body: |
+      ```text
+      $ env | grep -i proxy
+      HTTPS_PROXY=http://proxy.example.com:3128
+
+      requests.get("https://api.meraki.com/api/v1/organizations", headers=meraki_headers, timeout=30)
+      requests.get("https://cc.corp.example.com/dna/intent/api/v1/network-device", headers=cc_headers, timeout=30)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `NO_PROXY=.corp.example.com` so that internal destinations bypass the proxy" } }
+    - { id: b, text: { en: "Pass `verify=False` in the calls to Catalyst Center" } }
+    - { id: c, text: { en: "Set `ALL_PROXY=http://proxy.example.com:3128` in addition to `HTTPS_PROXY`" } }
+    - { id: d, text: { en: "Remove `HTTPS_PROXY` so that every call goes directly to its destination" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Python requests reads the standard `http_proxy`, `https_proxy`, `no_proxy` and `all_proxy` variables, in lowercase or uppercase. With `HTTPS_PROXY` set, every HTTPS call goes to the proxy, including those for internal hosts it does not serve. `NO_PROXY` lists the destinations to reach directly, here the internal domain.
+  options:
+    b: { en: "The failure is in the proxy path, not in certificate validation; turning verification off also exposes the calls to man-in-the-middle attacks." }
+    c: { en: "`ALL_PROXY` sends even more traffic to a proxy; the internal calls must bypass it." }
+    d: { en: "Without the proxy, the calls to the cloud APIs fail again, since they must go through it." }
+references:
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
