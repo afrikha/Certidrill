@@ -101,3 +101,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-35 | 10 questions, check-quiz 0/0; chapter-35 notes in report → FIX course |
 | QZ-ccna-auto-44 | 10 questions, check-quiz 0/0 |
 | QZ-ccna-auto-53 | 10 questions, check-quiz 0/0; unverified points in report |
+| QZ-ccna-auto-51 | 10 questions, check-quiz 0/0 |
