@@ -252,3 +252,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-net-13 | 10 questions en+fr (1.4.1; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0 |
 | QZ-ccst-net-42 | 10 questions en+fr (4.4.1: 5, 4.5.1: 5), check-quiz 0/0 |
 | QZ-ccst-net-41 | 10 questions en+fr, check-quiz 0/0 |
+| QZ-ccst-net-31 | 10 questions en+fr (3.1.1, 3.2.1), check-quiz 0/0; unverified and not tested: Cat 6 at 10 Gb/s, ST/SC, Bluetooth, TX/RX order |
