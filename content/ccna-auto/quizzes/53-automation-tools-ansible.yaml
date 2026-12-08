@@ -1,0 +1,421 @@
+chapter: 53-automation-tools-ansible
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-53-01
+    objective: "5.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network team installs Ansible on a Linux control node. Before writing any playbook, it must tell Ansible which machines to manage: twelve Linux servers in a group named `servers` and six IOS XE switches in a group named `switches`, with the address of each machine.
+
+        Where does the team define these machines and groups?
+    body:
+      options:
+        - { id: a, text: { en: "In a role, in the `tasks/main.yml` file of the role" } }
+        - { id: b, text: { en: "In a collection, installed from Ansible Galaxy" } }
+        - { id: c, text: { en: "In an inventory, written as an INI or YAML file" } }
+        - { id: d, text: { en: "In a module, called with the addresses as parameters" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The inventory defines the managed nodes, their groups and the variables attached to them, such as each machine's address. INI and YAML are the two most common inventory formats, and a play then targets a group of the inventory with `hosts`.
+      options:
+        a: { en: "A role packages tasks, handlers, templates and variables for reuse; it does not declare which machines exist." }
+        b: { en: "A collection distributes modules and plugins, such as `cisco.ios`; it contains no list of the team's machines." }
+        d: { en: "A module is the unit of work a task calls on the targets; the targets themselves come from the inventory." }
+    references:
+      - title: "How to build your inventory"
+        url: https://docs.ansible.com/ansible/latest/inventory_guide/intro_inventory.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-53-02
+    objective: "5.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Ansible logs in to the Ubuntu servers of the `collectors` group as `netauto`, an account without root privileges. The play in the exhibit installs an SNMP agent on these servers.
+
+        What is the effect of `become: true` in this play?
+    exhibits:
+      - id: play
+        title: { en: "Play" }
+        body: |
+          ```text
+          - name: SNMP agent on the collectors
+            hosts: collectors
+            become: true
+            tasks:
+              - name: Install snmpd
+                ansible.builtin.apt:
+                  name: snmpd
+                  state: present
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Ansible logs in as netauto, then runs each task on the server with root privileges, through sudo by default" } }
+        - { id: b, text: { en: "Ansible logs in to each server directly as root over SSH, instead of logging in as netauto" } }
+        - { id: c, text: { en: "Ansible runs each task as root on the control node, then copies the result to each server" } }
+        - { id: d, text: { en: "Ansible first creates the netauto account on each server and adds it to the sudo group" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `become` uses the managed host's privilege escalation system to run the tasks with another account's permissions. The default method is `sudo` and the default target account is `root`, so Ansible connects as netauto and installs the package as root, which `apt` needs.
+      options:
+        b: { en: "The connection account does not change: become escalates privileges after the login as netauto, it does not replace that login with a root login." }
+        c: { en: "The tasks run on the managed servers, not on the control node; become applies to the commands executed on each server." }
+        d: { en: "become creates no account and changes no group membership; netauto must already exist and be allowed to use sudo." }
+    references:
+      - title: "Understanding privilege escalation: become"
+        url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_privilege_escalation.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-53-03
+    objective: "5.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team stores the Terraform configuration of its ACI fabric in Git. For every merge request, the first pipeline job must check that the `.tf` files are syntactically valid and internally consistent. The runner of this job has no credentials for the APIC and cannot reach it, and the job has already run `terraform init -backend=false` in the working directory.
+
+        Which command should the job run next?
+    body:
+      options:
+        - { id: a, text: "`terraform plan`" }
+        - { id: b, text: "`terraform init`" }
+        - { id: c, text: "`terraform apply`" }
+        - { id: d, text: "`terraform validate`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `terraform validate` checks that the configuration is syntactically valid and internally consistent, whatever the variables and the existing state. It does not contact remote services such as remote state or the provider's API, so it works without APIC credentials; it only needs an initialized working directory, which `terraform init -backend=false` provides.
+      options:
+        a: { en: "`terraform plan` reads the real objects through the provider to compare them with the configuration, so it needs to reach the APIC with credentials." }
+        b: { en: "The directory is already initialized; `terraform init` prepares it and downloads providers but is not the consistency check the job needs." }
+        c: { en: "`terraform apply` plans and then changes the APIC; it needs the APIC and would make changes from an unreviewed merge request." }
+    references:
+      - title: "terraform validate command reference"
+        url: https://developer.hashicorp.com/terraform/cli/commands/validate
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-53-04
+    objective: "5.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A play sets the variable `collector_port: 5514` and contains the task in the exhibit. The source file `templates/collector.conf.j2` on the control node contains the line `listen_port = {{ collector_port }}`. The task succeeds.
+
+        Which line does `/etc/collector/collector.conf` contain on the managed host?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```text
+          - name: Collector configuration
+            ansible.builtin.copy:
+              src: templates/collector.conf.j2
+              dest: /etc/collector/collector.conf
+              mode: "0644"
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`listen_port = 5514`, because a source file whose name ends in `.j2` is rendered before it is copied" } }
+        - { id: b, text: { en: "`listen_port = {{ collector_port }}`, because the file is copied as it is, without any rendering" } }
+        - { id: c, text: { en: "`listen_port = 5514`, because the variable is replaced on the managed host after the copy" } }
+        - { id: d, text: { en: "`listen_port = `, because the variable is not defined on the managed host when the copy runs" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `copy` module transfers the file byte for byte; it performs no variable interpolation, whatever the file's extension. Rendering a Jinja2 file with the play's variables is the job of `ansible.builtin.template`, which would have written `listen_port = 5514`.
+      options:
+        a: { en: "The `.j2` extension is only a naming convention; `copy` does not render a file because of its name." }
+        c: { en: "Nothing renders the file on the managed host: rendering happens only with `template`, from the play's variables." }
+        d: { en: "No substitution happens at all, so the variable reference stays in the file as written; it is not replaced by an empty value." }
+    references:
+      - title: "ansible.builtin.copy module – Copy files to remote locations"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/copy_module.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-53-05
+    objective: "5.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Yesterday an operator committed, in one Cisco NSO transaction, new access list entries on routers R1, R2 and R3. Nothing has been committed since. Today the team decides to remove that change from the three routers, and it wants to see the changes NSO will send before they are applied.
+
+        What should the operator do?
+    body:
+      options:
+        - { id: a, text: { en: "Review the entries with `compare-config` on R1, R2 and R3, then run `sync-from` to restore the earlier configuration" } }
+        - { id: b, text: { en: "Remove the entries on each router over SSH, then run `sync-to` so that NSO's copy records the result" } }
+        - { id: c, text: { en: "Apply the rollback file of that commit with `rollback-files apply-rollback-file`, run `commit dry-run`, then commit" } }
+        - { id: d, text: { en: "Run `check-sync` on R1, R2 and R3, so that NSO finds the new entries and removes them from each router" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          NSO records each commit in a rollback file, and a rollback is the undoing of a commit: `rollback-files apply-rollback-file` loads the reverse changes into the configuration being edited. `commit dry-run` shows the difference without committing, and the final `commit` sends the removal to the three routers in one transaction.
+      options:
+        a: { en: "`compare-config` only shows differences between NSO and a router, and `sync-from` copies each router's current configuration, which still contains the new entries, into NSO; nothing is undone." }
+        b: { en: "`sync-to` pushes NSO's copy to the router, and that copy still contains the entries, so it would put them back; the manual change also skips the preview." }
+        d: { en: "`check-sync` only reports whether each router matches NSO's copy; it changes nothing on the routers." }
+    references:
+      - title: "Introduction to NSO CLI"
+        url: https://nso-docs.cisco.com/guides/operation-and-usage/cli/introduction-to-nso-cli
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-53-06
+    objective: "5.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer edited the Jinja2 template that `site.yml` deploys to the hosts of the `webservers` group. Before the maintenance window, she must see the exact lines that the new template would change in the deployed file. The preview must run against `web1` only, and no host may be changed.
+
+        Which command meets the requirements?
+    body:
+      options:
+        - { id: a, text: "`ansible-playbook -i inventory.ini site.yml --diff --limit web1`" }
+        - { id: b, text: "`ansible-playbook -i inventory.ini site.yml --check --limit web1`" }
+        - { id: c, text: "`ansible-playbook -i inventory.ini site.yml --check --diff`" }
+        - { id: d, text: "`ansible-playbook -i inventory.ini site.yml --check --diff --limit web1`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `--check` makes no change and predicts what would change, `--diff` shows the differences in the files and templates that would change, and `--limit web1` restricts the run to that host. All three options are needed together to meet the three requirements.
+      options:
+        a: { en: "Without `--check`, the run really deploys the new template to web1 and only shows the differences as it applies them." }
+        b: { en: "`--check` alone reports that the template task would change, but without `--diff` it does not show the lines that would change." }
+        c: { en: "Without `--limit web1`, the preview runs against every host of the play, not against web1 only." }
+    references:
+      - title: "ansible-playbook"
+        url: https://docs.ansible.com/ansible/latest/cli/ansible-playbook.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-53-07
+    objective: "5.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team manages the tenants of a lab ACI fabric with Terraform and the local accounts of its Linux jump hosts with the Ansible play in the exhibit. The lab is closed, so an engineer makes two changes and runs both tools:
+
+        - In `main.tf`, she deletes the block `resource "aci_tenant" "lab"`, then runs `terraform apply` and confirms.
+        - In the play, she deletes `labuser` from the `loop` list (the exhibit shows the play after the edit), then runs the play.
+
+        Both runs complete without errors. Which two statements describe the result? Choose two.
+    exhibits:
+      - id: play
+        title: { en: "Play after the edit" }
+        body: |
+          ```text
+          - name: Jump host accounts
+            hosts: jumphosts
+            become: true
+            tasks:
+              - name: Operator accounts
+                ansible.builtin.user:
+                  name: "{{ item }}"
+                  groups: netops
+                  append: true
+                loop:
+                  - dkumar
+                  - lmartin
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Terraform leaves the LAB tenant on the APIC, because it acts only on the resources declared in the files" } }
+        - { id: b, text: { en: "Terraform deletes the LAB tenant from the APIC, because the tenant is in the state but no longer in the files" } }
+        - { id: c, text: { en: "Ansible deletes the labuser account, because the user module removes the accounts missing from the loop list" } }
+        - { id: d, text: { en: "Ansible will delete labuser at the next run, after comparing the play with the state file of the previous run" } }
+        - { id: e, text: { en: "Ansible leaves the labuser account on the jump hosts; removing it needs a task with `state: absent`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Terraform's files are the desired state: on apply, it destroys the resources that exist in its state but no longer exist in the configuration, so the LAB tenant is deleted. Ansible keeps no state file: each task only enforces what it declares, so the play still manages dkumar and lmartin and simply ignores labuser, whose account stays until a task declares `state: absent` for it.
+      options:
+        a: { en: "Terraform tracks the tenant in its state file; a resource that is in the state and no longer in the configuration is planned for destruction." }
+        c: { en: "The loop runs the task once for each listed name; the user module acts only on the account named in each iteration, never on accounts that are not listed." }
+        d: { en: "Ansible has no state file: it checks the targets at each run, so later runs will not remove labuser either." }
+    references:
+      - title: "Create and manage resources overview"
+        url: https://developer.hashicorp.com/terraform/language/resources/behavior
+      - title: "ansible.builtin.user module – Manage user accounts"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/user_module.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-53-08
+    objective: "5.8.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A playbook creates the account that a backup service uses on Ubuntu servers, with the task in the exhibit. The variable `backup_pw` comes from a file encrypted with Ansible Vault and holds the clear-text value `B4ckup-2026`. The account did not exist before the run, and the task reports `changed`.
+
+        An operator then logs in to one server with her own unprivileged account, runs `su - backupsvc` and types `B4ckup-2026`, but authentication fails. What is the cause?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body: |
+          ```text
+          - name: Backup service account
+            ansible.builtin.user:
+              name: backupsvc
+              password: "{{ backup_pw }}"
+              shell: /bin/bash
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On Linux, the module writes the value to /etc/shadow as it is, as if it were a hash, so no typed password matches it" } }
+        - { id: b, text: { en: "On Linux, the module ignores the password of a new account unless the task also sets `update_password: always`" } }
+        - { id: c, text: { en: "On Linux, the module hashes the value with an algorithm of the control node that Ubuntu servers do not accept" } }
+        - { id: d, text: { en: "On Linux, the password is set, but `su` accepts it only after the task adds the account to `sudo` with `groups`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          On Linux, the `password` parameter expects an already encrypted hash: the module writes the value directly to `/etc/shadow` without any validation. The clear-text string is therefore stored as if it were a hash, and no password typed at login produces it. The task must pass a hash generated beforehand, which can itself be kept in the vault.
+      options:
+        b: { en: "`update_password` only decides when an existing account's password is updated (`always` or `on_create`); a new account always gets the value of `password`." }
+        c: { en: "The module does not hash anything on Linux: it stores the value it receives exactly as given." }
+        d: { en: "`su` checks the target account's own password; membership in the `sudo` group is not involved." }
+    references:
+      - title: "ansible.builtin.user module – Manage user accounts"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/user_module.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-53-09
+    objective: "5.8.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        The in-house `flowcollector` application is already installed on the Ubuntu hosts of the `collectors` group by the server image, which another team maintains; its service has never been started. A new play, run with `become: true`, must:
+
+        - run the service under a system account `flowcollector` whose primary group is a system group `flowcollector`; neither exists yet;
+        - deploy `files/flowcollector.yml` as `/etc/flowcollector/flowcollector.yml`, owned by that account with mode `0600`; the directory `/etc/flowcollector` does not exist yet;
+        - start the service only once its configuration is in place, and enable it at boot;
+        - leave the installed package alone and report no change on a second run when nothing has changed.
+
+        Which five tasks should the play contain? To answer, move the appropriate tasks from the list of tasks to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: usr, text: { en: "`ansible.builtin.user` with `name: flowcollector`, `group: flowcollector`, `system: true`, `shell: /usr/sbin/nologin`" } }
+        - { id: rst, text: { en: "`ansible.builtin.service` with `name: flowcollector`, `state: restarted`, `enabled: true`" } }
+        - { id: cfg, text: { en: "`ansible.builtin.copy` with `src: files/flowcollector.yml`, `dest: /etc/flowcollector/flowcollector.yml`, `owner: flowcollector`, `mode: \"0600\"`" } }
+        - { id: grp, text: { en: "`ansible.builtin.group` with `name: flowcollector`, `system: true`" } }
+        - { id: pkg, text: { en: "`ansible.builtin.apt` with `name: flowcollector`, `state: latest`" } }
+        - { id: svc, text: { en: "`ansible.builtin.service` with `name: flowcollector`, `state: started`, `enabled: true`" } }
+        - { id: dir, text: { en: "`ansible.builtin.file` with `path: /etc/flowcollector`, `state: directory`, `owner: flowcollector`, `mode: \"0750\"`" } }
+    answer:
+      sequence: [ grp, usr, dir, cfg, svc ]
+    explanation:
+      correct:
+        en: |
+          The primary group must exist before the account that names it with `group`, as `useradd` requires. The directory can be owned by `flowcollector` only once the account exists, and `copy` does not create the missing parent directory of a file, so the directory comes before the file. The service is then started and enabled once its configuration is in place; `started` is idempotent, so a second run reports no change.
+      options:
+        rst: { en: "`state: restarted` restarts the service on every run, so the play would report a change even when nothing has changed." }
+        pkg: { en: "The package is already installed and managed through the image; `state: latest` would upgrade it whenever a newer version is published." }
+    references:
+      - title: "useradd(8) - Linux manual page"
+        url: https://man7.org/linux/man-pages/man8/useradd.8.html
+      - title: "ansible.builtin.copy module – Copy files to remote locations"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/copy_module.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-53-10
+    objective: "5.8.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The playbook in the exhibit ran successfully last Monday on `relay1`, an Ubuntu server, Since then, only two things have changed:
+
+        - The team changed `relay_target` in the playbook from `192.0.2.50` to `192.0.2.60`; `relay.conf.j2` uses this variable.
+        - For a test, an administrator started syslog-ng by hand on relay1 yesterday. It is still disabled at boot.
+
+        rsyslog has been running without interruption. Today the playbook runs again, and every task succeeds. Match each task with the result it has during today's run. Each result can be used once, more than once, or not at all.
+    exhibits:
+      - id: playbook
+        title: { en: "Playbook" }
+        body: |
+          ```text
+          - name: Syslog relay
+            hosts: relay1
+            become: true
+            vars:
+              relay_target: 192.0.2.60
+            tasks:
+              - name: Install rsyslog
+                ansible.builtin.apt:
+                  name: rsyslog
+                  state: present
+              - name: Relay rule
+                ansible.builtin.template:
+                  src: relay.conf.j2
+                  dest: /etc/rsyslog.d/50-relay.conf
+                notify: Restart rsyslog
+              - name: Old forwarder
+                ansible.builtin.service:
+                  name: syslog-ng
+                  state: stopped
+                  enabled: false
+              - name: Rsyslog service
+                ansible.builtin.service:
+                  name: rsyslog
+                  state: started
+                  enabled: true
+            handlers:
+              - name: Restart rsyslog
+                ansible.builtin.service:
+                  name: rsyslog
+                  state: restarted
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: ok, text: { en: "Reports ok" } }
+        - { id: changed, text: { en: "Reports changed" } }
+        - { id: notrun, text: { en: "Does not run" } }
+      targets:
+        - { id: t1, text: { en: "Install rsyslog" } }
+        - { id: t2, text: { en: "Relay rule" } }
+        - { id: t3, text: { en: "Old forwarder" } }
+        - { id: t4, text: { en: "Rsyslog service" } }
+        - { id: t5, text: { en: "Restart rsyslog (handler)" } }
+    answer:
+      mapping: { t1: ok, t2: changed, t3: changed, t4: ok, t5: changed }
+    explanation:
+      correct:
+        en: |
+          rsyslog is already installed, so `state: present` reports ok. The new value of `relay_target` changes the rendered file, so Relay rule reports changed and notifies the handler. syslog-ng is running, so `state: stopped` stops it and reports changed, even though it was already disabled at boot. rsyslog is running and enabled, and `started` is idempotent, so Rsyslog service reports ok; at the end of the play, the notified handler restarts rsyslog once, and `restarted` always reports changed.
+      options:
+        t3: { en: "`enabled: false` is already true, but `state: stopped` must stop the service that was started by hand, so the task does change the host." }
+        t4: { en: "The task only ensures that rsyslog is running and enabled; the restart for the new rule comes from the handler, after all the tasks." }
+        t5: { en: "The handler does not run only when no notifying task reports changed; here Relay rule changed, so the handler runs." }
+    references:
+      - title: "Handlers: running operations on change"
+        url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html
+      - title: "ansible.builtin.service module – Manage services"
+        url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/service_module.html
