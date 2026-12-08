@@ -17,14 +17,14 @@ exhibits:
           while True:
               r = requests.get(url, headers=HEADERS)
               if r.status_code == 429:
-                  time.sleep(int(r.headers["Retry-After"]))
+                  time.sleep(int(r.headers.get("Retry-After", "1")))
                   continue
               r.raise_for_status()
               return r.json()
       ```
 body:
   options:
-    - { id: a, text: { en: "The script sent more calls per second than the organization allows, so it waits as long as the API says and sends the same call again." } }
+    - { id: a, text: { en: "The script sent more calls per second than the organization allows, so it waits before it sends the same call again." } }
     - { id: b, text: { en: "The API key has expired, so the script waits for the dashboard to issue a new key and then sends the same call again." } }
     - { id: c, text: { en: "The response is only one page of the results, so the script waits and then requests the following page." } }
     - { id: d, text: { en: "The device is offline, so the script waits until the device reports to the cloud again and then sends the same call again." } }
@@ -32,11 +32,13 @@ answer: { optionId: a }
 explanation:
   correct:
     en: |
-      The Dashboard API is rate-limited to ten calls per second per organization. Over the limit it answers `429 Too Many Requests` with a `Retry-After` header that gives the wait in seconds. The function sleeps for that time and repeats the same request; any other error raises an exception through `raise_for_status()`.
+      The Dashboard API is rate-limited to ten calls per second per organization, and a call over the limit gets `429 Too Many Requests`. A 429 response may include a `Retry-After` header that gives the wait in seconds. The function sleeps for that time, or one second when the header is absent, and repeats the same request; any other error raises an exception through `raise_for_status()`.
   options:
-    b: { en: "There is no login or key renewal in the code, and an invalid key does not produce a 429 with Retry-After." }
+    b: { en: "There is no login or key renewal in the code, and 429 is the rate-limit status, not the answer to an invalid key." }
     c: { en: "Pagination is handled by following the next link of the Link header; this loop repeats the same URL." }
     d: { en: "The status code tested is 429, the rate-limit answer of the API, which does not depend on a device being online." }
 references:
   - title: "How to Use the Cisco Meraki Dashboard API"
     url: https://documentation.meraki.com/Platform_Management/Dashboard_Administration/Operate_and_Maintain/How-Tos/How_to_Use_the_Cisco_Meraki_Dashboard_API
+  - title: "RFC 6585: Additional HTTP Status Codes"
+    url: https://www.rfc-editor.org/rfc/rfc6585.html
