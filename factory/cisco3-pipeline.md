@@ -43,6 +43,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-6b (bank) | done 2026-12-08: 48 draft questions (6.3.1: 24, 6.4.1: 24; 35 single, 8 multi, 3 dragdrop, 2 ordering; 12/24/12; 16 exhibits), 0 problems; a failed SD-WAN Manager j_security_check login is documented only by its HTML body, not its status code |
 | Q-encor-6c (bank) | done 2026-12-08: 69 draft questions (23 each on 6.5.1, 6.6.1, 6.7.1; 50 single, 12 multi, 5 dragdrop, 2 ordering; 17/35/17; 23 exhibits), 0 problems; docs.chef.io says Chef Infra Server reached end of life on 2026-11-30 and documents an agentless mode and YAML recipes: chapter 64 to recheck in FIX-course |
 | QZ-encor (29 quizzes), FIX-encor-bank-* (6 domains) | queued 2026-12-08; FIX-encor-course held in factory/cisco3hold.txt until they finish |
+| QZ-encor-12 | 10 questions (1.2.1: 7, 1.2.2: 3), check-quiz 0/0; Cisco gives conflicting SD-WAN rekey and lifetime values (see report) |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:

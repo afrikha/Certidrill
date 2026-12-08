@@ -1,0 +1,350 @@
+chapter: 12-catalyst-sd-wan
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        BR21, a new WAN Edge router, sits behind an internet provider's NAT device and knows only the private address of its internet interface. Before other sites can reach its TLOC, BR21 must learn the translated IP address and port that the NAT device gives it.
+
+        Which Catalyst SD-WAN component lets BR21 discover its translated address and port?
+    body:
+      options:
+        - { id: a, text: { en: "SD-WAN Manager" } }
+        - { id: b, text: { en: "SD-WAN Validator" } }
+        - { id: c, text: { en: "SD-WAN Controller" } }
+        - { id: d, text: { en: "The WAN Edge router of the hub site" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The SD-WAN Validator, the orchestration component, acts as a STUN (Session Traversal Utilities for NAT) server. Devices behind NAT learn from it their mapped IP address and port, then advertise them with their TLOCs so that other devices can connect to them.
+      options:
+        a: { en: "SD-WAN Manager is the management plane: it provides the GUI and pushes configuration over NETCONF, but it does not discover NAT mappings." }
+        c: { en: "The SD-WAN Controller reflects the TLOC routes, which carry the public address once the router knows it; it is not the component that detects the translation." }
+        d: { en: "Another WAN Edge router can reach BR21 only after it has learned BR21's public address; it plays no role in NAT discovery." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-12-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer connects the out-of-band management port of BR22, a Cisco IOS XE Catalyst SD-WAN router, to the management network. Management traffic must be ignored by OMP and never carried across the overlay.
+
+        In which VPN does this interface belong, and how does that VPN appear in the IOS XE configuration?
+    body:
+      options:
+        - { id: a, text: { en: "VPN 0, represented by the global routing table" } }
+        - { id: b, text: { en: "VPN 1, represented by a service VRF numbered 1" } }
+        - { id: c, text: { en: "VPN 512, represented by a VRF named 512" } }
+        - { id: d, text: { en: "VPN 512, represented by the VRF Mgmt-intf" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          VPN 512 is the management VPN: it carries out-of-band management traffic, OMP ignores it and it is not carried across the overlay. On IOS XE SD-WAN routers, the VRF `Mgmt-intf`, enabled by default on the management interface, represents VPN 512.
+      options:
+        a: { en: "VPN 0 is the transport VPN, represented by the global table on IOS XE; it holds the WAN interfaces from which control connections start, not the management port." }
+        b: { en: "A service VPN carries site user traffic and its routes are advertised into OMP across the overlay, which the requirement forbids." }
+        c: { en: "The VPN number is right, but IOS XE does not represent VPN 512 by a numbered VRF: numbered VRFs are the service VPNs, and VPN 512 is `Mgmt-intf`." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        DC1 (site ID 100) and BR23 (site ID 230) are WAN Edge routers whose internet TLOCs both use the color `biz-internet` and IPsec encapsulation. The internet interface of DC1 has the address 198.51.100.10, without NAT. The internet interface of BR23 has the address 192.168.23.2 and sits behind a NAT device that translates it to 203.0.113.23.
+
+        Which destination address does DC1 use to build its tunnel to the `biz-internet` TLOC of BR23?
+    body:
+      options:
+        - { id: a, text: { en: "203.0.113.23, because the two TLOCs use a public color" } }
+        - { id: b, text: { en: "192.168.23.2, because the two TLOCs use the same color" } }
+        - { id: c, text: { en: "The system IP address of BR23, because tunnels end on system IPs" } }
+        - { id: d, text: { en: "The SD-WAN Validator address, because it relays tunnels through NAT" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The color decides which address is used: when both sides use private colors, each side connects to the other's private address; when one or both use a public color such as `biz-internet`, each side connects to the other's public address. BR23's public address is the post-NAT address 203.0.113.23, which it advertises in its TLOC route. The sites have different site IDs, so the same-site exception does not apply.
+      options:
+        b: { en: "Sharing a color does not make the routers use private addresses; only two private colors (or the same site ID) do. 192.168.23.2 is not reachable from the internet." }
+        c: { en: "The system IP identifies the router like a router ID; it is never advertised in the underlay and is not a tunnel destination. A TLOC is reached at its public or private address." }
+        d: { en: "The Validator helps BR23 discover its translated address, but it never relays data plane tunnels; tunnels go directly between the TLOCs." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-12-04
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp runs a Catalyst SD-WAN overlay. A contractor copies the bootstrap configuration of an existing branch router (Validator address, organization name, system IP and site ID) onto a router of the same model that Example Corp never registered, and connects it to the internet.
+
+        Which Catalyst SD-WAN mechanism keeps this router out of the overlay?
+    body:
+      options:
+        - { id: a, text: { en: "The other WAN Edge routers refuse its IKE exchanges because it does not hold the overlay's pre-shared key." } }
+        - { id: b, text: { en: "The SD-WAN Controllers reject its OMP updates because another router already uses the same site ID." } }
+        - { id: c, text: { en: "The control components check its serial number against the authorized WAN Edge list, and it is not on it." } }
+        - { id: d, text: { en: "The SD-WAN Validator admits only routers onboarded through Plug and Play, never a manual bootstrap." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Catalyst SD-WAN uses an authorized list model: SD-WAN Manager distributes the authorized WAN Edge serial number list to the control components, which compare the serial number of a joining router with it. A router that is not on the list (or is set to Invalid) forms no control connections, whatever its bootstrap contains. This zero-trust device identity is one of the benefits of the solution.
+      options:
+        a: { en: "There is no IKE between WAN Edge routers: keys are distributed by the SD-WAN Controllers over the authenticated control connections, and no pre-shared key exists." }
+        b: { en: "Several routers of one site share a site ID by design; the site ID does not authenticate a router, and the router would be rejected before any OMP session." }
+        d: { en: "A minimal bootstrap configuration is a supported onboarding method besides PnP; what decides admission is the certificate and authorized list check." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-12-05
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A branch WAN Edge router reaches the data center over two broadband internet transports. Both show the same steady random packet loss of about 2 % on every tunnel, so no path meets the voice SLA better than another. The voice calls use UDP and suffer from the lost packets.
+
+        Which Catalyst SD-WAN capability reduces the impact of the loss on the existing tunnels?
+    body:
+      options:
+        - { id: a, text: { en: "Application-aware routing with a stricter SLA class for voice" } }
+        - { id: b, text: { en: "Forward error correction (FEC) for the voice traffic" } }
+        - { id: c, text: { en: "TCP optimization on the branch WAN Edge router" } }
+        - { id: d, text: { en: "TLOC extension between the two broadband transports" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          FEC mitigates packet loss on a path: the sending WAN Edge inserts a parity packet for every four data packets, and the receiving WAN Edge rebuilds a lost packet from the parity. It helps when no better path exists, which is the case here.
+      options:
+        a: { en: "Application-aware routing moves traffic to a path that meets the SLA; when every path has the same loss, a stricter SLA class gives it nowhere better to go." }
+        c: { en: "TCP optimization makes the router a TCP proxy for high-latency, low-throughput paths; it does nothing for UDP voice packets that are lost." }
+        d: { en: "TLOC extension lets a router use a transport connected to the other router of its site; it adds no protection against loss on the transports themselves." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-12-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Users at BR40, a Cisco IOS XE Catalyst SD-WAN router, cannot reach 10.60.0.0/24, a subnet in service VPN 10 at site 600. The engineer plans five checks on BR40, from the control connections to the data plane tunnels.
+
+        Drag the command on the left to the check it performs on the right. Each command can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: ctrl, text: "show sdwan control connections" }
+        - { id: peers, text: "show sdwan omp peers" }
+        - { id: routes, text: "show sdwan omp routes" }
+        - { id: tlocs, text: "show sdwan omp tlocs" }
+        - { id: bfd, text: "show sdwan bfd sessions" }
+        - { id: sec, text: "show sdwan security-info" }
+      targets:
+        - { id: t1, text: { en: "Confirm that the secure connections to SD-WAN Manager and the SD-WAN Controllers are up, with the peer type and protocol (DTLS or TLS) of each" } }
+        - { id: t2, text: { en: "Confirm that BR40 has one OMP peering session with each SD-WAN Controller" } }
+        - { id: t3, text: { en: "Check whether 10.60.0.0/24 was received in VPN 10, whether it is installed, and which TLOC it points to" } }
+        - { id: t4, text: { en: "Check the public and private IP addresses advertised in the TLOC routes of site 600" } }
+        - { id: t5, text: { en: "Check whether the tunnels to the TLOCs of site 600 are up, with their detect multiplier and hello interval" } }
+    answer:
+      mapping: { t1: ctrl, t2: peers, t3: routes, t4: tlocs, t5: bfd }
+    explanation:
+      correct:
+        en: |
+          `show sdwan control connections` lists the DTLS/TLS connections with the peer type (vsmart, vmanage, vbond in the output) and protocol. `show sdwan omp peers` lists the OMP sessions, one per Controller whatever the number of transports. `show sdwan omp routes` shows each prefix per VPN with its status (I = installed) and its TLOC. `show sdwan omp tlocs` shows what the router learned from TLOC routes, including public and private addresses. `show sdwan bfd sessions` shows the state, detect multiplier and transmit interval of the BFD session of each tunnel.
+      options:
+        sec: { en: "`show sdwan security-info` shows the IPsec security settings (rekey timer, replay window, supported encryption), not the state of routes, sessions or tunnels." }
+    references:
+      - title: "Cisco IOS XE Catalyst SD-WAN Qualified Command Reference Guide - Troubleshooting Commands [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/command/iosxe/qualified-cli-command-reference-guide/m-troubleshooting-commands.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A security auditor reviews the data plane encryption of a Catalyst SD-WAN overlay of 400 Cisco IOS XE Catalyst SD-WAN routers. All security parameters are at their default values.
+
+        Which two statements about the data plane encryption are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Two WAN Edge routers negotiate the key of each tunnel with IKEv2 as soon as they learn each other's TLOC route." } }
+        - { id: b, text: { en: "Each router generates a new key per TLOC every 12 hours and still accepts traffic sent with its previous key, so two keys are valid at a time." } }
+        - { id: c, text: { en: "Each pair of routers uses a key that is unique to the pair, so every router manages a separate key for each remote router." } }
+        - { id: d, text: { en: "A data plane key is valid for 12 hours, the same value as the default OMP graceful restart timer." } }
+        - { id: e, text: { en: "Anti-replay protection cannot be disabled; its window is 512 packets and can be enlarged when QoS queuing delays packets." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Without IKE, each router generates one AES-256 key per TLOC and sends it to the SD-WAN Controllers, which distribute it. A key lives 24 hours by default and a new one is generated every 12 hours, so the previous key is still accepted while the new one spreads. Anti-replay cannot be disabled; its default window is 512 packets, and Cisco recommends a larger window (up to 4096) when QoS queuing after encryption delays low-priority packets.
+      options:
+        a: { en: "Catalyst SD-WAN implements no IKE between WAN Edge routers: identity is already established, and keys travel over the authenticated DTLS/TLS control connections." }
+        c: { en: "By default, one key per TLOC is distributed to all routers; per-pair keys exist only with the optional pairwise keying feature, which is disabled by default." }
+        d: { en: "A key is valid for 24 hours (86400 seconds) by default; 12 hours is the interval between new keys and the default OMP graceful restart timer." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Cisco IOS XE Catalyst SD-WAN Release 17.x - Configure Security Parameters [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/security/ios-xe-17/security-book-xe/configure-security-param.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        BR51 and BR52 are WAN Edge routers at different sites. Both have their control connections and OMP sessions up with the SD-WAN Controllers. The engineer traces how a data plane tunnel to the `biz-internet` TLOC of BR51 comes up.
+
+        Which four steps occur, in order? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: ike, text: { en: "BR51 and BR52 negotiate an IKEv2 security association for the tunnel." } }
+        - { id: refl, text: { en: "The SD-WAN Controllers advertise the TLOC route of BR51 to BR52 and the other WAN Edge routers." } }
+        - { id: gen, text: { en: "BR51 generates an AES-256 key for its biz-internet TLOC." } }
+        - { id: val, text: { en: "The SD-WAN Validator sends the key of BR51 to BR52 over a DTLS connection." } }
+        - { id: bfd, text: { en: "BR52 brings up an IPsec tunnel to the biz-internet TLOC of BR51, with a BFD session inside it." } }
+        - { id: mgr, text: { en: "SD-WAN Manager pushes the key of BR51 to BR52 with NETCONF." } }
+        - { id: adv, text: { en: "BR51 advertises a TLOC route with its addresses, color and key to the SD-WAN Controllers over OMP." } }
+    answer:
+      sequence: [gen, adv, refl, bfd]
+    explanation:
+      correct:
+        en: |
+          Each router generates one AES-256 key per TLOC and sends it to the SD-WAN Controllers in OMP TLOC routes, which also carry the private and public addresses and the color. The Controllers distribute these TLOC routes to the other WAN Edge routers. Once a router knows the TLOC attributes and the key, it forms the IPsec tunnel and the BFD session that runs in it.
+      options:
+        ike: { en: "No IKE runs between WAN Edge routers: the control plane, already authenticated and encrypted, carries the keys." }
+        val: { en: "A WAN Edge router keeps no permanent connection to the Validator, which onboards routers and never distributes data plane keys." }
+        mgr: { en: "SD-WAN Manager pushes configuration with NETCONF; keys are distributed by the SD-WAN Controllers through OMP." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-12-09
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp hosts its control components on premises: two SD-WAN Controllers (CTRL1 and CTRL2), one SD-WAN Manager (MGR1) and one SD-WAN Validator (VAL1). So that the data center firewall can track control traffic as TCP sessions, an engineer made the change in the exhibit. BR30, a WAN Edge router, then reloads and joins the overlay again.
+
+        Which protocols does BR30 use for its control connections?
+    exhibits:
+      - id: change
+        title: { en: "Change record" }
+        body: |
+          ```text
+          Change CR-214 (completed)
+          CTRL1  security control protocol tls
+          CTRL2  security control protocol tls
+          MGR1   no change (default settings)
+          VAL1   no change (default settings)
+          BR30   no change (default settings)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "DTLS to VAL1, MGR1 and both Controllers, because the protocol configured on BR30 decides" } }
+        - { id: b, text: { en: "TLS to VAL1, MGR1 and both Controllers, because TLS takes precedence over DTLS everywhere" } }
+        - { id: c, text: { en: "DTLS to VAL1 and MGR1, and TLS to both Controllers, because TLS wins only where one side uses it" } }
+        - { id: d, text: { en: "DTLS to VAL1, and TLS to MGR1 and both Controllers, because MGR1 follows the Controllers' protocol" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When one side of a control connection is set to TLS and the other to DTLS, TLS is chosen, so BR30 uses TLS to CTRL1 and CTRL2. MGR1 and BR30 both keep the default DTLS, so their connection stays DTLS. Connections to the Validator always use DTLS, because they must be handled over UDP.
+      options:
+        a: { en: "The setting of one side does not decide alone: TLS configured on a Controller is enough to make that connection TLS." }
+        b: { en: "TLS takes precedence only on connections where one side is set to TLS; control connections to the Validator always use DTLS." }
+        d: { en: "MGR1 kept its default; it uses TLS toward the Controllers, which are set to TLS, but its connection with BR30 stays DTLS because neither side is set to TLS." }
+    references:
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Cisco IOS XE Catalyst SD-WAN Release 17.x - Configure Security Parameters [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/security/ios-xe-17/security-book-xe/configure-security-param.html
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-12-10
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A mining company hosts its SD-WAN Controllers in its data centers. During a planned migration, every remote WAN Edge router may lose all its Controller connections for up to 20 hours, and the remote sites must keep forwarding traffic over their existing tunnels during that time. The exhibit shows the security settings of a remote router; the OMP timers are at their default values.
+
+        Which change meets the requirement?
+    exhibits:
+      - id: secinfo
+        title: { en: "Remote router output" }
+        body: |
+          ```text
+          RT7# show sdwan security-info
+          security-info authentication-type deprecated
+          security-info rekey  86400
+          security-info replay-window 512
+          security-info encryption-supported "AES_GCM_256 (and AES_256_CBC for multicast)"
+          security-info fips-mode Disabled
+          security-info pairwise-keying Disabled
+          security-info pwk-sym-rekey Enabled
+          security-info extended-ar-window Disabled
+          security-info integrity-type ip-udp-esp
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set the OMP graceful restart timer to 86400 seconds and keep the IPsec rekey timer at 86400 seconds." } }
+        - { id: b, text: { en: "Keep the OMP graceful restart timer at its default and set the IPsec rekey timer to 172800 seconds." } }
+        - { id: c, text: { en: "Set the OMP graceful restart timer to 86400 seconds and the IPsec rekey timer to 43200 seconds." } }
+        - { id: d, text: { en: "Set the OMP graceful restart timer to 86400 seconds and the IPsec rekey timer to 172800 seconds." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Two limits apply when the Controllers are lost. Routers keep their routes, TLOCs and keys only for the OMP graceful restart timer (12 hours by default), so it must exceed 20 hours: 86400 seconds. Keys are also distributed by the Controllers, so no new key reaches the peers during the outage; Cisco requires the IPsec rekey timer to be at least twice the graceful restart timer, here at least 172800 seconds, so that the keys in use stay valid for the whole graceful restart period.
+      options:
+        a: { en: "With the rekey timer at 86400 seconds (the value in the exhibit), keys can expire after about 12 hours of outage and traffic is lost; the rekey timer must be at least twice the graceful restart timer." }
+        b: { en: "The default graceful restart timer of 12 hours is shorter than the 20-hour outage: routers would stop using their stale routes and TLOCs before the Controllers return." }
+        c: { en: "A shorter rekey timer makes keys expire sooner, which is the opposite of what a long outage needs; it also breaks the rule that the rekey timer be at least twice the graceful restart timer." }
+    references:
+      - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
+      - title: "Cisco Catalyst SD-WAN Security Configuration Guide, Cisco IOS XE Catalyst SD-WAN Release 17.x - Configure Security Parameters [Cisco SD-WAN] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/security/ios-xe-17/security-book-xe/configure-security-param.html
