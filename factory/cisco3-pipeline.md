@@ -32,5 +32,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | Q-encor-2a (bank) | done 2026-12-08: 55 draft questions (40 single, 9 multi, 4 dragdrop, 2 ordering), 0 problems; multiprotocol VRF facts (address removal, vrf upgrade-cli, show vrf) from the old IOS XE 3S guide, the 16 and 17 versions return 404 |
 | Q-encor-3e (bank) | done 2026-12-08: 55 draft questions (3.2.4: 28, 3.3.1: 27; 40 single, 9 multi, 4 dragdrop, 2 ordering; 14/27/14; 22 exhibits), 0 problems; PTP BMCA 'lower priority1 wins' from a Nexus white paper (the Catalyst 9300 guide does not state it); Cisco documentation inconsistencies kept out of the questions, listed in the report |
 | Q-encor-3d (bank) | done 2026-12-08: 56 draft questions (3.2.2: 28, 3.2.3: 28; 41 single, 9 multi, 4 dragdrop, 2 ordering; 19 exhibits), 0 problems; chapter 34 writes ospfv3 1 ipv6 area 1, the IOS XE 17.x OSPFv3 Address Families guide shows ospfv3 1 area 1 ipv4 (question uses the guide form): FIX-course |
+| Q-encor-5a (bank) | done 2026-12-08: 56 draft questions (5.1.1: 28, 5.1.2: 28), 0 problems; the Catalyst 9300 17.15 ACL guide says named ACLs cannot be applied to VTY lines, chapter 51 applies one with access-class (questions use numbered ACLs only): FIX-course |
 
 ## Review / FIX notes
