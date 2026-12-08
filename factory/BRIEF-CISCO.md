@@ -1,6 +1,6 @@
 # Certidrill content factory — Cisco addendum
 
-Read `factory/BRIEF.md` first, then `factory/BRIEF-EN-ONLY.md` (the CCNA exam is offered in English and Japanese, not in French: **English only**). Every rule there applies, **except** the points below, which replace the Microsoft-specific ones for Cisco certifications (`content/ccna/`).
+Read `factory/BRIEF.md` first. Every rule there applies, **except** the points below, which replace the Microsoft-specific ones for Cisco certifications. Rules 1 and 6 are written for the CCNA (`content/ccna/`); for the other Cisco certifications, the section **Other Cisco certifications** at the end replaces them. Languages: **English only** (also read `factory/BRIEF-EN-ONLY.md`) unless the exam is offered in French — see the table at the end.
 
 1. **Vendor.** `certification.vendor: Cisco`. The exam is **Implementing and Administering Cisco Solutions (200-301 CCNA) v2.0**, first test date 2027-02-03 (v1.1 is retired after 2027-02-02: never teach a v1.1-only topic as exam content). Scope = `content/ccna/objectives.yaml` (the official v2.0 exam topics, verbatim).
 2. **Sources.** Facts come from Cisco documentation: `www.cisco.com/c/en/us/td/docs/...` (IOS XE configuration guides and command references for Catalyst 9000 switches and ISR/Catalyst 8000 routers, Catalyst 9800 wireless controller guides), `www.cisco.com/c/en/us/support/docs/...` (tech notes), Cisco white papers and design guides, `developer.cisco.com` (APIs, automation, AI tools), `documentation.meraki.com` (cloud-managed devices), the Cisco Learning Network exam pages; and the standards the topics rest on: IETF RFCs (`www.rfc-editor.org`, `datatracker.ietf.org`), IEEE 802 (`standards.ieee.org`, `www.ieee802.org`), Wi-Fi Alliance (`www.wi-fi.org`); for automation, `docs.ansible.com` (including the `cisco.ios` collection) and `developer.hashicorp.com` (Terraform). Verify with WebFetch every command, keyword, default value (timers, administrative distances, priorities, costs), standard number, IOS XE behaviour and product name you are not certain of. If you cannot verify a fact, leave it out.
@@ -11,3 +11,24 @@ Read `factory/BRIEF.md` first, then `factory/BRIEF-EN-ONLY.md` (the CCNA exam is
 7. **References**: 1–2 pages **that you fetched**, on the hosts of rule 2, English URL, title = page title. A Cisco page that only loads with JavaScript (the Learning Network) is not a usable reference for a fact.
 8. **Course code.** `text` for IOS XE CLI, configurations and `show` outputs; `yaml` (Ansible playbooks), `json` (REST payloads), `bash` (Linux/macOS client commands), `powershell` only for Windows client commands, `python` if a topic needs it. Same rules as BRIEF.md otherwise.
 9. **Exam profile**: `factory/profiles/ccna.md` (format, level, traps, current names; last bullet: names and retirements to use everywhere).
+
+## Other Cisco certifications (added 2026-12-08)
+
+Rules 2–5 and 7–8 apply to all of them. Rule 1 (scope) and rule 6 (stem style) are replaced as follows. Official exam topics: the saved texts in `factory/sources/cisco/`; facts and sources: `factory/reports/R-cisco-5.md`.
+
+| Code | Exam | Languages in Certidrill | Scope (rule 1) |
+|---|---|---|---|
+| `ccst-it` | Cisco Certified Support Technician IT Support (100-140) | **English and French** (offered in French) | `content/ccst-it/objectives.yaml` (blueprint dated 2024-04-05) |
+| `ccst-net` | Cisco Certified Support Technician Networking (100-150) | **English and French** | `content/ccst-net/objectives.yaml` (blueprint dated 2023-01-23) |
+| `ccst-cyber` | Cisco Certified Support Technician Cybersecurity (100-160) | **English and French** | `content/ccst-cyber/objectives.yaml` (blueprint dated 2023-01-23) |
+| `ccna-auto` | Automating Networks Using Cisco Platforms (200-901 CCNAAUTO) v1.1 — CCNA Automation, formerly DevNet Associate | English only | `content/ccna-auto/objectives.yaml` |
+| `ccna-cyber` | Understanding Cisco Cybersecurity Operations Fundamentals (200-201 CCNACBR) v1.2 — CCNA Cybersecurity, formerly CyberOps Associate | English only | `content/ccna-cyber/objectives.yaml` |
+
+**Stem style (rule 6 replacement).**
+- **CCST (entry level).** Short, concrete situations a support technician meets (a user, a device, a symptom, a ticket), then a precise question. Exhibits where the topic allows: `ipconfig`/`ip a` output, a cable or port description, a log line, a ticket. Distractors are plausible beginner mistakes, not trick wording. IT Support: the blueprint's interpersonal best practices may appear in scenarios. Networking: IOS show/CLI only at the level the topics name. Cybersecurity: concepts, basic tools and procedures, no attack tooling instructions.
+- **CCNA Automation.** Code and API exhibits: Python snippets, `curl`/HTTP requests and responses, JSON/YAML/XML payloads, Ansible/Terraform files, Git commands, Dockerfiles, YANG/NETCONF/RESTCONF exchanges, Cisco platform APIs (Catalyst Center, Meraki Dashboard, Webex, Intersight, ISE…) checked on `developer.cisco.com` and the product docs. "DevNet" stays where the official topics use it (e.g. 3.7), otherwise use current names.
+- **CCNA Cybersecurity.** SOC analyst situations: log lines, alerts, packet captures (tcpdump/Wireshark text), PCAP-derived fields, NetFlow records, Windows/Linux host artefacts, regex, CVSS vectors; frameworks named in the topics (CVSS, Cyber Kill Chain, Diamond Model, NIST SP 800-61, MITRE ATT&CK where relevant). Defensive analysis only: no exploit code or evasion instructions.
+
+**Additional sources (rule 2) for these certifications**: Python (`docs.python.org`), Git (`git-scm.com`), Docker (`docs.docker.com`), YANG/NETCONF/RESTCONF RFCs, OWASP (`owasp.org`), NIST (`csrc.nist.gov`, `nvlpubs.nist.gov`), FIRST CVSS (`www.first.org`), MITRE ATT&CK (`attack.mitre.org`), Wireshark (`www.wireshark.org`), Snort (`www.snort.org`, Cisco Talos), Microsoft/Apple/Linux client and OS documentation for CCST IT Support. If a host you need is not accepted by `npm run -s content:validate`, report it instead of using another source; the orchestrator adds hosts to `lib/vendors.ts`.
+
+**Exam profiles**: `factory/profiles/<code>.md` for each.

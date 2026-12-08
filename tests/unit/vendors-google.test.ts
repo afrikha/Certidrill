@@ -63,8 +63,8 @@ describe("the Google Cloud vendor", () => {
   it("has its trademark and score notes, in English and French", () => {
     expect(en.vendors.google.trademark).toBe("Google Cloud, Google Workspace and the Google Cloud certification names are trademarks of Google LLC. Certidrill is not affiliated with or endorsed by Google.");
     expect(fr.vendors.google.trademark).toBe("Google Cloud, Google Workspace et les noms des certifications Google Cloud sont des marques de Google LLC. Certidrill n'est ni affilié à Google ni approuvé par Google.");
-    expect(en.vendors.google.scoreNote).toContain("70%");
-    expect(fr.vendors.google.scoreNote).toContain("70 %");
+    expect(en.vendors.google.scoreNote).toContain("{n}% is Certidrill's practice threshold");
+    expect(fr.vendors.google.scoreNote).toContain("{n} % est le seuil");
   });
 
   it("is a fourth group of the catalogue, after Microsoft, AWS and the CNCF", () => {

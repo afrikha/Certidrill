@@ -1,0 +1,26 @@
+# Cisco wave 2 — CCST IT Support, CCST Networking, CCST Cybersecurity, CCNA Automation, CCNA Cybersecurity
+
+Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % at start).
+
+## Decisions
+- Same choices as the CCNA (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
+- Languages (procedure: French only if the exam is offered in French): CCST ×3 offered in French → **en + fr**; CCNA Automation (English, Japanese) and CCNA Cybersecurity (English) → English only.
+- Versions: current ones (no new version announced, R-cisco-5): 100-140 (blueprint 2024-04-05), 100-150 and 100-160 (2023-01-23), 200-901 CCNAAUTO v1.1, 200-201 CCNACBR v1.2.
+- Question counts (hypotheses, not published): CCST 40–50 in 50 min; CCNA Automation / Cybersecurity 95–105 in 120 min.
+- CCST domain weights not published: proportional to objectives (hypothesis).
+- Codes: ccst-it, ccst-net, ccst-cyber, ccna-auto, ccna-cyber.
+
+## Runs
+| Run | Result |
+|---|---|
+| R-cisco-5 (research) | 5 exam-topics texts in factory/sources/cisco/, facts in factory/reports/R-cisco-5.md; no 2027 version announced; CCST offered in 7 languages incl. French |
+| A-ccst-it, A-ccst-net, A-ccst-cyber, A-ccna-auto, A-ccna-cyber | launched 2026-12-08 |
+
+## Review / FIX notes
+- Settled (orchestrator, 2026-12-08), ccna-cyber: the exam topics (v1.2) use CVSS v3.1 metric names and NIST SP 800-61 Rev. 2 incident-handling phases. Teach and test those as the exam states them; mention CVSS v4.0 and SP 800-61 Rev. 3 (CSF 2.0 functions) as current context only; no correct answer may depend on a difference between the versions without the stem naming the version.
+- R-cisco-5: CCNAAUTO languages conflict between Cisco pages (English+Japanese vs English): English only either way. Two CCST Networking PDFs differ slightly: the labelled one is used.
+| A-ccst-net | 6 domains, 25 objectives (one per topic), 16 chapters; weights proportional (addressing and security 0.10–0.15 to reach 100 %); maxPerObjective 4; bankTotal 525; check-cert referential OK |
+| A-ccna-auto | 6 domains, 65 objectives (Git ops 1.8 = one objective), 26 chapters (3.9 split across two); check-cert OK |
+| A-ccna-cyber | 5 domains, 118 objectives (six term lists kept as one objective each), 26 chapters, bankTotal 1103; PDF letters 3.6 sub-items "3.7.a–c" → coded 3.6.1–3.6.3; check-cert OK |
+| A-ccst-it | 6 domains, 79 objectives (2.3 and 3.2 folded), 14 chapters; weights proportional 15/20/20/30/10/5 %; maxPerObjective 3; check-cert OK; Cisco pages not localised for French |
+| A-ccst-cyber | 5 domains, 83 objectives (1.1, 1.2, 2.1, 2.3 one each; 4.3 split in 7), 16 chapters + intro; weights 0.10/0.20/0.30/0.25/0.15; maxPerObjective 3; check-cert OK. Same CVSS/SP 800-61 rule as ccna-cyber. |
