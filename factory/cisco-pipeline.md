@@ -87,3 +87,5 @@ FIX-ccna-course split in two (chapters 00–24 / 31–53); course-1 starts when 
 - QZ 31–32 → FIX course: chapter 32 floating-static table must say the backup's administrative distance is above every route source it must stay behind, not only the installed route's.
 | FIX-ccna-bank-routing | 25/231 files changed, no answer changed; validate 0/0; check-quiz no similarity from the change; VRRP `Time` unit in 3d-vrrp-brief-master not given by Cisco (not deciding) |
 FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
+| FIX-ccna-bank-operations | 10 files changed; validate 1156 files 0/0; check-quiz no similarity with 51–53 |
+- FIX bank operations: `feature ospf` (NX-OS) and `%SYS-5-CONFIG_I` form now sourced; still unconfirmed (human review): `%PORT_SECURITY-2-PSECURE_VIOLATION` text/severity, `%SYS-6-LOGGINGHOST_STARTSTOP`, `%OSPF-5-ADJCHG` texts — answers rely only on the severity digit in the stem.
