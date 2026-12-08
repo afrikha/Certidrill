@@ -29,3 +29,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccna-auto-1 | 4 chapters (00, 11, 12, 13), 0 problems; xmltodict checked by running only; git pull on divergent branches needs merge/rebase choice |
 | C-ccna-cyber-2 | 4 chapters (14, 15, 21, 22), 0 problems; doubt: 'nondiscretionary access control' NIST vs exam-prep definitions; AVC/NBAR2 and Secure Firewall event types unfetched |
 | C-ccna-auto-4 | 4 chapters (41–44), 0 problems; OWASP Top 10:2025 lives on top10.owasp.org → host added to lib/vendors.ts |
+| C-ccna-cyber-1 | 4 chapters (00, 11, 12, 13), 0 problems; unverified: SP 800-190 risk categories, TI levels, STIX/TAXII/TLP, CASB/CSPM/CWPP |
