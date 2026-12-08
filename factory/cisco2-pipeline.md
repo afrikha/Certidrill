@@ -96,3 +96,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-32 | 10 questions, check-quiz 0/0; 4 unverified facts and 3 possible chapter-32 errors listed in report → FIX course |
 | QZ-ccna-auto-33 | 10 questions, check-quiz 0/0; Q6 and Q10 rely on Webex 'Edit a Message' details the chapter does not teach → FIX course: add to ch33 or rewrite the questions |
 | QZ-ccna-auto-41 | 10 questions, check-quiz 0/0; ch41 'multicloud is not hybrid' goes beyond the NIST hybrid-cloud definition → FIX course: soften |
+| QZ-ccna-auto-42 | 10 questions, check-quiz 0/0; chapter 42 DORA metrics outdated (see report, dora.dev now accepted) → FIX course: update |
