@@ -72,7 +72,7 @@ Professional-level distractors are rarely absurd: each one is a real command, ke
 | SPAN | RSPAN and ERSPAN | Local copy on one switch; RSPAN carries the copy in a dedicated VLAN, ERSPAN in GRE over IP |
 | NETCONF | RESTCONF | RPCs over SSH with XML; HTTP methods over HTTPS with XML or JSON, both on YANG models |
 | Type 1 hypervisor | Type 2 hypervisor | Runs on the hardware; runs on top of a host operating system |
-| Ansible | Puppet and Chef | Agentless, pushes over SSH or APIs; agents on managed nodes pull their configuration |
+| Ansible | Puppet and Chef | Agentless, pushes over SSH or APIs; in their classic model, agents on managed nodes pull their configuration (Chef now also documents an agentless mode over SSH, see chapter 64) |
 
 <!-- section: product-names -->
 ## Product names in December 2026

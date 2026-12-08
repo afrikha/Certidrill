@@ -137,7 +137,7 @@ Queuing commands create one queue per class in an output policy. The scheduler s
 | `bandwidth 30000` / `bandwidth percent 30` | Minimum guarantee (kbps or percent of the interface or parent shaper) when the link is congested; the class may use more if it is free |
 | `bandwidth remaining percent 30` | Share of the bandwidth left over after priority and minimum guarantees |
 | `shape average` | Maximum rate of the class |
-| `random-detect` / `random-detect dscp-based` | WRED: random early drops as the queue grows, so TCP flows slow down at different times; the default mode reads IP Precedence, `dscp-based` reads DSCP (higher drop precedence dropped first) |
+| `random-detect` / `random-detect dscp-based` | WRED: random early drops as the queue grows, so TCP flows slow down at different times; the default precedence mode builds 8 drop curves (one per IP Precedence, with minimum thresholds rising with precedence, so precedence 0 drops earliest); `dscp-based` builds 64 curves, one per DSCP, so AF11, AF12 and AF13 can be given different thresholds |
 | `queue-limit` | Depth of the queue; beyond it, tail drop |
 
 A typical WAN edge output policy:
@@ -147,6 +147,7 @@ R1(config)# policy-map WAN-OUT
 R1(config-pmap)# class REALTIME
 R1(config-pmap-c)# priority level 1
 R1(config-pmap-c)# police cir 30000000
+R1(config-pmap-c-police)# exit
 R1(config-pmap-c)# exit
 R1(config-pmap)# class GUEST
 R1(config-pmap-c)# bandwidth remaining percent 5
@@ -160,9 +161,9 @@ R1(config)# interface GigabitEthernet0/0/0
 R1(config-if)# service-policy output WAN-OUT
 ```
 
-Interpretation (for packets that reach Gi0/0/0 still marked; `LAN-IN` above would already have reset voice from Gi0/0/1 to 0): voice and video (EF, AF41) are served first but never above 30 Mbps, so they cannot starve the other queues; the bandwidth left is shared 5/95 between guests and everything else; inside `class-default`, WRED drops AF13 before AF11 as the queue fills. Without congestion, every class can use any free bandwidth except the priority class, which stays policed by its explicit policer.
+Interpretation (for packets that reach Gi0/0/0 still marked; `LAN-IN` above would already have reset voice from Gi0/0/1 to 0): voice and video (EF, AF41) are served first but never above 30 Mbps, so they cannot starve the other queues; the bandwidth left is shared 5/95 between guests and everything else; inside `class-default`, WRED in DSCP mode keeps a separate drop curve per DSCP value, so AF13 can be set to drop before AF11 as the queue fills (in the default precedence mode, AF11, AF12 and AF13 all carry precedence 1 and share one curve). Without congestion, every class can use any free bandwidth except the priority class, which stays policed by its explicit policer.
 
-On Catalyst 9300 switches, each port has eight egress queues, two of which can be priority queues (`priority level 1` and `priority level 2`); one class must use level 1, the priority queue policer is single-rate two-color only, and a policy cannot mix bandwidth types (`bandwidth`, `bandwidth percent`, `bandwidth remaining percent`).
+On Catalyst 9300 switches, each port has eight egress queues, two of which can be given a priority (`priority level 1` and `priority level 2`: with two priority classes, one uses level 1 and the other level 2); the priority queue policer is single-rate two-color only, and a policy map cannot mix bandwidth types (for example `bandwidth percent` in one class and `bandwidth` in kbps in another).
 
 > **Exam tip.** To answer "how much does class X get?", find the direction (only output queues), then the priority classes (served first, capped by their policer), then the `bandwidth` minimums, then the `bandwidth remaining` shares of what is left.
 
@@ -176,4 +177,4 @@ On Catalyst 9300 switches, each port has eight egress queues, two of which can b
 - One `service-policy` per interface per direction; input = classify, mark, police; output adds queuing and shaping.
 - Policing drops or re-marks (conform, exceed, violate; CIR and PIR); shaping buffers excess traffic and works outbound only.
 - `priority` = strict LLQ, policed (conditionally with a rate, always with an explicit `police`); `bandwidth` = minimum under congestion; `bandwidth remaining` = share of the leftover.
-- WRED (`random-detect`) drops early and by marking; tail drop happens when a queue is full.
+- WRED (`random-detect`) drops early and by marking (precedence mode by default, `dscp-based` for per-DSCP curves); tail drop happens when a queue is full.

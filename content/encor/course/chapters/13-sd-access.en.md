@@ -33,7 +33,7 @@ A fabric site has its own control plane node, border node and edge node; for wir
 | Border node | Gateway between the fabric and everything outside it: advertises the fabric prefixes outside (BGP), extends VNs out with VRF-lite, maps SGTs out of the fabric, encapsulates traffic coming in |
 | Intermediate node | Underlay router or switch between fabric roles (for example the distribution layer when the core is border and the access is edge); only routes IP and supports the larger MTU; no VXLAN, LISP or SGT needed |
 | Fabric WLC and fabric-mode APs | The WLC keeps wireless control (and updates the control plane node when clients roam); APs encapsulate client traffic in VXLAN to their edge node, so wireless traffic is not tunneled to the WLC |
-| Extended node | Layer 2 switch (often industrial) attached by an 802.1Q trunk to one edge node; the edge node provides VXLAN, routing and policy. Policy extended nodes add inline SGT tagging and SGACL enforcement |
+| Extended node | Layer 2 switch (often industrial) attached to a single edge node by an 802.1Q trunk configured as an EtherChannel of one or more links (Catalyst Center automates the trunk and port channel); the edge node provides VXLAN, routing and policy. Policy extended nodes add inline SGT tagging and SGACL enforcement |
 | Fabric in a Box | Border, control plane and edge roles (and optionally an embedded WLC) on one switch, stack or StackWise Virtual pair, for small sites |
 | Transit control plane node | With an SD-Access transit between sites: keeps the site aggregate prefixes of every fabric site; dedicated role, not in the data path |
 
@@ -79,7 +79,7 @@ Everything outside the fabric (data center, WAN, internet, the rest of the campu
 | IP-based transit | Border de-encapsulates to native IP; VRF-lite (one 802.1Q subinterface or SVI per VN) and BGP to the upstream peer; Catalyst Center automates the border side, the peer is configured by the administrator | SGTs are not copied from VXLAN to IP: propagate them with inline tagging or SXP |
 | SD-Access transit | VXLAN end to end between fabric sites (SD-Access for Distributed Campus), with transit control plane nodes | VN and SGT carried natively |
 
-**Shared services** (DHCP, DNS, AD, NTP, internet) sit outside the fabric VNs. A **VRF-aware peer** (Cisco tech notes call it a fusion router or fusion device) attached to the border leaks routes between the fabric VNs and the shared services:
+**Shared services** (DHCP, DNS, AD, NTP, internet) sit outside the fabric VNs. A **VRF-aware peer** attached to the border leaks routes between the fabric VNs and the shared services; because it fuses the overlay routes with the shared-services routes, it is commonly called a fusion router or fusion device:
 
 | Shared services in | Leaking method on the peer |
 | --- | --- |

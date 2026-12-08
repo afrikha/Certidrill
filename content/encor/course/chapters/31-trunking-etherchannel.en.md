@@ -79,12 +79,12 @@ SW2 is still at the default `dynamic auto` and operates as an access port in VLA
 | VLAN in "allowed" but not in "allowed and active" | VLAN not created on this switch | `vlan 30` |
 | VLAN missing from "allowed" | Excluded from the allowed list, often by a list replaced instead of extended | `switchport trunk allowed vlan add 30` |
 | VLAN active but missing from the last block | Spanning tree blocks it on this port, or VTP pruning | Check `show spanning-tree vlan 30` |
-| Traffic leaks between two VLANs, CDP reports a native VLAN mismatch | Different native VLANs on each end | Same `switchport trunk native vlan` on both ends |
+| Trunk up, but the two native VLANs fail; with Rapid PVST+ the port is PVID-inconsistent | Different native VLANs on each end | Same `switchport trunk native vlan` on both ends |
 | Several members of a trunk EtherChannel do not bundle | Allowed VLANs or native VLAN differ between members | Configure the `Port-channel` interface, not individual members |
 
 Native VLAN details that the exam likes:
 
-- Frames in the native VLAN cross the trunk **untagged**; the default native VLAN is VLAN 1. A native VLAN mismatch does not bring the trunk down. Cisco warns that it can cause spanning-tree loops, because untagged frames from one VLAN enter another.
+- Frames in the native VLAN cross the trunk **untagged**; the default native VLAN is VLAN 1. A native VLAN mismatch does not bring the trunk down, and Cisco warns that spanning-tree loops might result. With PVST+ or Rapid PVST+, a BPDU received in a different VLAN than the one it was sent in puts the port in the **PVID-inconsistent** state, and both VLANs are blocked on that port.
 - Removing VLAN 1 from the allowed list stops user traffic in VLAN 1 only: CDP, DTP, VTP, PAgP and LACP still use VLAN 1 on the trunk.
 - `switchport trunk allowed vlan 30` **replaces** the list; `add`, `remove`, `except`, `all` and `none` edit it. The pruning-eligible list (`switchport trunk pruning vlan`) matters only when VTP pruning is enabled, and covers VLANs 2 to 1001.
 
@@ -149,18 +149,18 @@ Group  Port-channel  Protocol    Ports
 ------+-------------+-----------+-----------------------------------------
 1      Po1(SU)         LACP      Te1/1/1(P)   Te1/1/2(P)
 2      Po2(SU)         LACP      Gi1/0/47(P)  Gi1/0/48(s)
-3      Po3(SD)         LACP      Gi1/0/45(I)  Gi1/0/46(I)
+3      Po3(SD)         LACP      Gi1/0/45(s)  Gi1/0/46(s)
 ```
 
 | Flag on a member | Meaning | Typical cause |
 | --- | --- | --- |
 | `P` | Bundled | Normal |
-| `s` | Suspended | Settings differ from the other members (VLANs, trunk mode, speed) |
-| `I` | Stand-alone | No LACP/PAgP partner: neighbor `passive` facing `passive`, neighbor in another protocol, or no channel configured on the neighbor |
+| `s` | Suspended | Settings differ from the other members (VLANs, trunk mode, speed), or no LACP response from the neighbor |
+| `I` | Stand-alone | The port is not bundled and works as an individual port (BPDUs and data); for LACP, only once standalone mode is enabled with `no port-channel standalone-disable` |
 | `H` | Hot-standby | More compatible ports than `lacp max-bundle` |
 | `D` | Down | Physical link down |
 
-Po2: Gi1/0/48 carries different settings (for example a different allowed VLAN list configured directly on the member). Po3: no partner answers LACP, so the members run as individual ports and spanning tree treats them as separate links. `show lacp neighbor` (or `show pagp neighbor`) shows whether a partner is seen; `show lacp internal` shows each member's state (`bndl`, `hot-sby`), its mode (active or passive) and its LACPDU rate (slow or fast).
+Po2: Gi1/0/48 carries different settings (for example a different allowed VLAN list configured directly on the member). Po3: no partner answers LACP. The Catalyst 9300 guide says that LACP standalone mode is disabled by default and that ports receiving no response from an LACP peer are moved to the suspended state; `no port-channel standalone-disable` on the port channel lets them run as stand-alone (`I`) ports instead. `show lacp neighbor` (or `show pagp neighbor`) shows whether a partner is seen; `show lacp internal` shows each member's state (`bndl`, `hot-sby`), its mode (active or passive) and its LACPDU rate (slow or fast).
 
 **Mode `on` facing a negotiating side** does not bundle and can create a loop: the `on` side forwards on one logical link while the other side treats the ports separately. **EtherChannel guard** detects this:
 
@@ -177,10 +177,10 @@ When it detects the misconfiguration, it error-disables the interfaces. Find the
 | Faster detection of a failed member through the protocol | `lacp rate fast` on the members |
 | Only four of six compatible links may carry traffic | `lacp max-bundle 4`; the other two become hot-standby |
 | One member `s` after a VLAN change on that member only | Configure VLANs on `interface Port-channel`, then align the member |
-| All members `I` | Partner missing or incompatible mode (`passive`/`passive`, LACP versus PAgP or `on`) |
+| All LACP members `s`, `show lacp neighbor` empty | Partner missing or incompatible mode (`passive`/`passive`, LACP versus PAgP or `on`) |
 | Bundle up but one flow never exceeds one link's speed | Expected: per-flow hashing |
 
-> **Exam trap.** Suspended (`s`) and stand-alone (`I`) point to different layers. `s` is a local compatibility problem among members; `I` is a negotiation problem with the partner. Fix VLAN and mode consistency for `s`, protocol and mode combination for `I`.
+> **Exam trap.** On a Catalyst 9000 LACP channel, `s` has two causes: a local compatibility problem among members, or no LACP partner (standalone mode is disabled by default). `show lacp neighbor` tells them apart: a partner listed points to member settings (VLANs, mode, speed), no partner points to the protocol and mode combination on the neighbor.
 
 <!-- section: key-points -->
 ## Key points
@@ -188,8 +188,8 @@ When it detects the misconfiguration, it error-disables the interfaces. Find the
 - Default DTP mode `dynamic auto`: auto + auto stays access; `nonegotiate` (only with `access` or `trunk`) silences DTP, so a dynamic neighbor stays access.
 - Dynamic trunking requires the same VTP domain; static trunks do not.
 - `show interfaces trunk`: allowed, allowed and active (VLAN exists), forwarding and not pruned (spanning tree). `show interfaces switchport`: administrative versus operational mode.
-- Native VLAN default 1, untagged, must match; mismatch leaks traffic between VLANs but keeps the trunk up. Control protocols still use VLAN 1.
+- Native VLAN default 1, untagged, must match; a mismatch keeps the trunk up, and with Rapid PVST+ the port becomes PVID-inconsistent and both VLANs are blocked on it. Control protocols still use VLAN 1.
 - LACP `active`/`passive`, PAgP `desirable`/`auto`, `on` with `on` only; no mixing.
 - LACP defaults: priorities 32768, rate normal (30 s); `max-bundle` 1–8, `min-links` 2–8; load balancing default `src-mac`.
-- Members must match speed, duplex, VLANs, native VLAN and trunk mode; mismatch = `s`; no partner = `I`.
+- Members must match speed, duplex, VLANs, native VLAN and trunk mode; mismatch = `s`; no LACP partner = `s` too (standalone mode disabled by default), `I` only with `no port-channel standalone-disable`.
 - `spanning-tree etherchannel guard misconfig` err-disables ports when one side is `on` and the other is not.

@@ -83,7 +83,7 @@ In a classic IP network, an address is both **who** a host is and **where** it i
 | xTR | A router that is both ITR and ETR (the usual case) |
 | Map-Server (MS) | Learns EID-to-RLOC mappings from ETRs (Map-Register) |
 | Map-Resolver (MR) | Receives Map-Requests from ITRs and forwards them into the mapping system; MS and MR are often the same node |
-| PITR / PETR (proxy ITR / proxy ETR) | Connect LISP sites with non-LISP sites: a PITR attracts traffic from non-LISP sites toward LISP EIDs, a PETR sends LISP sites' traffic to non-LISP destinations; a router doing both is a PxTR |
+| PITR / PETR (proxy ITR / proxy ETR) | Connect LISP sites with non-LISP sites (RFC 6832): a PITR advertises highly aggregated EID prefixes into the non-LISP network and attracts that traffic toward LISP EIDs; a PETR receives LISP sites' traffic to non-LISP destinations, for example when the access provider's strict uRPF would drop packets sourced from EID addresses, or to cross a network that lacks IPv4 or IPv6; a router doing both is a PxTR |
 | Map-cache | The ITR's local, on-demand table of mappings learned from Map-Replies; entries time out |
 
 LISP uses **UDP 4341** for encapsulated data packets (outer IP header, UDP, 8-byte LISP header) and **UDP 4342** for control messages.

@@ -78,7 +78,7 @@ Connections to the Validator are always DTLS. DTLS uses UDP with base source por
 | TLOC routes | Each TLOC with its private and public addresses, color, preference, weight and encryption key information |
 | Service routes | Services such as firewalls or IPS at a site, for service insertion |
 
-Connected, static and OSPF intra-area and inter-area routes are redistributed into OMP by default; others (OSPF external, BGP) must be configured. OMP routes have an administrative distance of 251 on IOS XE SD-WAN routers, so local site routes win. If all Controllers are lost, routers keep forwarding with the last known information for the OMP graceful restart timer: 12 hours by default.
+Connected, static and OSPF intra-area and inter-area routes are redistributed into OMP by default; others (OSPF external, BGP) must be configured. OMP routes have an administrative distance of 251 on IOS XE SD-WAN routers, so local site routes win. If all Controllers are lost, routers keep forwarding with the last known information for the OMP graceful restart timer: 43200 seconds (12 hours) by default.
 
 > **Exam trap.** OMP routes are advertised to the Controller, not directly between WAN Edges. A WAN Edge installs an OMP route in its forwarding table only if the TLOC it points to is active.
 
@@ -87,9 +87,9 @@ Connected, static and OSPF intra-area and inter-area routes are redistributed in
 
 WAN Edges build **IPsec** tunnels to the TLOCs they learn, over every transport. By default they try every remote TLOC, even of other colors; the `restrict` keyword on a color limits tunnels to TLOCs of the same color (typical for MPLS). Policies or tunnel groups build hub-and-spoke or partial mesh topologies when full mesh would exceed tunnel capacity.
 
-There is **no IKE**: each router generates one AES-256 key per TLOC and sends it to the Controllers over the already encrypted control connections, and the Controllers distribute it. Each key lives 24 hours by default and a new key is generated every 12 hours. Payloads use a modified ESP with AES-256-GCM. Anti-replay protection cannot be disabled (window 512 packets by default).
+There is **no IKE**: each router generates one AES-256 key per TLOC and sends it to the Controllers over the already encrypted control connections, and the Controllers distribute it. Each router generates a new key periodically: by default a key is valid for 86400 seconds (24 hours), the rekey timer. If OMP graceful restart is enabled, Cisco requires the rekey timer to be at least twice the graceful restart timer, so that keys stay valid while the Controllers are unreachable. IPsec tunnels use AES-256-GCM by default, which provides both encryption and authentication, in a modified ESP. The receiver keeps an anti-replay sliding window of 512 packets by default (64 to 4096, a power of 2); because QoS reorders packets, a router with QoS may need a larger window.
 
-**BFD** runs automatically in every tunnel and cannot be disabled: hello every 1 second, tunnel declared down after 7 missed hellos (multiplier 7) by default. BFD also measures loss, latency and jitter for **application-aware routing**: averages are computed per poll interval (10 minutes by default) over 6 intervals and compared with the SLA of each application's policy. With these defaults, a path is declared out of SLA after 10 to 60 minutes, then the application moves to a path that meets its SLA.
+**BFD** runs automatically in every tunnel and cannot be disabled: hello every 1 second by default, tunnel declared down after 7 missed hellos on hardware routers (default multiplier 7; 20 on cloud software routers). BFD also measures loss, latency and jitter for **application-aware routing**: at each poll interval (10 minutes by default) the router computes the averages over the last 6 poll intervals (multiplier 6, so one hour of data) and compares them with the SLA class of each application's policy; a path that misses the SLA loses the application to a path that meets it. Lowering the multiplier makes the decision react faster.
 
 Verification commands on an IOS XE SD-WAN router (privileged EXEC):
 
@@ -135,6 +135,6 @@ Limitations and design constraints that questions use:
 - VPN 0 transport, VPN 512 management, service VPNs for users.
 - DTLS by default (TLS optional), always DTLS to the Validator; base port 12346.
 - OMP route types: OMP (vRoutes), TLOC, service. IOS XE AD 251. Graceful restart 12 hours.
-- IPsec without IKE: keys via OMP, 24-hour lifetime, new key every 12 hours.
-- BFD always on: 1 s hello, multiplier 7; feeds application-aware routing (10 min × 6 polls by default).
+- IPsec without IKE: keys via OMP, AES-256-GCM, rekey timer 86400 s (24 hours) by default, at least twice the graceful restart timer; anti-replay window 512 packets.
+- BFD always on: 1 s hello, multiplier 7 on hardware routers (20 on cloud software routers); feeds application-aware routing (10-minute poll interval, multiplier 6 by default).
 - Verify with `show sdwan control connections`, `show sdwan omp peers`, `show sdwan bfd sessions`.

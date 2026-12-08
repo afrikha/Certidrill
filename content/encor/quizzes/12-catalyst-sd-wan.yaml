@@ -203,19 +203,19 @@ questions:
       choose: 2
       options:
         - { id: a, text: { en: "Two WAN Edge routers negotiate the key of each tunnel with IKEv2 as soon as they learn each other's TLOC route." } }
-        - { id: b, text: { en: "Each router generates a new key per TLOC every 12 hours and still accepts traffic sent with its previous key, so two keys are valid at a time." } }
+        - { id: b, text: { en: "Tunnel traffic is protected with AES-256-GCM, which provides both encryption and authentication." } }
         - { id: c, text: { en: "Each pair of routers uses a key that is unique to the pair, so every router manages a separate key for each remote router." } }
         - { id: d, text: { en: "A data plane key is valid for 12 hours, the same value as the default OMP graceful restart timer." } }
-        - { id: e, text: { en: "Anti-replay protection cannot be disabled; its window is 512 packets and can be enlarged when QoS queuing delays packets." } }
+        - { id: e, text: { en: "The receiver accepts sequence numbers within an anti-replay window of 512 packets, which can be enlarged when QoS reorders packets." } }
     answer: { optionIds: [b, e] }
     explanation:
       correct:
         en: |
-          Without IKE, each router generates one AES-256 key per TLOC and sends it to the SD-WAN Controllers, which distribute it. A key lives 24 hours by default and a new one is generated every 12 hours, so the previous key is still accepted while the new one spreads. Anti-replay cannot be disabled; its default window is 512 packets, and Cisco recommends a larger window (up to 4096) when QoS queuing after encryption delays low-priority packets.
+          Without IKE, each router generates one AES-256 key per TLOC and sends it to the SD-WAN Controllers, which distribute it. By default the IPsec tunnels use AES-256-GCM, which provides both encryption and authentication. The receiver keeps a sliding anti-replay window of sequence numbers, 512 packets by default; because QoS reorders packets and gives higher-priority packets preferential treatment, a router with QoS may need a larger window (64 to 4096 packets).
       options:
         a: { en: "Catalyst SD-WAN implements no IKE between WAN Edge routers: identity is already established, and keys travel over the authenticated DTLS/TLS control connections." }
         c: { en: "By default, one key per TLOC is distributed to all routers; per-pair keys exist only with the optional pairwise keying feature, which is disabled by default." }
-        d: { en: "A key is valid for 24 hours (86400 seconds) by default; 12 hours is the interval between new keys and the default OMP graceful restart timer." }
+        d: { en: "A key is valid for 86400 seconds (24 hours) by default, the rekey timer; 12 hours (43200 seconds) is the default OMP graceful restart timer, and the rekey timer must be at least twice that value." }
     references:
       - title: "Design Zone for Branch/WAN - Cisco Catalyst SD-WAN Design Guide - Cisco"
         url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html
@@ -340,7 +340,7 @@ questions:
         en: |
           Two limits apply when the Controllers are lost. Routers keep their routes, TLOCs and keys only for the OMP graceful restart timer (12 hours by default), so it must exceed 20 hours: 86400 seconds. Keys are also distributed by the Controllers, so no new key reaches the peers during the outage; Cisco requires the IPsec rekey timer to be at least twice the graceful restart timer, here at least 172800 seconds, so that the keys in use stay valid for the whole graceful restart period.
       options:
-        a: { en: "With the rekey timer at 86400 seconds (the value in the exhibit), keys can expire after about 12 hours of outage and traffic is lost; the rekey timer must be at least twice the graceful restart timer." }
+        a: { en: "With graceful restart at 86400 seconds, keeping the rekey timer at 86400 seconds (the value in the exhibit) breaks Cisco's rule that the rekey timer be at least twice the graceful restart timer: keys can expire while routers still forward on stale information, and traffic is lost." }
         b: { en: "The default graceful restart timer of 12 hours is shorter than the 20-hour outage: routers would stop using their stale routes and TLOCs before the Controllers return." }
         c: { en: "A shorter rekey timer makes keys expire sooner, which is the opposite of what a long outage needs; it also breaks the rule that the rekey timer be at least twice the graceful restart timer." }
     references:

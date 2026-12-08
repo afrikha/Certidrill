@@ -17,7 +17,7 @@ GRE (Generic Routing Encapsulation, RFC 2784) wraps a packet of any network laye
 | Security | None: no encryption, no authentication of the payload |
 | Topology | Point-to-point (`tunnel mode gre ip`); multipoint GRE (`gre multipoint`) is the DMVPN building block |
 
-**Line protocol of a tunnel interface.** A GRE tunnel interface is up/up as soon as its tunnel source is an up interface (or a valid address) and its tunnel destination is routable. Nothing checks the far end: if only one side is configured, the tunnel can stay up while packets sent into it are dropped. **Keepalives** fix that: `keepalive 10 3` sends a keepalive every 10 seconds and brings the line protocol down after 3 unanswered ones (the defaults are 10 seconds and 3 retries; keepalives are not sent unless configured). The sender pre-builds the reply inside the request, so the far end just de-encapsulates it and sends it back, even if keepalives are not configured there.
+**Line protocol of a tunnel interface.** A GRE tunnel interface stays up as long as its tunnel source is a valid address or an up interface and its tunnel destination is routable. Nothing checks the far end: if only one side is configured, the tunnel can stay up while packets sent into it are dropped. **Keepalives** fix that: `keepalive 10 3` sends a keepalive every 10 seconds and brings the line protocol down after 3 unanswered ones (the defaults are 10 seconds and 3 retries; keepalives are not sent unless configured). The sender pre-builds the reply inside the request, so the far end just de-encapsulates it and sends it back, even if keepalives are not configured there.
 
 **Recursive routing.** If the best route to the tunnel destination points through the tunnel itself (for example, the remote public address is learned over OSPF running inside the tunnel), the router would encapsulate the tunnel's own packets. IOS XE detects it, logs that the tunnel is "temporarily disabled due to recursive routing", and the tunnel flaps. The route to the tunnel destination must always use the underlay.
 
@@ -59,8 +59,9 @@ Verification: `show interfaces Tunnel0`, `show ip route` (the remote LAN via Tun
 ```text
 R1# show interfaces Tunnel0
 Tunnel0 is up, line protocol is up
-  Tunnel source 203.0.113.1 (GigabitEthernet0/0/0), destination 198.51.100.2
+  Tunnel source 203.0.113.1 (GigabitEthernet0/0/0), destination 198.51.100.2, fastswitch TTL 255
   Tunnel protocol/transport GRE/IP, key disabled, sequencing disabled
+  Tunnel TTL 255
 ```
 
 | Symptom | Likely cause |
@@ -80,11 +81,11 @@ IPsec (RFC 4301) protects IP packets between two peers. IKE negotiates algorithm
 | Exchanges | Phase 1 (main mode, 6 messages, or aggressive mode), then phase 2 (quick mode) | `IKE_SA_INIT` and `IKE_AUTH`, 4 messages, the first child SA included |
 | IOS XE policy | `crypto isakmp policy` (encryption, hash, authentication, DH group, lifetime) and `crypto isakmp key` | Proposal, keyring and profile (`crypto ikev2 keyring`, `crypto ikev2 profile`), with smart defaults |
 | Dead peer detection | Optional extension | Built in (`dpd` in the IKEv2 profile) |
-| Ports | UDP 500; UDP 4500 with NAT traversal | Same |
+| Ports | UDP 500; UDP 4500 with NAT traversal | UDP 500; once a NAT is detected, IKE moves to UDP 4500 and ESP is UDP-encapsulated (RFC 7296) |
 
 The **transform set** names the ESP algorithms (`esp-aes 256 esp-sha-hmac`) and the **mode**: in **tunnel mode** ESP adds a new IP header; in **transport mode** it keeps the original header and protects the payload. On IOS XE the transform set's mode applies only to traffic whose source and destination are the IPsec peers themselves, which is exactly the GRE packet between the two tunnel endpoints: transport mode then saves 20 bytes. Cisco no longer recommends DES, 3DES, MD5 or Diffie-Hellman groups 1, 2 and 5; use AES, SHA-256 and DH group 14 or higher.
 
-> **Exam trap.** A filtering ACL on the outside interface of an IPsec peer must permit UDP 500, UDP 4500 (when NAT traversal is used) and ESP (protocol 50). With GRE over IPsec, GRE never appears on the wire in clear: it is inside ESP.
+> **Exam trap.** A filtering ACL on the outside interface of an IPsec peer must permit UDP 500, UDP 4500 (when NAT traversal is used) and ESP (protocol 50). Behind a NAT, ESP no longer travels as protocol 50 but inside UDP 4500. With GRE over IPsec, GRE never appears on the wire in clear: it is inside ESP.
 
 <!-- section: gre-over-ipsec | objectives: 2.2.2 -->
 ## GRE over IPsec with tunnel protection
@@ -113,8 +114,8 @@ R1(config-ikev2-profile)# keyring local KR-R2
 R1(config-ikev2-profile)# dpd 10 2 periodic
 R1(config-ikev2-profile)# exit
 R1(config)# crypto ipsec transform-set TS-GRE esp-aes 256 esp-sha-hmac
-R1(cfg-crypto-trans)# mode transport
-R1(cfg-crypto-trans)# exit
+R1(cfg-crypto-tran)# mode transport
+R1(cfg-crypto-tran)# exit
 R1(config)# crypto ipsec profile IPSEC-GRE
 R1(ipsec-profile)# set transform-set TS-GRE
 R1(ipsec-profile)# set ikev2-profile PROF-R2
@@ -143,7 +144,9 @@ Order of operations that matters: both peers need matching IKE parameters, the s
 <!-- section: svti-verification | objectives: 2.2.2 -->
 ## sVTI versus GRE over IPsec, and verification
 
-An IPsec **static VTI** (`tunnel mode ipsec ipv4` with `tunnel protection`) is a routed tunnel interface without a GRE header: anything routed into it is encrypted in IPsec tunnel mode.
+An IPsec **static VTI** (`tunnel mode ipsec ipv4` with `tunnel protection`) is a routed tunnel interface without a GRE header: anything routed into it is encrypted in IPsec tunnel mode. Its single IPsec SA always uses the traffic selector "IP any any".
+
+> **Exam trap.** Transport mode is the GRE over IPsec optimisation, not a VTI option: Cisco's VTI guide says that the IPsec transform set of a VTI must be configured in tunnel mode only. A transform set with `mode transport` belongs under `tunnel mode gre ip`, never under `tunnel mode ipsec ipv4`.
 
 | | Crypto map | GRE over IPsec | sVTI |
 | --- | --- | --- | --- |
@@ -155,13 +158,7 @@ An IPsec **static VTI** (`tunnel mode ipsec ipv4` with `tunnel protection`) is a
 
 Verification commands: `show crypto ikev2 sa` (IKEv2 SA state), `show crypto isakmp sa` (IKEv1), `show crypto ipsec sa` (per-SA counters), `show crypto session detail` (session status per peer), `show interfaces Tunnel0`.
 
-IKEv1 SA states seen in `show crypto isakmp sa`: **QM_IDLE** is the healthy state; **MM_NO_STATE** means main mode failed (often non-matching phase 1 policies); **MM_KEY_EXCH** points to a wrong pre-shared key or a different peer address.
-
-```text
-R1# show crypto isakmp sa
-dst             src             state      conn-id    slot
-198.51.100.2    203.0.113.1     QM_IDLE    1          0
-```
+IKEv1 SA states seen in the `state` column of `show crypto isakmp sa`: **QM_IDLE** is the healthy state; **MM_NO_STATE** means main mode failed (often non-matching phase 1 policies); **MM_KEY_EXCH** points to a wrong pre-shared key or a different peer address.
 
 Selected lines of `show crypto ipsec sa` on R1 while users report that the tunnel carries nothing back:
 

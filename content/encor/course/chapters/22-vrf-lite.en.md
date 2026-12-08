@@ -69,7 +69,7 @@ Rules that the exam tests:
 
 | Rule | Consequence |
 | --- | --- |
-| `address-family ipv4` under `vrf definition` activates IPv4 in the VRF; IPv6 needs `address-family ipv6` | Without the address family, the interface in the VRF cannot use addresses of that protocol |
+| `address-family ipv4` under `vrf definition` activates IPv4 in the VRF; IPv6 needs `address-family ipv6` | Configure a family for each protocol the VRF carries; the Catalyst 9500 VRF-lite guide marks the step optional for IPv4 (the default) and mandatory for IPv6 |
 | `vrf forwarding` **removes** every IPv4 and IPv6 address already configured on the interface | Assign the VRF first, then the IP address; if you do it the other way, re-enter the address |
 | An interface belongs to one VRF only | Two VRFs on one link need two subinterfaces (two VLANs) |
 | The VLAN tag must match on both ends, and the VRF on both ends must be the intended one | R2's `Gi0/0/0.10` must use VLAN 110 and VRF STAFF, or the VRFs are cross-connected |
@@ -77,12 +77,12 @@ Rules that the exam tests:
 
 On a Catalyst switch, `ip routing` must be enabled, and the Layer 3 TCAM is shared between all VRFs; the `maximum routes` command keeps one VRF from consuming the space of the others. A packet whose destination is not in its VRF's table is dropped; it never falls back to the global table.
 
-> **Exam trap.** The sequence `ip address` then `vrf forwarding` leaves the interface without an address. IOS XE prints a message that the address was removed, and pings from the LAN fail until the address is re-entered.
+> **Exam trap.** The sequence `ip address` then `vrf forwarding` leaves the interface without an address: `vrf forwarding` removes it, and pings from the LAN fail until the address is re-entered.
 
 <!-- section: vrf-routing | objectives: 2.2.1 -->
 ## Routing inside a VRF
 
-Every routing source must be bound to the VRF, or its routes land in the global table.
+Every routing source must be bound to the VRF. A static route without `vrf` lands in the global table; a routing process without `vrf` belongs to the global table too, so it runs only over global interfaces and forms no adjacency over the VRF's interfaces, even if its `network` statements match their addresses.
 
 | Source | IOS XE syntax |
 | --- | --- |
