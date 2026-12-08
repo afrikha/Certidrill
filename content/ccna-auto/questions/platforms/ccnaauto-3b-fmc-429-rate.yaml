@@ -1,0 +1,38 @@
+id: ccnaauto-3b-fmc-429-rate
+objective: "3.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script on one server synchronizes host objects with a Secure Firewall Management Center running version 10.0. It sends GET requests in a tight loop, and after a few seconds the responses look like the exhibit.
+
+    What is the cause?
+exhibits:
+  - id: resp
+    title: { en: "Request and response" }
+    body: |
+      ```text
+      GET /api/fmc_config/v1/domain/e276abec-e0f2-11e3-8169-6d9ed49b625f/object/hosts?offset=2500&limit=25 HTTP/1.1
+      Host: fmc1.example.com
+
+      HTTP/1.1 429 Too Many Requests
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The request payload was larger than the limit of 2,048,000 bytes" } }
+    - { id: b, text: { en: "The script sent more than 300 GET requests per minute from one IP address" } }
+    - { id: c, text: { en: "The access token expired 30 minutes after the script generated it" } }
+    - { id: d, text: { en: "The offset parameter pointed past the last page of the host objects" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The FMC REST API is designed to accept up to 300 GET requests per minute from a single IP address, and it answers 429 when a client sends more. The script must throttle its requests, and it can reduce their number by asking for larger pages with the limit parameter.
+  options:
+    a: { en: "A payload larger than 2,048,000 bytes is rejected with 422, and a GET request has no payload." }
+    c: { en: "An expired or invalid token gives 401, not 429." }
+    d: { en: "An offset beyond the data is not a rate problem; 429 means too many requests." }
+references:
+  - title: "Secure Firewall Management Center REST API Quick Start Guide, Version 10.0 - Objects in the REST API"
+    url: https://www.cisco.com/c/en/us/td/docs/security/firepower/10-0/API/REST/firepower_management_center_rest_api_quick_start_guide_10_0/Objects_In_The_REST_API.html
