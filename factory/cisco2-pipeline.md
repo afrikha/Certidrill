@@ -149,3 +149,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-31 | 10 questions, check-quiz 0/0; chapter points unverified: event 7045 and the '[UFW BLOCK]' log prefix; kernel log fields not documented one by one → FIX-ccna-cyber-course |
 | QZ-ccna-cyber-32 | 10 questions, check-quiz 0/0; chapter claim 'an HKLM Run entry proves administrator rights' not found on an allowed source → left out of the quiz, FIX-ccna-cyber-course |
 | QZ-ccna-cyber-33 | 10 questions covering the 8 objectives, check-quiz 0/0 |
+| QZ-ccna-cyber-23 | 10 questions (2.5.1, 2.6.1, 2.7.1), check-quiz 0/0 |
