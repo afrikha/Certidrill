@@ -182,8 +182,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
       "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
       "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
-      // Regulations the cybersecurity topics name (HIPAA, PCI DSS, GDPR, FERPA).
-      "www.hhs.gov", "www.pcisecuritystandards.org", "eur-lex.europa.eu", "studentprivacy.ed.gov",
+      // Regulations the cybersecurity topics name (HIPAA, PCI DSS, GDPR, FERPA, CMMC).
+      "www.hhs.gov", "www.pcisecuritystandards.org", "eur-lex.europa.eu", "studentprivacy.ed.gov", "dodcio.defense.gov",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -204,6 +204,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.w3.org": ["/tr/"],
       "www.lockheedmartin.com": ["/en-us/capabilities/cyber/cyber-kill-chain.html"],
       "www.hhs.gov": ["/hipaa/"],
+      "dodcio.defense.gov": ["/cmmc/"],
       "www.epa.gov": ["/recycle/"],
       "intersight.com": ["/apidocs/", "/help/"],
     },

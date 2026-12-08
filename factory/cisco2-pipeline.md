@@ -36,3 +36,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccna-auto-2 | 4 chapters (21, 22, 23, 31), 0 problems; Webex webhook details unverified (developer.webex.com needs JavaScript) |
 | C-ccna-cyber-4 | 4 chapters (32, 33, 34, 41), 0 problems; 'benign' (4.2.5) taught as correct detection of authorized activity (no official definition); some Windows event IDs and ASA/Snort log formats from memory |
 | C-ccna-cyber-7 | 2 chapters (55, 56), 0 problems; PSI expansion unconfirmed ('personal security information', alternative noted) → no question may depend on the expansion |
+| C-ccna-cyber-6 | 4 chapters (51–54), 0 problems; CMMC L2 incident-response link from memory (dodcio.defense.gov/CMMC now accepted → FIX course: verify); stakeholder-by-phase table is a synthesis (NIST has none) |
