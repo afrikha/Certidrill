@@ -56,7 +56,7 @@ Other ranges you will meet:
 | `100.64.0.0/10` | Shared address space used by providers for carrier-grade NAT; not private, not public |
 | `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` | Reserved for documentation and examples |
 
-An APIPA address is a symptom, not a configuration:
+An APIPA address is a symptom, not a configuration (excerpt of the `ipconfig` output; the IPv6 lines are left out):
 
 ```text
 C:\> ipconfig
@@ -83,9 +83,9 @@ Private addresses cannot travel on the internet, so the edge router or firewall 
 | **Static NAT** | One private address to one public address, permanently | A server that must be reachable from the internet |
 | **Dynamic NAT** | Private addresses to a pool of public addresses, first come, first served | Rare today |
 | **PAT** (Port Address Translation, NAT overload) | Many private addresses to **one** public address, told apart by source port numbers | Every home router and most offices |
-| **Port forwarding** | A public address and port to one inside host and port | Publishing one service behind a home router |
+| **Port forwarding** | A public address and port to one inside host and port; the inside port may differ from the public one | Publishing one service behind a home router |
 
-Cisco names the addresses from the point of view of the inside network: the **inside local** address is the address assigned to the inside host (usually private); the **inside global** address is the public address that represents it outside. **Outside local** and **outside global** describe the remote host.
+Cisco names the addresses from the point of view of the inside network: the **inside local** address is the address assigned to the inside host (usually private); the **inside global** address is the public address that represents it outside. **Outside local** and **outside global** describe the remote host; when the router translates no outside address, the usual case, the outside local address is the same as the outside global address.
 
 Consequences for a technician:
 
@@ -121,6 +121,8 @@ A **subnet calculator** (a website or app) does this arithmetic: enter the addre
 
 **Same subnet or not?** Two hosts talk directly only if they are in the same subnet; otherwise they go through the **default gateway**. Hosts `192.168.1.100/25` and `192.168.1.130/25` are in **different** subnets (`.0` to `.127` and `.128` to `.255`), so they need a router even if they sit on the same switch.
 
+An excerpt of `ipconfig` on a host of the `.64/26` subnet:
+
 ```text
 C:\> ipconfig
 
@@ -132,7 +134,7 @@ Ethernet adapter Ethernet:
    Default Gateway . . . . . . . . . : 192.168.10.65
 ```
 
-The gateway `192.168.10.65` is in the host's subnet (`.64/26`), so the settings are consistent. A gateway of `192.168.10.1` with this mask would be outside the subnet, and the host could not reach any remote network.
+The gateway `192.168.10.65` is in the host's subnet (`.64/26`), so the settings are consistent. A gateway of `192.168.10.1` with this mask would be outside the subnet: the setting is wrong, because a default gateway must be on the host's own subnet. Remote destinations then usually fail, although the exact symptom depends on the operating system, and a router that answers ARP for other addresses (proxy ARP) can hide the error.
 
 > **Exam trap.** Usable hosts are 2 to the power h **minus 2**: a `/28` gives 14 hosts, not 16. The network and broadcast addresses can never be assigned to a host.
 

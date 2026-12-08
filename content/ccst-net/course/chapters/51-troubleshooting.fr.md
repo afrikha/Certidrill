@@ -14,11 +14,11 @@ Le modèle général de résolution des problèmes de Cisco s'applique à tout p
 | 5. Mettre en œuvre le plan | Exécuter chaque étape avec soin et vérifier si le symptôme disparaît |
 | 6. Recueillir les résultats | Après chaque changement, recueillir les résultats avec les mêmes méthodes qu'à l'étape 2 |
 | 7. Analyser les résultats | Le problème est-il résolu ? Si oui, documenter et clôturer |
-| 8. Recommencer | Sinon, annuler le changement s'il n'a pas aidé, revenir à l'étape 4 avec la cause suivante la plus probable |
+| 8. Recommencer | Sinon, revenir à l'étape 4 avec la cause suivante la plus probable ; documenter chaque changement pour pouvoir l'annuler si le problème n'est pas résolu dans la fenêtre de maintenance |
 
 Ne changer qu'une variable à la fois rend la correction reproductible : si vous modifiez trois paramètres et que le problème disparaît, vous ne savez pas lequel l'a résolu, et vous avez peut-être créé un autre problème. Quand les causes courantes sont épuisées, **faites remonter** (escalade) au niveau de support suivant ou au support technique du fournisseur.
 
-Façons de chercher la cause :
+Les cours et les centres de support nomment aussi quelques façons de chercher la cause (pratique courante, qui ne fait pas partie du modèle de Cisco ci-dessus) :
 
 | Approche | Comment | Quand |
 | --- | --- | --- |
@@ -81,12 +81,7 @@ Au-delà des tickets, tenez à jour la **documentation du réseau** : schémas p
 <!-- section: prioritization | objectives: 5.1.1 -->
 ## Établissement des priorités
 
-La priorité combine l'**impact** (combien d'utilisateurs, quelle criticité du service) et l'**urgence** (à quelle vitesse l'activité en souffre). Les tickets sont traités par priorité, pas par ordre d'arrivée ni selon celui qui insiste le plus.
-
-| | Urgence élevée | Urgence faible |
-| --- | --- | --- |
-| **Impact élevé** (site, nombreux utilisateurs, service critique) | Priorité la plus haute : une agence entière hors ligne | Haute : l'imprimante partagée d'un service tombe en panne, une solution de contournement existe |
-| **Impact faible** (un utilisateur, service non critique) | Moyenne : un utilisateur ne peut pas travailler avant une échéance | La plus basse : une demande d'information ou un défaut esthétique |
+Les centres de support fixent en général la priorité d'un ticket d'après son **impact** sur l'activité (combien d'utilisateurs, quelle criticité du service) et son **urgence** (à quelle vitesse l'activité en souffre), tels que leurs propres règles les définissent. Les tickets sont traités par priorité, pas par ordre d'arrivée ni selon celui qui insiste le plus. Une agence entière hors ligne (impact élevé, urgence élevée) passe avant une demande d'information ou un défaut esthétique (impact faible, urgence faible) ; le classement des cas mixtes relève des règles de priorité du centre de support.
 
 Le support technique de Cisco (TAC) utilise quatre niveaux de gravité pour les dossiers ouverts auprès du fournisseur :
 
@@ -121,9 +116,9 @@ Tenez l'utilisateur informé : donnez un délai prévu, expliquez simplement ce 
 ## Points clés
 
 - Méthode : définir le problème, rassembler les faits, envisager les possibilités, planifier, mettre en œuvre, recueillir et analyser les résultats, recommencer ; une variable à la fois ; faire remonter quand les causes courantes sont épuisées.
-- Approches : ascendante, descendante, diviser pour régner, suivre le chemin.
+- Approches courantes (hors modèle de Cisco) : ascendante, descendante, diviser pour régner, suivre le chemin.
 - Première action sur un nouveau ticket : recueillir les informations (symptôme, texte d'erreur, heure de début, ce qui a changé, étendue, reproduction).
 - Un ticket est exact et complet : utilisateur, appareil, lieu, symptôme, chaque test avec son résultat, cause, solution, confirmation de l'utilisateur ; aucun mot de passe.
 - Tenir à jour schémas, plan d'adressage, tables de brassage, configurations, référence (baseline), journal des changements et base de connaissances.
-- Priorité = impact × urgence. Gravités du TAC Cisco : S1 hors service, S2 dégradé, S3 impact minime, S4 information.
+- La priorité suit l'impact sur l'activité et l'urgence, tels que les règles du centre de support les définissent. Gravités du TAC Cisco : S1 hors service, S2 dégradé, S3 impact minime, S4 information.
 - Suivre la gestion des changements, le SLA, le chemin d'escalade et la politique de sécurité (vérifier l'identité, accès minimal aux données de l'utilisateur).

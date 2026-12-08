@@ -39,7 +39,7 @@ Une adresse de monodiffusion globale comporte en général trois parties :
 Tailles à connaître :
 
 - Un **`/64`** est la taille standard d'un sous-réseau local (un VLAN) : la configuration automatique des adresses (SLAAC) exige un identifiant d'interface de 64 bits. Il contient 2 puissance 64 adresses ; personne ne compte d'« hôtes utilisables » en IPv6.
-- Un site qui reçoit un **`/48`** peut créer 2 puissance 16 = **65 536** sous-réseaux `/64`. Un domicile qui reçoit un `/56` peut en créer **256**.
+- Un site qui reçoit un **`/48`** peut créer 2 puissance 16 = **65 536** sous-réseaux `/64`. Un domicile qui reçoit un `/56` peut en créer **256**. La RFC 6177 ne recommande plus un `/48` comme taille unique par défaut pour tous les sites et suggère des blocs plus petits, comme un `/56`, pour les domiciles.
 - Chaque bit déplacé vers la droite divise la taille par deux : un `/63` contient deux sous-réseaux `/64`.
 
 **Comment les hôtes obtiennent une adresse.** Chaque interface IPv6 crée d'elle-même une adresse **de lien local**. Un routeur du lien envoie des **annonces de routeur** (Router Advertisements) qui contiennent le préfixe du sous-réseau ; les hôtes construisent alors eux-mêmes une adresse globale (**SLAAC** : Stateless Address Autoconfiguration), en obtiennent une d'un serveur **DHCPv6**, ou en reçoivent une configurée manuellement. L'identifiant d'interface est soit dérivé de l'adresse MAC (EUI-64), soit aléatoire ; les systèmes d'exploitation actuels utilisent des identifiants aléatoires et temporaires pour protéger la vie privée.
@@ -51,7 +51,7 @@ IPv6 a trois sortes d'adresses : **monodiffusion** (unicast, une interface), **m
 
 | Type | Préfixe | Comment la reconnaître | Usage |
 | --- | --- | --- | --- |
-| **Monodiffusion globale** (global unicast) | `2000::/3` | Commence par `2` ou `3` | Routable sur Internet, comme une adresse IPv4 publique |
+| **Monodiffusion globale** (global unicast) | `2000::/3` | Commence par `2` ou `3` (sauf les blocs de documentation ci-dessous) | Routable sur Internet, comme une adresse IPv4 publique |
 | **Lien local** (link-local) | `fe80::/10` | Commence par `fe80` | Automatique sur chaque interface IPv6 ; valable uniquement sur le lien local, jamais routée ; utilisée par la découverte des voisins et comme adresse de passerelle par défaut |
 | **Locale unique** (ULA) | `fc00::/7` | Commence par `fd` en pratique | Usage interne, non routée sur Internet, comme la RFC 1918 en IPv4 |
 | **Multidiffusion** (multicast) | `ff00::/8` | Commence par `ff` | Un vers plusieurs : `ff02::1` tous les nœuds du lien, `ff02::2` tous les routeurs du lien |
@@ -59,12 +59,14 @@ IPv6 a trois sortes d'adresses : **monodiffusion** (unicast, une interface), **m
 | **Bouclage** (loopback) | `::1/128` | `::1` | L'hôte lui-même, comme `127.0.0.1` |
 | **Non spécifiée** (unspecified) | `::/128` | `::` | « Pas encore d'adresse », utilisée comme source avant l'attribution d'une adresse |
 
-`2001:db8::/32` est réservé à la **documentation** : il figure dans les exemples, jamais sur un réseau réel.
+`2001:db8::/32` est réservé à la **documentation** : il figure dans les exemples, jamais sur un réseau réel. Depuis 2024, la RFC 9637 réserve aussi `3fff::/20` à la documentation ; les deux blocs sont dans la plage `2000::/3` mais ne sont jamais routés sur Internet.
 
 > **Piège d'examen.** Un client qui n'a qu'une adresse `fe80::` exécute IPv6 mais n'a **aucune connectivité globale** : les adresses de lien local sont créées automatiquement et ne franchissent jamais un routeur. N'avoir **que** le lien local revient à n'avoir qu'une adresse APIPA en IPv4, mais en avoir une **en plus** d'une adresse globale est normal.
 
 <!-- section: reading-ipv6 | objectives: 2.3.1 -->
 ## Lire IPv6 sur un client
+
+Un extrait d'`ipconfig` sur un portable en double pile (la ligne de la passerelle IPv4 par défaut est omise) :
 
 ```text
 C:\> ipconfig
@@ -78,13 +80,12 @@ Ethernet adapter Ethernet:
    IPv4 Address. . . . . . . . . . . : 192.168.10.77
    Subnet Mask . . . . . . . . . . . : 255.255.255.192
    Default Gateway . . . . . . . . . : fe80::1%12
-                                       192.168.10.65
 ```
 
 Comment la lire :
 
 - L'hôte est en **double pile** (dual stack) : il a des paramètres IPv4 et IPv6 en même temps.
-- `2001:db8:acad:10::25` est une adresse de monodiffusion globale du sous-réseau `2001:db8:acad:10::/64` ; l'adresse **temporaire** du même préfixe change régulièrement et est préférée pour les connexions sortantes, pour protéger la vie privée.
+- `2001:db8:acad:10::25` est une adresse de monodiffusion globale du sous-réseau `2001:db8:acad:10::/64` ; l'adresse **temporaire** du même préfixe change régulièrement pour protéger la vie privée, et l'hôte peut la préférer pour les connexions qu'il ouvre (RFC 8981).
 - L'adresse de lien local se termine par `%12` : l'**index de zone**, le numéro de l'interface, nécessaire parce que chaque interface a une adresse `fe80::`.
 - La passerelle par défaut IPv6 est l'adresse **de lien local** du routeur (`fe80::1`), ce qui est normal : les hôtes l'apprennent par les annonces de routeur.
 
@@ -100,13 +101,13 @@ Comment la lire :
 | ARP | Découverte des voisins (Neighbor Discovery, ICMPv6) |
 | NAT pour économiser des adresses | Inutile : assez d'adresses globales |
 
-> **Conseil d'examen.** Pour classer rapidement une adresse IPv6, lisez ses premiers chiffres : `2` ou `3` monodiffusion globale, `fe80` lien local, `fd` locale unique, `ff` multidiffusion, `::1` bouclage.
+> **Conseil d'examen.** Pour classer rapidement une adresse IPv6, lisez ses premiers chiffres : `2` ou `3` monodiffusion globale (sauf dans un bloc de documentation, `2001:db8::/32` ou `3fff::/20`), `fe80` lien local, `fd` locale unique, `ff` multidiffusion, `::1` bouclage.
 
 <!-- section: key-points -->
 ## Points clés
 
 - 128 bits, huit groupes de quatre chiffres hexadécimaux ; supprimez les zéros de tête ; `::` remplace une seule suite de groupes nuls, une seule fois.
 - La longueur de préfixe s'écrit toujours avec une barre oblique ; un sous-réseau local est un `/64` (identifiant d'interface de 64 bits) ; un `/48` donne 65 536 sous-réseaux `/64`.
-- Monodiffusion globale `2000::/3`, lien local `fe80::/10` (automatique, non routée), locale unique `fc00::/7` (`fd` en pratique), multidiffusion `ff00::/8`, bouclage `::1`, non spécifiée `::`, documentation `2001:db8::/32`.
+- Monodiffusion globale `2000::/3`, lien local `fe80::/10` (automatique, non routée), locale unique `fc00::/7` (`fd` en pratique), multidiffusion `ff00::/8`, bouclage `::1`, non spécifiée `::`, documentation `2001:db8::/32` et `3fff::/20`.
 - Pas de diffusion en IPv6 ; l'anycast livre au plus proche de plusieurs interfaces.
 - Les hôtes obtiennent leurs adresses par SLAAC, DHCPv6 ou manuellement ; Windows affiche des adresses temporaires et un index de zone `%` sur les adresses de lien local.

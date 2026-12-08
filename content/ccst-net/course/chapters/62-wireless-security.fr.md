@@ -16,7 +16,7 @@ Ce que WPA3 apporte par rapport à WPA2 :
 - Les **trames de gestion protégées** (PMF, Protected Management Frames) sont obligatoires avec WPA3 : les fausses trames de gestion, comme de faux messages de déconnexion, sont rejetées.
 - **WPA3-Enterprise** conserve l'authentification 802.1X et propose un mode **192 bits** facultatif pour les réseaux sensibles.
 
-La bande des **6 GHz** (Wi-Fi 6E et Wi-Fi 7) n'autorise pas WPA2 : les réseaux y utilisent WPA3 (ou Wi-Fi Enhanced Open). Un client qui ne gère que WPA2 se connecte en 2,4 ou 5 GHz.
+WPA2 n'est pas autorisé en **6 GHz** (Wi-Fi 6E et Wi-Fi 7) : un client qui se connecte en 6 GHz utilise WPA3 (ou Wi-Fi Enhanced Open). Un point d'accès peut quand même proposer un SSID en mode de transition WPA2/WPA3 qui utilise WPA2 en 2,4 et 5 GHz et WPA3 en 6 GHz : un client qui ne gère que WPA2 se connecte alors en 2,4 ou 5 GHz.
 
 > **Piège d'examen.** « WPA2 avec TKIP », le mode mixte « WPA/WPA2 » et WEP ne sont jamais la réponse sûre. Entre AES et TKIP, choisissez AES ; entre WPA2 et WPA3, quand tous les appareils gèrent WPA3, choisissez WPA3.
 
@@ -45,7 +45,7 @@ La phrase secrète WPA2-Personal compte de 8 à 63 caractères ; choisissez-en u
 <!-- section: home-router-setup | objectives: 6.3.1 -->
 ## Configurer un routeur domestique
 
-Les paramètres se trouvent dans l'**interface web** du routeur, en général joignable à son adresse LAN (la passerelle par défaut des clients), avec les identifiants par défaut imprimés sur son étiquette. Un ordre sûr :
+Les paramètres se trouvent dans l'**interface web** du routeur, en général joignable à son adresse LAN (la passerelle par défaut des clients), avec les identifiants par défaut imprimés sur son étiquette. La CISA liste ces étapes sans fixer d'ordre ; un ordre courant, qui change d'abord le mot de passe administrateur pour que personne ne puisse se connecter au routeur avec les identifiants de l'étiquette depuis le réseau par défaut ouvert :
 
 1. Connectez-vous par câble (ou au réseau par défaut), ouvrez une session et **changez le mot de passe administrateur par défaut**.
 2. **Mettez à jour le micrologiciel** (firmware).
@@ -75,15 +75,15 @@ Tickets typiques après une modification de sécurité :
 | --- | --- |
 | Un ancien portable ne voit plus le réseau ou ne s'y connecte plus après le passage à WPA3 | Il ne gère pas WPA3 : utilisez le mode de transition, ou mettez à jour ou remplacez la carte |
 | Un téléphone indique « mot de passe incorrect » après le changement de phrase secrète | Il garde l'ancienne phrase secrète enregistrée : oubliez le réseau et reconnectez-vous |
-| Un client se connecte au réseau 2,4 ou 5 GHz mais jamais au réseau 6 GHz | Le client n'est pas Wi-Fi 6E, ou ne gère que WPA2 |
-| Les utilisateurs ne peuvent pas rejoindre le réseau Enterprise, le serveur RADIUS ne journalise rien | Mauvaise adresse de serveur ou mauvais secret partagé sur le routeur (ou UDP 1812 bloqué) |
+| Un client se connecte au réseau 2,4 ou 5 GHz mais jamais au réseau 6 GHz | La carte du client ne gère pas les 6 GHz (pas Wi-Fi 6E ou plus récent), ou le client ne gère que WPA2 |
+| Les utilisateurs ne peuvent pas rejoindre le réseau Enterprise, le serveur RADIUS ne journalise rien | Mauvaise adresse de serveur sur le routeur, UDP 1812 bloqué, ou routeur que le serveur ne connaît pas comme client RADIUS (RFC 2865 : ses requêtes sont rejetées sans réponse) |
 
 > **Piège d'examen.** Masquer le SSID et filtrer les adresses MAC sont des distracteurs quand la question demande le réglage qui sécurise réellement le réseau sans fil : la réponse est le mode de sécurité (WPA3, ou WPA2-AES) avec une phrase secrète robuste.
 
 <!-- section: key-points -->
 ## Points clés
 
-- WEP est cassé et WPA (TKIP) obsolète. WPA2 utilise AES. WPA3 ajoute SAE (résiste aux essais de mots de passe hors ligne, confidentialité persistante) et exige PMF ; la bande des 6 GHz n'accepte que WPA3 (ou Enhanced Open).
+- WEP est cassé et WPA (TKIP) obsolète. WPA2 utilise AES. WPA3 ajoute SAE (résiste aux essais de mots de passe hors ligne, confidentialité persistante) et exige PMF ; WPA2 n'est pas autorisé en 6 GHz (WPA3 ou Enhanced Open ; un SSID en mode de transition ne garde WPA2 qu'en 2,4 et 5 GHz).
 - Personal = une phrase secrète partagée (8 à 63 caractères en WPA2) ; Enterprise = identifiants par utilisateur via 802.1X et un serveur RADIUS (adresse, UDP 1812, secret partagé).
 - Routeur domestique : mot de passe administrateur, micrologiciel, WPA3 ou mode de transition, longue phrase secrète, nouveau SSID, WPS désactivé, réseau invité, administration à distance désactivée.
 - Le mode de transition sert à la migration ; les anciens clients restent en WPA2.

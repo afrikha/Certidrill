@@ -34,7 +34,7 @@ NIST defines cloud computing (SP 800-145) as on-demand network access to a share
 | **Private cloud** | Infrastructure for the exclusive use of one organization; on or off premises, run by the organization or a third party | Regulations, data that must stay under the organization's control |
 | **Hybrid cloud** | Two or more distinct clouds (for example private and public) bound together so that data and applications can move between them | Keep sensitive data in the private cloud and use the public cloud for the rest or for peaks |
 
-NIST also defines a **community cloud**, shared by organizations with common concerns (for example several hospitals with the same compliance rules). Using several public cloud providers at once is called **multicloud**.
+NIST also defines a **community cloud**, shared by organizations with common concerns (for example several hospitals with the same compliance rules). Using several public cloud providers side by side, without binding them together, is usually called **multicloud** (NIST does not define this term).
 
 | Requirement | Model |
 | --- | --- |
@@ -42,7 +42,7 @@ NIST also defines a **community cloud**, shared by organizations with common con
 | "Patient records must stay in infrastructure used only by the hospital" | Private |
 | "Keep the customer database in our own data center and run the website in a provider's cloud" | Hybrid |
 
-> **Exam trap.** A private cloud is defined by **exclusive use**, not by its location: it can be hosted by a third party. A hybrid cloud needs **two kinds of cloud connected together**; two separate public providers are multicloud.
+> **Exam trap.** A private cloud is defined by **exclusive use**, not by its location: it can be hosted by a third party. A hybrid cloud is two or more distinct clouds (private, community or public) **bound together** so that data and applications can move between them; two public providers used separately, not linked, are multicloud.
 
 <!-- section: service-models | objectives: 1.4.1 -->
 ## SaaS, PaaS and IaaS
@@ -105,7 +105,7 @@ The service model says what the provider manages and what is left to the custome
 
 - On premises: your building, your hardware, up-front cost, full control. Cloud: a provider's data centers, pay per use, elastic, reached over the internet.
 - NIST's five characteristics: on-demand self-service, broad network access, resource pooling, rapid elasticity, measured service.
-- Public (open to everyone), private (one organization only, wherever hosted), hybrid (private and public bound together); community and multicloud also exist.
+- Public (open to everyone), private (one organization only, wherever hosted), hybrid (distinct clouds bound together, typically private and public); community and multicloud also exist.
 - IaaS: you manage the OS and up. PaaS: you bring code and data. SaaS: you only use the application; data and accounts always stay yours.
 - Cloud services make the internet link, DNS and HTTPS critical; Meraki sends only management data to the cloud and keeps running on its last configuration if the cloud is unreachable.
 - Remote and hybrid work rely on home internet, a remote-access VPN for internal applications, SaaS for the rest, and MFA.

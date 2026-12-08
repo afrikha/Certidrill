@@ -39,7 +39,7 @@ A global unicast address usually has three parts:
 Key sizes:
 
 - A **`/64`** is the standard size of one LAN subnet (one VLAN): automatic address configuration (SLAAC) needs a 64-bit interface ID. It holds 2 to the power 64 addresses; nobody counts "usable hosts" in IPv6.
-- A site that receives a **`/48`** can create 2 to the power 16 = **65,536** `/64` subnets. A home that receives a `/56` can create **256** of them.
+- A site that receives a **`/48`** can create 2 to the power 16 = **65,536** `/64` subnets. A home that receives a `/56` can create **256** of them. RFC 6177 no longer recommends a `/48` as the single default for every site and suggests smaller blocks, such as a `/56`, for homes.
 - Every bit you move to the right halves the size: a `/63` holds two `/64` subnets.
 
 **How hosts get an address.** Every IPv6 interface creates a **link-local** address on its own. A router on the link sends **Router Advertisements** with the subnet prefix; hosts then build a global address themselves (**SLAAC**: Stateless Address Autoconfiguration), get one from a **DHCPv6** server, or receive a manual one. The interface ID is either derived from the MAC address (EUI-64) or random; current operating systems use random and temporary IDs for privacy.
@@ -51,7 +51,7 @@ IPv6 has three kinds of addresses: **unicast** (one interface), **multicast** (a
 
 | Type | Prefix | Recognize it by | Use |
 | --- | --- | --- | --- |
-| **Global unicast** | `2000::/3` | Starts with `2` or `3` | Routable on the internet, like a public IPv4 address |
+| **Global unicast** | `2000::/3` | Starts with `2` or `3` (except the documentation blocks below) | Routable on the internet, like a public IPv4 address |
 | **Link-local** | `fe80::/10` | Starts with `fe80` | Automatic on every IPv6 interface; valid only on the local link, never routed; used by neighbor discovery and as the default gateway address |
 | **Unique local** (ULA) | `fc00::/7` | Starts with `fd` in practice | Internal use, not routed on the internet, like RFC 1918 in IPv4 |
 | **Multicast** | `ff00::/8` | Starts with `ff` | One-to-many: `ff02::1` all nodes on the link, `ff02::2` all routers on the link |
@@ -59,12 +59,14 @@ IPv6 has three kinds of addresses: **unicast** (one interface), **multicast** (a
 | **Loopback** | `::1/128` | `::1` | The host itself, like `127.0.0.1` |
 | **Unspecified** | `::/128` | `::` | "No address yet", used as a source before an address is assigned |
 
-`2001:db8::/32` is reserved for **documentation**: it appears in examples, never on a real network.
+`2001:db8::/32` is reserved for **documentation**: it appears in examples, never on a real network. Since 2024, RFC 9637 also reserves `3fff::/20` for documentation; both blocks sit in the `2000::/3` range but are never routed on the internet.
 
 > **Exam trap.** A client with only an `fe80::` address has IPv6 running but **no global connectivity**: link-local addresses are created automatically and never cross a router. Having **only** link-local is like having only an APIPA address in IPv4, but having one **as well as** a global address is normal.
 
 <!-- section: reading-ipv6 | objectives: 2.3.1 -->
 ## Reading IPv6 on a client
+
+An excerpt of `ipconfig` on a dual-stack laptop (the line with the IPv4 default gateway is left out):
 
 ```text
 C:\> ipconfig
@@ -78,13 +80,12 @@ Ethernet adapter Ethernet:
    IPv4 Address. . . . . . . . . . . : 192.168.10.77
    Subnet Mask . . . . . . . . . . . : 255.255.255.192
    Default Gateway . . . . . . . . . : fe80::1%12
-                                       192.168.10.65
 ```
 
 How to read it:
 
 - The host is **dual stack**: it has IPv4 and IPv6 settings at the same time.
-- `2001:db8:acad:10::25` is a global unicast address in subnet `2001:db8:acad:10::/64`; the **temporary** address in the same prefix changes regularly and is preferred for outgoing connections, for privacy.
+- `2001:db8:acad:10::25` is a global unicast address in subnet `2001:db8:acad:10::/64`; the **temporary** address in the same prefix changes regularly, for privacy, and the host can prefer it for the connections it starts (RFC 8981).
 - The link-local address ends with `%12`: the **zone index**, the number of the interface, needed because every interface has an `fe80::` address.
 - The IPv6 default gateway is the router's **link-local** address (`fe80::1`), which is normal: hosts learn it from Router Advertisements.
 
@@ -100,13 +101,13 @@ How to read it:
 | ARP | Neighbor Discovery (ICMPv6) |
 | NAT to save addresses | Not needed: enough global addresses |
 
-> **Exam tip.** To classify an IPv6 address quickly, read its first digits: `2` or `3` global unicast, `fe80` link-local, `fd` unique local, `ff` multicast, `::1` loopback.
+> **Exam tip.** To classify an IPv6 address quickly, read its first digits: `2` or `3` global unicast (unless it is in a documentation block, `2001:db8::/32` or `3fff::/20`), `fe80` link-local, `fd` unique local, `ff` multicast, `::1` loopback.
 
 <!-- section: key-points -->
 ## Key points
 
 - 128 bits, eight groups of four hex digits; drop leading zeros; `::` replaces one run of zero groups, once.
 - The prefix length is always in slash notation; a LAN subnet is a `/64` (64-bit interface ID); a `/48` gives 65,536 `/64` subnets.
-- Global unicast `2000::/3`, link-local `fe80::/10` (automatic, not routed), unique local `fc00::/7` (`fd` in practice), multicast `ff00::/8`, loopback `::1`, unspecified `::`, documentation `2001:db8::/32`.
+- Global unicast `2000::/3`, link-local `fe80::/10` (automatic, not routed), unique local `fc00::/7` (`fd` in practice), multicast `ff00::/8`, loopback `::1`, unspecified `::`, documentation `2001:db8::/32` and `3fff::/20`.
 - No broadcast in IPv6; anycast delivers to the nearest of several interfaces.
 - Hosts get addresses by SLAAC, DHCPv6 or manually; Windows shows temporary addresses and a `%` zone index on link-local addresses.

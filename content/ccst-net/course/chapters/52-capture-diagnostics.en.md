@@ -42,7 +42,7 @@ Wireshark uses two kinds of filter:
 | Filter | When it acts | Example |
 | --- | --- | --- |
 | **Capture filter** (libpcap syntax) | Before capturing: packets that do not match are **never recorded** | `tcp port 23 and host 192.0.2.10` |
-| **Display filter** (Wireshark syntax) | After capturing: hides packets from the view, the file still contains them | `ip.addr == 192.0.2.10`, `dns`, `tcp.port == 443` |
+| **Display filter** (Wireshark syntax) | After capturing: hides packets from the view, the file still contains them | `ip.addr == 192.0.2.10`, `dns`, `tcp` |
 
 The main window shows the **packet list** (one line per packet: No., Time, Source, Destination, Protocol, Length, Info), the **packet details** (decoded layers) and the **packet bytes** (hexadecimal).
 
@@ -55,17 +55,16 @@ The main window shows the **packet list** (one line per packet: No., Time, Sourc
 
 | System | Default behaviour | Useful options |
 | --- | --- | --- |
-| Windows | Sends **4** requests, waits 4 seconds (4000 ms) for each reply | `/t` continuous until Ctrl+C, `/n` count, `/a` resolve the address to a name, `/4` or `/6` |
+| Windows | Sends **4** requests, waits 4 seconds (4000 ms) for each reply | `/t` continuous until interrupted (Ctrl+Break shows the statistics, Ctrl+C stops), `/n` count, `/a` resolve the address to a name, `/4` or `/6` (needed only when the target is a name) |
 | Linux, macOS | Keeps sending until you press **Ctrl+C**, then prints the statistics (packet loss) | `-c` count |
 
 ```text
-C:\> ping 192.168.1.1
-
-Pinging 192.168.1.1 with 32 bytes of data:
-Reply from 192.168.1.1: bytes=32 time=2ms TTL=64
-Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
-Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
-Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
+C:\>ping fs1.example.com
+Pinging fs1.example.com [192.168.1.20] with 32 bytes of data:
+Reply from 192.168.1.20: bytes=32 time=2ms TTL=128
+Reply from 192.168.1.20: bytes=32 time=1ms TTL=128
+Reply from 192.168.1.20: bytes=32 time=1ms TTL=128
+Reply from 192.168.1.20: bytes=32 time=1ms TTL=128
 ```
 
 | Result | Meaning |
@@ -86,8 +85,10 @@ Test outward: loopback `127.0.0.1` (TCP/IP stack), the PC's own address, the **d
 | Windows | `ipconfig /all` | Adds the MAC (physical) address, DHCP server, lease times, DNS servers |
 | Windows | `ipconfig /release`, `ipconfig /renew` | Releases and requests again a DHCP address |
 | Windows | `ipconfig /flushdns` | Empties the DNS client cache |
-| Linux | `ip address` (`ip a`), `ip route` | Addresses per interface; routing table with the `default via` gateway |
+| Linux | `ip address` (`ip addr`, `ip a`), `ip route` | Addresses per interface; routing table with the `default via` gateway |
 | macOS (and older Linux) | `ifconfig` | Addresses and MAC address per interface |
+
+An excerpt of `ipconfig` on a PC that gets no DHCP answer:
 
 ```text
 C:\> ipconfig
@@ -120,14 +121,15 @@ This PC has an **APIPA** address (`169.254.0.0/16`) and no gateway: it asked for
 | Linux `traceroute` | **UDP** datagrams to high ports (from 33434), three per hop | `-I` ICMP Echo, `-T` TCP SYN (intended to get through firewalls) |
 
 ```text
-C:\> tracert /d 203.0.113.50
+C:\> tracert /d partner.example.com
 
-Tracing route to 203.0.113.50 over a maximum of 30 hops
+Tracing route to partner.example.com [203.0.113.50]
+over a maximum of 30 hops:
 
-  1     1 ms    <1 ms    <1 ms  192.168.1.1
-  2     9 ms     8 ms    10 ms  198.51.100.1
-  3     *        *        *     Request timed out.
-  4     *        *        *     Request timed out.
+ 1    <1 ms    <1 ms    <1 ms  192.168.1.1
+ 2     9 ms     8 ms    10 ms  198.51.100.1
+ 3     *        *        *     Request timed out.
+ 4     *        *        *     Request timed out.
 ```
 
 An asterisk (`*`) means no reply within the timeout (4 seconds on Windows). Here the path stops after `198.51.100.1`: the fault, or a filter, is at or after that router. Stars on **one middle hop** while later hops and the destination answer are normal: that router simply does not send Time Exceeded messages.
@@ -169,7 +171,7 @@ Firewalls often filter the protocols that diagnostic tools use: a failed test is
 - Capture steps: choose the interface, start, reproduce, stop, File → Save. Default format `.pcapng` (since 1.8); `.pcap` for libpcap tools. Open with File → Open or drag and drop; the type is detected automatically.
 - Capture filters drop packets before recording; display filters only hide them.
 - `ping`: 4 requests on Windows, continuous on Linux and macOS. `Request timed out` can be a firewall; IP works but name fails = DNS.
-- `ipconfig /all` (MAC, DHCP, DNS), `/release`, `/renew`, `/flushdns`; `ip a` and `ip route` on Linux; `ifconfig` on macOS. `169.254.x.x` = no DHCP answer.
+- `ipconfig /all` (MAC, DHCP, DNS), `/release`, `/renew`, `/flushdns`; `ip address` (`ip a`) and `ip route` on Linux; `ifconfig` on macOS. `169.254.x.x` = no DHCP answer.
 - `tracert` (ICMP) and `traceroute` (UDP by default) increase the TTL; `*` = no reply; 30 hops maximum by default.
 - `nslookup <name> [<server>]`: `Nonexistent domain` vs `timed out`.
 - Firewalls block ICMP, UDP probes or DNS: verify with the real application before declaring a host down.

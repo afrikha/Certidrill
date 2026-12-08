@@ -40,7 +40,7 @@ FTP uses **two connections**: commands on port 21 and data on a separate connect
 
 - **HTTP** (Hypertext Transfer Protocol) carries web pages and APIs, on **TCP 80** by default. Everything is in cleartext: anyone on the path can read or change it.
 - **HTTPS** is HTTP protected by **TLS**, on **TCP 443** by default. TLS encrypts the traffic and the server proves its identity with a **certificate**. A certificate error in the browser (expired, wrong name, untrusted issuer) is a TLS problem, not a network outage.
-- **HTTP/3** runs over **QUIC**, which uses **UDP** (port 443). Browsers fall back to HTTPS over TCP when UDP 443 is blocked.
+- **HTTP/3** runs over **QUIC**, which uses **UDP** (port 443). When UDP is blocked and the QUIC connection fails, RFC 9114 says clients should fall back to a TCP-based version of HTTP (HTTPS over TCP 443).
 
 A URL can name another port: `https://www.example.com:8443/` connects to TCP 8443, so a firewall rule for 443 alone does not let it through.
 

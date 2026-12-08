@@ -37,14 +37,14 @@ Le **modèle TCP/IP** décrit les protocoles qu'utilise réellement internet. Il
 
 | Couche TCP/IP | Couches OSI | Protocoles et unités |
 | --- | --- | --- |
-| Application | 7, 6 et 5 | HTTP, HTTPS, DNS, DHCP, FTP, SFTP, TFTP, NTP, SSH ; données |
+| Application | 6 et 7 (RFC 1122) ; la plupart des cours ajoutent 5 | HTTP, HTTPS, DNS, DHCP, FTP, SFTP, TFTP, NTP, SSH ; données |
 | Transport | 4 | TCP (segments), UDP (datagrammes) |
 | Internet | 3 | IPv4, IPv6, ICMP ; paquets |
 | Accès réseau (aussi appelée liaison) | 2 et 1 | Ethernet, Wi-Fi ; trames et bits |
 
 Pourquoi deux modèles ? OSI est le vocabulaire : on dit « un problème de couche 2 » ou « un commutateur de couche 3 » avec les numéros OSI. TCP/IP est la suite de protocoles qui fonctionne sur chaque hôte.
 
-> **Piège d'examen.** La couche **application** de TCP/IP couvre les couches OSI 5, 6 et 7, et la couche **accès réseau** de TCP/IP couvre les couches OSI 1 et 2. La couche **internet** de TCP/IP correspond à la couche OSI 3, pas à « internet » en tant que réseau.
+> **Piège d'examen.** La couche **application** de TCP/IP couvre le haut du modèle OSI : la RFC 1122 indique qu'elle combine les couches OSI présentation et application (6 et 7), et la plupart des cours y placent aussi la couche session (5). La couche **accès réseau** de TCP/IP couvre les couches OSI 1 et 2. La couche **internet** de TCP/IP correspond à la couche OSI 3, pas à « internet » en tant que réseau.
 
 <!-- section: encapsulation | objectives: 1.1.1 -->
 ## Encapsulation et désencapsulation
@@ -67,19 +67,19 @@ Chaque couche ne dialogue qu'avec la même couche en face : la couche transport 
 Une **trame Ethernet** transporte un paquet sur une liaison :
 
 ```text
-+----------+-----+----------+----------+------+------------+-----+
-| Preamble | SFD | Dest MAC | Src MAC  | Type | Data       | FCS |
-| 7 bytes  | 1   | 6 bytes  | 6 bytes  | 2    | 46 to 1500 | 4   |
-+----------+-----+----------+----------+------+------------+-----+
++----------+----------+------+------------+-----+
+| Dest MAC | Src MAC  | Type | Data       | FCS |
+| 6 bytes  | 6 bytes  | 2    | 46 to 1500 | 4   |
++----------+----------+------+------------+-----+
 ```
 
-- Le **préambule** et le **délimiteur de début de trame** (SFD) synchronisent le récepteur ; ils ne comptent pas dans la taille de la trame.
+- Sur le câble, un **préambule** est émis avant la trame ; il ne compte pas dans la taille de la trame.
 - L'**adresse MAC de destination** vient en premier, pour qu'un commutateur puisse décider au plus tôt.
-- **Type** (EtherType) indique ce que transporte la trame : 0x0800 pour IPv4, 0x86DD pour IPv6, 0x0806 pour ARP.
+- **Type** (EtherType) indique ce que transporte la trame : 0x0800 pour IPv4 (RFC 894), 0x86DD pour IPv6 (RFC 2464).
 - **Data** est le paquet : 46 à 1 500 octets. 1 500 octets est la **MTU** (unité de transmission maximale) habituelle d'Ethernet.
 - La **séquence de contrôle de trame** (FCS) est un CRC : le récepteur le recalcule et **supprime une trame endommagée**. Ethernet détecte les erreurs mais ne retransmet pas ; c'est TCP qui le fait, en couche 4.
 
-Sans étiquette VLAN, une trame mesure donc de 64 à 1 518 octets.
+Sans étiquette VLAN, une trame mesure donc de 64 à 1 518 octets : 18 octets d'en-tête et de FCS autour de 46 à 1 500 octets de données.
 
 Un **paquet IPv4** commence par un en-tête d'au moins 20 octets. Les champs que rencontre un technicien :
 

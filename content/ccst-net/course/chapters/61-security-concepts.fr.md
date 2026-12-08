@@ -97,9 +97,11 @@ Le **chiffrement** transforme des données lisibles en texte chiffré que seul l
 
 | Type | Clés | Usage |
 | --- | --- | --- |
-| **Symétrique** | Une seule clé secrète partagée chiffre et déchiffre (AES) | Gros volumes de données : Wi-Fi (WPA2/WPA3), tunnels VPN, chiffrement de disque |
+| **Symétrique** | Une seule clé secrète partagée chiffre et déchiffre (AES) | Gros volumes de données, car il est bien plus rapide que la cryptographie asymétrique (NIST SP 800-175B) : Wi-Fi (WPA2/WPA3), tunnels VPN, chiffrement de disque |
 | **Asymétrique** (à clé publique) | Une paire de clés : une **clé publique** que tout le monde peut avoir, une **clé privée** gardée secrète (RSA, courbes elliptiques) | Échange de clés et **signatures numériques**, par exemple au début d'une session HTTPS ou SSH |
 | **Hachage** (pas un chiffrement) | Pas de clé : une empreinte à sens unique (SHA-256) | Contrôles d'intégrité, stockage des mots de passe |
+
+Une signature numérique est générée avec la **clé privée** du signataire et vérifiée avec la **clé publique** correspondante, que chacun peut détenir (FIPS 186-5).
 
 Protégez les données **en transit** (HTTPS, SSH, VPN, WPA3) et **au repos** (disques chiffrés avec BitLocker ou FileVault, par exemple).
 

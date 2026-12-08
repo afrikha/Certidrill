@@ -14,11 +14,11 @@ Cisco's general problem-solving model works for any network problem:
 | 5. Implement the plan | Carry out each step carefully and check whether the symptom disappears |
 | 6. Gather results | After each change, collect results with the same methods as in step 2 |
 | 7. Analyze results | Is the problem solved? If yes, document and close |
-| 8. Iterate | If not, undo the change if it did not help, go back to step 4 with the next most likely cause |
+| 8. Iterate | If not, go back to step 4 with the next most likely cause; document each change so that it can be backed out if the problem is not solved within the maintenance window |
 
 Changing one variable at a time is what makes the fix reproducible: if you change three settings and the problem disappears, you do not know which change solved it, and you may have created another problem. When the common causes are exhausted, **escalate** to the next level of support or to the vendor's technical support.
 
-Ways to search for the cause:
+Courses and help desks also name a few ways to search for the cause (common practice, not part of Cisco's model above):
 
 | Approach | How | When |
 | --- | --- | --- |
@@ -81,12 +81,7 @@ Beyond tickets, keep the **network documentation** current: physical and logical
 <!-- section: prioritization | objectives: 5.1.1 -->
 ## Prioritization
 
-Priority combines **impact** (how many users, how critical the service) and **urgency** (how fast it hurts the business). Tickets are handled by priority, not by arrival order or by who calls loudest.
-
-| | High urgency | Low urgency |
-| --- | --- | --- |
-| **High impact** (site, many users, critical service) | Highest priority: a whole branch offline | High: a shared printer for a department fails, a workaround exists |
-| **Low impact** (one user, non-critical) | Medium: one user cannot work before a deadline | Lowest: a request for information or a cosmetic issue |
+Help desks usually set a ticket's priority from its **impact** on the business (how many users, how critical the service) and its **urgency** (how fast it hurts the business), as their own rules define them. Tickets are handled by priority, not by arrival order or by who calls loudest. A whole branch offline (high impact, high urgency) comes before a request for information or a cosmetic issue (low impact, low urgency); how the mixed cases rank is set by the help desk's priority rules.
 
 Cisco technical support (TAC) uses four severity levels for vendor cases:
 
@@ -121,9 +116,9 @@ Keep the user informed: give an expected time, explain in plain words what you a
 ## Key points
 
 - Method: define the problem, gather facts, consider possibilities, plan, implement, gather and analyze results, iterate; one variable at a time; escalate when common causes are exhausted.
-- Approaches: bottom-up, top-down, divide and conquer, follow the path.
+- Common approaches (not part of Cisco's model): bottom-up, top-down, divide and conquer, follow the path.
 - First action on a new ticket: gather information (symptom, error text, start time, what changed, scope, reproduce).
 - A ticket is accurate and complete: user, device, location, symptom, each test with result, cause, solution, user confirmation; no passwords.
 - Keep maps, addressing plan, port maps, configurations, baseline, change log and a knowledge base.
-- Priority = impact × urgency. Cisco TAC severities: S1 down, S2 degraded, S3 minimal impact, S4 information.
+- Priority follows business impact and urgency, as the help desk's rules define them. Cisco TAC severities: S1 down, S2 degraded, S3 minimal impact, S4 information.
 - Follow change management, the SLA, the escalation path and the security policy (verify identity, least access to user data).

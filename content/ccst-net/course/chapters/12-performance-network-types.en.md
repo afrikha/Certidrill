@@ -11,11 +11,11 @@ When a user says "the network is slow", a technician needs to know which number 
 
 Throughput is always lower than bandwidth. The usual reasons:
 
-- **Overhead.** Every frame carries headers, the FCS, the preamble and a gap between frames. On gigabit Ethernet, a single TCP transfer tops out at about 940 Mbit/s even with no other traffic.
+- **Overhead.** Every frame and packet carries headers and an FCS that are not user data. On gigabit Ethernet, a single TCP transfer tops out at about 940 Mbit/s even with no other traffic.
 - **The bottleneck.** An end-to-end path is only as fast as its slowest link: a laptop on a 1 Gbit/s port behind a 100 Mbit/s internet line cannot download faster than 100 Mbit/s from the internet.
 - **Shared media.** Wi-Fi clients share the airtime of their access point, and a weak signal lowers the data rate of the client.
 - **Congestion and errors.** Full queues drop packets; damaged frames are dropped; TCP resends and slows down.
-- **Duplex mismatch or a port negotiated at a lower speed** (for example 100 Mbit/s instead of 1 Gbit/s because of a damaged cable pair).
+- **Duplex mismatch or a port negotiated at a lower speed** (for example a gigabit port that came up at 100 Mbit/s: check the negotiated speed).
 - **End devices.** A slow disk, a busy CPU or an old network card limits the result.
 
 > **Exam trap.** Bandwidth is in **bits** per second, file sizes often in **bytes**. Divide bits by 8: 100 Mbit/s is at most 12.5 MB/s, and a 1 GB file needs at least 80 seconds on that link.
@@ -27,7 +27,7 @@ Throughput is always lower than bandwidth. The usual reasons:
 
 | Delay | Cause | Grows with |
 | --- | --- | --- |
-| **Propagation** | The signal travels at a finite speed (about 200,000 km/s in fiber, so about 5 ms per 1,000 km) | Distance |
+| **Propagation** | The signal travels at a finite speed (about 200,000 km/s in fiber, so about 5 to 6 ms per 1,000 km; Cisco's delay guide uses about 6 µs per km, after ITU-T G.114) | Distance |
 | **Serialization** (transmission) | Putting all the bits of a frame on the wire | Frame size, lower link speed (1,500 bytes take 12 µs at 1 Gbit/s, 1.2 ms at 10 Mbit/s) |
 | **Queuing** | Waiting in the output buffer of a busy router or switch | Congestion |
 | **Processing** | A device reading the header and choosing the output | Device load |
@@ -41,21 +41,15 @@ Related terms:
 A high bandwidth does not mean a low latency: a geostationary satellite link can offer good bandwidth but a round trip of about half a second or more, because the signal travels about 36,000 km up to the satellite and 36,000 km down, in each direction.
 
 ```text
-C:\> ping 192.0.2.10
-
-Pinging 192.0.2.10 with 32 bytes of data:
+C:\>ping srv1.example.com
+Pinging srv1.example.com [192.0.2.10] with 32 bytes of data:
 Reply from 192.0.2.10: bytes=32 time=24ms TTL=54
 Reply from 192.0.2.10: bytes=32 time=60ms TTL=54
 Reply from 192.0.2.10: bytes=32 time=24ms TTL=54
 Reply from 192.0.2.10: bytes=32 time=88ms TTL=54
-
-Ping statistics for 192.0.2.10:
-    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
-Approximate round trip times in milli-seconds:
-    Minimum = 24ms, Maximum = 88ms, Average = 49ms
 ```
 
-No packet is lost, but the RTT swings between 24 and 88 ms: high jitter, which matches a user who complains about choppy calls while web pages load fine.
+All four requests get a reply, but the RTT swings between 24 and 88 ms: high jitter, which matches a user who complains about choppy calls while web pages load fine.
 
 > **Exam trap.** "Downloads are fast but video calls break up" points to **latency, jitter or loss**, not to a lack of bandwidth. "Calls are fine but large files copy slowly" points to **throughput**.
 

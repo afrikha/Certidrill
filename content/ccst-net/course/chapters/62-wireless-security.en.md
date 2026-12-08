@@ -16,7 +16,7 @@ What WPA3 adds over WPA2:
 - **Protected Management Frames (PMF)** are required with WPA3: forged management frames, such as fake disconnection messages, are rejected.
 - **WPA3-Enterprise** keeps 802.1X authentication and offers an optional **192-bit** mode for sensitive networks.
 
-The **6 GHz** band (Wi-Fi 6E and Wi-Fi 7) does not allow WPA2: networks there use WPA3 (or Wi-Fi Enhanced Open). A client that supports only WPA2 connects on 2.4 or 5 GHz.
+WPA2 is not permitted in **6 GHz** operation (Wi-Fi 6E and Wi-Fi 7): a client that connects on 6 GHz uses WPA3 (or Wi-Fi Enhanced Open). An access point can still offer a WPA2/WPA3 transition SSID that uses WPA2 on 2.4 and 5 GHz and WPA3 on 6 GHz, so a client that supports only WPA2 connects on 2.4 or 5 GHz.
 
 > **Exam trap.** "WPA2 with TKIP", "WPA/WPA2" mixed mode and WEP are never the secure answer. When the choice is between AES and TKIP, choose AES; when it is between WPA2 and WPA3 and every device supports WPA3, choose WPA3.
 
@@ -45,7 +45,7 @@ The WPA2-Personal passphrase is 8 to 63 characters; use a long one that is not a
 <!-- section: home-router-setup | objectives: 6.3.1 -->
 ## Configuring a home router
 
-The settings are in the router's **web interface**, usually reached at its LAN address (the clients' default gateway), with the default credentials printed on its label. A safe order:
+The settings are in the router's **web interface**, usually reached at its LAN address (the clients' default gateway), with the default credentials printed on its label. CISA lists these steps without fixing an order; a common order, which changes the administrator password first so that nobody who joins the open default network can sign in with the label credentials:
 
 1. Connect by cable (or to the default network), sign in, and **change the default administrator password**.
 2. **Update the firmware**.
@@ -75,15 +75,15 @@ Typical tickets after a security change:
 | --- | --- |
 | An old laptop no longer sees or joins the network after the switch to WPA3 | It does not support WPA3: use transition mode, or update or replace the adapter |
 | A phone says "incorrect password" after the passphrase change | It still has the old passphrase saved: forget the network and join again |
-| A client joins the 2.4 or 5 GHz network but never the 6 GHz one | The client is not Wi-Fi 6E, or supports only WPA2 |
-| Users cannot join the Enterprise network, the RADIUS server logs nothing | Wrong server address or shared secret on the router (or blocked UDP 1812) |
+| A client joins the 2.4 or 5 GHz network but never the 6 GHz one | The client's adapter does not support 6 GHz (not Wi-Fi 6E or later), or the client supports only WPA2 |
+| Users cannot join the Enterprise network, the RADIUS server logs nothing | Wrong server address on the router, blocked UDP 1812, or a router that the server does not know as a RADIUS client (RFC 2865: its requests are silently discarded) |
 
 > **Exam trap.** Hiding the SSID and MAC filtering are distractors when the question asks for the setting that actually secures the wireless network: the answer is the security mode (WPA3, or WPA2-AES) with a strong passphrase.
 
 <!-- section: key-points -->
 ## Key points
 
-- WEP is broken and WPA (TKIP) is deprecated. WPA2 uses AES. WPA3 adds SAE (resists offline password guessing, forward secrecy) and requires PMF; 6 GHz accepts only WPA3 (or Enhanced Open).
+- WEP is broken and WPA (TKIP) is deprecated. WPA2 uses AES. WPA3 adds SAE (resists offline password guessing, forward secrecy) and requires PMF; WPA2 is not permitted on 6 GHz (WPA3 or Enhanced Open there; a transition SSID keeps WPA2 on 2.4 and 5 GHz only).
 - Personal = one shared passphrase (8–63 characters for WPA2); Enterprise = per-user credentials through 802.1X and a RADIUS server (address, UDP 1812, shared secret).
 - Home router: admin password, firmware, WPA3 or transition mode, long passphrase, new SSID, WPS off, guest network, remote management off.
 - Transition mode is for migration; older clients stay on WPA2.

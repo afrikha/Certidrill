@@ -31,22 +31,7 @@ The **default gateway** is the address of the router (or Layer 3 switch) interfa
 | Gateway correct but does not answer `ping` | Router interface down, cabling, wrong VLAN, or ICMP filtered |
 | Every host of the subnet loses the internet at once | The gateway itself or its upstream link, not the hosts |
 
-A router has a default gateway too: its **default route**, used for every destination it has no more specific route for. `show ip route` names it "Gateway of last resort":
-
-```text
-R1# show ip route | begin Gateway
-Gateway of last resort is 203.0.113.1 to network 0.0.0.0
-
-S*    0.0.0.0/0 [1/0] via 203.0.113.1
-      192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks
-C        192.168.10.0/24 is directly connected, GigabitEthernet0/0/1
-L        192.168.10.1/32 is directly connected, GigabitEthernet0/0/1
-      203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
-C        203.0.113.0/30 is directly connected, GigabitEthernet0/0/0
-L        203.0.113.2/32 is directly connected, GigabitEthernet0/0/0
-```
-
-`C` marks a network connected to an interface of R1 (local to the router), `L` the router's own address on it, and `S*` the static default route toward the provider at 203.0.113.1. Hosts of 192.168.10.0/24 use 192.168.10.1 as their gateway.
+A router has a default gateway too: its **default route**, used for every destination it has no more specific route for. `show ip route` names it "Gateway of last resort". Described example: R1 connects the LAN 192.168.10.0/24 (its own address 192.168.10.1) and a link to the provider; its routing table lists both connected networks and a static default route, so the Gateway of last resort is the provider's router, 203.0.113.1. Hosts of 192.168.10.0/24 use 192.168.10.1 as their gateway; R1 sends everything it has no specific route for to 203.0.113.1.
 
 <!-- section: layer2-layer3-switches | objectives: 4.4.1 -->
 ## Layer 2 and Layer 3 switches
@@ -119,9 +104,9 @@ A **VLAN** splits one physical switch into separate logical networks. Each VLAN 
 
 | Term | Meaning |
 | --- | --- |
-| **VLAN 1** | Default VLAN: every port belongs to it until assigned elsewhere |
+| **VLAN 1** | Default VLAN, created by the switch at startup; it cannot be deleted |
 | VLAN IDs | Normal range 1–1005 (1002–1005 reserved), extended range 1006–4094 |
-| **Access port** | Carries one VLAN, for an endpoint |
+| **Access port** | Configured to carry one VLAN, for an endpoint (on a Catalyst 9300 the default port mode is dynamic auto, not access) |
 | **Trunk port** | Carries several VLANs between switches, routers or access points, with an IEEE 802.1Q tag that names the VLAN of each frame |
 | Voice VLAN | Second VLAN on an access port, for an IP phone, while the PC behind it stays in the data VLAN |
 
@@ -130,12 +115,11 @@ Typical uses: separate staff, guests, phones, printers and IoT devices so that e
 ```text
 SW1# show interfaces status
 Port         Name               Status       Vlan       Duplex  Speed Type
-Gi1/0/1      PC-Accounting      connected    10         a-full a-1000 10/100/1000BaseTX
-Gi1/0/2      Printer-2F         notconnect   10           auto   auto 10/100/1000BaseTX
-Gi1/0/5      Guest-Kiosk        connected    30         a-full  a-100 10/100/1000BaseTX
+Gi1/0/1      PC-Accounting      connected    10           full   1000 10/100/1000BaseTX
+Gi1/0/5      Guest-Kiosk        connected    30           full   1000 10/100/1000BaseTX
 ```
 
-The `Vlan` column shows the VLAN of each access port (`trunk` for a trunk). A computer moved to the guest port Gi1/0/5 gets a guest address and loses access to internal servers: the cable is fine, the VLAN is different.
+The `Vlan` column shows the VLAN of each access port. A computer moved to the guest port Gi1/0/5 gets a guest address and loses access to internal servers: the cable is fine, the VLAN is different.
 
 <!-- section: key-points -->
 ## Key points
@@ -146,4 +130,4 @@ The `Vlan` column shows the VLAN of each access port (`trunk` for a trunk). A co
 - Layer 2 switch: forwards by MAC inside a VLAN. Layer 3 switch: also routes between VLANs with SVIs and `ip routing`. Router: edge, WAN, NAT.
 - MAC table: learn source, forward on destination, flood unknown and broadcast in the VLAN, aging 300 s by default.
 - MAC filtering: port security on switches (default one address, shutdown), allow or block lists on home routers; easy to bypass, broken by private Wi-Fi addresses.
-- VLAN = broadcast domain; VLAN 1 by default; access port = one VLAN, 802.1Q trunk = several; inter-VLAN traffic needs routing.
+- VLAN = broadcast domain; VLAN 1 is the default VLAN; access port = one VLAN, 802.1Q trunk = several; inter-VLAN traffic needs routing.

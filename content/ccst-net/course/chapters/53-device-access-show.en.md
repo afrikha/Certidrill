@@ -60,9 +60,6 @@ Cisco IOS XE has **16 privilege levels**, 0 to 15. Two matter in practice:
 
 ```text
 SW1> enable
-Password:
-SW1# show privilege
-Current privilege level is 15
 SW1# disable
 SW1>
 ```
@@ -92,7 +89,7 @@ SW1# show ip interface bref
 % Invalid input detected at '^' marker.
 ```
 
-The caret (`^`) points at the character where the device stopped recognizing the input (`bref` instead of `brief`). `% Incomplete command.` means keywords are missing; `% Ambiguous command` means the abbreviation matches several commands (type more letters).
+The caret (`^`) points at the character where the device stopped recognizing the input (`bref` instead of `brief`). `% Incomplete command.` means keywords are missing; `show con` returns `% Ambiguous command: "show con"`: the abbreviation matches several commands (type more letters).
 
 <!-- section: show-commands | objectives: 5.5.1 -->
 ## Show commands every technician uses
@@ -129,7 +126,7 @@ GigabitEthernet1/0/2   unassigned      YES unset  down                  down
 ```text
 SW1# show interfaces status
 Port         Name               Status       Vlan       Duplex  Speed Type
-Gi1/0/1      PC-Reception       connected    10         a-full a-1000 10/100/1000BaseTX
+Gi1/0/1      PC-Reception       connected    10           full   1000 10/100/1000BaseTX
 Gi1/0/2                         notconnect   10           auto   auto 10/100/1000BaseTX
 Gi1/0/3      Printer-2          err-disabled 10           auto   auto 10/100/1000BaseTX
 ```
@@ -147,20 +144,7 @@ Vlan    Mac Address       Type        Ports
 Total Mac Addresses for this criterion: 1
 ```
 
-In `show ip route`, `C` marks a connected network, `L` the device's own address, `S` a static route, and `S*` with "Gateway of last resort" the default route:
-
-```text
-R1# show ip route | begin Gateway
-Gateway of last resort is 203.0.113.1 to network 0.0.0.0
-
-S*    0.0.0.0/0 [1/0] via 203.0.113.1
-      192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks
-C        192.168.10.0/24 is directly connected, GigabitEthernet0/0/1
-L        192.168.10.1/32 is directly connected, GigabitEthernet0/0/1
-      203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
-C        203.0.113.0/30 is directly connected, GigabitEthernet0/0/0
-L        203.0.113.2/32 is directly connected, GigabitEthernet0/0/0
-```
+In `show ip route`, `C` marks a connected network, `L` the device's own address, `S` a static route, and `S*` with "Gateway of last resort" the default route. For example, a router whose default route points to its provider at 203.0.113.1 shows that address as its Gateway of last resort (chapter 42).
 
 A **switch stack** (up to eight Catalyst 9300 switches joined by stacking cables) is managed as one device through its **active** switch; the others are standby or members. `show switch` lists each member's number, role, MAC address, priority (1 to 15, default 1), version and state (`Ready` when working). The member number is the first digit of interface names: `GigabitEthernet2/0/1` is on switch 2.
 
@@ -172,5 +156,5 @@ A **switch stack** (up to eight Catalyst 9300 switches joined by stacking cables
 - Console: out-of-band, no IP needed, 9600 8N1. SSH (TCP 22) encrypts; Telnet (TCP 23) is cleartext; RDP (TCP 3389) is a Windows desktop; a VPN puts you on the network, then you use SSH.
 - NMS, cloud management and scripts collect data from many devices. Meraki: browser dashboard, management data only in the cloud, devices keep their last configuration if the cloud is unreachable.
 - `>` = user EXEC (level 1), `#` = privileged EXEC (level 15); `enable`, `disable`, `show privilege`; 16 levels (0–15).
-- `?`, `command ?`, Tab completion, unique abbreviations; `% Invalid input` (caret), `% Incomplete command.`, `% Ambiguous command`.
+- `?`, `command ?`, Tab completion, unique abbreviations; `% Invalid input` (caret), `% Incomplete command.`, `% Ambiguous command: "show con"`.
 - Know which `show` command answers which question: `run`, `version`, `inventory`, `switch`, `cdp neighbors`, `ip interface brief`, `interfaces status`, `interfaces`, `mac address-table`, `ip route`.

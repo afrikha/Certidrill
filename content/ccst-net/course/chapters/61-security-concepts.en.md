@@ -97,9 +97,11 @@ Password policies traditionally require **complexity**: a minimum length and a m
 
 | Kind | Keys | Use |
 | --- | --- | --- |
-| **Symmetric** | One shared secret key encrypts and decrypts (AES) | Bulk data: Wi-Fi (WPA2/WPA3), VPN tunnels, disk encryption |
+| **Symmetric** | One shared secret key encrypts and decrypts (AES) | Large amounts of data, because it is much faster than asymmetric cryptography (NIST SP 800-175B): Wi-Fi (WPA2/WPA3), VPN tunnels, disk encryption |
 | **Asymmetric** (public key) | A key pair: a **public key** anyone may have, a **private key** kept secret (RSA, elliptic curve) | Key exchange and **digital signatures**, for example at the start of an HTTPS or SSH session |
 | **Hashing** (not encryption) | No key: a one-way fingerprint (SHA-256) | Integrity checks, password storage |
+
+A digital signature is generated with the signer's **private key** and verified with the matching **public key**, which anyone may hold (FIPS 186-5).
 
 Protect data **in transit** (HTTPS, SSH, VPN, WPA3) and **at rest** (encrypted disks such as BitLocker or FileVault).
 

@@ -34,7 +34,7 @@ Le NIST définit le cloud computing (SP 800-145) comme un accès réseau à la d
 | **Cloud privé** | Infrastructure réservée à l'usage exclusif d'une organisation ; en local ou hors site, exploitée par l'organisation ou par un tiers | Réglementation, données qui doivent rester sous le contrôle de l'organisation |
 | **Cloud hybride** | Deux clouds distincts ou plus (par exemple privé et public) reliés pour que données et applications puissent passer de l'un à l'autre | Garder les données sensibles dans le cloud privé et utiliser le cloud public pour le reste ou pour les pics |
 
-Le NIST définit aussi un **cloud communautaire** (community cloud), partagé par des organisations qui ont des préoccupations communes (par exemple plusieurs hôpitaux soumis aux mêmes règles de conformité). Utiliser plusieurs fournisseurs de cloud public à la fois s'appelle le **multicloud**.
+Le NIST définit aussi un **cloud communautaire** (community cloud), partagé par des organisations qui ont des préoccupations communes (par exemple plusieurs hôpitaux soumis aux mêmes règles de conformité). Utiliser plusieurs fournisseurs de cloud public côte à côte, sans les relier entre eux, s'appelle généralement le **multicloud** (le NIST ne définit pas ce terme).
 
 | Exigence | Modèle |
 | --- | --- |
@@ -42,7 +42,7 @@ Le NIST définit aussi un **cloud communautaire** (community cloud), partagé pa
 | « Les dossiers des patients doivent rester sur une infrastructure utilisée uniquement par l'hôpital » | Privé |
 | « Garder la base clients dans notre propre centre de données et exécuter le site web dans le cloud d'un fournisseur » | Hybride |
 
-> **Piège d'examen.** Un cloud privé se définit par son **usage exclusif**, pas par son emplacement : il peut être hébergé par un tiers. Un cloud hybride suppose **deux types de cloud reliés entre eux** ; deux fournisseurs publics séparés, c'est du multicloud.
+> **Piège d'examen.** Un cloud privé se définit par son **usage exclusif**, pas par son emplacement : il peut être hébergé par un tiers. Un cloud hybride associe deux clouds distincts ou plus (privé, communautaire ou public) **reliés entre eux** pour que données et applications puissent passer de l'un à l'autre ; deux fournisseurs publics utilisés séparément, sans lien, c'est du multicloud.
 
 <!-- section: service-models | objectives: 1.4.1 -->
 ## SaaS, PaaS et IaaS
@@ -105,7 +105,7 @@ Le **travail à distance** signifie que les employés travaillent hors du bureau
 
 - En local : vos locaux, votre matériel, un coût initial, un contrôle complet. Cloud : les centres de données d'un fournisseur, paiement à l'usage, élasticité, accès par internet.
 - Les cinq caractéristiques du NIST : libre-service à la demande, large accès réseau, mutualisation des ressources, élasticité rapide, service mesuré.
-- Public (ouvert à tous), privé (une seule organisation, où qu'il soit hébergé), hybride (privé et public reliés) ; le cloud communautaire et le multicloud existent aussi.
+- Public (ouvert à tous), privé (une seule organisation, où qu'il soit hébergé), hybride (clouds distincts reliés, typiquement privé et public) ; le cloud communautaire et le multicloud existent aussi.
 - IaaS : vous gérez le système d'exploitation et tout ce qui est au-dessus. PaaS : vous apportez le code et les données. SaaS : vous utilisez seulement l'application ; données et comptes restent toujours à vous.
 - Les services cloud rendent critiques la liaison internet, le DNS et HTTPS ; Meraki n'envoie au cloud que des données de gestion et continue de fonctionner avec sa dernière configuration si le cloud est injoignable.
 - Le travail à distance et le travail hybride reposent sur l'internet du domicile, un VPN d'accès à distance pour les applications internes, le SaaS pour le reste, et la MFA.

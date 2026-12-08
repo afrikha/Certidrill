@@ -6,17 +6,17 @@ A support technician must name a cable or connector at a glance, pick the right 
 Ethernet cable has **four pairs** of copper wires, each pair **twisted** to cancel interference. Two families:
 
 - **UTP** (unshielded twisted pair): the usual office cable, cheap and flexible.
-- **STP** (shielded twisted pair): adds foil or braid around the pairs for noisy places such as factories; the shield must be grounded.
+- **STP** (shielded twisted pair): adds a metal shield around the pairs for noisy places such as factories; the shield must be grounded.
 
 Cables are graded by **category**:
 
 | Category | Typical Ethernet use | Maximum length |
 | --- | --- | --- |
 | Cat 5e | 1 Gb/s (1000BASE-T) | 100 m |
-| Cat 6 | 1 Gb/s; 10 Gb/s only on short runs | 100 m at 1 Gb/s, 55 m at 10 Gb/s |
+| Cat 6 | 1 Gb/s; 10 Gb/s only on short runs | 100 m at 1 Gb/s; 55 m at 10 Gb/s in Cisco's Catalyst 9200 installation guide |
 | Cat 6a | 10 Gb/s (10GBASE-T) | 100 m |
 
-The **100 m (328 ft)** limit applies to the whole copper channel, patch cords included, whatever the category. Beyond it, use a switch in between or fiber.
+The **100 m (328 ft)** limit applies to the whole copper channel, patch cords included, whatever the category: the Catalyst 9200 guide counts at most 90 m of solid-core cable plus two patch cords of up to 5 m each. For 10 Gb/s over 100 m, choose Cat 6a, the category the table gives for 10GBASE-T at full length. Beyond it, use a switch in between or fiber.
 
 The connector is the **RJ-45** (8 positions, 8 contacts). Wires follow the **T568A** or **T568B** color order:
 
@@ -29,7 +29,7 @@ The connector is the **RJ-45** (8 positions, 8 contacts). Wires follow the **T56
 <!-- section: coax-rj11 | objectives: 3.1.1 -->
 ## Coaxial cable and RJ-11
 
-**Coaxial cable** has one copper center conductor, an insulator, a braided shield and a jacket. Today it brings **cable internet** and TV to homes, from the provider to the **cable modem**, with a screw-on **F-type** connector. The bayonet **BNC** connector appears on older Ethernet and on video equipment.
+**Coaxial cable** has one copper center conductor, an insulator, a braided shield and a jacket. Today it brings **cable internet** and TV to homes, from the provider to the **cable modem**, with a screw-on **F-type** connector. The **BNC** connector appears on older Ethernet and on video equipment.
 
 **RJ-11** is a smaller connector, 6 positions, usually with 2 contacts (one pair), for **analog telephone lines** and **DSL** modems. It looks like a narrow RJ-45.
 
@@ -53,15 +53,15 @@ The connector is the **RJ-45** (8 positions, 8 contacts). Wires follow the **T56
 | Light source | Usually 850 nm (LED or VCSEL laser) | Laser, 1310 or 1550 nm |
 | Distance | Hundreds of meters | Kilometers |
 | Typical use | Inside a building or data center | Between buildings, campus, provider links |
-| Example (Cisco SFP data sheet) | 1000BASE-SX: 220 m to 1,000 m depending on fiber grade | 1000BASE-LX/LH: 10 km |
+| Example (Cisco SFP data sheet) | 1000BASE-SX: 220 m to 1,000 m depending on fiber grade | 1000BASE-LX/LH: 10 km (on multimode, up to 550 m only with a mode-conditioning patch cord) |
 
 Fiber connectors:
 
 | Connector | Look | Use |
 | --- | --- | --- |
 | **LC** | Small square, latch; usually a duplex pair | The most common today, on SFP modules |
-| **SC** | Larger square, push-pull | Patch panels, provider equipment |
-| **ST** | Round, bayonet twist-lock | Older installations |
+| **SC** | Larger square connector | Patch panels, provider equipment |
+| **ST** | Round connector | Older installations |
 | **MPO** | Rectangular, 12 fibers in one connector (MPO-12) | 40 and 100 Gb/s parallel optics in data centers |
 
 > **Exam tip.** Choose fiber when the requirement says **long distance** (beyond 100 m), **electrical noise** (factory floor, elevator shaft), **between buildings** (no electrical connection between them) or **very high speed**. Choose single-mode for kilometers, multimode for runs inside a building.
@@ -88,25 +88,25 @@ Wi-Fi (IEEE **802.11**) uses **unlicensed** radio bands: anyone may transmit the
 | --- | --- | --- | --- |
 | **2.4 GHz** | Longest range, best through walls | Only 3 non-overlapping channels (1, 6, 11); crowded | 802.11b/g/n/ax |
 | **5 GHz** | Shorter range | Many more channels; some must avoid radar (DFS) | 802.11a/n/ac/ax |
-| **6 GHz** | Shortest range | Widest and cleanest band; Wi-Fi 6E and Wi-Fi 7 devices only; WPA3 required | 802.11ax (Wi-Fi 6E), 802.11be (Wi-Fi 7) |
+| **6 GHz** | Shortest range | Widest and cleanest band; Wi-Fi 6E and Wi-Fi 7 devices only; WPA2 not permitted (WPA3 or Enhanced Open) | 802.11ax (Wi-Fi 6E), 802.11be (Wi-Fi 7) |
 
 Wi-Fi names: Wi-Fi 4 = 802.11n, Wi-Fi 5 = 802.11ac, Wi-Fi 6 and 6E = 802.11ax, Wi-Fi 7 = 802.11be.
 
 **Sources of wireless interference:**
 
-- Other devices in the 2.4 GHz band: **microwave ovens**, **Bluetooth** devices, cordless phones, baby monitors, wireless cameras.
+- Non-Wi-Fi devices: **microwave ovens** and baby monitors in the 2.4 GHz band, and the **Bluetooth** devices, cordless phones and wireless cameras that Meraki lists among common sources of interference.
 - **Other Wi-Fi networks** on the same or overlapping channels (co-channel and adjacent-channel interference), common in apartment buildings.
 - **Obstacles** that absorb or reflect the signal: concrete and brick walls, **metal** (elevators, filing cabinets, metal-coated glass), **water** (aquariums, people in a crowd). Higher frequencies are weakened more.
 - Radar on 5 GHz DFS channels forces the access point to change channel.
 
-> **Exam trap.** A Wi-Fi 6 (not 6E) laptop cannot see a network offered only on 6 GHz, and 6 GHz does not accept WPA2-only security. Higher frequency also means **less** range, not more.
+> **Exam trap.** A laptop whose Wi-Fi 6 adapter is not 6E-capable (it supports only 2.4 and 5 GHz) cannot see a network offered only on 6 GHz. Clients on 6 GHz must support WPA3: WPA2 is not permitted in 6 GHz operation, even when the access point offers a WPA2/WPA3 transition SSID that uses WPA2 on 2.4 and 5 GHz only. Higher frequency also means **less** range, not more.
 
 <!-- section: cellular | objectives: 3.2.1 -->
 ## Cellular technologies
 
 Cellular networks (**4G LTE**, **5G**) use **licensed** spectrum: a mobile operator buys exclusive rights to its frequencies, so no stranger can transmit on them. Access requires a **SIM** or **eSIM** and a data plan from the operator.
 
-- Coverage depends on the distance to the cell tower and on the building: basements, metal structures and energy-efficient coated windows weaken the signal.
+- Coverage depends on the distance to the cell tower and on the building: basements and metal structures weaken the signal.
 - Uses: phones and tablets, mobile hotspots, sites with no wired internet, and **backup WAN links** that take over when the wired connection fails. Cisco Meraki **MG** cellular gateways, managed from the Meraki dashboard, provide such a cellular uplink for a site.
 - Speed and latency vary with signal strength and the number of users on the cell; data plans may have caps.
 
@@ -131,4 +131,4 @@ Cellular networks (**4G LTE**, **5G**) use **licensed** spectrum: a mobile opera
 - Coax with F-type for cable modems, BNC for legacy; RJ-11 for phone lines and DSL.
 - Fiber: immune to EMI; multimode for hundreds of meters, single-mode for kilometers; connectors LC, SC, ST, MPO; SFP modules must match the fiber.
 - Copper interference: EMI, crosstalk, attenuation. Wi-Fi interference: microwaves, Bluetooth, other networks, walls, metal, water.
-- 802.11 is unlicensed: 2.4 GHz (range, 3 channels, crowded), 5 GHz (more channels), 6 GHz (Wi-Fi 6E/7 only, WPA3). Cellular is licensed and needs a SIM or eSIM.
+- 802.11 is unlicensed: 2.4 GHz (range, 3 channels, crowded), 5 GHz (more channels), 6 GHz (Wi-Fi 6E/7 only, no WPA2). Cellular is licensed and needs a SIM or eSIM.

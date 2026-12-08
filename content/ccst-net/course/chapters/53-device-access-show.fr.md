@@ -60,9 +60,6 @@ Cisco IOS XE compte **16 niveaux de privilège**, de 0 à 15. Deux comptent en p
 
 ```text
 SW1> enable
-Password:
-SW1# show privilege
-Current privilege level is 15
 SW1# disable
 SW1>
 ```
@@ -92,7 +89,7 @@ SW1# show ip interface bref
 % Invalid input detected at '^' marker.
 ```
 
-Le caret (`^`) désigne le caractère où l'équipement a cessé de reconnaître la saisie (`bref` au lieu de `brief`). `% Incomplete command.` signifie qu'il manque des mots-clés ; `% Ambiguous command` signifie que l'abréviation correspond à plusieurs commandes (tapez plus de lettres).
+Le caret (`^`) désigne le caractère où l'équipement a cessé de reconnaître la saisie (`bref` au lieu de `brief`). `% Incomplete command.` signifie qu'il manque des mots-clés ; `show con` renvoie `% Ambiguous command: "show con"` : l'abréviation correspond à plusieurs commandes (tapez plus de lettres).
 
 <!-- section: show-commands | objectives: 5.5.1 -->
 ## Commandes show utilisées par tout technicien
@@ -129,7 +126,7 @@ GigabitEthernet1/0/2   unassigned      YES unset  down                  down
 ```text
 SW1# show interfaces status
 Port         Name               Status       Vlan       Duplex  Speed Type
-Gi1/0/1      PC-Reception       connected    10         a-full a-1000 10/100/1000BaseTX
+Gi1/0/1      PC-Reception       connected    10           full   1000 10/100/1000BaseTX
 Gi1/0/2                         notconnect   10           auto   auto 10/100/1000BaseTX
 Gi1/0/3      Printer-2          err-disabled 10           auto   auto 10/100/1000BaseTX
 ```
@@ -147,20 +144,7 @@ Vlan    Mac Address       Type        Ports
 Total Mac Addresses for this criterion: 1
 ```
 
-Dans `show ip route`, `C` marque un réseau connecté, `L` l'adresse propre de l'équipement, `S` une route statique, et `S*` avec « Gateway of last resort » la route par défaut :
-
-```text
-R1# show ip route | begin Gateway
-Gateway of last resort is 203.0.113.1 to network 0.0.0.0
-
-S*    0.0.0.0/0 [1/0] via 203.0.113.1
-      192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks
-C        192.168.10.0/24 is directly connected, GigabitEthernet0/0/1
-L        192.168.10.1/32 is directly connected, GigabitEthernet0/0/1
-      203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
-C        203.0.113.0/30 is directly connected, GigabitEthernet0/0/0
-L        203.0.113.2/32 is directly connected, GigabitEthernet0/0/0
-```
+Dans `show ip route`, `C` marque un réseau connecté, `L` l'adresse propre de l'équipement, `S` une route statique, et `S*` avec « Gateway of last resort » la route par défaut. Par exemple, un routeur dont la route par défaut pointe vers son opérateur en 203.0.113.1 affiche cette adresse comme Gateway of last resort (chapitre 42).
 
 Une **pile de commutateurs** (jusqu'à huit Catalyst 9300 reliés par des câbles de pile) se gère comme un seul équipement par son commutateur **actif** (active) ; les autres sont en attente (standby) ou membres. `show switch` liste pour chaque membre son numéro, son rôle, son adresse MAC, sa priorité (de 1 à 15, 1 par défaut), sa version et son état (`Ready` quand il fonctionne). Le numéro de membre est le premier chiffre des noms d'interface : `GigabitEthernet2/0/1` se trouve sur le commutateur 2.
 
@@ -172,5 +156,5 @@ Une **pile de commutateurs** (jusqu'à huit Catalyst 9300 reliés par des câble
 - Console : hors bande, sans IP, 9600 8N1. SSH (TCP 22) chiffre ; Telnet (TCP 23) est en clair ; RDP (TCP 3389) donne un bureau Windows ; un VPN vous place sur le réseau, puis vous utilisez SSH.
 - NMS, gestion dans le cloud et scripts collectent des données sur de nombreux équipements. Meraki : tableau de bord dans le navigateur, seules les données de gestion dans le cloud, les équipements gardent leur dernière configuration si le cloud est injoignable.
 - `>` = EXEC utilisateur (niveau 1), `#` = EXEC privilégié (niveau 15) ; `enable`, `disable`, `show privilege` ; 16 niveaux (0–15).
-- `?`, `commande ?`, complétion par Tab, abréviations uniques ; `% Invalid input` (caret), `% Incomplete command.`, `% Ambiguous command`.
+- `?`, `commande ?`, complétion par Tab, abréviations uniques ; `% Invalid input` (caret), `% Incomplete command.`, `% Ambiguous command: "show con"`.
 - Savoir quelle commande `show` répond à quelle question : `run`, `version`, `inventory`, `switch`, `cdp neighbors`, `ip interface brief`, `interfaces status`, `interfaces`, `mac address-table`, `ip route`.

@@ -21,7 +21,7 @@ Un commutateur Catalyst a des **voyants système** (pour tout l'appareil) et un 
 | Éteint | Pas de liaison, ou port désactivé par l'administrateur (shutdown) |
 | Vert fixe | Liaison présente, pas d'activité |
 | Vert clignotant | Activité : le port envoie ou reçoit des données |
-| Alternance vert-orange | Défaut de liaison : des trames en erreur (collisions, erreurs CRC, d'alignement, jabber) peuvent perturber la connectivité |
+| Alternance vert-orange | Propre au modèle : les guides Cisco ne donnent pas le même sens à ce motif pour tous les modèles, lisez-le donc dans le guide d'installation matérielle du modèle exact |
 | Orange | Port bloqué par le protocole Spanning Tree (STP), sans transmission ; peut rester orange jusqu'à 30 secondes après un changement, le temps que STP vérifie l'absence de boucle |
 
 **Autres modes**
@@ -55,7 +55,7 @@ Le commutateur a aussi un **voyant console** (vert quand le port console USB est
 
 **Console.** Un Catalyst 9200 a deux connecteurs console. La sortie va vers les deux, mais l'entrée n'est active que sur un seul, et la **console USB est prioritaire** sur la console RJ-45. La console fonctionne même quand le commutateur n'a pas d'adresse IP : c'est pourquoi les ingénieurs la demandent pendant l'installation ou quand le réseau est en panne.
 
-**PoE.** Le commutateur est l'équipement source d'alimentation ; le téléphone ou le point d'accès est l'appareil alimenté.
+**PoE.** Le commutateur fournit l'alimentation par le câble Ethernet ; le téléphone ou le point d'accès est l'**appareil alimenté** (powered device).
 
 | Norme | Nom | Puissance par port au commutateur |
 | --- | --- | --- |
@@ -85,18 +85,17 @@ Table de brassage d'une petite agence :
 
 **Cordons de brassage.** De courts cordons cuivre relient un port du panneau de brassage à un port du commutateur ; le câble horizontal derrière le panneau va jusqu'à la prise murale. Utilisez des cordons droits : les ports Catalyst détectent eux-mêmes le type de câble (Auto-MDIX, actif par défaut), si bien qu'un câble croisé n'est plus nécessaire entre commutateurs. Respectez le code couleur du site s'il existe, et étiquetez les deux extrémités.
 
-**Alimentation.** Branchez chaque bloc d'alimentation d'un appareil qui en a deux sur un circuit ou une unité de distribution électrique (PDU) différents quand c'est possible. Sur un Catalyst 9200, un emplacement d'alimentation doit recevoir un bloc ou un cache : ne laissez jamais un emplacement vide. Vérifiez que le budget PoE du commutateur couvre les appareils qu'il alimentera.
+**Alimentation.** Sur un Catalyst 9200 doté de deux blocs d'alimentation, le guide d'installation permet d'alimenter les deux blocs depuis deux phases différentes. Sur un Catalyst 9200, un emplacement d'alimentation doit recevoir un bloc ou un cache : ne laissez jamais un emplacement vide. Vérifiez que le budget PoE du commutateur couvre les appareils qu'il alimentera.
 
 **Disposition dans la baie.** Montez l'équipement le plus lourd (onduleur, gros commutateurs) en bas et remplissez la baie de bas en haut. Placez le panneau de brassage à côté du commutateur qu'il dessert pour garder des cordons courts. Respectez le sens de circulation d'air de chaque appareil, prévoyez la place du rangement des câbles et ne bouchez pas les aérations. Les hauteurs se comptent en unités de baie (U).
 
-Ordre des opérations pour une nouvelle installation :
+Étapes types d'une nouvelle installation (le guide d'installation du modèle fixe les détails, par exemple brancher le câble console avant la mise sous tension quand l'ingénieur veut suivre le premier démarrage) :
 
 1. Vérifier le schéma, la table de brassage et les étiquettes sur place.
 2. Monter les équipements dans la baie.
-3. Brancher l'alimentation, mettre sous tension et attendre que le voyant système passe au vert.
-4. Brancher les cordons et la fibre comme l'indique la table de brassage.
-5. Vérifier les voyants de port (liaison, activité, PoE) et les signaler à l'ingénieur.
-6. Mettre à jour la documentation et les étiquettes.
+3. Brancher l'alimentation, les cordons et la fibre comme l'indique la table de brassage.
+4. Une fois le voyant système au vert, vérifier les voyants de port (liaison, activité, PoE) et les signaler à l'ingénieur.
+5. Mettre à jour la documentation et les étiquettes.
 
 > **Conseil d'examen.** Quand le schéma et le câblage ne concordent pas, le schéma fourni par l'ingénieur fait foi : câblez selon le schéma et signalez l'écart, n'improvisez pas un autre port.
 
@@ -104,9 +103,9 @@ Ordre des opérations pour une nouvelle installation :
 ## Points clés
 
 - Voyant système : éteint = pas d'alimentation, vert = normal, vert clignotant = démarrage, orange = alimenté mais en défaut.
-- Voyant de port (STAT) : éteint = pas de liaison ou port désactivé, vert = liaison, vert clignotant = activité, alternance vert-orange = défaut de liaison, orange = bloqué par STP.
+- Voyant de port (STAT) : éteint = pas de liaison ou port désactivé, vert = liaison, vert clignotant = activité, orange = bloqué par STP ; l'alternance vert-orange dépend du guide du modèle.
 - Le bouton Mode choisit STAT, SPEED, DUPLX, ACTV, STACK ou PoE+ ; en mode PoE+, alternance vert-orange = alimentation refusée, orange clignotant = défaut.
 - Ports : Ethernet RJ-45, logements SFP pour transceivers (SFP 1G, SFP+ 10G, SFP28 25G, QSFP+ 40G), console (RJ-45 et USB, l'USB l'emporte), MGMT, stockage USB Type A, modules série sur les routeurs, PoE.
 - PoE 15,4 W, PoE+ 30 W, 802.3bt 60 W et 90 W par port, dans la limite d'un budget total.
 - `Gi1/0/24` : commutateur 1, ports fixes, port 24. Cordons droits, Auto-MDIX, étiquettes aux deux extrémités.
-- Équipement le plus lourd en bas, deux circuits électriques, aucun emplacement d'alimentation vide, circulation d'air et aérations dégagées.
+- Équipement le plus lourd en bas, aucun emplacement d'alimentation vide, circulation d'air et aérations dégagées.

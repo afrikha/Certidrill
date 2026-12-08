@@ -31,7 +31,7 @@ Sur les systèmes de bureau, on lance les utilitaires depuis une ligne de comman
 
 | Tâche | Windows | Linux | macOS |
 | --- | --- | --- | --- |
-| Afficher adresse IP, masque, passerelle | `ipconfig` (`/all` ajoute MAC, DHCP, DNS) | `ip addr` (`ip a`), `ip route` | `ifconfig`, `netstat -rn` |
+| Afficher adresse IP, masque, passerelle | `ipconfig` (`/all` ajoute MAC, DHCP, DNS) | `ip address` (formes courtes `ip addr`, `ip a`), `ip route` | `ifconfig`, `netstat -rn` |
 | Renouveler une adresse DHCP | `ipconfig /release`, puis `ipconfig /renew` | Reconnecter l'interface (par exemple avec `nmcli`) | Renouveler le bail dans Réglages Système, ou se reconnecter |
 | Tester l'accessibilité | `ping` (4 échos) | `ping` (tourne jusqu'à Ctrl+C ; `-c 4` pour quatre) | `ping` (tourne jusqu'à Ctrl+C) |
 | Afficher le chemin | `tracert` | `traceroute` | `traceroute` |
@@ -43,7 +43,7 @@ Sur les systèmes de bureau, on lance les utilitaires depuis une ligne de comman
 | **Android** | Settings > Network & internet > Internet, puis toucher le réseau (détails de connexion, confidentialité, paramètres IP). L'adresse MAC Wi-Fi est sous Settings > About phone ; les noms de menus varient selon le fabricant |
 | **Apple iOS / iPadOS** | Settings > Wi-Fi, puis le bouton **More Info** à côté du réseau : paramètres IP, DNS, proxy, Private Wi-Fi Address |
 
-> **Conseil d'examen.** Associez la commande au système cité dans la question : `tracert` n'existe que sous Windows, `traceroute` sous Linux et macOS ; `ipconfig /release` et `/renew` sont des commandes Windows ; `ip addr` est une commande Linux. Sur un téléphone, la réponse est un chemin dans les réglages, pas une commande.
+> **Conseil d'examen.** Associez la commande au système cité dans la question : `tracert` n'existe que sous Windows, `traceroute` sous Linux et macOS ; `ipconfig /release` et `/renew` sont des commandes Windows ; `ip address` est une commande Linux. Sur un téléphone, la réponse est un chemin dans les réglages, pas une commande.
 
 <!-- section: checking-connectivity | objectives: 3.4.1 -->
 ## Exécuter les vérifications dans l'ordre
@@ -56,33 +56,19 @@ Vérifiez de l'appareil vers l'extérieur, et arrêtez-vous à la première éta
 4. **Adresse distante** : `ping` vers une adresse hors du réseau, puis `tracert` ou `traceroute` pour voir où le chemin s'arrête.
 5. **Noms** : `nslookup` sur un nom ; si les adresses fonctionnent mais pas les noms, le problème vient du DNS.
 
-Un portable Windows qui n'atteint rien :
-
-```text
-C:\> ipconfig
-
-Windows IP Configuration
-
-Wireless LAN adapter Wi-Fi:
-
-   Autoconfiguration IPv4 Address. . : 169.254.37.112
-   Subnet Mask . . . . . . . . . . . : 255.255.0.0
-   Default Gateway . . . . . . . . . :
-```
+Un portable Windows en Wi-Fi n'atteint rien. Dans la sortie d'`ipconfig` pour son adaptateur Wi-Fi, le technicien lit une **Autoconfiguration IPv4 Address** de 169.254.37.112, un masque de sous-réseau 255.255.0.0 et une ligne **Default Gateway** vide.
 
 Une adresse dans **169.254.0.0/16** (APIPA, adressage IP privé automatique) sans passerelle signifie que le portable a demandé une adresse et qu'**aucun serveur DHCP n'a répondu**. L'association Wi-Fi a fonctionné ; cherchez du côté du DHCP, pas du mot de passe Wi-Fi. Lancez `ipconfig /release` et `ipconfig /renew` une fois la cause corrigée.
 
-Un client Linux :
+Un client Linux, vérifié avec trois commandes :
 
 ```bash
-ip addr show dev wlan0
-#   inet 192.168.1.40/24 brd 192.168.1.255 scope global dynamic wlan0
+ip address show dev wlan0
 ip route
-#   default via 192.168.1.1 dev wlan0
 ping -c 4 192.168.1.1
 ```
 
-L'adresse est dans 192.168.1.0/24 et la route par défaut pointe vers 192.168.1.1, dans le même sous-réseau : la configuration est cohérente, le test suivant porte donc sur la passerelle elle-même.
+La première commande affiche l'adresse 192.168.1.40/24 sur `wlan0` ; la deuxième affiche une route `default` via 192.168.1.1. L'adresse est dans 192.168.1.0/24 et la route par défaut pointe vers 192.168.1.1, dans le même sous-réseau : la configuration est cohérente, le test suivant porte donc sur la passerelle elle-même.
 
 | Lecture | Signification |
 | --- | --- |
@@ -123,7 +109,7 @@ Sécurité recommandée, de la plus forte à la plus faible : **WPA3-Personal** 
 
 - Terminaux : ordinateurs, appareils mobiles, téléphones IP (PoE, port PC), imprimantes et serveurs (adresses fixes), appareils IoT (interface limitée, firmware, mots de passe par défaut, VLAN ou SSID séparé).
 - Les appareils mobiles utilisent des adresses MAC privées et aléatoires par réseau (iPhone : Off, Fixed, Rotating), ce qui casse le filtrage MAC et les réservations.
-- Windows : `ipconfig /all`, `/release`, `/renew`, `ping`, `tracert`, `nslookup`, `netsh wlan show interfaces`. Linux : `ip addr`, `ip route`, `ping -c`, `traceroute`, `nmcli`. macOS : `ifconfig`, `netstat -rn`, `traceroute`.
+- Windows : `ipconfig /all`, `/release`, `/renew`, `ping`, `tracert`, `nslookup`, `netsh wlan show interfaces`. Linux : `ip address`, `ip route`, `ping -c`, `traceroute`, `nmcli`. macOS : `ifconfig`, `netstat -rn`, `traceroute`.
 - Android : Settings > Network & internet > Internet. Apple iOS : Settings > Wi-Fi > More Info.
 - Ordre : liaison, configuration IP, passerelle, adresse distante, noms. 169.254.x.x signifie aucune réponse du DHCP.
 - Un client sans fil a besoin du bon SSID, de la bonne authentification (Personal ou Enterprise) et du bon mode WPA ; préférez WPA3-Personal, puis WPA2/WPA3 transitionnel, puis WPA2 AES.

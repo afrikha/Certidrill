@@ -37,14 +37,14 @@ The **TCP/IP model** describes the protocols the internet actually uses. It has 
 
 | TCP/IP layer | OSI layers | Protocols and units |
 | --- | --- | --- |
-| Application | 7, 6 and 5 | HTTP, HTTPS, DNS, DHCP, FTP, SFTP, TFTP, NTP, SSH; data |
+| Application | 6 and 7 (RFC 1122); most courses add 5 | HTTP, HTTPS, DNS, DHCP, FTP, SFTP, TFTP, NTP, SSH; data |
 | Transport | 4 | TCP (segments), UDP (datagrams) |
 | Internet | 3 | IPv4, IPv6, ICMP; packets |
 | Network access (also called link) | 2 and 1 | Ethernet, Wi-Fi; frames and bits |
 
 Why two models? OSI is the vocabulary: people say "a layer 2 problem" or "a layer 3 switch" with OSI numbers. TCP/IP is the protocol suite that runs on every host.
 
-> **Exam trap.** The TCP/IP **application** layer covers OSI layers 5, 6 and 7, and the TCP/IP **network access** layer covers OSI layers 1 and 2. The TCP/IP **internet** layer is OSI layer 3, not "the internet" as a network.
+> **Exam trap.** The TCP/IP **application** layer covers the top of the OSI model: RFC 1122 says it combines the OSI presentation and application layers (6 and 7), and most courses also place the session layer (5) in it. The TCP/IP **network access** layer covers OSI layers 1 and 2. The TCP/IP **internet** layer is OSI layer 3, not "the internet" as a network.
 
 <!-- section: encapsulation | objectives: 1.1.1 -->
 ## Encapsulation and decapsulation
@@ -67,19 +67,19 @@ Each layer only talks to the same layer on the other side: the receiver's transp
 An **Ethernet frame** carries one packet across one link:
 
 ```text
-+----------+-----+----------+----------+------+------------+-----+
-| Preamble | SFD | Dest MAC | Src MAC  | Type | Data       | FCS |
-| 7 bytes  | 1   | 6 bytes  | 6 bytes  | 2    | 46 to 1500 | 4   |
-+----------+-----+----------+----------+------+------------+-----+
++----------+----------+------+------------+-----+
+| Dest MAC | Src MAC  | Type | Data       | FCS |
+| 6 bytes  | 6 bytes  | 2    | 46 to 1500 | 4   |
++----------+----------+------+------------+-----+
 ```
 
-- The **preamble** and the **start frame delimiter** (SFD) synchronize the receiver; they are not counted in the frame size.
+- On the wire, a **preamble** is sent before the frame; it is not counted in the frame size.
 - The **destination MAC address** comes first, so that a switch can start its decision early.
-- **Type** (EtherType) says what the frame carries: 0x0800 for IPv4, 0x86DD for IPv6, 0x0806 for ARP.
+- **Type** (EtherType) says what the frame carries: 0x0800 for IPv4 (RFC 894), 0x86DD for IPv6 (RFC 2464).
 - **Data** is the packet: 46 to 1,500 bytes. 1,500 bytes is the usual Ethernet **MTU** (maximum transmission unit).
 - The **frame check sequence** (FCS) is a CRC: the receiver recomputes it and **drops a damaged frame**. Ethernet detects errors but does not resend; TCP does that at layer 4.
 
-Without a VLAN tag, a frame is therefore 64 to 1,518 bytes long.
+Without a VLAN tag, a frame is therefore 64 to 1,518 bytes long: 18 bytes of header and FCS around 46 to 1,500 bytes of data.
 
 An **IPv4 packet** starts with a header of at least 20 bytes. The fields a technician meets:
 

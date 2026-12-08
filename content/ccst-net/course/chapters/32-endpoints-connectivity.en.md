@@ -31,7 +31,7 @@ On desktop systems you run the utilities from a command line: **Command Prompt**
 
 | Task | Windows | Linux | macOS |
 | --- | --- | --- | --- |
-| Show IP address, mask, gateway | `ipconfig` (`/all` adds MAC, DHCP, DNS) | `ip addr` (`ip a`), `ip route` | `ifconfig`, `netstat -rn` |
+| Show IP address, mask, gateway | `ipconfig` (`/all` adds MAC, DHCP, DNS) | `ip address` (short forms `ip addr`, `ip a`), `ip route` | `ifconfig`, `netstat -rn` |
 | Renew a DHCP address | `ipconfig /release`, then `ipconfig /renew` | Reconnect the interface (for example with `nmcli`) | Renew the lease in System Settings, or reconnect |
 | Test reachability | `ping` (4 echoes) | `ping` (runs until Ctrl+C; `-c 4` for four) | `ping` (runs until Ctrl+C) |
 | Show the path | `tracert` | `traceroute` | `traceroute` |
@@ -43,7 +43,7 @@ On desktop systems you run the utilities from a command line: **Command Prompt**
 | **Android** | Settings > Network & internet > Internet, then tap the network (connection details, privacy, IP settings). The Wi-Fi MAC address is under Settings > About phone; menu names vary by manufacturer |
 | **Apple iOS / iPadOS** | Settings > Wi-Fi, then the **More Info** button next to the network: IP settings, DNS, proxy, Private Wi-Fi Address |
 
-> **Exam tip.** Match the command to the system named in the question: `tracert` is Windows only, `traceroute` is Linux and macOS; `ipconfig /release` and `/renew` are Windows; `ip addr` is Linux. On a phone, the answer is a Settings path, not a command.
+> **Exam tip.** Match the command to the system named in the question: `tracert` is Windows only, `traceroute` is Linux and macOS; `ipconfig /release` and `/renew` are Windows; `ip address` is Linux. On a phone, the answer is a Settings path, not a command.
 
 <!-- section: checking-connectivity | objectives: 3.4.1 -->
 ## Running the checks in order
@@ -56,33 +56,19 @@ Check from the device outward, and stop at the first step that fails:
 4. **Remote address**: `ping` an address outside the network, then `tracert` or `traceroute` to see where the path stops.
 5. **Names**: `nslookup` a name; if addresses work but names do not, the problem is DNS.
 
-A Windows laptop that cannot reach anything:
-
-```text
-C:\> ipconfig
-
-Windows IP Configuration
-
-Wireless LAN adapter Wi-Fi:
-
-   Autoconfiguration IPv4 Address. . : 169.254.37.112
-   Subnet Mask . . . . . . . . . . . : 255.255.0.0
-   Default Gateway . . . . . . . . . :
-```
+A Windows laptop on Wi-Fi cannot reach anything. In the `ipconfig` output for its Wi-Fi adapter, the technician reads an **Autoconfiguration IPv4 Address** of 169.254.37.112, a subnet mask of 255.255.0.0 and an empty **Default Gateway** line.
 
 An address in **169.254.0.0/16** (APIPA, automatic private IP addressing) with no gateway means the laptop asked for an address and **no DHCP server answered**. The Wi-Fi association worked; look at DHCP, not at the Wi-Fi password. Run `ipconfig /release` and `ipconfig /renew` once the cause is fixed.
 
-A Linux client:
+A Linux client, checked with three commands:
 
 ```bash
-ip addr show dev wlan0
-#   inet 192.168.1.40/24 brd 192.168.1.255 scope global dynamic wlan0
+ip address show dev wlan0
 ip route
-#   default via 192.168.1.1 dev wlan0
 ping -c 4 192.168.1.1
 ```
 
-The address is in 192.168.1.0/24 and the default route points to 192.168.1.1 in the same subnet: the configuration is consistent, so the next test is the gateway itself.
+The first command shows the address 192.168.1.40/24 on `wlan0`; the second shows a `default` route via 192.168.1.1. The address is in 192.168.1.0/24 and the default route points to 192.168.1.1 in the same subnet: the configuration is consistent, so the next test is the gateway itself.
 
 | Reading | Meaning |
 | --- | --- |
@@ -123,7 +109,7 @@ Recommended security, from strongest: **WPA3-Personal**; **WPA2/WPA3 transitiona
 
 - Endpoints: computers, mobile devices, IP phones (PoE, PC port), printers and servers (fixed addresses), IoT devices (limited interface, firmware, default passwords, separate VLAN or SSID).
 - Mobile devices use private, randomized MAC addresses per network (iPhone: Off, Fixed, Rotating), which breaks MAC filtering and reservations.
-- Windows: `ipconfig /all`, `/release`, `/renew`, `ping`, `tracert`, `nslookup`, `netsh wlan show interfaces`. Linux: `ip addr`, `ip route`, `ping -c`, `traceroute`, `nmcli`. macOS: `ifconfig`, `netstat -rn`, `traceroute`.
+- Windows: `ipconfig /all`, `/release`, `/renew`, `ping`, `tracert`, `nslookup`, `netsh wlan show interfaces`. Linux: `ip address`, `ip route`, `ping -c`, `traceroute`, `nmcli`. macOS: `ifconfig`, `netstat -rn`, `traceroute`.
 - Android: Settings > Network & internet > Internet. Apple iOS: Settings > Wi-Fi > More Info.
 - Order: link, IP configuration, gateway, remote address, names. 169.254.x.x means no DHCP answer.
 - A wireless client needs the right SSID, authentication (Personal or Enterprise) and WPA mode; prefer WPA3-Personal, then WPA2/WPA3 transitional, then WPA2 AES.

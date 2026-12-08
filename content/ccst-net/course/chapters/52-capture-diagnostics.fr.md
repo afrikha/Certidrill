@@ -42,7 +42,7 @@ Wireshark utilise deux sortes de filtres :
 | Filtre | Quand il agit | Exemple |
 | --- | --- | --- |
 | **Filtre de capture** (syntaxe libpcap) | Avant la capture : les paquets qui ne correspondent pas ne sont **jamais enregistrés** | `tcp port 23 and host 192.0.2.10` |
-| **Filtre d'affichage** (syntaxe Wireshark) | Après la capture : masque des paquets à l'écran, le fichier les contient toujours | `ip.addr == 192.0.2.10`, `dns`, `tcp.port == 443` |
+| **Filtre d'affichage** (syntaxe Wireshark) | Après la capture : masque des paquets à l'écran, le fichier les contient toujours | `ip.addr == 192.0.2.10`, `dns`, `tcp` |
 
 La fenêtre principale affiche la **liste des paquets** (une ligne par paquet : No., Time, Source, Destination, Protocol, Length, Info), le **détail du paquet** (couches décodées) et les **octets du paquet** (hexadécimal).
 
@@ -55,17 +55,16 @@ La fenêtre principale affiche la **liste des paquets** (une ligne par paquet : 
 
 | Système | Comportement par défaut | Options utiles |
 | --- | --- | --- |
-| Windows | Envoie **4** requêtes, attend 4 secondes (4000 ms) chaque réponse | `/t` en continu jusqu'à Ctrl+C, `/n` nombre, `/a` résoudre l'adresse en nom, `/4` ou `/6` |
+| Windows | Envoie **4** requêtes, attend 4 secondes (4000 ms) chaque réponse | `/t` en continu jusqu'à interruption (Ctrl+Pause affiche les statistiques, Ctrl+C arrête), `/n` nombre, `/a` résoudre l'adresse en nom, `/4` ou `/6` (utiles seulement quand la cible est un nom) |
 | Linux, macOS | Envoie en continu jusqu'à **Ctrl+C**, puis affiche les statistiques (perte de paquets) | `-c` nombre |
 
 ```text
-C:\> ping 192.168.1.1
-
-Pinging 192.168.1.1 with 32 bytes of data:
-Reply from 192.168.1.1: bytes=32 time=2ms TTL=64
-Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
-Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
-Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
+C:\>ping fs1.example.com
+Pinging fs1.example.com [192.168.1.20] with 32 bytes of data:
+Reply from 192.168.1.20: bytes=32 time=2ms TTL=128
+Reply from 192.168.1.20: bytes=32 time=1ms TTL=128
+Reply from 192.168.1.20: bytes=32 time=1ms TTL=128
+Reply from 192.168.1.20: bytes=32 time=1ms TTL=128
 ```
 
 | Résultat | Signification |
@@ -86,8 +85,10 @@ Testez de proche en proche : bouclage `127.0.0.1` (pile TCP/IP), adresse du PC, 
 | Windows | `ipconfig /all` | Ajoute l'adresse MAC (physique), le serveur DHCP, les durées du bail, les serveurs DNS |
 | Windows | `ipconfig /release`, `ipconfig /renew` | Libère puis redemande une adresse DHCP |
 | Windows | `ipconfig /flushdns` | Vide le cache du client DNS |
-| Linux | `ip address` (`ip a`), `ip route` | Adresses de chaque interface ; table de routage avec la passerelle `default via` |
+| Linux | `ip address` (`ip addr`, `ip a`), `ip route` | Adresses de chaque interface ; table de routage avec la passerelle `default via` |
 | macOS (et anciens Linux) | `ifconfig` | Adresses et adresse MAC de chaque interface |
+
+Un extrait d'`ipconfig` sur un PC qui n'obtient aucune réponse DHCP :
 
 ```text
 C:\> ipconfig
@@ -120,14 +121,15 @@ Ce PC a une adresse **APIPA** (`169.254.0.0/16`) et pas de passerelle : il a dem
 | `traceroute` sous Linux | Datagrammes **UDP** vers des ports élevés (à partir de 33434), trois par saut | `-I` ICMP Echo, `-T` TCP SYN (conçu pour traverser les pare-feu) |
 
 ```text
-C:\> tracert /d 203.0.113.50
+C:\> tracert /d partner.example.com
 
-Tracing route to 203.0.113.50 over a maximum of 30 hops
+Tracing route to partner.example.com [203.0.113.50]
+over a maximum of 30 hops:
 
-  1     1 ms    <1 ms    <1 ms  192.168.1.1
-  2     9 ms     8 ms    10 ms  198.51.100.1
-  3     *        *        *     Request timed out.
-  4     *        *        *     Request timed out.
+ 1    <1 ms    <1 ms    <1 ms  192.168.1.1
+ 2     9 ms     8 ms    10 ms  198.51.100.1
+ 3     *        *        *     Request timed out.
+ 4     *        *        *     Request timed out.
 ```
 
 Un astérisque (`*`) signifie aucune réponse dans le délai (4 secondes sous Windows). Ici, le chemin s'arrête après `198.51.100.1` : la panne, ou un filtrage, se trouve sur ce routeur ou au-delà. Des astérisques sur **un seul saut intermédiaire** alors que les sauts suivants et la destination répondent sont normaux : ce routeur n'envoie simplement pas de messages Time Exceeded.
@@ -169,7 +171,7 @@ Les pare-feu filtrent souvent les protocoles qu'utilisent les outils de diagnost
 - Étapes d'une capture : choisir l'interface, démarrer, reproduire, arrêter, File → Save. Format par défaut `.pcapng` (depuis la 1.8) ; `.pcap` pour les outils libpcap. Ouverture par File → Open ou glisser-déposer ; le type est détecté automatiquement.
 - Les filtres de capture écartent des paquets avant l'enregistrement ; les filtres d'affichage les masquent seulement.
 - `ping` : 4 requêtes sous Windows, en continu sous Linux et macOS. `Request timed out` peut venir d'un pare-feu ; l'adresse IP répond mais pas le nom = DNS.
-- `ipconfig /all` (MAC, DHCP, DNS), `/release`, `/renew`, `/flushdns` ; `ip a` et `ip route` sous Linux ; `ifconfig` sous macOS. `169.254.x.x` = aucune réponse DHCP.
+- `ipconfig /all` (MAC, DHCP, DNS), `/release`, `/renew`, `/flushdns` ; `ip address` (`ip a`) et `ip route` sous Linux ; `ifconfig` sous macOS. `169.254.x.x` = aucune réponse DHCP.
 - `tracert` (ICMP) et `traceroute` (UDP par défaut) augmentent le TTL ; `*` = aucune réponse ; 30 sauts au maximum par défaut.
 - `nslookup <name> [<server>]` : `Nonexistent domain` ou `timed out`.
 - Les pare-feu bloquent l'ICMP, les sondes UDP ou le DNS : vérifiez avec la vraie application avant de déclarer un hôte arrêté.

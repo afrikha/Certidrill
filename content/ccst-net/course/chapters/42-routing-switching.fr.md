@@ -31,22 +31,7 @@ La **passerelle par défaut** est l'adresse de l'interface du routeur (ou du com
 | Passerelle correcte mais ne répond pas au `ping` | Interface du routeur hors service, câblage, mauvais VLAN, ou ICMP filtré |
 | Tous les hôtes du sous-réseau perdent Internet en même temps | La passerelle elle-même ou sa liaison amont, pas les hôtes |
 
-Un routeur a lui aussi une passerelle par défaut : sa **route par défaut**, utilisée pour toute destination pour laquelle il n'a pas de route plus précise. `show ip route` l'appelle « Gateway of last resort » :
-
-```text
-R1# show ip route | begin Gateway
-Gateway of last resort is 203.0.113.1 to network 0.0.0.0
-
-S*    0.0.0.0/0 [1/0] via 203.0.113.1
-      192.168.10.0/24 is variably subnetted, 2 subnets, 2 masks
-C        192.168.10.0/24 is directly connected, GigabitEthernet0/0/1
-L        192.168.10.1/32 is directly connected, GigabitEthernet0/0/1
-      203.0.113.0/24 is variably subnetted, 2 subnets, 2 masks
-C        203.0.113.0/30 is directly connected, GigabitEthernet0/0/0
-L        203.0.113.2/32 is directly connected, GigabitEthernet0/0/0
-```
-
-`C` marque un réseau connecté à une interface de R1 (local pour le routeur), `L` l'adresse propre du routeur sur ce réseau, et `S*` la route statique par défaut vers l'opérateur en 203.0.113.1. Les hôtes de 192.168.10.0/24 utilisent 192.168.10.1 comme passerelle.
+Un routeur a lui aussi une passerelle par défaut : sa **route par défaut**, utilisée pour toute destination pour laquelle il n'a pas de route plus précise. `show ip route` l'appelle « Gateway of last resort ». Exemple décrit : R1 relie le réseau local 192.168.10.0/24 (sa propre adresse 192.168.10.1) et une liaison vers l'opérateur ; sa table de routage liste les deux réseaux connectés et une route statique par défaut, si bien que la Gateway of last resort est le routeur de l'opérateur, 203.0.113.1. Les hôtes de 192.168.10.0/24 utilisent 192.168.10.1 comme passerelle ; R1 envoie à 203.0.113.1 tout ce pour quoi il n'a pas de route précise.
 
 <!-- section: layer2-layer3-switches | objectives: 4.4.1 -->
 ## Commutateurs de couche 2 et de couche 3
@@ -119,9 +104,9 @@ Un **VLAN** découpe un commutateur physique en réseaux logiques séparés. Cha
 
 | Terme | Signification |
 | --- | --- |
-| **VLAN 1** | VLAN par défaut : chaque port en fait partie tant qu'il n'est pas affecté ailleurs |
+| **VLAN 1** | VLAN par défaut, créé par le commutateur au démarrage ; il ne peut pas être supprimé |
 | Identifiants de VLAN | Plage normale 1–1005 (1002–1005 réservés), plage étendue 1006–4094 |
-| **Port d'accès** | Porte un seul VLAN, pour un terminal |
+| **Port d'accès** | Configuré pour porter un seul VLAN, pour un terminal (sur un Catalyst 9300, le mode de port par défaut est dynamic auto, pas access) |
 | **Port trunk** | Porte plusieurs VLAN entre commutateurs, routeurs ou points d'accès, avec une étiquette IEEE 802.1Q qui indique le VLAN de chaque trame |
 | VLAN voix | Second VLAN sur un port d'accès, pour un téléphone IP, tandis que le PC branché derrière reste dans le VLAN de données |
 
@@ -130,12 +115,11 @@ Usages typiques : séparer le personnel, les invités, les téléphones, les imp
 ```text
 SW1# show interfaces status
 Port         Name               Status       Vlan       Duplex  Speed Type
-Gi1/0/1      PC-Accounting      connected    10         a-full a-1000 10/100/1000BaseTX
-Gi1/0/2      Printer-2F         notconnect   10           auto   auto 10/100/1000BaseTX
-Gi1/0/5      Guest-Kiosk        connected    30         a-full  a-100 10/100/1000BaseTX
+Gi1/0/1      PC-Accounting      connected    10           full   1000 10/100/1000BaseTX
+Gi1/0/5      Guest-Kiosk        connected    30           full   1000 10/100/1000BaseTX
 ```
 
-La colonne `Vlan` indique le VLAN de chaque port d'accès (`trunk` pour un trunk). Un ordinateur déplacé sur le port invités Gi1/0/5 reçoit une adresse invité et perd l'accès aux serveurs internes : le câble est bon, c'est le VLAN qui diffère.
+La colonne `Vlan` indique le VLAN de chaque port d'accès. Un ordinateur déplacé sur le port invités Gi1/0/5 reçoit une adresse invité et perd l'accès aux serveurs internes : le câble est bon, c'est le VLAN qui diffère.
 
 <!-- section: key-points -->
 ## Points clés
@@ -146,4 +130,4 @@ La colonne `Vlan` indique le VLAN de chaque port d'accès (`trunk` pour un trunk
 - Commutateur de couche 2 : achemine selon la MAC dans un VLAN. Commutateur de couche 3 : route aussi entre VLAN avec des SVI et `ip routing`. Routeur : bordure, WAN, NAT.
 - Table MAC : apprendre la source, acheminer selon la destination, inonder les inconnues et les diffusions dans le VLAN, vieillissement 300 s par défaut.
 - Filtrage MAC : port security sur les commutateurs (par défaut une adresse, shutdown), listes d'autorisation ou de blocage sur les routeurs domestiques ; facile à contourner, cassé par les adresses Wi-Fi privées.
-- VLAN = domaine de diffusion ; VLAN 1 par défaut ; port d'accès = un VLAN, trunk 802.1Q = plusieurs ; le trafic entre VLAN doit être routé.
+- VLAN = domaine de diffusion ; VLAN 1 est le VLAN par défaut ; port d'accès = un VLAN, trunk 802.1Q = plusieurs ; le trafic entre VLAN doit être routé.

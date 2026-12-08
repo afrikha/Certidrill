@@ -56,7 +56,7 @@ Autres plages que vous rencontrerez :
 | `100.64.0.0/10` | Espace d'adressage partagé utilisé par les opérateurs pour la NAT à grande échelle (carrier-grade NAT) ; ni privé ni public |
 | `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` | Réservées à la documentation et aux exemples |
 
-Une adresse APIPA est un symptôme, pas une configuration :
+Une adresse APIPA est un symptôme, pas une configuration (extrait de la sortie d'`ipconfig` ; les lignes IPv6 sont omises) :
 
 ```text
 C:\> ipconfig
@@ -83,9 +83,9 @@ Les adresses privées ne peuvent pas circuler sur Internet : le routeur ou le pa
 | **NAT statique** | Une adresse privée vers une adresse publique, de façon permanente | Un serveur qui doit être joignable depuis Internet |
 | **NAT dynamique** | Des adresses privées vers un pool d'adresses publiques, au premier arrivé | Rare aujourd'hui |
 | **PAT** (Port Address Translation, surcharge NAT ou overload) | De nombreuses adresses privées vers **une seule** adresse publique, distinguées par les numéros de port source | Tous les routeurs domestiques et la plupart des bureaux |
-| **Redirection de port** (port forwarding) | Une adresse et un port publics vers un hôte et un port internes | Publier un service derrière un routeur domestique |
+| **Redirection de port** (port forwarding) | Une adresse et un port publics vers un hôte et un port internes ; le port interne peut différer du port public | Publier un service derrière un routeur domestique |
 
-Cisco nomme les adresses du point de vue du réseau interne : l'adresse **inside local** est l'adresse attribuée à l'hôte interne (en général privée) ; l'adresse **inside global** est l'adresse publique qui le représente à l'extérieur. **Outside local** et **outside global** décrivent l'hôte distant.
+Cisco nomme les adresses du point de vue du réseau interne : l'adresse **inside local** est l'adresse attribuée à l'hôte interne (en général privée) ; l'adresse **inside global** est l'adresse publique qui le représente à l'extérieur. **Outside local** et **outside global** décrivent l'hôte distant ; quand le routeur ne traduit aucune adresse externe, le cas habituel, l'adresse outside local est identique à l'adresse outside global.
 
 Conséquences pour un technicien :
 
@@ -121,6 +121,8 @@ Un **calculateur de sous-réseau** (Subnet Calculator, site web ou application) 
 
 **Même sous-réseau ou non ?** Deux hôtes ne communiquent directement que s'ils sont dans le même sous-réseau ; sinon, ils passent par la **passerelle par défaut**. Les hôtes `192.168.1.100/25` et `192.168.1.130/25` sont dans des sous-réseaux **différents** (`.0` à `.127` et `.128` à `.255`) : il leur faut un routeur, même s'ils sont branchés sur le même commutateur.
 
+Un extrait d'`ipconfig` sur un hôte du sous-réseau `.64/26` :
+
 ```text
 C:\> ipconfig
 
@@ -132,7 +134,7 @@ Ethernet adapter Ethernet:
    Default Gateway . . . . . . . . . : 192.168.10.65
 ```
 
-La passerelle `192.168.10.65` est dans le sous-réseau de l'hôte (`.64/26`) : la configuration est cohérente. Une passerelle `192.168.10.1` avec ce masque serait hors du sous-réseau, et l'hôte ne pourrait joindre aucun réseau distant.
+La passerelle `192.168.10.65` est dans le sous-réseau de l'hôte (`.64/26`) : la configuration est cohérente. Une passerelle `192.168.10.1` avec ce masque serait hors du sous-réseau : le réglage est faux, car une passerelle par défaut doit se trouver dans le sous-réseau de l'hôte. Les destinations distantes échouent alors en général, mais le symptôme exact dépend du système d'exploitation, et un routeur qui répond aux requêtes ARP pour d'autres adresses (proxy ARP) peut masquer l'erreur.
 
 > **Piège d'examen.** Les hôtes utilisables valent 2 puissance h **moins 2** : un `/28` donne 14 hôtes, pas 16. Les adresses de réseau et de diffusion ne peuvent jamais être attribuées à un hôte.
 

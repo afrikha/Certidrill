@@ -6,17 +6,17 @@ Un technicien de support doit reconnaître d'un coup d'œil un câble ou un conn
 Le câble Ethernet compte **quatre paires** de fils de cuivre, chaque paire étant **torsadée** pour annuler les interférences. Deux familles :
 
 - **UTP** (paire torsadée non blindée) : le câble de bureau habituel, bon marché et souple.
-- **STP** (paire torsadée blindée) : ajoute un feuillard ou une tresse autour des paires pour les lieux bruyants comme les usines ; le blindage doit être relié à la terre.
+- **STP** (paire torsadée blindée) : ajoute un blindage métallique autour des paires pour les lieux bruyants comme les usines ; le blindage doit être relié à la terre.
 
 Les câbles sont classés par **catégorie** :
 
 | Catégorie | Usage Ethernet typique | Longueur maximale |
 | --- | --- | --- |
 | Cat 5e | 1 Gbit/s (1000BASE-T) | 100 m |
-| Cat 6 | 1 Gbit/s ; 10 Gbit/s seulement sur de courtes distances | 100 m à 1 Gbit/s, 55 m à 10 Gbit/s |
+| Cat 6 | 1 Gbit/s ; 10 Gbit/s seulement sur de courtes distances | 100 m à 1 Gbit/s ; 55 m à 10 Gbit/s selon le guide d'installation des Catalyst 9200 de Cisco |
 | Cat 6a | 10 Gbit/s (10GBASE-T) | 100 m |
 
-La limite de **100 m (328 pieds)** s'applique à l'ensemble du canal cuivre, cordons de brassage compris, quelle que soit la catégorie. Au-delà, intercalez un commutateur ou passez à la fibre.
+La limite de **100 m (328 pieds)** s'applique à l'ensemble du canal cuivre, cordons de brassage compris, quelle que soit la catégorie : le guide des Catalyst 9200 compte au plus 90 m de câble à conducteurs rigides plus deux cordons de brassage de 5 m chacun au maximum. Pour 10 Gbit/s sur 100 m, choisissez la Cat 6a, la catégorie que le tableau donne pour le 10GBASE-T sur toute la longueur. Au-delà, intercalez un commutateur ou passez à la fibre.
 
 Le connecteur est le **RJ-45** (8 positions, 8 contacts). Les fils suivent l'ordre des couleurs **T568A** ou **T568B** :
 
@@ -29,7 +29,7 @@ Le connecteur est le **RJ-45** (8 positions, 8 contacts). Les fils suivent l'ord
 <!-- section: coax-rj11 | objectives: 3.1.1 -->
 ## Câble coaxial et RJ-11
 
-Le **câble coaxial** comporte un conducteur central en cuivre, un isolant, une tresse de blindage et une gaine. Il amène aujourd'hui l'**internet par câble** et la télévision dans les logements, du fournisseur jusqu'au **modem câble**, avec un connecteur à visser de **type F**. Le connecteur à baïonnette **BNC** se trouve sur l'ancien Ethernet et sur le matériel vidéo.
+Le **câble coaxial** comporte un conducteur central en cuivre, un isolant, une tresse de blindage et une gaine. Il amène aujourd'hui l'**internet par câble** et la télévision dans les logements, du fournisseur jusqu'au **modem câble**, avec un connecteur à visser de **type F**. Le connecteur **BNC** se trouve sur l'ancien Ethernet et sur le matériel vidéo.
 
 Le **RJ-11** est un connecteur plus petit, à 6 positions, en général avec 2 contacts (une paire), pour les **lignes téléphoniques analogiques** et les modems **DSL**. Il ressemble à un RJ-45 étroit.
 
@@ -53,15 +53,15 @@ La **fibre** transporte de la lumière dans un cœur en verre. Elle va beaucoup 
 | Source lumineuse | En général 850 nm (LED ou laser VCSEL) | Laser, 1310 ou 1550 nm |
 | Distance | Centaines de mètres | Kilomètres |
 | Usage typique | Dans un bâtiment ou un centre de données | Entre bâtiments, campus, liaisons opérateur |
-| Exemple (fiche technique SFP Cisco) | 1000BASE-SX : 220 m à 1 000 m selon la qualité de la fibre | 1000BASE-LX/LH : 10 km |
+| Exemple (fiche technique SFP Cisco) | 1000BASE-SX : 220 m à 1 000 m selon la qualité de la fibre | 1000BASE-LX/LH : 10 km (sur multimode, jusqu'à 550 m seulement avec un cordon de conditionnement de mode) |
 
 Connecteurs fibre :
 
 | Connecteur | Aspect | Usage |
 | --- | --- | --- |
 | **LC** | Petit carré à loquet ; en général par paire (duplex) | Le plus courant aujourd'hui, sur les modules SFP |
-| **SC** | Carré plus grand, à pousser-tirer | Panneaux de brassage, équipements d'opérateur |
-| **ST** | Rond, à baïonnette (quart de tour) | Installations anciennes |
+| **SC** | Connecteur carré plus grand | Panneaux de brassage, équipements d'opérateur |
+| **ST** | Connecteur rond | Installations anciennes |
 | **MPO** | Rectangulaire, 12 fibres dans un connecteur (MPO-12) | Optiques parallèles à 40 et 100 Gbit/s dans les centres de données |
 
 > **Conseil d'examen.** Choisissez la fibre quand le besoin mentionne une **longue distance** (au-delà de 100 m), du **bruit électrique** (atelier d'usine, gaine d'ascenseur), une liaison **entre bâtiments** (aucune liaison électrique entre eux) ou un **très haut débit**. Choisissez la monomode pour des kilomètres, la multimode pour des liaisons dans un bâtiment.
@@ -88,25 +88,25 @@ Le Wi-Fi (IEEE **802.11**) utilise des bandes radio **sans licence** : chacun pe
 | --- | --- | --- | --- |
 | **2,4 GHz** | Plus longue portée, traverse mieux les murs | Seulement 3 canaux sans chevauchement (1, 6, 11) ; encombrée | 802.11b/g/n/ax |
 | **5 GHz** | Portée plus courte | Beaucoup plus de canaux ; certains doivent éviter les radars (DFS) | 802.11a/n/ac/ax |
-| **6 GHz** | Portée la plus courte | Bande la plus large et la plus dégagée ; appareils Wi-Fi 6E et Wi-Fi 7 uniquement ; WPA3 obligatoire | 802.11ax (Wi-Fi 6E), 802.11be (Wi-Fi 7) |
+| **6 GHz** | Portée la plus courte | Bande la plus large et la plus dégagée ; appareils Wi-Fi 6E et Wi-Fi 7 uniquement ; WPA2 non autorisé (WPA3 ou Enhanced Open) | 802.11ax (Wi-Fi 6E), 802.11be (Wi-Fi 7) |
 
 Noms Wi-Fi : Wi-Fi 4 = 802.11n, Wi-Fi 5 = 802.11ac, Wi-Fi 6 et 6E = 802.11ax, Wi-Fi 7 = 802.11be.
 
 **Sources d'interférences sans fil :**
 
-- Les autres appareils de la bande 2,4 GHz : **fours à micro-ondes**, appareils **Bluetooth**, téléphones sans fil, babyphones, caméras sans fil.
+- Les appareils qui ne sont pas du Wi-Fi : **fours à micro-ondes** et babyphones dans la bande 2,4 GHz, ainsi que les appareils **Bluetooth**, téléphones sans fil et caméras sans fil que Meraki cite parmi les sources d'interférences courantes.
 - Les **autres réseaux Wi-Fi** sur le même canal ou sur des canaux qui se chevauchent (interférences cocanal et de canal adjacent), fréquentes dans les immeubles.
 - Les **obstacles** qui absorbent ou réfléchissent le signal : murs en béton et en brique, **métal** (ascenseurs, armoires de rangement, vitrages à revêtement métallique), **eau** (aquariums, foule). Les fréquences élevées sont davantage affaiblies.
 - Les radars sur les canaux DFS de la bande 5 GHz obligent le point d'accès à changer de canal.
 
-> **Piège d'examen.** Un ordinateur portable Wi-Fi 6 (pas 6E) ne voit pas un réseau proposé uniquement en 6 GHz, et la bande 6 GHz n'accepte pas une sécurité WPA2 seule. Une fréquence plus élevée signifie aussi **moins** de portée, pas plus.
+> **Piège d'examen.** Un ordinateur portable dont l'adaptateur Wi-Fi 6 n'est pas compatible 6E (il ne gère que 2,4 et 5 GHz) ne voit pas un réseau proposé uniquement en 6 GHz. Les clients en 6 GHz doivent prendre en charge WPA3 : WPA2 n'est pas autorisé en 6 GHz, même quand le point d'accès propose un SSID en mode de transition WPA2/WPA3 qui n'utilise WPA2 qu'en 2,4 et 5 GHz. Une fréquence plus élevée signifie aussi **moins** de portée, pas plus.
 
 <!-- section: cellular | objectives: 3.2.1 -->
 ## Technologies cellulaires
 
 Les réseaux cellulaires (**4G LTE**, **5G**) utilisent des fréquences **sous licence** : un opérateur mobile achète des droits exclusifs sur ses fréquences, si bien qu'aucun tiers ne peut y émettre. L'accès exige une carte **SIM** ou une **eSIM** et un forfait de données de l'opérateur.
 
-- La couverture dépend de la distance à l'antenne relais et du bâtiment : sous-sols, structures métalliques et vitrages isolants à revêtement affaiblissent le signal.
+- La couverture dépend de la distance à l'antenne relais et du bâtiment : sous-sols et structures métalliques affaiblissent le signal.
 - Usages : téléphones et tablettes, points d'accès mobiles, sites sans internet filaire et **liaisons WAN de secours** qui prennent le relais quand la connexion filaire tombe. Les passerelles cellulaires Cisco Meraki **MG**, gérées depuis le tableau de bord Meraki, fournissent une telle liaison montante cellulaire à un site.
 - Le débit et la latence varient avec la force du signal et le nombre d'utilisateurs de la cellule ; les forfaits peuvent être plafonnés.
 
@@ -131,4 +131,4 @@ Les réseaux cellulaires (**4G LTE**, **5G**) utilisent des fréquences **sous l
 - Coaxial avec connecteur de type F pour les modems câble, BNC pour l'ancien matériel ; RJ-11 pour les lignes téléphoniques et le DSL.
 - Fibre : insensible aux EMI ; multimode pour des centaines de mètres, monomode pour des kilomètres ; connecteurs LC, SC, ST, MPO ; les modules SFP doivent correspondre à la fibre.
 - Interférences sur le cuivre : EMI, diaphonie, atténuation. Interférences Wi-Fi : micro-ondes, Bluetooth, autres réseaux, murs, métal, eau.
-- 802.11 est sans licence : 2,4 GHz (portée, 3 canaux, encombrée), 5 GHz (plus de canaux), 6 GHz (Wi-Fi 6E/7 uniquement, WPA3). Le cellulaire est sous licence et exige une SIM ou une eSIM.
+- 802.11 est sans licence : 2,4 GHz (portée, 3 canaux, encombrée), 5 GHz (plus de canaux), 6 GHz (Wi-Fi 6E/7 uniquement, pas de WPA2). Le cellulaire est sous licence et exige une SIM ou une eSIM.

@@ -11,11 +11,11 @@ Quand un utilisateur dit « le réseau est lent », le technicien doit savoir qu
 
 Le débit est toujours inférieur à la bande passante. Les raisons habituelles :
 
-- **La surcharge des protocoles.** Chaque trame porte des en-têtes, la FCS, le préambule et un intervalle entre trames. En Ethernet gigabit, un transfert TCP unique plafonne vers 940 Mbit/s, même sans autre trafic.
+- **La surcharge des protocoles.** Chaque trame et chaque paquet portent des en-têtes et une FCS qui ne sont pas des données utiles. En Ethernet gigabit, un transfert TCP unique plafonne vers 940 Mbit/s, même sans autre trafic.
 - **Le goulot d'étranglement.** Un chemin de bout en bout n'est pas plus rapide que sa liaison la plus lente : un portable branché sur un port à 1 Gbit/s derrière une ligne internet à 100 Mbit/s ne peut pas télécharger depuis internet à plus de 100 Mbit/s.
 - **Les supports partagés.** Les clients Wi-Fi se partagent le temps d'antenne de leur point d'accès, et un signal faible réduit le débit du client.
 - **La congestion et les erreurs.** Des files pleines suppriment des paquets ; les trames endommagées sont supprimées ; TCP retransmet et ralentit.
-- **Une non-concordance de duplex ou un port négocié à une vitesse inférieure** (par exemple 100 Mbit/s au lieu de 1 Gbit/s à cause d'une paire de câble endommagée).
+- **Une non-concordance de duplex ou un port négocié à une vitesse inférieure** (par exemple un port gigabit monté à 100 Mbit/s : vérifiez la vitesse négociée).
 - **Les terminaux.** Un disque lent, un processeur occupé ou une ancienne carte réseau limitent le résultat.
 
 > **Piège d'examen.** La bande passante s'exprime en **bits** par seconde, la taille des fichiers souvent en **octets**. Divisez les bits par 8 : 100 Mbit/s font au plus 12,5 Mo/s, et un fichier de 1 Go demande au moins 80 secondes sur cette liaison.
@@ -27,7 +27,7 @@ La **latence** est le temps dont un paquet a besoin pour aller de la source à l
 
 | Délai | Cause | Augmente avec |
 | --- | --- | --- |
-| **Propagation** | Le signal voyage à une vitesse finie (environ 200 000 km/s dans la fibre, soit environ 5 ms par 1 000 km) | La distance |
+| **Propagation** | Le signal voyage à une vitesse finie (environ 200 000 km/s dans la fibre, soit environ 5 à 6 ms par 1 000 km ; le guide de Cisco sur le délai retient environ 6 µs par km, d'après l'UIT-T G.114) | La distance |
 | **Sérialisation** (transmission) | Placer tous les bits d'une trame sur le support | La taille de la trame, une vitesse de liaison plus faible (1 500 octets prennent 12 µs à 1 Gbit/s, 1,2 ms à 10 Mbit/s) |
 | **Mise en file d'attente** | L'attente dans la mémoire tampon de sortie d'un routeur ou d'un commutateur chargé | La congestion |
 | **Traitement** | Un équipement qui lit l'en-tête et choisit la sortie | La charge de l'équipement |
@@ -41,21 +41,15 @@ Termes associés :
 Une bande passante élevée ne signifie pas une latence faible : une liaison par satellite géostationnaire peut offrir une bonne bande passante mais un aller-retour d'environ une demi-seconde ou plus, car le signal parcourt environ 36 000 km pour monter jusqu'au satellite et 36 000 km pour redescendre, dans chaque sens.
 
 ```text
-C:\> ping 192.0.2.10
-
-Pinging 192.0.2.10 with 32 bytes of data:
+C:\>ping srv1.example.com
+Pinging srv1.example.com [192.0.2.10] with 32 bytes of data:
 Reply from 192.0.2.10: bytes=32 time=24ms TTL=54
 Reply from 192.0.2.10: bytes=32 time=60ms TTL=54
 Reply from 192.0.2.10: bytes=32 time=24ms TTL=54
 Reply from 192.0.2.10: bytes=32 time=88ms TTL=54
-
-Ping statistics for 192.0.2.10:
-    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
-Approximate round trip times in milli-seconds:
-    Minimum = 24ms, Maximum = 88ms, Average = 49ms
 ```
 
-Aucun paquet n'est perdu, mais le RTT oscille entre 24 et 88 ms : une gigue élevée, qui correspond à un utilisateur qui se plaint d'appels saccadés alors que les pages web se chargent bien.
+Les quatre requêtes obtiennent une réponse, mais le RTT oscille entre 24 et 88 ms : une gigue élevée, qui correspond à un utilisateur qui se plaint d'appels saccadés alors que les pages web se chargent bien.
 
 > **Piège d'examen.** « Les téléchargements sont rapides mais les appels vidéo se coupent » désigne la **latence, la gigue ou la perte**, pas un manque de bande passante. « Les appels sont bons mais les gros fichiers se copient lentement » désigne le **débit**.
 

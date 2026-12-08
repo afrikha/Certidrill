@@ -21,7 +21,7 @@ A Catalyst switch has **system LEDs** (whole device) and one **port LED** per po
 | Off | No link, or the port was administratively shut down |
 | Solid green | Link present, no activity |
 | Blinking green | Activity: the port is sending or receiving data |
-| Alternating green-amber | Link fault: error frames (collisions, CRC, alignment, jabber errors) can affect connectivity |
+| Alternating green-amber | Model-specific: Cisco guides do not give this pattern the same meaning for every model, so read it in the hardware installation guide of the exact model |
 | Amber | Port blocked by Spanning Tree Protocol (STP), not forwarding; can stay amber up to 30 seconds after a change while STP checks for loops |
 
 **Other modes**
@@ -55,7 +55,7 @@ The switch also has a **console LED** (green when the USB console port is in use
 
 **Console.** A Catalyst 9200 has two console connectors. Output goes to both, but input is active on only one, and the **USB console takes precedence** over the RJ-45 console. The console works even when the switch has no IP address, which is why engineers ask for it during installation or when the network is down.
 
-**PoE.** The switch is the power sourcing equipment; the phone or access point is the powered device.
+**PoE.** The switch supplies the power over the Ethernet cable; the phone or access point is the **powered device**.
 
 | Standard | Name | Power per port at the switch |
 | --- | --- | --- |
@@ -85,18 +85,17 @@ A port map for a small branch:
 
 **Patch cables.** Short copper patch cords connect a patch panel port to a switch port; the horizontal cable behind the panel goes to the wall jack. Use straight-through cords: Catalyst ports detect the cable type themselves (Auto-MDIX, on by default), so crossover cables are no longer needed between switches. Follow the site's color code if there is one, and label both ends.
 
-**Power.** Plug each power supply of a device with two supplies into a different circuit or power distribution unit when available. On a Catalyst 9200, a supply slot must hold a supply or a blank cover: never leave a slot empty. Check that the switch's PoE budget covers the devices it will power.
+**Power.** On a Catalyst 9200 with two power supply modules, the installation guide allows the two modules to be powered from two different phases. On a Catalyst 9200, a supply slot must hold a supply or a blank cover: never leave a slot empty. Check that the switch's PoE budget covers the devices it will power.
 
 **Rack layout.** Mount the heaviest equipment (UPS, large switches) at the bottom and load the rack from the bottom up. Place the patch panel next to the switch it serves to keep cords short. Respect each device's airflow direction, leave room for cable management, and do not block the vents. Heights are counted in rack units (U).
 
-Order of work for a new installation:
+Typical steps for a new installation (the installation guide of the model sets the details, such as connecting the console cable before power-on when the engineer wants to watch the first boot):
 
 1. Check the diagram, the port map and the labels on site.
 2. Mount the devices in the rack.
-3. Connect power, then power on and wait for the system LED to turn green.
-4. Connect the patch cords and fiber as the port map says.
-5. Check the port LEDs (link, activity, PoE) and report them to the engineer.
-6. Update the documentation and labels.
+3. Connect power and the patch cords and fiber as the port map says.
+4. Once the system LED is green, check the port LEDs (link, activity, PoE) and report them to the engineer.
+5. Update the documentation and labels.
 
 > **Exam tip.** When a diagram and the cabling disagree, the diagram given by the engineer is the reference: cable to it and report the difference, do not improvise a different port.
 
@@ -104,9 +103,9 @@ Order of work for a new installation:
 ## Key points
 
 - System LED: off = no power, green = normal, blinking green = booting, amber = power but fault.
-- Port LED (STAT): off = no link or shut down, green = link, blinking green = activity, alternating green-amber = link fault, amber = blocked by STP.
+- Port LED (STAT): off = no link or shut down, green = link, blinking green = activity, amber = blocked by STP; alternating green-amber depends on the model's guide.
 - The Mode button selects STAT, SPEED, DUPLX, ACTV, STACK or PoE+; in PoE+ mode, alternating green-amber = power denied, blinking amber = fault.
 - Ports: Ethernet RJ-45, SFP cages for transceivers (SFP 1G, SFP+ 10G, SFP28 25G, QSFP+ 40G), console (RJ-45 and USB, USB wins), MGMT, USB Type A storage, serial modules on routers, PoE.
 - PoE 15.4 W, PoE+ 30 W, 802.3bt 60 W and 90 W per port, within a total budget.
 - `Gi1/0/24`: switch 1, fixed ports, port 24. Straight-through patch cords, Auto-MDIX, labels on both ends.
-- Heaviest equipment at the bottom, two power circuits, no empty power supply slot, airflow and vents clear.
+- Heaviest equipment at the bottom, no empty power supply slot, airflow and vents clear.
