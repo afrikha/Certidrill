@@ -5,23 +5,23 @@ difficulty: 1
 status: draft
 stem:
   en: |
-    A company's acceptable use policy forbids anonymity networks such as Tor. The SOC wants to find internal hosts that use Tor, without decrypting any traffic.
+    A company's acceptable use policy forbids anonymity networks such as Tor. The network team now blocks, at the internet firewall, every address on a published list of known Tor relays, and the SOC no longer sees connections to listed relays.
 
-    Which approach should the SOC use?
+    Which limitation of this control should the SOC keep in mind?
 body:
   options:
-    - { id: a, text: { en: "Search the proxy logs for URLs that contain .onion, which Tor sends to the proxy in clear text." } }
-    - { id: b, text: { en: "Search the firewall logs for outbound queries on UDP port 53 to external resolvers." } }
-    - { id: c, text: { en: "Inspect the certificates of outbound TLS sessions for the word Tor in the issuer name." } }
-    - { id: d, text: { en: "Compare the destination addresses in flow and firewall logs with a list of known Tor relays." } }
-answer: { optionId: d }
+    - { id: a, text: { en: "Blocked Tor clients fall back to plain HTTP, so the SOC will now see their traffic in clear text." } }
+    - { id: b, text: { en: "The firewall forwards the blocked Tor traffic to the web proxy, which then logs every final destination." } }
+    - { id: c, text: { en: "A block list of anonymity networks can be circumvented, for example by domain fronting, so Tor use may continue." } }
+    - { id: d, text: { en: "Blocking any relay address also blocks every HTTPS site, because Tor relays share their addresses with all web servers." } }
+answer: { optionId: c }
 explanation:
   correct:
-    en: "Tor encrypts traffic in layers from the client to its first relay, so the content and the final destination are hidden from the company's sensors. The public relays are listed, though, so connections from an inside host to a known relay address reveal Tor use; the same lists are used to block anonymity networks. Unlisted bridge relays can escape this check, so endpoint software inventories complement it."
+    en: "MITRE ATT&CK lists blocking traffic to known anonymity networks with allow and block lists as a mitigation for multi-hop proxies such as Tor, and notes that this kind of blocking may be circumvented by other techniques like domain fronting. A host can therefore still reach the network without connecting to a listed address, so the SOC keeps watching the endpoints (Tor client software, unexplained long encrypted sessions) instead of treating the block as complete."
   options:
-    a: { en: "The Tor client resolves and reaches .onion services inside the Tor network; the names never cross the corporate network in clear text." }
-    b: { en: "Tor does not need direct DNS queries to external resolvers; this search finds misconfigured clients or tunnels, not Tor." }
-    c: { en: "Tor relays do not present certificates with a recognizable issuer name, so this check finds nothing reliable." }
+    a: { en: "A block does not change how Tor protects its traffic; clients that cannot connect fail or try other ways in, they do not switch to clear text." }
+    b: { en: "A firewall deny drops the connection; it does not hand it to the proxy, and nothing reveals the final destination behind a relay." }
+    d: { en: "The list blocks only the relay addresses on it; other web servers keep their own addresses and stay reachable." }
 references:
   - title: "Proxy: Multi-hop Proxy, Sub-technique T1090.003 - Enterprise | MITRE ATT&CK®"
     url: https://attack.mitre.org/techniques/T1090/003/

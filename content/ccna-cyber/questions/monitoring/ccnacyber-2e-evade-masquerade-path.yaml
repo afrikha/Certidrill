@@ -5,33 +5,23 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    An endpoint telemetry query on a file server returns the processes in the exhibit. The analyst must decide whether any entry needs investigation.
+    A threat hunter writes an EDR query to find malware that masquerades as the Windows service host. The first version, which matches every process named svchost.exe, returns dozens of results on every server, almost all of them genuine.
 
-    Which conclusion is correct?
-exhibits:
-  - id: procs
-    title: { en: "Processes named svchost.exe on FS02 (extract)" }
-    body: |
-      ```text
-      PID   Name         Parent PID  Parent name    Image path
-      1012  svchost.exe  704         services.exe   C:\Windows\System32\svchost.exe
-      1188  svchost.exe  704         services.exe   C:\Windows\System32\svchost.exe
-      5240  svchost.exe  4972        explorer.exe   C:\Users\Public\Libraries\svchost.exe
-      ```
+    Which additional condition best isolates likely masquerading copies?
 body:
   options:
-    - { id: a, text: { en: "PID 5240 is suspicious: a program named like a system process runs from a user-writable folder under explorer.exe." } }
-    - { id: b, text: { en: "PID 1188 is suspicious, because two svchost.exe processes with the same parent indicate process injection." } }
-    - { id: c, text: { en: "No entry is suspicious, because Windows starts svchost.exe instances from several folders and parents." } }
-    - { id: d, text: { en: "PID 5240 is legitimate, because a file named svchost.exe is a signed Microsoft binary wherever it is stored." } }
-answer: { optionId: a }
+    - { id: a, text: { en: "More than one process named svchost.exe runs on the same host at the same time." } }
+    - { id: b, text: { en: "The process runs under the SYSTEM account." } }
+    - { id: c, text: { en: "The image path is not C:\\Windows\\System32\\svchost.exe, or the parent process is not services.exe." } }
+    - { id: d, text: { en: "The process has an established network connection or a listening port." } }
+answer: { optionId: c }
 explanation:
   correct:
-    en: "Matching the name of a trusted program is masquerading: attackers name their executable svchost.exe so that it blends into process lists. The legitimate svchost.exe runs from C:\\Windows\\System32 and is started by services.exe; a copy in C:\\Users\\Public\\Libraries, launched by explorer.exe, has the right name but the wrong location and parent, so it needs investigation (hash, signature, network activity)."
+    en: "Masquerading matches or approximates the name or location of a legitimate resource, so a rule on the name alone returns the genuine program and the impostor alike. What a copy rarely reproduces is the context: the genuine service host runs from C:\\Windows\\System32 and is started by services.exe, the service control manager. Filtering on an unexpected path or parent isolates the suspects, which the hunter then checks by hash and signature."
   options:
-    b: { en: "Several svchost.exe instances started by services.exe from System32 are normal: Windows hosts different service groups in separate instances." }
-    c: { en: "svchost.exe is started by services.exe from System32; a user-writable folder and explorer.exe as parent are not normal for it." }
-    d: { en: "A name proves nothing: anyone can name a file svchost.exe. Only the file's signature, hash and location show what it really is." }
+    a: { en: "Windows normally runs many svchost.exe instances at once, one per service group, so the count matches every server." }
+    b: { en: "Genuine service host instances often run as SYSTEM, so this condition keeps the genuine processes in the results." }
+    d: { en: "Many services hosted in svchost.exe use the network, so network activity matches genuine instances too." }
 references:
   - title: "Masquerading: Match Legitimate Resource Name or Location, Sub-technique T1036.005 - Enterprise | MITRE ATT&CK®"
     url: https://attack.mitre.org/techniques/T1036/005/

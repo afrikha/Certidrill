@@ -5,25 +5,27 @@ difficulty: 3
 status: draft
 stem:
   en: |
-    A network sensor without TLS decryption records a TLS 1.3 session from a workstation to an unknown server. The client does not use Encrypted Client Hello.
+    A SOC hunting rule alerts when its passive network sensor sees a TLS session in which the server presents a self-signed certificate. The sensor does not decrypt TLS. A malware family that the rule used to catch now negotiates TLS 1.3 with its C2 servers, which still use self-signed certificates, and the rule no longer fires.
 
-    Which two items can the analyst obtain from the sensor's data? Choose two.
+    Which two statements are true? Choose two.
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "The server name that the client sent in the ClientHello" } }
-    - { id: b, text: { en: "The subject and issuer of the server's certificate" } }
-    - { id: c, text: { en: "The full URL path of each HTTP request" } }
-    - { id: d, text: { en: "The names of the files that the client uploaded" } }
-    - { id: e, text: { en: "The destination address and port, the byte counts and the timing" } }
-answer: { optionIds: [a, e] }
+    - { id: a, text: { en: "Certificate Transparency logs list the C2 servers' self-signed certificates, so the SOC can search them instead." } }
+    - { id: b, text: { en: "TLS 1.3 encrypts the server's Certificate message, so the passive sensor can no longer read the certificate." } }
+    - { id: c, text: { en: "TLS 1.3 moves the certificate into the ServerHello, which the sensor reads but the rule does not parse." } }
+    - { id: d, text: { en: "Capturing more bytes of each packet would let the sensor read the certificate again." } }
+    - { id: e, text: { en: "A TLS inspection proxy, which opens its own session to each server, receives the server certificate and can log or reject it." } }
+answer: { optionIds: [b, e] }
 explanation:
   correct:
-    en: "Without Encrypted Client Hello, the ClientHello travels in clear and carries the requested server name (SNI). The IP and TCP headers and the record sizes and timing are always visible, which is enough for flow analysis and beaconing detection. Everything after the ServerHello, including the certificate and all HTTP content, is encrypted in TLS 1.3."
+    en: "In TLS 1.3 every handshake message after the ServerHello is encrypted, including the server's Certificate, so certificate-based rules on passive captures go blind for TLS 1.3 sessions. A TLS inspection proxy is itself the client of the session to the server: it receives and validates the server's certificate in clear, so it can log the self-signed certificate or refuse the connection."
   options:
-    b: { en: "TLS 1.3 encrypts the Certificate message, so the sensor cannot read the certificate's subject or issuer." }
-    c: { en: "URL paths are inside the encrypted HTTP requests; only the server name is visible in the handshake." }
-    d: { en: "Upload content and file names are in the encrypted application data." }
+    a: { en: "Certificate Transparency logs refuse to publish certificates without a valid chain to a known root CA, so self-signed certificates do not appear in them." }
+    c: { en: "The ServerHello carries the selected version, cipher suite and key share, not the certificate; the certificate follows in an encrypted message." }
+    d: { en: "The capture already holds the certificate's bytes, but they are encrypted; a larger snapshot length cannot decrypt them." }
 references:
-  - title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3"
-    url: https://www.rfc-editor.org/rfc/rfc8446
+  - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+    url: https://www.rfc-editor.org/rfc/rfc9846
+  - title: "RFC 6962: Certificate Transparency"
+    url: https://www.rfc-editor.org/rfc/rfc6962
