@@ -1,0 +1,56 @@
+id: ccnaauto-5b-cicd-deployment-no-gate
+objective: "5.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The exhibit shows the GitLab CI/CD pipeline file of a repository that holds the VLAN playbooks of a campus network. The `lab.yml` inventory points to a Cisco Modeling Labs copy of the campus switches.
+
+    Which practice does this pipeline implement for commits on the `main` branch?
+exhibits:
+  - id: pipeline
+    title: { en: ".gitlab-ci.yml" }
+    body: |
+      ```text
+      stages:
+        - validate
+        - test
+        - deploy
+
+      syntax:
+        stage: validate
+        script:
+          - ansible-playbook --syntax-check -i inventories/lab.yml site.yml
+
+      lab-test:
+        stage: test
+        script:
+          - ansible-playbook -i inventories/lab.yml site.yml
+          - pyats run job tests/vlan_job.py --testbed-file inventories/lab-testbed.yaml
+
+      production:
+        stage: deploy
+        script:
+          - ansible-playbook -i inventories/production.yml site.yml
+        rules:
+          - if: $CI_COMMIT_BRANCH == "main"
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Continuous deployment: every commit on `main` that passes the lab tests is applied to production with no manual step" } }
+    - { id: b, text: { en: "Continuous delivery: every commit on `main` that passes the lab tests waits for an engineer to start the production job" } }
+    - { id: c, text: { en: "Continuous integration only: commits on `main` are checked and tested, but the pipeline never changes production" } }
+    - { id: d, text: { en: "Manual deployment: the pipeline only tests, and engineers run the production playbook from their laptops" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The `production` job is in the last stage and is added for every commit on `main`; nothing in its rule asks a person to start it. A commit that passes the syntax check and the lab tests is therefore applied to the production switches automatically, which is continuous deployment.
+  options:
+    b: { en: "A manual gate would need the job to wait for someone, for example with `when: manual`; this rule only limits the job to the `main` branch." }
+    c: { en: "The `production` job runs `ansible-playbook` against the production inventory, so the pipeline does change production." }
+    d: { en: "The pipeline file itself contains the production deployment job; no step is left to an engineer's laptop." }
+references:
+  - title: "Running Terraform in automation"
+    url: https://developer.hashicorp.com/terraform/tutorials/automation/automate-terraform

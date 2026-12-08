@@ -1,0 +1,42 @@
+id: ccnaauto-5b-cicd-terraform-saved-plan
+objective: "5.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A pipeline manages Cisco ACI tenants with Terraform. The `plan` job publishes its output for review, an engineer approves it, and then the `apply` job runs. The exhibit shows the commands of both jobs.
+
+    Why does the `apply` job use the `tfplan` file instead of running `terraform apply` on its own?
+exhibits:
+  - id: jobs
+    title: { en: "Pipeline jobs" }
+    body: |
+      ```text
+      plan:
+        terraform init -input=false
+        terraform plan -out=tfplan -input=false
+
+      apply (after approval):
+        terraform apply -input=false tfplan
+      ```
+body:
+  options:
+    - { id: a, text: { en: "So that Terraform applies the changes without updating the state, which the `plan` job already updated" } }
+    - { id: b, text: { en: "So that the plan, which `-out` encrypts, can be committed to Git and reused by later pipelines" } }
+    - { id: c, text: { en: "So that the changes applied are exactly the ones in the plan that the engineer reviewed and approved" } }
+    - { id: d, text: { en: "So that the `apply` job can run without credentials for the APIC, which are stored in the plan file" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `terraform plan -out=tfplan` saves the execution plan to a file, and `terraform apply tfplan` carries out that saved plan instead of computing a new one. What reaches the fabric is therefore what the reviewer approved, even if the configuration or the infrastructure changed between the two jobs; `-input=false` keeps both jobs from waiting for interactive input.
+  options:
+    a: { en: "`terraform plan` does not carry out changes or record new resources; `apply` makes the changes and updates the state." }
+    b: { en: "The saved plan is not encrypted: it can contain sensitive data in cleartext, so it should not be committed to version control." }
+    d: { en: "Applying a plan still calls the APIC API, so the `apply` job needs the provider credentials." }
+references:
+  - title: "Running Terraform in automation"
+    url: https://developer.hashicorp.com/terraform/tutorials/automation/automate-terraform
+  - title: "terraform plan command reference"
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan

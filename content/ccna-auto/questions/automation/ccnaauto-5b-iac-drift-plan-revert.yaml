@@ -1,0 +1,41 @@
+id: ccnaauto-5b-iac-drift-plan-revert
+objective: "5.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A team manages its ACI tenants with Terraform. The configuration sets the description of the `FINANCE` tenant to `Managed by Terraform`. Yesterday an administrator changed the description in the APIC GUI. Nobody changed the Terraform files. The exhibit shows the output of `terraform plan`.
+
+    What happens if the team runs `terraform apply` and confirms?
+exhibits:
+  - id: plan
+    title: { en: "terraform plan" }
+    body: |
+      ```text
+        # aci_tenant.finance will be updated in-place
+        ~ resource "aci_tenant" "finance" {
+            ~ description = "Changed in GUI" -> "Managed by Terraform"
+              name        = "FINANCE"
+          }
+
+      Plan: 0 to add, 1 to change, 0 to destroy.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Terraform updates the `.tf` file so that it contains `Changed in GUI`" } }
+    - { id: b, text: { en: "Terraform sets the tenant description back to `Managed by Terraform`" } }
+    - { id: c, text: { en: "Terraform deletes the tenant and creates it again with the declared description" } }
+    - { id: d, text: { en: "Terraform records `Changed in GUI` in its state without changing the tenant" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The manual change is drift: the real tenant no longer matches the configuration. A normal plan and apply bring the infrastructure back in line with the configuration, so Terraform reverts the description; the `~` and "updated in-place" show that the tenant is modified, not replaced.
+  options:
+    a: { en: "Terraform never rewrites the configuration files: they are the desired state, and only people change them." }
+    c: { en: "A replacement would be shown as destroy and create (`1 to add`, `1 to destroy`); the plan shows one in-place change." }
+    d: { en: "Updating only the state to match the real infrastructure is what `-refresh-only` does; this plan modifies the tenant." }
+references:
+  - title: "Manage resource drift"
+    url: https://developer.hashicorp.com/terraform/tutorials/state/resource-drift
