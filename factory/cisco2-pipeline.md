@@ -71,3 +71,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-auto-6a | 57 questions (6.1.1–6.3.1 × 19), validate 0 problems; 802.1Q VLAN 4095 reserved and unknown-unicast flooding not on a fetched page; load-balancer reference is an old IOS SLB guide → FIX bank: re-cite |
 | Q-ccna-auto-6b | 54 questions, validate 0 problems; no current Cisco load-balancer page → old IOS SLB guide cited, TLS termination unsourced → FIX bank: find a neutral source (e.g. Microsoft Learn / AWS ELB docs) or rewrite |
 | Q-ccna-cyber-1a | 61 questions, validate 0 problems; sliding-window and reverse-engineering questions cite weak sources (no official definition) → FIX bank: re-cite or rewrite |
+| Q-ccna-cyber-1d | 40 questions (1.10.1, 1.11.1 × 20), validate 0 problems; Wireshark menu paths and tcpdump lines (no TCP options) not fully checked → FIX bank: verify |
