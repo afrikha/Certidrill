@@ -1,0 +1,362 @@
+chapter: 63-ip-services-ports
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnaauto-qz-63-01
+    objective: "6.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A monitoring script sends an SNMP GetRequest for `1.3.6.1.2.1.1.5.0` to switch SW1. The agent on SW1 answers with the value `SW1.example.com`.
+
+        What is `1.3.6.1.2.1.1.5.0` in this request?
+    body:
+      options:
+        - { id: a, text: { en: "The community string that authorizes the script to read the value" } }
+        - { id: b, text: { en: "The address and port of the SNMP agent, written in dotted notation" } }
+        - { id: c, text: { en: "The object identifier (OID) of the `sysName` object in the MIB" } }
+        - { id: d, text: { en: "The path of the hostname leaf in a YANG model of the switch" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The MIB is the collection of objects an SNMP agent exposes, and each object is named by an object identifier (OID), a dotted sequence of numbers in a global tree. `1.3.6.1.2.1.1.5` is `sysName` in the `system` group of MIB-II, and the trailing `.0` selects the single instance of this scalar object. A Get names the OID and the agent returns its current value.
+      options:
+        a: { en: "The community string is a separate field of an SNMPv1/v2c message (a password-like text), not the dotted number that names the object being read." }
+        b: { en: "The agent's address is the destination IP address of the UDP datagram and its port is 161; an OID is not an address." }
+        d: { en: "YANG paths name data nodes for NETCONF and RESTCONF; SNMP identifies its objects with OIDs from MIB modules." }
+    references:
+      - title: "RFC 3418: Management Information Base (MIB) for the Simple Network Management Protocol (SNMP)"
+        url: https://www.rfc-editor.org/rfc/rfc3418.html
+      - title: "Network Management Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Simple Network Management Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/nmgmt/b_1712_nmgmt_9300_cg/configuring_simple_network_management_protocol.html
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnaauto-qz-63-02
+    objective: "6.7.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds a step to a backup script: it copies the saved device configurations from the automation server to an archive server with `scp`. The archive server uses its default SSH settings, and a firewall between the two servers permits only the flows its rules list.
+
+        Which destination port must the firewall permit for the copy?
+    body:
+      options:
+        - { id: a, text: { en: "TCP 21" } }
+        - { id: b, text: { en: "TCP 22" } }
+        - { id: c, text: { en: "UDP 69" } }
+        - { id: d, text: { en: "TCP 830" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          SCP (Secure Copy) has no port of its own: it relies on SSH for its secure transport, so the client opens an SSH session to the server's SSH port, TCP 22 by default. SFTP works the same way, which is why one TCP 22 rule covers SSH CLI, SCP and SFTP.
+      options:
+        a: { en: "TCP 21 is the FTP control port; FTP is a different, clear-text file transfer protocol that `scp` does not use." }
+        c: { en: "UDP 69 is TFTP, an unauthenticated transfer protocol used for images, configurations and ZTP scripts, not by `scp`." }
+        d: { en: "TCP 830 is the port of NETCONF over SSH; SCP uses an ordinary SSH session on port 22." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Secure Shell"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/sec/b_1712_sec_9300_cg/configuring_secure_shell__ssh_.html
+      - title: "RFC 4253: The Secure Shell (SSH) Transport Layer Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc4253.html
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnaauto-qz-63-03
+    objective: "6.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cloud API accepts at most 100 requests per minute from each source IP address and rejects the excess with HTTP 429. Two automation servers, 10.1.1.21 and 10.1.1.22, each send about 70 requests per minute to the API, and edge router R1 translates both of them to 203.0.113.5 with PAT. Each server's script works when it runs alone, but both scripts receive 429 responses when they run at the same time.
+
+        What is the most likely reason?
+    body:
+      options:
+        - { id: a, text: { en: "The API sees the inside local addresses and counts the two private addresses of one subnet as one client" } }
+        - { id: b, text: { en: "PAT makes both servers use the same source port, so the API cannot tell their connections apart" } }
+        - { id: c, text: { en: "R1 gives each request a different public address from a pool, so the API counts every request twice" } }
+        - { id: d, text: { en: "The API sees both servers as the single source 203.0.113.5 and counts their requests together" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With PAT, every inside host leaves R1 with the same inside global address, 203.0.113.5; only the source ports differ. A server that limits requests per source IP address therefore sees one client sending about 140 requests per minute when both scripts run, which is over the limit. The same effect applies to IP allow lists and logs: the API only ever sees the public address.
+      options:
+        a: { en: "The inside local addresses 10.1.1.21 and 10.1.1.22 never reach the API: R1 replaces them with the inside global address before the packets leave." }
+        b: { en: "PAT does the opposite: it keeps the sessions apart by giving them distinct source ports. The limit here is counted per IP address, not per port." }
+        c: { en: "That describes neither PAT nor dynamic NAT: dynamic NAT maps a host to one pool address while it sends, and R1 uses a single address here." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnaauto-qz-63-04
+    objective: "6.6.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        Switch SW1 synchronizes its clock with router R1 through NTP. R1 synchronizes with the NTP server 192.0.2.123, which itself synchronizes with a server that has a GPS receiver attached. Every association in this chain is synchronized.
+
+        Which stratum does `show ntp status` report on SW1?
+    body:
+      options:
+        - { id: a, text: { en: "Stratum 2" } }
+        - { id: b, text: { en: "Stratum 3" } }
+        - { id: c, text: { en: "Stratum 4" } }
+        - { id: d, text: { en: "Stratum 16" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A server with a reference clock such as GPS attached is stratum 1, and each server that synchronizes through NTP takes the stratum of its source plus one. 192.0.2.123 is therefore stratum 2, R1 is stratum 3 and SW1 is stratum 4.
+      options:
+        a: { en: "Stratum 2 is the level of 192.0.2.123, which synchronizes directly with the stratum 1 server; SW1 is two more hops away." }
+        b: { en: "Stratum 3 is R1's level; SW1 synchronizes with R1, so it is one level further." }
+        d: { en: "Stratum 16 means that the clock is not synchronized, but every association in the chain is synchronized." }
+    references:
+      - title: "RFC 5905: Network Time Protocol Version 4: Protocol and Algorithms Specification"
+        url: https://www.rfc-editor.org/rfc/rfc5905.html
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnaauto-qz-63-05
+    objective: "6.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team installs a syslog collector, LOG1 (10.90.0.20). Its host firewall denies all inbound traffic that its rules do not permit. The campus IOS XE switches must send their system messages to LOG1 as UDP datagrams to the well-known syslog port.
+
+        Which rule must be added to the host firewall of LOG1?
+    body:
+      options:
+        - { id: a, text: { en: "Permit inbound UDP 162 from the switches to LOG1" } }
+        - { id: b, text: { en: "Permit outbound UDP 514 from LOG1 to the switches" } }
+        - { id: c, text: { en: "Permit inbound UDP 161 from the switches to LOG1" } }
+        - { id: d, text: { en: "Permit inbound UDP 514 from the switches to LOG1" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Syslog receivers accept messages over UDP on the well-known port 514. The switches start every flow: each message is a datagram from a switch (from any source port) to UDP 514 on LOG1, so the collector needs an inbound rule for that destination port.
+      options:
+        a: { en: "UDP 162 is the port on which an SNMP manager receives traps and informs, not system messages sent with syslog." }
+        b: { en: "LOG1 never opens a flow to the switches: the datagrams come in, so an outbound rule does not let them through the inbound policy." }
+        c: { en: "UDP 161 is the port on which SNMP agents answer polls; it is a destination on the switches, not on a syslog collector." }
+    references:
+      - title: "RFC 5426: Transmission of Syslog Messages over UDP"
+        url: https://www.rfc-editor.org/rfc/rfc5426.html
+      - title: "Network Management Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Simple Network Management Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/nmgmt/b_1712_nmgmt_9300_cg/configuring_simple_network_management_protocol.html
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnaauto-qz-63-06
+    objective: "6.6.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script on host H1 calls `https://api.example.com/v1/sites`. H1 sends its DNS queries to the recursive resolver 10.1.1.53, which resolves names itself and does not forward queries to another resolver. Neither H1 nor 10.1.1.53 has any record of `api.example.com`, `example.com` or `.com` in its cache.
+
+        Which five steps bring the A record of `api.example.com` to H1? To answer, move the appropriate steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: stub, text: { en: "H1 sends a recursive query for the A record of `api.example.com` to 10.1.1.53" } }
+        - { id: hostroot, text: { en: "H1 sends its query to a root server, which refers H1 to 10.1.1.53" } }
+        - { id: root, text: { en: "10.1.1.53 queries a root server, which answers with a referral to the `.com` servers" } }
+        - { id: rootrec, text: { en: "A root server queries the `.com` servers on behalf of 10.1.1.53 and returns the A record" } }
+        - { id: tld, text: { en: "10.1.1.53 queries a `.com` server, which answers with a referral to the name servers of `example.com`" } }
+        - { id: auth, text: { en: "10.1.1.53 queries a name server of `example.com`, which returns the A record with its TTL" } }
+        - { id: ptr, text: { en: "10.1.1.53 sends a PTR query for `api.example.com` to learn its address" } }
+        - { id: reply, text: { en: "10.1.1.53 returns the A record to H1 and keeps it in its cache for the TTL" } }
+    answer:
+      sequence: [stub, root, tld, auth, reply]
+    explanation:
+      correct:
+        en: |
+          H1's stub resolver hands the whole job to the recursive resolver. With an empty cache, 10.1.1.53 starts at the top of the hierarchy: the root servers refer it to the `.com` servers, which refer it to the authoritative servers of `example.com`. The authoritative server holds the zone and returns the A record with its TTL; the resolver answers H1 and caches the record for that many seconds, so the next query is answered from the cache.
+      options:
+        hostroot: { en: "A stub resolver does not walk the hierarchy and root servers do not point clients to resolvers: H1 only talks to its configured resolver." }
+        rootrec: { en: "Root servers answer with referrals; they do not resolve names on behalf of others. The recursive work is done by 10.1.1.53." }
+        ptr: { en: "A PTR record maps an address to a name (reverse lookup); the forward lookup of a name uses A (IPv4) or AAAA (IPv6) records." }
+    references:
+      - title: "RFC 1034: Domain names - concepts and facilities"
+        url: https://www.rfc-editor.org/rfc/rfc1034.html
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnaauto-qz-63-07
+    objective: "6.7.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer reviews four commands that a runbook runs from a Linux automation host. The targets use default settings, so a client connects to the default port of its protocol unless the command names a port. A firewall in front of the targets must permit the destination TCP port of each command.
+
+        Match each command with the destination port it connects to. To answer, drag the appropriate port to each command. Each port may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: p21, text: { en: "TCP 21" } }
+        - { id: p22, text: { en: "TCP 22" } }
+        - { id: p80, text: { en: "TCP 80" } }
+        - { id: p443, text: { en: "TCP 443" } }
+        - { id: p830, text: { en: "TCP 830" } }
+        - { id: p8443, text: { en: "TCP 8443" } }
+      targets:
+        - { id: t1, text: { en: "`curl http://controller.example.com:8443/api/v1/health`" } }
+        - { id: t2, text: { en: "`scp r1-backup.cfg netops@archive.example.com:/backups/`" } }
+        - { id: t3, text: { en: "`ssh -s r1.example.com -p 830 netconf`" } }
+        - { id: t4, text: { en: "`curl https://r1.example.com/restconf/data/ietf-interfaces:interfaces`" } }
+    answer:
+      mapping: { t1: p8443, t2: p22, t3: p830, t4: p443 }
+    explanation:
+      correct:
+        en: |
+          A URL uses the default port of its scheme only when it names no port: `http://...:8443` connects to TCP 8443 (and speaks clear HTTP there), whatever the scheme's default. `scp` runs over SSH, so it connects to TCP 22. The `ssh` command explicitly targets port 830 and asks for the `netconf` subsystem, the way RFC 6242 starts a NETCONF session. The RESTCONF URL is `https` with no port, so it connects to TCP 443.
+      options:
+        p80: { en: "TCP 80 is the default only for an `http` URL that names no port; the first command names 8443." }
+        p21: { en: "TCP 21 is the FTP control port; `scp` uses an SSH session on TCP 22." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+      - title: "RFC 6242: Using the NETCONF Protocol over Secure Shell (SSH)"
+        url: https://www.rfc-editor.org/rfc/rfc6242.html
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnaauto-qz-63-08
+    objective: "6.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Linux automation host in a lab uses the lab DNS server 10.50.0.53, which holds no record of the internal zone `corp.example.com`. The controller `controller.corp.example.com` (10.1.1.10) presents a certificate issued for that name only, and 10.1.1.53 is an authoritative server of `corp.example.com`. The host can already reach 10.1.1.10 on TCP 443 and 10.1.1.53 on UDP and TCP 53, and its resolver reads `/etc/hosts` before it queries DNS.
+
+        A script that calls `https://controller.corp.example.com/api/v1/devices` fails with a name resolution error. A colleague changed the URL to `https://10.1.1.10/api/v1/devices`, and the script now fails with a certificate hostname mismatch. Certificate verification must stay enabled.
+
+        Which two actions make the script work? Each correct answer presents a complete solution. Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Keep the IP address in the URL and add a PTR record that maps 10.1.1.10 to `controller.corp.example.com`" } }
+        - { id: b, text: { en: "Keep the name in the URL and add the line `10.1.1.10 controller.corp.example.com` to `/etc/hosts` on the host" } }
+        - { id: c, text: { en: "Keep the IP address in the URL and call `requests.get()` with `verify=False`" } }
+        - { id: d, text: { en: "Keep the name in the URL and configure 10.1.1.53 as the DNS server of the host" } }
+        - { id: e, text: { en: "Keep the name in the URL and lower the TTL of the controller's A record on 10.1.1.53" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The client checks the certificate against the host in the URL, so the URL must keep the name `controller.corp.example.com`, and that name must resolve on the host. A static `/etc/hosts` entry resolves it before any DNS query is sent. Using 10.1.1.53 as resolver works too: it is authoritative for `corp.example.com` and answers with the A record. Either way the request reaches 10.1.1.10 with the name the certificate was issued for.
+      options:
+        a: { en: "With an IP address in the URL, the client checks the certificate against that address, not against a name found by reverse lookup; a PTR record changes nothing." }
+        c: { en: "`verify=False` turns certificate verification off, which the requirement forbids." }
+        e: { en: "The host still asks 10.50.0.53, which has no record of the zone; a TTL only controls how long an answer stays cached." }
+    references:
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html
+      - title: "hosts(5) — Linux manual page"
+        url: https://man7.org/linux/man-pages/man5/hosts.5.html
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnaauto-qz-63-09
+    objective: "6.6.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cloud-hosted monitoring service at 203.0.113.50 must monitor switch SW1 (10.40.0.11) in a branch. Branch router R1 translates every inside host to its outside address 198.51.100.9 with PAT. R1 has no static translation, no VPN and no SNMP agent configured, and its ACLs permit all traffic.
+
+        SW1 sends SNMP traps to 203.0.113.50, and the service receives them with the source address 198.51.100.9. The service also polls SW1 by sending GetRequests to 198.51.100.9 on UDP 161, and every poll times out.
+
+        Which statement explains why the traps arrive but the polls fail?
+    body:
+      options:
+        - { id: a, text: { en: "Traps and polls both use UDP 161, and PAT keeps only one translation per port, which SW1's traps already hold" } }
+        - { id: b, text: { en: "PAT translates only flows that a TCP three-way handshake opens, so it cannot translate the UDP polls" } }
+        - { id: c, text: { en: "SW1 starts each trap, so PAT creates a translation on the way out; a poll is a new inbound flow that matches no translation" } }
+        - { id: d, text: { en: "The polls reach SW1, but SW1 answers from UDP 162, and R1 drops answers whose port does not match the poll" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A trap goes from the agent to the manager, so SW1 opens the flow and R1 creates a PAT translation when the packet leaves. A poll goes from the manager to the agent: it arrives at the shared address 198.51.100.9 as a new inbound flow to UDP 161, no translation maps it to 10.40.0.11, and R1 has no agent to answer it. Polling across PAT needs a static translation for UDP 161 or, better, a VPN to the branch.
+      options:
+        a: { en: "Traps are sent to UDP 162 on the manager, not 161, and PAT keeps many translations apart by port; the problem is the direction of the flow." }
+        b: { en: "PAT translates UDP flows as well as TCP ones: the traps themselves are UDP datagrams that R1 translates." }
+        d: { en: "An agent answers a poll from UDP 161, its listening port; 162 is the manager's notification port. The polls never reach SW1 anyway." }
+    references:
+      - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
+      - title: "Network Management Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Simple Network Management Protocol"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/nmgmt/b_1712_nmgmt_9300_cg/configuring_simple_network_management_protocol.html
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnaauto-qz-63-10
+    objective: "6.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A new Catalyst 9300 switch, SW5, boots without a startup configuration in the branch subnet 10.20.30.0/24 to provision itself with zero-touch provisioning. Router R1 is the DHCP server of the subnet (first exhibit). The script server 10.1.1.80 is in the data center behind firewall FW1 (second exhibit), and its web server serves `/ztp/day0.py` over plain HTTP on TCP 8000.
+
+        `show ip dhcp binding` on R1 lists a lease for SW5, but SW5 never runs the script.
+
+        Which two changes each let SW5 download the script? Each correct answer presents a complete solution. Choose two.
+    exhibits:
+      - id: pool
+        title: { en: "DHCP pool on R1" }
+        body: |
+          ```text
+          ip dhcp pool ZTP-BRANCH
+           network 10.20.30.0 255.255.255.0
+           default-router 10.20.30.1
+           dns-server 10.1.1.53
+           option 67 ascii http://10.1.1.80:8000/ztp/day0.py
+          ```
+      - id: fw
+        title: { en: "FW1 rules, branch 10.20.30.0/24 to data center" }
+        body: |
+          ```text
+          1  permit  udp  any -> 10.1.1.53  port 53
+          2  permit  tcp  any -> 10.1.1.53  port 53
+          3  permit  udp  any -> 10.1.1.80  port 69
+          4  permit  tcp  any -> 10.1.1.80  port 80
+          5  permit  tcp  any -> 10.1.1.80  port 443
+          6  deny    ip   any -> any
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `option 150 ip 10.1.1.80` to the pool so that SW5 learns the address of the script server" } }
+        - { id: b, text: { en: "Add a FW1 rule before rule 6 that permits TCP from 10.20.30.0/24 to 10.1.1.80 port 8000" } }
+        - { id: c, text: { en: "Change option 67 to `https://10.1.1.80:8000/ztp/day0.py` so that the download matches rule 5" } }
+        - { id: d, text: { en: "Add FW1 rules that permit UDP 67 and UDP 68 between 10.20.30.0/24 and 10.1.1.80" } }
+        - { id: e, text: { en: "Serve the script over plain HTTP on TCP 80 too, and change option 67 to `http://10.1.1.80/ztp/day0.py`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          SW5 got its lease, so DHCP works; option 67 then gives it the script URL, and the URL names TCP 8000, which no FW1 rule permits before the final deny. Either open TCP 8000 to 10.1.1.80, or serve the script on HTTP's default port and drop the port from the URL: an `http` URL without a port connects to TCP 80, which rule 4 permits.
+      options:
+        a: { en: "Option 150 is optional and only lists HTTP or TFTP server addresses; the option 67 URL already holds the server address, and the download would still go to the blocked TCP 8000." }
+        c: { en: "The scheme does not change an explicit port: the client still connects to TCP 8000, which rule 5 (port 443) does not match, and the server does not speak TLS on that port." }
+        d: { en: "UDP 67 and 68 carry DHCP, which already works because R1 serves the subnet locally; the script download is an HTTP connection." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Zero-Touch Provisioning"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/zero-touch-provisioning.html
+      - title: "RFC 9110: HTTP Semantics"
+        url: https://www.rfc-editor.org/rfc/rfc9110.html

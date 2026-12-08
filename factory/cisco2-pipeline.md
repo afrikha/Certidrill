@@ -111,3 +111,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-auto-62 | 10 questions, check-quiz 0/0; ACL 'stateless' not stated verbatim (Q8); Meraki calls its cloud 'out-of-band control plane', chapter says management plane → FIX course ch62: reconcile; 3 questions rest on legacy IOS SLB guide (re-cite to AWS ELB docs now accepted); chapter lacks load-balancer client NAT |
 - Orchestrator: Q-ccna-cyber-4a was popped but not launched when the ccna-auto QZ tasks were queued; launched now, Q-ccna-cyber-4b put back at the head of the queue.
 | QZ-ccna-auto-64 | 10 questions, check-quiz 0/0 |
+| QZ-ccna-auto-63 | 10 questions, check-quiz 0/0; IOS XE default syslog port and a few facts unverified (report) → FIX course |
