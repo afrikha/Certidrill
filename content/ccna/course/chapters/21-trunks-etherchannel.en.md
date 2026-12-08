@@ -37,9 +37,8 @@ SW1(config-if-range)# description Users floor 2
 
 | Mismatch between two ends | Result |
 | --- | --- |
-| One side `duplex full` fixed, other side auto | The auto side detects the speed but falls back to half duplex: late collisions and CRC errors on the half-duplex side |
+| One side fixed at 100/full, other side auto | The auto side sees no negotiation, detects the speed and defaults to half duplex: duplex mismatch, late collisions on the half-duplex side |
 | Speed fixed differently on each end | Link down (notconnect) |
-| Routed port facing a trunk port | Link up but no forwarding for the VLANs: one side expects IP, the other tagged frames |
 
 > **Exam trap.** When autonegotiation is disabled on only one end, the other end can sense the speed but not the duplex, and it defaults to half duplex. Configure both ends the same, either both auto or both fixed.
 
@@ -242,7 +241,7 @@ Vlan20 is up/down: the VLAN has no active port yet (no host connected, or VLAN 2
 ## Key points
 
 - Catalyst 9000 ports are Layer 2 by default; `no switchport` makes a routed port; `ip routing` enables routing between routed ports and SVIs.
-- Duplex mismatch: late collisions and CRC errors on the half-duplex side; configure both ends alike.
+- Duplex mismatch: late collisions on the half-duplex side, CRC and runt errors rising; configure both ends alike.
 - 802.1Q trunk: native VLAN untagged (default VLAN 1, must match), allowed list 1–4094 by default, `add` to append VLANs.
 - DTP default `dynamic auto`: auto + auto stays access; use `switchport mode trunk` + `switchport nonegotiate`.
 - Router on a stick: `encapsulation dot1Q vlan-id` per subinterface, `native` for the native VLAN.

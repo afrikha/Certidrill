@@ -26,7 +26,7 @@ DSW1(config)# spanning-tree vlan 10,20 priority 24576
 DSW2(config)# spanning-tree vlan 10,20 priority 28672
 ```
 
-`root primary` sets the priority to **24576**, or, if another switch already has a lower priority, to 4096 less than that switch's priority. `root secondary` sets **28672**, so the switch becomes root if the primary fails, ahead of switches left at 32768. Both are one-time macros: the result is saved as `spanning-tree vlan 10 priority ...`, and the switch does not react if another switch is later configured with a lower priority.
+`root primary` sets the priority to **24576** if that makes the switch root; if a root switch already has a priority lower than 24576, it sets 4096 less than the lowest priority (and fails if that value would be below 1). `root secondary` sets **28672**, so the switch becomes root if the primary fails, ahead of switches left at 32768. Both are one-time macros: the result is saved as `spanning-tree vlan 10 priority ...`, and the switch does not react if another switch is later configured with a lower priority.
 
 > **Exam trap.** With all priorities left at default, the oldest switch (often the lowest MAC address) wins the election, typically an access switch with slow uplinks. Always set the root (and secondary) explicitly on the distribution switches. And `spanning-tree vlan 10 priority 30000` is rejected: the value must be a multiple of 4096.
 

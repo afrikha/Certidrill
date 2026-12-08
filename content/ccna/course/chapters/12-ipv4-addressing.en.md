@@ -101,9 +101,9 @@ GigabitEthernet0/0/3   unassigned      YES unset  administratively down down
 | `show running-config interface GigabitEthernet0/0/0` | The configured commands, including the mask |
 | `show ip route connected` | The connected subnet that each address creates: a wrong mask shows up here as a wrong subnet |
 
-IOS checks some mistakes for you: it rejects an address that is the subnet or broadcast address of its own mask, and refuses an address whose subnet overlaps a subnet already on another interface (the message names the other interface). A duplicate address with another device is detected at run time and logged, for example `%IP-4-DUPADDR: Duplicate address 192.168.50.1 on GigabitEthernet0/0/0, sourced by 0050.56b2.4c1d`.
+IOS checks some mistakes for you: with IP routing enabled, it does not allow the same IP network on two or more interfaces. Do not count on the parser for the rest: compute the subnet, the broadcast address and any overlap with the plan before you configure. A duplicate address with another device is detected at run time and logged (a `%IP-4-DUPADDR` message naming the address, the interface and the other device's MAC address).
 
-> **Exam tip.** The connected route is the fastest check of a mask: `ip address 192.168.50.1 255.255.255.0` on an interface meant to be `/25` makes `show ip route connected` show `192.168.50.0/24`, which overlaps the other subnets of the plan and is usually refused on the next interface you configure.
+> **Exam tip.** The connected route is the fastest check of a mask: `ip address 192.168.50.1 255.255.255.0` on an interface meant to be `/25` makes `show ip route connected` show `192.168.50.0/24`, which overlaps the other subnets of the plan.
 
 <!-- section: troubleshooting | objectives: 1.3.1 -->
 ## Troubleshooting addressing faults
@@ -117,7 +117,7 @@ A host decides whether a destination is local with **its own** address and mask:
 | Intermittent connectivity for two devices, ARP entry changing | Duplicate address | `%IP-4-DUPADDR` on the router, ARP table (`show ip arp`) |
 | Host has 169.254.x.x | No DHCP answer: server, relay or VLAN problem | Chapter 16 |
 | Everything local works, internet does not, from a private address | No NAT, or NAT does not cover this subnet | Chapter 42 |
-| Router interface refuses the address | Address is a subnet or broadcast address, or overlaps another interface | Recompute with the mask |
+| Router interface refuses the address | Its subnet is already configured on another interface | Recompute with the mask; `show ip interface brief` |
 
 Worked example: R1 `GigabitEthernet0/0/0` is `10.1.20.1/26`. PC1 is configured `10.1.20.70`, mask `255.255.255.192`, gateway `10.1.20.1`. With a /26, PC1 is in `10.1.20.64/26` (hosts `.65` to `.126`) and the gateway is in `10.1.20.0/26`: PC1 considers its gateway off-subnet and cannot use it. Either the host address must move into `.2` to `.62`, or the router needs an address in PC1's subnet (for example a second subnet on another VLAN interface).
 

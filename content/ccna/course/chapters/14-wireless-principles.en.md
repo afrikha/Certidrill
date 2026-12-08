@@ -1,4 +1,4 @@
-Wireless questions on the CCNA test principles, not controller screens: which band and channels fit a requirement, how signal and noise are measured, which security protocol a client and an SSID must share, and what causes interference.
+CCNA wireless questions test principles, not controller screens: bands and channels, signal and noise, security protocols and interference.
 
 <!-- section: bands-channels | objectives: 1.5.1 -->
 ## Bands, channels and 802.11 standards
@@ -22,11 +22,11 @@ Wi-Fi uses three unlicensed bands. Lower frequencies travel farther; higher freq
 | U-NII-2C (extended) | 100–144 (12 channels) | DFS required |
 | U-NII-3 | 149, 153, 157, 161, 165 | No radar detection required in the US |
 
-Dynamic Frequency Selection (DFS): the AP must check for radar before using the channel and leave it when radar appears. Not every regulatory domain allows every channel.
+Dynamic Frequency Selection (DFS): the AP checks for radar before using the channel and leaves it when radar appears. Channels allowed vary by regulatory domain.
 
 **6 GHz.** Introduced with Wi-Fi 6E. In the US it offers 59 channels of 20 MHz, fourteen of 80 MHz and seven of 160 MHz. Clients find APs through **Preferred Scanning Channels** (PSC): 15 channels spaced 80 MHz apart (5, 21, 37 … 229), so a client probes 15 channels instead of 59; APs also advertise their 6 GHz radio in 2.4/5 GHz beacons (Reduced Neighbor Report). Only Wi-Fi 6E and Wi-Fi 7 devices can use 6 GHz, and it requires WPA3 or Enhanced Open (see [security](#security-protocols)).
 
-**Channel width.** Bonding adjacent 20 MHz channels into 40, 80, 160 (and 320 MHz with Wi-Fi 7 in 6 GHz) raises the peak rate but divides the number of non-overlapping channels. In a dense 5 GHz deployment, 20 or 40 MHz channels give more channels to reuse and less co-channel interference.
+**Channel width.** Bonding 20 MHz channels into 40, 80, 160 (and 320 MHz with Wi-Fi 7 in 6 GHz) raises the peak rate but divides the number of non-overlapping channels: dense 5 GHz deployments use 20 or 40 MHz.
 
 | Standard | Wi-Fi name | Bands | Maximum channel width |
 | --- | --- | --- | --- |
@@ -51,7 +51,7 @@ Dynamic Frequency Selection (DFS): the AP must check for radar before using the 
 <!-- section: rf-characteristics | objectives: 1.5.2 -->
 ## RF characteristics and power math
 
-A radio wave has a **frequency** (cycles per second, Hz), a **wavelength** (the distance of one cycle: about 12.5 cm at 2.4 GHz, about 6 cm at 5 GHz) and an **amplitude** (its strength). The higher the frequency, the shorter the wavelength and the faster the signal weakens with distance and through obstacles: at the same transmit power a 5 GHz or 6 GHz cell is smaller than a 2.4 GHz cell.
+A radio wave has a **frequency** (Hz), a **wavelength** (about 12.5 cm at 2.4 GHz, 6 cm at 5 GHz) and an **amplitude** (its strength). The higher the frequency, the faster the signal weakens with distance and through obstacles: at the same power a 5 or 6 GHz cell is smaller than a 2.4 GHz cell.
 
 Power is expressed in decibels, a logarithmic ratio:
 
@@ -83,9 +83,9 @@ How the environment changes a signal:
 
 **Multipath**: reflected copies of a signal arrive at slightly different times and corrupt frames on older radios; 802.11n and later use **MIMO** to turn it into **spatial streams**.
 
-**Antennas**: an **omnidirectional** antenna covers 360 degrees horizontally (typical ceiling AP); a **directional** antenna (patch, Yagi, dish) concentrates energy in one direction for aisles or point-to-point links. More gain means a narrower beam, not more total energy.
+**Antennas**: an **omnidirectional** antenna covers 360 degrees horizontally (ceiling AP); a **directional** antenna (patch, Yagi, dish) concentrates energy in one direction. More gain means a narrower beam, not more total energy.
 
-**Data rate and distance**: as SNR drops with distance, the client shifts to lower, more robust data rates, which occupy the channel longer.
+**Data rate and distance**: as SNR drops, the client shifts to lower, more robust data rates, which occupy the channel longer.
 
 <!-- section: security-protocols | objectives: 1.5.3 -->
 ## Wireless security protocols
@@ -103,7 +103,7 @@ WPA3 enforces the IEEE 802.11i and 802.11w standards:
 - **WPA3-Personal** replaces the pre-shared key handshake with **SAE** (Simultaneous Authentication of Equals). Each authentication derives a different shared secret, so a captured handshake cannot be attacked offline with a dictionary, and SAE provides **forward secrecy** (a later password leak does not decrypt past traffic). 6 GHz and Wi-Fi 7 require the **Hash-to-Element (H2E)** method of SAE.
 - **WPA3-Enterprise** keeps 802.1X/EAP with a RADIUS server, with the 802.1X-SHA256 key management. The optional **192-bit mode** (802.1X Suite B, GCMP-256) is for high-security networks.
 - **Protected Management Frames (PMF, 802.11w)** are **mandatory** with WPA3: they protect deauthentication and disassociation frames against spoofing.
-- **Transition mode** puts WPA2 (PSK or 802.1X) and WPA3 (SAE or 802.1X-SHA256) on the same SSID with PMF optional, so older clients still join.
+- **Transition mode** puts WPA2 (PSK or 802.1X) and WPA3 (SAE or 802.1X-SHA256) on the same SSID with PMF optional, so older clients still join. Since IOS XE 17.12.1, a Catalyst 9800 transition-mode WLAN can also include 6 GHz: it stays WPA2 + WPA3 on 2.4 and 5 GHz, and only its WPA3 settings (PMF required) are pushed to the 6 GHz radios.
 
 Personal or Enterprise:
 
@@ -112,11 +112,11 @@ Personal or Enterprise:
 | Small office, one shared passphrase | WPA3-Personal (SAE), or WPA2/WPA3 transition mode if legacy clients exist |
 | Per-user credentials, revoke one user without changing a shared key | WPA3-Enterprise (802.1X with RADIUS) |
 | Guest network without a password but with encryption | Enhanced Open (OWE) |
-| SSID broadcast on 6 GHz | WPA3-Personal (SAE with H2E), WPA3-Enterprise or OWE, with PMF required; no WPA2, no open, no mixed mode |
+| SSID broadcast on 6 GHz | WPA3-Personal (SAE with H2E), WPA3-Enterprise or OWE, with PMF required; a WPA2-only SSID cannot be offered there, and a transition-mode SSID is WPA3-only on 6 GHz |
 
-> **Exam trap.** An SSID in WPA2/WPA3 transition mode cannot be offered on 6 GHz: 6 GHz accepts only WPA3 or OWE with PMF required. A WPA2-only client therefore never connects on 6 GHz, whatever its radio.
+> **Exam trap.** WPA2 is never used on 6 GHz. A WPA2-only SSID cannot be broadcast there, and a transition-mode SSID that includes 6 GHz offers only WPA3 with PMF on that band: a client that supports only WPA2 joins it on 2.4 or 5 GHz, never on 6 GHz, whatever its radio.
 
-> **Exam tip.** "Personal" versus "Enterprise" is about authentication (a shared passphrase versus 802.1X per user through RADIUS); WPA2 versus WPA3 is about the handshake and protection (PSK versus SAE, PMF optional versus mandatory).
+> **Exam tip.** Personal versus Enterprise is about authentication (shared passphrase versus 802.1X per user); WPA2 versus WPA3 is about the handshake and protection (PSK versus SAE, PMF optional versus mandatory).
 
 <!-- section: interference | objectives: 1.5.4 -->
 ## Causes of interference
@@ -129,7 +129,7 @@ Personal or Enterprise:
 | Radar | Weather or military radar on 5 GHz DFS channels | APs suddenly change channel; clients disconnect briefly | Use non-DFS channels where radar is frequent |
 | Hidden node | Two clients hear the AP but not each other; their frames collide at the AP | Retries from clients at opposite cell edges | AP placement and power |
 
-Read signal, noise, SNR and channel utilization together: a strong signal with a high noise floor points to non-Wi-Fi interference; a busy channel with a normal noise floor points to co-channel contention. Only a **spectrum analyzer** (Cisco **CleanAir** on Cisco APs) identifies non-802.11 interferers such as microwave ovens.
+Read signal, noise, SNR and utilization together: a high noise floor points to non-Wi-Fi interference; a busy channel with a normal noise floor points to co-channel contention. Only a **spectrum analyzer** (Cisco **CleanAir** on Cisco APs) identifies non-802.11 interferers such as microwave ovens.
 
 On Catalyst 9800 wireless controllers, **Radio Resource Management (RRM)** automates the fix: Dynamic Channel Assignment (DCA) picks channels, Transmit Power Control (TPC) lowers AP power so that cells overlap less, and event-driven RRM moves an AP off a channel that CleanAir finds badly polluted.
 

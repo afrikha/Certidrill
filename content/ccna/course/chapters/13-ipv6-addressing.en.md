@@ -148,9 +148,9 @@ GigabitEthernet0/0/0 is up, line protocol is up
 | Stateful DHCPv6 | M = 1 (`ipv6 nd managed-config-flag`) | Address from a DHCPv6 server; the default gateway still comes from the RA |
 | Static | Not used | Address, prefix length and gateway typed by hand |
 
-The last line of `show ipv6 interface` reflects the flags: "Hosts use stateless autoconfig for addresses." by default, "Hosts use DHCP to obtain routable addresses." when M is set.
+The last line of `show ipv6 interface` reflects the flags: "Hosts use stateless autoconfig for addresses." is the default (M = 0); it changes when `ipv6 nd managed-config-flag` sets M.
 
-Before using a new unicast address, every node runs **duplicate address detection** (DAD): the address stays tentative while the node sends a neighbor solicitation for it from `::`. If another node answers, the address is a duplicate and is not used; for a duplicate link-local address, IPv6 is disabled on that interface (RFC 4862). Cisco notes that its DAD does not verify the uniqueness of global addresses generated from 64-bit interface identifiers.
+Before using a new unicast address, every node runs **duplicate address detection** (DAD): the address stays tentative while the node sends a neighbor solicitation for it from `::`. If another node answers, the address is a duplicate: it is not used and a duplicate address message is logged. A duplicate link-local address is the worst case: RFC 4862 says IP operation on the interface should be disabled when the duplicate is a hardware-derived link-local address, and Cisco devices stop processing IPv6 on an interface whose link-local address is a duplicate.
 
 > **Exam trap.** DHCPv6 does not give a default gateway: hosts always learn it from router advertisements. A host with a DHCPv6 address but no route off the link points to RAs being suppressed or not sent, not to the DHCPv6 server.
 

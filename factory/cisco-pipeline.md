@@ -100,3 +100,6 @@ FIX-ccna-course-1 launched 2026-12-08 (QZ 23–24 and FIX bank switching done).
 - QZ 41–43 → FIX course: ch42 `extendable` not found on the IOS XE NAT page; ch42 trap "global doesn't mean public" goes against Cisco's definition of inside global — verify and fix.
 Note: quizzes 11–16 and 21–22 had not been committed with the earlier batch; committed with 41–43.
 FIX-ccna-course-2 launched 2026-12-08 (all quizzes and all bank FIX done).
+| FIX-ccna-course-1 | 7 chapters fixed (11, 12, 13, 14, 21, 22, 24); 00, 15, 16, 23 unchanged; 11, 14, 21, 22 now ≤ 2,200 words; validate/check-cert/check-quiz 0 |
+- FIX course-1 → FIX-QZ-ccna: quiz 11 Q3 (CRC side in explanation), 12 Q7 (overlap refusal), 13 Q8 (duplicate link-local disables IPv6), 24 Q7 (receiving-port cost); bank 1b-accepted-interface-addresses, 1b-overlap-rejected (IOS refusing broadcast/subnet/overlapping address unconfirmed), 2b-poe-budget-deny and 2b-ap-low-power-no-cdp (`power-deny` state not on the 9300 PoE page).
+- Still unconfirmed (human review): receiving-port cost rule (IEEE 802.1D only), `spanning-tree portfast disable`, exact %IP-4-DUPADDR / %CDP-4-* / BPDU-guard log texts.
