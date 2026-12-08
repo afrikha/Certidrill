@@ -204,3 +204,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-cyber-43 | 10 questions en+fr (4.4.1–4.4.4), check-quiz 0/0; chapter 43 says in a ransomware case 'the DRP and the IR plan both run', SP 800-34 §2.2.6 limits the DRP to disruptions needing relocation → FIX-ccst-cyber-course: soften to 'recovery plans (DRP or ISCP)'. Orchestrator: classing a monitoring/paging alert as detective is accepted (the objective names the three types); the detector rule stays limited to smoke/water detectors |
 | QZ-ccst-cyber-51 | 10 questions en+fr (5.1.1–5.1.3), check-quiz 0/0; two chapter fixes listed in the report → FIX-ccst-cyber-course |
 | QZ-ccst-cyber-52 | 10 questions en+fr (5.2.1–5.2.4), check-quiz 0/0 |
+| FIX-ccst-cyber-bank-network | 105 questions reviewed en+fr, 8 files fixed in both languages (5 reference titles, 2 unsourced explanation claims, 1 exhibit now marked as an excerpt); validate 0/0 on the bank |
