@@ -148,7 +148,10 @@ Write only the quiz file and `factory/reports/QZ-{cert}-{cid}.md` (doubts, unver
     print(" ".join(ids))
 
 elif mode == "fix":
-    common = f"""Read `factory/BRIEF.md`, {BRIEFS} and `factory/profiles/{cert}.md` (last bullet: current names, retired products). Verify every change on {DOCS} with WebFetch, and every IOS XE command and keyword on the Cisco command reference. Fix only what the docs confirm; if a deciding fact cannot be confirmed, rewrite so nothing depends on it. Keep ids, objectives, types, difficulty, section markers and `status: draft`. Do not create or delete files. No git, no sub-agents, no model identifier in any file. Also read the "review / FIX notes" section of `factory/cisco-pipeline.md` (orchestrator notes, settled facts).
+    PIPELINE = ("the \"review / FIX notes\" section of `factory/cisco-pipeline.md`" if cert == "ccna"
+                else f"the Decisions section and the `{cert}` rows of the Runs and Review / FIX notes sections of `factory/cisco2-pipeline.md`")
+    BILINGUAL = "" if en_only else " Every fix to an English text (chapter, question, quiz) is made in the French text too, so both say the same thing."
+    common = f"""Read `factory/BRIEF.md`, {BRIEFS} and `factory/profiles/{cert}.md` (last bullet: current names, retired products). Verify every change on {DOCS} with WebFetch, and every IOS XE command and keyword on the Cisco command reference. Fix only what the docs confirm; if a deciding fact cannot be confirmed, rewrite so nothing depends on it. Keep ids, objectives, types, difficulty, section markers and `status: draft`. Do not create or delete files. No git, no sub-agents, no model identifier in any file. Also read {PIPELINE} (orchestrator notes, settled facts).{BILINGUAL}
 """
     ids = []
     for d in bp["domains"]:

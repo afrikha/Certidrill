@@ -31,6 +31,8 @@ describe("the Cisco vendor", () => {
       "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig",
       "https://support.apple.com/guide/mac-help/welcome/mac",
       "https://man7.org/linux/man-pages/man8/ip.8.html",
+      "https://github.com/CiscoDevNet/ydk-gen",
+      "https://dnacentersdk.readthedocs.io/en/latest/",
       // Wave 2: CCST, CCNA Automation, CCNA Cybersecurity.
       "https://support.apple.com/en-us/102346",
       "https://docs.python.org/3/library/json.html",
@@ -40,7 +42,7 @@ describe("the Cisco vendor", () => {
       "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.

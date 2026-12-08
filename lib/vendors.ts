@@ -179,6 +179,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.usb.org", "www.vesa.org", "www.hdmi.org", "www.osha.gov", "www.epa.gov", "software.es.net",
       // Programming and automation (CCNA Automation).
       "docs.python.org", "requests.readthedocs.io", "pyyaml.org", "git-scm.com", "docs.docker.com", "www.gnu.org", "www.w3.org",
+      // Cisco SDK references outside developer.cisco.com, and the DORA software-delivery metrics.
+      "dnacentersdk.readthedocs.io", "ciscoisesdk.readthedocs.io", "webexpythonsdk.readthedocs.io", "ncclient.readthedocs.io", "github.com", "dora.dev",
       // Security standards, frameworks and tools (CCST Cybersecurity, CCNA Cybersecurity).
       "csrc.nist.gov", "nvlpubs.nist.gov", "nvd.nist.gov", "www.cve.org", "www.first.org", "attack.mitre.org", "www.cisa.gov",
       "owasp.org", "top10.owasp.org", "cheatsheetseries.owasp.org", "www.wireshark.org", "www.tcpdump.org", "www.lockheedmartin.com",
@@ -200,8 +202,9 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/"],
       "man7.org": ["/linux/man-pages/"],
-      "docs.aws.amazon.com": ["/iam/", "/amazons3/"],
-      "www.gnu.org": ["/software/bash/"],
+      "docs.aws.amazon.com": ["/iam/", "/amazons3/", "/elasticloadbalancing/"],
+      "www.gnu.org": ["/software/bash/", "/software/diffutils/"],
+      "github.com": ["/meraki/dashboard-api-python", "/ciscodevnet/"],
       "www.w3.org": ["/tr/"],
       "www.lockheedmartin.com": ["/en-us/capabilities/cyber/cyber-kill-chain.html"],
       "www.hhs.gov": ["/hipaa/"],
