@@ -37,7 +37,7 @@ TOPIC_WEIGHTS = {"ccna": {
 }}
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
-NETWORK = cert in ("ccna", "ccst-net")
+NETWORK = cert in ("ccna", "ccst-net", "encor")
 
 
 def questions():

@@ -201,6 +201,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
+      // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
@@ -221,7 +222,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor"],
   },
 };
 

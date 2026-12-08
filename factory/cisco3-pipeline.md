@@ -9,6 +9,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 ## Runs
 | Run | Result |
 |---|---|
-| R-cisco-6 (research) | launched 2026-12-08 |
+| R-cisco-6 (research) | done 2026-12-08: ENCOR v1.2 (first test 2026-03-19), 6 domains 15/10/30/10/20/15 %, 120 min, English and Japanese; question count and pass score not published |
+| A-encor (architect) | launched 2026-12-08 |
 
 ## Review / FIX notes
