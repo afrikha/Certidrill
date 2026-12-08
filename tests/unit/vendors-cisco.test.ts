@@ -35,6 +35,7 @@ describe("the Cisco vendor", () => {
       "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows",
       "https://learn.microsoft.com/en-us/powershell/module/defender/start-mpscan",
       "https://learn.microsoft.com/en-us/cpp/build/reference/gs-buffer-security-check",
+      "https://support.microsoft.com/en-us/onedrive/save-disk-space-with-onedrive-files-on-demand-for-windows",
       "https://dnacentersdk.readthedocs.io/en/latest/",
       // Wave 2: CCST, CCNA Automation, CCNA Cybersecurity.
       "https://support.apple.com/en-us/102346",
