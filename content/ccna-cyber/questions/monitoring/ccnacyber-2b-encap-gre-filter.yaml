@@ -1,0 +1,41 @@
+id: ccnacyber-2b-encap-gre-filter
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Routers R1 (198.51.100.1) and R2 (198.51.100.2) carry traffic between two sites through an unencrypted GRE tunnel across a provider network. An analyst connects a capture sensor to the link between R1 and the provider, and must capture the traffic of the inside server 10.2.2.9. The two capture attempts in the exhibit give different results.
+
+    Why did the first capture filter match nothing?
+exhibits:
+  - id: capture
+    title: { en: "Capture attempts on the R1 provider link (output extract)" }
+    body: |
+      ```text
+      $ sudo tcpdump -i eth1 -n -c 200 -w srv.pcap host 10.2.2.9
+      ^C
+      0 packets captured
+
+      $ sudo tcpdump -i eth1 -n -c 200 -w gre.pcap ip proto 47
+      200 packets captured
+      ```
+body:
+  options:
+    - { id: a, text: { en: "GRE encrypts the inner packets, so the inner addresses cannot be read on the provider link." } }
+    - { id: b, text: { en: "The `-n` option prevents tcpdump from matching numeric host addresses." } }
+    - { id: c, text: { en: "The server's traffic does not cross the provider link while the GRE tunnel is up." } }
+    - { id: d, text: { en: "The filter tests the outer IP header, which carries the tunnel endpoints, not the inner addresses." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "GRE encapsulates the payload packet in a GRE header, itself carried in an outer IPv4 header with protocol 47. On the provider link the outer addresses are 198.51.100.1 and 198.51.100.2, so `host 10.2.2.9` matches nothing while `ip proto 47` matches the tunnel. The inner packets are present and readable, but only a tool that decodes GRE, or a filter on the tunnel, reaches them: encapsulation hides inner headers from tools that test only the outer one."
+  options:
+    a: { en: "GRE has no encryption: the inner packets are in clear and can be decoded by Wireshark once captured, as the second capture allows." }
+    b: { en: "`-n` only disables name resolution in the output; it does not change which packets the filter matches." }
+    c: { en: "The second capture shows the tunnel carrying traffic on this link; the server's packets are inside those GRE packets." }
+references:
+  - title: "RFC 2784: Generic Routing Encapsulation (GRE)"
+    url: https://www.rfc-editor.org/rfc/rfc2784
+  - title: "tcpdump(1) man page | TCPDUMP & LIBPCAP"
+    url: https://www.tcpdump.org/manpages/tcpdump.1.html
