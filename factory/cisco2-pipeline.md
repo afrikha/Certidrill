@@ -161,3 +161,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccna-cyber-54 | 10 questions (5.6.1–5.6.4), check-quiz 0/0 on this file |
 | QZ-ccna-cyber-44 | 10 questions (4.8.1), check-quiz 0/0 on this file; chapter 44 points → FIX-ccna-cyber-course: SNI presented as always readable (Encrypted Client Hello not mentioned), MAC flooding wrongly limited to one VLAN, no TCP Fast Open caveat |
 | QZ-ccna-cyber-55 | 10 questions, check-quiz 0/0 on this file; 13 objectives for 10 questions: 5.8.2, 5.8.4, 5.9.4 tested inside other questions; HHS pages refused access; 'tasklist /v shows the user name' confirmed only by third-party pages |
+| QZ-ccna-cyber-53 | 10 questions (8 objectives), check-quiz 0/0 after Q9 was reworded (it was too close to ccnacyber-5a-ih-handling-order); CMMC page returned 403, no question depends on it |
