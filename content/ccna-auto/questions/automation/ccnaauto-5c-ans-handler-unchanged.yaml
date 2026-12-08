@@ -1,0 +1,62 @@
+id: ccnaauto-5c-ans-handler-unchanged
+objective: "5.8.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The playbook in the exhibit ran successfully yesterday on the RHEL servers of the `ntp` group. Today it runs again. No variable and no template changed, and chronyd is running on every server.
+
+    What happens to chronyd during today's run?
+exhibits:
+  - id: playbook
+    title: { en: "Playbook" }
+    body: |
+      ```text
+      - name: Time synchronization
+        hosts: ntp
+        become: true
+        tasks:
+          - name: Install chrony
+            ansible.builtin.dnf:
+              name: chrony
+              state: present
+
+          - name: Deploy chrony.conf
+            ansible.builtin.template:
+              src: chrony.conf.j2
+              dest: /etc/chrony.conf
+            notify: Restart chronyd
+
+          - name: Run chronyd
+            ansible.builtin.service:
+              name: chronyd
+              state: started
+              enabled: true
+
+        handlers:
+          - name: Restart chronyd
+            ansible.builtin.service:
+              name: chronyd
+              state: restarted
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is restarted once, at the end of the play, because the template task notifies the handler on every run." } }
+    - { id: b, text: { en: "It keeps running untouched: the template task reports ok, so the handler is not notified and does not run." } }
+    - { id: c, text: { en: "It is stopped and started again by the Run chronyd task, because state started always restarts the service." } }
+    - { id: d, text: { en: "It is restarted twice: once by the Run chronyd task and once by the handler at the end of the play." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The rendered template is identical to the file on the server, so the `template` task reports `ok`. Handlers are triggered only when the notifying task reports a change, so `Restart chronyd` does not run. `state: started` is idempotent and does nothing when chronyd is already running.
+  options:
+    a: { en: "`notify` queues the handler only when the task reports `changed`; an unchanged file does not notify it." }
+    c: { en: "`started` and `stopped` run commands only when necessary; `restarted` is the state that always bounces the service." }
+    d: { en: "Neither the `started` task nor the handler restarts chronyd when nothing changed." }
+references:
+  - title: "Handlers: running operations on change"
+    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html
+  - title: "ansible.builtin.service module – Manage services"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/service_module.html

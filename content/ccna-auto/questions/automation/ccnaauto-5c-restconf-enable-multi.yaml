@@ -1,0 +1,52 @@
+id: ccnaauto-5c-restconf-enable-multi
+objective: "5.7.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer runs the script in the exhibit against a Cisco IOS XE access switch at 198.51.100.20. Several `GigabitEthernet1/0/x` interfaces are shut down and have a description and other settings. `AUTH` holds a user name and password.
+
+    Which two statements describe what the script does? Choose two.
+exhibits:
+  - id: code
+    title: { en: "Python script (extract)" }
+    body: |
+      ```text
+      from urllib.parse import quote
+
+      BASE = "https://198.51.100.20/restconf/data"
+      HDRS = {"Accept": "application/yang-data+json",
+              "Content-Type": "application/yang-data+json"}
+
+      r = requests.get(f"{BASE}/ietf-interfaces:interfaces", headers=HDRS,
+                       auth=AUTH, verify=CA_BUNDLE)
+      for intf in r.json()["ietf-interfaces:interfaces"]["interface"]:
+          if intf["name"].startswith("GigabitEthernet1/0/") and not intf["enabled"]:
+              url = f"{BASE}/ietf-interfaces:interfaces/interface={quote(intf['name'], safe='')}"
+              body = {"ietf-interfaces:interface": {"name": intf["name"], "enabled": True}}
+              p = requests.patch(url, headers=HDRS, auth=AUTH, verify=CA_BUNDLE, json=body)
+              print(intf["name"], p.status_code)
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Each disabled GigabitEthernet1/0/x interface is enabled, and its description and other settings are kept." } }
+    - { id: b, text: { en: "Each disabled GigabitEthernet1/0/x interface is replaced by an entry that has only a name and the enabled leaf." } }
+    - { id: c, text: { en: "`quote()` is needed because RESTCONF compares interface names without regard to case." } }
+    - { id: d, text: { en: "For each changed interface, the script prints its name and the code 204 when the change succeeds." } }
+    - { id: e, text: { en: "Every GigabitEthernet1/0/x interface changes state: enabled ones are shut down and disabled ones are enabled." } }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: |
+      A plain RESTCONF PATCH merges the body into the target resource, so only the `enabled` leaf changes and the other leaves of the interface stay. The IOS XE programmability guide shows PATCH answered with `204 No Content`, which the script prints after the interface name. The loop only touches interfaces whose `enabled` leaf is false.
+  options:
+    b: { en: "Replacing the whole entry is the effect of PUT (create or replace); PATCH merges into the existing interface." }
+    c: { en: "`quote(..., safe='')` percent-encodes the slashes of the key (`%2F`), which would otherwise split the URL path." }
+    e: { en: "The `not intf[\"enabled\"]` test skips interfaces that are already enabled, and the body only ever sets `True`." }
+references:
+  - title: "Programmability Configuration Guide, Cisco IOS XE Dublin 17.12.x - RESTCONF Protocol [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1712/b_1712_programmability_cg/m_1712_prog_restconf.html
+  - title: "RFC 8040: RESTCONF Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8040

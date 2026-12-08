@@ -1,0 +1,43 @@
+id: ccnaauto-5c-aci-delete-lab
+objective: "5.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A training center resets its Cisco ACI lab fabric every Friday with a script. After logging in to the APIC with a `requests.Session` named `s`, the script runs the code in the exhibit.
+
+    What does this code do?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      r = s.get(f"{APIC}/api/class/fvTenant.json")
+      for item in r.json()["imdata"]:
+          attrs = item["fvTenant"]["attributes"]
+          if attrs["name"].startswith("LAB-"):
+              body = {"fvTenant": {"attributes": {"dn": attrs["dn"],
+                                                  "status": "deleted"}}}
+              s.post(f"{APIC}/api/mo/{attrs['dn']}.json",
+                     json=body).raise_for_status()
+              print("removed", attrs["name"])
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It keeps every tenant whose name starts with LAB- but sets each one to an administratively disabled state." } }
+    - { id: b, text: { en: "It prints the tenants whose name starts with LAB- that an administrator deleted earlier, without changing the fabric." } }
+    - { id: c, text: { en: "It creates a new tenant, named after each existing LAB- tenant, that holds a copy of its status." } }
+    - { id: d, text: { en: "It removes from the fabric every tenant whose name starts with LAB-, and prints the name of each one." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The class query returns every tenant of the fabric in `imdata`. For each tenant whose name starts with `LAB-`, the script posts the object with `"status": "deleted"` to its own DN, which is how the APIC REST API deletes an object with POST (an HTTP DELETE on the object's URL does the same). `raise_for_status()` stops the script if a deletion fails.
+  options:
+    a: { en: "The status value `deleted` removes the object; it is not an administrative state that keeps the tenant." }
+    b: { en: "The class query returns tenants that exist now, and the POST changes the fabric for each matching one." }
+    c: { en: "The body carries the DN of the existing tenant, so the request acts on that tenant instead of creating another." }
+references:
+  - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html

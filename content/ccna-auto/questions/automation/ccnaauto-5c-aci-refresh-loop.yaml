@@ -1,0 +1,39 @@
+id: ccnaauto-5c-aci-refresh-loop
+objective: "5.7.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A monitoring script collects health data from an APIC every few minutes for days. It logs in once, then runs the loop in the exhibit. `collect_health()` sends a few GET requests and takes about 30 seconds. The APIC uses its default session settings.
+
+    Why does the loop call `aaaRefresh`?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      s.post(f"{APIC}/api/aaaLogin.json", json=login).raise_for_status()
+      while True:
+          collect_health(s)
+          time.sleep(480)
+          s.get(f"{APIC}/api/aaaRefresh.json").raise_for_status()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "To make the APIC recompute the health scores of the fabric before the next collection starts" } }
+    - { id: b, text: { en: "To reset the session timer, which is 600 seconds by default, so that the same login stays valid" } }
+    - { id: c, text: { en: "To log the session out before the pause, so that the APIC frees the token while the script sleeps" } }
+    - { id: d, text: { en: "To receive only the objects that changed since the previous call, instead of the full data" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      An APIC session expires after a timeout, 600 seconds by default. Each iteration lasts about 510 seconds, so without a refresh the token would expire before the third collection starts. Sending `aaaRefresh` before the timeout resets the timer and keeps the `APIC-cookie` valid without sending the password again.
+  options:
+    a: { en: "`aaaRefresh` acts on the authentication session; it does not trigger any computation of health scores." }
+    c: { en: "Ending a session is `aaaLogout`, sent as a POST with the user name; `aaaRefresh` extends the session." }
+    d: { en: "`aaaRefresh` returns no fabric objects; filtering what a query returns is done with query parameters." }
+references:
+  - title: "Cisco APIC REST API Configuration Guide, Release 4.2(x) and Later - Using the REST API"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/all/apic-rest-api-configuration-guide/cisco-apic-rest-api-configuration-guide-42x-and-later/m_using_the_rest_api.html

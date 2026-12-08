@@ -1,0 +1,59 @@
+id: ccnaauto-5c-ans-web-workflow
+objective: "5.8.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    A network team runs the Ansible playbook in the exhibit against the Ubuntu servers of its `monitor` inventory group.
+
+    Which workflow does the playbook automate on each server?
+exhibits:
+  - id: playbook
+    title: { en: "Playbook" }
+    body: |
+      ```text
+      - name: Prepare the status web front end
+        hosts: monitor
+        become: true
+        tasks:
+          - name: Package
+            ansible.builtin.apt:
+              name: apache2
+              state: present
+              update_cache: true
+
+          - name: Status page
+            ansible.builtin.copy:
+              src: files/status.html
+              dest: /var/www/html/status.html
+              owner: www-data
+              group: www-data
+              mode: "0644"
+
+          - name: Service
+            ansible.builtin.service:
+              name: apache2
+              state: started
+              enabled: true
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It refreshes the package index, installs apache2 if it is missing, copies a static page owned by www-data, and makes sure Apache runs now and at boot." } }
+    - { id: b, text: { en: "It refreshes the package index, upgrades apache2 to the newest version, copies a static page owned by www-data, and restarts Apache on every run." } }
+    - { id: c, text: { en: "It refreshes the package index, installs apache2 if it is missing, renders the page from a Jinja2 template, and starts Apache without enabling it at boot." } }
+    - { id: d, text: { en: "It installs apache2 on the Ansible control node, then copies the status page and starts Apache on each server of the monitor group." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      With `become: true`, the tasks run with privilege escalation on each host of `monitor`. The `apt` task runs the equivalent of `apt-get update` (`update_cache`) and ensures apache2 is installed (`present`); `copy` transfers the file as is with the given owner and mode; `service` with `state: started` and `enabled: true` ensures Apache is running and starts at boot.
+  options:
+    b: { en: "`present` installs a missing package without upgrading it, and `started` does nothing when Apache already runs; only `restarted` acts on every run." }
+    c: { en: "`copy` transfers the file unchanged (rendering is the `template` module), and `enabled: true` sets the start at boot." }
+    d: { en: "All tasks of the play run on the hosts of the `monitor` group, not on the control node." }
+references:
+  - title: "ansible.builtin.apt module – Manages apt-packages"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/apt_module.html
+  - title: "ansible.builtin.service module – Manage services"
+    url: https://docs.ansible.com/ansible/latest/collections/ansible/builtin/service_module.html

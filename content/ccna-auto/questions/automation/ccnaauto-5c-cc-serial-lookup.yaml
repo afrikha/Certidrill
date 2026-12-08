@@ -1,0 +1,46 @@
+id: ccnaauto-5c-cc-serial-lookup
+objective: "5.7.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |
+    Before a hardware refresh, an engineer runs the script in the exhibit. `switches.txt` contains management IP addresses separated by spaces or new lines.
+
+    What does the script do?
+exhibits:
+  - id: code
+    title: { en: "Python script (extract)" }
+    body: |
+      ```text
+      CC = "https://cc.example.com"
+      tok = requests.post(f"{CC}/dna/system/api/v1/auth/token",
+                          auth=HTTPBasicAuth(USER, PASSWORD), verify=CA_BUNDLE)
+      headers = {"X-Auth-Token": tok.json()["Token"]}
+
+      with open("switches.txt") as f:
+          for ip in f.read().split():
+              r = requests.get(f"{CC}/dna/intent/api/v1/network-device",
+                               headers=headers, verify=CA_BUNDLE,
+                               params={"managementIpAddress": ip})
+              for dev in r.json()["response"]:
+                  print(ip, dev["serialNumber"], dev["softwareVersion"])
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It adds each address of switches.txt to the Catalyst Center inventory and prints the serial number and version found by discovery." } }
+    - { id: b, text: { en: "It sends a RESTCONF request to each address of switches.txt and prints the serial number and version that each switch reports." } }
+    - { id: c, text: { en: "It upgrades each switch of switches.txt to the software version that Catalyst Center recommends and prints the result." } }
+    - { id: d, text: { en: "It looks up each address of switches.txt in the Catalyst Center inventory and prints the device's serial number and software version." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The script first requests a token from Catalyst Center with HTTP Basic credentials and sends it in `X-Auth-Token`. For each address, it calls the Get Device List API, `GET /dna/intent/api/v1/network-device`, filtered with the `managementIpAddress` query parameter, and prints `serialNumber` and `softwareVersion` from the `response` list. Every request goes to Catalyst Center, never to the switches.
+  options:
+    a: { en: "Only GET requests follow the token request; a GET on the device list reads the inventory and adds nothing to it." }
+    b: { en: "Every URL starts with the Catalyst Center address `CC`; RESTCONF URLs would target each device with `/restconf/data/`." }
+    c: { en: "The script only reads and prints values; no request asks Catalyst Center to change any software." }
+references:
+  - title: "Use Catalyst Center APIs with Python"
+    url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html

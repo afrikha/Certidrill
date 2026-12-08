@@ -1,0 +1,62 @@
+id: ccnaauto-5c-ans-handler-once
+objective: "5.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer runs the play in the exhibit on a load balancer. During this run, both the configuration file and the certificate file change, and every task succeeds.
+
+    When is HAProxy restarted, and how many times?
+exhibits:
+  - id: playbook
+    title: { en: "Play" }
+    body: |
+      ```text
+      - name: Load balancer
+        hosts: lb1
+        become: true
+        tasks:
+          - name: Configuration
+            ansible.builtin.template:
+              src: haproxy.cfg.j2
+              dest: /etc/haproxy/haproxy.cfg
+            notify: Restart haproxy
+
+          - name: Certificate
+            ansible.builtin.copy:
+              src: files/site.pem
+              dest: /etc/haproxy/certs/site.pem
+              mode: "0600"
+            notify: Restart haproxy
+
+          - name: Service
+            ansible.builtin.service:
+              name: haproxy
+              state: started
+              enabled: true
+
+        handlers:
+          - name: Restart haproxy
+            ansible.builtin.service:
+              name: haproxy
+              state: restarted
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Twice, once right after each task that changed a file" } }
+    - { id: b, text: { en: "Once, right after the Configuration task, before the certificate is copied" } }
+    - { id: c, text: { en: "Twice, both times after the Service task has run" } }
+    - { id: d, text: { en: "Once, after all the tasks of the play have run" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Both tasks notify the same handler, but notifying a handler several times runs it only once. Notified handlers run after the tasks section of the play has finished, not right after the task that notified them, so HAProxy is restarted once, after the Service task, with both new files in place.
+  options:
+    a: { en: "Handlers do not run in the middle of the tasks unless `meta: flush_handlers` asks for it." }
+    b: { en: "The handler waits for the end of the tasks section, so it runs after the certificate is copied." }
+    c: { en: "The timing is right, but a handler notified twice runs only once." }
+references:
+  - title: "Handlers: running operations on change"
+    url: https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html

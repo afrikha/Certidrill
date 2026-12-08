@@ -1,0 +1,46 @@
+id: ccnaauto-5c-meraki-link-pages
+objective: "5.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An organization in the Meraki dashboard contains 250 networks. A script runs the code in the exhibit with a valid API key in `HEADERS`.
+
+    What does the code do?
+exhibits:
+  - id: code
+    title: { en: "Python code" }
+    body: |
+      ```text
+      url = f"{BASE}/organizations/{ORG_ID}/networks"
+      params = {"perPage": 100}
+      networks = []
+      while url:
+          r = requests.get(url, headers=HEADERS, params=params)
+          r.raise_for_status()
+          networks.extend(r.json())
+          url = r.links.get("next", {}).get("url")
+          params = None
+      print(len(networks))
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It sends one request and prints 100, because perPage limits the total number of networks returned." } }
+    - { id: b, text: { en: "It sends three requests, but the second and third return the first page again, because params is set to None." } }
+    - { id: c, text: { en: "It never stops, because every response of a paginated endpoint carries a next link in its Link header." } }
+    - { id: d, text: { en: "It sends three requests, following the next link of each response, and prints 250." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The networks endpoint is paginated with `perPage` and with `startingAfter` and `endingBefore` tokens that the server sets in the `Link` header. Requests parses that header into `r.links`, so the loop follows the `next` URL, which already carries the token, until a page has no `next` link: 100 + 100 + 50 networks, and the script prints 250.
+  options:
+    a: { en: "`perPage` sets the size of one page; the `while` loop keeps requesting pages until there is no next link." }
+    b: { en: "The next URL from the Link header includes the pagination token, so clearing `params` only avoids repeating parameters." }
+    c: { en: "The last page has no `next` link, so `.get(\"url\")` returns `None` and the loop ends." }
+references:
+  - title: "Get Organization Networks - Meraki Dashboard API v1 - Cisco Meraki Developer Hub"
+    url: https://developer.cisco.com/meraki/api-v1/get-organization-networks/
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/
