@@ -169,9 +169,12 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       // Client operating systems (objective 1.6: Windows, MacOS and Linux clients): their own command references.
       "learn.microsoft.com", "support.apple.com", "man7.org",
     ],
-    // learn.microsoft.com is Microsoft's: only its Windows command and networking references are client documentation here.
+    // Client OS hosts are not Cisco's: only their command and networking references count as documentation here
+    // (learn.microsoft.com stays Microsoft's for vendorOfUrl).
     docsPaths: {
       "learn.microsoft.com": ["/en-us/windows-server/administration/windows-commands/", "/en-us/troubleshoot/windows-client/networking/", "/en-us/windows-server/networking/", "/en-us/powershell/module/nettcpip/", "/en-us/powershell/module/netadapter/"],
+      "support.apple.com": ["/guide/mac-help/", "/en-us/guide/mac-help/"],
+      "man7.org": ["/linux/man-pages/"],
     },
     // English only: the CCNA exam is not offered in French.
     localizeDocsUrl: (url) => url,

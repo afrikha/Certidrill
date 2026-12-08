@@ -30,7 +30,7 @@ describe("the Cisco vendor", () => {
       "https://man7.org/linux/man-pages/man8/ip.8.html",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/en-us/102346", "https://man7.org/tlpi/"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.
