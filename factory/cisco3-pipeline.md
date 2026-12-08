@@ -46,6 +46,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | QZ-encor-12 | 10 questions (1.2.1: 7, 1.2.2: 3), check-quiz 0/0; Cisco gives conflicting SD-WAN rekey and lifetime values (see report) |
 | QZ-encor-13 | 10 questions (1.3.1: 6, 1.3.2: 4; 7 single, 2 multi, 1 dragdrop: the agent reported 6 single), check-quiz 0/0; inferences and chapter remarks in report |
 | QZ-encor-11 | 10 questions (1.1.1: 5, 1.1.2: 5), check-quiz 0/0; doubts in report |
+| FIX-encor-bank-automation | 13 questions changed, reference titles fixed in 14 files; no question relies on the retired Chef Infra Server or an outdated agent/agentless claim; 6a/6b YANG-JSON overlaps removed; bank 0/0 |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:

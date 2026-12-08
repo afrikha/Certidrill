@@ -5,29 +5,29 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A script must collect `show version` from every access switch through Catalyst Center Command Runner and print the outputs.
+    A script must add a switch to the Catalyst Center inventory through the Intent API and print the switch's reachability status, but only after Catalyst Center reports that the operation succeeded.
 
     Which five steps should the script perform in sequence? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
 body:
   count: 5
   actions:
     - { id: token, text: { en: "Send POST /dna/system/api/v1/auth/token with Basic authentication and keep the Token value." } }
-    - { id: ids, text: { en: "Send GET /dna/intent/api/v1/network-device and collect the id of each access switch." } }
-    - { id: read, text: { en: "Send the commands and device IDs to the Command Runner read request and keep the taskId from the 202 response." } }
-    - { id: poll, text: { en: "Poll the task until it shows an endTime, then take the fileId from its progress field." } }
-    - { id: file, text: { en: "Send GET /dna/intent/api/v1/file/{fileId} and read the SUCCESS outputs of each device." } }
-    - { id: progress202, text: { en: "Read the command outputs from the progress field of the 202 response." } }
-    - { id: serial, text: { en: "Collect the serialNumber of each access switch to identify the devices in the read request." } }
+    - { id: add, text: { en: "Send POST /dna/intent/api/v1/network-device with the device record and the token in the X-Auth-Token header." } }
+    - { id: poll, text: { en: "Take the task URL from the POST response and send GET requests to it until the task shows an endTime value." } }
+    - { id: check, text: { en: "Read isError in the completed task and continue only if it is false." } }
+    - { id: verify, text: { en: "Send GET /dna/intent/api/v1/network-device/ip-address/{ip} and print the reachabilityStatus of the switch." } }
+    - { id: created201, text: { en: "Read the reachabilityStatus of the new switch from the 201 Created response to the POST." } }
+    - { id: resend, text: { en: "Resend the POST until it returns 200 OK, which shows that the switch was added." } }
 answer:
-  sequence: [token, ids, read, poll, file]
+  sequence: [token, add, poll, check, verify]
 explanation:
   correct:
-    en: "The script authenticates first, then obtains the IDs of the target devices, sends the read request and gets a task ID. When the task has completed, its progress field holds the fileId, and the File API returns the outputs per device under commandResponses."
+    en: "The script authenticates first and sends the token in X-Auth-Token. All PUT, POST and DELETE requests of the Catalyst Center API have a task-based response, so the POST returns a task reference, not the result. An endTime value shows that the task completed, and isError false shows that it succeeded; only then is the inventory read back, here by management IP address."
   options:
-    progress202: { en: "The 202 response holds only the taskId and URL; outputs are in the file named by the completed task." }
-    serial: { en: "Command Runner identifies devices by their UUIDs (the id field), not by serial numbers." }
+    created201: { en: "The POST is answered with a task reference; the new device's data is read from the inventory once the task has succeeded." }
+    resend: { en: "Resending the POST would submit the same device again; the outcome of the first request is read from its task." }
 references:
-  - title: "Command Runner - Cisco Catalyst Center API 2.3.7.9 - Cisco DevNet"
-    url: https://developer.cisco.com/docs/catalyst-center/2-3-7-9/command-runner/
-  - title: "Authentication API - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
-    url: https://developer.cisco.com/docs/dna-center/authentication-api/
+  - title: "API Quick Start - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/api-quick-start/
+  - title: "Asynchronous APIs - Cisco Catalyst Center API 2.3.7.9 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/catalyst-center/2-3-7-9/asynchronous-apis/
