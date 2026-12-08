@@ -14,5 +14,6 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | A-encor (architect) | done 2026-12-08: 6 domains, 47 objectives, 30 chapters, plan 1103 questions; 2.1+2.3 in chapter 21, 3.2.d PBR + 3.3.b NAT in chapter 36; Puppet, Chef and Salt documentation hosts not in lib/vendors.ts (added, see Decisions) |
 | C-encor-1..8, Q-encor-1a, Q-encor-1b | launched 2026-12-08 |
 | C-encor-1 (course) | done 2026-12-08: chapters 00, 11, 12, 13 (English), 0 problems; SD-WAN defaults from a design guide based on SD-WAN Manager 20.6, not rechecked on current releases |
+| C-encor-6 (course) | done 2026-12-08: chapters 44, 45, 51, 52 (English), 0 problems; Catalyst 9300 17.15 guide conflicting on RADIUS default ports (1645 vs 1812): chapter gives the IANA ports and sets them explicitly |
 
 ## Review / FIX notes
