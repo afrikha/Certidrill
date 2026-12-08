@@ -1,0 +1,35 @@
+id: ccnacyber-4a-fn-double-encoding
+objective: "4.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The IDS on the web segment has an up-to-date signature for ../ sequences in URIs and raised no alert during the night. A later review finds the request in the exhibit in the web server's log. The application decodes its parameters twice, and the response contained the server's /etc/passwd file.
+
+    What happened?
+exhibits:
+  - id: ex1
+    title: { en: "Web server access log, 10.10.5.20" }
+    body:
+      en: |
+        ```text
+        203.0.113.91 - - [08/Dec/2026:02:17:09 +0000] "GET /download.php?file=%252e%252e%252f%252e%252e%252fetc%252fpasswd HTTP/1.1" 200 2817 "-" "python-requests/2.32.3"
+        ```
+body:
+  options:
+    - { id: a, text: { en: "A true negative: the IDS correctly ignored a request that contained no ../ sequence" } }
+    - { id: b, text: { en: "A false positive: the web server returned a file that the request did not ask for" } }
+    - { id: c, text: { en: "A false negative: the encoding hid ../ from the IDS, but the application decoded it" } }
+    - { id: d, text: { en: "A benign event: python-requests is a legitimate library also used by monitoring tools" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "%25 is the encoding of the % character, so %252e%252e%252f becomes %2e%2e%2f after one decoding and ../ after a second one. The application decoded twice and opened /etc/passwd; the IDS did not see the sequence it looks for. A real attack with impact and no alert is a false negative, obtained by evasion: encoding the attack in a way the target understands but the sensor does not."
+  options:
+    a: { en: "The request was an attack that succeeded, so the absence of alert is not a correct outcome." }
+    b: { en: "A false positive is an alert on legitimate activity; there was no alert here, and the request did ask for the file in encoded form." }
+    d: { en: "The user agent of a library says nothing about authorization; the request read a sensitive file through traversal." }
+references:
+  - title: "Guide to Intrusion Detection and Prevention Systems (IDPS)"
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-94.pdf

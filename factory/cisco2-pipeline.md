@@ -121,3 +121,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | FIX-ccna-auto-bank-network | 78 files fixed (full reference titles, IOS SLB citations → AWS ELB pages, 4 near-duplicates rewritten, exhibit/distractor/unsourced-claim fixes); validate 0/0 — all ccna-auto FIX bank done; FIX-ccna-auto-course launched from hold |
 | Q-ccna-cyber-4d | 35 questions, validate 0 problems; Sysmon field names in exhibits not on the fetched Sysmon page → FIX bank: verify or make answers independent of field names |
 | Q-ccna-cyber-5a | 57 questions, validate 0 problems; CVSS reference title (page title vs H1) → FIX bank: normalize |
+| Q-ccna-cyber-4a | 66 questions, validate 0 problems; 'benign' as alert outcome not defined by Cisco/NIST → questions follow the course's benign vs false-positive split (already flagged for FIX course) |
