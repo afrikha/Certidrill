@@ -1,0 +1,383 @@
+chapter: 25-certificates-pki
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: ccnacyber-qz-25-01
+    objective: "2.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new SOC analyst asks what the digital certificate that a web server presents during a TLS handshake actually provides.
+
+        What is the main purpose of the certificate?
+    body:
+      options:
+        - { id: a, text: { en: "It carries the symmetric key that encrypts the application data of the session." } }
+        - { id: b, text: { en: "It binds the server's public key to the server's identity, vouched for by a CA's signature." } }
+        - { id: c, text: { en: "It proves that the server has been scanned and is free of malware." } }
+        - { id: d, text: { en: "It holds the server's private key so that clients can decrypt the server's responses." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A certificate links a public key to the identity of its holder (the subject), and the issuing CA's signature over its fields lets a client that trusts the CA rely on that link. The client then uses the public key to authenticate the server and set up the session secret.
+      options:
+        a: { en: "Session keys never appear in a certificate: they are derived on both sides from the key exchange, and the certificate is reused across all sessions." }
+        c: { en: "A CA checks control of a name, not the content of the site: phishing and malware servers can hold valid certificates." }
+        d: { en: "A certificate contains only the public key; the private key never leaves its holder and never crosses the network." }
+    references:
+      - title: "RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280
+
+  # ------------------------------------------------------------------ 2
+  - id: ccnacyber-qz-25-02
+    objective: "2.11.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp keeps the private key of its issuing CA inside a hardware security module (HSM). The CA software must ask the module to sign each certificate through a standard programming interface, and the key must never be exported from the module.
+
+        Which PKCS standard defines that interface?
+    body:
+      options:
+        - { id: a, text: { en: "PKCS #1" } }
+        - { id: b, text: { en: "PKCS #8" } }
+        - { id: c, text: { en: "PKCS #11" } }
+        - { id: d, text: { en: "PKCS #12" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          PKCS #11, the Cryptographic Token Interface Standard, specifies an API (Cryptoki) for devices that hold keys and perform cryptographic operations, such as HSMs and smart cards. The application asks the token to sign, and the private key stays inside the device.
+      options:
+        a: { en: "PKCS #1 defines RSA cryptography itself (key formats, encryption and signature schemes), not an interface to a hardware device." }
+        b: { en: "PKCS #8 is a file syntax for a private key, which would mean exporting the key, exactly what the requirement forbids." }
+        d: { en: "PKCS #12 packages a certificate with its private key in a password-protected file (.pfx, .p12) for export, not for keeping the key in hardware." }
+    references:
+      - title: "RFC 7512: The PKCS #11 URI Scheme"
+        url: https://www.rfc-editor.org/rfc/rfc7512
+
+  # ------------------------------------------------------------------ 3
+  - id: ccnacyber-qz-25-03
+    objective: "2.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The certificates of Example Corp's public web servers list an OCSP responder in their Authority Information Access extension. The privacy team wants each browser to obtain fresh revocation status for the server certificate without contacting the CA's OCSP responder or downloading a CRL.
+
+        What should the web team enable on the servers?
+    body:
+      options:
+        - { id: a, text: { en: "OCSP stapling, so that the server attaches a recent OCSP response for its certificate to the handshake" } }
+        - { id: b, text: { en: "A shorter CRL publication interval on the CRL distribution point listed in the certificate" } }
+        - { id: c, text: { en: "Certificate Transparency logging, so that browsers find each certificate in a public log" } }
+        - { id: d, text: { en: "Certificate pinning, so that browsers accept only the server certificate they saw the first time" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With OCSP stapling (the TLS status_request extension), the server obtains an OCSP response for its own certificate and sends it in the handshake right after its Certificate message. The response is signed by the OCSP responder, so the server cannot forge it, and the browser gets current status without a round trip to the CA.
+      options:
+        b: { en: "A CRL, however often it is published, must still be downloaded by each client from the distribution point, which the requirement excludes." }
+        c: { en: "Certificate Transparency logs record issued certificates so that misissuance can be detected; they do not carry revocation status." }
+        d: { en: "Pinning restricts which certificates or keys a client accepts; it gives no information on whether a certificate was revoked." }
+    references:
+      - title: "RFC 6066: Transport Layer Security (TLS) Extensions: Extension Definitions"
+        url: https://www.rfc-editor.org/rfc/rfc6066
+
+  # ------------------------------------------------------------------ 4
+  - id: ccnacyber-qz-25-04
+    objective: "2.11.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A full packet capture shows a legacy point-of-sale client that connects to an internal server with TLS 1.2. The ServerHello selects TLS_RSA_WITH_AES_128_GCM_SHA256.
+
+        What does the client's ClientKeyExchange message carry, and what does it mean for the recorded sessions?
+    body:
+      options:
+        - { id: a, text: { en: "A premaster secret encrypted with the server's RSA public key; recorded sessions stay safe if the server's private key is stolen later" } }
+        - { id: b, text: { en: "The client's ephemeral Diffie-Hellman public value; recorded sessions stay safe if the server's private key is stolen later" } }
+        - { id: c, text: { en: "A premaster secret encrypted with the server's RSA public key; anyone who later obtains the server's private key can decrypt recorded sessions" } }
+        - { id: d, text: { en: "The AES session key encrypted with the issuing CA's public key; only the CA can decrypt recorded sessions" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In a TLS_RSA_WITH_... suite, RSA is the key exchange: the client generates a 48-byte premaster secret and encrypts it with the public key from the server's certificate. Whoever holds the matching private key, today or after a future theft, can decrypt that value from a recording, derive the session keys and read the traffic: there is no forward secrecy.
+      options:
+        a: { en: "The premaster secret is protected only by the server's long-term key pair, so stealing that private key later exposes every recorded RSA key-transport session." }
+        b: { en: "An ephemeral Diffie-Hellman value is sent with (EC)DHE suites; a suite that starts with TLS_RSA_WITH has no Diffie-Hellman exchange." }
+        d: { en: "The CA takes no part in the handshake, and the session keys are derived on both ends from the premaster secret, never encrypted for the CA." }
+    references:
+      - title: "RFC 5246: The Transport Layer Security (TLS) Protocol Version 1.2"
+        url: https://www.rfc-editor.org/rfc/rfc5246
+
+  # ------------------------------------------------------------------ 5
+  - id: ccnacyber-qz-25-05
+    objective: "2.11.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A TLS scan of an internal API server reports that it accepts TLS_DH_anon_WITH_AES_256_GCM_SHA384 in addition to its usual suites. The server owner says the suite is safe because it uses AES with a 256-bit key in GCM mode.
+
+        What is the main risk of accepting this suite?
+    body:
+      options:
+        - { id: a, text: { en: "The records are sent without encryption, because anonymous suites negotiate no bulk cipher." } }
+        - { id: b, text: { en: "The session keys are sent in clear in the server's handshake messages, so a sensor can read them." } }
+        - { id: c, text: { en: "GCM mode gives no integrity protection, so an attacker can alter records without being detected." } }
+        - { id: d, text: { en: "The server is not authenticated, so an on-path attacker can impersonate it and read the traffic." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `anon` means that the Diffie-Hellman exchange is not signed with a certificate key, so the client has no proof of who it is talking to. An attacker in the middle can run one exchange with the client and another with the server and relay the decrypted data; the strong AES-256-GCM cipher only protects each leg.
+      options:
+        a: { en: "Missing encryption is the mark of NULL suites; this suite names AES_256_GCM as its bulk cipher." }
+        b: { en: "Session keys are never sent; both sides derive them from the Diffie-Hellman exchange, whose public values alone do not reveal the secret." }
+        c: { en: "GCM is an AEAD mode: it provides both confidentiality and integrity of the records." }
+    references:
+      - title: "RFC 5246: The Transport Layer Security (TLS) Protocol Version 1.2"
+        url: https://www.rfc-editor.org/rfc/rfc5246
+      - title: "RFC 5288: AES Galois Counter Mode (GCM) Cipher Suites for TLS"
+        url: https://www.rfc-editor.org/rfc/rfc5288
+
+  # ------------------------------------------------------------------ 6
+  - id: ccnacyber-qz-25-06
+    objective: "2.11.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IDS rule raises a "deprecated protocol TLS 1.0" alert whenever a TLS record carries the version value 0x0301. It fired for a session from a workstation to 198.51.100.40:443. The analyst extracts the fields in the exhibit from the capture.
+
+        How should the analyst classify the alert?
+    exhibits:
+      - id: ex1
+        title: { en: "Packet capture fields (extracts)" }
+        body:
+          en: |
+            ```text
+            Client Hello
+                Record layer version: TLS 1.0 (0x0301)
+                Handshake version: TLS 1.2 (0x0303)
+                Extension: supported_versions
+                    Supported Version: TLS 1.3 (0x0304)
+                    Supported Version: TLS 1.2 (0x0303)
+            Server Hello
+                Record layer version: TLS 1.2 (0x0303)
+                Handshake version: TLS 1.2 (0x0303)
+                Cipher Suite: TLS_AES_256_GCM_SHA384 (0x1302)
+                Extension: supported_versions
+                    Supported Version: TLS 1.3 (0x0304)
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "True positive: the client offered TLS 1.0, so the session used the deprecated version." } }
+        - { id: b, text: { en: "True positive: the server downgraded the session to TLS 1.2, as its version fields show." } }
+        - { id: c, text: { en: "False positive: TLS 1.3 was negotiated, and 0x0301 is allowed in the first ClientHello record." } }
+        - { id: d, text: { en: "False positive: 0x0301 is the record value of TLS 1.3, and 0x0304 is used only in extensions." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A TLS 1.3 server shows the negotiated version in the supported_versions extension of its ServerHello (0x0304), and it selected TLS_AES_256_GCM_SHA384, a TLS 1.3 suite. For compatibility with middleboxes, RFC 8446 lets the record carrying the initial ClientHello use 0x0301 and fixes the other legacy version fields at 0x0303. The rule matches a legacy field, so the alert is a false positive and the rule should be tuned.
+      options:
+        a: { en: "The client offered only TLS 1.3 and TLS 1.2 in supported_versions; 0x0301 is a legacy record value, not an offer of TLS 1.0." }
+        b: { en: "A TLS 1.3 ServerHello always keeps 0x0303 in its legacy fields; the supported_versions extension with 0x0304 proves that TLS 1.3 was chosen." }
+        d: { en: "0x0301 is TLS 1.0 and 0x0304 is TLS 1.3; the alert is a false positive because the field is a legacy one, not because of a different numbering." }
+    references:
+      - title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc8446
+
+  # ------------------------------------------------------------------ 7
+  - id: ccnacyber-qz-25-07
+    objective: "2.11.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A bank's policy accepts a TLS 1.2 cipher suite only if it meets three criteria: forward secrecy, server authentication with a certificate, and record protection with an AEAD cipher. A scan of api01.example.com lists the five suites the server accepts. Each suite fails at most one criterion.
+
+        Match each suite with its verdict. Each verdict can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: ok, text: { en: "Compliant" } }
+        - { id: nofs, text: { en: "Fails: no forward secrecy" } }
+        - { id: noauth, text: { en: "Fails: no server authentication" } }
+        - { id: noaead, text: { en: "Fails: not an AEAD cipher" } }
+        - { id: noenc, text: { en: "Fails: no encryption" } }
+      targets:
+        - { id: t1, text: "TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256" }
+        - { id: t2, text: "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384" }
+        - { id: t3, text: "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256" }
+        - { id: t4, text: "TLS_RSA_WITH_AES_256_GCM_SHA384" }
+        - { id: t5, text: "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384" }
+    answer:
+      mapping: { t1: nofs, t2: noaead, t3: ok, t4: nofs, t5: ok }
+    explanation:
+      correct:
+        en: |
+          t1: ECDH without the E is static elliptic curve Diffie-Hellman with the key in the server certificate, so the secret is not ephemeral and there is no forward secrecy. t2: ECDHE is forward secret and RSA authenticates, but AES in CBC mode with a separate MAC is not AEAD. t3: ECDHE key exchange, ECDSA certificate authentication and AES-GCM: compliant. t4: RSA key transport has no forward secrecy, although GCM is AEAD. t5: DHE is ephemeral, RSA authenticates and GCM is AEAD: compliant.
+      options:
+        noauth: { en: "Every suite here names a certificate algorithm (RSA or ECDSA); only an anon suite would fail server authentication." }
+        noenc: { en: "Every suite names a bulk cipher (AES in GCM or CBC mode); only a NULL suite would leave records unencrypted." }
+    references:
+      - title: "RFC 5289: TLS Elliptic Curve Cipher Suites with SHA-256/384 and AES Galois Counter Mode (GCM)"
+        url: https://www.rfc-editor.org/rfc/rfc5289
+      - title: "RFC 5288: AES Galois Counter Mode (GCM) Cipher Suites for TLS"
+        url: https://www.rfc-editor.org/rfc/rfc5288
+
+  # ------------------------------------------------------------------ 8
+  - id: ccnacyber-qz-25-08
+    objective: "2.11.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An analyst studies, from the client's side, a TLS 1.3 full handshake with a web server. The key exchange uses ECDHE on the secp256r1 group; there is no pre-shared key and no HelloRetryRequest. The server authenticates with its certificate.
+
+        Which five steps does the client go through? Select five steps and place them in the order in which they happen.
+    body:
+      count: 5
+      actions:
+        - { id: verify, text: { en: "The client checks the CertificateVerify signature, made with the server's certificate private key over the handshake so far, including both key shares." } }
+        - { id: ch, text: { en: "The client sends a ClientHello whose key_share extension carries the public value of a new ephemeral key pair." } }
+        - { id: cke, text: { en: "The client encrypts a premaster secret with the server's public key and sends it in a ClientKeyExchange message." } }
+        - { id: derive, text: { en: "The client combines its ephemeral private value with the server's public value to compute the shared secret and derive the handshake keys." } }
+        - { id: ske, text: { en: "The client checks the signature on the ServerKeyExchange message that carries the server's ECDHE parameters." } }
+        - { id: sh, text: { en: "The client receives a ServerHello whose key_share extension carries the server's ephemeral public value on the same group." } }
+        - { id: cert, text: { en: "The client decrypts the server's Certificate message and extracts the server's public key." } }
+    answer:
+      sequence: [ch, sh, derive, cert, verify]
+    explanation:
+      correct:
+        en: |
+          In TLS 1.3 the client sends its ephemeral public value in the ClientHello key_share, and the server answers with its own share in the ServerHello. From then on both sides can compute the ECDHE shared secret, and everything after the ServerHello, including the Certificate message, is encrypted with handshake keys derived from it. The client therefore derives the keys, decrypts the Certificate to obtain the server's public key, and uses that key to check CertificateVerify, a signature over the transcript that binds the key shares to the certificate's owner.
+      options:
+        cke: { en: "RSA key transport and the ClientKeyExchange message were removed in TLS 1.3; the key exchange happens in the key_share extensions." }
+        ske: { en: "ServerKeyExchange exists only in TLS 1.2 and earlier; in TLS 1.3 the server's share is in the ServerHello and the signature is in CertificateVerify." }
+    references:
+      - title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc8446
+
+  # ------------------------------------------------------------------ 9
+  - id: ccnacyber-qz-25-09
+    objective: "2.11.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Remote employees of a logistics company connect to a VPN gateway that presents the certificate in the exhibit, issued by the company's internal CA. The gateway has no other certificate.
+
+        Which two statements are true? Choose two.
+    exhibits:
+      - id: ex1
+        title: { en: "openssl x509 -noout -text (extract)" }
+        body:
+          en: |
+            ```text
+            Serial Number: 2c:91:7e:04:b8:3d:10:66
+            Signature Algorithm: sha256WithRSAEncryption
+            Issuer: O = Example Corp, CN = Example Issuing CA 2
+            Validity
+                Not Before: Nov  2 00:00:00 2026 GMT
+                Not After : Apr 30 23:59:59 2027 GMT
+            Subject: CN = vpn.example.com
+            Subject Public Key Info:
+                Public Key Algorithm: id-ecPublicKey
+                    Public-Key: (256 bit)
+            X509v3 extensions:
+                X509v3 Key Usage: critical
+                    Digital Signature
+                X509v3 Basic Constraints: critical
+                    CA:FALSE
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Example Issuing CA 2 signed this certificate with an RSA private key, using SHA-256 as the hash." } }
+        - { id: b, text: { en: "The gateway proves its identity with an RSA private key, as the signature algorithm shows." } }
+        - { id: c, text: { en: "Clients verify the CA's signature on this certificate with the key under Subject Public Key Info." } }
+        - { id: d, text: { en: "With TLS 1.2, the gateway can authenticate with ECDHE_ECDSA suites but not with ECDHE_RSA suites." } }
+        - { id: e, text: { en: "The gateway can sign certificates for other gateways, because Key Usage includes Digital Signature." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The Signature Algorithm field describes how the issuer signed the certificate: Example Issuing CA 2 has an RSA key and hashed the fields with SHA-256. The subject's own key is under Subject Public Key Info: a 256-bit elliptic curve key, so in TLS 1.2 the gateway can only use suites whose authentication algorithm is ECDSA, such as TLS_ECDHE_ECDSA_..., because ECDHE_RSA suites require an RSA certificate key.
+      options:
+        b: { en: "The signature algorithm belongs to the issuing CA; the gateway's key pair, shown under Subject Public Key Info, is an elliptic curve key." }
+        c: { en: "Subject Public Key Info holds the gateway's key; the CA's signature is verified with the CA's public key, taken from Example Issuing CA 2's certificate." }
+        e: { en: "Signing certificates requires CA:TRUE in Basic Constraints and the Certificate Sign key usage; this leaf has CA:FALSE, and Digital Signature only allows signatures such as handshake signatures." }
+    references:
+      - title: "RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280
+      - title: "RFC 8422: Elliptic Curve Cryptography (ECC) Cipher Suites for Transport Layer Security (TLS) Versions 1.2 and Earlier"
+        url: https://www.rfc-editor.org/rfc/rfc8422
+
+  # ------------------------------------------------------------------ 10
+  - id: ccnacyber-qz-25-10
+    objective: "2.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Since 7 December 2026, employees get certificate errors on https://pay.example.com, an internal payment portal. The managed laptops trust Example Root CA, the root of the company's internal PKI, and build certificate paths only from the certificates that the server sends and their trust store. The server sends the two certificates in the exhibit. In 2025 the CA team published a renewed certificate for Example Issuing CA 3, with the same subject name and the same key pair, valid until 2031.
+
+        Which two statements are true? Choose two.
+    exhibits:
+      - id: ex1
+        title: { en: "Certificates sent by the server on 8 December 2026 (extracts)" }
+        body:
+          en: |
+            ```text
+            Certificate 0
+                Subject: CN = pay.example.com
+                Issuer: O = Example Corp, CN = Example Issuing CA 3
+                Not Before: Sep  1 00:00:00 2026 GMT
+                Not After : Feb 28 23:59:59 2027 GMT
+                X509v3 Subject Alternative Name: DNS:pay.example.com
+            Certificate 1
+                Subject: O = Example Corp, CN = Example Issuing CA 3
+                Issuer: O = Example Corp, CN = Example Root CA
+                Not Before: Dec  7 00:00:00 2021 GMT
+                Not After : Dec  6 23:59:59 2026 GMT
+                X509v3 Basic Constraints: critical CA:TRUE
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Path validation fails because the issuing CA certificate that the server sends is outside its validity period." } }
+        - { id: b, text: { en: "Reissuing the portal certificate with a new key pair fixes the errors while the server keeps the same chain." } }
+        - { id: c, text: { en: "The laptops reject the portal certificate because its issuing CA, unlike the root, is not in their trust store." } }
+        - { id: d, text: { en: "Sending the renewed Example Issuing CA 3 certificate fixes the errors without reissuing the portal certificate." } }
+        - { id: e, text: { en: "Stapling a fresh OCSP response for the portal certificate makes the laptops accept the current chain." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Path validation checks every certificate of the path, not only the leaf: the current time must fall within each validity period, and Certificate 1 expired on 6 December 2026. Because the renewed CA certificate has the same subject name and the same public key, the portal certificate's signature still verifies with it and its issuer name still matches, so sending the renewed CA certificate restores a valid path to Example Root CA.
+      options:
+        b: { en: "The leaf is already valid; a new leaf issued by the same CA still chains through the expired CA certificate that the server sends, so the error remains." }
+        c: { en: "Only the trust anchor must be in the trust store; intermediate CA certificates are supplied by the server, and this one was accepted until it expired." }
+        e: { en: "An OCSP response reports revocation status only; it cannot make an expired CA certificate in the path valid again." }
+    references:
+      - title: "RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"
+        url: https://www.rfc-editor.org/rfc/rfc5280
