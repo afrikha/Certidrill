@@ -126,3 +126,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | Q-ccna-cyber-5c | 54 questions, validate 0 problems; Diamond Model 'Type 2 infrastructure' and socio-political axis from memory (paper 403) → FIX bank: verify or rewrite so nothing depends on them |
 | Q-ccna-cyber-4c | 54 questions, validate 0 problems; 37/54 with exhibits (packet/log interpretation objectives, acceptable); some tool output formats and standard values from memory → FIX bank intrusion: verify |
 | Q-ccna-cyber-4b | 66 questions (4.4.1–4.6.1 × 22), validate 0 problems; distractor 'tshark -z follow,tcp,ascii,0' not checked → FIX bank |
+- Orchestrator: ccna-cyber bank complete (1,104 questions, simulate 10 OK) → QZ + FIX bank queued at the head; FIX-ccna-cyber-course held in factory/cisco2hold.txt.
