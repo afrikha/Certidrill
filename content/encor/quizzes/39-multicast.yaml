@@ -1,0 +1,351 @@
+chapter: 39-multicast
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-39-01
+    objective: "3.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        VLAN 20 runs IGMPv2, and R3 is the IGMP querier. Host H1, the last host that answered a query for group 239.1.4.4, closes its video player.
+
+        What happens next on VLAN 20?
+    body:
+      options:
+        - { id: a, text: { en: "H1 sends a leave-group message to 224.0.0.22, and R3 answers with a general query to 224.0.0.1" } }
+        - { id: b, text: { en: "H1 sends nothing, and R3 removes 239.1.4.4 after several query intervals without a report" } }
+        - { id: c, text: { en: "H1 sends a leave-group message to 224.0.0.2, and R3 sends a group-specific query to 239.1.4.4" } }
+        - { id: d, text: { en: "H1 sends a report for 239.1.4.4 with an empty source list, and R3 removes the group at once" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          IGMPv2 added an explicit leave: a host that was the last to report for a group sends a leave-group message to the all-routers address 224.0.0.2. The querier then sends group-specific queries, addressed to the group itself, to find out whether any other member remains before it stops forwarding the group.
+      options:
+        a: { en: "224.0.0.22 is the destination of IGMPv3 membership reports, and a general query does not target the group that was left." }
+        b: { en: "Silently timing out the membership is the IGMPv1 behaviour, which had no leave message." }
+        d: { en: "Reports with source lists exist only in IGMPv3; an IGMPv2 host leaves with a leave-group message, and the querier checks for remaining members first." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IGMP [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_igmp.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-39-02
+    objective: "3.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A vendor's monitoring appliance sends its data to group 224.0.0.150. The collectors sit on another subnet. Every router interface runs PIM sparse mode, and the collectors' IGMP reports reach their router.
+
+        What happens to the appliance's traffic?
+    body:
+      options:
+        - { id: a, text: { en: "It reaches the collectors through the RP, like the traffic of any other group" } }
+        - { id: b, text: { en: "It stays on the appliance's segment, because routers do not forward 224.0.0.0/24" } }
+        - { id: c, text: { en: "It reaches the collectors only if they send IGMPv3 reports that name the appliance" } }
+        - { id: d, text: { en: "It reaches the collectors on a source tree, because the group needs no RP" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          IANA reserved 224.0.0.0 to 224.0.0.255 for network protocols on a local segment (OSPF, PIM, IGMP and others). Packets to these link-local addresses are typically sent with a TTL of 1 and are not forwarded by a router, so the group cannot carry an application stream to another subnet.
+      options:
+        a: { en: "Group-to-RP mapping and shared trees apply to routable groups; routers do not forward the link-local range at all." }
+        c: { en: "Source filtering decides which sources a host accepts; it does not make routers forward a link-local group." }
+        d: { en: "Groups without an RP are those of the SSM range, 232.0.0.0/8; 224.0.0.150 is link-local and never routed." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - IP Multicast Routing Technology Overview [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/ip_multicast_routing___technology_overview.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-39-03
+    objective: "3.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 is a Layer 2 access switch, a Catalyst 9300. VLAN 20 has 40 host ports, and R3, the multicast router of the VLAN, connects to uplink Gi1/0/48. Three hosts have joined group 239.1.2.3, yet the stream reaches all 40 host ports. The running configuration of SW1 contains `no ip igmp snooping`.
+
+        What changes when the engineer restores the default IGMP snooping setting?
+    body:
+      options:
+        - { id: a, text: { en: "SW1 sends the stream only to the port of the host that SW1 elects as IGMP querier" } }
+        - { id: b, text: { en: "SW1 keeps flooding the stream until the hosts move to IGMPv3, the only version it reads" } }
+        - { id: c, text: { en: "SW1 sends the stream only to the host ports from which it received reports for 239.1.2.3" } }
+        - { id: d, text: { en: "SW1 keeps flooding the stream, because snooping filters IGMP messages but not group data" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          IGMP snooping, enabled globally and per VLAN by default on the Catalyst 9300, lets the switch read membership reports and add each reporting port, plus the multicast router port, to the forwarding entry of the group. Group data is then forwarded only to those ports instead of being flooded to the whole VLAN.
+      options:
+        a: { en: "Hosts do not take part in the querier election, and a querier does not receive the group data on behalf of the members." }
+        b: { en: "Snooping builds its table from IGMPv1 and IGMPv2 join messages too; IGMPv3 is not required." }
+        d: { en: "The forwarding table built from the reports tells the switching engine where to send the group's data frames, not only IGMP messages." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IGMP [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_igmp.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-39-04
+    objective: "3.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company splits its groups between two RPs: 239.1.0.0/16 must use R2 (10.255.0.1) and 239.2.0.0/16 must use R5 (10.255.0.2). Only static RP configuration is allowed. Every router of the domain, R2 and R5 included, already has these access lists:
+
+        `access-list 11 permit 239.1.0.0 0.0.255.255`
+        `access-list 12 permit 239.2.0.0 0.0.255.255`
+
+        Which configuration meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`ip pim rp-address 10.255.0.1 11` and `ip pim rp-address 10.255.0.2 12` on every router except R2 and R5" } }
+        - { id: b, text: { en: "`ip pim rp-address 10.255.0.1 11` and `ip pim rp-address 10.255.0.2 12` on R2 and R5 only" } }
+        - { id: c, text: { en: "`ip pim rp-address 10.255.0.1` and `ip pim rp-address 10.255.0.2` on every router, R2 and R5 included" } }
+        - { id: d, text: { en: "`ip pim rp-address 10.255.0.1 11` and `ip pim rp-address 10.255.0.2 12` on every router, R2 and R5 included" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A static RP must be configured on every router, the RP included, and the optional standard access list (1 to 99) limits each RP statement to the groups it permits. Pointing ACL 11 at 10.255.0.1 and ACL 12 at 10.255.0.2 everywhere gives every router the same split mapping.
+      options:
+        a: { en: "Cisco requires the RP address on all routers including the RP itself; R2 and R5 would lack the mapping for their own groups." }
+        b: { en: "Every other router would have no group-to-RP mapping, so DRs could neither join a shared tree nor register sources." }
+        c: { en: "Without an access list an RP statement applies to all groups, so these two lines do not split the ranges between the RPs." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-39-05
+    objective: "3.3.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R3 is the last-hop router for VLAN 20. Its unicast route to 10.1.1.0/24 uses GigabitEthernet1/0/1 toward R1, and its route to the RP 10.255.0.1 uses GigabitEthernet1/0/2 toward R2. R3 has just moved group 239.1.2.3 to the source tree: its (10.1.1.10, 239.1.2.3) entry now has the T flag. Until its prune toward the RP takes effect, packets from 10.1.1.10 arrive on both interfaces.
+
+        How does R3 handle the two copies?
+    body:
+      options:
+        - { id: a, text: { en: "It forwards the copies from Gi1/0/2 and drops those from Gi1/0/1, because shared-tree traffic is checked against the RP" } }
+        - { id: b, text: { en: "It forwards the copies from Gi1/0/1 and drops those from Gi1/0/2, because they fail the RPF check for 10.1.1.10" } }
+        - { id: c, text: { en: "It forwards both copies to VLAN 20 until the prune takes effect, and the receivers discard the duplicates" } }
+        - { id: d, text: { en: "It drops both copies until the prune takes effect, and then forwards the copies from Gi1/0/1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          With (S,G) state, the RPF check uses the source address: R3 accepts packets from 10.1.1.10 only on Gi1/0/1, the interface of its unicast route back to the source, and the T flag shows that traffic now arrives on the source tree. Copies still coming down the shared tree on Gi1/0/2 fail the check and are dropped, which is why R3 can prune the source from the shared tree without receivers seeing duplicates.
+      options:
+        a: { en: "The RP address is the reference only when the router has (*,G) state alone; with an (S,G) entry the check uses the source address." }
+        c: { en: "The RPF check exists precisely to prevent duplicates: a packet that arrives on another interface than the RPF interface is dropped." }
+        d: { en: "Packets arriving on the RPF interface for the source pass the check at once; nothing waits for the prune." }
+    references:
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761
+      - title: "Command Reference, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - IP Multicast Routing Commands [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/command_reference/b_1715_9300_cr/ip_multicast_routing.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-39-06
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1, R2 and R3 form a triangle. R1 is the DR of source 10.1.1.10, R2 is the RP (10.255.0.1), and R3 is the DR of VLAN 20, where receivers have joined 239.1.2.3. R3's unicast route to 10.1.1.10 uses its direct link to R1; its route to the RP uses its link to R2. R2 has no other receivers for the group, and all routers use the default SPT threshold. The source has just started sending, and its first packet has now reached R3 down the shared tree.
+
+        Which four events follow, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: rpprune, text: { en: "R2 removes its link to R3 from the (S,G) outgoing list and sends an (S,G) prune toward R1" } }
+        - { id: query, text: { en: "R3 sends an IGMP group-specific query on VLAN 20 to confirm that receivers remain" } }
+        - { id: starprune, text: { en: "R3 sends a (*,G) prune toward R2 to leave the shared tree for the group" } }
+        - { id: spt, text: { en: "Packets from 10.1.1.10 arrive from R1, and R3 sets the T flag on its (S,G) entry" } }
+        - { id: regstop, text: { en: "R2 sends a register-stop message to R3 to end the shared-tree delivery" } }
+        - { id: rptprune, text: { en: "R3 sends an (S,G) prune with the RP bit set (an (S,G,rpt) prune) toward R2" } }
+        - { id: join, text: { en: "R3 sends an (S,G) join to R1 over their direct link" } }
+    answer:
+      sequence: [join, spt, rptprune, rpprune]
+    explanation:
+      correct:
+        en: |
+          With the default threshold, the first packet that R3 receives on the shared tree makes it send an (S,G) join toward the source, out of its RPF interface for 10.1.1.10. When traffic arrives on that interface, R3 sets the SPT bit (T flag) and sends an (S,G,rpt) prune toward the RP so that the source stops coming down the shared tree. With no other downstream interest, the RP removes R3's link from its (S,G) outgoing list and prunes itself from the source tree toward R1.
+      options:
+        starprune: { en: "A (*,G) prune would cut R3 off the shared tree for every source of the group; the switchover prunes only this source, with the RP bit set." }
+        regstop: { en: "Register-stop messages go from the RP to the source's DR to end register encapsulation; they are never sent to a last-hop router." }
+        query: { en: "Group-specific queries follow an IGMPv2 leave; the switch to the source tree does not change membership on VLAN 20." }
+    references:
+      - title: "RFC 7761: Protocol Independent Multicast - Sparse Mode (PIM-SM): Protocol Specification (Revised)"
+        url: https://www.rfc-editor.org/rfc/rfc7761
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-39-07
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company runs bidirectional PIM for a collaboration application whose hosts both send and receive in 239.195.0.0/16. Every router supports bidirectional PIM and has the configuration in the exhibit. The address 10.255.9.1 is not configured on any device: it belongs to subnet 10.255.9.0/29, configured on R2's GigabitEthernet1/0/5 (10.255.9.2/29) and advertised in OSPF. A reviewer says the design cannot work.
+
+        Which statement about the design is true?
+    exhibits:
+      - id: cfg
+        title: { en: "Configuration on every router (R4 shown)" }
+        body: |
+          ```text
+          R4(config)# ip multicast-routing
+          R4(config)# ip pim bidir-enable
+          R4(config)# access-list 30 permit 239.195.0.0 0.0.255.255
+          R4(config)# ip pim rp-address 10.255.9.1 30 bidir
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "It fails, because each sender's DR must unicast register messages to a device that owns 10.255.9.1" } }
+        - { id: b, text: { en: "It works only for receivers whose last-hop routers join the source tree, since no device roots the shared tree" } }
+        - { id: c, text: { en: "It fails, because each DF election needs PIM hello messages from the device that owns the RP address" } }
+        - { id: d, text: { en: "It works, because routers build the shared tree toward 10.255.9.1 and each segment's DF forwards traffic up toward it" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In bidirectional PIM, the RP address is only the key around which all routers build one loop-free shared tree; Cisco notes that it need not be a router and can be any unassigned address reachable throughout the domain. Each DF, elected by the best unicast metric toward that address, forwards traffic from its segment upstream, and packets travel down the same tree to the receivers.
+      options:
+        a: { en: "Bidirectional PIM has no register process: sources send unconditionally up the shared tree, so nothing has to terminate registers." }
+        b: { en: "Bidirectional groups use only (*,G) state; there is no switch to a source tree, and the shared tree reaches every receiver." }
+        c: { en: "The DF election compares the unicast routing metrics of the routers on the segment toward the RP address; the RP takes no part in it." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-39-08
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs PIM-SM with RPs and has MSDP peerings with a partner's RPs. It launches an IPTV service in 232.0.0.0/8 for set-top boxes that send IGMPv3 INCLUDE reports. The engineer configures `ip pim ssm default` on every router of the domain and `ip igmp version 3` on the receiver interfaces. SSM mapping is not configured.
+
+        Which two statements about the new service are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Last-hop routers first join the shared tree for 232.0.0.0/8 groups, then move to the source tree at the first packet" } }
+        - { id: b, text: { en: "The RPs neither accept nor originate MSDP source-active messages for 232.0.0.0/8 groups" } }
+        - { id: c, text: { en: "An older application whose hosts send IGMPv2 reports for 232.1.1.1 still gets the stream through the RP" } }
+        - { id: d, text: { en: "First-hop routers register 232.0.0.0/8 sources with the RP so that last-hop routers can discover them" } }
+        - { id: e, text: { en: "Last-hop routers send (S,G) joins toward the sources named in the reports, and no RP takes part" } }
+    answer:
+      optionIds: [b, e]
+    explanation:
+      correct:
+        en: |
+          For groups in the SSM range, channel subscriptions arrive in IGMPv3 INCLUDE reports and PIM generates only (S,G) joins and prunes toward the named sources: no shared tree and no RP. Cisco also states that no MSDP source-active messages within the SSM range are accepted, generated or forwarded, since receivers already know their sources.
+      options:
+        a: { en: "In the SSM range no (*,G) shared-tree messages are generated; the last-hop router joins the source tree directly." }
+        c: { en: "Once an SSM range is defined, existing receiver applications get no traffic for its groups unless they subscribe to (S,G) channels (or SSM mapping is configured)." }
+        d: { en: "Source discovery is removed from the network in SSM; a router configured for SSM answers incoming registers for the range immediately with register-stops." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring SSM [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_ssm.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-39-09
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A PIM-SM domain uses two static RPs: R2 owns 10.255.0.1 and R5 owns 10.255.0.2. No Auto-RP, BSR or MSDP is configured. Source 10.1.1.10, on R1's LAN, sends to 239.2.5.5. Receivers on VLAN 20 behind R3 joined the group, and no other receiver of 239.2.5.5 exists in the domain. The receivers get nothing. The exhibit shows the RP configuration of R1 and R3; every other router is configured like R1.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 and R3 configuration" }
+        body: |
+          ```text
+          R1(config)# access-list 10 permit 239.1.0.0 0.0.255.255
+          R1(config)# access-list 20 permit 239.2.0.0 0.0.255.255
+          R1(config)# ip pim rp-address 10.255.0.1 10
+          R1(config)# ip pim rp-address 10.255.0.2 20
+
+          R3(config)# access-list 10 permit 239.1.0.0 0.0.255.255
+          R3(config)# access-list 20 permit 239.2.0.0 0.0.255.255
+          R3(config)# ip pim rp-address 10.255.0.1 20
+          R3(config)# ip pim rp-address 10.255.0.2 10
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "R3 gets the first packets through the shared tree, then joins the source tree, so only those first packets are lost" } }
+        - { id: b, text: { en: "Adding the `override` keyword to the two rp-address commands of R1 makes R1 adopt the same mapping as R3" } }
+        - { id: c, text: { en: "R3 sends its (*,G) join for 239.2.5.5 toward R2, while R1 registers the source with R5" } }
+        - { id: d, text: { en: "Configuring `ip pim spt-threshold infinity` on R3 makes the stream reach VLAN 20 through the shared tree" } }
+        - { id: e, text: { en: "Making R3 map access list 10 to 10.255.0.1 and access list 20 to 10.255.0.2 restores the stream" } }
+    answer:
+      optionIds: [c, e]
+    explanation:
+      correct:
+        en: |
+          R1 maps 239.2.5.5 (access list 20) to 10.255.0.2, so it registers the source with R5, while R3 maps the same group to 10.255.0.1 and joins the shared tree rooted at R2. R5 has no receivers and R2 never learns the source, so nothing flows to R3. Static RP configuration only works when every router has the same group-to-RP mapping; correcting R3's two statements puts it on R5's shared tree.
+      options:
+        a: { en: "R3 switches to the source tree only after a packet arrives on the shared tree; R2 never knows the source, so not even the first packet arrives." }
+        b: { en: "`override` only makes a static RP win over an RP learned by Auto-RP or BSR; it does not copy another router's mapping." }
+        d: { en: "Staying on the shared tree does not help: the shared tree that R3 joined is rooted at R2, which never receives traffic from the source." }
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-39-10
+    objective: "3.3.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R3 is the IGMP querier and PIM DR of VLAN 20 and runs `ip igmp version 3` on the VLAN interface. Four sources, 198.51.100.10, 198.51.100.20, 198.51.100.30 and 198.51.100.40, send to group 239.40.4.4, and PIM-SM delivers each of them to R3 when R3 asks for it. Three hosts on VLAN 20 report their membership of 239.40.4.4:
+
+        - Host A: EXCLUDE mode, source list {198.51.100.10, 198.51.100.20}
+        - Host B: INCLUDE mode, source list {198.51.100.10}
+        - Host C: EXCLUDE mode, source list {198.51.100.20, 198.51.100.40}
+
+        Does R3 forward the traffic of each source onto VLAN 20? Drag the result on the left to each source on the right. Each result can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: fwd, text: { en: "Forwarded onto VLAN 20" } }
+        - { id: drop, text: { en: "Not forwarded onto VLAN 20" } }
+      targets:
+        - { id: s10, text: "198.51.100.10" }
+        - { id: s20, text: "198.51.100.20" }
+        - { id: s30, text: "198.51.100.30" }
+        - { id: s40, text: "198.51.100.40" }
+    answer:
+      mapping: { s10: fwd, s20: drop, s30: fwd, s40: fwd }
+    explanation:
+      correct:
+        en: |
+          The router must forward every source that at least one host wants. Host B's INCLUDE report asks for .10, and Cisco notes that inclusion trumps exclusion when hosts disagree, so .10 is forwarded despite Host A. EXCLUDE mode asks for all sources except those listed: .30 is excluded by nobody, and .40 is still wanted by Host A. Only .20 is excluded by every EXCLUDE host and included by none, so it alone is not forwarded (RFC 3376 merges EXCLUDE lists by intersection, minus the INCLUDE sources).
+    references:
+      - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IGMP [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_igmp.html
+      - title: "RFC 3376: Internet Group Management Protocol, Version 3"
+        url: https://www.rfc-editor.org/rfc/rfc3376

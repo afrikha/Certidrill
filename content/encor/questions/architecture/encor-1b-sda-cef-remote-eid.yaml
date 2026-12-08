@@ -1,0 +1,44 @@
+id: encor-1b-sda-cef-remote-eid
+objective: "1.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A host connected to edge node EDGE2 sends traffic to 10.20.0.25, an endpoint in the same virtual network (VRF CAMPUS, LISP instance 4099). The engineer runs the command in the exhibit on EDGE2.
+
+    How does EDGE2 forward the traffic to 10.20.0.25?
+exhibits:
+  - id: out
+    title: { en: "EDGE2 output" }
+    body: |
+      ```text
+      EDGE2# show ip cef vrf CAMPUS 10.20.0.25/32 detail
+      10.20.0.25/32, epoch 0, flags [subtree context, check lisp eligibility]
+        SC owned,sourced: LISP remote EID - locator status bits 0x00000001
+        LISP remote EID: 6 packets 1552 bytes fwd action encap, cfg as EID space
+        SC inherited: LISP cfg dyn-EID - LISP configured dynamic-EID
+        LISP EID attributes: localEID No, c-dynEID Yes, d-dynEID No
+        LISP source path list
+          nexthop 172.16.255.53 LISP0.4099
+        2 IPL sources [no flags]
+        nexthop 172.16.255.53 LISP0.4099
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It routes the packet natively in VRF CAMPUS to the underlay next hop 172.16.255.53, without encapsulation." } }
+    - { id: b, text: { en: "It sends the packet to the default border node, because 10.20.0.25 is not a local EID." } }
+    - { id: c, text: { en: "It drops the packet, because the attributes show `localEID No` for the destination." } }
+    - { id: d, text: { en: "It encapsulates the packet in instance 4099 toward RLOC 172.16.255.53, the fabric node behind which 10.20.0.25 is registered." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The CEF entry is sourced by LISP as a remote EID with `fwd action encap`, and its next hop is 172.16.255.53 through LISP0.4099, the LISP virtual interface of instance 4099. EDGE2 therefore encapsulates the packet, keeping the VN, and sends it to the RLOC 172.16.255.53, the fabric node behind which the destination endpoint sits. In SD-Access the encapsulation on the wire is VXLAN.
+  options:
+    a: { en: "The forwarding action is `encap`: 172.16.255.53 is an RLOC reached through the LISP interface, not a native next hop in VRF CAMPUS." }
+    b: { en: "Traffic goes to the default border only when the destination cannot be resolved; here a specific remote EID entry exists." }
+    c: { en: "`localEID No` only means the destination is not attached to EDGE2; remote EIDs are forwarded, not dropped." }
+references:
+  - title: "Cisco SD-Access Fabric Troubleshooting Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/cloud-systems-management/network-automation-and-management/dna-center/tech_notes/sda_fabric_troubleshooting/b_cisco_sda_fabric_troubleshooting_guide.html

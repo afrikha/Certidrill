@@ -1,0 +1,40 @@
+id: encor-5b-established-return
+objective: "5.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 connects the campus (10.20.0.0/16) to a partner network (198.51.100.0/24) through GigabitEthernet0/0/2, with the ACL in the exhibit applied inbound on that interface. No NAT is used. Partner hosts can reach the campus web server, but campus users cannot open any TCP session to partner servers.
+
+    Which entry, inserted as entry 25, lets campus users open TCP sessions to the partner servers without allowing partner hosts to open new sessions to other campus hosts?
+exhibits:
+  - id: acl
+    title: { en: "ACL applied inbound on GigabitEthernet0/0/2" }
+    body: |
+      ```text
+      R1# show ip access-lists PARTNER-IN
+      Extended IP access list PARTNER-IN
+      10 permit tcp 198.51.100.0 0.0.0.255 host 10.20.1.80 eq 443
+      20 permit icmp 198.51.100.0 0.0.0.255 10.20.0.0 0.0.255.255
+      30 deny ip any any log
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`permit tcp 10.20.0.0 0.0.255.255 198.51.100.0 0.0.0.255 established`" } }
+    - { id: b, text: { en: "`permit tcp 198.51.100.0 0.0.0.255 10.20.0.0 0.0.255.255 eq 443`" } }
+    - { id: c, text: { en: "`permit tcp 198.51.100.0 0.0.0.255 10.20.0.0 0.0.255.255 established`" } }
+    - { id: d, text: { en: "`permit udp 198.51.100.0 0.0.0.255 10.20.0.0 0.0.255.255 established`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Replies from partner servers arrive on GigabitEthernet0/0/2 with a partner source and a campus destination, and every segment after the opening SYN has the ACK bit set. The `established` keyword matches TCP segments with ACK or RST set, so it lets these replies in while a SYN that a partner host sends to start a new session still falls to entry 30."
+  options:
+    a: { en: "The source and destination are reversed: inbound replies come from 198.51.100.0/24 toward the campus." }
+    b: { en: "Replies are sent to the ephemeral port of the campus client, not to port 443, and this entry would also let partners open new HTTPS sessions to every campus host." }
+    d: { en: "`established` applies only to TCP; it is not valid in a UDP entry." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - IPv4 ACLs [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv4_acls.html
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Creating an IP Access List and Applying It to an Interface [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-17/sec-data-acl-xe-17-book/sec-create-ip-apply.html

@@ -1,0 +1,27 @@
+id: encor-2b-gre-keepalive-protection
+objective: "2.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 run GRE over IPsec, and both routers protect Tunnel0 with `tunnel protection ipsec profile VPN`. The OSPF adjacency and the IPsec SAs are up. After an engineer adds `keepalive 5 3` to Tunnel0 on R1, the tunnel on R1 goes to up/down shortly afterwards, although the WAN path between the routers is healthy.
+
+    What is the cause?
+body:
+  options:
+    - { id: a, text: { en: "R2 has no keepalive configured, so it discards the keepalive packets of R1 instead of returning them." } }
+    - { id: b, text: { en: "The keepalive interval must be a multiple of the IPsec SA lifetime, or the SA is renegotiated at each keepalive." } }
+    - { id: c, text: { en: "The keepalives are GRE packets outside the IPsec SA, and the IPsec profile has no crypto ACL entry that permits them." } }
+    - { id: d, text: { en: "R2 sends the keepalive reply out its physical interface without encryption, and R1 drops the unencrypted reply." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "R2 decrypts and decapsulates the keepalive, then routes the inner reply toward R1 out its physical interface, not through Tunnel0, so tunnel protection does not encrypt it. R1 expects encrypted packets from R2 and drops the clear-text reply, so its keepalive counter reaches 3 and the line protocol goes down. Cisco states that GRE keepalives are not supported with IPsec tunnel protection; use the routing protocol or another mechanism such as IP SLA to detect a lost peer."
+  options:
+    a: { en: "A router does not need keepalives configured to return them: it decapsulates the request and forwards the prebuilt reply like any other packet." }
+    b: { en: "GRE keepalive timers have no relation to IPsec SA lifetimes." }
+    c: { en: "With tunnel protection, the IPsec profile protects all traffic of the tunnel interface without a crypto ACL; the keepalive request is encrypted, and the failure is on the reply path." }
+references:
+  - title: "Understand GRE Tunnel Keepalives"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/118370-technote-gre-00.html

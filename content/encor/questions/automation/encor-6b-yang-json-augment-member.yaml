@@ -1,0 +1,56 @@
+id: encor-6b-yang-json-augment-member
+objective: "6.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Interface GigabitEthernet1 already exists, with its type, on a server that implements `ietf-interfaces` (module prefix `if`) and `ietf-ip` (module prefix `ip`). The `ietf-ip` module augments the interface list with an `ipv4` container, as the exhibit shows. A script must merge the IPv4 address 192.0.2.1/24 into this interface with a JSON body that follows RFC 7951.
+
+    Which body is encoded correctly?
+exhibits:
+  - id: tree
+    title: { en: "Tree diagrams (excerpts)" }
+    body: |
+      ```text
+      module: ietf-interfaces
+        +--rw interfaces
+           +--rw interface* [name]
+              +--rw name                        string
+
+      module: ietf-ip
+        augment /if:interfaces/if:interface:
+          +--rw ipv4!
+             +--rw address* [ip]
+                +--rw ip               inet:ipv4-address-no-zone
+                +--rw (subnet)
+                   +--:(prefix-length)
+                      +--rw prefix-length?   uint8
+      ```
+body:
+  options:
+    - id: a
+      text: |-
+        `{"ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet1", "ipv4": {"address": [{"ip": "192.0.2.1", "prefix-length": 24}]}}]}}`
+    - id: b
+      text: |-
+        `{"ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet1", "ip:ipv4": {"address": [{"ip": "192.0.2.1", "prefix-length": 24}]}}]}}`
+    - id: c
+      text: |-
+        `{"ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet1", "ietf-ip:ipv4": {"address": [{"ip": "192.0.2.1", "prefix-length": 24}]}}]}}`
+    - id: d
+      text: |-
+        `{"ietf-interfaces:interfaces": {"interface": [{"name": "GigabitEthernet1", "ietf-ip:ipv4": {"ietf-ip:address": {"ip": "192.0.2.1", "prefix-length": 24}}}]}}`
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "RFC 7951 requires the namespace-qualified form, module name, colon, node name, for every top-level member and wherever a node's module differs from its parent's. ipv4 comes from ietf-ip while its parent interface comes from ietf-interfaces, so it is written ietf-ip:ipv4. Its children are in the same module as ipv4 and stay unqualified, and the address list is an array of objects."
+  options:
+    a: { en: "ipv4 is defined in a different module from its parent, so the simple name is not allowed; the member must be qualified with ietf-ip." }
+    b: { en: "The qualifier is the module name, not the prefix that the module declares for itself or that another module uses in import." }
+    d: { en: "address is in the same module as its parent ipv4, so it must not be qualified, and a YANG list is encoded as a JSON array, not as an object." }
+references:
+  - title: "RFC 7951: JSON Encoding of Data Modeled with YANG"
+    url: https://www.rfc-editor.org/rfc/rfc7951.html
+  - title: "RFC 8344: A YANG Data Model for IP Management"
+    url: https://www.rfc-editor.org/rfc/rfc8344.html

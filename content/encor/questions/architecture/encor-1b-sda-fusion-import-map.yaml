@@ -1,0 +1,54 @@
+id: encor-1b-sda-fusion-import-map
+objective: "1.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Fusion device F1 peers with SD-Access border node BN1 (192.168.5.5, AS 65001) for virtual network CAMPUS. The data center prefixes are in F1's global BGP table. The exhibit shows part of F1's configuration.
+
+    What does the line `import ipv4 unicast map GRT-2-FABRIC` do?
+exhibits:
+  - id: cfg
+    title: { en: "F1 configuration (excerpt)" }
+    body: |
+      ```text
+      vrf definition CAMPUS
+       rd 1:4099
+       address-family ipv4
+        import ipv4 unicast map GRT-2-FABRIC
+        export ipv4 unicast map CAMPUS_VN
+      !
+      ip prefix-list DC_Routes seq 5 permit 10.50.0.0/16
+      ip prefix-list DATA-SITE-A seq 5 permit 10.20.0.0/24
+      !
+      route-map GRT-2-FABRIC permit 10
+       match ip address prefix-list DC_Routes
+      route-map CAMPUS_VN permit 10
+       match ip address prefix-list DATA-SITE-A
+      !
+      router bgp 65002
+       address-family ipv4 vrf CAMPUS
+        neighbor 192.168.5.5 remote-as 65001
+        neighbor 192.168.5.5 activate
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It imports the global prefixes that match DC_Routes into VRF CAMPUS, so F1 can advertise them to BN1." } }
+    - { id: b, text: { en: "It exports the CAMPUS prefixes that match DC_Routes from VRF CAMPUS to the global routing table." } }
+    - { id: c, text: { en: "It filters the routes received from 192.168.5.5 so that VRF CAMPUS accepts only DC_Routes." } }
+    - { id: d, text: { en: "It imports the DC_Routes prefixes into every VRF configured on F1." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      `import ipv4 unicast map` under a VRF imports IPv4 prefixes from the global routing table into that VRF, filtered by the route map; the global prefixes must be in the BGP table. Here 10.50.0.0/16 is leaked into VRF CAMPUS, and F1 advertises it to BN1 over the CAMPUS BGP session, so fabric endpoints reach the data center. The `export` line does the opposite for the fabric subnets.
+  options:
+    b: { en: "Leaking from the VRF to the global table is the role of `export ipv4 unicast map CAMPUS_VN`, which matches DATA-SITE-A." }
+    c: { en: "Filtering routes from a neighbor uses a route map applied to the neighbor (`neighbor ... route-map ... in`), not the VRF import map." }
+    d: { en: "The command is configured under `vrf definition CAMPUS` and applies only to that VRF." }
+references:
+  - title: "Design Zone - Software-Defined Access Macro Segmentation Deployment Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-macro-segmentation-deploy-guide.html
+  - title: "IP Routing: BGP Configuration Guide, Cisco IOS XE Fuji 16.9.x - BGP Support for IP Prefix Import from Global Table into a VRF Table [Cisco ASR 1000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/configuration/xe-16-9/irg-xe-16-9-book/irg-sup-ip-perf.html

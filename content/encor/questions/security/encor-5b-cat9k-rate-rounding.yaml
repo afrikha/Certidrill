@@ -1,0 +1,45 @@
+id: encor-5b-cat9k-rate-rounding
+objective: "5.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer sets a CoPP rate on Catalyst 9300 switch SW1 and checks the CPU queue, as shown in the exhibit.
+
+    Why does the queue show a set rate of 600 instead of 650?
+exhibits:
+  - id: out
+    title: { en: "Configuration and output from SW1" }
+    body: |
+      ```text
+      SW1(config)# policy-map system-cpp-policy
+      SW1(config-pmap)# class system-cpp-police-protocol-snooping
+      SW1(config-pmap-c)# police rate 650 pps
+      SW1(config-pmap-c-police)# end
+      SW1# show platform hardware fed switch 1 qos queue stats internal cpu policer
+      CPU Queue Statistics
+      ============================================================================================
+      (default) (set)     Queue        Queue
+      QId PlcIdx  Queue Name                Enabled   Rate     Rate      Drop(Bytes)  Drop(Frames)
+      --------------------------------------------------------------------------------------------
+      16   12     Proto Snooping              Yes     2000      600      0            0
+      <output truncated>
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The minimum rate of this class is 600 pps, so lower values are raised to it." } }
+    - { id: b, text: { en: "The switch converts the packet rate into a bit rate and shows the result in kbps." } }
+    - { id: c, text: { en: "The rate is rounded to the nearest multiple of 200 pps supported by the hardware." } }
+    - { id: d, text: { en: "The configured rate takes effect only after `cpp system-default` is entered." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "On Catalyst 9300 switches the policer rate you set is automatically converted to the nearest multiple of 200: 650 pps becomes 600, and 100 pps would become 200. The output notes that CPU queue policer rates are configured to the closest value the hardware supports."
+  options:
+    a: { en: "The value would be rounded the same way in any class; 600 is simply the multiple of 200 nearest to 650." }
+    b: { en: "Rates of `system-cpp-policy` are configured and displayed in packets per second." }
+    d: { en: "`cpp system-default` resets every class to its default rate; it would erase the 650 pps setting, not activate it." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Control Plane Policing [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_control_plane_policing.html

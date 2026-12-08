@@ -1,0 +1,41 @@
+id: encor-3e-pbr-default-nh-ospf-route
+objective: "3.2.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 has this configuration:
+
+    ```text
+    interface GigabitEthernet0/0/2
+     ip address 10.100.100.1 255.255.255.0
+     ip policy route-map BACKUP-PATH
+    !
+    access-list 110 permit ip 10.100.100.0 0.0.0.255 10.200.200.0 0.0.0.255
+    !
+    route-map BACKUP-PATH permit 10
+     match ip address 110
+     set ip default next-hop 10.10.10.2
+    ```
+
+    10.10.10.2 is directly connected on GigabitEthernet0/0/0. R1 learns 10.200.200.0/24 from OSPF with next hop 10.20.20.2 on GigabitEthernet0/0/1. Host 10.100.100.3 sends a packet to 10.200.200.4.
+
+    Where does R1 forward the packet?
+body:
+  options:
+    - { id: a, text: { en: "To 10.10.10.2, because the packet matches ACL 110" } }
+    - { id: b, text: { en: "To 10.20.20.2, because R1 has an explicit route to the destination" } }
+    - { id: c, text: { en: "To both 10.10.10.2 and 10.20.20.2, sharing the packets of the flow" } }
+    - { id: d, text: { en: "Nowhere: R1 drops it, because a policy next hop and an OSPF route conflict" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "`set ip default next-hop` makes R1 consult the routing table first and use the policy next hop only when there is no explicit route to the destination. The OSPF route to 10.200.200.0/24 is explicit, so the packet is forwarded normally to 10.20.20.2; `debug ip policy` would show it as policy rejected, normal forwarding."
+  options:
+    a: { en: "Matching ACL 110 makes the packet eligible, but with `set ip default next-hop` the policy next hop is used only when the routing table has no explicit route." }
+    c: { en: "PBR does not load-share between the policy next hop and the routing-table path; one of them is chosen." }
+    d: { en: "PBR never drops a packet because of such a conflict: when the policy does not apply, normal forwarding is used." }
+references:
+  - title: "Configure Policy-based Routing with Next-Hop Commands"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/47121-pbr-cmds-ce.html

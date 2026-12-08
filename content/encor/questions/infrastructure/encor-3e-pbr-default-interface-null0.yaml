@@ -1,0 +1,43 @@
+id: encor-3e-pbr-default-interface-null0
+objective: "3.2.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 gives two customer subnets equal access to two providers. This route map is applied with `ip policy route-map EQUAL-ACCESS` on GigabitEthernet0/0/2:
+
+    ```text
+    access-list 1 permit 10.1.1.0 0.0.0.255
+    access-list 2 permit 10.2.2.0 0.0.0.255
+    !
+    route-map EQUAL-ACCESS permit 10
+     match ip address 1
+     set ip default next-hop 172.16.6.6
+    route-map EQUAL-ACCESS permit 20
+     match ip address 2
+     set ip default next-hop 172.16.7.7
+    route-map EQUAL-ACCESS permit 30
+     set default interface Null0
+    ```
+
+    R1 has OSPF routes to the internal networks and no default route. Host 10.3.3.10 sends a packet that arrives on GigabitEthernet0/0/2 with destination 198.51.100.50, for which R1 has no route. What happens to the packet?
+body:
+  options:
+    - { id: a, text: { en: "R1 sends it to 172.16.6.6, the default next hop of the first entry" } }
+    - { id: b, text: { en: "R1 discards it, because entry 30 sends packets with no explicit route to Null0" } }
+    - { id: c, text: { en: "R1 sends it to 172.16.7.7, the last default next hop of the route map" } }
+    - { id: d, text: { en: "R1 forwards it by the routing table, because ACL 1 and ACL 2 do not permit the host" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "10.3.3.10 matches neither ACL 1 nor ACL 2, so entries 10 and 20 do not match. Entry 30 has no match clause and therefore matches every packet; `set default interface Null0` is used when R1 has no explicit route to the destination, so this packet is discarded. Packets from the same host to internal networks with an OSPF route are still routed normally."
+  options:
+    a: { en: "Entry 10 applies only to packets permitted by ACL 1, which covers 10.1.1.0/24." }
+    c: { en: "Entry 20 applies only to packets permitted by ACL 2, which covers 10.2.2.0/24." }
+    d: { en: "Entry 30 has no match clause, so the packet does match the route map; and with no route to 198.51.100.50, normal routing could not forward it either." }
+references:
+  - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: S through T [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing Default Next-Hop Routes [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr-default-nexthop-route.html

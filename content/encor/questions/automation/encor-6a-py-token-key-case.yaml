@@ -1,0 +1,39 @@
+id: encor-6a-py-token-key-case
+objective: "6.1.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script requests an authentication token from Cisco Catalyst Center. The request returns HTTP 200 and the body `{"Token": "eyJhbGciOi..."}` (shortened), but the last line of the exhibit raises `KeyError: 'token'`.
+
+    What is the cause?
+exhibits:
+  - id: code
+    title: { en: "get_token.py (extract)" }
+    body: |
+      ```python
+      url = f"{BASE}/dna/system/api/v1/auth/token"
+      resp = requests.post(url, auth=(USER, PASSWORD), timeout=10)
+      resp.raise_for_status()
+      token = resp.json()["token"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`resp.json()` returns the body as a string, which must be parsed with `json.loads()` before a key can be read." } }
+    - { id: b, text: { en: "Dictionary keys are case-sensitive, and the key in the decoded body is `Token`, not `token`." } }
+    - { id: c, text: { en: "`raise_for_status()` consumes the response body, so the decoded dictionary is empty." } }
+    - { id: d, text: { en: "The `auth` tuple sends the credentials in an `X-Auth-Token` header, so the token is returned in a header, not in the body." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The Authentication API returns the token in a JSON object under the key `Token`. `resp.json()` decodes it into a Python dictionary, and dictionary keys are case-sensitive strings, so `[\"token\"]` raises `KeyError`. The line must read `resp.json()[\"Token\"]`."
+  options:
+    a: { en: "`resp.json()` already decodes the JSON body into Python objects, here a dictionary. A string indexed with a key would raise `TypeError`, not `KeyError`." }
+    c: { en: "`raise_for_status()` only checks the status code and does nothing for a 200 response; the body is still available." }
+    d: { en: "`auth=(USER, PASSWORD)` sends HTTP Basic authentication, and the token comes back in the JSON body, as the stem shows." }
+references:
+  - title: "Use Catalyst Center APIs with Python"
+    url: https://www.cisco.com/c/en/us/support/docs/software/dna-switching/222190-use-catalyst-center-apis-with-python.html
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/

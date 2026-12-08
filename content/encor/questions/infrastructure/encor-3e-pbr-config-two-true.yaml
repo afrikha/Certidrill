@@ -1,0 +1,49 @@
+id: encor-3e-pbr-config-two-true
+objective: "3.2.4"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 has this configuration. Both next hops are directly connected and up.
+
+    ```text
+    ip access-list extended STAFF
+     deny   ip host 10.1.10.5 any
+     permit ip 10.1.10.0 0.0.0.255 any
+    !
+    route-map BRANCH-PBR permit 10
+     match ip address STAFF
+     set ip next-hop 172.16.1.1
+    route-map BRANCH-PBR permit 20
+     match length 1000 1500
+     set ip next-hop 172.16.2.1
+    !
+    interface GigabitEthernet0/0/2
+     ip policy route-map BRANCH-PBR
+    ```
+
+    Hosts in 10.1.10.0/24 send packets that enter R1 on GigabitEthernet0/0/2. Which two statements are true? (Choose two.)
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "A 1,400-byte packet from 10.1.10.5 is sent to 172.16.2.1" } }
+    - { id: b, text: { en: "A 1,400-byte packet from 10.1.10.20 is sent to 172.16.2.1" } }
+    - { id: c, text: { en: "A 200-byte packet from 10.1.10.5 is forwarded by the routing table" } }
+    - { id: d, text: { en: "A 200-byte packet from 10.1.10.5 is dropped by the deny statement of STAFF" } }
+    - { id: e, text: { en: "A 200-byte packet from 10.1.10.20 is forwarded by the routing table" } }
+answer:
+  optionIds: [a, c]
+explanation:
+  correct:
+    en: |
+      The entries are evaluated in sequence until the first match. For 10.1.10.5, ACL STAFF denies the packet, so entry 10 does not match and R1 tests entry 20: a 1,400-byte packet falls within `match length 1000 1500` and goes to 172.16.2.1, while a 200-byte packet matches no entry and is forwarded by normal routing.
+  options:
+    b: { en: "10.1.10.20 is permitted by STAFF, so entry 10 matches first and the packet goes to 172.16.1.1; entry 20 is not evaluated." }
+    d: { en: "A deny in the ACL only means that the packet does not match entry 10; PBR does not drop it, and later entries are still evaluated." }
+    e: { en: "10.1.10.20 matches entry 10 whatever the packet size, so it is policy-routed to 172.16.1.1." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9300 Switches) - Protocol-Independent Features [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9300_cg/protocol_independent_features.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html

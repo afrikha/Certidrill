@@ -166,6 +166,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.cisco.com", "cisco.com", "learningnetwork.cisco.com", "learningcontent.cisco.com", "developer.cisco.com", "documentation.meraki.com",
       "www.rfc-editor.org", "datatracker.ietf.org", "standards.ieee.org", "www.ieee802.org", "www.wi-fi.org",
       "docs.ansible.com", "developer.hashicorp.com",
+      // Agent-based configuration management compared with Ansible (ENCOR 6.7): Puppet, Chef, Salt.
+      "help.puppet.com", "docs.chef.io", "docs.saltproject.io",
       // Cisco Cloud Control (AI Canvas, AI Assistant), named by the CCNA v2.0 exam topics on agentic AI.
       "cloud.cisco.com",
       // Cisco developer documentation served outside developer.cisco.com (pyATS, NSO, older API references).
@@ -201,6 +203,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/", "/en-us/onedrive/", "/en-us/outlook/"],
+      // Apple user guides are under /guide/; Apple support articles are /en-us/<article id> (e.g. /en-us/102210).
       "support.apple.com": ["/guide/", "/en-us/"],
       "support.google.com": ["/android/", "/drive/", "/websearch/", "/googleplay/"],
       "man7.org": ["/linux/man-pages/"],
@@ -221,7 +224,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     // Cisco publishes no partial credit.
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
-    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber"],
+    catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor"],
   },
 };
 

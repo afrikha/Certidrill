@@ -1,0 +1,44 @@
+id: encor-6c-eem-cli-result-mail
+objective: "6.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The applet in the exhibit runs on SW1 when the uplink goes down. The environment variables are defined and the mail server accepts SW1's messages.
+
+    What does the body of the e-mail contain?
+exhibits:
+  - id: applet
+    title: { en: "SW1 configuration" }
+    body: |
+      ```text
+      SW1(config)# event manager applet UPLINK-DOWN authorization bypass
+      SW1(config-applet)# event syslog pattern "LINEPROTO-5-UPDOWN.*GigabitEthernet1/0/48.*down" maxrun 60
+      SW1(config-applet)# action 0010 cli command "enable"
+      SW1(config-applet)# action 0020 cli command "term length 0"
+      SW1(config-applet)# action 0030 cli command "show interfaces GigabitEthernet1/0/48"
+      SW1(config-applet)# action 0040 cli command "show logging | include GigabitEthernet1/0/48"
+      SW1(config-applet)# action 0050 info type routername
+      SW1(config-applet)# action 0060 mail server "$email_server" to "$email_to" from "$email_from" subject "$_info_routername uplink down" body "$_cli_result"
+      SW1(config-applet)# end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The output of `show interfaces GigabitEthernet1/0/48` only" } }
+    - { id: b, text: { en: "The outputs of actions 0030 and 0040, one after the other" } }
+    - { id: c, text: { en: "The syslog message that triggered the applet" } }
+    - { id: d, text: { en: "The output of `show logging | include GigabitEthernet1/0/48` only" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "$_cli_result holds the result of the CLI command that the applet ran last. Actions run in label order, and the last cli command before the mail action is 0040; info type routername is not a CLI command and only sets $_info_routername."
+  options:
+    a: { en: "Action 0040 runs after 0030 and replaces the value of $_cli_result." }
+    b: { en: "$_cli_result is not cumulative; to send both outputs, the applet must store the first one in another variable or a file." }
+    c: { en: "The triggering message is in $_syslog_msg, which the mail action does not use." }
+references:
+  - title: "Cisco IOS Embedded Event Manager Command Reference - A through action snmp Commands [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/eem/command/eem-cr-book/eem-cr-a1.html
+  - title: "Understand Best Practices and Useful Scripts for EEM"
+    url: https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios-xe-16/216091-best-practices-and-useful-scripts-for-ee.html

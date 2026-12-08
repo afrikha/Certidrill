@@ -1,0 +1,42 @@
+id: encor-5b-vlan-map-deny-entry
+objective: "5.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer wants to block TFTP between hosts in VLAN 30 on Catalyst 9300 switch SW1 and configures the commands in the exhibit. No other VLAN map exists.
+
+    What is the effect on the traffic bridged in VLAN 30?
+exhibits:
+  - id: cfg
+    title: { en: "Configuration of SW1" }
+    body: |
+      ```text
+      SW1(config)# ip access-list extended NO-TFTP
+      SW1(config-ext-nacl)# deny udp any any eq tftp
+      SW1(config-ext-nacl)# permit ip any any
+      SW1(config-ext-nacl)# exit
+      SW1(config)# vlan access-map BLOCK-TFTP 10
+      SW1(config-access-map)# match ip address NO-TFTP
+      SW1(config-access-map)# action drop
+      SW1(config-access-map)# exit
+      SW1(config)# vlan filter BLOCK-TFTP vlan-list 30
+      ```
+body:
+  options:
+    - { id: a, text: { en: "TFTP is dropped and all other traffic is forwarded." } }
+    - { id: b, text: { en: "All IP traffic, TFTP included, is dropped; non-IP traffic is forwarded." } }
+    - { id: c, text: { en: "All IP traffic except TFTP is dropped; TFTP and non-IP traffic are forwarded." } }
+    - { id: d, text: { en: "All traffic, IP and non-IP, is dropped." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "In a VLAN map, a permit in the ACL means the packet matches the map entry and a deny means it does not; the entry's action then applies. Every IP packet except TFTP matches entry 10 and is dropped. TFTP does not match, and because the map has a match clause for IP packets, an IP packet that matches no entry is dropped by default. The map has no MAC match clause, so non-IP packets are forwarded."
+  options:
+    a: { en: "This would need the ACL to permit TFTP for a drop entry, plus a second entry with `action forward` for everything else." }
+    c: { en: "TFTP is not forwarded: it matches no entry, and unmatched IP packets are dropped when the map has an IP match clause." }
+    d: { en: "Without a MAC match clause in the map, the default action for non-IP packets is to forward them." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - IPv4 ACLs [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv4_acls.html

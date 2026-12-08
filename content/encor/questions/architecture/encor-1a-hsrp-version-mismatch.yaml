@@ -1,0 +1,46 @@
+id: encor-1a-hsrp-version-mismatch
+objective: "1.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    After a change window, both DIST1 and DIST2 report the Active state for HSRP group 10, and some hosts in VLAN 10 lose connectivity intermittently. The exhibit shows the relevant configuration of both switches.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "DIST1 and DIST2 configuration" }
+    body: |
+      ```text
+      ! DIST1
+      interface Vlan10
+       ip address 10.10.10.2 255.255.255.0
+       standby version 2
+       standby 10 ip 10.10.10.1
+       standby 10 priority 110
+       standby 10 preempt
+      ! DIST2
+      interface Vlan10
+       ip address 10.10.10.3 255.255.255.0
+       standby 10 ip 10.10.10.1
+       standby 10 priority 105
+       standby 10 preempt
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Both switches have preemption enabled, so each one keeps taking the active role from the other." } }
+    - { id: b, text: { en: "DIST1 runs HSRP version 2 and DIST2 runs the default version 1, and the two versions do not interoperate." } }
+    - { id: c, text: { en: "The priorities differ, so the two switches cannot agree on the virtual MAC address of the group." } }
+    - { id: d, text: { en: "HSRP version 1 accepts only group numbers 0 to 9, so DIST2 cannot join group 10." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "HSRP version 1 is the default, and DIST2 has no `standby version 2` command. HSRPv1 and HSRPv2 use different packet formats and multicast addresses (224.0.0.2 and 224.0.0.102) and are not interoperable, so the two switches do not form one HSRP group and each one considers itself active."
+  options:
+    a: { en: "Preemption on both peers is a normal configuration; the higher priority simply wins. It does not create two active routers." }
+    c: { en: "Different priorities are how the active router is elected; the virtual MAC address derives from the version and group number." }
+    d: { en: "HSRP version 1 supports group numbers 0 to 255, so group 10 is valid." }
+references:
+  - title: "IP Addressing Services Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring HSRP [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip/b_1715_ip_9300_cg/configuring___hsrp.html

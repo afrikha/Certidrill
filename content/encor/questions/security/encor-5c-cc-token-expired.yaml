@@ -1,0 +1,40 @@
+id: encor-5c-cc-token-expired
+objective: "5.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A script requests a Catalyst Center token once at start-up and reuses it for every call. The exhibit shows its log. The account and its role have not changed.
+
+    What should the developer change in the script?
+exhibits:
+  - id: log
+    title: { en: "Script log" }
+    body: |
+      ```text
+      09:00  POST /dna/system/api/v1/auth/token       -> 200, token stored
+      09:00  GET  /dna/intent/api/v1/network-device   -> 200
+      09:30  GET  /dna/intent/api/v1/network-device   -> 200
+      10:05  GET  /dna/intent/api/v1/network-device   -> 401
+      10:35  GET  /dna/intent/api/v1/network-device   -> 401
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Request a new token when a call returns 401, because a Catalyst Center token remains valid for one hour." } }
+    - { id: b, text: { en: "Send the token in the `Authorization: Bearer` header instead of the `X-Auth-Token` header." } }
+    - { id: c, text: { en: "Give the account the SUPER-ADMIN-ROLE, because a 401 response means that the role does not allow the call." } }
+    - { id: d, text: { en: "Lower the polling rate to one call per hour so that the API rate limit is no longer exceeded." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The Catalyst Center authentication API issues a token that remains valid for one hour. From 10:05 the token is older than one hour, so every call is rejected as unauthenticated. The script should handle 401 by requesting a new token with `POST /dna/system/api/v1/auth/token` and retrying."
+  options:
+    b: { en: "The first calls succeeded, so the header was right; the failures start once the token is older than one hour." }
+    c: { en: "A role problem would return 403 from the first call. 401 means the request lacks valid credentials, here an expired token." }
+    d: { en: "Rate limiting is reported with 429 Too Many Requests, not 401, and two calls per hour cannot exceed it." }
+references:
+  - title: "Authentication API - Cisco Catalyst Center API 3.1.6 - Cisco DevNet"
+    url: https://developer.cisco.com/docs/dna-center/authentication-api/
+  - title: "RFC 9110: HTTP Semantics"
+    url: https://www.rfc-editor.org/rfc/rfc9110.html

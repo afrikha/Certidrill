@@ -1,0 +1,47 @@
+id: encor-1c-c9k-queuing-set-fail
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer configures an egress policy on SW1, a Catalyst 9300 switch running Cisco IOS XE 17.12. The exhibit shows the commands and the messages displayed.
+
+    Why does the policy installation fail?
+exhibits:
+  - id: cli
+    title: { en: "SW1 configuration session" }
+    body: |
+      ```text
+      SW1(config)# class-map VOICE
+      SW1(config-cmap)# match dscp ef
+      SW1(config-cmap)# class-map OLD-VIDEO
+      SW1(config-cmap)# match dscp cs4
+      SW1(config-cmap)# policy-map UPLINK-OUT
+      SW1(config-pmap)# class VOICE
+      SW1(config-pmap-c)# priority level 1
+      SW1(config-pmap-c)# class OLD-VIDEO
+      SW1(config-pmap-c)# set dscp af41
+      SW1(config-pmap-c)# interface GigabitEthernet1/0/48
+      SW1(config-if)# service-policy output UPLINK-OUT
+      Non-queuing action only is unsupported in a queuing policy!!!
+      %QOS-6-POLICY_INST_FAILED:
+      Service policy installation failed
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Class OLD-VIDEO has only a marking action, which a queuing policy on this switch does not support." } }
+    - { id: b, text: { en: "`priority level 1` is accepted only when the same class also has a `police` command." } }
+    - { id: c, text: { en: "A queuing policy must contain an explicit class-default with a `bandwidth` command." } }
+    - { id: d, text: { en: "Egress policies on this switch cannot classify traffic by DSCP value." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "UPLINK-OUT is a queuing policy because VOICE uses `priority level 1`. On Catalyst 9300 switches, `priority` and `set` cannot be combined in one policy map in this way: a class with only a non-queuing action such as `set` makes the installation fail with the message shown. The re-marking of OLD-VIDEO belongs in a separate policy, for example an input policy on the access ports."
+  options:
+    b: { en: "A priority level can be configured without a policer; a policer on a priority queue is optional." }
+    c: { en: "class-default exists in every policy map; the switch does not require it to be configured with a bandwidth." }
+    d: { en: "Queuing actions on this switch are supported with DSCP, CoS, QoS-group, IP precedence and EXP classification." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html

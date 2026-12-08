@@ -1,0 +1,44 @@
+id: encor-3f-mcast-rpf-fail
+objective: "3.3.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Receivers behind R3 get nothing from source 10.1.1.10 on group 239.1.2.3. The stream reaches R3 from R1 on GigabitEthernet1/0/1. R3 reaches 10.1.1.0/24 through the static route `ip route 10.1.1.0 255.255.255.0 10.0.23.2`, whose next hop is on GigabitEthernet1/0/2. The exhibit shows R3's counters.
+
+    What should the engineer do?
+exhibits:
+  - id: out
+    title: { en: "R3 output" }
+    body: |
+      ```text
+      R3# show ip mroute count
+      IP Multicast Statistics
+      2 routes using 1336 bytes of memory
+      1 groups, 1.00 average sources per group
+      Forwarding Counts: Pkt Count/Pkts per second/Avg Pkt Size/Kilobits per second
+      Other counts: Total/RPF failed/Other drops(OIF-null, rate-limit etc)
+
+      Group: 239.1.2.3, Source count: 1, Packets forwarded: 0, Packets received: 4210
+        RP-tree: Forwarding: 0/0/0/0, Other: 0/0/0
+        Source: 10.1.1.10/32, Forwarding: 0/0/0/0, Other: 4210/4210/0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `ip pim spt-threshold infinity` so that R3 stays on the shared tree" } }
+    - { id: b, text: { en: "Enable `ip igmp version 3` on the receiver interface of R3" } }
+    - { id: c, text: { en: "Configure `ip pim rp-address 10.1.1.10` so that the source becomes the RP" } }
+    - { id: d, text: { en: "Change unicast routing so that R3's route to 10.1.1.0/24 uses GigabitEthernet1/0/1" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The counters show 4210 packets received and 4210 RPF failures: every packet fails the RPF check. R3 checks the source address in the unicast routing table, and its route to 10.1.1.10 points out GigabitEthernet1/0/2, while the packets arrive on GigabitEthernet1/0/1, so they are dropped. Fixing the unicast route (or the PIM coverage of the path it uses) makes the incoming interface and the RPF interface the same.
+  options:
+    a: { en: "On the shared tree, the RPF check is made against the RP address; the stream would still have to arrive on the RPF interface, and the source route stays wrong." }
+    b: { en: "The IGMP version affects how receivers report membership; it does not change the RPF check on the stream from the source." }
+    c: { en: "A source host is not an RP; this would break the group-to-RP mapping and leave the RPF problem in place." }
+references:
+  - title: "IP Multicast Routing Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Protocol Independent Multicast (PIM) [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/ip_mcast_rtng/b_1715_ip_mcast_rtng_9300_cg/configuring_pim.html

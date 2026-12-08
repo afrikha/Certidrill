@@ -1,0 +1,40 @@
+id: encor-3d-ospf-filter-out
+objective: "3.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R3 is the ABR between area 0 and area 2, as shown in the exhibit. Network 10.2.99.0/24 is a lab network in area 2. No router outside area 2 may receive a type 3 LSA for the lab network, and the routers inside area 2 must keep their route to it. The prefix list is already configured on R3.
+
+    Which command on R3 meets the requirement?
+exhibits:
+  - id: topo
+    title: { en: "Topology and R3 prefix list" }
+    body: |
+      ```text
+      Area 1 --- R2 (ABR) --- Area 0 --- R3 (ABR) --- Area 2
+                                                      10.2.1.0/24
+                                                      10.2.2.0/24
+                                                      10.2.99.0/24 (lab)
+
+      R3(config)# ip prefix-list NO-LAB seq 5 deny 10.2.99.0/24
+      R3(config)# ip prefix-list NO-LAB seq 10 permit 0.0.0.0/0 le 32
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`R3(config-router)# area 0 filter-list prefix NO-LAB out`" } }
+    - { id: b, text: { en: "`R3(config-router)# area 2 filter-list prefix NO-LAB in`" } }
+    - { id: c, text: { en: "`R3(config-router)# area 2 filter-list prefix NO-LAB out`" } }
+    - { id: d, text: { en: "`R3(config-router)# distribute-list prefix NO-LAB in`" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "On an ABR, `area 2 filter-list prefix NO-LAB out` filters the type 3 LSAs that R3 creates from area 2 information for all the other areas. The lab prefix is denied, the other prefixes match the `permit ... le 32` entry, and the type 1 and 2 LSAs inside area 2 are not affected, so area 2 routers keep the route."
+  options:
+    a: { en: "`area 0 filter-list ... out` filters prefixes advertised out of area 0 to the other areas; the lab prefix comes from area 2, so area 0 would still receive it." }
+    b: { en: "The `in` direction filters type 3 LSAs advertised into area 2 from the other areas, not the prefixes that leave area 2." }
+    d: { en: "For OSPF, `distribute-list in` only filters routes from R3's own routing table; it does not stop the LSA from being created or flooded." }
+references:
+  - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html

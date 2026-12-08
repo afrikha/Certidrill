@@ -1,0 +1,48 @@
+id: encor-2b-vxlan-nve-bum
+objective: "2.3.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Refer to the exhibit. Leaf-01 is a VTEP in a BGP EVPN VXLAN fabric. A host on GigabitEthernet1/0/10 sends an ARP request for a host attached to another leaf.
+
+    How does Leaf-01 send this broadcast into the fabric?
+exhibits:
+  - id: ex1
+    title: { en: "Leaf-01 configuration (extract)" }
+    body: |
+      ```text
+      l2vpn evpn instance 101 vlan-based
+       encapsulation vxlan
+      !
+      vlan configuration 101
+       member evpn-instance 101 vni 10101
+      !
+      interface Loopback0
+       ip address 172.16.255.1 255.255.255.255
+      interface Loopback1
+       ip address 172.16.254.1 255.255.255.255
+      !
+      interface nve1
+       source-interface Loopback1
+       host-reachability protocol bgp
+       member vni 10101 mcast-group 225.0.0.101
+      ```
+body:
+  options:
+    - { id: a, text: { en: "As an untagged frame in VLAN 101, flooded to the spine switches over the underlay links" } }
+    - { id: b, text: { en: "In a VXLAN packet with VNI 10101, sent from 172.16.254.1 to the multicast group 225.0.0.101" } }
+    - { id: c, text: { en: "In a VXLAN packet with VNI 101, sent from 172.16.255.1 to the multicast group 225.0.0.101" } }
+    - { id: d, text: { en: "In one unicast VXLAN packet per remote VTEP, sourced from 172.16.254.1 and carrying VNI 10101" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "VLAN 101 is mapped to the Layer 2 VNI 10101 through EVPN instance 101, and the NVE interface takes its source address from Loopback1 (172.16.254.1). Because the VNI is configured with `mcast-group 225.0.0.101`, BUM traffic such as an ARP broadcast is encapsulated with VNI 10101 and sent to that underlay multicast group, which replicates it to every VTEP that joined the group."
+  options:
+    a: { en: "The underlay between leaf and spine switches is a routed network; overlay frames cross it only inside VXLAN packets." }
+    c: { en: "101 is the EVPN instance and the local VLAN; the VNI in the header is 10101. The tunnel source is Loopback1, not Loopback0." }
+    d: { en: "One unicast copy per remote VTEP is ingress replication, configured with `member vni ... ingress-replication`; this VNI uses a multicast group." }
+references:
+  - title: "BGP EVPN VXLAN Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring EVPN VXLAN Layer 2 Overlay Network [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/vxlan/b_1718_bgp_evpn_vxlan_9300_cg/configuring_evpn_vxlan_layer_2_overlay_network.html

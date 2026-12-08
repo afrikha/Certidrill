@@ -1,0 +1,40 @@
+id: encor-3e-pbr-deny-entry
+objective: "3.2.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 applies this route map with `ip policy route-map WAN-SPLIT` on its LAN interface:
+
+    ```text
+    ip access-list extended BACKUP-SERVER
+     permit ip host 10.1.20.50 any
+    ip access-list extended BRANCH-USERS
+     permit ip 10.1.20.0 0.0.0.255 any
+    !
+    route-map WAN-SPLIT deny 10
+     match ip address BACKUP-SERVER
+    route-map WAN-SPLIT permit 20
+     match ip address BRANCH-USERS
+     set ip next-hop 203.0.113.1
+    ```
+
+    The backup server 10.1.20.50 sends a packet to 198.51.100.25. How does R1 handle the packet?
+body:
+  options:
+    - { id: a, text: { en: "It drops the packet, because entry 10 is a deny entry" } }
+    - { id: b, text: { en: "It sends the packet to 203.0.113.1, because entry 20 also matches the source" } }
+    - { id: c, text: { en: "It forwards the packet by the routing table, and entry 20 is not examined" } }
+    - { id: d, text: { en: "It sends the packet to 203.0.113.1 only if the routing table has no route to 198.51.100.25" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "When a packet meets the match criteria of a `deny` entry, it is not policy routed and no further entries of the same route map are examined. The packet is then forwarded by the normal destination-based routing. A deny entry is the way to exclude a host from a policy that applies to the rest of its subnet."
+  options:
+    a: { en: "In PBR, `deny` means do not policy-route; it does not mean drop. The packet is still forwarded normally." }
+    b: { en: "Processing stops at the first entry whose match criteria are met. Entry 10 matches first, so entry 20 is never evaluated for this packet." }
+    d: { en: "That describes `set ip default next-hop`. Here the packet never reaches the set clause of entry 20." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html

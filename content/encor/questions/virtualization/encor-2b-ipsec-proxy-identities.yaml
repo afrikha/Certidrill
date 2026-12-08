@@ -1,0 +1,47 @@
+id: encor-2b-ipsec-proxy-identities
+objective: "2.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 and R2 use crypto maps for a site-to-site VPN between the 10.1.0.0/16 and 10.2.0.0/16 networks. Phase 1 completes, but no IPsec SA is built when R1 sends traffic. The exhibit shows the crypto ACLs and a debug message from R2.
+
+    What should the engineer do?
+exhibits:
+  - id: cfg
+    title: { en: "Crypto ACLs and R2 debug" }
+    body: |
+      ```text
+      ! R1
+      ip access-list extended VPN-ACL
+       permit ip 10.1.0.0 0.0.255.255 10.2.0.0 0.0.255.255
+
+      ! R2
+      ip access-list extended VPN-ACL
+       permit ip 10.2.1.0 0.0.0.255 10.1.0.0 0.0.255.255
+
+      ! R2 debug messages
+      1d00h: IPSec(validate_transform_proposal): proxy identities not supported
+      1d00h: ISAKMP: IPSec policy invalidated proposal
+      1d00h: ISAKMP (0:2): SA not acceptable!
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure the same transform set on both routers so that the phase 2 proposals match." } }
+    - { id: b, text: { en: "Change R2's entry to `permit ip 10.2.0.0 0.0.255.255 10.1.0.0 0.0.255.255`." } }
+    - { id: c, text: { en: "Configure an ISAKMP policy with the same attributes on both routers so that phase 1 can complete." } }
+    - { id: d, text: { en: "Change R1's entry to `permit ip any any` so that it matches any proposal from R2." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "'Proxy identities not supported' means that the traffic selectors proposed by the peer do not match the local crypto ACL. R1 proposes 10.1.0.0/16 to 10.2.0.0/16, but R2 only protects 10.2.1.0/24 to 10.1.0.0/16. The crypto ACLs on the two peers must be mirror images of each other, every entry reversible."
+  options:
+    a: { en: "A transform set mismatch produces a 'transform proposal not supported' message, not a proxy identity error." }
+    c: { en: "Phase 1 already completes, so the ISAKMP policies match; the failure is in the phase 2 traffic selectors." }
+    d: { en: "Cisco recommends mirror-image crypto ACLs and avoiding the any keyword; this would also protect traffic that must not be encrypted." }
+references:
+  - title: "Understand and Use Debug Commands to Troubleshoot IPsec"
+    url: https://www.cisco.com/c/en/us/support/docs/security-vpn/ipsec-negotiation-ike-protocols/5409-ipsec-debug-00.html
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Security for VPNs with IPsec [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-17/sec-sec-for-vpns-w-ipsec-xe-17-book/sec-cfg-vpn-ipsec.html

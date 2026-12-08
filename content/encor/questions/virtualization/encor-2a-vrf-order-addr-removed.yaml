@@ -1,0 +1,45 @@
+id: encor-2a-vrf-order-addr-removed
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Guest hosts in 172.16.50.0/24 use 172.16.50.1 on interface Gi0/0/2 of router R1 as their default gateway. An engineer moves the guest network into a new VRF with the commands in the exhibit. Since then, the guest hosts cannot reach their gateway.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "Commands entered on R1" }
+    body: |
+      ```text
+      R1(config)# vrf definition GUEST
+      R1(config-vrf)# address-family ipv4
+      R1(config-vrf-af)# exit-address-family
+      R1(config-vrf)# exit
+      R1(config)# interface GigabitEthernet0/0/2
+      R1(config-if)# ip address 172.16.50.1 255.255.255.0
+      R1(config-if)# vrf forwarding GUEST
+      R1(config-if)# end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "VRF GUEST has no route distinguisher, so R1 does not activate it on Gi0/0/2." } }
+    - { id: b, text: { en: "VRF GUEST has no route-target command, so its interfaces cannot forward packets." } }
+    - { id: c, text: { en: "Entering vrf forwarding GUEST removed the IPv4 address of Gi0/0/2, which must be configured again." } }
+    - { id: d, text: { en: "The address 172.16.50.1 stays in the global table, so the router answers the hosts from the wrong table." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Binding an interface to a VRF with `vrf forwarding` removes all IPv4 and IPv6 addresses configured on that interface. Because the address was entered first, Gi0/0/2 is now in VRF GUEST without an address. The engineer must enter `ip address 172.16.50.1 255.255.255.0` again; the usual order is `vrf forwarding`, then `ip address`."
+  options:
+    a: { en: "A route distinguisher is not needed for a VRF to route locally: Cisco's VRF-lite configuration guide marks the `rd` step as optional, and Cisco's route replication example defines VRFs with only a description and `address-family ipv4`, and they forward traffic." }
+    b: { en: "Route targets control the import and export of routes between VRFs with BGP; a VRF forwards traffic on its interfaces without them." }
+    d: { en: "The address was removed from the interface, not left in the global table." }
+references:
+  - title: "Cisco IOS Multiprotocol Label Switching Command Reference - T through X [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mpls/command/mp-cr-book/mp-t1.html
+  - title: "Configure Route Leaking with Route Replication Feature"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/interior-gateway-protocol-igp/226098-configure-route-leaking-with-route.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-18/configuration_guide/rtng/b_1718_rtng_9500_cg/configuring_vrf_lite.html

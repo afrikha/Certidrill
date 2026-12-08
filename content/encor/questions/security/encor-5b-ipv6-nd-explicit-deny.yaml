@@ -1,0 +1,42 @@
+id: encor-5b-ipv6-nd-explicit-deny
+objective: "5.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An engineer applies the IPv6 ACL in the exhibit to the LAN interface of R1. A few minutes later, hosts on the LAN lose all connectivity through R1, including HTTPS, and R1 can no longer resolve the link-layer addresses of the hosts.
+
+    Which change restores connectivity while keeping the final explicit deny?
+exhibits:
+  - id: cfg
+    title: { en: "IPv6 ACL on R1" }
+    body: |
+      ```text
+      R1(config)# ipv6 access-list LAN6-IN
+      R1(config-ipv6-acl)# permit tcp 2001:db8:10::/64 any eq 443
+      R1(config-ipv6-acl)# permit udp 2001:db8:10::/64 any eq domain
+      R1(config-ipv6-acl)# deny ipv6 any any log
+      R1(config-ipv6-acl)# exit
+      R1(config)# interface GigabitEthernet0/0/1
+      R1(config-if)# ipv6 traffic-filter LAN6-IN in
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `permit icmp any any echo-reply` before the deny entry." } }
+    - { id: b, text: { en: "Apply the ACL with `ipv6 access-class LAN6-IN in` instead of `ipv6 traffic-filter`." } }
+    - { id: c, text: { en: "Remove the `log` keyword, which makes the deny entry also match neighbor discovery packets." } }
+    - { id: d, text: { en: "Add `permit icmp any any nd-na` and `permit icmp any any nd-ns` before the deny entry." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "IPv6 uses ICMPv6 neighbor solicitations and advertisements where IPv4 uses ARP, so an IPv6 ACL can block address resolution. The explicit `deny ipv6 any any` matches the NS and NA messages before anything that follows it, so they must be permitted by entries placed before the deny."
+  options:
+    a: { en: "Echo replies concern ping; they do not restore neighbor discovery, which uses NS and NA messages." }
+    b: { en: "`ipv6 access-class` filters VTY sessions to and from the router, so the LAN traffic would no longer be filtered at all." }
+    c: { en: "The `log` keyword only reports matches; the entry matches the same packets with or without it." }
+references:
+  - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 a to ipv6 g [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPv6 Access Control Lists [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_ip6-acls-xe.html

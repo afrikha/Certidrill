@@ -1,0 +1,47 @@
+id: encor-1c-show-police-exceed
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Guest users connected through GigabitEthernet0/0/2 of R1, a Cisco IOS XE router, report that large uploads are slow. The exhibit shows the QoS statistics of that interface.
+
+    What is happening to the guest traffic?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show policy-map interface GigabitEthernet0/0/2
+       GigabitEthernet0/0/2
+        Service-policy input: GUEST-IN
+          Class-map: GUEST (match-all)
+            1204310 packets, 1457215100 bytes
+            5 minute offered rate 31250000 bps, drop rate 11240000 bps
+            Match: access-group name GUEST-NET
+            police:
+                cir 20000000 bps, bc 625000 bytes
+              conformed 773190 packets, 935559900 bytes; actions:
+                transmit
+              exceeded 431120 packets, 521655200 bytes; actions:
+                drop
+              conformed 20010000 bps, exceeded 11240000 bps
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R1 shapes the guest traffic to 20 Mbps, so packets above that rate wait in a queue." } }
+    - { id: b, text: { en: "Guest traffic arrives at about 31 Mbps; R1 forwards about 20 Mbps and drops the excess." } }
+    - { id: c, text: { en: "Guest traffic above 20 Mbps is re-marked to a lower class and forwarded." } }
+    - { id: d, text: { en: "The output queue of GigabitEthernet0/0/2 is full and tail-drops guest packets." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "GUEST-IN is an input policy with a 20-Mbps policer. The class is offered about 31 Mbps; about 20 Mbps conforms and is transmitted, and about 11 Mbps exceeds and is dropped immediately (drop rate 11,240,000 bps). The drops cause TCP retransmissions and back-off, which users see as slow uploads."
+  options:
+    a: { en: "The output shows a `police:` section, not a shaper; a policer does not queue traffic, and shaping applies to output traffic." }
+    c: { en: "The exceed action is `drop`; re-marking would show an action such as `set-dscp-transmit`." }
+    d: { en: "The policy is applied in the input direction and has no queue; the drops are counted by the policer." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Packet Policing [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-policing.html

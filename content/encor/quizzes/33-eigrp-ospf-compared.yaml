@@ -1,0 +1,386 @@
+chapter: 33-eigrp-ospf-compared
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-33-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A transparent firewall sits on the Ethernet segment between R1 and R2, which run EIGRP for IPv4 with default settings. The firewall drops every packet that a rule does not explicitly permit, and the EIGRP adjacency between the two routers never comes up.
+
+        Which traffic must the firewall permit so that the EIGRP hello packets of R1 and R2 reach each other?
+    body:
+      options:
+        - { id: a, text: { en: "IP protocol 89 sent to 224.0.0.5" } }
+        - { id: b, text: { en: "IP protocol 89 sent to 224.0.0.10" } }
+        - { id: c, text: { en: "IP protocol 88 sent to 224.0.0.10" } }
+        - { id: d, text: { en: "IP protocol 88 sent to 224.0.0.5" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          EIGRP runs directly over IP with protocol number 88, and on multicast-capable media it sends its packets to the IPv4 group 224.0.0.10 ("EIGRP Routers"). Both values must be permitted for the hello packets to cross the firewall.
+      options:
+        a: { en: "Protocol 89 and 224.0.0.5 (all OSPF routers) are the OSPF values; they would let OSPF hellos through, not EIGRP hellos." }
+        b: { en: "224.0.0.10 is the EIGRP group, but protocol 89 is OSPF: EIGRP packets carry protocol number 88." }
+        d: { en: "Protocol 88 is EIGRP, but 224.0.0.5 is the all-OSPF-routers group; EIGRP hellos are sent to 224.0.0.10." }
+    references:
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-33-02
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R1 runs OSPF with the default reference bandwidth of 100 Mbps, and no interface has an `ip ospf cost` command. The only path from R1 to 10.33.8.0/24 uses three outgoing interfaces: R1 toward R2 at 100 Mbps, R2 toward R3 over a legacy 10-Mbps circuit, and R3 on the destination LAN at 100 Mbps.
+
+        What is the OSPF cost of the route to 10.33.8.0/24 on R1?
+    body:
+      options:
+        - { id: a, text: "3" }
+        - { id: b, text: "10" }
+        - { id: c, text: "11" }
+        - { id: d, text: "12" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each interface cost is the reference bandwidth divided by the interface bandwidth: 100/100 = 1 for the 100-Mbps interfaces and 100/10 = 10 for the 10-Mbps circuit. The path cost is the sum of the outgoing interface costs, including the cost that R3 advertises for its interface on the destination LAN: 1 + 10 + 1 = 12.
+      options:
+        a: { en: "3 counts the interfaces as hops; OSPF adds each interface cost, and the 10-Mbps circuit costs 10, not 1." }
+        b: { en: "10 keeps only the slowest link, as the EIGRP bandwidth term does with the minimum bandwidth; OSPF also adds the cost of the other interfaces." }
+        c: { en: "11 leaves out the cost of R3's interface on the destination LAN, which R3 advertises as the cost of that network." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring OSPF [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/rtng/b_1712_rtng_9300_cg/configuring_ospf.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-33-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs classic-mode EIGRP with default K values and reaches a server subnet through R2 or through R3. Today R1 prefers the path through R3. The engineer must make R1 prefer the path through R2. The `bandwidth` values of the R1 interfaces must not change, because the QoS policies on those interfaces are based on them.
+
+        What should the engineer do on R1?
+    body:
+      options:
+        - { id: a, text: { en: "Lower the `bandwidth` value of the R1 interface toward R3." } }
+        - { id: b, text: { en: "Configure `variance 2` under the EIGRP process." } }
+        - { id: c, text: { en: "Change the `metric weights` so that only delay is part of the metric." } }
+        - { id: d, text: { en: "Raise the `delay` value of the R1 interface toward R3." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With the default K values, the classic EIGRP metric combines the minimum bandwidth along the path and the sum of the interface delays. The interface `delay` command (in tens of microseconds) changes only the delay term, so raising it on the interface toward R3 makes that path worse without touching the bandwidth that the QoS policies use.
+      options:
+        a: { en: "This would make the R3 path worse, but it changes the interface bandwidth, which the requirement forbids because the QoS policies depend on it." }
+        b: { en: "`variance` adds unequal-cost paths to the routing table for load balancing; it does not make R1 prefer the R2 path over the R3 path." }
+        c: { en: "K values must match between neighbors: changing them on R1 alone tears down its EIGRP adjacencies instead of changing the preferred path." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "Cisco IOS Interface and Hardware Component Command Reference - D through E [Cisco 4000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/command/ir-cr-book/ir-d1.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-33-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs OSPF with the default reference bandwidth on every router and reaches 10.44.0.0/16 through two WAN links. The path through GigabitEthernet0/0/1 and R2 has a total cost of 20; the path through GigabitEthernet0/0/2 and R3 has a total cost of 30, of which 20 is the cost of GigabitEthernet0/0/2. Only the path through R2 is installed. The company must keep OSPF and wants R1 to send traffic to 10.44.0.0/16 over both links, with a change on R1 only.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `variance 2` under the OSPF process of R1." } }
+        - { id: b, text: { en: "Configure `ip ospf cost 10` on GigabitEthernet0/0/2 of R1." } }
+        - { id: c, text: { en: "Configure `maximum-paths 2` under the OSPF process of R1." } }
+        - { id: d, text: { en: "Configure `auto-cost reference-bandwidth 100000` under the OSPF process of R1." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          OSPF installs several paths only when they have the same lowest cost; it has no unequal-cost load balancing. Setting the cost of GigabitEthernet0/0/2 to 10 brings the R3 path down to 10 + 10 = 20, equal to the R2 path, so R1 installs both and shares the traffic between them.
+      options:
+        a: { en: "`variance` is the EIGRP command for unequal-cost load balancing; OSPF offers no equivalent, so the 30-cost path cannot be added this way." }
+        c: { en: "`maximum-paths` limits how many equal-cost paths are installed; with costs of 20 and 30 there is still only one lowest-cost path." }
+        d: { en: "A higher reference bandwidth raises the costs of both R1 interfaces, and GigabitEthernet0/0/2 stays the more expensive one, so the two paths stay unequal; the reference bandwidth should also be identical on every router." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring OSPF [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/rtng/b_1712_rtng_9300_cg/configuring_ospf.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-33-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch router R9 runs EIGRP AS 100 with hub R1. R9 has static routes for a lab network, which it redistributes into EIGRP with `redistribute static`. After an engineer added `eigrp stub` under the EIGRP process of R9, R1 still learns the connected subnets of R9 but no longer learns the lab network.
+
+        What is the cause?
+    body:
+      options:
+        - { id: a, text: { en: "R1 drops external routes from stub neighbors because their administrative distance is 170." } }
+        - { id: b, text: { en: "By default, a stub router advertises only its connected and summary routes." } }
+        - { id: c, text: { en: "`eigrp stub` makes R9 a receive-only neighbor that advertises no routes at all." } }
+        - { id: d, text: { en: "Redistributed routes from a stub router are accepted only if R1 is also a stub router." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without keywords, `eigrp stub` shares only connected and summary routes with the neighbors. The redistributed static routes are therefore no longer advertised; keywords such as `static` or `redistributed` on the `eigrp stub` command add them back.
+      options:
+        a: { en: "An administrative distance of 170 only matters when R1 compares the route with another source; it never makes R1 discard an EIGRP route, and here R1 does not receive it at all." }
+        c: { en: "Receive-only behavior requires the `receive-only` keyword; R1 still learns the connected subnets of R9, so R9 is advertising routes." }
+        d: { en: "Stub routing is configured on the remote routers only; the hub does not need to be a stub to receive routes from them." }
+    references:
+      - title: "IP Routing: EIGRP Configuration Guide - EIGRP Stub Routing [Cisco ASR 1000 Series Aggregation Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/configuration/xe-16/ire-xe-16-book/ire-eigrp-stub-rtg.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-33-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Hub router R1 runs EIGRP AS 100. It learns the branch prefixes of 10.20.0.0/16, as /24 routes, from the branch routers, and it connects to core routers C1 and C2 through GigabitEthernet0/0/0 and GigabitEthernet0/0/1. C1 and C2 learn the branch prefixes only through R1. The engineer applies the configuration in the exhibit on R1.
+
+        Which three statements describe the result? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration" }
+        body: |
+          ```text
+          R1(config)# interface GigabitEthernet0/0/0
+          R1(config-if)# ip summary-address eigrp 100 10.20.0.0 255.255.0.0
+          R1(config-if)# interface GigabitEthernet0/0/1
+          R1(config-if)# ip summary-address eigrp 100 10.20.0.0 255.255.0.0
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "C1 and C2 receive 10.20.0.0/16 from R1 instead of the branch /24 routes." } }
+        - { id: b, text: { en: "C1 and C2 install 10.20.0.0/16 with an administrative distance of 5." } }
+        - { id: c, text: { en: "R1 installs 10.20.0.0/16 in its own routing table with an administrative distance of 5." } }
+        - { id: d, text: { en: "R1 removes the branch /24 routes from its own routing table." } }
+        - { id: e, text: { en: "A query for a failed branch /24 stops at C1 and C2, which have no entry for that /24." } }
+        - { id: f, text: { en: "R1 also advertises 10.20.0.0/16 to the branch routers instead of the /24 routes." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          A summary configured on an interface replaces its component routes in the updates sent out of that interface, so C1 and C2 learn only 10.20.0.0/16. On R1 itself, the summary is installed toward Null0 as an EIGRP summary route, whose default administrative distance is 5. Because C1 and C2 know only the summary, they hold no entry for a failed /24 and answer a query for it without passing it on: summarization bounds the query range.
+      options:
+        b: { en: "The distance of 5 applies only on the router that creates the summary; C1 and C2 receive 10.20.0.0/16 as an ordinary internal EIGRP route, with a distance of 90." }
+        d: { en: "R1 still needs the specific /24 routes to forward traffic to each branch; the summary only changes what R1 advertises out of the two core interfaces." }
+        f: { en: "The summary is configured only on GigabitEthernet0/0/0 and GigabitEthernet0/0/1; out of the branch-facing interfaces, R1 keeps advertising its routes without this summary." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-33-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 runs classic-mode EIGRP with default K values, the default `maximum-paths`, and `variance 2`. The exhibit lists the four neighbors through which R1 learns 10.70.0.0/16. The route is passive, and its feasible distance is 3072, the metric of the best path.
+
+        Drag the role on the left to each neighbor on the right. Each role can be used once or not at all.
+    exhibits:
+      - id: note
+        title: { en: "Technician's note" }
+        body: |
+          ```text
+          R1 - EIGRP paths to 10.70.0.0/16
+          Neighbor   Reported distance   Total metric through neighbor
+          R2         2816                3072
+          R3         2560                5632
+          R4         1792                7680
+          R5         3328                3584
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: succ, text: { en: "Successor, installed in the routing table" } }
+        - { id: fsin, text: { en: "Feasible successor, installed in the routing table for load balancing" } }
+        - { id: fsbk, text: { en: "Feasible successor, kept as a backup but not installed" } }
+        - { id: nofs, text: { en: "Not a feasible successor, neither installed nor kept as a backup" } }
+        - { id: ecmp, text: { en: "Second successor, installed as an equal-cost path" } }
+      targets:
+        - { id: r2, text: { en: "R2" } }
+        - { id: r3, text: { en: "R3" } }
+        - { id: r4, text: { en: "R4" } }
+        - { id: r5, text: { en: "R5" } }
+    answer:
+      mapping: { r2: succ, r3: fsin, r4: fsbk, r5: nofs }
+    explanation:
+      correct:
+        en: |
+          R2 offers the lowest metric (3072), so it is the successor. R3 and R4 meet the feasibility condition (reported distances 2560 and 1792, lower than the feasible distance 3072). With `variance 2`, a feasible successor is also installed if its metric is lower than 3072 × 2 = 6144: R3 (5632) is installed, R4 (7680) stays a backup. R5 has a better total metric (3584) than R3 and R4, but its reported distance of 3328 is not lower than 3072, so it fails the feasibility condition and no variance value can install it.
+      options:
+        ecmp: { en: "No other neighbor has a total metric of 3072, so there is no equal-cost path to 10.70.0.0/16." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "RFC 7868: Cisco's Enhanced Interior Gateway Routing Protocol (EIGRP)"
+        url: https://www.rfc-editor.org/rfc/rfc7868.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-33-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 runs EIGRP AS 100 and OSPF process 1, with default administrative distances, and learns 10.60.0.0/24 from five sources at the same time:
+
+        - an OSPF inter-area route with a cost of 300;
+        - an OSPF external type 1 route from ASBR R6, with a total cost of 40;
+        - an OSPF external type 2 route from ASBR R7, with a metric of 20;
+        - an EIGRP external route, redistributed by R8;
+        - the static route `ip route 10.60.0.0 255.255.255.0 192.168.99.2 200`.
+
+        R1 installs one of these routes. Each time the installed route is withdrawn, R1 installs the next one. In which order does R1 install the routes? To answer, move all the routes to the answer area and arrange them in the order R1 installs them, starting with the first.
+    body:
+      count: 5
+      actions:
+        - { id: e1, text: { en: "OSPF external type 1 route, total cost 40" } }
+        - { id: eext, text: { en: "EIGRP external route from R8" } }
+        - { id: ia, text: { en: "OSPF inter-area route, cost 300" } }
+        - { id: stat, text: { en: "Static route with administrative distance 200" } }
+        - { id: e2, text: { en: "OSPF external type 2 route, metric 20" } }
+    answer:
+      sequence: [ia, e1, e2, eext, stat]
+    explanation:
+      correct:
+        en: |
+          Between sources, the lowest administrative distance wins: OSPF (110) before external EIGRP (170) before the floating static route (200). Inside OSPF, the route type decides before the cost: inter-area paths are preferred over external paths, and type 1 external paths over type 2, whatever the costs. So R1 uses the inter-area route (cost 300), then the E1 route (40), then the E2 route (20), then the EIGRP external route, and the static route last.
+      options:
+        e2: { en: "A type 2 metric of 20 looks lower than the costs of 300 and 40, but OSPF compares route types first: E2 comes after the inter-area and E1 routes." }
+        eext: { en: "External EIGRP routes have a distance of 170, so every OSPF route (110) is preferred, but the EIGRP route still beats the static route with distance 200." }
+    references:
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-33-09
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R30 is the ABR between OSPF area 0 and area 3. Area 4 is attached to area 0, and ASBR R1 in area 0 redistributes routes from a partner. In area 3, router R32 redistributes a static route for 172.20.5.0/24. The exhibit summarizes the OSPF routes that R31, another router of area 3, holds.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: note
+        title: { en: "Technician's note" }
+        body: |
+          ```text
+          R31 - OSPF routes in the routing table
+          0.0.0.0/0       inter-area route, from a type 3 LSA of R30
+          10.31.0.0/24    intra-area route
+          10.32.0.0/24    intra-area route
+          172.20.5.0/24   NSSA external route, originated by R32
+          No other OSPF route: no prefix of area 0 or area 4,
+          no route redistributed by R1
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Area 3 is a totally stubby area, configured with `area 3 stub no-summary` on R30." } }
+        - { id: b, text: { en: "R30 is configured with `area 3 nssa no-summary`." } }
+        - { id: c, text: { en: "R30 originates the default route because of `area 3 nssa default-information-originate`." } }
+        - { id: d, text: { en: "R31 sends traffic for the prefixes of area 4 along the default route toward R30." } }
+        - { id: e, text: { en: "R30 translates the type 5 LSAs of R1 into type 7 LSAs for area 3." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The NSSA external route from R32 shows that area 3 is an NSSA, and the absence of inter-area prefixes together with a default route carried in a type 3 LSA is the signature of the `no-summary` keyword on the ABR: a totally NSSA. R31 has no specific route to area 0 or area 4, so it reaches them through that default route toward R30.
+      options:
+        a: { en: "A stub or totally stubby area cannot contain an ASBR, so the NSSA external route redistributed by R32 could not exist in it." }
+        c: { en: "`default-information-originate` makes the ABR originate a type 7 default and leaves the inter-area routes in place; here the default comes from a type 3 LSA and the inter-area routes are missing." }
+        e: { en: "Type 5 LSAs never enter an NSSA, and the NSSA ABR translates in the other direction: type 7 from the area into type 5 for the rest of the domain." }
+    references:
+      - title: "Configure the OSPF Not-So-Stubby Area (NSSA)"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/6208-nssa.html
+      - title: "How Does OSPF Generate Default Routes?"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/13692-21.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-33-10
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs classic-mode EIGRP with default K values and reaches 10.50.5.0/24, the LAN of R5, over the two paths in the exhibit. Path B is a metro circuit configured with `bandwidth 400000` and `delay 10` on R1. The company plans to replace EIGRP with OSPF, with `auto-cost reference-bandwidth 100000` on every router and no `ip ospf cost` command; the bandwidth and delay values stay as they are.
+
+        Which statement describes the routing of R1 for 10.50.5.0/24 with EIGRP today and with OSPF after the migration?
+    exhibits:
+      - id: note
+        title: { en: "Technician's note" }
+        body: |
+          ```text
+          Outgoing interfaces toward 10.50.5.0/24   Bandwidth (kbps)   Delay (usec)
+          Path A  R1 Gi0/0/0 to R2                  1000000            10
+                  R2 Gi0/0/1 to R3                  1000000            10
+                  R3 Gi0/0/1 to R5                  1000000            10
+          Path B  R1 Gi0/0/1 to R5 (metro)          400000             100
+          Both    R5 Gi0/0/2 (LAN 10.50.5.0/24)     1000000            10
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "EIGRP uses path A and keeps R5 as a feasible successor; OSPF uses path B." } }
+        - { id: b, text: { en: "EIGRP uses path A and has no feasible successor; OSPF uses path B." } }
+        - { id: c, text: { en: "EIGRP uses path B and keeps R2 as a feasible successor; OSPF uses path A." } }
+        - { id: d, text: { en: "EIGRP uses path A and keeps R5 as a feasible successor; OSPF uses path A." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          EIGRP: path A = 256 × (10^7/1,000,000 + 4 × 1) = 256 × 14 = 3584; path B = 256 × (10^7/400,000 + 10 + 1) = 256 × 36 = 9216, so path A wins (FD 3584). R5 reports 256 × (10 + 1) = 2816, lower than 3584, so R5 is a feasible successor. OSPF with a 100,000-Mbps reference: each 1-Gbps interface costs 100 and the 400-Mbps circuit 250, so path A costs 4 × 100 = 400 and path B 250 + 100 = 350: OSPF uses path B. EIGRP counts the slow circuit once as the minimum bandwidth, while OSPF adds a cost for every interface of the longer path.
+      options:
+        b: { en: "A high total metric does not matter for the feasibility condition: R5's reported distance (2816) is lower than the feasible distance (3584), so R5 is a feasible successor." }
+        c: { en: "The 400-Mbps minimum bandwidth gives path B a bandwidth term of 25 instead of 10, so its EIGRP metric (9216) is far above path A (3584); and OSPF prefers B, not A." }
+        d: { en: "OSPF sums the cost of every outgoing interface: the four 1-Gbps interfaces of path A cost 400, more than the 350 of path B." }
+    references:
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring OSPF [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/rtng/b_1712_rtng_9300_cg/configuring_ospf.html

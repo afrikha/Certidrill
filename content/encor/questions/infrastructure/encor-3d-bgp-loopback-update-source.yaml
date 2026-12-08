@@ -1,0 +1,52 @@
+id: encor-3d-bgp-loopback-update-source
+objective: "3.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 (AS 65001) and R2 (AS 65002) are connected by two parallel links, 192.0.2.0/30 and 192.0.2.4/30. To keep a single eBGP session if one link fails, the engineer peers the routers between their loopbacks with the configuration in the exhibit. Each router can ping the other's loopback from its own loopback, but the session never becomes Established.
+
+    Which change on both routers fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 configurations" }
+    body: |
+      ```text
+      R1:
+      interface Loopback0
+       ip address 10.255.0.1 255.255.255.255
+      ip route 10.255.0.2 255.255.255.255 192.0.2.2
+      ip route 10.255.0.2 255.255.255.255 192.0.2.6
+      router bgp 65001
+       neighbor 10.255.0.2 remote-as 65002
+       neighbor 10.255.0.2 ebgp-multihop 2
+
+      R2:
+      interface Loopback0
+       ip address 10.255.0.2 255.255.255.255
+      ip route 10.255.0.1 255.255.255.255 192.0.2.1
+      ip route 10.255.0.1 255.255.255.255 192.0.2.5
+      router bgp 65002
+       neighbor 10.255.0.1 remote-as 65001
+       neighbor 10.255.0.1 ebgp-multihop 2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add `neighbor <peer-loopback> disable-connected-check`." } }
+    - { id: b, text: { en: "Increase the value to `neighbor <peer-loopback> ebgp-multihop 255`." } }
+    - { id: c, text: { en: "Set `bgp router-id` to the address of Loopback0." } }
+    - { id: d, text: { en: "Add `neighbor <peer-loopback> update-source Loopback0`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Without `update-source`, each router sources the TCP connection from the outgoing physical interface, for example 192.0.2.1. The other router expects its neighbor at the loopback address, so it does not accept the connection. `update-source Loopback0` on both sides makes the source address match the configured neighbor address."
+  options:
+    a: { en: "`ebgp-multihop 2` already allows a neighbor that is not on a shared subnet; the source address remains wrong." }
+    b: { en: "Two hops are enough to reach a loopback behind a directly connected router; a larger TTL does not change the source address." }
+    c: { en: "The router ID identifies the BGP speaker in OPEN messages; it does not set the TCP source address." }
+references:
+  - title: "Examine Border Gateway Protocol Case Studies"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
+  - title: "Cisco IOS IP Routing: BGP Command Reference - BGP Commands: M through N [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_bgp/command/irg-cr-book/bgp-m1.html

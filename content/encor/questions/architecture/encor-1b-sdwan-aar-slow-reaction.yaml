@@ -1,0 +1,44 @@
+id: encor-1b-sdwan-aar-slow-reaction
+objective: "1.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A branch uses an application-aware routing policy for voice. During a short ISP brownout, voice calls stayed on the degraded transport, as the incident record in the exhibit shows.
+
+    Why did application-aware routing not move the calls to MPLS?
+exhibits:
+  - id: incident
+    title: { en: "Incident record" }
+    body: |
+      ```text
+      Incident 4471 - Branch 22
+      10:02-10:04  biz-internet tunnels: 18 % packet loss (ISP brownout)
+      10:04        biz-internet loss back to 0 %
+      Result       voice calls stayed on biz-internet and were choppy for 2 minutes
+
+      AAR policy   SLA class VOICE: loss 2 %, latency 150 ms, jitter 30 ms
+                   preferred color biz-internet, backup color mpls
+      Timers       BFD and app-route timers at default values
+      ```
+body:
+  options:
+    - { id: a, text: { en: "With the default poll interval (10 minutes) and multiplier (6), the SLA is evaluated on measurements of the last hour, which a 2-minute burst barely changes." } }
+    - { id: b, text: { en: "Application-aware routing applies only to traffic that arrives from the tunnel side, and the voice calls were initiated from the branch LAN." } }
+    - { id: c, text: { en: "BFD is disabled by default on tunnels that use a public color such as biz-internet, so no loss was measured." } }
+    - { id: d, text: { en: "The SLA class does not use the `strict` option, so application-aware routing never moves traffic away from the preferred color." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Application-aware routing averages the BFD measurements per poll interval, 10 minutes by default, and with the default multiplier of 6 it considers the loss, latency and jitter collected over the last hour. An 18 % loss for 2 minutes raises that average far less than the 2 % threshold, so the tunnel stays within the SLA. Slow reaction to short events is a limitation of the default timers; with Enhanced application-aware routing, SLA updates and switchover can occur at a minimum interval of 10 seconds.
+  options:
+    b: { en: "It is the reverse: the policy affects traffic going from the service side (the branch LAN) to the tunnel side, so it applied to these calls." }
+    c: { en: "BFD runs on every data plane tunnel, whatever its color; it is how application-aware routing measures the tunnels." }
+    d: { en: "`strict` only decides what happens when no tunnel meets the SLA (drop instead of forwarding); without it, traffic still moves to a compliant tunnel when the preferred one leaves the SLA." }
+references:
+  - title: "Cisco Catalyst SD-WAN Policies Configuration Guide, Cisco IOS XE Catalyst SD-WAN Release 17.x - Application-Aware Routing [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/policies/ios-xe-17/policies-book-xe/application-aware-routing.html
+  - title: "Cisco Catalyst SD-WAN Policies Configuration Guide, Cisco IOS XE Catalyst SD-WAN Release 17.x - Enhanced application-aware routing [Cisco SD-WAN] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/sdwan/configuration/policies/ios-xe-17/policies-book-xe/m-enhanced-application-aware-routing.html

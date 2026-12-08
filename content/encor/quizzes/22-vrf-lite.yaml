@@ -1,0 +1,383 @@
+chapter: 22-vrf-lite
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-22-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R1 runs VRF-lite with three VRFs and does not run BGP. VRF SHARED contains the connected subnet of a DHCP server, 10.99.0.0/24. To let staff hosts reach the server, an engineer adds `route-target export 65000:99` under the IPv4 address family of VRF SHARED and `route-target import 65000:99` under the IPv4 address family of VRF STAFF.
+
+        What is the result in the routing table of VRF STAFF?
+    body:
+      options:
+        - { id: a, text: { en: "The connected route 10.99.0.0/24 of VRF SHARED is imported into VRF STAFF." } }
+        - { id: b, text: { en: "No route is imported, because route targets act only when BGP is running." } }
+        - { id: c, text: { en: "VRF STAFF and VRF SHARED are merged into a single routing table." } }
+        - { id: d, text: { en: "The route is imported only once both VRFs use the same route distinguisher." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Cisco's VRF-lite procedures state that the `route-target` command is effective only if BGP is running: route targets are BGP extended communities that BGP uses to import and export routes between VRFs. Without a BGP process, the commands are stored but nothing is leaked, so VRF STAFF still has no route to 10.99.0.0/24.
+      options:
+        a: { en: "Importing a route by its route target is done by BGP; with no BGP process on R1, the connected route of VRF SHARED stays in its own table." }
+        c: { en: "Route targets never merge tables: even with BGP, they copy selected routes while each VRF keeps its own routing table." }
+        d: { en: "The route distinguisher only identifies the routes of a VRF; it does not trigger an import, and the VRFs of one router normally have different values." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Multi-VRF Support [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_mp-multi-vrf-vrf-lite.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-22-02
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer creates VRF CORP on router R1. The interfaces of VRF CORP will carry both IPv4 and IPv6 addresses.
+
+        Which configuration supports this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "ip vrf CORP, then ip vrf forwarding CORP and ipv6 enable on each interface" } }
+        - { id: b, text: { en: "ip vrf CORP for IPv4 and vrf definition CORP6 for IPv6, both bound to each interface" } }
+        - { id: c, text: { en: "vrf definition CORP with address-family ipv4 and address-family ipv6" } }
+        - { id: d, text: { en: "vrf definition CORP with address-family ipv4 only, then ipv6 enable on each interface" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `vrf definition` creates a multiprotocol VRF: each address family activated under it (`address-family ipv4`, `address-family ipv6`) lets the interfaces bound with `vrf forwarding CORP` use addresses of that protocol. One VRF can apply to IPv4 and IPv6 at the same time.
+      options:
+        a: { en: "`ip vrf` creates a single-protocol, IPv4-only VRF; enabling IPv6 on the interface does not make the VRF carry IPv6." }
+        b: { en: "An interface is associated with only one VRF, and Cisco forbids one VRF for IPv4 and a different VRF for IPv6 on the same interface." }
+        d: { en: "An address on an interface bound to a VRF requires the matching address family to be active in that VRF: without `address-family ipv6`, the interfaces cannot use IPv6 addresses." }
+    references:
+      - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE Release 3S - MPLS VPN VRF CLI for IPv4 and IPv6 VPNs [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-3s/mp-l3-vpns-xe-3s-book/mp-vpn-ipv4-ipv6.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-22-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Router R2 runs OSPF for VRF STAFF with `router ospf 10 vrf STAFF`. An engineer adds VRF GUEST on R2 with subinterfaces Gi0/0/0.20 and Gi0/0/1.20. VRF GUEST must also learn its routes through OSPF, and staff and guest routes must stay in separate tables.
+
+        What should the engineer configure?
+    body:
+      options:
+        - { id: a, text: { en: "Network statements for the guest subnets under router ospf 10 vrf STAFF" } }
+        - { id: b, text: { en: "A second area for the guest subnets under router ospf 10 vrf STAFF" } }
+        - { id: c, text: { en: "A new process, router ospf 20 vrf GUEST, with network statements for the guest subnets" } }
+        - { id: d, text: { en: "vrf forwarding STAFF on the two guest subinterfaces, so that process 10 includes them" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An OSPFv2 process is bound to one VRF by `router ospf process-id vrf vrf-name`, and it only uses the interfaces and the routing table of that VRF. VRF GUEST therefore needs its own process, here 20, whose network statements match the interfaces of VRF GUEST and whose routes are installed in the GUEST table.
+      options:
+        a: { en: "Process 10 belongs to VRF STAFF and only sees STAFF interfaces: its network statements do not enable OSPF on interfaces that are in VRF GUEST." }
+        b: { en: "Areas divide one OSPF domain inside one routing table; they do not create a second VRF, and process 10 still cannot use the GUEST interfaces." }
+        d: { en: "Moving the guest subinterfaces into VRF STAFF puts guest and staff routes in the same table, which breaks the required separation." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Multi-VRF Support [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_mp-multi-vrf-vrf-lite.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-22-04
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Routers R1 and R2 are connected by one physical link, Gi0/0/0 on each side. VRF STAFF already crosses the link on R1 subinterface Gi0/0/0.10, with `encapsulation dot1Q 110` and the address 10.0.12.1/30. The engineer now adds VRF GUEST on the same link with a new subinterface, Gi0/0/0.20, on R1.
+
+        Which two statements about Gi0/0/0.20 on R1 are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "It needs an address outside 10.0.12.0/30, because two subinterfaces of one physical interface cannot share a subnet." } }
+        - { id: b, text: { en: "It can use the address 10.0.12.1/30, because that address is configured on Gi0/0/0.10 in another VRF." } }
+        - { id: c, text: { en: "It needs the route distinguisher of VRF STAFF, because both VRFs cross the same physical link." } }
+        - { id: d, text: { en: "Its IP address must be entered before vrf forwarding GUEST, so that the router keeps the address." } }
+        - { id: e, text: { en: "Its dot1Q tag must differ from 110 and match the tag of the GUEST subinterface on R2." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Each VRF has its own routing table, so overlapping addresses are allowed between VRFs: the GUEST subinterface can reuse 10.0.12.1/30. On the link, the VRFs are kept apart only by their VLANs, so the GUEST subinterface needs its own tag, and R2 must use the same tag on the subinterface it binds to VRF GUEST.
+      options:
+        a: { en: "The restriction on overlapping subnets applies inside one routing table; Gi0/0/0.20 is in VRF GUEST, a different table from Gi0/0/0.10." }
+        c: { en: "Each VRF has its own route distinguisher; the RD does not tie a VRF to a link, and VRF GUEST does not take the value of VRF STAFF." }
+        d: { en: "`vrf forwarding` removes every IPv4 and IPv6 address already on the interface, so the address is entered after it, not before." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+      - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE Release 3S - MPLS VPN VRF CLI for IPv4 and IPv6 VPNs [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-3s/mp-l3-vpns-xe-3s-book/mp-vpn-ipv4-ipv6.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-22-05
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On router R1, VRF PCI was created with `vrf definition PCI` and has the IPv4 and IPv6 address families. An engineer follows an old procedure written for IPv4-only VRFs and enters `ip vrf PCI` in global configuration mode to add a route target.
+
+        What is the result of the `ip vrf PCI` command?
+    body:
+      options:
+        - { id: a, text: { en: "R1 converts PCI to an IPv4-only VRF and removes its IPv6 address family." } }
+        - { id: b, text: { en: "R1 creates a second, IPv4-only VRF named PCI beside the multiprotocol one." } }
+        - { id: c, text: { en: "R1 enters VRF configuration mode and applies the route target to both families." } }
+        - { id: d, text: { en: "R1 refuses the command, because PCI can be edited only under vrf definition PCI." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Once a VRF is created, it can be edited only with the commands of the mode in which it was created. PCI is a multiprotocol VRF, so R1 refuses the IPv4-only command and tells the engineer to use `vrf definition PCI`; the route target is then added under the address family it applies to.
+      options:
+        a: { en: "A multiprotocol VRF cannot be converted back to an IPv4-only single-protocol VRF." }
+        b: { en: "A VRF is identified by its name: R1 does not create a second VRF PCI, it rejects the IPv4-only command for the existing one." }
+        c: { en: "The legacy `ip vrf` mode cannot edit a VRF created with `vrf definition`, so the engineer never reaches VRF configuration mode this way." }
+    references:
+      - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE Release 3S - MPLS VPN VRF CLI for IPv4 and IPv6 VPNs [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-3s/mp-l3-vpns-xe-3s-book/mp-vpn-ipv4-ipv6.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-22-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Routers R1 and R2 run VRF-lite without MPLS. On R1, subinterface Gi0/0/1.20 (`encapsulation dot1Q 20`) is the gateway of the guest LAN, and Gi0/0/0.20 (`encapsulation dot1Q 120`) leads to R2; both are in VRF GUEST. R2's subinterface with `encapsulation dot1Q 120` is also in VRF GUEST. The GUEST table of R1 has an OSPF route to 10.2.20.0/24 through 10.0.12.2, the address of R2.
+
+        A guest host sends a packet to server 10.2.20.10, behind R2. Which five events occur, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: lookup, text: { en: "R1 looks up 10.2.20.10 in the GUEST routing table and selects next hop 10.0.12.2." } }
+        - { id: r2, text: { en: "R2 receives the frame tagged 120 and looks up 10.2.20.10 in the table of the VRF of that subinterface." } }
+        - { id: label, text: { en: "R1 adds a label that identifies VRF GUEST, so that R2 can select the right table." } }
+        - { id: rx, text: { en: "R1 receives the frame tagged with VLAN 20, which subinterface Gi0/0/1.20 accepts." } }
+        - { id: tx, text: { en: "R1 sends the packet to R2 out of Gi0/0/0.20, in a frame tagged with VLAN 120." } }
+        - { id: global, text: { en: "R1 checks the global routing table first and uses VRF GUEST only if no route matches." } }
+        - { id: vrf, text: { en: "R1 assigns the packet to VRF GUEST, the VRF of the interface it arrived on." } }
+    answer:
+      sequence: [ rx, vrf, lookup, tx, r2 ]
+    explanation:
+      correct:
+        en: |
+          VRF-lite identifies the VRF from the input interface: the VLAN tag selects the subinterface, and the subinterface's VRF selects the table. R1 looks up the destination only in the GUEST table, sends the packet on the GUEST subinterface toward R2 with that subinterface's tag, and R2 repeats the same process hop by hop with the VRF bound to its own subinterface.
+      options:
+        label: { en: "VRF-lite carries no label: the VRF is recognized on each hop from the subinterface (VLAN) on which the packet arrives. Labels belong to MPLS VPNs." }
+        global: { en: "A packet in a VRF is looked up only in that VRF's table; if the destination is not found, the packet is dropped, not sent to the global table." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-22-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit shows part of the configuration of router R1. Gi0/0/2 (192.0.2.2/30, not in any VRF) connects R1 to an internet service provider. R2, at the other end of Gi0/0/0, is configured correctly for both VRFs: it advertises 10.20.0.0/16 through OSPF in VRF STAFF and 10.30.0.0/16 through OSPF in VRF GUEST, with matching VLAN tags.
+
+        In which routing table of R1 is each route installed? To answer, drag the appropriate routing table to each route. Each routing table can be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (excerpt)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0.10
+           encapsulation dot1Q 110
+           vrf forwarding STAFF
+           ip address 10.0.12.1 255.255.255.252
+          interface GigabitEthernet0/0/0.20
+           encapsulation dot1Q 120
+           vrf forwarding GUEST
+           ip address 10.0.12.1 255.255.255.252
+          router ospf 10 vrf STAFF
+           network 10.0.12.0 0.0.0.3 area 0
+          router ospf 20
+           network 10.0.12.0 0.0.0.3 area 0
+          ip route 0.0.0.0 0.0.0.0 192.0.2.1
+          ip route vrf GUEST 0.0.0.0 0.0.0.0 10.0.12.2
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: staff, text: { en: "Routing table of VRF STAFF" } }
+        - { id: guest, text: { en: "Routing table of VRF GUEST" } }
+        - { id: global, text: { en: "Global routing table" } }
+        - { id: none, text: { en: "Not installed in any routing table of R1" } }
+      targets:
+        - { id: t1, text: { en: "Default route with next hop 192.0.2.1" } }
+        - { id: t2, text: { en: "Default route with next hop 10.0.12.2" } }
+        - { id: t3, text: { en: "10.20.0.0/16, advertised by R2" } }
+        - { id: t4, text: { en: "10.30.0.0/16, advertised by R2" } }
+    answer:
+      mapping: { t1: global, t2: guest, t3: staff, t4: none }
+    explanation:
+      correct:
+        en: |
+          A static route without the `vrf` keyword goes to the global table, where 192.0.2.1 is reachable through Gi0/0/2; `ip route vrf GUEST` installs the other default route in VRF GUEST, where 10.0.12.2 is on a connected GUEST subnet. Process 10 is bound to VRF STAFF and forms its adjacency over Gi0/0/0.10, so 10.20.0.0/16 lands in the STAFF table. Process 20 has no `vrf` keyword: it belongs to the global table, where no interface is in 10.0.12.0/30, so no OSPF adjacency forms in VRF GUEST and R2's 10.30.0.0/16 is installed nowhere.
+      options:
+        t4: { en: "\"Global routing table\" is the trap: a process without `vrf` would install in the global table only the routes it learns over global interfaces, and Gi0/0/0.20 is in VRF GUEST. The fix is `router ospf 20 vrf GUEST`." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Multi-VRF Support [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_mp-multi-vrf-vrf-lite.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-22-08
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Routers R1 and R2 carry VRFs STAFF and GUEST over one link and run `router ospf 10 vrf STAFF` and `router ospf 20 vrf GUEST`, each with `network 10.0.12.0 0.0.0.3 area 0`. The exhibits show the subinterfaces of the link. Technician's note: on R1, `show ip route vrf STAFF` lists OSPF routes learned from R2, `show ip route vrf GUEST` lists only connected and local routes, and `ping vrf GUEST 10.0.12.2` fails.
+
+        Which change restores VRF GUEST between R1 and R2?
+    exhibits:
+      - id: r1
+        title: { en: "R1 configuration (excerpt)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0.10
+           encapsulation dot1Q 110
+           vrf forwarding STAFF
+           ip address 10.0.12.1 255.255.255.252
+          interface GigabitEthernet0/0/0.20
+           encapsulation dot1Q 120
+           vrf forwarding GUEST
+           ip address 10.0.12.1 255.255.255.252
+          ```
+      - id: r2
+        title: { en: "R2 configuration (excerpt)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0.110
+           encapsulation dot1Q 110
+           vrf forwarding STAFF
+           ip address 10.0.12.2 255.255.255.252
+          interface GigabitEthernet0/0/0.120
+           encapsulation dot1Q 20
+           vrf forwarding GUEST
+           ip address 10.0.12.2 255.255.255.252
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "On R2, renumber the subinterfaces as Gi0/0/0.10 and Gi0/0/0.20 to match R1." } }
+        - { id: b, text: { en: "On R2, move Gi0/0/0.120 out of 10.0.12.0/30, which VRF STAFF already uses." } }
+        - { id: c, text: { en: "On R2, enter vrf forwarding GUEST on Gi0/0/0.120, then re-enter its IP address." } }
+        - { id: d, text: { en: "On R2, change the encapsulation of Gi0/0/0.120 to dot1Q 120." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On a VRF-lite link, the two ends of a VRF meet only if their subinterfaces use the same VLAN tag. R1 sends GUEST traffic tagged 120, while R2's GUEST subinterface expects tag 20, so the GUEST subinterfaces never exchange frames. With `encapsulation dot1Q 120` on R2, the OSPF adjacency of process 20 can form and the guest routes appear.
+      options:
+        a: { en: "Subinterface numbers are local to each router: STAFF already works between R1 Gi0/0/0.10 and R2 Gi0/0/0.110 because both use tag 110." }
+        b: { en: "Overlapping addresses are allowed between VRFs; STAFF and GUEST can both use 10.0.12.0/30 on the same link." }
+        c: { en: "Gi0/0/0.120 is already in VRF GUEST with its address; binding it to the same VRF again does not change its VLAN tag, so the mismatch remains." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-22-09
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Catalyst 9500 core switch SW1 runs VRF-lite with VRFs STAFF, PCI and PARTNER. VRF PARTNER learns routes from a partner network over eBGP, and the partner's table keeps growing. STAFF and PCI must keep enough hardware space for their routes, whatever the partner advertises. The requirements: SW1 logs a warning when VRF PARTNER reaches 80 % of 2,000 routes, and SW1 accepts no more than 2,000 routes in VRF PARTNER.
+
+        Which configuration meets the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Under vrf definition PARTNER, address-family ipv4: maximum routes 2000 warning-only" } }
+        - { id: b, text: { en: "Under vrf definition PARTNER, address-family ipv4: maximum routes 2000 80" } }
+        - { id: c, text: { en: "Under vrf definition STAFF and PCI, address-family ipv4: maximum routes 2000 80" } }
+        - { id: d, text: { en: "Move VRF PARTNER from its VLAN on the shared trunk to a dedicated routed port" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          All VRFs of the switch share the Layer 3 TCAM, and Cisco recommends `maximum routes` so that no single VRF takes the space the others need. With a limit and a warning threshold, `maximum routes 2000 80` logs a warning at 80 % (1,600 routes) and refuses PARTNER routes beyond 2,000.
+      options:
+        a: { en: "With `warning-only`, the router only logs a message when the limit is exceeded and keeps accepting routes, so PARTNER can still exceed 2,000 routes." }
+        c: { en: "The limit must be set on the VRF that grows; limiting STAFF and PCI does nothing to stop PARTNER from filling the shared TCAM." }
+        d: { en: "The Layer 3 TCAM is shared by all VRFs whatever their interfaces are: a dedicated port does not limit the routes of VRF PARTNER." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html
+      - title: "Cisco IOS Multiprotocol Label Switching Command Reference - match mpls-label through mpls ldp atm control-mode [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mpls/command/mp-cr-book/mp-m1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-22-10
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch router R1 runs VRF-lite and has no BGP or MPLS configuration. Its subinterface Gi0/0/0.20, in VRF GUEST, connects to PE1, a provider edge router that carries the GUEST VPN between sites through its MPLS core. R1 and PE1 run OSPF in VRF GUEST; on R1 it is `router ospf 20 vrf GUEST`. The adjacency is FULL, and the prefixes of the remote guest sites appear in the OSPF database of process 20, yet `show ip route vrf GUEST ospf` on R1 lists none of them.
+
+        Which change on R1 fixes the problem?
+    exhibits:
+      - id: ospf
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show ip ospf 20
+          Routing Process "ospf 20" with ID 10.0.12.1 and Domain ID 0.0.0.20
+          Supports only single TOS(TOS0) routes
+          Connected to MPLS VPN Superbackbone
+          SPF schedule delay 5 secs, Hold time between two SPFs 10 secs
+          Number of areas in this router is 1. 1 normal 0 stub 0 nssa
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Under router ospf 20 vrf GUEST, add the capability vrf-lite command." } }
+        - { id: b, text: { en: "Under vrf definition GUEST, address-family ipv4, import the route target of PE1." } }
+        - { id: c, text: { en: "Replace router ospf 20 vrf GUEST with router ospf 20 and the same network statements." } }
+        - { id: d, text: { en: "On Gi0/0/0.20, add the ip ospf network point-to-point command." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          An OSPF process bound to a VRF behaves as a PE process connected to the MPLS VPN superbackbone, as the exhibit shows, and applies the PE checks that prevent routing loops; these checks keep the routes received from PE1 out of the VRF table. On a CE that runs VRF-lite, `capability vrf-lite` under the VRF process suppresses those checks so that the VRF routing table is populated, and the superbackbone line disappears from `show ip ospf`.
+      options:
+        b: { en: "Route targets act only when BGP is running, and R1 has no BGP: importing a route target changes nothing in the GUEST table." }
+        c: { en: "A process without the `vrf` keyword belongs to the global table and cannot use Gi0/0/0.20, which is in VRF GUEST, so the adjacency with PE1 would be lost." }
+        d: { en: "The adjacency is already FULL and the prefixes are in the database; changing the network type does not remove the PE checks that block their installation." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPF Support for Multi-VRF on CE Routers [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-sup-vrf-0.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.13.x (Catalyst 9500 Switches) - Configuring VRF-lite [Cisco Catalyst 9500 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-13/configuration_guide/rtng/b_1713_rtng_9500_cg/configuring_vrf_lite.html

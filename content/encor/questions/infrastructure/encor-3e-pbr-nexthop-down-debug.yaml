@@ -1,0 +1,35 @@
+id: encor-3e-pbr-nexthop-down-debug
+objective: "3.2.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    On R1, the route map WAN2 is applied with `ip policy route-map WAN2` on GigabitEthernet0/0/2. Its only entry is `route-map WAN2 permit 10` with `match ip address 120` and `set ip next-hop 10.10.10.2`; 10.10.10.2 is the neighbor on GigabitEthernet0/0/0. Matching traffic used to go to 10.10.10.2. After a fault on the GigabitEthernet0/0/0 link, the engineer sees this output:
+
+    ```text
+    R1# debug ip policy
+    Policy routing debugging is on
+    *Dec  8 10:41:12.415: IP: s=10.100.100.3 (GigabitEthernet0/0/2), d=10.200.200.4, len 100, policy match
+    *Dec  8 10:41:12.415: IP: route map WAN2, item 10, permit
+    *Dec  8 10:41:12.415: IP: s=10.100.100.3 (GigabitEthernet0/0/2), d=10.200.200.4 (GigabitEthernet0/0/1), len 100, policy rejected -- normal forwarding
+    ```
+
+    Why is the packet forwarded out GigabitEthernet0/0/1?
+body:
+  options:
+    - { id: a, text: { en: "The packet no longer matches ACL 120, so entry 10 does not apply" } }
+    - { id: b, text: { en: "Entry 10 is processed as a deny entry while the next hop is unreachable" } }
+    - { id: c, text: { en: "The next hop 10.10.10.2 is no longer usable, so R1 falls back to the routing table" } }
+    - { id: d, text: { en: "`set ip next-hop` is used only when R1 has no explicit route to 10.200.200.4" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "With `set ip next-hop`, R1 checks that the specified next hop exists in the routing table. When the link to 10.10.10.2 goes down, the next hop disappears, and the packet follows the normal routing table, which the debug shows as `policy rejected -- normal forwarding` out GigabitEthernet0/0/1."
+  options:
+    a: { en: "The first two debug lines show `policy match` and `route map WAN2, item 10, permit`: the packet still matches." }
+    b: { en: "The debug shows the entry as permit; a deny entry would not depend on the state of the next hop." }
+    d: { en: "That is the behavior of `set ip default next-hop`. `set ip next-hop` uses the policy first and the routing table only when the next hop is unusable." }
+references:
+  - title: "Configure Policy-based Routing with Next-Hop Commands"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/47121-pbr-cmds-ce.html

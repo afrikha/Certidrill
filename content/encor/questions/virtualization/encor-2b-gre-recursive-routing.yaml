@@ -1,0 +1,49 @@
+id: encor-2b-gre-recursive-routing
+objective: "2.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 build a GRE tunnel between their Loopback0 interfaces and run OSPF over it. R2 has the mirror configuration, with Loopback0 192.0.2.2/32. The exhibit shows part of the R1 configuration and the messages R1 logs every minute.
+
+    Which command on R1 stops the problem while OSPF keeps running over the tunnel?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (excerpt) and log" }
+    body: |
+      ```text
+      interface Loopback0
+       ip address 192.0.2.1 255.255.255.255
+      interface Tunnel0
+       ip address 172.16.0.1 255.255.255.252
+       tunnel source Loopback0
+       tunnel destination 192.0.2.2
+      router ospf 1
+       network 172.16.0.0 0.0.0.3 area 0
+       network 192.0.2.0 0.0.0.255 area 0
+      ip route 0.0.0.0 0.0.0.0 198.51.100.254
+
+      01:11:39: %LINEPROTO-5-UPDOWN: Line protocol on Interface Tunnel0, changed state to up
+      01:11:48: %TUN-5-RECURDOWN: Tunnel0 temporarily disabled due to recursive routing
+      01:11:49: %LINEPROTO-5-UPDOWN: Line protocol on Interface Tunnel0, changed state to down
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ip route 192.0.2.0 255.255.255.0 198.51.100.254`" } }
+    - { id: b, text: { en: "`keepalive 10 3` under interface Tunnel0" } }
+    - { id: c, text: { en: "`ip route 192.0.2.2 255.255.255.255 198.51.100.254`" } }
+    - { id: d, text: { en: "`tunnel path-mtu-discovery` under interface Tunnel0" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Once OSPF comes up over the tunnel, R1 learns R2's loopback 192.0.2.2/32 through Tunnel0, so the best path to the tunnel destination is the tunnel itself: this is recursive routing, and the router disables the tunnel, which then flaps. A /32 static route to the tunnel destination through the WAN next hop has the same prefix length as the OSPF route and a lower administrative distance, so the transport path stays outside the tunnel. Not advertising the tunnel endpoint addresses over the tunnel is the other fix."
+  options:
+    a: { en: "A /24 static route is less specific than the /32 route learned through OSPF over the tunnel, so the longest match still points the tunnel destination into Tunnel0." }
+    b: { en: "Keepalives detect an unreachable remote end; they do not change the route used to reach the tunnel destination." }
+    d: { en: "Tunnel path MTU discovery handles fragmentation of tunnel packets, not the route to the tunnel destination." }
+references:
+  - title: 'The "%TUN-5-RECURDOWN" Error Message and Flapping EIGRP/OSPF/BGP Neighbors Over a GRE Tunnel'
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/22327-gre-flap.html
+  - title: "Interface and Hardware Component Configuration Guide - Implementing Tunnels [Cisco ASR 1000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/configuration/xe-16/ir-xe-16-book/ir-impl-tun-xe.html

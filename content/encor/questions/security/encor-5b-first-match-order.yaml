@@ -1,0 +1,39 @@
+id: encor-5b-first-match-order
+objective: "5.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The ACL in the exhibit is applied inbound on the LAN interface of R1. The security policy says that host 10.10.5.5 must not open any TCP session through R1. A check shows that the host can still open HTTPS sessions to Internet servers.
+
+    What is the reason?
+exhibits:
+  - id: acl
+    title: { en: "ACL on R1" }
+    body: |
+      ```text
+      R1# show ip access-lists USERS-IN
+      Extended IP access list USERS-IN
+      10 permit tcp 10.10.0.0 0.0.255.255 any eq 443
+      20 deny tcp host 10.10.5.5 any
+      30 deny udp any any eq tftp
+      40 permit ip any any
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Entry 10 matches the HTTPS packets of 10.10.5.5 first, so entry 20 is never evaluated for them." } }
+    - { id: b, text: { en: "Entry 40 permits all IP traffic and overrides the more specific deny in entry 20." } }
+    - { id: c, text: { en: "A `deny` entry for a single host needs the `log` keyword before it is enforced." } }
+    - { id: d, text: { en: "Inbound ACLs check only the destination address, so the host entry never matches." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "IOS XE tests a packet against the entries in sequence order and stops at the first match. An HTTPS packet from 10.10.5.5 falls inside 10.10.0.0/16 with destination port 443, so entry 10 permits it before entry 20 is reached. The host entry must be placed before entry 10, for example as entry 5."
+  options:
+    b: { en: "Entry 40 is only reached by packets that matched no earlier entry; specificity plays no role, only order does." }
+    c: { en: "The `log` keyword only generates syslog messages; it does not change whether an entry matches." }
+    d: { en: "An extended entry checks the source and destination fields it specifies, whatever the direction it is applied in." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Overview [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-access-list-ov-0.html

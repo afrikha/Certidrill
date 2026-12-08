@@ -1,0 +1,49 @@
+id: encor-1b-sda-fusion-export-map-fix
+objective: "1.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A new subnet, 10.20.1.0/24, was added to virtual network CAMPUS at site A. Fusion device F1 learns 10.20.1.0/24 from border node BN1 in VRF CAMPUS, but the data center routers, which use F1's global routing table, have no route to it. Older CAMPUS subnets work. The exhibit shows part of F1's configuration.
+
+    Which change should the engineer make on F1?
+exhibits:
+  - id: cfg
+    title: { en: "F1 configuration (excerpt)" }
+    body: |
+      ```text
+      vrf definition CAMPUS
+       rd 1:4099
+       address-family ipv4
+        import ipv4 unicast map GRT-2-FABRIC
+        export ipv4 unicast map CAMPUS_VN
+      !
+      ip prefix-list DC_Routes seq 5 permit 10.50.0.0/16
+      ip prefix-list DATA-SITE-A seq 5 permit 10.20.0.0/24
+      !
+      route-map GRT-2-FABRIC permit 10
+       match ip address prefix-list DC_Routes
+      route-map CAMPUS_VN permit 10
+       match ip address prefix-list DATA-SITE-A
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add 10.20.1.0/24 to prefix list DC_Routes." } }
+    - { id: b, text: { en: "Add a static route for 10.20.1.0/24 in VRF CAMPUS toward BN1." } }
+    - { id: c, text: { en: "Add `route-target export 1:4099` to VRF CAMPUS." } }
+    - { id: d, text: { en: "Add 10.20.1.0/24 to a prefix list matched by route map CAMPUS_VN." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      `export ipv4 unicast map CAMPUS_VN` exports prefixes from VRF CAMPUS to the global routing table, filtered by the route map. CAMPUS_VN matches only DATA-SITE-A (10.20.0.0/24), so the new subnet stays in the VRF. Adding 10.20.1.0/24 to a prefix list matched by CAMPUS_VN leaks it to the global table, where the data center routers can learn it.
+  options:
+    a: { en: "DC_Routes is used by the import map, which brings global prefixes into the VRF; it controls the opposite direction." }
+    b: { en: "F1 already learns the prefix in VRF CAMPUS; a static route in the VRF does not place it in the global table." }
+    c: { en: "Route targets control leaking between VRFs through BGP VPN routes; they do not export VRF routes to the global routing table." }
+references:
+  - title: "Design Zone - Software-Defined Access Macro Segmentation Deployment Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-sda-macro-segmentation-deploy-guide.html
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - BGP Support for IP Prefix Export from a VRF Table into the Global Table [Cisco IOS XE 17] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-prefix-export.html

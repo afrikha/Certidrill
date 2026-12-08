@@ -1,0 +1,46 @@
+id: encor-5b-pacl-over-racl
+objective: "5.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    On Catalyst 9300 switch SW1, router ACL USERS-IN on interface Vlan10 must stop users of VLAN 10 from reaching the server subnet 10.1.99.0/24. It works for every user except the host on GigabitEthernet1/0/5, which still reaches the servers. The relevant configuration is in the exhibit.
+
+    Why does the host on GigabitEthernet1/0/5 reach the servers?
+exhibits:
+  - id: cfg
+    title: { en: "Configuration of SW1" }
+    body: |
+      ```text
+      ip access-list extended USERS-IN
+       10 deny ip 10.1.10.0 0.0.0.255 10.1.99.0 0.0.0.255
+       20 permit ip any any
+      ip access-list extended PORT5-IN
+       10 deny udp any any eq tftp
+       20 permit ip any any
+      interface GigabitEthernet1/0/5
+       switchport mode access
+       switchport access vlan 10
+       ip access-group PORT5-IN in
+      interface Vlan10
+       ip address 10.1.10.1 255.255.255.0
+       ip access-group USERS-IN in
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Packets received on a port with a port ACL are filtered only by that port ACL, not by the input router ACL of the SVI." } }
+    - { id: b, text: { en: "A router ACL on an SVI is applied only to packets received on trunk ports of the VLAN." } }
+    - { id: c, text: { en: "The `permit ip any any` entry of PORT5-IN is merged into USERS-IN before entry 10." } }
+    - { id: d, text: { en: "Port ACLs are evaluated after router ACLs, so PORT5-IN overrides the deny of USERS-IN." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "On Catalyst 9300 switches, a port ACL takes precedence over an input router ACL on the SVI and over a VLAN map. When both an input port ACL and an input router ACL exist, packets received on ports with a port ACL are filtered by the port ACL, and only routed packets from the other ports are filtered by the router ACL. PORT5-IN permits the server traffic, so it is routed without being checked against USERS-IN."
+  options:
+    b: { en: "The router ACL applies to routed packets from access and trunk ports alike; the exception is ports that have a port ACL." }
+    c: { en: "ACLs are never merged; each one keeps its own entries and is checked as a separate list." }
+    d: { en: "For ingress traffic the precedence is port ACL first, then VLAN map, then router ACL; and a later list cannot undo a deny." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - IPv4 ACLs [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv4_acls.html

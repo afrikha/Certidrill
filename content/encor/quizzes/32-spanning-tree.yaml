@@ -1,0 +1,406 @@
+chapter: 32-spanning-tree
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-32-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer writes the operations runbook for a campus of Catalyst 9300 switches that run Rapid PVST+, the default spanning-tree mode on these switches. The runbook must list the port states that operators will see.
+
+        Which list contains every port state that RSTP defines?
+    body:
+      options:
+        - { id: a, text: { en: "Discarding, learning and forwarding" } }
+        - { id: b, text: { en: "Blocking, learning and forwarding" } }
+        - { id: c, text: { en: "Blocking, listening, learning and forwarding" } }
+        - { id: d, text: { en: "Discarding, listening and forwarding" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          RSTP keeps three port states. Discarding replaces the 802.1D disabled, blocking and listening states; learning and forwarding are unchanged. Port roles (root, designated, alternate, backup) are a separate notion: an alternate or backup port is in the discarding state.
+      options:
+        b: { en: "Blocking is an 802.1D state; RSTP merges it, with disabled and listening, into the discarding state." }
+        c: { en: "These are the 802.1D (PVST+) states. RSTP has no listening state and calls a port that does not forward discarding." }
+        d: { en: "RSTP removed the listening state, and a port must pass through learning before it forwards when it does not move to forwarding at once." }
+    references:
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w)"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-32-02
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        ASW2 runs Rapid PVST+ with the default timers. A media converter on its root port toward DSW1 fails so that the link stays up but ASW2 no longer receives any BPDU from DSW1. Loop guard is not configured.
+
+        How long after the last BPDU received does ASW2 consider that it has lost its neighbor and age out the information learned on that port?
+    body:
+      options:
+        - { id: a, text: { en: "2 seconds" } }
+        - { id: b, text: { en: "6 seconds" } }
+        - { id: c, text: { en: "20 seconds" } }
+        - { id: d, text: { en: "30 seconds" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          In RSTP, every switch sends a BPDU every hello time (2 seconds by default), so BPDUs also act as keepalives. A switch that misses three BPDUs in a row from its neighbor considers the connection lost and ages out the information at once, after 3 x 2 = 6 seconds, instead of waiting for max age.
+      options:
+        a: { en: "One missed hello is tolerated; the information is aged out only after three consecutive hellos are missed." }
+        c: { en: "20 seconds is the max age timer that 802.1D relies on; RSTP ages out information after three missed hellos." }
+        d: { en: "30 seconds is twice the forward delay, the listening and learning time of 802.1D, not a neighbor-loss timer." }
+    references:
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w)"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-32-03
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        DSW1 and DSW2 are connected by a direct link and run the configuration in the exhibit. Access switch ASW1 uses the default bridge priority; its uplink Te1/1/1 connects to DSW1 and Te1/1/2 to DSW2. All three links are 10-Gbps point-to-point links with the default port cost.
+
+        Which statement describes ASW1's uplinks for VLAN 20?
+    exhibits:
+      - id: cfg
+        title: { en: "DSW1 and DSW2 configuration" }
+        body: |
+          ```text
+          DSW1(config)# spanning-tree mode rapid-pvst
+          DSW1(config)# spanning-tree vlan 10,30 root primary
+          DSW1(config)# spanning-tree vlan 20,40 root secondary
+          DSW2(config)# spanning-tree mode rapid-pvst
+          DSW2(config)# spanning-tree vlan 20,40 root primary
+          DSW2(config)# spanning-tree vlan 10,30 root secondary
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Te1/1/1 is the root port and forwards; Te1/1/2 is an alternate port and discards." } }
+        - { id: b, text: { en: "Te1/1/2 is the root port and forwards; Te1/1/1 is an alternate port and discards." } }
+        - { id: c, text: { en: "Te1/1/2 is the root port and forwards; Te1/1/1 is a designated port and forwards." } }
+        - { id: d, text: { en: "Te1/1/2 is the root port and forwards; Te1/1/1 is a backup port and discards." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          DSW2 is the root for VLAN 20 (priority 24576), so ASW1's root port is Te1/1/2, one link away. On the link to DSW1, both switches are one link from the root; DSW1 wins the designated role with its lower priority (28672 from `root secondary`, against 32768). Te1/1/1 receives a better BPDU from another switch, which makes it an alternate port in the discarding state, ready to take over if Te1/1/2 fails.
+      options:
+        a: { en: "This is the VLAN 10 and VLAN 30 topology, in which DSW1 is the root. For VLAN 20, DSW2 is the root and Te1/1/2 is the shortest path." }
+        c: { en: "ASW1 sends inferior BPDUs on Te1/1/1 (same path cost as DSW1, higher priority), so DSW1's port is designated and ASW1's port cannot be designated as well." }
+        d: { en: "A backup port receives better BPDUs from another port of the same switch on a shared segment. Te1/1/1 receives DSW1's BPDUs, so it is an alternate port." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Spanning Tree Protocol [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_spanning_tree_protocol.html
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w)"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-32-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        DSW1, a Catalyst 9300 switch, runs Rapid PVST+ for VLANs 1 to 300. The engineer has entered the region name, revision and VLAN-to-instance mapping in MST configuration mode and has left it with `exit`. The next command in the change plan is `spanning-tree mode mst`, and the change manager asks whether it can be entered during business hours.
+
+        What happens when the command is entered?
+    body:
+      options:
+        - { id: a, text: { en: "MST starts for the VLANs mapped to instances 1 and up, and Rapid PVST+ keeps running for the VLANs left in instance 0." } }
+        - { id: b, text: { en: "The command is stored, and MST starts on DSW1 only after the next reload, which keeps traffic flowing until then." } }
+        - { id: c, text: { en: "The region configuration is discarded and must be entered again, because it is kept only while the switch runs MST." } }
+        - { id: d, text: { en: "All Rapid PVST+ instances stop and MST starts at once, so traffic through DSW1 is disrupted while spanning tree reconverges." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A switch runs one spanning-tree mode at a time. Changing the mode stops every spanning-tree instance of the previous mode, so all VLANs on DSW1 reconverge under MST and traffic is disrupted: the change belongs in a maintenance window. The region configuration applied earlier with `exit` is what MST uses as soon as it starts.
+      options:
+        a: { en: "MST and Rapid PVST+ cannot run on the same switch at the same time. VLANs that are not mapped elsewhere belong to the IST (instance 0), which is an MST instance." }
+        b: { en: "The mode change takes effect when the command is entered; it does not wait for a reload." }
+        c: { en: "The documented procedure configures the region first and enables MST afterward; the region applied with `exit` is kept and used when MST starts." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Multiple Spanning-Tree Protocol [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_multiple_spanning_tree_protocol.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-32-05
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The exhibit shows every spanning-tree command configured on access switch ASW1. Gi1/0/5 is an access port in VLAN 10 with no interface-level spanning-tree command. Gi1/0/20 connects a virtualization host, Gi1/0/30 a small lab switch and Gi1/0/40 a third-party switch. Te1/1/1 is the uplink trunk to DSW1 and has no interface-level spanning-tree command.
+
+        Which two ports are error-disabled if they receive a BPDU? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "ASW1 configuration" }
+        body: |
+          ```text
+          ASW1(config)# spanning-tree portfast default
+          ASW1(config)# spanning-tree portfast bpduguard default
+          ASW1(config)# interface GigabitEthernet1/0/20
+          ASW1(config-if)# switchport mode trunk
+          ASW1(config-if)# spanning-tree portfast trunk
+          ASW1(config-if)# interface GigabitEthernet1/0/30
+          ASW1(config-if)# switchport mode trunk
+          ASW1(config-if)# interface GigabitEthernet1/0/40
+          ASW1(config-if)# switchport mode trunk
+          ASW1(config-if)# spanning-tree link-type point-to-point
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Gi1/0/5" } }
+        - { id: b, text: { en: "Gi1/0/20" } }
+        - { id: c, text: { en: "Gi1/0/30" } }
+        - { id: d, text: { en: "Gi1/0/40" } }
+        - { id: e, text: { en: "Te1/1/1" } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: |
+          `spanning-tree portfast bpduguard default` protects only the ports that are in the PortFast operational state. `spanning-tree portfast default` enables PortFast on all nontrunking ports, which covers the access port Gi1/0/5, and `spanning-tree portfast trunk` enables it on the trunk Gi1/0/20. Both ports are therefore error-disabled if a BPDU arrives.
+      options:
+        c: { en: "The global PortFast command applies only to nontrunking ports, and Gi1/0/30 has no `spanning-tree portfast trunk`, so it is not PortFast and the global BPDU guard does not apply." }
+        d: { en: "`spanning-tree link-type point-to-point` only sets the link type for the proposal/agreement handshake; it does not enable PortFast, so the global BPDU guard does not apply." }
+        e: { en: "Te1/1/1 is a trunk without `spanning-tree portfast trunk`, so it is not PortFast and processes BPDUs normally, as an uplink must." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Optional Spanning-Tree Features [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_optional_spanning_tree_features.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-32-06
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW3, a Catalyst 9300 lab switch, is the root bridge for VLAN 30 and runs Rapid PVST+. Users in VLAN 30 report short bursts of flooded traffic during the week. Gi1/0/14 connects a single test PC that the lab team reboots several times a day. PortFast is not enabled globally, and Gi1/0/14 has no interface-level spanning-tree command. The exhibit was captured on Monday morning, after the lab was closed for the weekend.
+
+        Which change stops these events without reducing the protection of the switch-to-switch links?
+    exhibits:
+      - id: out
+        title: { en: "SW3 output (extract)" }
+        body: |
+          ```text
+          SW3# show spanning-tree detail
+           VLAN0030 is executing the rstp compatible Spanning Tree protocol
+            Bridge Identifier has priority 24576, sysid 30, address a0b4.39c2.1e00
+            We are the root of the spanning tree
+            Topology change flag not set, detected flag not set
+            Number of topology changes 1514 last change occurred 2d14h ago
+                    from GigabitEthernet1/0/14
+
+           Port 14 (GigabitEthernet1/0/14) of VLAN0030 is designated forwarding
+             Port path cost 20000, Port priority 128, Port Identifier 128.14.
+             Number of transitions to forwarding state: 1511
+             Link type is point-to-point by default
+             BPDU: sent 208695, received 0
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Configure `spanning-tree bpduguard enable` on Gi1/0/14." } }
+        - { id: b, text: { en: "Configure `spanning-tree portfast bpdufilter default` globally." } }
+        - { id: c, text: { en: "Configure `spanning-tree portfast` on Gi1/0/14." } }
+        - { id: d, text: { en: "Configure `spanning-tree link-type point-to-point` on Gi1/0/14." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The topology changes come from Gi1/0/14, which has moved to forwarding more than 1,500 times and never received a BPDU: it is a host port that is not an edge port. In RSTP, every non-edge port that moves to forwarding is a topology change, so each reboot of the PC makes SW3 flush MAC addresses and send BPDUs with the TC flag, which causes the flooding. PortFast makes Gi1/0/14 an edge port, whose link changes do not generate topology changes; the uplinks keep their normal spanning-tree behavior.
+      options:
+        a: { en: "Interface BPDU guard works without PortFast, but it only error-disables the port if a BPDU arrives. Gi1/0/14 stays a non-edge port, and each reboot of the PC is still a topology change." }
+        b: { en: "Global BPDU filtering acts only on ports in the PortFast operational state. Gi1/0/14 is not PortFast, so the command changes nothing on it." }
+        d: { en: "The output already shows the link type as point-to-point. The link type decides whether the proposal/agreement handshake is used, not whether the port is an edge port." }
+    references:
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w)"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+      - title: "Command Reference, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Layer 2/3 Commands [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/command_reference/b_1712_9300_cr/layer_2_3_commands.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-32-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A new full-duplex fiber is patched between DSW2 Te1/0/6 and ASW6 Te1/1/2. Both switches run Rapid PVST+. For VLAN 50, the BPDUs from DSW2 are better than anything ASW6 has received so far, so Te1/1/2 is going to replace ASW6's current root port. ASW6 also has two designated trunks toward ASW7 and ASW8, and PortFast access ports for PCs.
+
+        Which five events happen for VLAN 50, in order, until both ends of the new link forward? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: sync, text: { en: "ASW6 selects Te1/1/2 as its root port and moves its trunks toward ASW7 and ASW8 to discarding." } }
+        - { id: up, text: { en: "Te1/0/6 and Te1/1/2 come up as designated ports in the discarding state." } }
+        - { id: fwd, text: { en: "DSW2 receives the agreement and moves Te1/0/6 to forwarding without waiting for a timer." } }
+        - { id: wait, text: { en: "DSW2 waits for agreements from ASW7 and ASW8 before Te1/0/6 forwards." } }
+        - { id: prop, text: { en: "DSW2 sends BPDUs with the proposal bit set on Te1/0/6." } }
+        - { id: down, text: { en: "ASW6 sends BPDUs with the agreement bit set on its trunks toward ASW7 and ASW8." } }
+        - { id: agree, text: { en: "ASW6 moves Te1/1/2 to forwarding and sends back a BPDU with the agreement bit set." } }
+    answer:
+      sequence: [up, prop, sync, agree, fwd]
+    explanation:
+      correct:
+        en: |
+          Both ends of a new link start as designated discarding ports, and DSW2, whose port carries the better information, sends BPDUs with the proposal bit set. On receiving it, ASW6 synchronizes: it makes Te1/1/2 its root port and puts its non-edge designated ports in discarding, while its edge ports are already in sync. ASW6 then unblocks the new root port and answers with an agreement, a copy of the proposal with the agreement bit set, and DSW2 moves Te1/0/6 to forwarding at once. The handshake then repeats on ASW6's downstream links.
+      options:
+        wait: { en: "The handshake is per link: DSW2 needs only ASW6's agreement. The blocking point moves down the tree, and ASW6 negotiates its own downstream links afterward." }
+        down: { en: "An agreement answers a proposal received on a port. ASW6 sends its agreement on the port that received the proposal, its new root port; its downstream trunks send proposals, not agreements." }
+    references:
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w)"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-32-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Last month, the first configuration in the exhibit was applied to every switch of a campus that runs MST. Today, to carry new VLANs 30 to 39 on instance 1, an engineer entered the second configuration on DSW1 only. No other switch has been changed yet.
+
+        Which two statements describe the situation now? (Choose two.)
+    exhibits:
+      - id: before
+        title: { en: "Configuration applied last month on every switch" }
+        body: |
+          ```text
+          DSW1(config)# spanning-tree mst configuration
+          DSW1(config-mst)# name CAMPUS
+          DSW1(config-mst)# revision 3
+          DSW1(config-mst)# instance 1 vlan 10-19
+          DSW1(config-mst)# instance 2 vlan 20-29
+          DSW1(config-mst)# exit
+          ```
+      - id: today
+        title: { en: "Configuration entered today on DSW1" }
+        body: |
+          ```text
+          DSW1(config)# spanning-tree mst configuration
+          DSW1(config-mst)# instance 1 vlan 30-39
+          DSW1(config-mst)# exit
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "On DSW1, instance 1 maps VLANs 10 to 19 and 30 to 39." } }
+        - { id: b, text: { en: "On DSW1, instance 1 maps VLANs 30 to 39 only, and VLANs 10 to 19 are back in instance 0." } }
+        - { id: c, text: { en: "DSW1 now forms an MST region of its own, and its ports toward the other switches are boundary ports." } }
+        - { id: d, text: { en: "The new mapping stays pending on DSW1 until the revision number is incremented." } }
+        - { id: e, text: { en: "The other switches learn the new mapping from DSW1's BPDUs and update their own configuration." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The `instance vlan` mapping is incremental: the VLANs listed are added to the instance's existing mapping, so instance 1 keeps 10 to 19 and gains 30 to 39. `exit` applies the change at once. Two switches are in the same region only if name, revision and VLAN-to-instance mapping all match; DSW1's mapping now differs, so it is a region of its own and its links to the others become boundary ports, where only the CIST runs. The same change must be made on every switch in the same change window.
+      options:
+        b: { en: "The mapping does not replace the previous list; it adds the VLANs given to those already mapped to the instance." }
+        d: { en: "Changes in MST configuration mode are applied by `exit`. The revision number is only one of the three values that must match between switches; incrementing it does not apply anything." }
+        e: { en: "MST does not distribute its region configuration: each switch must be configured with the same name, revision and mapping." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Multiple Spanning-Tree Protocol [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_multiple_spanning_tree_protocol.html
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Optional Spanning-Tree Features [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_optional_spanning_tree_features.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-32-09
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The exhibit describes a small MST campus. All spanning-tree information has converged.
+
+        Drag the port role on the left to the port and VLAN on the right. Each role can be used once, more than once, or not at all.
+    exhibits:
+      - id: note
+        title: { en: "Technician's note" }
+        body: |
+          ```text
+          MST region CAMPUS: DSW1, DSW2, ASW1 (identical region configuration)
+          Instance 1: VLANs 10-19 / Instance 2: VLANs 20-29 / other VLANs: instance 0
+          DSW1: root of instances 0 and 1; priority 28672 in instance 2
+          DSW2: root of instance 2; priority 28672 in instances 0 and 1
+          ASW1: default priority in every instance
+          Links: DSW1 Te1/0/1 - DSW2 Te1/0/1
+                 DSW1 Te1/0/2 - ASW1 Te1/1/1
+                 DSW2 Te1/0/2 - ASW1 Te1/1/2
+          All links: 10 Gbps, full duplex, default port cost in every instance
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: root, text: { en: "Root port" } }
+        - { id: desg, text: { en: "Designated port" } }
+        - { id: alt, text: { en: "Alternate port" } }
+        - { id: back, text: { en: "Backup port" } }
+      targets:
+        - { id: t1, text: { en: "ASW1 Te1/1/1 for VLAN 25" } }
+        - { id: t2, text: { en: "ASW1 Te1/1/2 for VLAN 25" } }
+        - { id: t3, text: { en: "ASW1 Te1/1/2 for VLAN 35" } }
+        - { id: t4, text: { en: "DSW2 Te1/0/2 for VLAN 15" } }
+        - { id: t5, text: { en: "DSW1 Te1/0/1 for VLAN 25" } }
+    answer:
+      mapping: { t1: alt, t2: root, t3: alt, t4: desg, t5: root }
+    explanation:
+      correct:
+        en: |
+          Roles are computed per instance. VLAN 25 is in instance 2, rooted at DSW2: ASW1's root port is Te1/1/2 and DSW1's is Te1/0/1, one link from DSW2. On the DSW1-ASW1 link both switches are one link from DSW2, and DSW1 wins with priority 28672 against 32768, so ASW1 Te1/1/1 is alternate. VLAN 35 is not mapped, so it is in instance 0, rooted at DSW1: on the DSW2-ASW1 link DSW2 wins the tie with priority 28672, and ASW1 Te1/1/2 is alternate. For the same reason, DSW2 Te1/0/2 is designated in instance 1 (VLAN 15), although DSW2 is not that instance's root.
+      options:
+        back: { en: "A backup port receives better BPDUs from another port of the same switch, on a shared segment. Every link here is point-to-point between two different switches." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Multiple Spanning-Tree Protocol [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_multiple_spanning_tree_protocol.html
+      - title: "Understand Rapid Spanning Tree Protocol (802.1w)"
+        url: https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/24062-146.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-32-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A campus runs one MST region on DSW1, DSW2 and twelve access switches. DSW1 is the root of instances 0 and 1 (VLANs 10 to 19), and DSW2 is the root of instance 2 (VLANs 20 to 29). DSW1 and DSW2 are directly connected, and each access switch has one uplink to each of them; all these links are 10-Gbps links with the default cost. VLAN 15 now carries backup traffic for a server farm attached to DSW2, and the architect requires VLAN 15 from every access switch to use the uplink to DSW2. VLANs 10 to 14 and 16 to 19 must keep using the uplinks to DSW1.
+
+        Which solution meets the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "On every access switch, configure `spanning-tree mst 1 cost 8000` on the uplink to DSW1." } }
+        - { id: b, text: { en: "On every access switch, configure `spanning-tree vlan 15 cost 8000` on the uplink to DSW1." } }
+        - { id: c, text: { en: "On every access switch, map VLAN 15 to instance 2 in MST configuration mode." } }
+        - { id: d, text: { en: "On every switch of the region, map VLAN 15 to instance 2 in MST configuration mode." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In MST, costs and priorities apply to an instance, so the only way to give VLAN 15 its own path is to move it into the instance whose topology goes through DSW2. The mapping is part of the region definition, so it must be identical on all switches, the distribution switches included; changed everywhere in the same window, VLAN 15 follows instance 2 and the other VLANs of instance 1 keep their path through DSW1.
+      options:
+        a: { en: "The cost applies to instance 1 as a whole: VLANs 10 to 19 would all move to the uplinks to DSW2, which breaks the requirement for the other VLANs of the instance." }
+        b: { en: "Per-VLAN spanning-tree commands do not act on MST, which computes topologies per instance, so VLAN 15 keeps following instance 1." }
+        c: { en: "DSW1 and DSW2 would keep the old mapping, so the access switches would leave their region and their uplinks would become boundary ports, where only the CIST runs: VLAN 15 would follow the instance 0 topology rooted at DSW1, not instance 2." }
+    references:
+      - title: "Layer 2 Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring Multiple Spanning-Tree Protocol [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/lyr2/b_1712_lyr2_9300_cg/configuring_multiple_spanning_tree_protocol.html
