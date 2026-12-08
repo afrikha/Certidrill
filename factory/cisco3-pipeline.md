@@ -52,6 +52,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para√
 | FIX-encor-bank-assurance | 12 of 110 files changed, 0/0; IP SLA return code Timeout and the inter-device link availability KPI removed (on no Cisco page) |
 | FIX-encor-bank-virtualization | 38 files changed (21 C8000V reference titles completed, 1 question on type 2 hypervisors rewritten, 17 substantive fixes: IOS XE 3S references removed, LISP key 0, 50-byte VXLAN overhead sourced, VTI option c, show vrf and GRE exhibits), 0/0 |
 | FIX-encor-bank-infrastructure | 120 of 331 questions changed, 0/0; the 7 logged points settled from fetched Cisco pages: LACP port with no partner suspended by default (standalone disabled, 17.15 guide); OSPFv3 interface form ospfv3 <pid> area <id> {ipv4|ipv6}; spanning-tree guard loop on the 17.12 command reference; NAT order from tech note 6209-5; ip pim ssm default = 232/8 on the 17.18 command reference; for FIX-course: chapters 31 and 34 to align |
+| FIX-encor-bank-architecture | 103 of 165 files changed (101 reference titles completed), 0/0; application-aware routing 'last hour' confirmed on the fetched page; encor-1b-sdwan-ha-two rewritten (near-duplicate of encor-1a-sdwan-multi-edge-connections); HSRP-is-Cisco wording cites Cisco pages; 4 explanations and 1 correct option rewritten; agent ran one read-only git diff --stat despite the no-git rule |
 
 ## Review / FIX notes
 - encor, for FIX-course (chapters), from the writers' reports; settle each on the IOS XE 17.x documentation:
