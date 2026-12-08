@@ -39,7 +39,7 @@ Conventions shared by every resource:
 
 - **Lists** return `{"items": [...]}`; the `max` parameter sets the page size, and the `Link` header (`rel="next"`) points to the next page. Keep following `next` until it disappears.
 - **Rate limits** return `429 Too Many Requests` with a `Retry-After` header in seconds.
-- **Status codes**: `200` for reads, creations (`POST`) and updates (`PUT`); `204` for deletions; `400` invalid request; `401` missing or bad token; `403` refused; `404` unknown resource; `409` conflict (for example adding a person who is already a member); `423` file still being scanned.
+- **Status codes**: `200` for reads, and for the creations (`POST`) and updates (`PUT`) of rooms, memberships and messages (check each operation's reference rather than assume `201`); `204` for deletions; `400` invalid request; `401` missing or bad token; `403` refused; `404` unknown resource; `409` conflict (for example adding a person who is already a member); `423` file still being scanned.
 - **Vocabulary**: a *space* in the Webex app is a **room** in the API. Rooms are `direct` (1:1) or `group`. A team groups several rooms.
 
 > **Exam trap.** A personal access token that worked yesterday returns `401` today: it expired after 12 hours. A production integration uses a bot token or OAuth, never a personal token copied from the portal.
@@ -49,7 +49,7 @@ Conventions shared by every resource:
 
 | Goal | Request | Required fields and notes |
 | --- | --- | --- |
-| Create a space | `POST /rooms` | `title` (required); optional `teamId`, `isLocked` (moderated), `isAnnouncementOnly`. The caller becomes a member automatically |
+| Create a space | `POST /rooms` | `title` (required); optional `teamId` (creates a team space, which cannot be moved out of the team later), `isLocked` (moderated: the creator becomes a moderator), `isAnnouncementOnly` (only moderators post; possible only in a locked space). The caller becomes a member automatically |
 | List my spaces | `GET /rooms` | Filters `type=direct` or `group`, `teamId`; `sortBy=id`, `lastactivity` or `created`; `max` default 100 |
 | Rename a space | `PUT /rooms/{roomId}` | `title` |
 | Delete a space | `DELETE /rooms/{roomId}` | `204`; a non-moderator who deletes a space only leaves it |
@@ -59,7 +59,8 @@ Conventions shared by every resource:
 | Remove a participant | `DELETE /memberships/{membershipId}` | The membership ID, not the person ID |
 | Post a message | `POST /messages` | `roomId`, or `toPersonEmail`/`toPersonId` for a 1:1 message; `text` and/or `markdown` (at most 7,439 bytes); `files` (one file); `attachments` (adaptive cards) |
 | Read messages | `GET /messages?roomId=...` | `roomId` required; `max` default 50; `before`, `beforeMessage`; bots must add `mentionedPeople=me` in group spaces |
-| Edit or delete a message | `PUT` or `DELETE /messages/{messageId}` | |
+| Edit a message | `PUT /messages/{messageId}` | `roomId` and `text` or `markdown` required; only your own messages, at most 10 edits per message; a message with files or attachments cannot be edited (`400`) |
+| Delete a message | `DELETE /messages/{messageId}` | `204` |
 
 A script that creates a space, invites two people and posts a Markdown message:
 
@@ -97,6 +98,8 @@ for m in r.json()["items"]:
 ```
 
 A direct message needs no room: `{"toPersonEmail": "alice@example.com", "text": "Done"}` posts into the 1:1 space with Alice. Files are posted either as a public URL in `files` (JSON body) or as a local file in a `multipart/form-data` request. To react to new messages instead of polling, a bot registers a webhook: `POST /webhooks` with `name`, `targetUrl`, `resource` (`messages`, `memberships`, `rooms`, `attachmentActions`…) and `event` (`created`, `updated`, `deleted`…).
+
+Editing a message often starts with `GET /messages/{messageId}`, then changes `text` or `markdown` in the returned object and sends it back with `PUT`. For a message that was posted with Markdown, the object returned by `GET` also holds the rendered `html` attribute: the Webex reference says to delete `html` before the `PUT`, or simply to send only `roomId` and the new `markdown`.
 
 > **Exam trap.** `GET /messages` without `roomId` fails: the parameter is required. A bot that lists the messages of a group space without `mentionedPeople=me` gets nothing useful, because it can only read messages that mention it. And deleting a participant uses `DELETE /memberships/{membershipId}`, never the person's ID or email.
 

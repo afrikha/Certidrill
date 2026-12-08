@@ -41,7 +41,7 @@ The API is REST and JSON at `https://intersight.com/api/v1`, described by an Ope
 
 | Scheme | How it works |
 | --- | --- |
-| API key with HTTP signature | Create a key in Intersight settings: you get a **key ID** and a **secret key** (private key file). Each request is signed: a SHA-256 hash of the body goes in the `Digest` header, and the signature computed with the secret key goes in the `Authorization: Signature keyId="..."` header, with `Date` and `Host`. Version 3 keys use ECDSA P-256, version 2 keys RSA |
+| API key with HTTP signature | Create a key in Intersight settings: you get a **key ID** and a **secret key** (private key file). Each request is signed: a SHA-256 hash of the body goes in the `Digest` header, and the signature computed with the secret key goes in the `Authorization: Signature keyId="..."` header, with `Date` and `Host`. Version 3 keys are elliptic-curve (ECDSA) keys, version 2 keys RSA keys |
 | OAuth 2.0 | Client credentials grant for applications, authorization code grant for apps acting for a user; then `Authorization: Bearer` |
 | Session cookie | Browser sessions after single sign-on |
 
@@ -67,7 +67,7 @@ GET https://intersight.com/api/v1/compute/RackUnits?$select=Name,Model,Serial&$t
 | API | XML over HTTP(S) `POST`, methods on the object tree | REST, JSON, OpenAPI, OData queries |
 | Authentication | `aaaLogin` cookie | Signed requests with an API key, or OAuth 2.0 |
 
-> **Exam trap.** An Intersight API key is not sent as a bearer token or in an `X-API-Key` header: the request is signed with the secret key, and a clock that is out of sync makes the signature date invalid (`401`). This complexity is why the SDKs are the usual way in. And UCS Manager's API is XML method calls, not REST resources with GET and PUT.
+> **Exam trap.** An Intersight API key is not sent as a bearer token or in an `X-API-Key` header: the request is signed with the secret key, and the signature covers the `Date`, `Host` and `Digest` headers and the request target, so any change to them, or a wrong body hash, invalidates it. This complexity is why the SDKs are the usual way in. And UCS Manager's API is XML method calls, not REST resources with GET and PUT.
 
 <!-- section: security-platforms | objectives: 3.5.1 -->
 ## What each security platform does
@@ -76,7 +76,7 @@ GET https://intersight.com/api/v1/compute/RackUnits?$select=Name,Model,Serial&$t
 | --- | --- | --- |
 | **Cisco XDR** (replaces SecureX) | Extended detection and response: correlates telemetry from Cisco and third-party security products, investigations, incidents and automated response | REST APIs with OAuth 2.0 client credentials; threat response APIs to **inspect** text for observables, **enrich** them across integrated products and run **response** actions; incident and automation APIs |
 | **Cisco Secure Firewall** (Firepower) | Next-generation firewall: access control, intrusion prevention, malware and URL filtering, managed by the Secure Firewall Management Center (FMC) | FMC REST API: objects, access policies, devices, deployment; built-in API Explorer |
-| **Cisco Secure Connect** | Cloud-delivered SASE (secure access and SD-WAN) managed from the Meraki dashboard and linked to a Cisco Umbrella organization | Meraki Integrated API for Secure Connect (OpenAPI) and the Meraki Dashboard API |
+| **Cisco Secure Connect** | Cloud-delivered SASE for Meraki networks, configured from the Meraki dashboard on top of a Cisco Umbrella organization. Cisco now offers an upgrade from Secure Connect to **Cisco Secure Access**, a cloud-native Security Service Edge (SSE) platform, to simplify its SASE portfolio | Meraki dashboard integration; check the current Cisco API documentation before automating it, since customers are being moved to Secure Access |
 | **Cisco Secure Endpoint** (formerly AMP for Endpoints) | Endpoint protection, detection and response: malware detection, file trajectory, endpoint isolation | REST API (v0/v1 and v3) at `https://api.amp.cisco.com`: computers, events, groups, isolation, file lists |
 | **Cisco ISE** | Network access control: 802.1X/MAB authentication and authorization, guest, profiling, posture, TrustSec | ERS REST API (CRUD on endpoints, network devices, guest users, identity groups), OpenAPI (from ISE 3.1), MnT API (sessions), **pxGrid** (publish/subscribe sharing of context with other products) |
 | **Cisco Secure Malware Analytics** (formerly Threat Grid) | Sandbox that detonates suspicious files and URLs and produces a behavioural report and indicators | REST API with an API key: submit samples, read their state, download reports and indicators, search |
@@ -115,13 +115,13 @@ curl -s https://visibility.amp.cisco.com/iroh/oauth2/token \
   -d "grant_type=client_credentials"
 ```
 
-**ISE ERS.** ERS is disabled by default: enable it in Administration > System > Settings > API Settings (it returns to disabled after an upgrade). The API user belongs to **ERS Admin** (full CRUD) or **ERS Operator** (GET only), and authenticates with Basic authentication over HTTPS, on port 9060 or, from ISE 3.1, on 443 through the API gateway. Open API endpoints are documented on the node at `/api/swagger-ui/index.html`.
+**ISE ERS.** ERS is disabled by default: enable it in Administration > System > Settings > API Settings. The API user belongs to **ERS Admin** (full CRUD) or **ERS Operator** (GET only), and authenticates with Basic authentication over HTTPS, on port 9060 or, from ISE 3.1, on 443 through the API gateway. Open API endpoints are documented on the node at `/api/swagger-ui/index.html`.
 
-**Secure Malware Analytics.** Each user generates an API key from their account page; the key is sent as the `api_key` parameter, for example with a multipart `POST /api/v2/samples` that uploads the file in the `sample` field.
+**Secure Malware Analytics.** Each user has an API key, which scripts send with their requests to submit samples (files or URLs), follow their analysis and download the reports and indicators.
 
 > **Exam trap.** Secure Endpoint v1 Basic authentication uses the API client ID and API key, not a console user name and password. An FMC script that looks for the token in the JSON body finds nothing: it is in the response headers. A call to ISE ERS on port 9060 that times out usually means ERS was never enabled, not that the credentials are wrong.
 
-> **Exam tip.** Match the verb: *detonate* or *sandbox* a file, Secure Malware Analytics; *isolate* an endpoint or read file trajectory, Secure Endpoint; *authorize* or *profile* network access and share session context, ISE; *block* traffic with rules, Secure Firewall; *correlate* and *investigate* across products, XDR; *secure remote users from the Meraki dashboard*, Secure Connect.
+> **Exam tip.** Match the verb: *detonate* or *sandbox* a file, Secure Malware Analytics; *isolate* an endpoint or read file trajectory, Secure Endpoint; *authorize* or *profile* network access and share session context, ISE; *block* traffic with rules, Secure Firewall; *correlate* and *investigate* across products, XDR; *secure remote users and branches from the Meraki dashboard*, Secure Connect (being upgraded to Cisco Secure Access).
 
 <!-- section: key-points -->
 ## Key points
@@ -131,4 +131,4 @@ curl -s https://visibility.amp.cisco.com/iroh/oauth2/token \
 - Cisco XDR: OAuth 2.0 client credentials, 10-minute tokens, inspect/enrich/response APIs.
 - Secure Firewall Management Center: `generatetoken` with Basic, tokens in headers, 30 minutes, three refreshes, domain UUID in paths.
 - Secure Endpoint: v1 Basic with client ID and API key, hourly rate limit with `X-RateLimit-*` headers; v3 through XDR OAuth.
-- ISE: ERS disabled by default, ERS Admin or ERS Operator, Basic over HTTPS 9060 or 443; pxGrid shares context. Secure Malware Analytics: API key, sample submission and reports. Secure Connect: SASE from the Meraki dashboard.
+- ISE: ERS disabled by default, ERS Admin or ERS Operator, Basic over HTTPS 9060 or 443; pxGrid shares context. Secure Malware Analytics: API key, sample submission and reports. Secure Connect: SASE from the Meraki dashboard, which Cisco offers to upgrade to Cisco Secure Access (SSE).

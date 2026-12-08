@@ -119,7 +119,7 @@ The `.` at the end of `docker build` is the **build context**: the directory who
 | `-p 127.0.0.1:8080:5000` | Publish on the host's loopback address only |
 | `-p 5514:514/udp` | Publish a UDP port (TCP is the default) |
 | `-P` | Publish every `EXPOSE`d port on a random host port |
-| `-e LOG_LEVEL=debug` | Set an environment variable (overrides an `ENV` default); `-e TOKEN` copies the value from the host shell |
+| `-e LOG_LEVEL=debug` | Set an environment variable (overrides an `ENV` default); `-e TOKEN` copies the value of `TOKEN` from the host shell only if it is exported there; otherwise the variable is unset in the container |
 | `--env-file .env` | Read variables from a file of `KEY=value` lines |
 | `-v "$(pwd)":/app` | **Bind mount**: the host directory appears in the container; code edits on the host are seen immediately |
 | `-v devdata:/data` | **Named volume** managed by Docker; data survives the removal of the container |

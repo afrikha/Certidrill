@@ -60,12 +60,14 @@ curl -k -u netops:example-password \
 
 ```json
 {
-  "ietf-interfaces:interface": {
-    "name": "GigabitEthernet1",
-    "description": "Uplink to core",
-    "type": "iana-if-type:ethernetCsmacd",
-    "enabled": true
-  }
+  "ietf-interfaces:interface": [
+    {
+      "name": "GigabitEthernet1",
+      "description": "Uplink to core",
+      "type": "iana-if-type:ethernetCsmacd",
+      "enabled": true
+    }
+  ]
 }
 ```
 

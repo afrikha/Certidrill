@@ -101,13 +101,13 @@ headers = {"X-Auth-Token": token, "Accept": "application/json"}
 resp = requests.get(f"{CC}/dna/intent/api/v1/network-device", headers=headers,
                     params={"family": "Switches and Hubs"}, verify=False)
 for device in resp.json()["response"]:
-    if device["reachabilityStatus"] != "Reachable":
-        print(device["hostname"], device["managementIpAddress"], device["softwareVersion"])
+    print(device["hostname"], device["managementIpAddress"],
+          device["softwareVersion"], device["reachabilityStatus"])
 ```
 
-Workflow: authenticate, list the managed switches, and report the ones Catalyst Center cannot reach, with their management address and software version. Intent API responses put the data under a `response` key. The token is valid for about an hour; an expired token gives `401 Unauthorized` and the script must request a new one.
+Workflow: authenticate, list the managed switches, and print for each one its host name, management address, software version and reachability status as Catalyst Center reports it. Intent API responses put the data under a `response` key. The token is valid for about an hour; an expired token gives `401 Unauthorized` and the script must request a new one.
 
-Requests that change something (add a device, deploy a template) are usually **asynchronous**: the API answers with a task ID, and the script polls `/dna/intent/api/v1/task/{taskId}` until the task ends. A loop with `time.sleep()` that reads a task ID is this polling pattern.
+Requests that change something are **asynchronous**: Catalyst Center gives all `PUT`, `POST` and `DELETE` requests a task-based response (`202 Accepted` with a task ID and a URL), and the script polls the task (since 2.3.7.6, `GET /dna/intent/api/v1/tasks/{id}`) until it has completed or failed. A loop with `time.sleep()` that reads a task ID is this polling pattern.
 
 > **Exam trap.** The token request is a POST with basic authentication and an empty body, and the response field is `Token`; later calls send it in `X-Auth-Token`, not in `Authorization: Bearer`.
 
@@ -128,8 +128,8 @@ AUTH = ("netops", "example-password")
 resp = requests.get(f"{DEVICE}/ietf-interfaces:interfaces", headers=HEADERS, auth=AUTH, verify=False)
 for intf in resp.json()["ietf-interfaces:interfaces"]["interface"]:
     if not intf["enabled"] and "description" not in intf:
-        body = {"ietf-interfaces:interface": {"name": intf["name"],
-                                               "description": "UNUSED - shut by policy"}}
+        body = {"ietf-interfaces:interface": [{"name": intf["name"],
+                                                "description": "UNUSED - shut by policy"}]}
         url = f"{DEVICE}/ietf-interfaces:interfaces/interface={quote(intf['name'], safe='')}"
         r = requests.patch(url, json=body, headers=HEADERS, auth=AUTH, verify=False)
         print(intf["name"], r.status_code)

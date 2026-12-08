@@ -31,10 +31,10 @@ NIST SP 800-145 defines cloud computing by five essential characteristics: on-de
 | --- | --- | --- |
 | Private cloud | One organization (on its premises or hosted for it alone) | Full control of hardware, data location and security; capital expense (CapEx); the organization buys for peak capacity and runs everything; elasticity limited to what it owns |
 | Public cloud | A provider, shared by many tenants | No hardware to buy, pay as you go (operating expense, OpEx); fast elastic scaling; global regions; the provider runs the infrastructure, the customer secures what it deploys (shared responsibility); less control over location and hardware |
-| Hybrid cloud | Private and public combined, connected so that workloads and data can move between them | Keep sensitive data or legacy systems private, use the public cloud for bursts (cloud bursting), new services or disaster recovery; more complex networking, identity and operations |
+| Hybrid cloud | Two or more distinct cloud infrastructures (NIST: private, community or public) bound together so that data and applications can move between them; in practice, usually private plus public | Keep sensitive data or legacy systems private, use the public cloud for bursts (cloud bursting), new services or disaster recovery; more complex networking, identity and operations |
 | Edge | Compute at or near the data source, often managed centrally | Lowest latency to local devices and users, local data processing, works with intermittent connectivity; many small distributed sites |
 
-A NIST **community cloud** is shared by organizations with common concerns. **Multicloud** (several public providers) is not hybrid (private plus public).
+A NIST **community cloud** is shared by organizations with common concerns. **Multicloud** means using services from several cloud providers. It is not a NIST deployment model and the two terms overlap: an exam answer of "hybrid" usually describes private plus public bound together, while several separate public providers used for different workloads are described as multicloud.
 
 | Requirement | Model |
 | --- | --- |

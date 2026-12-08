@@ -7,10 +7,11 @@ The unified format (`diff -u`, and what `git diff` prints) shows the old and new
 
 ```text
 diff --git a/inventory.py b/inventory.py
-index 3f1c2a9..8b7d0e4 100644
+index 92dee5e..896c313 100644
 --- a/inventory.py
 +++ b/inventory.py
 @@ -12,7 +12,8 @@ def get_devices(base_url, token):
+     """Return the device list of Catalyst Center."""
      headers = {"X-Auth-Token": token}
      url = f"{base_url}/dna/intent/api/v1/network-device"
 -    response = requests.get(url, headers=headers, verify=False)
@@ -19,24 +20,23 @@ index 3f1c2a9..8b7d0e4 100644
      devices = response.json()["response"]
      for device in devices:
          print(device["hostname"], device["managementIpAddress"])
-     return devices
 ```
 
 | Line | Meaning |
 | --- | --- |
 | `diff --git a/inventory.py b/inventory.py` | Git header: `a/` is the old version, `b/` the new one |
-| `index 3f1c2a9..8b7d0e4 100644` | Git extended header: blob IDs before and after, file mode unchanged |
+| `index 92dee5e..896c313 100644` | Git extended header: blob IDs before and after, file mode unchanged |
 | `--- a/inventory.py` | The old file ("from") |
 | `+++ b/inventory.py` | The new file ("to") |
 | `@@ -12,7 +12,8 @@` | Hunk header: in the old file, 7 lines starting at line 12; in the new file, 8 lines starting at line 12 |
-| Text after the second `@@` | Context Git adds: the function the hunk belongs to |
+| Text after the second `@@` | Context Git adds: by default the nearest line before the hunk that starts with a letter, `_` or `$`, usually the enclosing function (here the `def` line) |
 | Line starting with a space | Context: unchanged, present in both versions |
 | Line starting with `-` | Removed: only in the old version |
 | Line starting with `+` | Added: only in the new version |
 
 Reading this hunk: the call no longer disables certificate checking (`verify=False` removed, so the default `verify=True` applies), it now has a 10-second timeout, and an HTTP error status raises an exception before the JSON is parsed. The new file has one more line, hence 7 becoming 8.
 
-The counts in the hunk header are the number of context lines plus removed lines (old side) and context lines plus added lines (new side): here 6 context + 1 removed = 7, 6 context + 2 added = 8. A modified line appears as a `-` line followed by a `+` line: diffs have no "changed" marker.
+The counts in the hunk header are the number of context lines plus removed lines (old side) and context lines plus added lines (new side): here 6 context lines (3 before and 3 after the change, the default) + 1 removed = 7, 6 context + 2 added = 8. A modified line appears as a `-` line followed by a `+` line: diffs have no "changed" marker.
 
 Other markers you may see:
 
@@ -44,7 +44,7 @@ Other markers you may see:
 | --- | --- |
 | `--- /dev/null` with `new file mode 100644` | The file is created by the change; the hunk is `@@ -0,0 +1,n @@` |
 | `+++ /dev/null` with `deleted file mode` | The file is deleted |
-| `rename from` / `rename to`, `similarity index 92%` | The file was renamed (92 % of its lines unchanged) |
+| `similarity index 92%`, then `rename from` / `rename to` | The file was renamed; the similarity index is the share of the file left unchanged (here 92 %) |
 | `old mode 100644` / `new mode 100755` | Only the permissions changed (the script became executable) |
 | `@@ -40 +40 @@` | A count is omitted when it is 1 |
 | Several `@@` lines for one file | Several separate hunks; unchanged lines between them are not shown |
@@ -79,11 +79,11 @@ Network automation stores intended configuration and variables in Git, so the di
 
 Three changes: VLAN 20 is renamed, VLAN 30 is added, and port GigabitEthernet1/0/5 moves from VLAN 10 to VLAN 30. VLAN 10 still exists (its lines are context). When a pipeline applies this file, users on port 5 lose VLAN 10; a reviewer would ask whether that is intended.
 
-A diff of two device configurations reads the same way:
+A diff of two device configurations (`diff -u R1-running.cfg R1-intended.cfg`, which adds each file's modification time to the `---` and `+++` lines) reads the same way:
 
 ```text
---- R1-running.cfg
-+++ R1-intended.cfg
+--- R1-running.cfg	2026-12-08 10:47:09.606753419 +0000
++++ R1-intended.cfg	2026-12-08 10:47:09.610554914 +0000
 @@ -21,7 +21,7 @@
  ip domain name example.com
  ip ssh version 2
@@ -155,7 +155,7 @@ Script                         Catalyst Center
   | 1. POST /dna/system/api/v1/auth/token
   |    Authorization: Basic YWRtaW46...
   |---------------------------------->|
-  | 2. 200 OK {"Token": "eyJ0eXAi..."}|
+  | 2. {"Token": "eyJ0eXAi..."}       |
   |<- - - - - - - - - - - - - - - - - |
   |                                   |
   | 3. GET /dna/intent/api/v1/network-device
@@ -167,32 +167,40 @@ Script                         Catalyst Center
 
 Questions on such a diagram: which call must come first (the token request), which header carries the credential in step 3 (`X-Auth-Token`, not `Authorization`), what step 2 returns (the token in a JSON body), what happens to step 3 if the token has expired (401: go back to step 1).
 
-Long-running operations and event notification are often drawn with an asynchronous pattern:
+Long-running operations are drawn with an asynchronous pattern. Catalyst Center gives every `PUT`, `POST` and `DELETE` request a task-based response: a `202 Accepted` whose body includes a task ID and a URL, and the script polls the task (since release 2.3.7.6, `GET /dna/intent/api/v1/tasks/{id}`) until it ends:
 
 ```text
-App              Orchestrator API              Webhook receiver
- |                      |                              |
- | 1. POST /v1/jobs     |                              |
- |--------------------->|                              |
- | 2. 202 Accepted      |                              |
- |    {"jobId": "j-42"} |                              |
- |<- - - - - - - - - - -|                              |
- |                      |                              |
- |  loop [status is "running"]                         |
- | 3. GET /v1/jobs/j-42 |                              |
- |--------------------->|                              |
- | 4. 200 OK {"status": "running"}                     |
- |<- - - - - - - - - - -|                              |
- |  end loop            |                              |
- |                      | 5. POST /hooks/jobs          |
- |                      |    {"jobId": "j-42",         |
- |                      |     "status": "completed"}   |
- |                      |----------------------------->|
- |                      | 6. 200 OK                    |
- |                      |<- - - - - - - - - - - - - - -|
+Script                         Catalyst Center
+  |                                   |
+  | 1. POST (a change request)        |
+  |    X-Auth-Token: eyJ0eXAi...      |
+  |---------------------------------->|
+  | 2. 202 Accepted                   |
+  |    body: task ID + task URL       |
+  |<- - - - - - - - - - - - - - - - - |
+  |                                   |
+  |  loop [task not finished]         |
+  | 3. GET /dna/intent/api/v1/tasks/{id}
+  |    X-Auth-Token: eyJ0eXAi...      |
+  |---------------------------------->|
+  | 4. task status                    |
+  |<- - - - - - - - - - - - - - - - - |
+  |  end loop                         |
 ```
 
-Reading it: 202 means the request was accepted but not finished; the app keeps the `jobId` and **polls** (the `loop` frame) until the status changes; independently, the API **pushes** a webhook to the receiver when the job ends, and the receiver only has to answer with a 2xx. Polling is driven by the client; a webhook is a call from the server to a URL the client registered earlier, so the receiver must be reachable from the API.
+A webhook reverses the direction of a call: the platform is the HTTP client and your receiver is the server, at a URL you registered earlier.
+
+```text
+Platform                        Webhook receiver
+  |                                   |
+  | 5. POST (URL you registered)      |
+  |    {event data}                   |
+  |---------------------------------->|
+  | 6. 2xx                            |
+  |<- - - - - - - - - - - - - - - - - |
+```
+
+Reading them: `202` means the request was accepted but not finished, and the task can still fail; the script keeps the task ID from step 2 and **polls** (the `loop` frame) until the task status shows completion or failure. In the second diagram the platform **pushes** the event; the receiver answers with a 2xx once it has accepted the event. Polling is driven by the client; a webhook is a call from the server to a URL the client registered earlier, so the receiver must be reachable from the platform.
 
 | Diagram detail | What it tells you |
 | --- | --- |
@@ -203,7 +211,7 @@ Reading it: 202 means the request was accepted but not finished; the app keeps t
 | `alt` frame | Different paths, for example 200 versus 401 |
 | An arrow from the platform to your server | A webhook or callback: your server is the HTTP server for that call |
 
-> **Exam trap.** The order of arrows, not their labels, decides which call depends on which: a call that uses a value (a token, a job ID, a device ID) must come after the response that returned it. And in a webhook step the direction is reversed: the platform makes the HTTP request and your application sends the response.
+> **Exam trap.** The order of arrows, not their labels, decides which call depends on which: a call that uses a value (a token, a task ID, a device ID) must come after the response that returned it. And in a webhook step the direction is reversed: the platform makes the HTTP request and your application sends the response.
 
 <!-- section: key-points -->
 ## Key points
@@ -214,4 +222,4 @@ Reading it: 202 means the request was accepted but not finished; the app keeps t
 - Code review: a change examined by others before merge, usually in a pull or merge request; benefits: early defects, security, shared knowledge, consistency, mentoring, traceability.
 - Good reviews: small changes, author context, automated checks first, respectful specific comments, timely answers, checklists.
 - Sequence diagrams: lifelines as columns, time downward, solid arrow = request, dashed = response, frames `loop`/`alt`/`opt`/`par`.
-- Catalyst Center: POST to `/dna/system/api/v1/auth/token` with Basic auth, then `X-Auth-Token`; async APIs answer 202 and are polled; webhooks reverse the direction of the call.
+- Catalyst Center: POST to `/dna/system/api/v1/auth/token` with Basic auth, then `X-Auth-Token`; changes answer `202` with a task ID and URL, and the task is polled; webhooks reverse the direction of the call.

@@ -30,7 +30,7 @@ Cisco's network management platforms all expose REST APIs, but each one authenti
 
 | Behaviour | Value |
 | --- | --- |
-| Missing or wrong API key | `404`, not `401` or `403`, so that the existence of resources does not leak |
+| Missing or wrong API key | `404` ("rather than 403", says the Meraki page, whose status list also shows `401` for an invalid key) |
 | Rate limit | 10 requests per second per organization, shared by every application, with a burst of 10 extra in the first second; then `429` with `Retry-After` |
 | Claim endpoints | Stricter: 10 requests per 5 minutes per IP address |
 | Pagination | `perPage`, `startingAfter`, `endingBefore`; the response carries a `Link` header with `first`, `prev`, `next`, `last` |
@@ -94,7 +94,7 @@ Each client entry also carries `os`, `manufacturer`, `recentDeviceName`, `firstS
 <!-- section: catalyst-center-api | objectives: 3.2.1, 3.9.1, 3.9.3 -->
 ## Cisco Catalyst Center API
 
-Catalyst Center (formerly DNA Center) groups its interfaces by direction: the **Intent API** (northbound REST, under `/dna/intent/api/` and `/dna/data/api/`, plus system calls under `/dna/system/api/`), **Events and Notifications** (eastbound: webhooks, email or syslog when an event occurs), **Integration** with IT systems such as ITSM (westbound), and the **multivendor SDK** for managing other vendors' devices (southbound). The REST API bundle must be enabled on the appliance.
+Catalyst Center (formerly DNA Center) exposes the **Intent API**, northbound REST APIs (under `/dna/intent/api/` and `/dna/data/api/`, plus system calls such as authentication under `/dna/system/api/`), event notifications (for example Assurance and software image management events sent to external systems), and integration capabilities with IT systems such as ITSM, which its Platform User Guide calls **westbound** interfaces.
 
 **Authentication in two steps:**
 
@@ -127,7 +127,7 @@ The device list (`GET /dna/intent/api/v1/network-device`) filters on any attribu
 | One client by MAC address | `GET /dna/intent/api/v1/client-detail?macAddress=...` (optional `timestamp`) |
 | Overall client health, wired and wireless | `GET /dna/intent/api/v1/client-health` (optional `timestamp`) |
 
-**Asynchronous operations.** Calls that change something (add a device, deploy a template, run a discovery) return `202 Accepted` with a `taskId` instead of the result; the script polls `GET /dna/intent/api/v1/task/{taskId}` until the task ends.
+**Asynchronous operations.** Catalyst Center APIs use a task-based response architecture: all `PUT`, `POST` and `DELETE` requests have a task-based response. A `202 Accepted` body includes a task ID and a URL to query for the task's progress, so the script keeps the task ID and polls with `GET` (since 2.3.7.6, `GET /dna/intent/api/v1/tasks/{id}`) until the task has completed or failed.
 
 > **Exam trap.** Catalyst Center does not use `Authorization: Bearer`. The Basic header is used once, on the token request; every other call needs `X-Auth-Token`. A `401` in the middle of a long script usually means the 60-minute token expired.
 
@@ -168,8 +168,8 @@ Responses wrap the objects in `imdata`, each keyed by its class name, with the v
 **Catalyst SD-WAN.** SD-WAN Manager (formerly vManage) is the management plane and the API endpoint; SD-WAN Controller (formerly vSmart) distributes routes and policies; SD-WAN Validator (formerly vBond) authenticates and orchestrates; WAN edge routers carry the traffic. The session-based login:
 
 1. `POST /j_security_check` with a form body `j_username=...&j_password=...`; the session comes back in the **`JSESSIONID`** cookie.
-2. `GET /dataservice/client/token` returns the cross-site request forgery token in the body; send it in the **`X-XSRF-TOKEN`** header with the session cookie (required for `POST`, `PUT` and `DELETE`).
-3. A session expires after 30 minutes of inactivity or 24 hours in total. Log out to free it.
+2. `GET /dataservice/client/token` returns the cross-site request forgery token in the body; send it in the **`X-XSRF-TOKEN`** header with the session cookie on every later request, `GET` included, unless the endpoint is on an allowed list (the Getting Started Guide's examples send it on a `GET` and a `POST`).
+3. A session expires after 30 minutes of inactivity or 24 hours in total. Log out (`GET /logout`, with the token) to free it.
 
 ```python
 import requests
@@ -180,11 +180,12 @@ s.post(f"{VMANAGE}/j_security_check",
        data={"j_username": "netops", "j_password": "example-password"}, verify="ca.pem")
 s.headers["X-XSRF-TOKEN"] = s.get(f"{VMANAGE}/dataservice/client/token", verify="ca.pem").text
 
-for d in s.get(f"{VMANAGE}/dataservice/device", verify="ca.pem").json()["data"]:
-    print(d["host-name"], d["system-ip"], d["device-type"], d["reachability"])
+r = s.get(f"{VMANAGE}/dataservice/device", verify="ca.pem")
+r.raise_for_status()
+inventory = r.json()
 ```
 
-`GET /dataservice/device` lists every device of the fabric, controllers included; the list sits under `data`.
+`GET /dataservice/device` returns the device inventory as JSON. Field names and the shape of the response depend on the release: read them in the API reference of your SD-WAN Manager version before indexing the result.
 
 **Cisco NSO.** NSO keeps the configuration of every device and service in its database (CDB), talks to devices through **NEDs** (network element drivers, for CLI, NETCONF or SNMP devices) and applies changes as transactions: all devices or none. Northbound, it offers NETCONF, RESTCONF, a JSON-RPC API, the CLI and the Web UI; Python and Java APIs serve code running inside NSO. RESTCONF is enabled in `ncs.conf` (the documentation's example listens on TCP 8080), with Basic authentication and YANG media types. Listing the managed devices:
 
@@ -212,7 +213,7 @@ Without `fields` (or `depth`), the same GET returns the full configuration of ev
 
 - Meraki: `https://api.meraki.com/api/v1`, `Authorization: Bearer <API key>`, key tied to an administrator, `404` for a bad key, 10 requests per second per organization, `Link` header pagination with `perPage`/`startingAfter`.
 - Meraki lists: `GET /organizations/{id}/devices` for devices, `GET /networks/{id}/clients?timespan=` for clients (default 1 day, maximum 31 days, 10 per page by default).
-- Catalyst Center: `POST /dna/system/api/v1/auth/token` with Basic, then `X-Auth-Token` (60 minutes); devices `GET /dna/intent/api/v1/network-device` (offset from 1, limit 500), clients `GET /dna/data/api/v1/clients` and `client-detail?macAddress=`; changes return a `taskId`.
+- Catalyst Center: `POST /dna/system/api/v1/auth/token` with Basic, then `X-Auth-Token` (60 minutes); devices `GET /dna/intent/api/v1/network-device` (offset from 1, limit 500), clients `GET /dna/data/api/v1/clients` and `client-detail?macAddress=`; changes return `202` with a task ID to poll.
 - ACI: `POST /api/aaaLogin.json`, `APIC-cookie`, `/api/mo/<dn>.json` and `/api/class/<class>.json`, mandatory `.json`/`.xml` suffix, results in `imdata`; `fabricNode` lists the fabric.
-- SD-WAN Manager: `j_security_check` form login, `JSESSIONID`, `X-XSRF-TOKEN` from `/dataservice/client/token`, devices at `/dataservice/device`.
+- SD-WAN Manager: `j_security_check` form login (`j_username`, `j_password`), `JSESSIONID`, `X-XSRF-TOKEN` from `/dataservice/client/token` on every later request (unless allow-listed), devices at `/dataservice/device`.
 - NSO: multivendor orchestration with NEDs and transactions; RESTCONF `GET /restconf/data/tailf-ncs:devices/device` with `fields` to trim the output.

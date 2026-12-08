@@ -15,7 +15,15 @@ The **Three Ways** describe the principles:
 
 The acronym **CALMS** summarizes the same pillars: **C**ulture (shared responsibility, collaboration, no blame), **A**utomation (build, test, deploy, infrastructure as code), **L**ean (small batches, remove waste and waiting), **M**easurement (measure flow and quality to improve), **S**haring (knowledge, tools and responsibility across teams).
 
-Common practices that follow: version control for code **and** infrastructure, CI/CD, infrastructure as code, automated testing, monitoring and logging, microservices, and "you build it, you run it" ownership. Teams measure delivery performance with the four widely used DORA metrics: **deployment frequency**, **lead time for changes** (commit to production), **change failure rate** and **time to restore service** after a failure.
+Common practices that follow: version control for code **and** infrastructure, CI/CD, infrastructure as code, automated testing, monitoring and logging, microservices, and "you build it, you run it" ownership. Teams measure delivery performance with the DORA metrics. Most study material still uses the four original keys: **deployment frequency**, **lead time for changes** (commit to production), **change failure rate** and **time to restore service** after a failure (often called MTTR, mean time to recover). DORA's current guide lists five metrics in two groups:
+
+| Group | Metric | Definition (dora.dev) |
+| --- | --- | --- |
+| Throughput | Change lead time | Time for a change to go from committed to version control to deployed in production |
+| Throughput | Deployment frequency | Number of deployments over a period, or time between deployments |
+| Throughput | Failed deployment recovery time | Time to recover from a deployment that fails and requires immediate intervention (formerly MTTR / time to restore) |
+| Instability | Change fail rate | Ratio of deployments that require immediate intervention after the deployment |
+| Instability | Deployment rework rate | Ratio of deployments that are unplanned and happen because of an incident in production |
 
 > **Exam trap.** DevOps is not a tool, a product or a job title, and it does not mean "developers do operations alone". Buying a CI server does not make a team DevOps; the culture of shared ownership and fast feedback comes first, automation supports it.
 
@@ -202,7 +210,7 @@ class TestInventory(unittest.TestCase):
 <!-- section: key-points -->
 ## Key points
 
-- DevOps: shared ownership of delivery and operation. Three Ways: flow, feedback, continual learning. CALMS: culture, automation, lean, measurement, sharing. Metrics: deployment frequency, lead time, change failure rate, time to restore.
+- DevOps: shared ownership of delivery and operation. Three Ways: flow, feedback, continual learning. CALMS: culture, automation, lean, measurement, sharing. DORA metrics: deployment frequency, lead time, change failure rate, time to restore (now failed deployment recovery time), plus deployment rework rate in the current five-metric guide.
 - CI: frequent merges, each built and tested automatically. Continuous delivery: always releasable, manual approval to production. Continuous deployment: automatic to production.
 - Pipeline components: Git repository and trigger, CI server and runners, build, unit then integration tests, scans, artifact repository or registry, deployment stages, feedback.
 - `unittest`: class inherits `unittest.TestCase`, test methods start with `test`, `setUp`/`tearDown` around each test, `setUpClass`/`tearDownClass` once (`@classmethod`), `unittest.main()`.

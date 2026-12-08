@@ -248,8 +248,8 @@ questions:
         i6: { en: "LB1 sources pool connections from `10.30.2.5`, not from the VIP, and the pool listens on TCP 8080 because TLS ends on LB1." }
         i7: { en: "APP2 replies to the address that opened the connection, `10.30.2.5`; only LB1 talks to the client." }
     references:
-      - title: "Cisco IOS Server Load Balancing Configuration Guide - Information About Cisco IOS SLB"
-        url: https://www.cisco.com/c/en/us/td/docs/ios/slb/configuration/guide/slb_cg_book/slb_cg_info.html
+      - title: "HTTP headers and Application Load Balancers"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html
       - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NAT for IP Address Conservation [Cisco IOS XE 17]"
         url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_iadnat-addr-consv-xe.html
 
@@ -358,6 +358,7 @@ questions:
                  included, is opened from 10.40.2.5
                  pool APP: APP1 10.40.3.11, APP2 10.40.3.12, HTTP on TCP 8080
                  health check: HTTP GET /health on TCP 9090, expect 200
+                 LB1 sends no connection to a member marked DOWN
           [FW2]  stateful, between 10.40.2.0/24 (LB1 pool side) and
                  10.40.3.0/24 (APP servers), default deny
                  rule 1: permit TCP 8080 from 10.40.1.0/24 to 10.40.3.0/24
@@ -379,13 +380,13 @@ questions:
     explanation:
       correct:
         en: |
-          Every packet that LB1 sends to the pool comes from `10.40.2.5`, but rule 1 permits sources in the VIP subnet `10.40.1.0/24`, so the client requests on TCP 8080 are denied. The health checks go to TCP 9090, which no rule permits, so they time out and LB1 marks both members DOWN and sends them no connections at all. FW2 therefore needs rule 1 to match `10.40.2.5` and a new rule for TCP 9090 from `10.40.2.5`; both fixes are needed, because fixing only one still leaves every connection failing.
+          Every packet that LB1 sends to the pool comes from `10.40.2.5`, but rule 1 permits sources in the VIP subnet `10.40.1.0/24`, so the client requests on TCP 8080 are denied. The health checks go to TCP 9090, which no rule permits, so they time out and LB1 marks both members DOWN; as the exhibit states, LB1 then sends them no connections at all. FW2 therefore needs rule 1 to match `10.40.2.5` and a new rule for TCP 9090 from `10.40.2.5`; both fixes are needed, because fixing only one still leaves every connection failing.
       options:
         b: { en: "TLS ends on LB1; the servers receive HTTP on TCP 8080 and health checks on TCP 9090, never TCP 443." }
         d: { en: "FW2 is stateful: it allows the replies of every connection that it permits, so a rule for the return traffic is not needed." }
         e: { en: "The VIP is the destination of the client connections on LB1's front side; the connections that cross FW2 go to the servers' own addresses." }
     references:
-      - title: "Cisco IOS Server Load Balancing Configuration Guide - Information About Cisco IOS SLB"
-        url: https://www.cisco.com/c/en/us/td/docs/ios/slb/configuration/guide/slb_cg_book/slb_cg_info.html
+      - title: "Health checks for Application Load Balancer target groups"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html
       - title: "What Is a Firewall?"
         url: https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-firewall.html

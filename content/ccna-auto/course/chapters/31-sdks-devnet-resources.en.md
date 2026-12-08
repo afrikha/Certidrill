@@ -106,6 +106,8 @@ for device in devices.response:
 - `version` must be one the SDK supports for your appliance; a mismatch selects the wrong set of operations.
 - Errors raise the SDK's `ApiError`.
 
+The longer-standing package **`dnacentersdk`** (still named after DNA Center, and still documented for current Catalyst Center API versions) works the same way: `from dnacentersdk import DNACenterAPI`, then `DNACenterAPI(username=..., password=..., base_url=..., version=..., verify=...)`, or no arguments at all if the `DNA_CENTER_USERNAME`, `DNA_CENTER_PASSWORD`, `DNA_CENTER_BASE_URL`, `DNA_CENTER_VERSION` and `DNA_CENTER_VERIFY` environment variables are set; without credentials the constructor raises `AccessTokenError`, and an unknown `version` raises `VersionError`. Its methods carry the same names, such as `devices.get_device_list()`.
+
 <!-- section: webex-sdk | objectives: 3.1.1 -->
 ## The Webex Python SDK
 
@@ -147,15 +149,15 @@ Cisco DevNet (`developer.cisco.com`) is Cisco's developer program. The exam topi
 | **Code Exchange** | A catalog of sample solutions, scripts, SDKs and tools in Git repositories, from Cisco and the community | You want existing code to reuse or adapt before writing your own |
 | **Learning Labs** | Step-by-step tutorials grouped into modules and learning tracks | You need to learn a technology or an API from the start |
 | **API documentation** | Reference of each platform's operations, parameters, schemas, authentication and SDKs, under `developer.cisco.com/docs` | You need the exact path, parameters or response format of an operation |
-| **Forums** (community) | Discussion spaces where developers and Cisco staff answer questions; every API is supported there | You have a "how do I…" question or want to see whether others hit the same problem |
-| **Support** | Case-based DevNet developer support for the APIs listed as supported, during business hours; product defects go to Cisco TAC through the product's support contract | You found a reproducible API problem and need an engineer to investigate it |
+| **Community** (forums) | The DevNet area of the Cisco Community, where developers and Cisco staff discuss API questions, problems and workarounds | You have a "how do I…" question or want to see whether others hit the same problem |
+| **Support** | DevNet's developer support page now leads to the Cisco Community DevNet area; a defect of a Cisco product you own goes through that product's support contract | You found a problem and need help from Cisco or the community |
 
 Sandboxes come in two kinds:
 
 | Kind | Access | Use |
 | --- | --- | --- |
-| **Always-on** | Open right away, reachable directly, **shared** by all users; some give read-only rights, and changes affect everyone | Quick API tests, exploring responses |
-| **Reservable** (on demand) | Booked for the hours or days you need, up to seven days, and extendable; **private** to the reservation with full administrator access; most are reached over a VPN (Cisco Secure Client recommended) | Configuration changes, full control, longer projects |
+| **Always-on** | Open right away: no booking, no waiting, no setup | Quick API tests, exploring responses |
+| **Reservable** (on demand) | Reserved for yourself for the hours or days you need, up to seven days; the reservation can be extended or ended early | Configuration changes on devices held for you alone, longer projects |
 
 Worked scenarios:
 
@@ -166,11 +168,11 @@ Worked scenarios:
 | A developer looks for an existing script that exports Webex space members | Code Exchange |
 | A newcomer must learn what NETCONF and YANG are before using them | Learning Labs |
 | A script needs the name of the query parameter that filters devices by family | API documentation |
-| An API keeps returning `500` to a documented, valid request | Support (developer case if the API is listed, otherwise TAC); the forums to see whether others report it |
+| An API keeps returning `500` to a documented, valid request | The community, to see whether others report it and to get Cisco staff's attention; the product's support contract if you own the product |
 
-> **Exam trap.** A shared always-on sandbox is the wrong answer when the scenario requires changing the configuration or administrator rights: reserve a sandbox. And Code Exchange gives code, not a test environment; the Sandbox gives the environment, not the code.
+> **Exam trap.** An always-on sandbox is the wrong answer when the scenario requires changing the configuration on devices that nobody else uses, or keeping them for days: reserve a sandbox. And Code Exchange gives code, not a test environment; the Sandbox gives the environment, not the code.
 
-> **Exam tip.** Map the verb of the scenario: *test* or *try* code against a platform, Sandbox; *find* or *reuse* sample code, Code Exchange; *learn*, Learning Labs; *look up* an endpoint or parameter, API documentation; *ask* the community, forums; *report* a problem for investigation, support.
+> **Exam tip.** Map the verb of the scenario: *test* or *try* code against a platform, Sandbox; *find* or *reuse* sample code, Code Exchange; *learn*, Learning Labs; *look up* an endpoint or parameter, API documentation; *ask* or *discuss*, the community.
 
 <!-- section: key-points -->
 ## Key points
@@ -179,4 +181,4 @@ Worked scenarios:
 - Meraki: `meraki.DashboardAPI()`, key from `MERAKI_DASHBOARD_API_KEY`, `dashboard.<scope>.<operationId>()`, `total_pages="all"`, dictionaries, `meraki.APIError`.
 - Catalyst Center: `api.CatalystCenterAPI(base_url=, version=, username=, password=, verify=)`, `devices.get_device_list()`, result under `.response`, token handled by the SDK.
 - Webex: `WebexAPI()`, token from `WEBEX_ACCESS_TOKEN`, `api.rooms/memberships/messages.create()`, objects with attributes, lists paged automatically.
-- DevNet: Sandbox (test environment; always-on or reservable up to seven days), Code Exchange (sample code), Learning Labs (tutorials), API documentation (reference), forums (community answers), support (developer cases for listed APIs).
+- DevNet: Sandbox (test environment; always-on or reservable up to seven days), Code Exchange (sample code), Learning Labs (tutorials), API documentation (reference), community (questions, problems and workarounds, where DevNet support now leads).

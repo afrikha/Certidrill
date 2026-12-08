@@ -79,7 +79,7 @@ VLAN Name                             Status    Ports
 1005 trnet-default                    act/unsup
 ```
 
-Trunk ports are not listed in `show vlan brief`; `show interfaces trunk` shows them with their allowed and native VLANs. APIs expose the same data: a VLAN list in a YANG model or in a controller response, with an ID and a name per entry.
+`show interfaces trunk` lists the trunk ports with their allowed and native VLANs. APIs expose the same data: a VLAN list in a YANG model or in a controller response, with an ID and a name per entry.
 
 > **Exam trap.** Two hosts in different VLANs cannot talk directly even if they are on the same switch and you give them addresses of the same subnet: a VLAN is a separate Layer 2 network, and only a Layer 3 device joins them. Conversely, a VLAN does not encrypt anything: it separates traffic, it does not protect it on the wire.
 
@@ -111,7 +111,7 @@ With `h` host bits, a subnet has `2^h` addresses; the first is the **network add
 | 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 | Documentation examples |
 | Other unicast addresses | Public |
 
-**IPv6** addresses have 128 bits, written as eight groups of four hexadecimal digits (`2001:db8:10:1::25/64`); `::` replaces one run of zero groups. A LAN subnet is a /64. Every IPv6 interface also has a link-local address in `fe80::/10`, valid on its link only.
+**IPv6** addresses have 128 bits, written as eight groups of four hexadecimal digits (`2001:db8:10:1::25/64`). Two shortening rules (RFC 4291): the **leading** zeros of a group may be dropped (`0db8` becomes `db8`, but trailing zeros stay: `2001:db8:0:cd30::` is not `2001:db8:0:cd3::`), and `::` replaces one run of consecutive all-zero groups, **once** per address. A LAN subnet is a /64. Every IPv6 interface also has a link-local address in `fe80::/10`, valid on its link only.
 
 Python's `ipaddress` module does this arithmetic in scripts that validate inventories or generate configurations:
 

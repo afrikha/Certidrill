@@ -20,9 +20,9 @@ The codes to know by heart:
 | `200` | OK | `GET` returned data; `PUT` or `POST` succeeded and returns a body |
 | `201` | Created | `POST` created a resource; the body or `Location` gives it |
 | `202` | Accepted | Accepted for asynchronous processing; check the task later |
-| `204` | No Content | Success with no body (often `DELETE`) |
+| `204` | No Content | Success with no body (often `DELETE`); RFC 9110: a `204` cannot contain content |
 | `301` / `302` | Moved Permanently / Found | Resource at another URL (`Location`), for example HTTP redirected to HTTPS |
-| `304` | Not Modified | Cached copy still valid (conditional `GET` with `If-None-Match`) |
+| `304` | Not Modified | Cached copy still valid (conditional `GET` with `If-None-Match`); like `204`, it cannot contain content |
 | `400` | Bad Request | Malformed syntax: invalid JSON, wrong parameter type, missing required field |
 | `401` | Unauthorized | No credentials, wrong credentials, expired token |
 | `403` | Forbidden | Authenticated, but not allowed to do this (role, scope, read-only account) |
@@ -57,7 +57,7 @@ Work from the outside in, and compare each part of the request with the document
 | `401` on the first call | Missing or misspelled authentication header, wrong key | Use the header the documentation names, check the key |
 | `401` after the script ran fine for a while | Token expired (a Catalyst Center token lasts one hour) | Request a new token, then retry |
 | `403` on a `PUT`, `GET` works | The account or key has read-only rights | Use an account with write permission |
-| `404` on every call | Wrong base URL or version (`/api/v0` instead of `/api/v1`) | Copy the base URI from the documentation |
+| `404` on every call | Wrong base URL or version (`/api/v0` instead of `/api/v1`); with Meraki, also a missing or wrong API key | Copy the base URI from the documentation; check the key |
 | `404` on one resource | Wrong or stale ID in the path | List the collection to get a valid ID |
 | `405` | `POST` to an item URL, `PUT` to a collection | Use the method the documentation gives; read `Allow` |
 | `415` or `400` on a `POST` | Body sent as form data, or `Content-Type` missing | Send JSON with `Content-Type: application/json` |
@@ -106,7 +106,7 @@ curl -s -u 'netops:Cisco123!' https://sw1.example.com/restconf/data/ietf-interfa
 
 An **API key** is a long random string generated in the platform for a user or an application. The client sends it with every request; there is no login call.
 
-- **Meraki Dashboard API**: the API is enabled by default on every organization; a key is generated under **Organization > Configure > API & Webhooks**, tab **API keys and access** (or from **My Profile**). Every request carries `Authorization: Bearer` followed by the key. The key has the permissions of the dashboard administrator who created it.
+- **Meraki Dashboard API**: the API is enabled by default on every organization; a key is generated under **Organization > Configure > API & Webhooks**, tab **API keys and access** (or from **My Profile**). Every request carries `Authorization: Bearer` followed by the key. The key has the permissions of the dashboard administrator who created it. Unlike most APIs, the Meraki documentation says the API returns `404` (rather than `403`) to a request with a missing or incorrect API key, although its status-code list also shows `401` for an invalid key: with Meraki, a `404` on every call can be a key problem as well as a wrong URL.
 - Other APIs take a key in a custom header (often named like `X-API-Key`) or, less safely, in the query string.
 
 ```bash
@@ -139,7 +139,7 @@ curl -s -k https://catalyst-center.example.com/dna/intent/api/v1/network-device 
   -H "X-Auth-Token: $TOKEN" -H "Accept: application/json"
 ```
 
-A **bearer token** is sent in the standard `Authorization` header with the `Bearer` scheme: whoever holds ("bears") it is authorized. Webex uses bearer access tokens for people, bots and integrations: a personal access token for testing, a bot token for a bot, and OAuth 2.0 access tokens (with refresh tokens) for integrations acting on behalf of users.
+A **bearer token** is sent in the standard `Authorization` header with the `Bearer` scheme: whoever holds ("bears") it is authorized. Webex uses bearer access tokens for people, bots and integrations: a personal access token for testing (it acts as you, expires 12 hours after you sign in to the Developer Portal and is not for production), a bot token for a bot (the bot's own identity, not a user's), and OAuth 2.0 access tokens (with refresh tokens) for integrations acting on behalf of users.
 
 | Mechanism | How credentials travel | Obtained by | Expiry | Cisco example |
 | --- | --- | --- | --- | --- |

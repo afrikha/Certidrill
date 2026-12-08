@@ -178,7 +178,7 @@ Query parameters shape the answer: `content=config`, `nonconfig` or `all` (defau
 | `GET` succeeds | 200 OK with the data |
 | `GET` on a node that does not exist | 404 Not Found |
 | `POST` creates a child resource | 201 Created |
-| `POST` but the resource already exists | 409 Conflict (`data-exists`) |
+| `POST` but the resource already exists | 409 Conflict (§4.4.1 names the error-tag `resource-denied`; the RFC's own error example, and many servers, use `data-exists`) |
 | `PUT` creates the resource | 201 Created |
 | `PUT` replaces an existing resource | 204 No Content |
 | `PATCH` (merge) succeeds | 204 No Content, or 200 OK if a body is returned |
@@ -196,17 +196,17 @@ Errors come back as a structured body that names the YANG-level problem:
   "ietf-restconf:errors": {
     "error": [
       {
-        "error-type": "application",
+        "error-type": "protocol",
         "error-tag": "data-exists",
         "error-path": "/example-vlans:vlans/vlan[id='20']",
-        "error-message": "object already exists"
+        "error-message": "Data already exists; cannot create new resource"
       }
     ]
   }
 }
 ```
 
-Read `error-tag` for the cause and `error-path` for the node. RFC 8040 maps tags to codes: `invalid-value` to 400 (or 404/406), `data-exists`, `data-missing`, `in-use`, `lock-denied` and `resource-denied` to 409, `access-denied` to 401 or 403, `operation-not-supported` to 405 or 501, `malformed-message` and the bad or unknown element and attribute tags to 400.
+Read `error-tag` for the cause and `error-path` for the node (this body follows RFC 8040's own `data-exists` example, answered with `409 Conflict`). RFC 8040 maps tags to codes: `invalid-value` to 400 (or 404/406), `data-exists`, `data-missing`, `in-use`, `lock-denied` and `resource-denied` to 409, `access-denied` to 401 or 403, `operation-not-supported` to 405 or 501, `malformed-message` and the bad or unknown element and attribute tags to 400.
 
 <!-- section: netconf-results | objectives: 5.10.1 -->
 ## Reading a NETCONF exchange

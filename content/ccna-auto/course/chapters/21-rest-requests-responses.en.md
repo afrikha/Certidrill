@@ -229,19 +229,7 @@ In an **asynchronous** API call, the server accepts the request, answers at once
 - **Polling** a status URL until the task finishes, or
 - **Callback**: the server notifies a URL the client registered (a webhook).
 
-Catalyst Center works this way: its platform guide states that all `PUT`, `POST` and `DELETE` requests have a task-based response, and that a `202 Accepted` body includes a task ID and a URL to query.
-
-```json
-{
-  "response": {
-    "taskId": "0193a7c2-5e1f-7f00-a3c4-2b8f0e6d1a11",
-    "url": "/api/v1/task/0193a7c2-5e1f-7f00-a3c4-2b8f0e6d1a11"
-  },
-  "version": "1.0"
-}
-```
-
-Recent Catalyst Center operations return the same idea with an `executionId` and an `executionStatusUrl`. The client sends `GET` requests to that URL until the status shows success or failure.
+Catalyst Center works this way. Its Platform User Guide (Developer Toolkit chapter) states that Catalyst Center APIs use a task-based response architecture, so all `PUT`, `POST` and `DELETE` requests have a task-based response: when the answer is `202 Accepted`, the body includes a **task ID** and a **URL** that you query (with `GET`) for more information about the task, for example to find out whether a lengthy task has completed. Since release 2.3.7.6 the Task APIs include `GET /dna/intent/api/v1/tasks/{id}` (get a task by ID) and `GET /dna/intent/api/v1/tasks/{id}/detail`. The script keeps the task ID from the `202` body and sends `GET` requests until the task reports success or failure.
 
 | Requirement | Style |
 | --- | --- |
@@ -262,4 +250,4 @@ Recent Catalyst Center operations return the same idea with an `executionId` and
 - `201` + `Location` for a created resource, `204` with no body, `Retry-After` on `429`/`503`, `Link` for pagination, `Allow` on `405`.
 - Meraki returns bare arrays, Catalyst Center wraps lists in `response`, Webex in `items`.
 - REST: resources, standard methods, stateless, cacheable, layered, uniform interface. RPC: named procedures, usually `POST` to one endpoint (NX-API JSON-RPC, NETCONF, SOAP).
-- Asynchronous APIs answer `202` with a task or execution ID; poll the status URL or receive a webhook.
+- Asynchronous APIs answer `202` with a task reference (Catalyst Center: a task ID and a URL); poll the status URL or receive a webhook.

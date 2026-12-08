@@ -73,12 +73,15 @@ payload = [{"jsonrpc": "2.0", "method": "cli",
 r = requests.post("https://192.0.2.21/ins", json=payload,
                   headers={"Content-Type": "application/json-rpc"},
                   auth=("netops", "example-password"), verify="ca.pem")
-print(r.json()["result"]["body"]["nxos_ver_str"])
+reply = r.json()
+if isinstance(reply, list):     # a batch gets one reply object per command, matched by "id"
+    reply = reply[0]
+print(reply["result"]["body"])  # structured output of "show version"
 ```
 
 Several commands can be sent at once (at most 10 consecutive show commands), but interactive commands are not supported. The **NX-API Developer Sandbox**, a web page served by the switch, converts CLI commands into these payloads and generates the Python code.
 
-> **Exam trap.** NX-API exists on NX-OS only; on IOS XE the HTTPS API is RESTCONF. And NX-API CLI is still CLI: its JSON keys follow the command output (`nxos_ver_str`), not a YANG model, so a script written for RESTCONF paths does not work against `/ins`.
+> **Exam trap.** NX-API exists on NX-OS only; on IOS XE the HTTPS API is RESTCONF. And NX-API CLI is still CLI: its JSON keys follow the command output, not a YANG model, so a script written for RESTCONF paths does not work against `/ins`.
 
 <!-- section: enable-ios-xe | objectives: 3.6.1, 3.8.1 -->
 ## Enabling and checking NETCONF and RESTCONF on IOS XE
@@ -181,10 +184,10 @@ AUTH = ("netops", "example-password")
 url = f"{BASE}/ietf-interfaces:interfaces/interface=GigabitEthernet2"
 
 r = requests.get(url, headers=HEADERS, auth=AUTH, verify="ca.pem")
-print(r.status_code, r.json()["ietf-interfaces:interface"]["description"])
+print(r.status_code, r.json()["ietf-interfaces:interface"][0]["description"])
 
-body = {"ietf-interfaces:interface": {"name": "GigabitEthernet2",
-                                      "description": "Link to branch 12"}}
+body = {"ietf-interfaces:interface": [{"name": "GigabitEthernet2",
+                                       "description": "Link to branch 12"}]}
 r = requests.patch(url, headers=HEADERS, auth=AUTH, json=body, verify="ca.pem")
 print(r.status_code)                   # 204: merged, no body returned
 ```
@@ -205,7 +208,7 @@ print(r.status_code)                   # 204: merged, no body returned
 | `415` or `400` on `PUT`/`PATCH` | Wrong `Content-Type` (`application/json` instead of `application/yang-data+json`) or a body whose top key is not `module:node` |
 | `409` on `POST` | The resource already exists: use `PUT` or `PATCH` |
 
-> **Exam trap.** `PUT` replaces the whole target: an interface sent with only a description loses the settings that were not in the body, where `PATCH` would merge. RESTCONF media types are `application/yang-data+json` and `application/yang-data+xml`, and JSON keys carry the module name at the top level (`"ietf-interfaces:interface"`).
+> **Exam trap.** `PUT` replaces the whole target: an interface sent with only a description loses the settings that were not in the body, where `PATCH` would merge. RESTCONF media types are `application/yang-data+json` and `application/yang-data+xml`, and JSON keys carry the module name at the top level (`"ietf-interfaces:interface"`). A list entry, even a single one addressed by its key, is encoded as a JSON array of one object (RFC 7951, and the examples of RFC 8040), hence the `[0]` and the brackets in the body.
 
 <!-- section: key-points -->
 ## Key points

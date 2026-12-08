@@ -219,8 +219,8 @@ What the receiver gets for a new message is a notification, **not the message te
 
 Receiver duties:
 
-- **Verify the sender.** With a secret, Webex adds the `X-Spark-Signature` header: an HMAC-SHA1 of the raw request body keyed with the secret. Compute it on the unmodified body and compare in constant time; reject the request if it differs. (Webex also offers `X-Webex-Signature` with SHA-256 or SHA-512 HMACs for the webhook types that support it.)
-- **Answer quickly with a 2xx code**, then do slow work in the background.
+- **Verify the sender.** With a secret, Webex adds the `X-Spark-Signature` header: an HMAC-SHA1 of the raw request body keyed with the secret. Compute it on the unmodified body and compare in constant time; reject the request if it differs. For the webhook types that support it, Webex also sends `X-Webex-Signature`, which holds comma-separated pairs such as `SHA-256=<hex>, SHA-512=<hex>` (HMAC-SHA256 and HMAC-SHA512, lowercase hexadecimal): compare your digest with the matching pair, not with the whole header.
+- **Acknowledge only what is safe.** Webex asks the receiver to return a 2xx code only after processing has completed or durable storage (a persistent queue, a database) has accepted the event for a worker. Answer fast by storing the verified event and letting a worker do the slow work; do not answer 2xx first and keep the event only in memory.
 - **Expect duplicates and out-of-order events**: process them idempotently.
 - **Be reachable over HTTPS** from the internet; a development laptop behind NAT needs a public relay or tunnel for tests.
 
@@ -245,4 +245,4 @@ def is_from_webex(raw_body: bytes, signature: str, secret: str) -> bool:
 - An HTTP error code does not raise an exception unless you call `raise_for_status()`; always set `timeout`.
 - Constraints: rate limits (`429`, `Retry-After`; Meraki ten calls per second per organization), pagination (`Link` header, `perPage`, `startingAfter`), token expiry, timeouts, payload limits, versions, permissions, network path.
 - Webhook = the platform `POST`s to your HTTPS URL on an event; it saves polling but needs an inbound-reachable receiver.
-- Webex webhook: `targetUrl`, `resource`, `event`, `filter`, `secret`; the payload has IDs, not message text; verify `X-Spark-Signature` (HMAC-SHA1 of the raw body).
+- Webex webhook: `targetUrl`, `resource`, `event`, `filter`, `secret`; the payload has IDs, not message text; verify `X-Spark-Signature` (HMAC-SHA1 of the raw body); return 2xx only once the event is processed or durably stored.

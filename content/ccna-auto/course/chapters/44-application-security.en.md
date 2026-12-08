@@ -85,12 +85,12 @@ The **OWASP Top 10** is the Open Worldwide Application Security Project's awaren
 | Code | Category | Examples |
 | --- | --- | --- |
 | A01:2025 | Broken Access Control | A user reads another user's records by changing an ID in the URL; CSRF; server-side request forgery (SSRF) |
-| A02:2025 | Security Misconfiguration | Default accounts, verbose errors, unneeded services, missing security headers |
+| A02:2025 | Security Misconfiguration | Default accounts left enabled, verbose errors, unneeded services, missing security headers |
 | A03:2025 | Software Supply Chain Failures | Vulnerable or compromised libraries, images and build tools |
-| A04:2025 | Cryptographic Failures | Sensitive data in clear text, weak algorithms, missing certificate validation |
+| A04:2025 | Cryptographic Failures | Sensitive data in clear text, weak algorithms, unsalted or weak password hashes |
 | A05:2025 | Injection | SQL injection, command injection, cross-site scripting (XSS) |
 | A06:2025 | Insecure Design | Missing security controls in the design itself |
-| A07:2025 | Authentication Failures | Weak passwords allowed, credential stuffing, broken session management |
+| A07:2025 | Authentication Failures | Weak passwords allowed, credential stuffing, default or hard-coded credentials, improper certificate validation, broken session management |
 | A08:2025 | Software or Data Integrity Failures | Unsigned updates, untrusted deserialization, unverified pipeline artifacts |
 | A09:2025 | Security Logging and Alerting Failures | Attacks not logged, logs not monitored, no alert |
 | A10:2025 | Mishandling of Exceptional Conditions | Errors that fail open, leak details or leave the application in an unsafe state |
