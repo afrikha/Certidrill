@@ -13,7 +13,8 @@ en_only = bp["certification"].get("languages", ["en", "fr"]) == ["en"]
 title = bp["certification"]["title"]
 formats = [t for t, m in bp["blueprint"]["typeMix"].items() if t != "single" and (m or {}).get("max", 0) > 0]
 BRIEFS = "`factory/BRIEF-CISCO.md`" + (" and `factory/BRIEF-EN-ONLY.md`" if en_only else "")
-DOCS = "the Cisco documentation and the standards named in factory/BRIEF-CISCO.md rule 2 (www.cisco.com, developer.cisco.com, documentation.meraki.com, RFCs, IEEE, docs.ansible.com)"
+DOCS = ("the Cisco documentation and the standards named in factory/BRIEF-CISCO.md rule 2 (www.cisco.com, developer.cisco.com, documentation.meraki.com, RFCs, IEEE, docs.ansible.com)"
+        + ("" if cert == "ccna" else " and the additional sources of its section \"Other Cisco certifications\" (hosts accepted by `lib/vendors.ts`, cisco entry)"))
 TYPES = ("Types: `single` (4 options), `multi` (\"Choose two.\"/\"Choose three.\", 5 options for two answers, 6 for three), "
          "`dragdrop` (matching) and `ordering`, all scored all or nothing: no per-element scoring NOTE.")
 
