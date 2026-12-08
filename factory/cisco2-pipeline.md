@@ -224,3 +224,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | FIX-ccst-it-bank-hardware | 15 files fixed en+fr: unsourced macOS ifconfig exhibit rewritten, PC-hardware questions now rest on Cisco UCS pages or a manual exhibit, 2 near-duplicates rewritten; validate 0/0 |
 | QZ-ccst-it-51 | 10 questions en+fr (5.1.1–5.3.1), check-quiz 0/0 |
 | QZ-ccst-it-43 | 10 questions en+fr (4.3.1–4.5.2), check-quiz 0/0; Q8 rests on Excel LTSC co-authoring (not in ch43), alternative app distribution regions, snapshot-vs-backup wording → FIX-ccst-it-course |
+| QZ-ccst-it-61 | 10 questions en+fr (6.1.1, 6.2.1–6.2.4), check-quiz 0/0; forum/KB practice without accepted source, TeamViewer unattended not tested, Quick Assist UAC point → FIX-ccst-it-course |
