@@ -1,0 +1,48 @@
+id: ccnacyber-4b-x-magic-vs-filename
+objective: "4.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Export Objects > HTTP lists an object named invoice.pdf with the content type application/octet-stream. The analyst saves it and examines its first bytes (exhibit).
+
+    What should the analyst conclude?
+exhibits:
+  - id: ex1
+    title: { en: "First bytes of the saved object" }
+    body: |
+      ```text
+      analyst$ xxd invoice.pdf | head -9
+      00000000: 4d5a 9000 0300 0000 0400 0000 ffff 0000  MZ..............
+      00000010: b800 0000 0000 0000 4000 0000 0000 0000  ........@.......
+      00000020: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+      00000030: 0000 0000 0000 0000 0000 0000 8000 0000  ................
+      00000040: 0e1f ba0e 00b4 09cd 21b8 014c cd21 5468  ........!..L.!Th
+      00000050: 6973 2070 726f 6772 616d 2063 616e 6e6f  is program canno
+      00000060: 7420 6265 2072 756e 2069 6e20 444f 5320  t be run in DOS 
+      00000070: 6d6f 6465 2e0d 0d0a 2400 0000 0000 0000  mode....$.......
+      00000080: 5045 0000 6486 0600 5a1c 3e67 0000 0000  PE..d...Z.>g....
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It is a PDF document; application/octet-stream is a generic type that servers often send" } }
+    - { id: b, text: { en: "The export corrupted the PDF, so it must be extracted again with Follow TCP Stream" } }
+    - { id: c, text: { en: "It is a Windows executable disguised with a PDF name, and must be handled as one" } }
+    - { id: d, text: { en: "It is a ZIP archive whose first entry is a PDF document named invoice" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The content shows the layout of a Windows PE image: an MS-DOS stub at the front (MZ, then the message This program cannot be run in DOS mode), the offset 0x80 stored at location 0x3c, and the signature PE followed by two null bytes at offset 0x80. Export Objects takes the filename from the URI, which the attacker controls; the bytes decide the type."
+  options:
+    a:
+      en: "A PDF document starts with %PDF, not with an MS-DOS stub and a PE signature."
+    b:
+      en: "A corrupted file would not show a coherent PE header; the bytes are a valid executable layout, not damage."
+    d:
+      en: "A ZIP archive starts with the bytes PK; these bytes are an executable header."
+references:
+  - title: "PE Format - Win32 apps"
+    url: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+  - title: "5.7. Exporting Data"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChIOExportSection.html

@@ -1,0 +1,41 @@
+id: ccnacyber-4b-x-missing-segments
+objective: "4.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An analyst exported setup_v2.exe with Export Objects > HTTP from a capture taken on a SPAN port. The file does not run in the sandbox, and its SHA-256 hash differs from the hash that the vendor publishes for that version. The exhibit shows packets of the download stream.
+
+    What is the most likely cause?
+exhibits:
+  - id: ex1
+    title: { en: "Wireshark packet list, filter: tcp.stream eq 3" }
+    body: |
+      ```text
+      No.   Time      Source        Destination  Protocol  Length  Info
+      388   1.204511  203.0.113.80  10.1.8.22    TCP       1514    [TCP Previous segment not captured] 80 → 50140 [ACK] Seq=512881 Ack=359 Win=65535 Len=1460 [TCP segment of a reassembled PDU]
+      514   1.388302  203.0.113.80  10.1.8.22    TCP       1514    [TCP Previous segment not captured] 80 → 50140 [ACK] Seq=701641 Ack=359 Win=65535 Len=1460 [TCP segment of a reassembled PDU]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Export Objects adds Wireshark metadata to every exported file" } }
+    - { id: b, text: { en: "TCP compressed the segments, and Wireshark did not decompress them" } }
+    - { id: c, text: { en: "The server sent the file over two TCP connections at the same time" } }
+    - { id: d, text: { en: "The capture missed segments, so the rebuilt file has gaps" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Wireshark flags segments whose preceding data never reached the capture: here, data before sequence numbers 512881 and 701641 is missing. The Wireshark User's Guide warns that if the capture drops packets, Wireshark cannot reconstruct the TCP stream, so the exported file is incomplete and its hash cannot match. A SPAN port under load is a typical cause."
+  options:
+    a:
+      en: "Export Objects writes the reassembled object as it was transferred; it adds nothing to the file."
+    b:
+      en: "TCP does not compress data; any HTTP content encoding would be visible in the response headers."
+    c:
+      en: "The packets belong to one stream (tcp.stream eq 3), and the markers show gaps in that stream, not a second connection."
+references:
+  - title: "7.8. Packet Reassembly"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChAdvReassemblySection.html
+  - title: "5.7. Exporting Data"
+    url: https://www.wireshark.org/docs/wsug_html_chunked/ChIOExportSection.html
