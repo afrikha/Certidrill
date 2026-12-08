@@ -194,3 +194,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-cyber-23 | 10 questions en+fr (2.3.1), check-quiz 0/0 |
 | QZ-ccst-cyber-22 | 10 questions en+fr (2.2.1–2.2.6), check-quiz 0/0; review: a Windows ipconfig label is unsourced; static NAT 'every port' wording |
 | QZ-ccst-cyber-31 | 10 questions en+fr (6 single, 3 multi, 1 dragdrop), check-quiz 0/0; chapter 31 points → FIX-ccst-cyber-course: PowerShell execution policy default, unsourced share+NTFS 'most restrictive wins' rule, hosts-file claim (nslookup does not use it, already logged) |
+| QZ-ccst-cyber-41 | 10 questions en+fr (9 objectives), check-quiz 0/0; three facts rest on the chapter only (the term OSINT, scan agents reporting off-network, CIS-CAT) |
