@@ -207,3 +207,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | FIX-ccst-cyber-bank-network | 105 questions reviewed en+fr, 8 files fixed in both languages (5 reference titles, 2 unsourced explanation claims, 1 exhibit now marked as an excerpt); validate 0/0 on the bank |
 | QZ-ccst-cyber-53 | 10 questions en+fr, check-quiz 0/0; HIPAA and GDPR notification deadlines left out (official pages would not load) |
 | FIX-ccst-cyber-bank-endpoint | 106 of 158 files changed en+fr: 8 content fixes (Defender 1118 now a noncritical failure, never 'escalate'; 1119 guidance; 1 near-duplicate rewritten), 98 reference titles only; validate 0/0; unconfirmed points (French Event Viewer labels among them) listed in the report |
+| FIX-ccst-cyber-bank-risk | 10 of 131 files changed en+fr: 4 rewrites (detectors, hot site) per NIST SP 800-34, 1 missing risk matrix added, 3 near-duplicates rewritten, 2 reference titles; validate 0/0 |
