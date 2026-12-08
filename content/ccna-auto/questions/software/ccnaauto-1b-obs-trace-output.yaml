@@ -1,0 +1,61 @@
+id: ccnaauto-1b-obs-trace-output
+objective: "1.6.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer runs the script in the exhibit.
+
+    What does it print?
+exhibits:
+  - id: code
+    title: { en: "observer_demo.py" }
+    body: |
+      ```text
+      class LinkMonitor:
+          def __init__(self):
+              self._observers = []
+          def attach(self, obs):
+              self._observers.append(obs)
+          def detach(self, obs):
+              self._observers.remove(obs)
+          def set_state(self, link, state):
+              for obs in self._observers:
+                  obs.update(link, state)
+
+      class Logger:
+          def update(self, link, state):
+              print(f"log: {link} {state}")
+
+      class Pager:
+          def update(self, link, state):
+              if state == "down":
+                  print(f"page: {link}")
+
+      mon = LinkMonitor()
+      log, pager = Logger(), Pager()
+      mon.attach(log)
+      mon.attach(pager)
+      mon.set_state("Gi1/0/1", "up")
+      mon.detach(log)
+      mon.set_state("Gi1/0/2", "down")
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`log: Gi1/0/1 up`, then `log: Gi1/0/2 down`, then `page: Gi1/0/2`" } }
+    - { id: b, text: { en: "`log: Gi1/0/1 up`, then `page: Gi1/0/1`, then `page: Gi1/0/2`" } }
+    - { id: c, text: { en: "`page: Gi1/0/2` only" } }
+    - { id: d, text: { en: "`log: Gi1/0/1 up`, then `page: Gi1/0/2`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The first change notifies both observers: the logger prints `log: Gi1/0/1 up`, and the pager prints nothing because the state is not down. The logger is then detached, so the second change reaches only the pager, which prints `page: Gi1/0/2`. Observers can be added and removed at run time without changing the subject.
+  options:
+    a: { en: "The logger was detached before the second change, so it is no longer notified about Gi1/0/2." }
+    b: { en: "The pager prints only when the state is down; Gi1/0/1 is up." }
+    c: { en: "The logger was still attached during the first change and printed `log: Gi1/0/1 up`." }
+references:
+  - title: "Observer design pattern"
+    url: https://learn.microsoft.com/en-us/dotnet/standard/events/observer-design-pattern

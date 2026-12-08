@@ -194,6 +194,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
         "/en-us/powershell/module/nettcpip/", "/en-us/powershell/module/netadapter/", "/en-us/powershell/module/microsoft.powershell.security/",
         "/en-us/powershell/scripting/", "/en-us/windows/", "/en-us/entra/", "/en-us/defender-endpoint/", "/en-us/intune/",
         "/en-us/sysinternals/", "/en-us/previous-versions/windows/it-pro/windows-10/security/",
+        "/en-us/devops/plan/", "/en-us/dotnet/standard/events/observer-design-pattern", "/en-us/aspnet/core/mvc/overview",
       ],
       "support.microsoft.com": ["/en-us/windows/", "/en-us/office/", "/en-us/topic/"],
       "support.apple.com": ["/guide/", "/en-us/"],
