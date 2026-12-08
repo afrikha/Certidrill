@@ -6,6 +6,7 @@ Started 2026-12-08 (owner: "Continue avec la certification suivante qui te para�
 - Same choices as the CCNA (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering.
 - Version: as for the CCNA (owner chose the announced v2.0), the newest version announced by Cisco, once R-cisco-6 has confirmed it.
 - 2026-12-08 encor: Puppet, Chef and Salt documentation hosts (help.puppet.com, docs.chef.io, docs.saltproject.io) added to the cisco entry of lib/vendors.ts for objective 6.7.1 (agent vs agentless tools), each checked live; queue factory/cisco3queue.txt.
+- FIX-encor-course is run as three parallel agents with disjoint scopes, as for FIX-ccna-course-1/-2 in wave 2: part 1 = chapters 00, 11-14, 21-23, 31-33 and their quizzes; part 2 = chapters 34-39, 41-45 and their quizzes; part 3 = chapters 51-54, 61-64, their quizzes and factory/profiles/encor.md. Reports factory/reports/FIX-encor-course-{1,2,3}.md.
 
 ## Runs
 | Run | Result |
