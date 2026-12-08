@@ -1,0 +1,469 @@
+chapter: 14-qos
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: encor-qz-14-01
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        SW1 sends IP phone traffic to R1, a Cisco IOS XE router, over an 802.1Q trunk. The voice frames arrive with CoS 5 in the 802.1Q tag and DSCP EF in the IP header, and no QoS policy on R1 changes them. R1 routes the voice packets to R2 out of GigabitEthernet0/0/0, a routed interface that sends untagged Ethernet frames.
+
+        Which marking can R2 use to classify the voice packets it receives from R1?
+    body:
+      options:
+        - { id: a, text: { en: "The CoS value 5 only" } }
+        - { id: b, text: { en: "The DSCP value EF only" } }
+        - { id: c, text: { en: "Both the CoS value 5 and the DSCP value EF" } }
+        - { id: d, text: { en: "Neither, because routing resets both markings to 0" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          CoS is carried in the three user priority bits of the 802.1Q tag, a Layer 2 header, and frames without such a tag cannot carry a CoS value. R1 builds a new Ethernet header when it routes the packet, and the link to R2 is untagged, so the CoS 5 of the trunk is gone. The DSCP sits in the IP header, so EF reaches R2 unchanged.
+      options:
+        a: { en: "The 802.1Q tag received from SW1 does not survive the routed hop, and the untagged frames sent to R2 have no CoS field." }
+        c: { en: "Only the IP header keeps its marking across the routed hop; the CoS value existed only in the tag on the trunk from SW1." }
+        d: { en: "Routing does not rewrite the DSCP field; only a policy with a marking action would change it." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 2
+  - id: encor-qz-14-02
+    objective: "1.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer attaches this policy with `service-policy output NIGHTLY` to GigabitEthernet0/0/0, the 1-Gbps interface of R1, a Cisco IOS XE router:
+
+        ```text
+        policy-map NIGHTLY
+         class BACKUP
+          bandwidth percent 10
+        ```
+
+        At night, the BACKUP class offers 400 Mbps and almost no other traffic leaves the interface. Which statement describes how R1 handles the BACKUP traffic?
+    body:
+      options:
+        - { id: a, text: { en: "R1 forwards about 100 Mbps and drops the traffic above 10 percent of the interface." } }
+        - { id: b, text: { en: "R1 forwards about 100 Mbps and holds the traffic above it in the class queue." } }
+        - { id: c, text: { en: "R1 forwards about 400 Mbps, because the class can use the idle bandwidth." } }
+        - { id: d, text: { en: "R1 forwards about 100 Mbps, because class-default keeps the other 90 percent." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `bandwidth percent 10` sets a minimum guarantee of 100 Mbps that the scheduler honors when the interface is congested; it is not a ceiling. Bandwidth that other classes do not use is excess bandwidth, which BACKUP can take with its default excess weight, so about 400 Mbps is forwarded. Only `shape` (a maximum rate) or a policer would cap the class.
+      options:
+        a: { en: "Dropping traffic above a rate is what a policer does; `bandwidth` configures no policer." }
+        b: { en: "Delaying traffic above a rate is what `shape` does; `bandwidth` sets a minimum, not a maximum." }
+        d: { en: "A guarantee that a class does not use is available to the other classes; class-default cannot keep idle bandwidth away from BACKUP." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Scheduling"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html
+
+  # ------------------------------------------------------------------ 3
+  - id: encor-qz-14-03
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer enters the commands in the exhibit on R1, a Cisco IOS XE router. IP phones and video endpoints send packets marked EF and AF41 out of GigabitEthernet0/0/0. `show policy-map interface GigabitEthernet0/0/0` shows 0 packets in class REALTIME and counts all the voice and video packets in class-default.
+
+        What is the cause?
+    exhibits:
+      - id: cfg
+        title: { en: "Commands entered on R1" }
+        body: |
+          ```text
+          R1(config)# class-map REALTIME
+          R1(config-cmap)# match dscp ef
+          R1(config-cmap)# match dscp af41
+          R1(config-cmap)# exit
+          R1(config)# policy-map WAN-OUT
+          R1(config-pmap)# class REALTIME
+          R1(config-pmap-c)# priority level 1 30000
+          R1(config-pmap-c)# exit
+          R1(config-pmap)# exit
+          R1(config)# interface GigabitEthernet0/0/0
+          R1(config-if)# service-policy output WAN-OUT
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The priority policer drops the REALTIME packets before the class counters are updated." } }
+        - { id: b, text: { en: "`match dscp` classifies only IPv6 packets, and IPv4 packets need `match ip dscp`." } }
+        - { id: c, text: { en: "A policy with a `priority level 1` class must also contain a `priority level 2` class." } }
+        - { id: d, text: { en: "REALTIME is a match-all class, and no packet can carry two DSCP values at once." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A class map created without a keyword is match-all: a packet belongs to the class only if every `match` statement is true. A packet has one DSCP value, so no packet is both EF and AF41, and everything falls into class-default. `class-map match-any REALTIME`, or a single `match dscp ef af41` statement, would match either value.
+      options:
+        a: { en: "Class counters count every packet that matches the class, including packets a policer drops; and a conditional priority policer drops only during congestion." }
+        b: { en: "`match dscp` classifies both IPv4 and IPv6 packets; it is `match ip dscp` that classifies only IPv4." }
+        c: { en: "Level 2 is optional: a policy can have a single priority queue, and `priority level 1` is the same P1 queue as `priority`." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 4
+  - id: encor-qz-14-04
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R2 is a Cisco IOS XE router at a partner site. Its output policy uses a class map written for older devices that mark only IP precedence:
+
+        ```text
+        class-map STREAMING
+         match precedence 3
+        ```
+
+        R1 sends packets to R2 marked with the DSCP values listed below, and no device between them changes the markings. Which two packets does the STREAMING class match? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A packet marked AF31 (DSCP 26)" } }
+        - { id: b, text: { en: "A packet marked AF13 (DSCP 14)" } }
+        - { id: c, text: { en: "A packet marked AF41 (DSCP 34)" } }
+        - { id: d, text: { en: "A packet marked CS3 (DSCP 24)" } }
+        - { id: e, text: { en: "A packet marked EF (DSCP 46)" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          IP precedence is the first three bits of the byte whose first six bits are the DSCP, so a DSCP value has the precedence of its first three bits (the decimal value divided by 8, rounded down). CS3 is 24 (011000) and AF31 is 26 (011010): both start with 011, precedence 3. `match precedence` classifies IPv4 and IPv6 packets, so both are matched.
+      options:
+        b: { en: "AF13 is 14 (001110), precedence 1. The 3 in AF13 is its drop precedence inside class AF1, not its IP precedence." }
+        c: { en: "AF41 is 34 (100010), precedence 4." }
+        e: { en: "EF is 46 (101110), precedence 5." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Packet Marking"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mrkg.html
+      - title: "RFC 2474: Definition of the Differentiated Services Field (DS Field) in the IPv4 and IPv6 Headers"
+        url: https://www.rfc-editor.org/rfc/rfc2474.html
+
+  # ------------------------------------------------------------------ 5
+  - id: encor-qz-14-05
+    objective: "1.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is a Cisco IOS XE router that forwards IPv4 and IPv6 traffic. The output policy of its WAN interface gives strict priority to class VOICE, defined as follows:
+
+        ```text
+        class-map VOICE
+         match ip dscp ef
+        ```
+
+        A new calling platform sends its voice over IPv6 and marks it EF. During congestion these calls lose quality, and `show policy-map interface` counts the IPv6 voice packets in class-default. What should the engineer change so that the IPv6 voice packets use the priority queue?
+    body:
+      options:
+        - { id: a, text: { en: "Replace `match ip dscp ef` with `match dscp ef` in class map VOICE." } }
+        - { id: b, text: { en: "Recreate VOICE as a match-any class map with the same match statement." } }
+        - { id: c, text: { en: "Add `set dscp ef` to class VOICE in the output policy map." } }
+        - { id: d, text: { en: "Replace `match ip dscp ef` with `match ip precedence 5` in class map VOICE." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `match ip dscp` classifies only IPv4 packets, while `match dscp` classifies both IPv4 and IPv6 packets. With `match dscp ef`, the IPv6 voice packets enter class VOICE and are served from its priority queue.
+      options:
+        b: { en: "match-any only changes how several match statements combine; with one `match ip dscp` statement, the class still ignores IPv6 packets." }
+        c: { en: "`set dscp` acts only on packets already classified into VOICE; the IPv6 packets never enter the class, and they are already marked EF." }
+        d: { en: "`match ip precedence` also classifies only IPv4 packets, and precedence 5 would also match CS5 traffic." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Packet Marking"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mrkg.html
+
+  # ------------------------------------------------------------------ 6
+  - id: encor-qz-14-06
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 is a Cisco IOS XE router. This policy is attached with `service-policy output WAN-OUT` to GigabitEthernet0/0/0, which is congested:
+
+        ```text
+        policy-map WAN-OUT
+         class VOICE
+          priority level 1
+          police cir 20000000
+         class VIDEO
+          priority level 2
+          police cir 100000000
+         class CRITICAL
+          bandwidth 200000
+         class class-default
+        ```
+
+        Each time R1 selects the next packet to transmit, its scheduler checks the queues in a fixed order. Which four steps describe that order? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: kb, text: { en: "Share the remaining bandwidth between CRITICAL and class-default according to their excess weights" } }
+        - { id: kt, text: { en: "Send the VOICE packets that the policer held back because they arrived above 20 Mbps" } }
+        - { id: kd, text: { en: "Send a packet from the VIDEO queue if that queue is not empty" } }
+        - { id: kx, text: { en: "Send a packet from CRITICAL if the class has not yet received its 200-Mbps guarantee" } }
+        - { id: km, text: { en: "Send a packet from class-default if the class has not yet received its guaranteed share" } }
+        - { id: kq, text: { en: "Send a packet from the VOICE queue if that queue is not empty" } }
+    answer:
+      sequence: [kq, kd, kx, kb]
+    explanation:
+      correct:
+        en: |
+          The IOS XE scheduler serves the level 1 priority queue whenever it holds a packet, then the level 2 priority queue. When both are empty, it serves the queues that have a minimum (`bandwidth`) until their guarantee is met, here CRITICAL. The bandwidth left is excess, shared by excess weight: CRITICAL and class-default both have the default weight of 1. After each packet, the scheduler starts again from the level 1 queue.
+      options:
+        kt: { en: "A policer never holds packets: VOICE packets above 20 Mbps are dropped before they enter the queue. Delaying packets is what a shaper does." }
+        km: { en: "class-default has no minimum unless `bandwidth` is configured in it; by default it has only an excess weight of 1, so it is served in the excess step." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Scheduling"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-scheduling.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html
+
+  # ------------------------------------------------------------------ 7
+  - id: encor-qz-14-07
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 is a Cisco IOS XE router with no input QoS policy. Visitor devices on 10.40.0.0/16 send packets marked DF, and a backup server at 10.30.1.10 marks all its packets CS1. Both reach the WAN through GigabitEthernet0/0/0, whose output policy is shown in the exhibit.
+
+        Which three statements about this traffic are true? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (partial)" }
+        body: |
+          ```text
+          ip access-list extended VISITOR-NET
+           permit ip 10.40.0.0 0.0.255.255 any
+          class-map match-all VISITORS
+           match access-group name VISITOR-NET
+          class-map match-all LOW-PRIORITY
+           match dscp cs1
+          policy-map WAN-OUT
+           class VISITORS
+            bandwidth remaining percent 5
+            set dscp cs1
+           class LOW-PRIORITY
+            bandwidth remaining percent 1
+           class class-default
+            bandwidth remaining percent 94
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Visitor packets are scheduled from the LOW-PRIORITY queue, because VISITORS marks them CS1 first." } }
+        - { id: b, text: { en: "Visitor packets leave GigabitEthernet0/0/0 marked CS1." } }
+        - { id: c, text: { en: "A visitor packet that arrives already marked CS1 is scheduled from the LOW-PRIORITY queue." } }
+        - { id: d, text: { en: "Backup server packets are scheduled from the LOW-PRIORITY queue." } }
+        - { id: e, text: { en: "Visitor packets are scheduled from the VISITORS queue." } }
+        - { id: f, text: { en: "Visitor packets leave with DSCP 0, because `set` in an output policy only selects the queue." } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          A packet belongs to the first class of the policy that it matches. Visitor packets match VISITORS by source address, are scheduled from that queue and leave marked CS1: a `set dscp` in an egress policy rewrites the packet but does not change its class or queue. The backup server's packets do not match VISITOR-NET, so they are checked against LOW-PRIORITY, whose `match dscp cs1` matches them.
+      options:
+        a: { en: "Marking in an egress policy does not alter the class or queue selection; the visitor packets stay in VISITORS." }
+        c: { en: "VISITORS is checked first and matches on the source address whatever the DSCP, so a visitor packet marked CS1 is still a VISITORS packet." }
+        f: { en: "`set dscp` in an output policy does rewrite the DSCP of the packets that leave; what it does not change is the class or queue already chosen." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Packet Marking"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mrkg.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html
+
+  # ------------------------------------------------------------------ 8
+  - id: encor-qz-14-08
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch applications mark their file transfers AF11, AF12 or AF13 according to their importance. R1, a Cisco IOS XE router, places them all in class BULK of its WAN output policy, which contains `bandwidth remaining percent 30` and `random-detect`. The network team expects R1 to discard AF13 packets more aggressively than AF11 packets when the BULK queue fills. The exhibit shows the output collected during congestion.
+
+        Which change allows R1 to give AF13 packets a higher drop probability than AF11 packets?
+    exhibits:
+      - id: out
+        title: { en: "R1 output (partial)" }
+        body: |
+          ```text
+          R1# show policy-map interface GigabitEthernet0/0/0
+           GigabitEthernet0/0/0
+            Service-policy output: WAN-OUT
+              Class-map: BULK (match-all)
+                Match: access-group name BULK-APPS
+                Queueing
+                queue limit 4166 packets
+                bandwidth remaining 30%
+                  Mean queue depth: 1240 packets
+                  class     Transmitted        Random drop    Tail drop    Minimum   Maximum   Mark
+                             pkts/bytes         pkts/bytes     pkts/bytes   thresh    thresh    prob
+                  0            0/0                0/0            0/0         1041      2083     1/10
+                  1     2412000/3618000000    14800/22200000     0/0         1171      2083     1/10
+                  2            0/0                0/0            0/0         1301      2083     1/10
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `random-detect precedence 1 1301 2083 10` to class BULK." } }
+        - { id: b, text: { en: "Add `random-detect ecn` to class BULK." } }
+        - { id: c, text: { en: "Replace `random-detect` with `random-detect dscp-based` in class BULK." } }
+        - { id: d, text: { en: "Replace `bandwidth remaining percent 30` with `bandwidth percent 30` in class BULK." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `class` column numbered from 0 shows WRED in its default precedence mode, with one drop curve per IP precedence value. AF11 (001010), AF12 (001100) and AF13 (001110) all have precedence 1, so every BULK packet uses the same curve, which is why all the traffic and all the random drops appear on row 1. `random-detect dscp-based` creates one curve per DSCP value, so AF11, AF12 and AF13 can be dropped with different thresholds.
+      options:
+        a: { en: "This tunes the precedence 1 curve, which AF11, AF12 and AF13 all share; they would still be dropped alike." }
+        b: { en: "ECN lets WRED mark ECN-capable packets instead of dropping them; it does not change which curve a packet uses, so the three markings still share one curve." }
+        d: { en: "A minimum guarantee changes how much the class is served, not how WRED chooses the drop curve of each packet." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Queue Limits and WRED"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-queue_management_and_congestion_avoidance.html
+
+  # ------------------------------------------------------------------ 9
+  - id: encor-qz-14-09
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer writes the egress queuing policy in the exhibit for the uplinks of SW1, a Catalyst 9300 switch running Cisco IOS XE 17.12. SW1 does not accept the policy.
+
+        Which two changes must the engineer make so that SW1 accepts it? Each correct answer presents part of the solution. (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "Policy written for SW1" }
+        body: |
+          ```text
+          policy-map UPLINK-OUT
+           class VOICE
+            priority level 1
+            police rate percent 10
+             conform-action transmit
+             exceed-action drop
+           class VIDEO
+            priority level 2
+            police cir 100000000 pir 200000000
+           class CRITICAL
+            bandwidth percent 30
+           class BULK
+            bandwidth 100000
+           class class-default
+            bandwidth percent 20
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In class VIDEO, replace `priority level 2` with `priority level 1`." } }
+        - { id: b, text: { en: "In class VIDEO, replace the two-rate policer with a single-rate two-color policer." } }
+        - { id: c, text: { en: "In class VOICE, remove the policer so that level 1 becomes an unconstrained priority queue." } }
+        - { id: d, text: { en: "In class class-default, replace `bandwidth percent 20` with `bandwidth remaining percent 20`." } }
+        - { id: e, text: { en: "In class BULK, replace `bandwidth 100000` with a `bandwidth percent` value." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          On Catalyst 9300 switches, a priority queue policer supports only single-rate two-color policing, so the CIR-and-PIR policer of VIDEO must become a single-rate one. A policy map also cannot mix bandwidth types: BULK uses kilobits per second while CRITICAL and class-default use percentages, so BULK must use `bandwidth percent` too.
+      options:
+        a: { en: "The two priority classes already use level 1 and level 2, as the guide describes; this change leaves VIDEO's two-rate policer, which is still not supported." }
+        c: { en: "VOICE's policer is single-rate two-color, which a priority queue supports; removing it fixes neither VIDEO's policer nor BULK's kilobit value." }
+        d: { en: "This would add a third bandwidth type to the policy, and a policy map cannot mix bandwidth types." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE Dublin 17.12.x (Catalyst 9300 Switches) - Configuring QoS"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-12/configuration_guide/qos/b_1712_qos_9300_cg/configuring_qos.html
+
+  # ------------------------------------------------------------------ 10
+  - id: encor-qz-14-10
+    objective: "1.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 is a Cisco IOS XE router. Guest devices connect through GigabitEthernet0/0/2, and R1 routes their traffic out of WAN interface GigabitEthernet0/0/0. The exhibits show the QoS configuration of R1. Some guest applications mark their packets EF or AF41. Assume that the REALTIME policer on GigabitEthernet0/0/0 drops no traffic.
+
+        Match each guest packet with what R1 does with it. Each outcome can be used once, more than once, or not at all.
+    exhibits:
+      - id: cls
+        title: { en: "R1 access list and class maps" }
+        body: |
+          ```text
+          ip access-list extended GUEST-NET
+           permit ip 10.20.0.0 0.0.255.255 any
+          class-map match-all GUEST
+           match access-group name GUEST-NET
+          class-map match-any REALTIME
+           match dscp ef
+           match dscp af41
+          class-map match-all SCAVENGER
+           match dscp cs1
+          ```
+      - id: pol
+        title: { en: "R1 policy maps and interfaces" }
+        body: |
+          ```text
+          policy-map GUEST-IN
+           class GUEST
+            police cir 20000000 pir 40000000 conform-action transmit exceed-action set-dscp-transmit cs1 violate-action drop
+          policy-map WAN-OUT
+           class REALTIME
+            priority level 1
+            police cir 30000000
+           class SCAVENGER
+            bandwidth remaining percent 5
+           class class-default
+            bandwidth remaining percent 95
+          interface GigabitEthernet0/0/2
+           service-policy input GUEST-IN
+          interface GigabitEthernet0/0/0
+           service-policy output WAN-OUT
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: prio, text: { en: "Sent from the REALTIME priority queue of Gi0/0/0" } }
+        - { id: scav, text: { en: "Sent from the SCAVENGER queue of Gi0/0/0" } }
+        - { id: def, text: { en: "Sent from the class-default queue of Gi0/0/0" } }
+        - { id: drop, text: { en: "Dropped on Gi0/0/2" } }
+        - { id: held, text: { en: "Held on Gi0/0/2 until the policer has tokens, then sent" } }
+      targets:
+        - { id: t1, text: { en: "Guest packet marked DF that the GUEST-IN policer finds conforming" } }
+        - { id: t2, text: { en: "Guest packet marked EF that the GUEST-IN policer finds conforming" } }
+        - { id: t3, text: { en: "Guest packet marked EF that the GUEST-IN policer finds exceeding" } }
+        - { id: t4, text: { en: "Guest packet marked AF41 that the GUEST-IN policer finds violating" } }
+    answer:
+      mapping: { t1: def, t2: prio, t3: scav, t4: drop }
+    explanation:
+      correct:
+        en: |
+          GUEST-IN acts first, on input: conforming guest packets are sent unchanged, exceeding ones are re-marked CS1, and violating ones are dropped at once. WAN-OUT then classifies each packet by the marking it carries when it reaches Gi0/0/0, and the GUEST class of the input policy no longer matters. A conforming EF packet matches REALTIME (match-any) and uses the priority queue; an exceeding EF packet now carries CS1, misses REALTIME and matches SCAVENGER; a conforming DF packet matches no class and goes to class-default. To keep guests out of the priority queue, GUEST-IN would also have to re-mark conforming guest traffic.
+      options:
+        held: { en: "A policer drops or re-marks traffic at once and never buffers it; holding packets until they can be sent is what a shaper does." }
+    references:
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - QoS Packet Policing"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-policing.html
+      - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-mqc-0.html
