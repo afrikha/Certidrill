@@ -47,3 +47,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccst-it-1 | 4 chapters en+fr (00, 11, 21, 22), 0 problems; tool fields (ifconfig/ipconfig, Event Viewer, Task Manager), French UI names and help-desk terms from general knowledge → FIX course: verify; Thunderbolt speeds left out |
 | C-ccst-net-1 | 4 chapters en+fr (00, 11, 12, 13), 0 problems; Ethernet frame / IPv4 header values and Windows ping output from standard knowledge → FIX course: verify |
 | C-ccst-net-2 | 4 chapters en+fr (14, 21, 22, 31), 0 problems; Cat 6 = 55 m at 10 Gb/s from a search summary (Catalyst 9300 install guide) → FIX course: verify |
+| C-ccst-it-2 | 4 chapters en+fr (23, 24, 31, 32), 0 problems; some Windows 11 French UI labels unverified (Settings > System > About vs 'Informations système') → FIX course: verify |
