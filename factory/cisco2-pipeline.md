@@ -250,3 +250,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | QZ-ccst-net-32 | 10 questions en+fr (3.3.1: 5, 3.4.1: 5), check-quiz 0/0; → FIX-ccst-net-course (optional): give the documented full form ip address next to ip addr / ip a |
 | QZ-ccst-net-21 | 10 questions en+fr (2.1.1: 5, 2.2.1: 5; 7 single, 1 multi, 2 dragdrop), check-quiz 0/0; → FIX-ccst-net-course: ch21 add that outside local = outside global when no outside translation is configured, that a forwarded public port may map to a different inside port, and soften the off-subnet gateway wording (OS-dependent behaviour, proxy ARP) |
 | QZ-ccst-net-13 | 10 questions en+fr (1.4.1; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0 |
+| QZ-ccst-net-42 | 10 questions en+fr (4.4.1: 5, 4.5.1: 5), check-quiz 0/0 |
