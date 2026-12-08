@@ -46,3 +46,4 @@ Started 2026-12-08 (owner's go: "les 3 CCST et les 2 CCNA go", weekly usage 3 % 
 | C-ccst-it-4 | 2 chapters en+fr (51, 61), 0 problems; ≈ 2,075 and 1,680 words (over the 1,200 fundamentals target) → FIX course: tighten; Windows Remote Assistance described generically (no current Microsoft page) |
 | C-ccst-it-1 | 4 chapters en+fr (00, 11, 21, 22), 0 problems; tool fields (ifconfig/ipconfig, Event Viewer, Task Manager), French UI names and help-desk terms from general knowledge → FIX course: verify; Thunderbolt speeds left out |
 | C-ccst-net-1 | 4 chapters en+fr (00, 11, 12, 13), 0 problems; Ethernet frame / IPv4 header values and Windows ping output from standard knowledge → FIX course: verify |
+| C-ccst-net-2 | 4 chapters en+fr (14, 21, 22, 31), 0 problems; Cat 6 = 55 m at 10 Gb/s from a search summary (Catalyst 9300 install guide) → FIX course: verify |
