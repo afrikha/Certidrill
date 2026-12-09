@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderCourseMarkdown } from "@/lib/markdown";
-import { videoIds, youTubeVideoId } from "@/lib/youtube";
+import { videoPlayers, youTubeVideoId } from "@/lib/youtube";
+import { youTubeVideoIds } from "@/lib/markdown-links";
 import { clearVideoThumbnails, videoThumbnail } from "@/lib/video-thumbnails";
 
 const ID = "dQw4w9WgXcQ";
@@ -41,7 +42,7 @@ describe("YouTube players in blog posts", () => {
     expect(html).not.toMatch(/ytimg|<iframe/);
     expect(html).toContain("<p>Intro.</p>");
     expect(html).toContain("<p>Suite.</p>");
-    expect(videoIds(html)).toEqual([ID]);
+    expect(videoPlayers(html)).toEqual([{ id: ID, title: "Regarder la vidéo" }]);
   });
 
   it("names a video given by its address alone with the fallback", async () => {
@@ -77,10 +78,39 @@ describe("YouTube players in blog posts", () => {
   });
 });
 
-describe("videoIds", () => {
+describe("videoPlayers", () => {
   it("reads the players only, not a text or code that looks like one", async () => {
     const html = await render(`Le lecteur écrit data-video="aaaaaaaaaaa" et \`<a data-video="bbbbbbbbbbb">\`.\n\n    data-video="ccccccccccc"\n\n[x](https://example.com "data-video=\\"ddddddddddd\\"")\n\nhttps://youtu.be/${ID}`);
-    expect(videoIds(html)).toEqual([ID]);
+    expect(videoPlayers(html)).toEqual([{ id: ID, title: "Vidéo YouTube" }]);
+  });
+
+  it("gives each video once, with its link's text as written", async () => {
+    const html = await render(`[L'examen "AZ-104" & vous](https://youtu.be/${ID})\n\nhttps://youtu.be/${ID}\n\n[Shorts](https://www.youtube.com/shorts/aaaaaaaaaaa)`);
+    expect(videoPlayers(html)).toEqual([
+      { id: ID, title: `L'examen "AZ-104" & vous` },
+      { id: "aaaaaaaaaaa", title: "Shorts" },
+    ]);
+  });
+});
+
+describe("youTubeVideoIds", () => {
+  it("reads every YouTube link as the rendering does, bare www addresses and references included", () => {
+    const markdown = [
+      `www.youtube.com/watch?v=${ID}`,
+      "HTTPS://YOUTU.BE/aaaaaaaaaaa",
+      "Dans une phrase, [lien](https://www.youtube.com/shorts/bbbbbbbbbbb).",
+      "[ref]: https://youtu.be/ccccccccccc",
+      "`https://youtu.be/ddddddddddd` en code, et https://example.com/watch?v=eeeeeeeeeee",
+    ].join("\n\n");
+    expect(youTubeVideoIds(markdown).sort()).toEqual([ID, "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"].sort());
+  });
+
+  it("gives every video the rendering turns into a player", async () => {
+    for (const line of [`www.youtube.com/watch?v=${ID}`, `<https://youtu.be/${ID}>`]) {
+      const html = await render(line);
+      expect(videoPlayers(html).map((p) => p.id), line).toEqual([ID]);
+      expect(youTubeVideoIds(line), line).toEqual([ID]);
+    }
   });
 });
 

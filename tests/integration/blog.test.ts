@@ -181,8 +181,9 @@ describe("blog for readers", () => {
 describe("blog videos", () => {
   it("lists the YouTube videos of the posts, drafts included, from their links", async () => {
     await saveBlogPost(db, adminId, input("with-video", { body: { en: "Watch:\n\nhttps://youtu.be/dQw4w9XgXcQ", fr: "[▶ Vidéo](https://www.youtube.com/watch?v=ab_cdefghij&t=3)" } }));
+    await saveBlogPost(db, adminId, input("bare-www", { body: { en: "www.youtube.com/watch?v=wwwwwwwwwww", fr: "Texte." } }));
     await saveBlogPost(db, adminId, input("no-video", { body: { en: "https://example.com/watch?v=zzzzzzzzzzz and plain zzzzzzzzzzz", fr: "Texte." } }));
-    expect([...(await blogVideoIds(db))].sort()).toEqual(["ab_cdefghij", "dQw4w9XgXcQ"]);
+    expect([...(await blogVideoIds(db))].sort()).toEqual(["ab_cdefghij", "dQw4w9XgXcQ", "wwwwwwwwwww"]);
   });
 
   it("reads the list again only for a video it lacks, at most every 30 seconds", async () => {

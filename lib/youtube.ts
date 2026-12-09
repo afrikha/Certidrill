@@ -45,12 +45,28 @@ export const thumbnailPath = (id: string) => `/api/video-thumbnails/${id}`;
 /** The thumbnail on YouTube: fetched by Certidrill's server, and named in the structured data. */
 export const youTubeThumbnailUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/** An attribute value as the rendering wrote it, read back as text. */
+function unescapeAttribute(value: string): string {
+  return value.replaceAll(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity: string, ref: string) => {
+    if (ref.startsWith("#x") || ref.startsWith("#X")) return String.fromCodePoint(Number.parseInt(ref.slice(2), 16));
+    if (ref.startsWith("#")) return String.fromCodePoint(Number.parseInt(ref.slice(1), 10));
+    return ENTITIES[ref.toLowerCase()] ?? entity;
+  });
+}
+
 /**
- * The video ids of a rendered post, in order and once each: the data-video
- * attribute of its players' links. Only a real <a> tag counts: the rendering
- * writes "<" in text and code as "&#x3C;", and a quote in an attribute as
- * "&#x22;", so a text that reads data-video="…" is no player.
+ * The players of a rendered post, in order and once each video: the
+ * data-video and data-title attributes of their links (lib/markdown.ts
+ * videoPlayer). Only a real <a> tag counts: the rendering writes "<" in text
+ * and code as "&#x3C;", and a quote in an attribute as "&#x22;", so a text
+ * that reads data-video="…" is no player.
  */
-export function videoIds(html: string): string[] {
-  return [...new Set([...html.matchAll(/<a [^>]*?\bdata-video="([A-Za-z0-9_-]{11})"/g)].map((m) => m[1] ?? ""))].filter(Boolean);
+export function videoPlayers(html: string): { id: string; title: string }[] {
+  const players = new Map<string, string>();
+  for (const [, id, title] of html.matchAll(/<a [^>]*?\bdata-video="([A-Za-z0-9_-]{11})" data-title="([^"]*)"/g)) {
+    if (id && !players.has(id)) players.set(id, unescapeAttribute(title ?? ""));
+  }
+  return [...players].map(([id, title]) => ({ id, title }));
 }

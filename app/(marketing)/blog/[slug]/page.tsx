@@ -10,7 +10,7 @@ import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
 import { BLOG_PATH, blogPostPath, localizedPath } from "@/lib/i18n/routing";
 import { SHARE_IMAGE } from "@/lib/share-image";
 import { SITE_NAME, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
-import { embedUrl, videoIds, watchUrl, youTubeThumbnailUrl } from "@/lib/youtube";
+import { embedUrl, videoPlayers, youTubeThumbnailUrl } from "@/lib/youtube";
 import { buttonClasses } from "@/components/ui/button";
 import { CodeCopy } from "@/components/course/code-copy";
 import { VideoPlayers } from "@/components/blog/video-players";
@@ -47,9 +47,10 @@ export async function generateMetadata({ params }: Readonly<Params>): Promise<Me
 
 /**
  * schema.org: the post, its publisher (the site, no person named), where it
- * sits, and its YouTube videos (named after the post, dated by its publication).
+ * sits, and its YouTube videos: each named by its link (the post's title for a
+ * bare address), described and dated by the post, with its player's address.
  */
-function structuredData(locale: Locale, post: { slug: string; title: string; description: string; publishedAt: Date; updatedAt: Date }, blogName: string, videos: string[]) {
+function structuredData(locale: Locale, post: { slug: string; title: string; description: string; publishedAt: Date; updatedAt: Date }, blogName: string, videos: { id: string; name: string }[]) {
   const base = siteUrl();
   const url = (path: string) => (base ? new URL(path, base).href : path);
   const organization = `${base?.origin ?? ""}/#organization`;
@@ -79,14 +80,13 @@ function structuredData(locale: Locale, post: { slug: string; title: string; des
           { "@type": "ListItem", position: 3, name: post.title, item: page },
         ],
       },
-      ...videos.map((id) => ({
+      ...videos.map(({ id, name }) => ({
         "@type": "VideoObject",
-        name: post.title,
+        name,
         description: post.description,
         thumbnailUrl: youTubeThumbnailUrl(id),
         uploadDate: post.publishedAt.toISOString(),
         embedUrl: embedUrl(id),
-        contentUrl: watchUrl(id),
       })),
     ],
   };
@@ -114,10 +114,12 @@ export default async function BlogPostPage({ params }: Readonly<Params>) {
     video: { play: (title) => t("videoPlay", { title }), fallback: t("videoFallback"), notice: t("videoNotice") },
   });
   const updated = post.updatedAt.getTime() - post.publishedAt.getTime() > 24 * 3600 * 1000;
+  // A video given by its address alone is named after the post.
+  const videos = videoPlayers(html).map(({ id, title }) => ({ id, name: title === t("videoFallback") ? post.title : title }));
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-16">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData(locale, post, t("title"), videoIds(html))) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData(locale, post, t("title"), videos)) }} />
       <nav aria-label={t("breadcrumb")} className="text-sm">
         <Link href={localizedPath(locale, BLOG_PATH)} className="text-primary underline">← {t("allPosts")}</Link>
       </nav>

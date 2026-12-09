@@ -12,7 +12,7 @@ import { audit } from "@/lib/audit";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { isBlogSlug } from "@/lib/i18n/routing";
 import { BLOG_LIMITS } from "@/lib/blog-limits";
-import { youTubeVideoId } from "@/lib/youtube";
+import { youTubeVideoIds } from "@/lib/markdown-links";
 
 export { BLOG_LIMITS, isBlogSlug };
 
@@ -200,7 +200,7 @@ export async function hasPublishedPosts(db: PrismaClient, locale: Locale, now = 
 
 /**
  * The YouTube videos of the posts, drafts included (for the back-office
- * preview): every link whose address names one (lib/youtube.ts). The only
+ * preview), read as the rendering reads their links (lib/markdown-links.ts). The only
  * videos whose thumbnail the site fetches (lib/video-thumbnails.ts).
  */
 export async function blogVideoIds(db: PrismaClient): Promise<Set<string>> {
@@ -208,10 +208,7 @@ export async function blogVideoIds(db: PrismaClient): Promise<Set<string>> {
   const ids = new Set<string>();
   for (const { body } of rows) {
     for (const text of Object.values(asText(body))) {
-      for (const [url] of (text ?? "").matchAll(/https?:\/\/[^\s<>()[\]"']+/g)) {
-        const id = youTubeVideoId(url);
-        if (id) ids.add(id);
-      }
+      for (const id of youTubeVideoIds(text ?? "")) ids.add(id);
     }
   }
   return ids;

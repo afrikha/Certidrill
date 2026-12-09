@@ -147,12 +147,11 @@ test.describe.serial("blog", () => {
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "null");
     expect(ld["@graph"].at(-1)).toEqual({
       "@type": "VideoObject",
-      name: "Une vidéo AZ-104",
+      name: "Regarder la vidéo",
       description: "Un article avec une vidéo.",
       thumbnailUrl: `https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`,
       uploadDate: "2026-12-01T09:00:00.000Z",
       embedUrl: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}`,
-      contentUrl: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
     });
     expect((await page.request.get("/api/video-thumbnails/not-an-id")).status()).toBe(404);
     expect(thirdParty).toEqual([]);
