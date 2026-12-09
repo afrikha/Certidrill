@@ -161,7 +161,7 @@ test.describe.serial("blog", () => {
     expect((await page.request.get("/api/video-thumbnails/not-an-id")).status()).toBe(404);
     const draft = await page.request.get("/api/video-thumbnails/draftvideo1");
     expect(draft.status()).toBe(404);
-    expect(draft.headers()["cache-control"]).toBe("private, no-store");
+    expect(draft.headers()["cache-control"]).toBe("no-store");
     expect(thirdParty).toEqual([]);
 
     await play.click();

@@ -19,7 +19,8 @@ export async function GET(_request: Request, { params }: Readonly<{ params: Prom
     draft = true;
     return (await auth())?.user?.role === "admin";
   });
-  const cache = draft ? "private, no-store" : null;
-  if (!thumbnail) return new Response(null, { status: 404, headers: { "Cache-Control": cache ?? "public, max-age=300" } });
-  return new Response(thumbnail.body, { headers: { "Content-Type": thumbnail.type, "Cache-Control": cache ?? "public, max-age=86400" } });
+  // A 404 is not kept: a video just added to a post gets its thumbnail at once (the list is read again within 30 s).
+  if (!thumbnail) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+  // An hour at most: a video taken out of its posts stops being shown soon after.
+  return new Response(thumbnail.body, { headers: { "Content-Type": thumbnail.type, "Cache-Control": draft ? "private, no-store" : "public, max-age=3600" } });
 }

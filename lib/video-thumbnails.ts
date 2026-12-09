@@ -69,8 +69,8 @@ async function readCapped(res: Response): Promise<ArrayBuffer | null> {
 }
 
 async function download(id: string): Promise<Thumbnail | null> {
-  const res = await fetch(youTubeThumbnailUrl(id), { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error", cache: "no-store" });
-  // An unknown video: YouTube answers 404 with a placeholder.
+  const res = await fetch(youTubeThumbnailUrl(id), { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual", cache: "no-store" });
+  // An unknown video: YouTube answers 404 with a placeholder. A redirect is not followed: no thumbnail, and no error to log.
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || !/^image\/(jpeg|png|webp)$/.test(type)) {
     await res.body?.cancel();

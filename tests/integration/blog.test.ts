@@ -192,7 +192,7 @@ describe("blog videos", () => {
     expect((await blogVideoIds(db, new Date(Date.now() + 7_200_000))).get("ssssssssssS")).toBe("published");
   });
 
-  it("reads the list again only for a video it lacks or holds as a draft, at most every 30 seconds", async () => {
+  it("reads the list again at most every 30 seconds, for every video", async () => {
     forgetBlogVideos();
     const t0 = Date.now();
     expect(await blogVideo(db, "dQw4w9XgXcQ", t0)).toBeNull();
@@ -205,6 +205,10 @@ describe("blog videos", () => {
     // Out at its date: known as published at the next reading.
     expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 62_000)).toBe("published");
     expect(await blogVideo(db, "aaaaaaaaaaa", t0 + 70_000)).toBeNull();
+    // Taken out of its post: no longer served once the list is read again.
+    await db.blogPost.update({ where: { id: post.id }, data: { body: { en: "No video.", fr: "Texte." } } });
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 80_000)).toBe("published");
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 101_000)).toBeNull();
     forgetBlogVideos();
   });
 });

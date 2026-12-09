@@ -42,13 +42,13 @@ describe("YouTube players in blog posts", () => {
     expect(html).not.toMatch(/ytimg|<iframe/);
     expect(html).toContain("<p>Intro.</p>");
     expect(html).toContain("<p>Suite.</p>");
-    expect(videoPlayers(html)).toEqual([{ id: ID, title: "Regarder la vidéo" }]);
+    expect(videoPlayers(html)).toEqual([{ id: ID, title: "Regarder la vidéo", named: true }]);
   });
 
   it("names a video given by its address alone with the fallback", async () => {
     for (const line of [`https://www.youtube.com/watch?v=${ID}`, `https://youtu.be/${ID}`, `https://www.youtube.com/shorts/${ID}`, `<https://youtu.be/${ID}>`]) {
       const html = await render(line);
-      expect(html, line).toContain(`data-video="${ID}" data-title="Vidéo YouTube" aria-label="Lire la vidéo : Vidéo YouTube"`);
+      expect(html, line).toContain(`data-video="${ID}" data-title="Vidéo YouTube" data-untitled="" aria-label="Lire la vidéo : Vidéo YouTube"`);
     }
   });
 
@@ -81,14 +81,22 @@ describe("YouTube players in blog posts", () => {
 describe("videoPlayers", () => {
   it("reads the players only, not a text or code that looks like one", async () => {
     const html = await render(`Le lecteur écrit data-video="aaaaaaaaaaa" et \`<a data-video="bbbbbbbbbbb">\`.\n\n    data-video="ccccccccccc"\n\n[x](https://example.com "data-video=\\"ddddddddddd\\"")\n\nhttps://youtu.be/${ID}`);
-    expect(videoPlayers(html)).toEqual([{ id: ID, title: "Vidéo YouTube" }]);
+    expect(videoPlayers(html)).toEqual([{ id: ID, title: "Vidéo YouTube", named: false }]);
   });
 
   it("gives each video once, with its link's text as written", async () => {
     const html = await render(`[L'examen "AZ-104" & vous](https://youtu.be/${ID})\n\nhttps://youtu.be/${ID}\n\n[Shorts](https://www.youtube.com/shorts/aaaaaaaaaaa)`);
     expect(videoPlayers(html)).toEqual([
-      { id: ID, title: `L'examen "AZ-104" & vous` },
-      { id: "aaaaaaaaaaa", title: "Shorts" },
+      { id: ID, title: `L'examen "AZ-104" & vous`, named: true },
+      { id: "aaaaaaaaaaa", title: "Shorts", named: true },
+    ]);
+  });
+
+  it("tells a link whose text is the fallback from a bare address", async () => {
+    const html = await render(`[Vidéo YouTube](https://youtu.be/${ID})\n\nhttps://youtu.be/aaaaaaaaaaa`);
+    expect(videoPlayers(html)).toEqual([
+      { id: ID, title: "Vidéo YouTube", named: true },
+      { id: "aaaaaaaaaaa", title: "Vidéo YouTube", named: false },
     ]);
   });
 });
@@ -133,7 +141,7 @@ describe("videoThumbnail", () => {
     expect(new Uint8Array(first!.body)).toEqual(new Uint8Array([1, 2, 3]));
     expect(second).toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "error" })]);
+    expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "manual" })]);
   });
 
   it("asks whether the requester may see the video on every request, a thumbnail in memory included", async () => {
@@ -189,7 +197,12 @@ describe("videoThumbnail", () => {
       throw new Error("offline");
     });
     expect(await videoThumbnail(ID, known, later(4))).toBeNull();
+    expect(errors).toHaveBeenCalledTimes(1);
+    // A redirect is not followed, and is no error.
+    fetchMock.mockImplementationOnce(async () => new Response(null, { status: 302, headers: { location: "https://example.com/" } }));
+    expect(await videoThumbnail(ID, known, later(5))).toBeNull();
+    expect(errors).toHaveBeenCalledTimes(1);
     errors.mockRestore();
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 });

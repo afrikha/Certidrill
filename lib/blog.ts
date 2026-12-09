@@ -221,21 +221,20 @@ export async function blogVideoIds(db: PrismaClient, now = new Date()): Promise<
   return ids;
 }
 
-/** How long the list of the posts' videos is trusted before a video it lacks makes it read again. */
+/** How long the list of the posts' videos is trusted before it is read again. */
 const VIDEO_LIST_MS = 30_000;
 let videoList: { ids: Map<string, BlogVideo>; at: number } | null = null;
 let videoListLoading: Promise<Map<string, BlogVideo>> | null = null;
 
 /**
  * Where a post holds this video, or null. The list is kept in memory and read
- * again only for a video it lacks or holds as a draft (a scheduled post comes
- * out), at most once every VIDEO_LIST_MS: a made-up id costs no query, and a
- * video just added or just published is known within that time.
+ * again at most once every VIDEO_LIST_MS, by one request for all: a made-up
+ * id costs no query of its own, and a video just added, published (a
+ * scheduled post comes out), put back in draft or taken out is known as such
+ * within that time.
  */
 export async function blogVideo(db: PrismaClient, id: string, now = Date.now()): Promise<BlogVideo | null> {
-  const known = videoList?.ids.get(id);
-  if (known === "published") return known;
-  if (videoList && now - videoList.at < VIDEO_LIST_MS) return known ?? null;
+  if (videoList && now - videoList.at < VIDEO_LIST_MS) return videoList.ids.get(id) ?? null;
   videoListLoading ??= blogVideoIds(db, new Date(now))
     .then((ids) => {
       videoList = { ids, at: now };

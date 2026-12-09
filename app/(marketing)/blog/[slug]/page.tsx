@@ -115,7 +115,7 @@ export default async function BlogPostPage({ params }: Readonly<Params>) {
   });
   const updated = post.updatedAt.getTime() - post.publishedAt.getTime() > 24 * 3600 * 1000;
   // A video given by its address alone is named after the post.
-  const videos = videoPlayers(html).map(({ id, title }) => ({ id, name: title === t("videoFallback") ? post.title : title }));
+  const videos = videoPlayers(html).map(({ id, title, named }) => ({ id, name: named ? title : post.title }));
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-16">

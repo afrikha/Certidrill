@@ -59,14 +59,15 @@ function unescapeAttribute(value: string): string {
 /**
  * The players of a rendered post, in order and once each video: the
  * data-video and data-title attributes of their links (lib/markdown.ts
- * videoPlayer). Only a real <a> tag counts: the rendering writes "<" in text
+ * videoPlayer), and whether that title is the link's text (`named`) or the
+ * fallback of a bare address (data-untitled). Only a real <a> tag counts: the rendering writes "<" in text
  * and code as "&#x3C;", and a quote in an attribute as "&#x22;", so a text
  * that reads data-video="…" is no player.
  */
-export function videoPlayers(html: string): { id: string; title: string }[] {
-  const players = new Map<string, string>();
-  for (const [, id, title] of html.matchAll(/<a [^>]*?\bdata-video="([A-Za-z0-9_-]{11})" data-title="([^"]*)"/g)) {
-    if (id && !players.has(id)) players.set(id, unescapeAttribute(title ?? ""));
+export function videoPlayers(html: string): { id: string; title: string; named: boolean }[] {
+  const players = new Map<string, { id: string; title: string; named: boolean }>();
+  for (const [, id, title, untitled] of html.matchAll(/<a [^>]*?\bdata-video="([A-Za-z0-9_-]{11})" data-title="([^"]*)"( data-untitled="")?/g)) {
+    if (id && !players.has(id)) players.set(id, { id, title: unescapeAttribute(title ?? ""), named: !untitled });
   }
-  return [...players].map(([id, title]) => ({ id, title }));
+  return [...players.values()];
 }
