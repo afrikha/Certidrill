@@ -106,18 +106,16 @@ describe("videoThumbnail", () => {
     expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "error" })]);
   });
 
-  it("calls no one for an invalid id or a video in no post, and asks again only after a few minutes", async () => {
+  it("calls no one for an invalid id or a video in no post", async () => {
     const fetchMock = vi.fn(async () => jpeg([1]));
     vi.stubGlobal("fetch", fetchMock);
     expect(await videoThumbnail("../../etc/pa", known)).toBeNull();
     expect(known).not.toHaveBeenCalled();
-    const other = "aaaaaaaaaaa";
-    const t0 = Date.parse("2026-12-09T10:00:00Z");
-    expect(await videoThumbnail(other, known, t0)).toBeNull();
-    expect(await videoThumbnail(other, known, t0 + 60_000)).toBeNull();
-    expect(known).toHaveBeenCalledTimes(1);
-    expect(await videoThumbnail(other, known, t0 + 6 * 60_000)).toBeNull();
-    expect(known).toHaveBeenCalledTimes(2);
+    expect(await videoThumbnail("aaaaaaaaaaa", known)).toBeNull();
+    expect(known).toHaveBeenCalledWith("aaaaaaaaaaa");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await videoThumbnail(ID, async () => Promise.reject(new Error("db down")))).toBeNull();
+    errors.mockRestore();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

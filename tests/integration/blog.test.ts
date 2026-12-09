@@ -13,7 +13,9 @@ import { createUser } from "@/lib/users";
 import {
   BLOG_PAGE_SIZE,
   BlogError,
-  blogMentionsVideo,
+  blogVideoIds,
+  forgetBlogVideos,
+  isBlogVideo,
   blogPostsForAdmin,
   deleteBlogPost,
   hasPublishedPosts,
@@ -177,14 +179,21 @@ describe("blog for readers", () => {
 });
 
 describe("blog videos", () => {
-  it("knows the YouTube ids its posts hold, drafts included, and no other", async () => {
-    await saveBlogPost(db, adminId, input("with-video", { body: { en: "Watch:\n\nhttps://youtu.be/dQw4w9XgXcQ", fr: "Texte." } }));
-    await saveBlogPost(db, adminId, input("other-video", { body: { en: "https://youtu.be/ab_cdefghij", fr: "Texte." } }));
-    expect(await blogMentionsVideo(db, "dQw4w9XgXcQ")).toBe(true);
-    expect(await blogMentionsVideo(db, "ab_cdefghij")).toBe(true);
-    // "_" is no wildcard: a made-up id with "_" where a post has another character is unknown.
-    expect(await blogMentionsVideo(db, "dQw4w9_gXcQ")).toBe(false);
-    expect(await blogMentionsVideo(db, "aaaaaaaaaaa")).toBe(false);
-    expect(await blogMentionsVideo(db, "%")).toBe(false);
+  it("lists the YouTube videos of the posts, drafts included, from their links", async () => {
+    await saveBlogPost(db, adminId, input("with-video", { body: { en: "Watch:\n\nhttps://youtu.be/dQw4w9XgXcQ", fr: "[▶ Vidéo](https://www.youtube.com/watch?v=ab_cdefghij&t=3)" } }));
+    await saveBlogPost(db, adminId, input("no-video", { body: { en: "https://example.com/watch?v=zzzzzzzzzzz and plain zzzzzzzzzzz", fr: "Texte." } }));
+    expect([...(await blogVideoIds(db))].sort()).toEqual(["ab_cdefghij", "dQw4w9XgXcQ"]);
+  });
+
+  it("reads the list again only for a video it lacks, at most every 30 seconds", async () => {
+    forgetBlogVideos();
+    const t0 = Date.parse("2026-12-09T10:00:00Z");
+    expect(await isBlogVideo(db, "dQw4w9XgXcQ", t0)).toBe(false);
+    await saveBlogPost(db, adminId, input("later-video", { body: { en: "https://youtu.be/dQw4w9XgXcQ", fr: "Texte." } }));
+    // Within 30 s, the list in memory answers: no query for any id.
+    expect(await isBlogVideo(db, "dQw4w9XgXcQ", t0 + 10_000)).toBe(false);
+    expect(await isBlogVideo(db, "dQw4w9XgXcQ", t0 + 31_000)).toBe(true);
+    expect(await isBlogVideo(db, "aaaaaaaaaaa", t0 + 40_000)).toBe(false);
+    forgetBlogVideos();
   });
 });

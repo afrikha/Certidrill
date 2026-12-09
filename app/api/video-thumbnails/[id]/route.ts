@@ -1,4 +1,4 @@
-import { blogMentionsVideo } from "@/lib/blog";
+import { isBlogVideo } from "@/lib/blog";
 import { prisma } from "@/lib/db";
 import { videoThumbnail } from "@/lib/video-thumbnails";
 
@@ -10,7 +10,7 @@ import { videoThumbnail } from "@/lib/video-thumbnails";
  */
 export async function GET(_request: Request, { params }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
-  const thumbnail = await videoThumbnail(id, (v) => blogMentionsVideo(prisma, v));
+  const thumbnail = await videoThumbnail(id, (v) => isBlogVideo(prisma, v));
   if (!thumbnail) return new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=300" } });
   return new Response(thumbnail.body, { headers: { "Content-Type": thumbnail.type, "Cache-Control": "public, max-age=86400" } });
 }

@@ -7,8 +7,8 @@ import { VIDEO_ID, youTubeThumbnailUrl } from "@/lib/youtube";
  * (app/api/video-thumbnails/[id]/route.ts): the server fetches them from
  * i.ytimg.com, so that a reader's browser calls YouTube only when they start a
  * video. Only the videos of the blog's posts are fetched (`known`); kept in
- * memory, a bounded number of them. An id that gave nothing (not in a post,
- * unknown to YouTube, a failure) is not asked again for a few minutes.
+ * memory, a bounded number of them. A video whose download gave nothing
+ * (unknown to YouTube, a failure) is not asked again for a few minutes.
  */
 const MAX_ENTRIES = 200;
 const MAX_MISSES = 1_000;
@@ -23,7 +23,7 @@ export interface Thumbnail {
 
 /** Thumbnails, and downloads in flight. */
 const thumbnails = new Map<string, Promise<Thumbnail | null>>();
-/** Ids that gave nothing, until when they are not asked again. */
+/** Videos whose download gave nothing, until when they are not asked again. */
 const misses = new Map<string, number>();
 
 /** The body, or null past MAX_BYTES: read piece by piece, never more than that kept. */
@@ -71,19 +71,33 @@ function miss(id: string, now: number): null {
 }
 
 /**
- * The thumbnail of a video of the blog (`known` tells), or null for an invalid
- * id, a video in no post, a video unknown to YouTube or a failure.
+ * The thumbnail of a video of the blog (`known` tells, without a query for a
+ * made-up id: lib/blog.ts isBlogVideo), or null for an invalid id, a video in
+ * no post, a video unknown to YouTube or a failure.
  */
 export function videoThumbnail(id: string, known: (id: string) => Promise<boolean>, now = Date.now()): Promise<Thumbnail | null> {
   if (!VIDEO_ID.test(id)) return Promise.resolve(null);
   const hit = thumbnails.get(id);
   if (hit) return hit;
   if ((misses.get(id) ?? 0) > now) return Promise.resolve(null);
-  const thumbnail = (async () => ((await known(id)) ? download(id) : null))().catch((err: unknown) => {
+  return known(id).then(
+    (ok) => (ok ? fetchOnce(id, now) : null),
+    (err: unknown) => {
+      logError("blog.video_thumbnail", err, { id });
+      return null;
+    },
+  );
+}
+
+/** The download of a video of the blog, shared by the requests that ask for it meanwhile. */
+function fetchOnce(id: string, now: number): Promise<Thumbnail | null> {
+  const pending = thumbnails.get(id);
+  if (pending) return pending;
+  const thumbnail = download(id).catch((err: unknown) => {
     logError("blog.video_thumbnail", err, { id });
     return null;
   });
-  // Only thumbnails are kept: an id that gave nothing waits MISS_MS before it is asked again.
+  // Only thumbnails are kept: a download that gave nothing waits MISS_MS before it is tried again.
   void thumbnail.then((t) => {
     if (t) return;
     thumbnails.delete(id);

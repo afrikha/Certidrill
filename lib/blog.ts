@@ -12,7 +12,7 @@ import { audit } from "@/lib/audit";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { isBlogSlug } from "@/lib/i18n/routing";
 import { BLOG_LIMITS } from "@/lib/blog-limits";
-import { VIDEO_ID } from "@/lib/youtube";
+import { youTubeVideoId } from "@/lib/youtube";
 
 export { BLOG_LIMITS, isBlogSlug };
 
@@ -199,15 +199,51 @@ export async function hasPublishedPosts(db: PrismaClient, locale: Locale, now = 
 }
 
 /**
- * Whether a post, draft or published, holds this YouTube video id: the only
- * videos whose thumbnail the site fetches (lib/video-thumbnails.ts), so that a
- * made-up id makes it call no one. "_" is a LIKE wildcard: escaped.
+ * The YouTube videos of the posts, drafts included (for the back-office
+ * preview): every link whose address names one (lib/youtube.ts). The only
+ * videos whose thumbnail the site fetches (lib/video-thumbnails.ts).
  */
-export async function blogMentionsVideo(db: PrismaClient, id: string): Promise<boolean> {
-  if (!VIDEO_ID.test(id)) return false;
-  const pattern = `%${id.replaceAll("_", String.raw`\_`)}%`;
-  const rows = await db.$queryRaw<unknown[]>`SELECT 1 FROM blog_post WHERE body::text LIKE ${pattern} LIMIT 1`;
-  return rows.length > 0;
+export async function blogVideoIds(db: PrismaClient): Promise<Set<string>> {
+  const rows = await db.blogPost.findMany({ select: { body: true } });
+  const ids = new Set<string>();
+  for (const { body } of rows) {
+    for (const text of Object.values(asText(body))) {
+      for (const [url] of (text ?? "").matchAll(/https?:\/\/[^\s<>()[\]"']+/g)) {
+        const id = youTubeVideoId(url);
+        if (id) ids.add(id);
+      }
+    }
+  }
+  return ids;
+}
+
+/** How long the list of the posts' videos is trusted before a video it lacks makes it read again. */
+const VIDEO_LIST_MS = 30_000;
+let videoList: { ids: Set<string>; at: number } | null = null;
+let videoListLoading: Promise<Set<string>> | null = null;
+
+/**
+ * Whether a post holds this video. The list is kept in memory and read again
+ * only for a video it lacks, at most once every VIDEO_LIST_MS: a made-up id
+ * costs no query, and a video just added to a post is known within that time.
+ */
+export async function isBlogVideo(db: PrismaClient, id: string, now = Date.now()): Promise<boolean> {
+  if (videoList?.ids.has(id)) return true;
+  if (videoList && now - videoList.at < VIDEO_LIST_MS) return false;
+  videoListLoading ??= blogVideoIds(db)
+    .then((ids) => {
+      videoList = { ids, at: now };
+      return ids;
+    })
+    .finally(() => {
+      videoListLoading = null;
+    });
+  return (await videoListLoading).has(id);
+}
+
+/** For the tests: forgets the list of the posts' videos. */
+export function forgetBlogVideos(): void {
+  videoList = null;
 }
 
 /** Every visible post, for the sitemap: its slug, languages and last change. */
