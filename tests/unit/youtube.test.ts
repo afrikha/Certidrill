@@ -136,6 +136,26 @@ describe("videoThumbnail", () => {
     expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "error" })]);
   });
 
+  it("asks whether the requester may see the video on every request, a thumbnail in memory included", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jpeg([1, 2, 3])));
+    expect(await videoThumbnail(ID, known)).not.toBeNull();
+    expect(await videoThumbnail(ID, async () => false)).toBeNull();
+    expect(known).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps at most 16 MB of thumbnails, dropping the oldest", async () => {
+    const fetchMock = vi.fn(async () => jpeg(new Uint8Array(500 * 1024)));
+    vi.stubGlobal("fetch", fetchMock);
+    const ids = Array.from({ length: 40 }, (_, i) => `video${String(i).padStart(6, "0")}`);
+    for (const id of ids) expect(await videoThumbnail(id, async () => true)).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(40);
+    // 32 of 500 KB fit in 16 MB: the newest is in memory, the oldest is downloaded again.
+    await videoThumbnail(ids[39]!, async () => true);
+    expect(fetchMock).toHaveBeenCalledTimes(40);
+    await videoThumbnail(ids[0]!, async () => true);
+    expect(fetchMock).toHaveBeenCalledTimes(41);
+  });
+
   it("calls no one for an invalid id or a video in no post", async () => {
     const fetchMock = vi.fn(async () => jpeg([1]));
     vi.stubGlobal("fetch", fetchMock);

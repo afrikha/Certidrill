@@ -7,7 +7,8 @@ import { loginAsAdmin } from "./helpers";
  * the back-office, previewed, published at once (no deployment), then read on
  * /en/blog and /fr/blog with its canonical, hreflang and structured data, in
  * the sitemap; a post in English only reached from the French address; a post
- * put back in draft gone; a YouTube player that calls YouTube only on click.
+ * put back in draft gone; a YouTube player that calls YouTube only on click
+ * (and a draft's video thumbnail kept from readers).
  * The posts are removed at the end: other pages keep
  * their header without the Blog link.
  */
@@ -128,6 +129,10 @@ test.describe.serial("blog", () => {
     await db.blogPost.create({
       data: { slug: VIDEO, title: { fr: "Une vidéo AZ-104" }, description: { fr: "Un article avec une vidéo." }, body: { fr: body }, languages: ["fr"], status: "published", publishedAt: new Date("2026-12-01T09:00:00Z") },
     });
+    // A video only in a draft: its thumbnail is for the back-office alone.
+    await db.blogPost.create({
+      data: { slug: `${VIDEO}-draft`, title: { fr: "Brouillon" }, description: { fr: "Brouillon." }, body: { fr: "https://youtu.be/draftvideo1" }, languages: ["fr"], status: "draft" },
+    });
     const thirdParty: string[] = [];
     page.on("request", (r) => {
       if (/youtube|ytimg|googlevideo/.test(new URL(r.url()).hostname)) thirdParty.push(r.url());
@@ -154,6 +159,9 @@ test.describe.serial("blog", () => {
       embedUrl: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}`,
     });
     expect((await page.request.get("/api/video-thumbnails/not-an-id")).status()).toBe(404);
+    const draft = await page.request.get("/api/video-thumbnails/draftvideo1");
+    expect(draft.status()).toBe(404);
+    expect(draft.headers()["cache-control"]).toBe("private, no-store");
     expect(thirdParty).toEqual([]);
 
     await play.click();

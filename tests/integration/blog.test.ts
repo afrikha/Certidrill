@@ -15,7 +15,7 @@ import {
   BlogError,
   blogVideoIds,
   forgetBlogVideos,
-  isBlogVideo,
+  blogVideo,
   blogPostsForAdmin,
   deleteBlogPost,
   hasPublishedPosts,
@@ -179,22 +179,32 @@ describe("blog for readers", () => {
 });
 
 describe("blog videos", () => {
-  it("lists the YouTube videos of the posts, drafts included, from their links", async () => {
+  it("lists the YouTube videos of the posts from their links, published or only in drafts", async () => {
     await saveBlogPost(db, adminId, input("with-video", { body: { en: "Watch:\n\nhttps://youtu.be/dQw4w9XgXcQ", fr: "[▶ Vidéo](https://www.youtube.com/watch?v=ab_cdefghij&t=3)" } }));
     await saveBlogPost(db, adminId, input("bare-www", { body: { en: "www.youtube.com/watch?v=wwwwwwwwwww", fr: "Texte." } }));
     await saveBlogPost(db, adminId, input("no-video", { body: { en: "https://example.com/watch?v=zzzzzzzzzzz and plain zzzzzzzzzzz", fr: "Texte." } }));
-    expect([...(await blogVideoIds(db))].sort()).toEqual(["ab_cdefghij", "dQw4w9XgXcQ", "wwwwwwwwwww"]);
+    const out = await saveBlogPost(db, adminId, input("out", { body: { en: "https://youtu.be/dQw4w9XgXcQ", fr: "Texte." } }));
+    await setBlogStatus(db, adminId, out.id, "published");
+    const soon = await saveBlogPost(db, adminId, input("soon", { body: { en: "https://youtu.be/ssssssssssS", fr: "Texte." } }));
+    await setBlogStatus(db, adminId, soon.id, "published", new Date(Date.now() + 3_600_000));
+    // dQw4w9XgXcQ is in a draft and in a published post: published wins.
+    expect(Object.fromEntries([...(await blogVideoIds(db))].sort())).toEqual({ ab_cdefghij: "draft", dQw4w9XgXcQ: "published", ssssssssssS: "draft", wwwwwwwwwww: "draft" });
+    expect((await blogVideoIds(db, new Date(Date.now() + 7_200_000))).get("ssssssssssS")).toBe("published");
   });
 
-  it("reads the list again only for a video it lacks, at most every 30 seconds", async () => {
+  it("reads the list again only for a video it lacks or holds as a draft, at most every 30 seconds", async () => {
     forgetBlogVideos();
-    const t0 = Date.parse("2026-12-09T10:00:00Z");
-    expect(await isBlogVideo(db, "dQw4w9XgXcQ", t0)).toBe(false);
-    await saveBlogPost(db, adminId, input("later-video", { body: { en: "https://youtu.be/dQw4w9XgXcQ", fr: "Texte." } }));
+    const t0 = Date.now();
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0)).toBeNull();
+    const post = await saveBlogPost(db, adminId, input("later-video", { body: { en: "https://youtu.be/dQw4w9XgXcQ", fr: "Texte." } }));
     // Within 30 s, the list in memory answers: no query for any id.
-    expect(await isBlogVideo(db, "dQw4w9XgXcQ", t0 + 10_000)).toBe(false);
-    expect(await isBlogVideo(db, "dQw4w9XgXcQ", t0 + 31_000)).toBe(true);
-    expect(await isBlogVideo(db, "aaaaaaaaaaa", t0 + 40_000)).toBe(false);
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 10_000)).toBeNull();
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 31_000)).toBe("draft");
+    await setBlogStatus(db, adminId, post.id, "published", new Date(t0 + 50_000));
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 40_000)).toBe("draft");
+    // Out at its date: known as published at the next reading.
+    expect(await blogVideo(db, "dQw4w9XgXcQ", t0 + 62_000)).toBe("published");
+    expect(await blogVideo(db, "aaaaaaaaaaa", t0 + 70_000)).toBeNull();
     forgetBlogVideos();
   });
 });

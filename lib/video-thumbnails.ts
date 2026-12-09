@@ -6,11 +6,14 @@ import { VIDEO_ID, youTubeThumbnailUrl } from "@/lib/youtube";
  * YouTube thumbnails as Certidrill serves them to blog readers
  * (app/api/video-thumbnails/[id]/route.ts): the server fetches them from
  * i.ytimg.com, so that a reader's browser calls YouTube only when they start a
- * video. Only the videos of the blog's posts are fetched (`known`); kept in
- * memory, a bounded number of them. A video whose download gave nothing
- * (unknown to YouTube, a failure) is not asked again for a few minutes.
+ * video. Only the videos the requester may see are served (`allowed`, asked
+ * on every request, the cached ones included); kept in memory, a bounded
+ * number of them and of bytes. A video whose download gave nothing (unknown
+ * to YouTube, a failure) is not asked again for a few minutes.
  */
 const MAX_ENTRIES = 200;
+/** Thumbnails kept in all; an hqdefault.jpg weighs some 20 KB, so this is reached only with unusual images. */
+const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 const MAX_MISSES = 1_000;
 const MISS_MS = 5 * 60_000;
 const MAX_BYTES = 512 * 1024;
@@ -23,8 +26,22 @@ export interface Thumbnail {
 
 /** Thumbnails, and downloads in flight. */
 const thumbnails = new Map<string, Promise<Thumbnail | null>>();
+/** The size of the thumbnails kept, and their total. */
+const sizes = new Map<string, number>();
+let totalBytes = 0;
 /** Videos whose download gave nothing, until when they are not asked again. */
 const misses = new Map<string, number>();
+
+function forget(id: string): void {
+  thumbnails.delete(id);
+  totalBytes -= sizes.get(id) ?? 0;
+  sizes.delete(id);
+}
+
+/** Drops the oldest thumbnails past MAX_ENTRIES or MAX_TOTAL_BYTES (the newest is kept). */
+function trim(): void {
+  while (thumbnails.size > 1 && (thumbnails.size > MAX_ENTRIES || totalBytes > MAX_TOTAL_BYTES)) forget(thumbnails.keys().next().value!);
+}
 
 /** The body, or null past MAX_BYTES: read piece by piece, never more than that kept. */
 async function readCapped(res: Response): Promise<ArrayBuffer | null> {
@@ -71,17 +88,15 @@ function miss(id: string, now: number): null {
 }
 
 /**
- * The thumbnail of a video of the blog (`known` tells, without a query for a
- * made-up id: lib/blog.ts isBlogVideo), or null for an invalid id, a video in
- * no post, a video unknown to YouTube or a failure.
+ * The thumbnail of a video the requester may see (`allowed` tells, without a
+ * query for a made-up id: app/api/video-thumbnails/[id]/route.ts), or null for
+ * an invalid id, a video they may not see, a video unknown to YouTube or a
+ * failure.
  */
-export function videoThumbnail(id: string, known: (id: string) => Promise<boolean>, now = Date.now()): Promise<Thumbnail | null> {
+export function videoThumbnail(id: string, allowed: (id: string) => Promise<boolean>, now = Date.now()): Promise<Thumbnail | null> {
   if (!VIDEO_ID.test(id)) return Promise.resolve(null);
-  const hit = thumbnails.get(id);
-  if (hit) return hit;
-  if ((misses.get(id) ?? 0) > now) return Promise.resolve(null);
-  return known(id).then(
-    (ok) => (ok ? fetchOnce(id, now) : null),
+  return allowed(id).then(
+    (ok) => (ok ? cached(id, now) : null),
     (err: unknown) => {
       logError("blog.video_thumbnail", err, { id });
       return null;
@@ -89,27 +104,36 @@ export function videoThumbnail(id: string, known: (id: string) => Promise<boolea
   );
 }
 
-/** The download of a video of the blog, shared by the requests that ask for it meanwhile. */
-function fetchOnce(id: string, now: number): Promise<Thumbnail | null> {
-  const pending = thumbnails.get(id);
-  if (pending) return pending;
+/** The thumbnail from memory, or its download, shared by the requests that ask for it meanwhile. */
+function cached(id: string, now: number): Promise<Thumbnail | null> {
+  const hit = thumbnails.get(id);
+  if (hit) return hit;
+  if ((misses.get(id) ?? 0) > now) return Promise.resolve(null);
   const thumbnail = download(id).catch((err: unknown) => {
     logError("blog.video_thumbnail", err, { id });
     return null;
   });
   // Only thumbnails are kept: a download that gave nothing waits MISS_MS before it is tried again.
   void thumbnail.then((t) => {
-    if (t) return;
-    thumbnails.delete(id);
-    miss(id, now);
+    if (thumbnails.get(id) !== thumbnail) return;
+    if (!t) {
+      thumbnails.delete(id);
+      miss(id, now);
+      return;
+    }
+    sizes.set(id, t.body.byteLength);
+    totalBytes += t.body.byteLength;
+    trim();
   });
   thumbnails.set(id, thumbnail);
-  if (thumbnails.size > MAX_ENTRIES) thumbnails.delete(thumbnails.keys().next().value!);
+  trim();
   return thumbnail;
 }
 
 /** For the tests: forgets every thumbnail and every miss. */
 export function clearVideoThumbnails(): void {
   thumbnails.clear();
+  sizes.clear();
+  totalBytes = 0;
   misses.clear();
 }

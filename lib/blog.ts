@@ -198,17 +198,24 @@ export async function hasPublishedPosts(db: PrismaClient, locale: Locale, now = 
   return (await db.blogPost.count({ where: { ...visible(now), languages: { has: locale } }, take: 1 })) > 0;
 }
 
+/** Where a video of the blog appears: in a post readers can see now, or only in drafts (and posts not yet out). */
+export type BlogVideo = "published" | "draft";
+
 /**
- * The YouTube videos of the posts, drafts included (for the back-office
- * preview), read as the rendering reads their links (lib/markdown-links.ts). The only
+ * The YouTube videos of the posts, read as the rendering reads their links
+ * (lib/markdown-links.ts): "published" for a video of a post readers can see
+ * now, "draft" for one only the back-office shows (its preview). The only
  * videos whose thumbnail the site fetches (lib/video-thumbnails.ts).
  */
-export async function blogVideoIds(db: PrismaClient): Promise<Set<string>> {
-  const rows = await db.blogPost.findMany({ select: { body: true } });
-  const ids = new Set<string>();
-  for (const { body } of rows) {
+export async function blogVideoIds(db: PrismaClient, now = new Date()): Promise<Map<string, BlogVideo>> {
+  const rows = await db.blogPost.findMany({ select: { body: true, status: true, publishedAt: true } });
+  const ids = new Map<string, BlogVideo>();
+  for (const { body, status, publishedAt } of rows) {
+    const kind: BlogVideo = status === "published" && wasSeen({ publishedAt }, now) ? "published" : "draft";
     for (const text of Object.values(asText(body))) {
-      for (const id of youTubeVideoIds(text ?? "")) ids.add(id);
+      for (const id of youTubeVideoIds(text ?? "")) {
+        if (ids.get(id) !== "published") ids.set(id, kind);
+      }
     }
   }
   return ids;
@@ -216,18 +223,20 @@ export async function blogVideoIds(db: PrismaClient): Promise<Set<string>> {
 
 /** How long the list of the posts' videos is trusted before a video it lacks makes it read again. */
 const VIDEO_LIST_MS = 30_000;
-let videoList: { ids: Set<string>; at: number } | null = null;
-let videoListLoading: Promise<Set<string>> | null = null;
+let videoList: { ids: Map<string, BlogVideo>; at: number } | null = null;
+let videoListLoading: Promise<Map<string, BlogVideo>> | null = null;
 
 /**
- * Whether a post holds this video. The list is kept in memory and read again
- * only for a video it lacks, at most once every VIDEO_LIST_MS: a made-up id
- * costs no query, and a video just added to a post is known within that time.
+ * Where a post holds this video, or null. The list is kept in memory and read
+ * again only for a video it lacks or holds as a draft (a scheduled post comes
+ * out), at most once every VIDEO_LIST_MS: a made-up id costs no query, and a
+ * video just added or just published is known within that time.
  */
-export async function isBlogVideo(db: PrismaClient, id: string, now = Date.now()): Promise<boolean> {
-  if (videoList?.ids.has(id)) return true;
-  if (videoList && now - videoList.at < VIDEO_LIST_MS) return false;
-  videoListLoading ??= blogVideoIds(db)
+export async function blogVideo(db: PrismaClient, id: string, now = Date.now()): Promise<BlogVideo | null> {
+  const known = videoList?.ids.get(id);
+  if (known === "published") return known;
+  if (videoList && now - videoList.at < VIDEO_LIST_MS) return known ?? null;
+  videoListLoading ??= blogVideoIds(db, new Date(now))
     .then((ids) => {
       videoList = { ids, at: now };
       return ids;
@@ -235,7 +244,7 @@ export async function isBlogVideo(db: PrismaClient, id: string, now = Date.now()
     .finally(() => {
       videoListLoading = null;
     });
-  return (await videoListLoading).has(id);
+  return (await videoListLoading).get(id) ?? null;
 }
 
 /** For the tests: forgets the list of the posts' videos. */
