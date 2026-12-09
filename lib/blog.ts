@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { isBlogSlug } from "@/lib/i18n/routing";
 import { BLOG_LIMITS } from "@/lib/blog-limits";
+import { youTubeVideoIds } from "@/lib/markdown-links";
 
 export { BLOG_LIMITS, isBlogSlug };
 
@@ -195,6 +196,59 @@ export async function publishedPost(db: PrismaClient, slug: string, locale: Loca
 /** Whether a language has a post to read (the Blog links of the header and footer). */
 export async function hasPublishedPosts(db: PrismaClient, locale: Locale, now = new Date()): Promise<boolean> {
   return (await db.blogPost.count({ where: { ...visible(now), languages: { has: locale } }, take: 1 })) > 0;
+}
+
+/** Where a video of the blog appears: in a post readers can see now, or only in drafts (and posts not yet out). */
+export type BlogVideo = "published" | "draft";
+
+/**
+ * The YouTube videos of the posts, read as the rendering reads their links
+ * (lib/markdown-links.ts): "published" for a video of a post readers can see
+ * now, "draft" for one only the back-office shows (its preview). The only
+ * videos whose thumbnail the site fetches (lib/video-thumbnails.ts).
+ */
+export async function blogVideoIds(db: PrismaClient, now = new Date()): Promise<Map<string, BlogVideo>> {
+  const rows = await db.blogPost.findMany({ select: { body: true, status: true, publishedAt: true } });
+  const ids = new Map<string, BlogVideo>();
+  for (const { body, status, publishedAt } of rows) {
+    const kind: BlogVideo = status === "published" && wasSeen({ publishedAt }, now) ? "published" : "draft";
+    for (const text of Object.values(asText(body))) {
+      for (const id of youTubeVideoIds(text ?? "")) {
+        if (ids.get(id) !== "published") ids.set(id, kind);
+      }
+    }
+  }
+  return ids;
+}
+
+/** How long the list of the posts' videos is trusted before it is read again. */
+const VIDEO_LIST_MS = 30_000;
+let videoList: { ids: Map<string, BlogVideo>; at: number } | null = null;
+let videoListLoading: Promise<Map<string, BlogVideo>> | null = null;
+
+/**
+ * Where a post holds this video, or null. The list is kept in memory and read
+ * again at most once every VIDEO_LIST_MS, by one request for all: a made-up
+ * id costs no query of its own, and a video just added, published (a
+ * scheduled post comes out), put back in draft or taken out is known as such
+ * within that time.
+ */
+export async function blogVideo(db: PrismaClient, id: string, now = Date.now()): Promise<BlogVideo | null> {
+  if (videoList && now - videoList.at < VIDEO_LIST_MS) return videoList.ids.get(id) ?? null;
+  videoListLoading ??= blogVideoIds(db, new Date(now))
+    .then((ids) => {
+      videoList = { ids, at: now };
+      return ids;
+    })
+    .finally(() => {
+      videoListLoading = null;
+    });
+  return (await videoListLoading).get(id) ?? null;
+}
+
+/** For the tests: forgets the list of the posts' videos. */
+export function forgetBlogVideos(): void {
+  videoList = null;
 }
 
 /** Every visible post, for the sitemap: its slug, languages and last change. */

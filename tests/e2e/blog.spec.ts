@@ -7,12 +7,16 @@ import { loginAsAdmin } from "./helpers";
  * the back-office, previewed, published at once (no deployment), then read on
  * /en/blog and /fr/blog with its canonical, hreflang and structured data, in
  * the sitemap; a post in English only reached from the French address; a post
- * put back in draft gone. The posts are removed at the end: other pages keep
+ * put back in draft gone; a YouTube player that calls YouTube only on click
+ * (and a draft's video thumbnail kept from readers).
+ * The posts are removed at the end: other pages keep
  * their header without the Blog link.
  */
 const db = new PrismaClient();
 const SLUG = "e2e-az-104-exam-tips";
 const EN_ONLY = "e2e-english-only";
+const VIDEO = "e2e-video";
+const VIDEO_ID = "dQw4w9WgXcQ";
 // Next.js streams metadata to browsers: the tags may land at the end of <body>
 // (crawlers that do not run scripts get them in <head>), so not "head …".
 const head = (page: Page, selector: string, attr = "href") => page.locator(selector).first().getAttribute(attr);
@@ -118,5 +122,54 @@ test.describe.serial("blog", () => {
     expect((await page.request.get(`/fr/blog/${SLUG}`)).status()).toBe(404);
     // A post published once cannot be deleted: no delete form.
     await expect(page.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+  });
+
+  test("a YouTube link alone in its paragraph is a player that calls YouTube only on click", async ({ page }) => {
+    const body = `Avant la vidéo.\n\n[▶ Regarder la vidéo](https://www.youtube.com/watch?v=${VIDEO_ID})\n\nVoir aussi [cette vidéo](https://youtu.be/${VIDEO_ID}) dans une phrase.`;
+    await db.blogPost.create({
+      data: { slug: VIDEO, title: { fr: "Une vidéo AZ-104" }, description: { fr: "Un article avec une vidéo." }, body: { fr: body }, languages: ["fr"], status: "published", publishedAt: new Date("2026-12-01T09:00:00Z") },
+    });
+    // A video only in a draft: its thumbnail is for the back-office alone.
+    await db.blogPost.create({
+      data: { slug: `${VIDEO}-draft`, title: { fr: "Brouillon" }, description: { fr: "Brouillon." }, body: { fr: "https://youtu.be/draftvideo1" }, languages: ["fr"], status: "draft" },
+    });
+    const thirdParty: string[] = [];
+    page.on("request", (r) => {
+      if (/youtube|ytimg|googlevideo/.test(new URL(r.url()).hostname)) thirdParty.push(r.url());
+    });
+    // The player itself is not loaded in the test: an empty page stands for it.
+    await page.route("https://www.youtube-nocookie.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<html></html>" }));
+    await page.goto(`/fr/blog/${VIDEO}`);
+
+    const content = page.getByTestId("blog-body");
+    const play = content.getByRole("link", { name: "Lire la vidéo : Regarder la vidéo" });
+    await expect(play).toHaveAttribute("href", `https://www.youtube.com/watch?v=${VIDEO_ID}`);
+    await expect(play.locator("img")).toHaveAttribute("src", `/api/video-thumbnails/${VIDEO_ID}`);
+    await expect(content.locator("figcaption")).toContainText("YouTube (Google)");
+    // In a sentence, a YouTube link stays a link.
+    await expect(content.getByRole("link", { name: "cette vidéo" })).toHaveAttribute("href", `https://youtu.be/${VIDEO_ID}`);
+    await expect(content.locator("figure")).toHaveCount(1);
+    const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "null");
+    expect(ld["@graph"].at(-1)).toEqual({
+      "@type": "VideoObject",
+      name: "Regarder la vidéo",
+      description: "Un article avec une vidéo.",
+      thumbnailUrl: `https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`,
+      uploadDate: "2026-12-01T09:00:00.000Z",
+      embedUrl: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}`,
+    });
+    expect((await page.request.get("/api/video-thumbnails/not-an-id")).status()).toBe(404);
+    const draft = await page.request.get("/api/video-thumbnails/draftvideo1");
+    expect(draft.status()).toBe(404);
+    expect(draft.headers()["cache-control"]).toBe("no-store");
+    expect(thirdParty).toEqual([]);
+
+    await play.click();
+    const frame = content.locator("iframe");
+    await expect(frame).toHaveAttribute("src", `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1`);
+    await expect(frame).toHaveAttribute("title", "Regarder la vidéo");
+    await expect(frame).toBeFocused();
+    await expect(content.locator("a[data-video]")).toHaveCount(0);
+    expect(thirdParty.every((u) => u.startsWith("https://www.youtube-nocookie.com/"))).toBe(true);
   });
 });
