@@ -136,13 +136,14 @@ function soleVideoLink(node: Element): { id: string; text: string } | null {
  * A YouTube player that calls no one before the click: the thumbnail as
  * Certidrill serves it, and a link to the video, which opens it on YouTube
  * without script and is replaced by the player on click
- * (components/blog/video-player.tsx).
+ * (components/blog/video-players.tsx).
  */
 function videoPlayer(id: string, text: string, labels: VideoLabels): Element {
   // A bare address names nothing: the link's text is then the address itself.
   const named = text.replace(/^[▶►⏵]\s*/u, "");
   const title = named && !/^(https?:\/\/|www\.)/i.test(named) ? named : labels.fallback;
   const link = el("a", { href: watchUrl(id), target: "_blank", rel: ["noopener", "noreferrer"], className: ["video-facade"], dataVideo: id, dataTitle: title, ariaLabel: labels.play(title) }, [
+    // YouTube's hqdefault size (4:3), cropped to the 16:9 player by the stylesheet (object-fit: cover).
     el("img", { src: thumbnailPath(id), alt: "", width: 480, height: 360, loading: "lazy", decoding: "async" }, []),
     el("span", { className: ["video-play"], ariaHidden: "true" }, []),
   ]);

@@ -1,6 +1,6 @@
 /**
  * YouTube videos in blog posts: a paragraph holding nothing but a link to a
- * video becomes a player (lib/markdown.ts, components/blog/video-player.tsx).
+ * video becomes a player (lib/markdown.ts, components/blog/video-players.tsx).
  * Nothing reaches YouTube before the reader clicks: the thumbnail is served by
  * Certidrill (app/api/video-thumbnails/[id]/route.ts), and the player, from
  * youtube-nocookie.com, is only added on click.
@@ -45,7 +45,12 @@ export const thumbnailPath = (id: string) => `/api/video-thumbnails/${id}`;
 /** The thumbnail on YouTube: fetched by Certidrill's server, and named in the structured data. */
 export const youTubeThumbnailUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
-/** The video ids of a rendered post, in order and once each (its players' data-video attributes). */
+/**
+ * The video ids of a rendered post, in order and once each: the data-video
+ * attribute of its players' links. Only a real <a> tag counts: the rendering
+ * writes "<" in text and code as "&#x3C;", and a quote in an attribute as
+ * "&#x22;", so a text that reads data-video="…" is no player.
+ */
 export function videoIds(html: string): string[] {
-  return [...new Set([...html.matchAll(/data-video="([A-Za-z0-9_-]{11})"/g)].map((m) => m[1] ?? ""))].filter(Boolean);
+  return [...new Set([...html.matchAll(/<a [^>]*?\bdata-video="([A-Za-z0-9_-]{11})"/g)].map((m) => m[1] ?? ""))].filter(Boolean);
 }

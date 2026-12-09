@@ -13,6 +13,7 @@ import { createUser } from "@/lib/users";
 import {
   BLOG_PAGE_SIZE,
   BlogError,
+  blogMentionsVideo,
   blogPostsForAdmin,
   deleteBlogPost,
   hasPublishedPosts,
@@ -172,5 +173,18 @@ describe("blog for readers", () => {
     await saveBlogPost(db, adminId, input("draft-only"));
     expect(await hasPublishedPosts(db, "en")).toBe(false);
     expect(await publishedPosts(db, "en")).toEqual({ total: 0, pages: 1, posts: [] });
+  });
+});
+
+describe("blog videos", () => {
+  it("knows the YouTube ids its posts hold, drafts included, and no other", async () => {
+    await saveBlogPost(db, adminId, input("with-video", { body: { en: "Watch:\n\nhttps://youtu.be/dQw4w9XgXcQ", fr: "Texte." } }));
+    await saveBlogPost(db, adminId, input("other-video", { body: { en: "https://youtu.be/ab_cdefghij", fr: "Texte." } }));
+    expect(await blogMentionsVideo(db, "dQw4w9XgXcQ")).toBe(true);
+    expect(await blogMentionsVideo(db, "ab_cdefghij")).toBe(true);
+    // "_" is no wildcard: a made-up id with "_" where a post has another character is unknown.
+    expect(await blogMentionsVideo(db, "dQw4w9_gXcQ")).toBe(false);
+    expect(await blogMentionsVideo(db, "aaaaaaaaaaa")).toBe(false);
+    expect(await blogMentionsVideo(db, "%")).toBe(false);
   });
 });

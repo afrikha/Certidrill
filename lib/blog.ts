@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
 import { locales, type Locale } from "@/lib/i18n/config";
 import { isBlogSlug } from "@/lib/i18n/routing";
 import { BLOG_LIMITS } from "@/lib/blog-limits";
+import { VIDEO_ID } from "@/lib/youtube";
 
 export { BLOG_LIMITS, isBlogSlug };
 
@@ -195,6 +196,18 @@ export async function publishedPost(db: PrismaClient, slug: string, locale: Loca
 /** Whether a language has a post to read (the Blog links of the header and footer). */
 export async function hasPublishedPosts(db: PrismaClient, locale: Locale, now = new Date()): Promise<boolean> {
   return (await db.blogPost.count({ where: { ...visible(now), languages: { has: locale } }, take: 1 })) > 0;
+}
+
+/**
+ * Whether a post, draft or published, holds this YouTube video id: the only
+ * videos whose thumbnail the site fetches (lib/video-thumbnails.ts), so that a
+ * made-up id makes it call no one. "_" is a LIKE wildcard: escaped.
+ */
+export async function blogMentionsVideo(db: PrismaClient, id: string): Promise<boolean> {
+  if (!VIDEO_ID.test(id)) return false;
+  const pattern = `%${id.replaceAll("_", String.raw`\_`)}%`;
+  const rows = await db.$queryRaw<unknown[]>`SELECT 1 FROM blog_post WHERE body::text LIKE ${pattern} LIMIT 1`;
+  return rows.length > 0;
 }
 
 /** Every visible post, for the sitemap: its slug, languages and last change. */

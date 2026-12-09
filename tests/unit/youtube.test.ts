@@ -77,17 +77,28 @@ describe("YouTube players in blog posts", () => {
   });
 });
 
+describe("videoIds", () => {
+  it("reads the players only, not a text or code that looks like one", async () => {
+    const html = await render(`Le lecteur écrit data-video="aaaaaaaaaaa" et \`<a data-video="bbbbbbbbbbb">\`.\n\n    data-video="ccccccccccc"\n\n[x](https://example.com "data-video=\\"ddddddddddd\\"")\n\nhttps://youtu.be/${ID}`);
+    expect(videoIds(html)).toEqual([ID]);
+  });
+});
+
 describe("videoThumbnail", () => {
+  const known = vi.fn(async (id: string) => id === ID);
+  const jpeg = (bytes: number[] | Uint8Array, headers: Record<string, string> = {}) => new Response(new Uint8Array(bytes), { headers: { "content-type": "image/jpeg", ...headers } });
+
   afterEach(() => {
     vi.unstubAllGlobals();
+    known.mockClear();
     clearVideoThumbnails();
   });
 
-  it("fetches a thumbnail once from i.ytimg.com, then serves it from memory", async () => {
-    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } }));
+  it("fetches a thumbnail of the blog once from i.ytimg.com, then serves it from memory", async () => {
+    const fetchMock = vi.fn(async () => jpeg([1, 2, 3]));
     vi.stubGlobal("fetch", fetchMock);
-    const first = await videoThumbnail(ID);
-    const second = await videoThumbnail(ID);
+    const first = await videoThumbnail(ID, known);
+    const second = await videoThumbnail(ID, known);
     expect(first?.type).toBe("image/jpeg");
     expect(new Uint8Array(first!.body)).toEqual(new Uint8Array([1, 2, 3]));
     expect(second).toBe(first);
@@ -95,20 +106,42 @@ describe("videoThumbnail", () => {
     expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "error" })]);
   });
 
-  it("asks nothing for an invalid id, and keeps no unknown video, non-image or failure", async () => {
+  it("calls no one for an invalid id or a video in no post, and asks again only after a few minutes", async () => {
+    const fetchMock = vi.fn(async () => jpeg([1]));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await videoThumbnail("../../etc/pa", known)).toBeNull();
+    expect(known).not.toHaveBeenCalled();
+    const other = "aaaaaaaaaaa";
+    const t0 = Date.parse("2026-12-09T10:00:00Z");
+    expect(await videoThumbnail(other, known, t0)).toBeNull();
+    expect(await videoThumbnail(other, known, t0 + 60_000)).toBeNull();
+    expect(known).toHaveBeenCalledTimes(1);
+    expect(await videoThumbnail(other, known, t0 + 6 * 60_000)).toBeNull();
+    expect(known).toHaveBeenCalledTimes(2);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps no unknown video, non-image, oversized image or failure, and waits before asking again", async () => {
     const fetchMock = vi.fn(async () => new Response("placeholder", { status: 404, headers: { "content-type": "image/jpeg" } }));
     vi.stubGlobal("fetch", fetchMock);
-    expect(await videoThumbnail("../../etc/pa")).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(await videoThumbnail(ID)).toBeNull();
+    const t0 = Date.parse("2026-12-09T10:00:00Z");
+    const later = (n: number) => t0 + n * 6 * 60_000;
+    expect(await videoThumbnail(ID, known, t0)).toBeNull();
+    expect(await videoThumbnail(ID, known, t0 + 1_000)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     fetchMock.mockImplementationOnce(async () => new Response("<html>", { headers: { "content-type": "text/html" } }));
-    expect(await videoThumbnail(ID)).toBeNull();
+    expect(await videoThumbnail(ID, known, later(1))).toBeNull();
+    // Too big, as declared, then as read.
+    fetchMock.mockImplementationOnce(async () => jpeg([1], { "content-length": String(600 * 1024) }));
+    expect(await videoThumbnail(ID, known, later(2))).toBeNull();
+    fetchMock.mockImplementationOnce(async () => jpeg(new Uint8Array(600 * 1024)));
+    expect(await videoThumbnail(ID, known, later(3))).toBeNull();
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     fetchMock.mockImplementationOnce(async () => {
       throw new Error("offline");
     });
-    expect(await videoThumbnail(ID)).toBeNull();
+    expect(await videoThumbnail(ID, known, later(4))).toBeNull();
     errors.mockRestore();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });
