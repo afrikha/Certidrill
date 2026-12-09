@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderCourseMarkdown } from "@/lib/markdown";
+import { videoIds, youTubeVideoId } from "@/lib/youtube";
+import { clearVideoThumbnails, videoThumbnail } from "@/lib/video-thumbnails";
+
+const ID = "dQw4w9WgXcQ";
+const video = { play: (title: string) => `Lire la vidéo : ${title}`, fallback: "Vidéo YouTube", notice: "Hébergée par YouTube." };
+const options = { locale: "fr" as const, callouts: {}, labels: { table: "Tableau", copy: "Copier" }, video };
+const render = (markdown: string, withVideo = true) => renderCourseMarkdown(markdown, withVideo ? options : { ...options, video: undefined });
+
+describe("youTubeVideoId", () => {
+  it("reads watch, youtu.be and shorts addresses", () => {
+    expect(youTubeVideoId(`https://www.youtube.com/watch?v=${ID}`)).toBe(ID);
+    expect(youTubeVideoId(`https://youtube.com/watch?v=${ID}&t=42s`)).toBe(ID);
+    expect(youTubeVideoId(`https://m.youtube.com/watch?v=${ID}`)).toBe(ID);
+    expect(youTubeVideoId(`https://youtu.be/${ID}`)).toBe(ID);
+    expect(youTubeVideoId(`https://youtu.be/${ID}?si=abc`)).toBe(ID);
+    expect(youTubeVideoId(`https://www.youtube.com/shorts/${ID}`)).toBe(ID);
+  });
+
+  it("refuses invalid ids, other sites and other YouTube pages", () => {
+    expect(youTubeVideoId("https://www.youtube.com/watch?v=short")).toBeNull();
+    expect(youTubeVideoId(`https://www.youtube.com/watch?v=${ID}x`)).toBeNull();
+    expect(youTubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgX<Q")).toBeNull();
+    expect(youTubeVideoId(`https://www.youtube.com/channel/${ID}`)).toBeNull();
+    expect(youTubeVideoId(`https://youtube.com.example.com/watch?v=${ID}`)).toBeNull();
+    expect(youTubeVideoId(`https://vimeo.com/${ID}`)).toBeNull();
+    expect(youTubeVideoId(`javascript:alert("https://youtu.be/${ID}")`)).toBeNull();
+    expect(youTubeVideoId("not a url")).toBeNull();
+  });
+});
+
+describe("YouTube players in blog posts", () => {
+  it("turns a paragraph holding only a YouTube link into a player named after the link", async () => {
+    const html = await render(`Intro.\n\n[▶ Regarder la vidéo](https://www.youtube.com/watch?v=${ID})\n\nSuite.`);
+    expect(html).toContain('<figure class="video-player">');
+    expect(html).toContain(`<a href="https://www.youtube.com/watch?v=${ID}" target="_blank" rel="noopener noreferrer" class="video-facade" data-video="${ID}" data-title="Regarder la vidéo" aria-label="Lire la vidéo : Regarder la vidéo">`);
+    expect(html).toContain(`<img src="/api/video-thumbnails/${ID}" alt="" width="480" height="360" loading="lazy" decoding="async">`);
+    expect(html).toContain("<figcaption>Hébergée par YouTube.</figcaption>");
+    // Nothing loads from YouTube before the click.
+    expect(html).not.toMatch(/ytimg|<iframe/);
+    expect(html).toContain("<p>Intro.</p>");
+    expect(html).toContain("<p>Suite.</p>");
+    expect(videoIds(html)).toEqual([ID]);
+  });
+
+  it("names a video given by its address alone with the fallback", async () => {
+    for (const line of [`https://www.youtube.com/watch?v=${ID}`, `https://youtu.be/${ID}`, `https://www.youtube.com/shorts/${ID}`, `<https://youtu.be/${ID}>`]) {
+      const html = await render(line);
+      expect(html, line).toContain(`data-video="${ID}" data-title="Vidéo YouTube" aria-label="Lire la vidéo : Vidéo YouTube"`);
+    }
+  });
+
+  it("leaves a YouTube link inside a sentence, other links and invalid ids as links", async () => {
+    const inSentence = await render(`Voir [cette vidéo](https://youtu.be/${ID}) avant l'examen.`);
+    expect(inSentence).not.toContain("video-player");
+    expect(inSentence).toContain(`<a href="https://youtu.be/${ID}" target="_blank" rel="noopener noreferrer">cette vidéo</a>`);
+    const other = await render("[La doc](https://learn.microsoft.com/en-us/azure/)");
+    expect(other).toBe('<p><a href="https://learn.microsoft.com/fr-fr/azure/" target="_blank" rel="noopener noreferrer">La doc</a></p>');
+    const invalid = await render("https://www.youtube.com/watch?v=tooshort");
+    expect(invalid).not.toContain("video-player");
+    expect(invalid).toContain('<a href="https://www.youtube.com/watch?v=tooshort"');
+    const two = await render(`[a](https://youtu.be/${ID}) [b](https://youtu.be/${ID})`);
+    expect(two).not.toContain("video-player");
+  });
+
+  it("keeps YouTube links as links in the course", async () => {
+    const html = await render(`https://youtu.be/${ID}`, false);
+    expect(html).not.toContain("video-player");
+    expect(html).toContain(`<a href="https://youtu.be/${ID}"`);
+  });
+
+  it("escapes the link's text in the player's attributes, after sanitizing it", async () => {
+    const html = await render(`[Vidéo "AZ-104" <b onclick="x">](https://youtu.be/${ID})`);
+    expect(html).toContain('data-title="Vidéo &#x22;AZ-104&#x22;"');
+    expect(html).not.toMatch(/<b|onclick/);
+  });
+});
+
+describe("videoThumbnail", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearVideoThumbnails();
+  });
+
+  it("fetches a thumbnail once from i.ytimg.com, then serves it from memory", async () => {
+    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const first = await videoThumbnail(ID);
+    const second = await videoThumbnail(ID);
+    expect(first?.type).toBe("image/jpeg");
+    expect(new Uint8Array(first!.body)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(second).toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "error" })]);
+  });
+
+  it("asks nothing for an invalid id, and keeps no unknown video, non-image or failure", async () => {
+    const fetchMock = vi.fn(async () => new Response("placeholder", { status: 404, headers: { "content-type": "image/jpeg" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await videoThumbnail("../../etc/pa")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await videoThumbnail(ID)).toBeNull();
+    fetchMock.mockImplementationOnce(async () => new Response("<html>", { headers: { "content-type": "text/html" } }));
+    expect(await videoThumbnail(ID)).toBeNull();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockImplementationOnce(async () => {
+      throw new Error("offline");
+    });
+    expect(await videoThumbnail(ID)).toBeNull();
+    errors.mockRestore();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});

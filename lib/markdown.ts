@@ -10,6 +10,7 @@ import { toString } from "hast-util-to-string";
 import { createHighlighter, type Highlighter } from "shiki";
 import type { Element, Root } from "hast";
 import { localizeDocsUrl } from "@/lib/vendors";
+import { thumbnailPath, watchUrl, youTubeVideoId } from "@/lib/youtube";
 
 /**
  * Highlighted languages: PowerShell, Azure CLI, ARM JSON, Bicep, KQL for Azure, and
@@ -92,6 +93,22 @@ export interface CourseRenderOptions {
   callouts: Record<string, string>;
   /** Accessible name of a table's scrolling area, and the label of the copy buttons. */
   labels: { table: string; copy: string };
+  /**
+   * Blog posts only: a paragraph holding nothing but a link to a YouTube video
+   * becomes a player, with these texts (the link's text names the video, or
+   * `fallback` for a bare address).
+   */
+  video?: VideoLabels;
+}
+
+/** The texts around a YouTube player, in the reader's language. */
+export interface VideoLabels {
+  /** Accessible name of the play button, for a video of this name. */
+  play: (title: string) => string;
+  /** The name of a video linked by its address alone. */
+  fallback: string;
+  /** Under the player: what starting it loads, and from where. */
+  notice: string;
 }
 
 const el = (tagName: string, properties: Element["properties"], children: Element["children"]): Element => ({ type: "element", tagName, properties, children });
@@ -105,16 +122,49 @@ function calloutKind(node: Element, callouts: Record<string, string>): string | 
   return callouts[toString(strong).trim()];
 }
 
+/** The YouTube video a paragraph holds and nothing else, with the link's text: null for any other paragraph. */
+function soleVideoLink(node: Element): { id: string; text: string } | null {
+  if (node.tagName !== "p") return null;
+  const children = node.children.filter((c) => c.type !== "text" || c.value.trim() !== "");
+  const link = children.length === 1 ? children[0] : undefined;
+  if (link?.type !== "element" || link.tagName !== "a" || typeof link.properties.href !== "string") return null;
+  const id = youTubeVideoId(link.properties.href);
+  return id ? { id, text: toString(link).trim() } : null;
+}
+
+/**
+ * A YouTube player that calls no one before the click: the thumbnail as
+ * Certidrill serves it, and a link to the video, which opens it on YouTube
+ * without script and is replaced by the player on click
+ * (components/blog/video-player.tsx).
+ */
+function videoPlayer(id: string, text: string, labels: VideoLabels): Element {
+  // A bare address names nothing: the link's text is then the address itself.
+  const named = text.replace(/^[▶►⏵]\s*/u, "");
+  const title = named && !/^(https?:\/\/|www\.)/i.test(named) ? named : labels.fallback;
+  const link = el("a", { href: watchUrl(id), target: "_blank", rel: ["noopener", "noreferrer"], className: ["video-facade"], dataVideo: id, dataTitle: title, ariaLabel: labels.play(title) }, [
+    el("img", { src: thumbnailPath(id), alt: "", width: 480, height: 360, loading: "lazy", decoding: "async" }, []),
+    el("span", { className: ["video-play"], ariaHidden: "true" }, []),
+  ]);
+  return el("figure", { className: ["video-player"] }, [link, el("figcaption", {}, [{ type: "text", value: labels.notice }])]);
+}
+
 /**
  * Course presentation, after sanitizing (only elements and attributes set
  * here are added): documentation links (Microsoft Learn, AWS) in the reader's language and opened in a new
  * tab without referrer, callouts, tables in a scrolling area, and code blocks
  * that can take the focus, with a copy button shown by a script
- * (components/course/code-copy.tsx); reading needs no script.
+ * (components/course/code-copy.tsx); reading needs no script. In blog posts,
+ * YouTube players (`options.video`).
  */
 function rehypeCourse(options: CourseRenderOptions) {
   return (tree: Root) => {
     visit(tree, "element", (node: Element, index, parent) => {
+      const video = options.video ? soleVideoLink(node) : null;
+      if (video && options.video && parent && index !== undefined) {
+        parent.children[index] = videoPlayer(video.id, video.text, options.video);
+        return "skip";
+      }
       if (node.tagName === "a" && typeof node.properties.href === "string" && node.properties.href.startsWith("https://")) {
         node.properties = { ...node.properties, href: localizeDocsUrl(node.properties.href, options.locale), target: "_blank", rel: ["noopener", "noreferrer"] };
         return;

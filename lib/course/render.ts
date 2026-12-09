@@ -1,7 +1,7 @@
 import "server-only";
 import { CALLOUTS } from "@/lib/content/course";
 import type { Locale } from "@/lib/i18n/config";
-import { renderCourseMarkdown } from "@/lib/markdown";
+import { renderCourseMarkdown, type VideoLabels } from "@/lib/markdown";
 
 /**
  * Course HTML, cached by (part, language, content version): a section or a
@@ -17,6 +17,8 @@ const cache = new Map<string, Promise<string>>();
 export interface CourseLabels {
   table: string;
   copy: string;
+  /** Blog posts only: YouTube links alone in their paragraph become players. */
+  video?: VideoLabels;
 }
 
 /** The HTML of a part of a chapter, from the cache when that version was rendered already. */
@@ -30,7 +32,8 @@ export function courseHtml(part: { key: string; contentHash: string; markdown: s
     return hit;
   }
   const callouts = Object.fromEntries(Object.entries(CALLOUTS).map(([kind, label]) => [label[locale], kind]));
-  const html = renderCourseMarkdown(part.markdown, { locale, callouts, labels });
+  const { video, ...rest } = labels;
+  const html = renderCourseMarkdown(part.markdown, { locale, callouts, labels: rest, video });
   // A failed rendering is not kept: the next request tries again.
   html.catch(() => cache.delete(key));
   cache.set(key, html);

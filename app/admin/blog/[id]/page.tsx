@@ -10,6 +10,7 @@ import { locales, type Locale } from "@/lib/i18n/config";
 import { blogPostPath, localizedPath } from "@/lib/i18n/routing";
 import { Alert, Card } from "@/components/ui/card";
 import { CodeCopy } from "@/components/course/code-copy";
+import { VideoPlayers } from "@/components/blog/video-players";
 import { BlogDeleteForm, BlogPostForm, BlogStatusForm } from "../forms";
 
 export const metadata = { title: "Blog post" };
@@ -17,8 +18,12 @@ export const dynamic = "force-dynamic";
 
 /** The body in one language, as readers get it (same rendering as the public page). */
 async function preview(id: string, version: Date, markdown: string, locale: Locale) {
-  const t = await getTranslations({ locale, namespace: "course" });
-  return courseHtml({ key: `blog-admin:${id}`, contentHash: version.toISOString(), markdown }, locale, { table: t("table"), copy: t("copy") });
+  const [t, tBlog] = await Promise.all([getTranslations({ locale, namespace: "course" }), getTranslations({ locale, namespace: "blog" })]);
+  return courseHtml({ key: `blog-admin:${id}`, contentHash: version.toISOString(), markdown }, locale, {
+    table: t("table"),
+    copy: t("copy"),
+    video: { play: (title) => tBlog("videoPlay", { title }), fallback: tBlog("videoFallback"), notice: tBlog("videoNotice") },
+  });
 }
 
 /** A post: its status and publication, its text in each language, and a preview of what readers see. */
@@ -94,6 +99,7 @@ export default async function AdminBlogPostPage({ params, searchParams }: Readon
         </Card>
       )}
       <CodeCopy copied={tCourse("copied")} />
+      <VideoPlayers />
     </div>
   );
 }
