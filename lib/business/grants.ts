@@ -166,13 +166,17 @@ export async function grantAccess(db: PrismaClient, actorId: string, organizatio
   );
 }
 
-/** Moves the end of every grant in force of an organization (pending ones too) to `end` (included). */
+/**
+ * Moves the end of every grant in force of an organization (pending ones too)
+ * to `end` (included). Only extends: a grant already over, or one that ends
+ * after `end`, keeps its dates (to end one sooner, withdraw it).
+ */
 export async function extendOrganization(db: PrismaClient, actorId: string, organizationId: string, end: string, now = new Date()) {
   const parsedEnd = day.parse(end);
   const endsAt = new Date(parsedEnd.getTime() + DAY_MS);
   if (endsAt <= now) throw new BusinessError("invalid_dates");
   return db.$transaction(async (tx) => {
-    const grants = await tx.businessGrant.findMany({ where: { organizationId, revokedAt: null, startsAt: { lt: endsAt } } });
+    const grants = await tx.businessGrant.findMany({ where: { organizationId, revokedAt: null, startsAt: { lt: endsAt }, endsAt: { gt: now, lt: endsAt } } });
     for (const g of grants) {
       await tx.businessGrant.update({ where: { id: g.id }, data: { endsAt } });
       await syncEntitlement(tx, { ...g, endsAt });

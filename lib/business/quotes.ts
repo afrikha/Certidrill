@@ -69,12 +69,23 @@ export async function parseQuote(db: PrismaClient, input: QuoteInput) {
 }
 
 /**
+ * An address gets at most one acknowledgement in this time: the form does not
+ * prove that the address is the requester's, so it cannot be used to send
+ * repeated e-mails to someone else. The requests are all stored and notified.
+ */
+export const QUOTE_ACK_INTERVAL_MS = 24 * 3_600_000;
+
+/**
  * Stores a request and queues its e-mails, in one transaction: the
- * acknowledgement always, the owner's notice when an address gets them.
+ * acknowledgement unless the address got one in the last
+ * QUOTE_ACK_INTERVAL_MS, the owner's notice when an address gets them.
  */
 export async function createQuoteRequest(db: PrismaClient, input: QuoteInput, now = new Date()) {
   const q = await parseQuote(db, input);
   return db.$transaction(async (tx) => {
+    const acknowledged = await tx.emailOutbox.count({
+      where: { kind: "quote_ack", quoteRequest: { email: q.email }, sendAfter: { gt: new Date(now.getTime() - QUOTE_ACK_INTERVAL_MS) } },
+    });
     const quote = await tx.quoteRequest.create({
       data: {
         name: q.name,
@@ -92,7 +103,8 @@ export async function createQuoteRequest(db: PrismaClient, input: QuoteInput, no
       },
       select: { id: true },
     });
-    const emails: Prisma.EmailOutboxCreateManyInput[] = [{ quoteRequestId: quote.id, kind: "quote_ack", payload: {}, dedupeKey: `quote_ack:${quote.id}`, sendAfter: now }];
+    const emails: Prisma.EmailOutboxCreateManyInput[] = [];
+    if (acknowledged === 0) emails.push({ quoteRequestId: quote.id, kind: "quote_ack", payload: {}, dedupeKey: `quote_ack:${quote.id}`, sendAfter: now });
     if (quoteNotifyAddress()) emails.push({ quoteRequestId: quote.id, kind: "quote_notice", payload: {}, dedupeKey: `quote_notice:${quote.id}`, sendAfter: now });
     await tx.emailOutbox.createMany({ data: emails, skipDuplicates: true });
     return quote;

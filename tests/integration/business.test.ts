@@ -93,6 +93,20 @@ describe("a quote request", () => {
     expect(await sent()).toEqual([]);
   });
 
+  it("acknowledges an address once a day at most, and still stores and notifies every request", async () => {
+    vi.stubEnv("QUOTE_NOTIFY_EMAIL", "devis@certidrill.test");
+    const first = new Date(Date.now() + 2 * DAY);
+    await createQuoteRequest(db, request({ email: "once@example.com" }), first);
+    expect((await sent(new Date(first.getTime() + 1000))).map((m) => m.kind).sort()).toEqual(["quote_ack", "quote_notice"]);
+    const later = new Date(first.getTime() + 23 * 3_600_000);
+    await createQuoteRequest(db, request({ email: "once@example.com" }), later);
+    expect((await sent(new Date(later.getTime() + 1000))).map((m) => m.kind)).toEqual(["quote_notice"]);
+    const nextDay = new Date(first.getTime() + 25 * 3_600_000);
+    await createQuoteRequest(db, request({ email: "once@example.com" }), nextDay);
+    expect((await sent(new Date(nextDay.getTime() + 1000))).map((m) => m.kind).sort()).toEqual(["quote_ack", "quote_notice"]);
+    expect(await db.quoteRequest.count({ where: { email: "once@example.com" } })).toBe(3);
+  });
+
   it("goes to ADMIN_NOTIFY_EMAIL without QUOTE_NOTIFY_EMAIL, and only acknowledges without either", async () => {
     vi.stubEnv("QUOTE_NOTIFY_EMAIL", "");
     vi.stubEnv("ADMIN_NOTIFY_EMAIL", "owner@certidrill.test");
@@ -203,7 +217,15 @@ describe("business grants", () => {
 
   it("extends every grant in force at once, then withdraws one, then all", async () => {
     const alice = await db.user.findUniqueOrThrow({ where: { email: "alice@acme.test" } });
-    expect(await extendOrganization(db, adminId, orgId, isoDay(365))).toBeGreaterThanOrEqual(4);
+    const dan = await db.businessGrant.findFirstOrThrow({ where: { email: "dan@acme.test" } });
+    // Alice, Bob (2) and Carol: Dan's grant is already over and stays so.
+    expect(await extendOrganization(db, adminId, orgId, isoDay(365))).toBe(4);
+    expect((await getAccess(db, alice.id, az104)).expiresAt!.toISOString()).toBe(`${isoDay(366)}T00:00:00.000Z`);
+    expect((await db.businessGrant.findUniqueOrThrow({ where: { id: dan.id } })).endsAt).toEqual(dan.endsAt);
+    const danUser = await db.user.findUniqueOrThrow({ where: { email: "dan@acme.test" } });
+    expect((await getAccess(db, danUser.id, az104)).level).toBe("free");
+    // An earlier end does not shorten anything.
+    expect(await extendOrganization(db, adminId, orgId, isoDay(100))).toBe(0);
     expect((await getAccess(db, alice.id, az104)).expiresAt!.toISOString()).toBe(`${isoDay(366)}T00:00:00.000Z`);
     expect(await refusal(extendOrganization(db, adminId, orgId, isoDay(-1)))).toBe("invalid_dates");
 
