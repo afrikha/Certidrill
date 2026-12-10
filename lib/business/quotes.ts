@@ -28,12 +28,14 @@ export { QUOTE_STATUSES } from "./statuses";
 /** A request is deleted this long after its last change (privacy policy). */
 export const QUOTE_RETENTION_DAYS = 3 * 365;
 
-const text = (max: number) => z.string().trim().min(1).max(max);
+/** One line: line breaks and runs of spaces become one space (the company goes into an e-mail subject). */
+const line = (max: number) =>
+  z.string().transform((s) => s.replaceAll(/\s+/g, " ").trim()).pipe(z.string().min(1).max(max));
 
 export const quoteSchema = z.object({
-  name: text(120),
+  name: line(120),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  company: text(160),
+  company: line(160),
   country: z.enum(COUNTRY_CODES as [string, ...string[]]),
   employees: z.coerce.number().int().min(2).max(1_000_000),
   /** Codes of the certifications, or ["all"]. */

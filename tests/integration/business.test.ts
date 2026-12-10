@@ -99,6 +99,14 @@ describe("a quote request", () => {
     expect(await sent()).toEqual([]);
   });
 
+  it("keeps the name and the company on one line (the company is in the notice's subject)", async () => {
+    vi.stubEnv("QUOTE_NOTIFY_EMAIL", "devis@certidrill.test");
+    const { id } = await createQuoteRequest(db, request({ email: "crlf@example.com", name: " Eve\r\n  Doe ", company: "Evil\r\nBcc: victim@example.com" }));
+    expect(await db.quoteRequest.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: "Eve Doe", company: "Evil Bcc: victim@example.com" });
+    const notice = (await sent()).find((m) => m.kind === "quote_notice")!;
+    expect(notice.message.subject).not.toMatch(/[\r\n]/);
+  });
+
   it("acknowledges an address once a day at most, and still stores and notifies every request", async () => {
     vi.stubEnv("QUOTE_NOTIFY_EMAIL", "devis@certidrill.test");
     const first = new Date(Date.now() + 2 * DAY);
