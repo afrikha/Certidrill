@@ -25,9 +25,9 @@ describe("HomeVideoSection", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Certidrill en une minute" })).toBeInTheDocument();
     expect(screen.getByTestId("video-language")).toHaveTextContent("Vidéo en anglais");
     const play = screen.getByRole("link", { name: `Lire la vidéo : ${video.title}` });
-    expect(play).toHaveAttribute("href", "https://www.youtube.com/watch?v=fkC3sBnPtc0");
+    expect(play).toHaveAttribute("href", "https://www.youtube.com/watch?v=JfGC8wPTRmE");
     const img = play.querySelector("img")!;
-    expect(img).toHaveAttribute("src", "/api/video-thumbnails/fkC3sBnPtc0");
+    expect(img).toHaveAttribute("src", "/api/video-thumbnails/JfGC8wPTRmE");
     expect(img).toHaveAttribute("loading", "lazy");
     expect(img).toHaveAttribute("width", "1280");
     expect(img).toHaveAttribute("height", "720");
@@ -41,7 +41,7 @@ describe("HomeVideoSection", () => {
     expect(screen.queryByTestId("video-language")).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: `Lire la vidéo : ${video.title}` }));
     const frame = document.querySelector("iframe")!;
-    expect(frame.src).toBe("https://www.youtube-nocookie.com/embed/fkC3sBnPtc0?autoplay=1&rel=0");
+    expect(frame.src).toBe("https://www.youtube-nocookie.com/embed/JfGC8wPTRmE?autoplay=1&rel=0");
     expect(frame.title).toBe(video.title);
     expect(frame.hasAttribute("allowfullscreen")).toBe(true);
     expect(frame.getAttribute("allow")).toContain("autoplay");
