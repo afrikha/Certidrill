@@ -258,6 +258,9 @@ describe("business grants", () => {
     expect((await getAccess(db, bob.id, az104)).level).toBe("full");
     await revokeGrants(db, adminId, { organizationId: orgId });
     expect((await getAccess(db, bob.id, az104)).level).toBe("free");
+    // Dan's grant, over already, is not withdrawn: its deletion stays 3 years after its end.
+    expect((await db.businessGrant.findUniqueOrThrow({ where: { id: dan.id } })).revokedAt).toBeNull();
+    expect(await revokeGrants(db, adminId, { organizationId: orgId, grantId: dan.id })).toBe(0);
     const [org] = await listOrganizations(db);
     expect(org).toMatchObject({ name: "Acme", people: 0, grants: 0, pending: 0 });
 

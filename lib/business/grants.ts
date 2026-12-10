@@ -198,10 +198,14 @@ export async function extendOrganization(db: PrismaClient, actorId: string, orga
   });
 }
 
-/** Withdraws grants now: one (grantId) or every grant in force of the organization. Their access ends at once. */
+/**
+ * Withdraws grants now: one (grantId) or every grant in force of the
+ * organization (upcoming ones too). Their access ends at once. A grant
+ * already over is left as it is: its deletion stays 3 years after its end.
+ */
 export async function revokeGrants(db: PrismaClient, actorId: string, { organizationId, grantId }: { organizationId: string; grantId?: string }, now = new Date()) {
   return db.$transaction(async (tx) => {
-    const grants = await tx.businessGrant.findMany({ where: { organizationId, revokedAt: null, ...(grantId && { id: grantId }) } });
+    const grants = await tx.businessGrant.findMany({ where: { organizationId, revokedAt: null, endsAt: { gt: now }, ...(grantId && { id: grantId }) } });
     for (const g of grants) {
       await tx.businessGrant.update({ where: { id: g.id }, data: { revokedAt: now } });
       await syncEntitlement(tx, { ...g, revokedAt: now });

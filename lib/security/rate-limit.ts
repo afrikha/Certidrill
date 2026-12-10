@@ -61,6 +61,8 @@ export function createRateLimiter({ limit, windowMs }: { limit: number; windowMs
 
 /** 3 quote requests (/business) per hour and per IP. */
 export const quoteLimiter = createRateLimiter({ limit: 3, windowMs: 60 * 60_000 });
+/** 30 submissions of the quote form per hour and per IP, valid or not (each one reads the database). */
+export const quoteAttemptLimiter = createRateLimiter({ limit: 30, windowMs: 60 * 60_000 });
 
 /** 10 failed sign-ins per 15 minutes, per e-mail and per IP; magic links per e-mail. */
 export const authLimiter = createRateLimiter({ limit: 10, windowMs: 15 * 60_000 });

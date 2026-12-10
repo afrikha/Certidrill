@@ -103,6 +103,9 @@ describe("quote request action", () => {
     // Another address is not held back.
     h.ip = "198.51.100.4";
     expect(await quoteRequestAction(undefined, quote({ certifications: ["xx-999"] }))).toEqual({ error: "invalid", fields: ["certifications"] });
+    // Every submission, valid or not, counts towards 30 per hour.
+    for (let i = 1; i < 30; i++) await quoteRequestAction(undefined, quote({ email: "wrong" }));
+    expect(await quoteRequestAction(undefined, quote({ email: "wrong" }))).toEqual({ error: "rate_limited" });
   });
 
   it("is followed in the back office: status and notes, refused to others", async () => {

@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db";
 import { formString } from "@/lib/form-data";
 import { requestIp } from "@/lib/activity/request-ip";
-import { quoteLimiter } from "@/lib/security/rate-limit";
+import { quoteAttemptLimiter, quoteLimiter } from "@/lib/security/rate-limit";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { logError } from "@/lib/log";
 import { HONEYPOT } from "@/lib/business/form";
@@ -20,7 +20,9 @@ export type QuoteState = { ok?: true; error?: "invalid" | "rate_limited"; fields
 /**
  * A quote request from /business. A filled honeypot gets the same answer as
  * a real request, and nothing is stored. Only valid requests count towards
- * the limit of 3 per hour and per IP: a mistake in the form costs nothing.
+ * the limit of 3 per hour and per IP: a mistake in the form costs nothing;
+ * every submission counts towards a wider limit (30 per hour), since each
+ * one reads the database.
  */
 export async function quoteRequestAction(_prev: QuoteState, formData: FormData): Promise<QuoteState> {
   if (formString(formData, HONEYPOT).trim() !== "") return { ok: true };
@@ -38,6 +40,7 @@ export async function quoteRequestAction(_prev: QuoteState, formData: FormData):
     locale: formString(formData, "locale") as QuoteInput["locale"],
   };
   const ip = await requestIp();
+  if (!quoteAttemptLimiter.hit(`quote-attempt:${ip}`)) return { error: "rate_limited" };
   if (quoteLimiter.blocked(`quote:${ip}`)) return { error: "rate_limited" };
   try {
     const hit = quoteLimiter.take(`quote:${ip}`);
