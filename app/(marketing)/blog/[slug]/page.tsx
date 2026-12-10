@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db";
 import { publishedPost } from "@/lib/blog";
 import { courseHtml } from "@/lib/course/render";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { BLOG_PATH, blogPostPath, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, blogPostPath, certificationPath, localizedPath } from "@/lib/i18n/routing";
 import { SHARE_IMAGE } from "@/lib/share-image";
 import { SITE_NAME, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { embedUrl, videoPlayers, youTubeThumbnailUrl } from "@/lib/youtube";
@@ -141,6 +141,22 @@ export default async function BlogPostPage({ params }: Readonly<Params>) {
         )}
       </header>
       <div className="prose-q prose-course prose-blog mt-10" data-testid="blog-body" dangerouslySetInnerHTML={{ __html: html }} />
+      {chips.length > 0 && (
+        <aside className="mt-16 rounded-xl border border-blue-200 bg-blue-50/60 p-6" data-testid="post-certifications">
+          <h2 className="text-lg font-semibold">{chips.length > 1 ? t("relatedTitlePlural") : t("relatedTitle")}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">{t("relatedText")}</p>
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            {chips.map((c) => (
+              <li key={c.code}>
+                <Link href={localizedPath(locale, certificationPath(c.code))} className="block rounded-lg border border-border bg-background p-3 transition-colors hover:border-primary">
+                  <span className="font-mono text-sm font-semibold text-primary">{c.code.toUpperCase()}</span>
+                  <span className="mt-0.5 block text-sm">{c.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
       <aside className="mt-16 rounded-xl border border-border bg-muted/40 p-6">
         <h2 className="text-lg font-semibold">{t("ctaTitle")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t("ctaText")}</p>

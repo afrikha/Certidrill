@@ -108,7 +108,7 @@ test("robots.txt, the sitemap, the icons and the share card", async ({ request, 
   }
 });
 
-test("each active certification has its own page, in the languages of its exam", async ({ page, baseURL }) => {
+test("each active certification has its own page, linked from the list of the certifications", async ({ page, baseURL }) => {
   // From the catalogue of the home page.
   await page.goto("/fr");
   await page.locator("#certifications").getByRole("link", { name: "Microsoft Azure Administrator" }).click();
@@ -117,14 +117,25 @@ test("each active certification has its own page, in the languages of its exam",
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Examen blanc AZ-104");
   expect(await head(page, 'link[rel="canonical"]')).toBe(`${baseURL}/fr/certifications/az-104`);
   expect(await head(page, 'link[rel="alternate"][hreflang="en"]')).toBe(`${baseURL}/en/certifications/az-104`);
-  expect(await head(page, 'meta[name="description"]', "content")).toContain("45–58 questions en 100 minutes");
+  const description = (await head(page, 'meta[name="description"]', "content")) ?? "";
+  // 140 to 160 characters: the duration, the size of the bank and the free mock exam.
+  expect(description).toMatch(/^Préparez AZ-104 \(Microsoft Azure Administrator\).* \d+ questions .*100 minutes.*gratuit/);
+  expect(description.length).toBeGreaterThanOrEqual(140);
+  expect(description.length).toBeLessThanOrEqual(160);
   const domains = page.getByTestId("certification-domains");
   await expect(domains.getByRole("row")).toHaveCount(6);
   await expect(domains.getByRole("row", { name: /Gérer les identités et la gouvernance Azure/ })).toContainText("20 % à 25 %");
   await expect(page.getByText("700 sur 1000").first()).toBeVisible();
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "null");
-  expect(ld["@type"]).toBe("BreadcrumbList");
-  expect(ld.itemListElement.map((i: { item: string }) => i.item)).toEqual([`${baseURL}/fr`, `${baseURL}/fr/certifications/az-104`]);
+  const node = (type: string) => ld["@graph"].find((n: { "@type": string }) => n["@type"] === type);
+  expect(node("BreadcrumbList").itemListElement.map((i: { item: string }) => i.item)).toEqual([`${baseURL}/fr`, `${baseURL}/fr/certifications`, `${baseURL}/fr/certifications/az-104`]);
+  // The FAQ of the structured data is the one on the page, word for word.
+  const faq = node("FAQPage").mainEntity.map((q: { name: string }) => q.name);
+  await expect(page.locator("#faq + dl dt")).toHaveText(faq);
+  expect(node("AggregateRating")).toBeUndefined();
+  await page.getByRole("navigation", { name: "Fil d'Ariane" }).getByRole("link", { name: "Certifications" }).click();
+  await page.waitForURL("**/fr/certifications");
+  await expect(page.getByTestId("hub-vendor").filter({ hasText: "Microsoft" }).getByRole("link", { name: "Microsoft Azure Administrator" })).toBeVisible();
 
   await page.goto("/en/certifications/az-104");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("AZ-104 practice exam");
@@ -134,14 +145,28 @@ test("each active certification has its own page, in the languages of its exam",
   for (const path of ["/en/certifications/kcna", "/en/certifications/AZ_104"]) expect((await page.goto(path))?.status(), path).toBe(404);
 });
 
-test("the page of an exam offered in English only exists in English only", async ({ page, baseURL }) => {
+test("the page of an exam offered in English only exists in French too, saying the exam is in English", async ({ page, baseURL }) => {
   await db.certification.update({ where: { code: "kcna" }, data: { active: true } });
   try {
-    await page.goto("/fr/certifications/kcna");
-    await page.waitForURL("**/en/certifications/kcna");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("KCNA practice exam");
-    await expect(page.locator('head link[rel="alternate"][hreflang="fr"]')).toHaveCount(0);
+    expect((await page.goto("/fr/certifications/kcna"))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Examen blanc KCNA");
+    await expect(page.getByTestId("english-only")).toContainText("n'existe qu'en anglais");
+    await expect(page.getByText("Fondamentaux de Kubernetes").first()).toBeVisible();
+    // The official facts of the real exam, with the date they were checked and their source.
+    const facts = page.getByTestId("exam-facts");
+    await expect(facts).toContainText("Validité");
+    await expect(facts).toContainText("2 ans");
+    await expect(facts).toContainText("Aucun prérequis.");
+    await expect(facts.getByRole("link", { name: "training.linuxfoundation.org" })).toBeVisible();
+    // Related: the other active certifications of its vendor only (none here).
+    await expect(page.getByTestId("related-certifications")).toHaveCount(0);
+    expect(await head(page, 'link[rel="alternate"][hreflang="en"]')).toBe(`${baseURL}/en/certifications/kcna`);
     expect(await head(page, 'link[rel="alternate"][hreflang="x-default"]')).toBe(`${baseURL}/en/certifications/kcna`);
+
+    await page.goto("/en/certifications/kcna");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("KCNA practice exam");
+    await expect(page.getByTestId("english-only")).toHaveCount(0);
+    expect(await head(page, 'link[rel="alternate"][hreflang="fr"]')).toBe(`${baseURL}/fr/certifications/kcna`);
     // A score on the scale of its blueprint.
     await expect(page.getByText("75 out of 100").first()).toBeVisible();
   } finally {

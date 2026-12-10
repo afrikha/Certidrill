@@ -16,6 +16,7 @@ import { taxLabelKey } from "@/lib/billing/terms";
 import { buttonClasses } from "@/components/ui/button";
 import { Icon } from "@/components/icon";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
+import { BUSINESS_PATH, localizedPath } from "@/lib/i18n/routing";
 import { activeCodes, publicPageMetadata } from "@/lib/seo";
 import { groupByVendor } from "@/lib/vendors";
 import { activeCatalog, joinNames } from "@/lib/catalog";
@@ -36,6 +37,8 @@ const FAQ = ["secure", "one", "extend", "end"] as const;
  */
 export default async function PricingPage({ searchParams }: Readonly<{ searchParams: Promise<{ certification?: string | string[] }> }>) {
   const sp = await searchParams;
+  const current = await getLocale();
+  const locale = isLocale(current) ? current : defaultLocale;
   const t = await getTranslations("billing");
   const tHome = await getTranslations("home");
   const tOffer = await getTranslations("offer");
@@ -76,7 +79,7 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
         <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">{t("pricingSubtitle")}</p>
       </div>
 
-      <ul className="mx-auto mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
+      <ul className="mx-auto mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <li className="flex flex-col rounded-2xl border border-border p-8">
           <h2 className="text-lg font-semibold">{tHome("free")}</h2>
           <p className="mt-4 text-4xl font-bold tracking-tight">{format.number(0, { style: "currency", currency: (offers[0]?.currency ?? "eur").toUpperCase(), maximumFractionDigits: 0 })}</p>
@@ -131,6 +134,15 @@ export default async function PricingPage({ searchParams }: Readonly<{ searchPar
             )}
           </li>
         )}
+        {/* The business offer: on a quote (/business), no price shown. */}
+        <li className="flex flex-col rounded-2xl border border-border p-8" data-testid="business-offer">
+          <h2 className="text-lg font-semibold">{t("businessTitle")}</h2>
+          <p className="mt-4 text-4xl font-bold tracking-tight">{t("businessPrice")}</p>
+          <p className="mt-3 text-sm">{t("businessText")}</p>
+          <div className="mt-auto pt-8">
+            <Link href={localizedPath(locale, BUSINESS_PATH)} className={buttonClasses("secondary", "w-full py-2.5")}>{t("businessCta")}</Link>
+          </div>
+        </li>
       </ul>
 
       {others.length > 0 && (

@@ -9,7 +9,7 @@ import { SWITCHES, type Switch } from "@/lib/settings";
 import { formString } from "@/lib/form-data";
 import { setCertificationPrice } from "@/lib/billing/prices";
 
-export type BillingState = { ok?: true; error?: "invalid" | "not_found" | "inactive_certification" } | undefined;
+export type BillingState = { ok?: true; error?: "invalid" | "not_found" | "inactive_certification" | "business" } | undefined;
 
 async function run(fn: () => Promise<unknown>): Promise<BillingState> {
   try {

@@ -33,8 +33,8 @@ async function certifications() {
 /**
  * Every public page in every language, each listing its translations
  * (hreflang); the blog list in each language that has a post, and each post
- * in the languages it is written in; each active certification in the
- * languages its exam is offered in.
+ * in the languages it is written in; each active certification in every
+ * language of the site (an exam in English only has a French page too).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
@@ -72,8 +72,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const certificationEntries: MetadataRoute.Sitemap = certs.flatMap((c) =>
     c.languages.map((locale) => ({
       url: absolute(localizedPath(locale, certificationPath(c.code))),
-      // Its exam, its texts and its price change as the other public pages' (publicPagesModifiedAt).
-      ...(lastModified && { lastModified }),
+      // The last change of its content (blueprint, published course), else that of the public pages.
+      ...((c.lastModified ?? lastModified) && { lastModified: c.lastModified ?? lastModified }),
       changeFrequency: "weekly" as const,
       priority: 0.9,
       alternates: alternates(certificationPath(c.code), c.languages),

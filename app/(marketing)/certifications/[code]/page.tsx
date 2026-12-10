@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -12,12 +12,17 @@ import { pricesByCertification } from "@/lib/billing/prices";
 import { pageCurrency } from "@/lib/billing/page-currency";
 import { certificationPage, type CertificationPageData } from "@/lib/certification-page";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { certificationPath, isCertificationCode, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, BUSINESS_PATH, CERTIFICATIONS_PATH, blogPostPath, certificationPath, isCertificationCode, localizedPath } from "@/lib/i18n/routing";
 import { SITE_NAME, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { vendorOf } from "@/lib/vendors";
 import { buttonClasses } from "@/components/ui/button";
 import { PerformanceBadge } from "@/components/performance";
 import { Icon } from "@/components/icon";
+import { publicSamples } from "@/lib/public-samples-view";
+import { PublicSamples } from "@/components/certifications/public-samples";
+import { certificationJsonLd } from "@/lib/certification-jsonld";
+import { certificationTitle, fitDescription } from "@/lib/certification-meta";
+import { examFactsOf } from "@/lib/certification-data";
 
 // Read in the database at each request: the catalogue changes without a new build.
 export const dynamic = "force-dynamic";
@@ -39,33 +44,28 @@ export async function generateMetadata({ params }: Readonly<Params>): Promise<Me
   const [{ code }, locale] = await Promise.all([params, pageLocale()]);
   const page = await load(code, locale);
   if (!page?.languages.includes(locale)) return {};
-  const [t, tSeo] = await Promise.all([getTranslations("certificationPage"), getTranslations("seo")]);
+  const [t, tSeo, quota] = await Promise.all([getTranslations("certificationPage"), getTranslations("seo"), freeExamQuota(prisma)]);
   const name = page.code.toUpperCase();
+  const values = { code: name, title: page.title };
+  const free = quota !== null && quota > 0 ? "yes" : "no";
   const description = page.exam
-    ? t("metaDescription", { code: name, title: page.title, questions: questionRange(page.exam), duration: page.exam.durationMin })
-    : t("metaDescriptionNoExam", { code: name, title: page.title });
+    ? fitDescription((["metaDescriptionXl", "metaDescriptionL", "metaDescriptionM", "metaDescriptionS"] as const).map((k) => t(k, { ...values, bank: page.questions, duration: page.exam!.durationMin, free })))
+    : t("metaDescriptionNoExam", values);
+  const title = certificationTitle({ full: t("metaTitle", values), short: t("metaTitleShort", values), generic: t("metaTitleGeneric", values) });
   return publicPageMetadata({
     locale,
     path: certificationPath(page.code),
-    title: t("metaTitle", { code: name, title: page.title }),
+    title: title.absolute ? { absolute: title.text } : title.text,
     description,
     imageAlt: tSeo("shareImageAlt"),
     languages: page.languages,
   });
 }
 
-/** schema.org: the page's place on the site (home, then the certification). */
-function structuredData(locale: Locale, code: string, name: string, homeName: string) {
+/** An absolute URL of the site (the path alone when its address is unknown). */
+function absolute(path: string) {
   const base = siteUrl();
-  const url = (path: string) => (base ? new URL(path, base).href : path);
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: homeName, item: url(localizedPath(locale, "/")) },
-      { "@type": "ListItem", position: 2, name, item: url(localizedPath(locale, certificationPath(code))) },
-    ],
-  };
+  return base ? new URL(path, base).href : path;
 }
 
 /** The price of full access to this certification, in the visitor's currency; null when nothing is on sale. */
@@ -76,21 +76,21 @@ async function accessPrice(code: string, userId: string | undefined, money: (cen
   const price = (await pricesByCertification(prisma, offer.code, currency)).find((p) => p.code === code);
   if (!price) return null;
   const amount = money(price.amountCents, price.currency);
-  return offer.kind === "monthly" ? perMonth(amount) : amount;
+  const monthly = offer.kind === "monthly";
+  return { label: monthly ? perMonth(amount) : amount, amountCents: price.amountCents, currency: price.currency, monthly };
 }
 
 /**
  * The public page of an active certification: its exam (format, domains and
  * their weights), its course, what a free account gives and the price of full
- * access, all read in the database. Asked in a language its exam is not
- * offered in (the language switcher may lead here): the page in a language it
- * has; unknown, invalid or inactive: not found.
+ * access, all read in the database. Every certification has a page in every
+ * language of the site: when its exam is in English only, the page says so
+ * and shows its questions in English. Unknown, invalid or inactive: not found.
  */
 export default async function CertificationPage({ params }: Readonly<Params>) {
   const [{ code }, locale] = await Promise.all([params, pageLocale()]);
   const page = await load(code, locale);
   if (!page) notFound();
-  if (!page.languages.includes(locale)) redirect(localizedPath(page.languages[0] ?? defaultLocale, certificationPath(page.code)));
 
   const [t, tHome, tOffer, format, session] = await Promise.all([
     getTranslations("certificationPage"),
@@ -100,10 +100,11 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
     auth(),
   ]);
   const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
-  const [{ signupOpen }, quota, price] = await Promise.all([
+  const [{ signupOpen }, quota, price, samples] = await Promise.all([
     readSwitches(prisma),
     freeExamQuota(prisma),
     accessPrice(page.code, session?.user?.id, money, (amount) => tOffer("perMonth", { price: amount })),
+    publicSamples(prisma, { id: page.id, languages: page.examLanguages }, locale),
   ]);
   const name = page.code.toUpperCase();
   const vendor = vendorOf(page.vendor);
@@ -113,7 +114,9 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
   const weight = (d: { weightMin: number; weightMax: number }) => (d.weightMin === d.weightMax ? percent(d.weightMin) : t("weightRange", { min: percent(d.weightMin), max: percent(d.weightMax) }));
   // On the scale of its blueprint ("700 out of 1000", "75 out of 100"): nothing tells a percentage from a scaled score.
   const passScore = exam ? t("passScoreValue", { pass: exam.passScore, max: exam.maxScore }) : null;
-  const languages = page.languages.includes("fr") ? "both" : "en";
+  const languages = page.examLanguages.includes("fr") ? "both" : "en";
+  // Questions and course in English while the page is in another language: said under the introduction.
+  const englishOnly = !page.examLanguages.includes(locale);
   const pricingPath = `${localizedPath(locale, "/pricing")}?certification=${page.code}`;
 
   // The main call to action, as on the home page: a free account is needed for the free mock exam.
@@ -129,6 +132,15 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
         [t("examLanguages"), t("languagesValue", { languages })],
       ] as const)
     : [];
+  // The real exam as its vendor states it (lib/certification-data/exam-facts.json): a value not checked is not shown.
+  const official = examFactsOf(page.code);
+  const officialFacts = official
+    ? ([
+        official.price && [t("officialPrice"), format.number(official.price.amount, { style: "currency", currency: official.price.currency, maximumFractionDigits: official.price.amount % 1 === 0 ? 0 : 2 })],
+        official.deliveredBy && [t("deliveredBy"), official.deliveredBy],
+        official.validityMonths && [t("validity"), official.validityMonths % 12 === 0 ? t("validityYears", { years: official.validityMonths / 12 }) : t("validityMonths", { months: official.validityMonths })],
+      ].filter((f): f is [string, string] => Boolean(f)))
+    : [];
   const faq = [
     exam && { q: t("faqQuestionsQ", { code: name }), a: t("faqQuestionsA", { questions: questionRange(exam), duration: exam.durationMin }) },
     exam && { q: t("faqPassQ", { code: name }), a: t("faqPassA", { score: t("faqPassScore", { pass: exam.passScore, max: exam.maxScore }) }) },
@@ -136,12 +148,26 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
     { q: t("faqDumpsQ"), a: t("faqDumpsA") },
   ].filter((item): item is { q: string; a: string } => Boolean(item));
 
+  const homePath = localizedPath(locale, "/");
+  const hubPath = localizedPath(locale, CERTIFICATIONS_PATH);
+  const pagePath = localizedPath(locale, certificationPath(page.code));
+  const minutes = page.course.reduce((n, m) => n + m.chapters.reduce((k, c) => k + c.minutes, 0), 0);
+  const structuredData = certificationJsonLd({
+    urls: { home: absolute(homePath), hub: absolute(hubPath), page: absolute(pagePath), site: siteUrl()?.origin ?? null },
+    names: { home: t("home"), hub: t("hub"), code: name, siteName: SITE_NAME },
+    faq,
+    course: { name: t("courseTitle", { code: name }), description: t("intro", { code: name }), inLanguage: englishOnly ? "en" : locale, minutes },
+    offer: price && { amountCents: price.amountCents, currency: price.currency, monthly: price.monthly, url: absolute(pricingPath) },
+  });
+
   return (
     <article className="mx-auto max-w-5xl px-4 py-16" data-testid="certification-page">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData(locale, page.code, name, SITE_NAME)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
       <nav aria-label={t("breadcrumb")} className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link href={localizedPath(locale, "/")} className="text-primary hover:underline">{t("home")}</Link></li>
+          <li><Link href={homePath} className="text-primary hover:underline">{t("home")}</Link></li>
+          <li aria-hidden>/</li>
+          <li><Link href={hubPath} className="text-primary hover:underline">{t("hub")}</Link></li>
           <li aria-hidden>/</li>
           <li aria-current="page">{name}</li>
         </ol>
@@ -156,14 +182,18 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
             <PerformanceBadge format={page.format} />
           </p>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground text-pretty">{t("intro", { code: name })}</p>
+          {englishOnly && <p className="mt-3 max-w-2xl text-muted-foreground text-pretty" data-testid="english-only">{t("englishOnly", { code: name })}</p>}
         </div>
         <aside className="rounded-2xl border border-border bg-muted/40 p-6" aria-label={t("benefitsTitle")}>
           {quota !== null && <p className="flex gap-2 font-medium"><Icon name="check" className="mt-0.5 size-5 shrink-0 text-success" />{t("freeExams", { count: quota })}</p>}
-          {price && <p className="mt-2 flex gap-2 text-sm text-muted-foreground" data-testid="certification-price"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-primary" />{t("price", { price })}</p>}
+          {price && <p className="mt-2 flex gap-2 text-sm text-muted-foreground" data-testid="certification-price"><Icon name="check" className="mt-0.5 size-4 shrink-0 text-primary" />{t("price", { price: price.label })}</p>}
           <div className="mt-6 flex flex-col gap-2">
             <Link href={primary.href} className={buttonClasses("primary", "px-4 py-2.5")}>{primary.label}<Icon name="arrow" className="size-4" /></Link>
             <Link href={pricingPath} className={buttonClasses("secondary", "px-4 py-2.5")}>{t("pricingLink")}</Link>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground" data-testid="team-quote">
+            {t.rich("teamQuote", { link: (chunks) => <Link href={`${localizedPath(locale, BUSINESS_PATH)}?certification=${page.code}`} className="font-medium text-primary hover:underline">{chunks}</Link> })}
+          </p>
         </aside>
       </header>
 
@@ -185,6 +215,54 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
               <ul className="mt-3 flex flex-wrap gap-2">
                 {exam.formats.map((f) => <li key={f} className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm text-blue-900">{tHome(`formats.${f}`)}</li>)}
               </ul>
+            </div>
+          )}
+          {official && (officialFacts.length > 0 || official.renewal || official.prerequisites || page.prerequisites.length > 0) && (
+            <div className="mt-8 rounded-xl border border-border p-5" data-testid="exam-facts">
+              {officialFacts.length > 0 && (
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  {officialFacts.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="mt-1 font-semibold">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {official.renewal && (
+                <div className="mt-4 text-sm">
+                  <p className="font-semibold">{t("renewal")}</p>
+                  <p className="mt-1 text-pretty">{official.renewal[locale]}</p>
+                </div>
+              )}
+              {(official.prerequisites || page.prerequisites.length > 0) && (
+                <div className="mt-4 text-sm">
+                  <p className="font-semibold">{t("prerequisites")}</p>
+                  {official.prerequisites && <p className="mt-1 text-pretty">{official.prerequisites[locale]}</p>}
+                  {page.prerequisites.length > 0 && (
+                    <p className="mt-1">
+                      {t("prerequisitePages")}{" "}
+                      {page.prerequisites.map((c, i) => (
+                        <span key={c.code}>
+                          {i > 0 && ", "}
+                          <Link href={localizedPath(locale, certificationPath(c.code))} className="font-medium text-primary hover:underline">{c.code.toUpperCase()}</Link>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              )}
+              {official.lastChecked && official.sources.length > 0 && (
+                <p className="mt-4 text-xs text-muted-foreground">
+                  {t("factsChecked", { date: format.dateTime(new Date(`${official.lastChecked}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}{" "}
+                  {official.sources.map((url, i) => (
+                    <span key={url}>
+                      {i > 0 && ", "}
+                      <a href={url} rel="noopener" target="_blank" className="underline">{new URL(url).hostname}</a>
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -211,6 +289,19 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
             </tbody>
           </table>
         </section>
+      )}
+
+      {samples.length > 0 && (
+        <PublicSamples
+          code={page.code}
+          vendor={page.vendor}
+          // The domain as the table above names it (translated even when the exam is in English only).
+          samples={samples.map((s) => ({ ...s, domain: exam?.domains.find((d) => d.code === s.domainCode)?.title ?? s.domain }))}
+          total={page.questions}
+          pageLocale={locale}
+          // A visitor without an account is offered the free mock exam the samples lead to.
+          cta={!session && quota !== null && quota > 0 && signupOpen ? { href: primary.href, label: t("samplesCtaFree") } : primary}
+        />
       )}
 
       <section aria-labelledby="benefits" className="mt-16">
@@ -258,6 +349,40 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
           ))}
         </dl>
       </section>
+
+      {page.related.length > 0 && (
+        <section aria-labelledby="related" className="mt-16">
+          <h2 id="related" className="text-2xl font-bold tracking-tight">{t("relatedTitle")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("relatedSubtitle", { code: name })}</p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="related-certifications">
+            {page.related.map((r) => (
+              <li key={r.code}>
+                <Link href={localizedPath(locale, certificationPath(r.code))} className="flex h-full flex-col rounded-xl border border-border p-4 transition-colors hover:border-primary">
+                  <span className="font-mono text-sm font-semibold text-primary">{r.code.toUpperCase()}</span>
+                  <span className="mt-1 text-sm text-pretty">{r.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {page.articles.length > 0 && (
+        <section aria-labelledby="articles" className="mt-16">
+          <h2 id="articles" className="text-2xl font-bold tracking-tight">{t("articlesTitle", { code: name })}</h2>
+          <ul className="mt-6 space-y-3" data-testid="certification-articles">
+            {page.articles.map((a) => (
+              <li key={a.slug} className="rounded-xl border border-border p-4">
+                <Link href={localizedPath(locale, blogPostPath(a.slug))} className="font-semibold text-primary hover:underline">{a.title}</Link>
+                <p className="mt-1 text-sm text-muted-foreground text-pretty">{a.description}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm">
+            <Link href={`${localizedPath(locale, BLOG_PATH)}?certification=${page.code}`} className="text-primary hover:underline">{t("allArticles", { code: name })}</Link>
+          </p>
+        </section>
+      )}
 
       <aside className="mt-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-8 text-center text-white">
         <p className="text-2xl font-bold tracking-tight text-balance">{t("h1", { code: name })}</p>

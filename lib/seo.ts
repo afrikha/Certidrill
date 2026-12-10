@@ -46,7 +46,8 @@ export const activeCodes = cache(async (): Promise<string> => {
 export function publicPageMetadata({ locale, path, title, description, imageAlt, languages = locales, article }: {
   locale: Locale;
   path: PublicPath;
-  title: string;
+  /** Completed by the root layout's template (" · Certidrill"), unless absolute. */
+  title: string | { absolute: string };
   description: string;
   imageAlt: string;
   /** The languages the page exists in (a blog post may have only some). */
@@ -56,10 +57,11 @@ export function publicPageMetadata({ locale, path, title, description, imageAlt,
 }): Metadata {
   const url = localizedPath(locale, path);
   const image = { ...SHARE_IMAGE, alt: imageAlt };
+  const shareTitle = typeof title === "string" ? title : title.absolute;
   const common = {
     siteName: SITE_NAME,
     url,
-    title,
+    title: shareTitle,
     description,
     locale: OG_LOCALE[locale],
     alternateLocale: locales.filter((l) => l !== locale && languages.includes(l)).map((l) => OG_LOCALE[l]),
@@ -72,7 +74,7 @@ export function publicPageMetadata({ locale, path, title, description, imageAlt,
     openGraph: article
       ? { ...common, type: "article", publishedTime: article.publishedAt.toISOString(), modifiedTime: article.updatedAt.toISOString() }
       : { ...common, type: "website" },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title: shareTitle, description, images: [image] },
   };
 }
 

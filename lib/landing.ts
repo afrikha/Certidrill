@@ -22,6 +22,8 @@ export interface LandingCertification {
   exam: { durationMin: number; minQuestions: number; maxQuestions: number; passScore: number; maxScore: number; domains: number } | null;
   /** Published chapters of its course. */
   chapters: number;
+  /** Exam questions of its bank. */
+  questions: number;
 }
 
 export interface LandingVendor {
@@ -75,6 +77,7 @@ export async function landingFacts(db: PrismaClient): Promise<LandingFacts> {
       ...c,
       exam: bp ? { durationMin: bp.durationMin, minQuestions: bp.minQuestions, maxQuestions: bp.maxQuestions, passScore: bp.passScore, maxScore: bp.maxScore, domains: bp._count.domains } : null,
       chapters: counts.chapters.get(c.id) ?? 0,
+      questions: counts.questions.get(c.id) ?? 0,
     };
   });
   const sum = (map: Map<string, number>, of: readonly LandingCertification[]) => of.reduce((n, c) => n + (map.get(c.id) ?? 0), 0);

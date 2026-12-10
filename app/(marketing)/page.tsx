@@ -11,7 +11,7 @@ import { landingFacts, type LandingCertification } from "@/lib/landing";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { BLOG_PATH, blogPostPath, certificationPath, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, CERTIFICATIONS_PATH, blogPostPath, certificationPath, localizedPath } from "@/lib/i18n/routing";
 import { SITE_NAME, activeCodes, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { activeCatalog, joinNames } from "@/lib/catalog";
 import { VendorGroups } from "@/components/vendor-groups";
@@ -168,7 +168,7 @@ export default async function HomePage() {
               <Link href={primary.href} className={buttonClasses("primary", "px-5 py-3 text-base")}>{primary.label}<Icon name="arrow" className="size-4" /></Link>
               {!session && signupOpen && <Link href="/login" className={buttonClasses("secondary", "px-5 py-3 text-base")}>{t("cta")}</Link>}
               {certifications.length > 0 && (
-                <a href="#certifications" className={buttonClasses("ghost", "px-4 py-3 text-base text-muted-foreground hover:text-foreground")}>{t("ctaCatalog")}</a>
+                <Link href={localizedPath(locale, CERTIFICATIONS_PATH)} className={buttonClasses("ghost", "px-4 py-3 text-base text-muted-foreground hover:text-foreground")}>{t("ctaCatalog")}</Link>
               )}
             </div>
             {!session && (
@@ -335,8 +335,8 @@ export default async function HomePage() {
                         <div className="flex items-start gap-3">
                           <span className="shrink-0 rounded-md bg-blue-50 px-2 py-1 font-mono text-xs font-bold text-blue-800 ring-1 ring-blue-200">{c.code.toUpperCase()}</span>
                           <span className="min-w-0 text-sm font-medium leading-snug">
-                            {/* The whole card is the link, to the page of the certification in a language its exam is offered in. */}
-                            <Link href={localizedPath(c.languages.includes(locale) ? locale : defaultLocale, certificationPath(c.code))} className="after:absolute after:inset-0 after:rounded-xl hover:text-primary">{c.title}</Link>
+                            {/* The whole card is the link, to the page of the certification. */}
+                            <Link href={localizedPath(locale, certificationPath(c.code))} className="after:absolute after:inset-0 after:rounded-xl hover:text-primary">{c.title}</Link>
                             {c.freeAccess && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">{t("freeCertification")}</span>}
                             <EnglishOnlyBadge languages={c.languages} />
                             <PerformanceBadge format={c.format} />

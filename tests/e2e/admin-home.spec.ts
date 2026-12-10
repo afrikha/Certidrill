@@ -33,7 +33,7 @@ test("an administrator lands on one card per section, the header link leads ther
   await page.waitForURL(/\/admin$/);
   await expect(page.getByRole("heading", { level: 1, name: "Administration" })).toBeVisible();
   const cards = page.getByTestId("admin-home").getByRole("link");
-  await expect(cards).toHaveCount(8);
+  await expect(cards).toHaveCount(10);
   await expect(cards.filter({ hasText: /^Users/ })).toContainText(/\d+ accounts · \d+ new in 7 days/);
   const tabs = page.getByRole("navigation", { name: "Administration" });
   await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");

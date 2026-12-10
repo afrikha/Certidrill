@@ -8,15 +8,18 @@ import { defaultLocale, isLocale, locales, type Locale } from "./config";
  * language. The rest of the site (sign-in, the application, the admin) keeps a
  * single address and its language comes from the cookies (lib/i18n/cookie.ts).
  */
-export const PUBLIC_PATHS = ["/", "/pricing"] as const;
+export const PUBLIC_PATHS = ["/", "/pricing", "/certifications", "/business"] as const;
+/** The business offer (formule Entreprise): quote requests. */
+export const BUSINESS_PATH = "/business";
 /**
  * The blog (lib/blog.ts) is public too: its list, /en/blog, and each post,
  * /en/blog/<slug>, whose slug is lowercase words joined by hyphens.
  */
 export const BLOG_PATH = "/blog";
 /**
- * The page of each active certification (lib/certification-page.ts):
- * /en/certifications/az-104, in the languages its exam is offered in.
+ * The list of the certifications, /en/certifications (in PUBLIC_PATHS), and
+ * the page of each active one (lib/certification-page.ts):
+ * /en/certifications/az-104, in every language of the site.
  */
 export const CERTIFICATIONS_PATH = "/certifications";
 export type PublicPath = (typeof PUBLIC_PATHS)[number] | typeof BLOG_PATH | `${typeof BLOG_PATH}/${string}` | `${typeof CERTIFICATIONS_PATH}/${string}`;

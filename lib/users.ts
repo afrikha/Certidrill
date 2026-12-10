@@ -3,6 +3,7 @@ import { z } from "zod";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { locales } from "@/lib/i18n/config";
 import { audit } from "@/lib/audit";
+import { applyPendingGrants } from "@/lib/business/grants";
 
 export const createUserSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
@@ -41,6 +42,8 @@ export async function createUser(db: PrismaClient, input: CreateUserInput, { act
       select: { id: true, email: true, name: true, role: true, locale: true, createdAt: true },
     });
     await audit(tx, { actorId, action: "user.create", targetUserId: user.id, details: { role: user.role } });
+    // Access an organization gave this address before it had an account (formule Entreprise).
+    await applyPendingGrants(tx, { userId: user.id, email: user.email });
     return user;
   });
 }

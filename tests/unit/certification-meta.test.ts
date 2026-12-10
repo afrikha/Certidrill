@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX, certificationTitle, fitDescription } from "@/lib/certification-meta";
+import { pickRelated } from "@/lib/certification-page";
+import { examFactsOf, relatedCodes } from "@/lib/certification-data";
+import related from "@/lib/certification-data/related.json";
+import facts from "@/lib/certification-data/exam-facts.json";
+
+const variants = (code: string, name: string) => ({
+  full: `${code} practice exam and sample questions: ${name}`,
+  short: `${code} practice exam: ${name}`,
+  generic: `${code} practice exam and sample questions`,
+});
+
+describe("certificationTitle", () => {
+  it("keeps the whole title when it fits in 65 characters", () => {
+    expect(certificationTitle(variants("CKA", "Kubernetes"))).toEqual({ text: "CKA practice exam and sample questions: Kubernetes", absolute: false, shown: "CKA practice exam and sample questions: Kubernetes · Certidrill" });
+  });
+
+  it("drops “and sample questions”, then the site name, then the name", () => {
+    expect(certificationTitle(variants("AZ-104", "Microsoft Azure Administrator")).shown).toBe("AZ-104 practice exam: Microsoft Azure Administrator · Certidrill");
+    const noBrand = certificationTitle(variants("DVA-C03", "AWS Certified Developer – Associate"));
+    expect(noBrand).toEqual({ text: "DVA-C03 practice exam: AWS Certified Developer – Associate", absolute: true, shown: "DVA-C03 practice exam: AWS Certified Developer – Associate" });
+    expect(certificationTitle(variants("AZ-700", "Designing and Implementing Microsoft Azure Networking Solutions")).shown).toBe("AZ-700 practice exam and sample questions · Certidrill");
+  });
+
+  it("never goes over the limit for a code of up to 10 characters", () => {
+    for (const name of ["A", "x".repeat(40), "x".repeat(80)]) expect(certificationTitle(variants("CCNA-CYBER", name)).shown.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+});
+
+describe("fitDescription", () => {
+  const of = (n: number) => "x".repeat(n);
+  it("takes the first variant of 140 to 160 characters", () => {
+    expect(fitDescription([of(200), of(150), of(145)])).toBe(of(150));
+    expect(fitDescription([of(DESCRIPTION_MAX), of(DESCRIPTION_MIN)])).toBe(of(DESCRIPTION_MAX));
+  });
+  it("else the longest one short enough, else the last", () => {
+    expect(fitDescription([of(170), of(120), of(130)])).toBe(of(130));
+    expect(fitDescription([of(200), of(180)])).toBe(of(180));
+  });
+});
+
+describe("related certifications", () => {
+  const cert = (code: string, vendor = "Microsoft") => ({ code, title: code.toUpperCase(), vendor });
+  const active = [cert("az-104"), cert("az-305"), cert("az-400"), cert("az-900"), cert("dp-900"), cert("cka", "CNCF")];
+
+  it("keeps related.json's order, only active ones, at most 4", () => {
+    expect(pickRelated("az-104", "Microsoft", active, ["az-900", "az-305", "az-700", "az-400", "dp-900"]).map((c) => c.code)).toEqual(["az-900", "az-305", "az-400", "dp-900"]);
+  });
+
+  it("completes up to 3 with the same vendor, never itself or another vendor", () => {
+    expect(pickRelated("az-104", "Microsoft", active, ["az-700"]).map((c) => c.code)).toEqual(["az-305", "az-400", "az-900"]);
+    expect(pickRelated("cka", "CNCF", active, ["az-104"]).map((c) => c.code)).toEqual(["az-104"]);
+    expect(pickRelated("az-104", "Microsoft", active, ["az-104"]).map((c) => c.code)).toEqual(["az-305", "az-400", "az-900"]);
+  });
+
+  it("names 3 or 4 known certifications for each page in related.json, never itself", () => {
+    const codes = new Set(Object.keys(facts));
+    for (const [code, list] of Object.entries(related.related)) {
+      expect(codes.has(code), code).toBe(true);
+      expect(list.length, code).toBeGreaterThanOrEqual(3);
+      expect(list.length, code).toBeLessThanOrEqual(4);
+      expect(list, code).not.toContain(code);
+      for (const c of list) expect(codes.has(c), `${code} → ${c}`).toBe(true);
+      expect(relatedCodes(code)).toEqual(list);
+    }
+  });
+
+  it("keeps the official facts (price, test centre, validity, renewal) with a check date and a source", () => {
+    for (const code of Object.keys(facts)) {
+      const f = examFactsOf(code)!;
+      // Prerequisites may come from the course itself (its first chapter), without a web source.
+      const stated = f.price || f.deliveredBy || f.validityMonths || f.renewal;
+      if (!stated) continue;
+      expect(f.lastChecked, code).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(f.sources.length, code).toBeGreaterThan(0);
+    }
+  });
+});

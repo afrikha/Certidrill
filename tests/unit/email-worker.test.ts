@@ -5,6 +5,8 @@ const h = vi.hoisted(() => ({
   drain: vi.fn(),
   erase: vi.fn(),
   purge: vi.fn(),
+  purgeQuotes: vi.fn(),
+  purgeGrants: vi.fn(),
   stripe: { customers: {} } as object | null,
   events: [] as [string, unknown][],
   errors: [] as [string, unknown][],
@@ -12,6 +14,8 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/email/outbox", () => ({ drainOutbox: h.drain }));
 vi.mock("@/lib/billing/erase", () => ({ eraseDeletedCustomers: h.erase }));
 vi.mock("@/lib/activity/logins", () => ({ purgeLogins: h.purge }));
+vi.mock("@/lib/business/quotes", () => ({ purgeQuotes: h.purgeQuotes }));
+vi.mock("@/lib/business/grants", () => ({ purgeGrants: h.purgeGrants }));
 vi.mock("@/lib/billing/stripe", () => ({ stripeApi: () => h.stripe }));
 vi.mock("@/lib/log", () => ({
   logEvent: (name: string, data: unknown) => h.events.push([name, data]),
@@ -31,6 +35,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(clock);
   h.purge.mockReset().mockResolvedValue(0);
+  h.purgeQuotes.mockReset().mockResolvedValue(0);
+  h.purgeGrants.mockReset().mockResolvedValue(0);
   h.drain.mockReset().mockResolvedValue(sent);
   h.erase.mockReset().mockResolvedValue({ erased: 1, failed: 0 });
   h.stripe = { customers: {} };
@@ -55,6 +61,17 @@ describe("e-mail worker pass", () => {
     await kickEmailWorker(db);
     expect(h.purge).toHaveBeenCalledTimes(2);
     clock += HOUR_MS;
+  });
+
+  it("purges the quote requests and business grants past their retention in the same hourly pass", async () => {
+    h.purgeQuotes.mockResolvedValue(2);
+    h.purgeGrants.mockRejectedValue(new Error("db down"));
+    await kickEmailWorker(db);
+    expect(h.purgeQuotes).toHaveBeenCalledWith(db);
+    expect(h.purgeGrants).toHaveBeenCalledWith(db);
+    expect(h.events).toContainEqual(["quotes.purge", { purged: 2 }]);
+    expect(h.errors.map(([name]) => name)).toEqual(["business.purge"]);
+    expect(h.drain).toHaveBeenCalled();
   });
 
   it("keeps working when the purge fails, and logs it", async () => {
