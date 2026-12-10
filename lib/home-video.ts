@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { embedUrl, VIDEO_ID, youTubeThumbnailUrl } from "@/lib/youtube";
 
 /** The YouTube id of the video; "" for none. */
-export const homeVideoId = "fkC3sBnPtc0";
+export const homeVideoId = "JfGC8wPTRmE";
 
 export interface HomeVideo {
   id: string;
@@ -18,17 +18,17 @@ export interface HomeVideo {
   description: string;
   /** The day it was published on YouTube (YYYY-MM-DD). */
   uploadDate: string;
-  /** ISO 8601. */
-  duration: string;
+  /** ISO 8601; left out of the structured data while unknown. */
+  duration?: string;
   /** The language spoken: on a page in another language, the section says so. */
   language: Locale;
 }
 
 const VIDEO: Omit<HomeVideo, "id"> = {
-  title: "Certidrill: mock exams in the real format for 52 cloud certifications",
-  description: "Mock exams in the real exam format for 52 Microsoft, AWS, Google Cloud and Kubernetes certifications, with every answer option explained.",
+  title: "Certidrill: mock exams in the real format for 58 IT certifications",
+  description: "Mock exams in the real exam format for 58 IT certifications, with every answer option explained.",
   uploadDate: "2026-12-10",
-  duration: "PT59S",
+  duration: "PT1M1S",
   language: "en",
 };
 
@@ -52,7 +52,7 @@ export function homeVideoJsonLd(video: HomeVideo) {
     description: video.description,
     thumbnailUrl: youTubeThumbnailUrl(video.id, "maxresdefault"),
     uploadDate: video.uploadDate,
-    duration: video.duration,
+    ...(video.duration && { duration: video.duration }),
     embedUrl: embedUrl(video.id),
     inLanguage: video.language,
   };

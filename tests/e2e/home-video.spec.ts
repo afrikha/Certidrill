@@ -6,8 +6,8 @@ import { expect, test } from "@playwright/test";
  * YouTube before the click, in English and in French (where it says the video
  * is in English), on a computer and on a phone; its VideoObject.
  */
-const ID = "fkC3sBnPtc0";
-const TITLE = "Certidrill: mock exams in the real format for 52 cloud certifications";
+const ID = "JfGC8wPTRmE";
+const TITLE = "Certidrill: mock exams in the real format for 58 IT certifications";
 
 for (const { locale, eyebrow, heading, play, note, mobile } of [
   { locale: "en", eyebrow: "In 60 seconds", heading: "See Certidrill in action", play: `Play the video: ${TITLE}`, note: null, mobile: false },
@@ -38,7 +38,7 @@ for (const { locale, eyebrow, heading, play, note, mobile } of [
     await expect(link).toHaveAttribute("href", `https://www.youtube.com/watch?v=${ID}`);
     await expect(link.locator("img")).toHaveAttribute("src", `/api/video-thumbnails/${ID}`);
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent()) ?? "null");
-    expect(ld["@graph"]).toContainEqual(expect.objectContaining({ "@type": "VideoObject", name: TITLE, duration: "PT59S", embedUrl: `https://www.youtube-nocookie.com/embed/${ID}`, inLanguage: "en" }));
+    expect(ld["@graph"]).toContainEqual(expect.objectContaining({ "@type": "VideoObject", name: TITLE, embedUrl: `https://www.youtube-nocookie.com/embed/${ID}`, duration: "PT1M1S", inLanguage: "en" }));
     expect(thirdParty).toEqual([]);
 
     if (mobile) await link.tap();
