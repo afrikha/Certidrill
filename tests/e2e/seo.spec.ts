@@ -29,7 +29,7 @@ test("a bare public address opens in the visitor's language, with its canonical 
   expect(await head(page, 'meta[name="twitter:card"]', "content")).toBe("summary_large_image");
   await expect(page.locator('head meta[name="robots"]')).toHaveCount(0);
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "null");
-  expect(ld["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["Organization", "WebSite"]);
+  expect(ld["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["Organization", "WebSite", "VideoObject"]);
 });
 
 test("the French address is served in French; the switcher moves between the two addresses", async ({ page, baseURL }) => {

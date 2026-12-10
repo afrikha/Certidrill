@@ -26,7 +26,7 @@ describe("VideoPlayers", () => {
     const link = post();
     expect(fireEvent.click(link)).toBe(false);
     const frame = document.querySelector("iframe")!;
-    expect(frame.src).toBe(`https://www.youtube-nocookie.com/embed/${ID}?autoplay=1`);
+    expect(frame.src).toBe(`https://www.youtube-nocookie.com/embed/${ID}?autoplay=1&rel=0`);
     expect(frame.title).toBe("Regarder la vidéo");
     expect(frame.getAttribute("allow")).toBe("accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
     expect(frame.hasAttribute("allowfullscreen")).toBe(true);

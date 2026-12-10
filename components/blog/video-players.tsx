@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { embedUrl, VIDEO_ID } from "@/lib/youtube";
+import { playUrl, VIDEO_ID } from "@/lib/youtube";
 
 /** What the YouTube player may use, as YouTube's own embed code allows it. */
 const ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
@@ -21,7 +21,7 @@ export function VideoPlayers() {
       if (!link || !id || !VIDEO_ID.test(id)) return;
       event.preventDefault();
       const frame = document.createElement("iframe");
-      frame.src = `${embedUrl(id)}?autoplay=1`;
+      frame.src = playUrl(id);
       frame.title = link.dataset.title ?? "";
       frame.setAttribute("allow", ALLOW);
       frame.setAttribute("allowfullscreen", "");

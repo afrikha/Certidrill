@@ -39,11 +39,14 @@ export const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 /** The player, loaded on click only. */
 export const embedUrl = (id: string) => `https://www.youtube-nocookie.com/embed/${id}`;
 
+/** The player's address once clicked: it starts playing, and suggests at the end only videos of the same channel. */
+export const playUrl = (id: string) => `${embedUrl(id)}?autoplay=1&rel=0`;
+
 /** The thumbnail as Certidrill serves it, so that showing it calls no one else. */
 export const thumbnailPath = (id: string) => `/api/video-thumbnails/${id}`;
 
 /** The thumbnail on YouTube: fetched by Certidrill's server, and named in the structured data. */
-export const youTubeThumbnailUrl = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+export const youTubeThumbnailUrl = (id: string, size: "hqdefault" | "maxresdefault" = "hqdefault") => `https://i.ytimg.com/vi/${id}/${size}.jpg`;
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
