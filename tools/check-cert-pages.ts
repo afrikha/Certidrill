@@ -9,8 +9,10 @@
  *   npm run check:cert-pages                                   http://localhost:3000
  *   npm run check:cert-pages -- --base https://certidrill.com
  *   npm run check:cert-pages -- --cert az-104,cka              some certifications
- * Writes the report to scripts/out/cert-pages-report.md (--out to change it)
- * and prints its summary; exits with 1 when a page fails.
+ * The site must be local, the compose service `app` or certidrill.com
+ * (ALLOWED_HOSTS). Writes the report to scripts/out/cert-pages-report.md
+ * (--out <file name> for another name in that folder) and prints its summary;
+ * exits with 1 when a page fails.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,12 +24,30 @@ import { EXAM_FACT_FIELDS, examFactsOf } from "../lib/certification-data";
 const { values } = parseArgs({
   options: {
     base: { type: "string", default: "http://localhost:3000" },
-    out: { type: "string", default: path.resolve(import.meta.dirname, "../scripts/out/cert-pages-report.md") },
+    out: { type: "string", default: "cert-pages-report.md" },
     cert: { type: "string", multiple: true },
     concurrency: { type: "string", default: "4" },
   },
 });
-const base = values.base!.replace(/\/$/, "");
+
+/** The sites this tool reads: a local server, the compose service, production. */
+const ALLOWED_HOSTS = ["localhost", "127.0.0.1", "app", "certidrill.com", "www.certidrill.com"] as const;
+const PROTOCOLS = ["http:", "https:"] as const;
+
+/** The site's origin, rebuilt from the allowed values only; anything else is refused. */
+function siteBase(input: string): string {
+  const url = new URL(input);
+  const host = ALLOWED_HOSTS.find((h) => h === url.hostname);
+  const protocol = PROTOCOLS.find((p) => p === url.protocol);
+  if (!host || !protocol) throw new Error(`--base must be http(s) on ${ALLOWED_HOSTS.join(", ")}: ${input}`);
+  const port = url.port ? Number(url.port) : null;
+  return `${protocol}//${host}${port ? `:${port}` : ""}`;
+}
+
+const OUT_DIR = path.resolve(import.meta.dirname, "../scripts/out");
+/** The report, always in scripts/out (only the file name of --out is kept). */
+const outFile = path.join(OUT_DIR, path.basename(values.out!));
+const base = siteBase(values.base!);
 const only = new Set((values.cert ?? []).flatMap((v) => v.split(",")).map((c) => c.trim().toLowerCase()).filter(Boolean));
 
 /** The certification pages of the sitemap, as paths (/en/certifications/az-104). */
@@ -36,7 +56,7 @@ async function sitemapPaths(): Promise<string[]> {
   if (!res.ok) throw new Error(`sitemap.xml: ${res.status}`);
   const xml = await res.text();
   const paths = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => pathOf(m[1]!)).filter((p) => /^\/(en|fr)\/certifications\/[a-z0-9-]+$/.test(p));
-  return [...new Set(paths)].filter((p) => only.size === 0 || only.has(p.split("/").at(-1)!)).sort();
+  return [...new Set(paths)].filter((p) => only.size === 0 || only.has(p.split("/").at(-1)!)).sort((a, b) => a.localeCompare(b));
 }
 
 async function check(pagePath: string): Promise<PageCheck> {
@@ -62,7 +82,7 @@ async function pool<T, R>(items: readonly T[], limit: number, fn: (item: T) => P
   return out;
 }
 
-const cell = (s: string) => s.replace(/\|/g, "\\|");
+const cell = (s: string) => s.replaceAll("|", String.raw`\|`);
 
 function missingFacts(codes: readonly string[]): { code: string; missing: string[]; lastChecked: string | null }[] {
   return codes.map((code) => {
@@ -74,7 +94,7 @@ function missingFacts(codes: readonly string[]): { code: string; missing: string
 
 function report(pages: readonly PageCheck[], at: Date): string {
   const failing = pages.filter((p) => p.errors.length > 0);
-  const codes = [...new Set(pages.map((p) => p.code))].sort();
+  const codes = [...new Set(pages.map((p) => p.code))].sort((a, b) => a.localeCompare(b));
   const count = (test: (p: PageCheck) => boolean) => pages.filter(test).length;
   const lines = [
     "# Certification pages",
@@ -113,15 +133,16 @@ function report(pages: readonly PageCheck[], at: Date): string {
 
 async function main() {
   const paths = await sitemapPaths();
-  if (paths.length === 0) throw new Error(`no certification page in ${base}/sitemap.xml${only.size ? ` for ${[...only].join(", ")}` : ""}`);
+  const which = only.size > 0 ? ` for ${[...only].join(", ")}` : "";
+  if (paths.length === 0) throw new Error(`no certification page in ${base}/sitemap.xml${which}`);
   const pages = await pool(paths, Number(values.concurrency), check);
   checkReciprocity(pages);
   const text = report(pages, new Date());
-  await mkdir(path.dirname(values.out!), { recursive: true });
-  await writeFile(values.out!, text);
+  await mkdir(OUT_DIR, { recursive: true });
+  await writeFile(outFile, text);
   const failing = pages.filter((p) => p.errors.length > 0);
   console.log(text.split("\n## ")[0]);
-  console.log(`Report: ${values.out}`);
+  console.log(`Report: ${outFile}`);
   process.exitCode = failing.length > 0 ? 1 : 0;
 }
 

@@ -159,7 +159,7 @@ export async function grantAccess(db: PrismaClient, actorId: string, organizatio
           if (await syncEntitlement(tx, grant)) applied += 1;
         }
       }
-      await audit(tx, { actorId, action: "business.grant", details: { organizationId, people: new Set(parsed.map((r) => r.email)).size, grants: granted, applied, certifications: [...codes].sort() } });
+      await audit(tx, { actorId, action: "business.grant", details: { organizationId, people: new Set(parsed.map((r) => r.email)).size, grants: granted, applied, certifications: [...codes].sort((a, b) => a.localeCompare(b)) } });
       return { granted, applied, pending: granted - applied };
     },
     { timeout: 60_000 },

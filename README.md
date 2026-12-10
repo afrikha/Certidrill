@@ -222,7 +222,7 @@ Les comptes se créent avec `npm run user:create` ou depuis **Administration →
 | `npm run user:create` | Crée un compte (`--email`, `--password`, `--name`, `--admin`, `--locale`) |
 | `npm run stripe:sync-prices` | Crée ou retrouve dans Stripe le prix de chaque tarif actif et l'enregistre dans `plan` (`-- --dry-run` pour voir sans rien changer) |
 | `npm run samples:select [-- --cert <codes>] [--force <codes>]` | Choisit les 5 questions d'exemple publiques de chaque certification active (idempotent) ; rapport dans `scripts/out/public-samples-report.md` |
-| `npm run check:cert-pages -- --base <url> [--cert <codes>] [--out <fichier>]` | Contrôle les pages de certification du sitemap d'un site en marche (200, une H1, titre ≤ 65 caractères, meta description, 5 questions d'exemple avec leur corrigé dans le HTML, JSON-LD, hreflang réciproques, ≥ 3 liens vers d'autres certifications) et liste les données manquantes de la fiche examen ; rapport dans `scripts/out/cert-pages-report.md`, code de sortie 1 si une page échoue |
+| `npm run check:cert-pages -- --base <url> [--cert <codes>] [--out <nom de fichier>]` | Contrôle les pages de certification du sitemap d'un site en marche (200, une H1, titre ≤ 65 caractères, meta description, 5 questions d'exemple avec leur corrigé dans le HTML, JSON-LD, hreflang réciproques, ≥ 3 liens vers d'autres certifications) et liste les données manquantes de la fiche examen ; rapport dans `scripts/out/cert-pages-report.md` (toujours dans `scripts/out/`), code de sortie 1 ; `--base` n'accepte que `localhost`, `127.0.0.1`, le service `app` et `certidrill.com` si une page échoue |
 
 ## Tests et qualité
 

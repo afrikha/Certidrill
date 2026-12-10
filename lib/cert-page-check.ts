@@ -35,7 +35,7 @@ export interface PageCheck {
 /** The path of an address, relative or absolute ("https://certidrill.com/fr/x" → "/fr/x"). */
 export function pathOf(href: string): string {
   try {
-    return new URL(href, "http://x").pathname;
+    return new URL(href, "https://x").pathname;
   } catch {
     return href;
   }
@@ -91,7 +91,7 @@ export function checkCertificationPage(path: string, status: number, doc: Docume
     const m = CERT_PATH.exec(pathOf(a.getAttribute("href") ?? ""));
     if (m && m[2] !== code) linked.add(m[2]!);
   }
-  result.certificationLinks = [...linked].sort();
+  result.certificationLinks = [...linked].sort((a, b) => a.localeCompare(b));
   if (linked.size < MIN_CERTIFICATION_LINKS) errors.push(`${linked.size} links to other certification pages (at least ${MIN_CERTIFICATION_LINKS})`);
   return result;
 }
