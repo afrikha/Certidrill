@@ -176,7 +176,7 @@ test.describe.serial("blog", () => {
 
     await play.click();
     const frame = content.locator("iframe");
-    await expect(frame).toHaveAttribute("src", `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1`);
+    await expect(frame).toHaveAttribute("src", `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`);
     await expect(frame).toHaveAttribute("title", "Regarder la vidéo");
     await expect(frame).toBeFocused();
     await expect(content.locator("a[data-video]")).toHaveCount(0);

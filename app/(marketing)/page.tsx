@@ -20,6 +20,8 @@ import { isExerciseType } from "@/lib/exercises/grade";
 import { EnglishOnlyBadge } from "@/components/english-only";
 import { CorrectionPreview, CoursePreview, ExamPreview, MasteryPreview, OverviewPreview, QuizPreview, TerminalPreview, XpPreview } from "./landing-visuals";
 import { Icon, type IconName } from "@/components/icon";
+import { HomeVideoSection } from "@/components/home-video";
+import { homeVideo, homeVideoJsonLd } from "@/lib/home-video";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +40,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return publicPageMetadata({ locale, path: "/", title: t("homeTitle", { codes, vendors }), description: t("homeDescription", { codes, vendors, features, docsNames: docs }), imageAlt: t("shareImageAlt") });
 }
 
-/** schema.org: who publishes the site, and the site itself in the language of the page. */
+/** schema.org: who publishes the site, the site itself in the language of the page, and its presentation video. */
 function structuredData(locale: Locale, description: string) {
+  const video = homeVideo();
   const base = siteUrl();
   const home = base ? new URL(localizedPath(locale, "/"), base).href : undefined;
   const organization = `${base?.origin ?? ""}/#organization`;
@@ -48,6 +51,7 @@ function structuredData(locale: Locale, description: string) {
     "@graph": [
       { "@type": "Organization", "@id": organization, name: SITE_NAME, ...(base && { url: base.origin }) },
       { "@type": "WebSite", name: SITE_NAME, description, inLanguage: locale, publisher: { "@id": organization }, ...(home && { url: home }) },
+      ...(video ? [homeVideoJsonLd(video)] : []),
     ],
   };
 }
@@ -102,6 +106,8 @@ const questionRange = (exam: NonNullable<LandingCertification["exam"]>) => (exam
 export default async function HomePage() {
   const t = await getTranslations("home");
   const tSeo = await getTranslations("seo");
+  const tBlog = await getTranslations("blog");
+  const video = homeVideo();
   const locale = await pageLocale();
   const format = await getFormatter();
   const session = await auth();
@@ -200,6 +206,21 @@ export default async function HomePage() {
             ))}
           </dl>
         </section>
+      )}
+
+      {/* The presentation video: a light player, nothing asked of YouTube before the click */}
+      {video && (
+        <HomeVideoSection
+          video={video}
+          eyebrow={t("videoEyebrow")}
+          title={t("videoTitle")}
+          languageNote={video.language === locale ? undefined : t("videoLanguage", { language: video.language })}
+          playLabel={tBlog("videoPlay", { title: video.title })}
+          notice={tBlog("videoNotice")}
+          tagline={quota ? t("videoTagline", { count: quota }) : undefined}
+        >
+          <Link href={primary.href} className={buttonClasses("primary", "px-5 py-3 text-base")}>{primary.label}<Icon name="arrow" className="size-4" /></Link>
+        </HomeVideoSection>
       )}
 
       {/* The vendors */}

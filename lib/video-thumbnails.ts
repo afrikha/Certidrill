@@ -3,8 +3,8 @@ import { logError } from "@/lib/log";
 import { VIDEO_ID, youTubeThumbnailUrl } from "@/lib/youtube";
 
 /**
- * YouTube thumbnails as Certidrill serves them to blog readers
- * (app/api/video-thumbnails/[id]/route.ts): the server fetches them from
+ * YouTube thumbnails as Certidrill serves them to blog readers and on the
+ * home page (app/api/video-thumbnails/[id]/route.ts): the server fetches them from
  * i.ytimg.com, so that a reader's browser calls YouTube only when they start a
  * video. Only the videos the requester may see are served (`allowed`, asked
  * on every request, the cached ones included); kept in memory, a bounded
@@ -68,8 +68,20 @@ async function readCapped(res: Response): Promise<ArrayBuffer | null> {
   return size > 0 ? body.buffer : null;
 }
 
-async function download(id: string): Promise<Thumbnail | null> {
-  const res = await fetch(youTubeThumbnailUrl(id), { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual", cache: "no-store" });
+/**
+ * The thumbnail: YouTube's large one (maxresdefault, 1280 × 720) first when
+ * `large`, as not every video has it, then the usual one (hqdefault).
+ */
+async function download(id: string, large: boolean): Promise<Thumbnail | null> {
+  if (large) {
+    const big = await fetchImage(youTubeThumbnailUrl(id, "maxresdefault"));
+    if (big) return big;
+  }
+  return fetchImage(youTubeThumbnailUrl(id));
+}
+
+async function fetchImage(url: string): Promise<Thumbnail | null> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "manual", cache: "no-store" });
   // An unknown video: YouTube answers 404 with a placeholder. A redirect is not followed: no thumbnail, and no error to log.
   const type = res.headers.get("content-type") ?? "";
   if (!res.ok || !/^image\/(jpeg|png|webp)$/.test(type)) {
@@ -93,10 +105,10 @@ function miss(id: string, now: number): null {
  * an invalid id, a video they may not see, a video unknown to YouTube or a
  * failure.
  */
-export function videoThumbnail(id: string, allowed: (id: string) => Promise<boolean>, now = Date.now()): Promise<Thumbnail | null> {
+export function videoThumbnail(id: string, allowed: (id: string) => Promise<boolean>, now = Date.now(), { large = false }: { large?: boolean } = {}): Promise<Thumbnail | null> {
   if (!VIDEO_ID.test(id)) return Promise.resolve(null);
   return allowed(id).then(
-    (ok) => (ok ? cached(id, now) : null),
+    (ok) => (ok ? cached(id, large, now) : null),
     (err: unknown) => {
       logError("blog.video_thumbnail", err, { id });
       return null;
@@ -105,27 +117,29 @@ export function videoThumbnail(id: string, allowed: (id: string) => Promise<bool
 }
 
 /** The thumbnail from memory, or its download, shared by the requests that ask for it meanwhile. */
-function cached(id: string, now: number): Promise<Thumbnail | null> {
-  const hit = thumbnails.get(id);
+function cached(id: string, large: boolean, now: number): Promise<Thumbnail | null> {
+  // The large and the usual thumbnail of a video are kept apart.
+  const key = large ? `${id}/large` : id;
+  const hit = thumbnails.get(key);
   if (hit) return hit;
-  if ((misses.get(id) ?? 0) > now) return Promise.resolve(null);
-  const thumbnail = download(id).catch((err: unknown) => {
+  if ((misses.get(key) ?? 0) > now) return Promise.resolve(null);
+  const thumbnail = download(id, large).catch((err: unknown) => {
     logError("blog.video_thumbnail", err, { id });
     return null;
   });
   // Only thumbnails are kept: a download that gave nothing waits MISS_MS before it is tried again.
   void thumbnail.then((t) => {
-    if (thumbnails.get(id) !== thumbnail) return;
+    if (thumbnails.get(key) !== thumbnail) return;
     if (!t) {
-      thumbnails.delete(id);
-      miss(id, now);
+      thumbnails.delete(key);
+      miss(key, now);
       return;
     }
-    sizes.set(id, t.body.byteLength);
+    sizes.set(key, t.body.byteLength);
     totalBytes += t.body.byteLength;
     trim();
   });
-  thumbnails.set(id, thumbnail);
+  thumbnails.set(key, thumbnail);
   trim();
   return thumbnail;
 }

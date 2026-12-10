@@ -144,6 +144,23 @@ describe("videoThumbnail", () => {
     expect(fetchMock.mock.calls[0]).toEqual([`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`, expect.objectContaining({ redirect: "manual" })]);
   });
 
+  it("takes YouTube's large thumbnail first when asked, the usual one when there is none, and keeps the two apart", async () => {
+    const fetchMock = vi.fn(async (url: string) => (url.endsWith("/maxresdefault.jpg") ? new Response("missing", { status: 404, headers: { "content-type": "image/jpeg" } }) : jpeg([7])));
+    vi.stubGlobal("fetch", fetchMock);
+    const large = await videoThumbnail(ID, known, Date.now(), { large: true });
+    expect(new Uint8Array(large!.body)).toEqual(new Uint8Array([7]));
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`https://i.ytimg.com/vi/${ID}/maxresdefault.jpg`, `https://i.ytimg.com/vi/${ID}/hqdefault.jpg`]);
+    // The usual size is its own entry: fetched once more, then both from memory.
+    expect(await videoThumbnail(ID, known)).not.toBeNull();
+    expect(await videoThumbnail(ID, known, Date.now(), { large: true })).toBe(large);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    clearVideoThumbnails();
+    fetchMock.mockImplementation(async () => jpeg([9, 9]));
+    expect(new Uint8Array((await videoThumbnail(ID, known, Date.now(), { large: true }))!.body)).toEqual(new Uint8Array([9, 9]));
+    expect(fetchMock).toHaveBeenLastCalledWith(`https://i.ytimg.com/vi/${ID}/maxresdefault.jpg`, expect.anything());
+  });
+
   it("asks whether the requester may see the video on every request, a thumbnail in memory included", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jpeg([1, 2, 3])));
     expect(await videoThumbnail(ID, known)).not.toBeNull();
