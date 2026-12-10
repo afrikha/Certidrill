@@ -43,7 +43,8 @@ export async function loadAssemblyBlueprint(db: ReadDb, certificationId: string)
 export async function loadAssemblyBank(db: ReadDb, certificationId: string): Promise<AssemblyBank> {
   const status = { in: examStatuses() };
   const select = { id: true, type: true, difficulty: true, caseStudyId: true, seriesId: true, seriesOrder: true, objective: { select: { code: true, domain: { select: { code: true } } } } } as const;
-  const rows = await db.question.findMany({ where: examBank({ certificationId, status }), select, orderBy: { id: "asc" } });
+  // The samples of the public page are never drawn (lib/public-samples.ts): a candidate does not meet them again in an exam.
+  const rows = await db.question.findMany({ where: examBank({ certificationId, status, publicSample: false }), select, orderBy: { id: "asc" } });
   // A case study or a series is drawn whole or not at all: never while one of
   // its questions (retired ones aside) may not enter an exam, e.g. reported by
   // a user (needs_review) or back to draft with a new version of its file.

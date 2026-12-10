@@ -18,6 +18,8 @@ import { vendorOf } from "@/lib/vendors";
 import { buttonClasses } from "@/components/ui/button";
 import { PerformanceBadge } from "@/components/performance";
 import { Icon } from "@/components/icon";
+import { publicSamples } from "@/lib/public-samples-view";
+import { PublicSamples } from "@/components/certifications/public-samples";
 
 // Read in the database at each request: the catalogue changes without a new build.
 export const dynamic = "force-dynamic";
@@ -100,10 +102,11 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
     auth(),
   ]);
   const money = (cents: number, currency: string) => format.number(cents / 100, { style: "currency", currency: currency.toUpperCase() });
-  const [{ signupOpen }, quota, price] = await Promise.all([
+  const [{ signupOpen }, quota, price, samples] = await Promise.all([
     readSwitches(prisma),
     freeExamQuota(prisma),
     accessPrice(page.code, session?.user?.id, money, (amount) => tOffer("perMonth", { price: amount })),
+    publicSamples(prisma, { id: page.id, languages: page.languages }, locale),
   ]);
   const name = page.code.toUpperCase();
   const vendor = vendorOf(page.vendor);
@@ -211,6 +214,18 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
             </tbody>
           </table>
         </section>
+      )}
+
+      {samples.length > 0 && (
+        <PublicSamples
+          code={page.code}
+          vendor={page.vendor}
+          samples={samples}
+          total={page.questions}
+          pageLocale={locale}
+          // A visitor without an account is offered the free mock exam the samples lead to.
+          cta={!session && quota !== null && quota > 0 && signupOpen ? { href: primary.href, label: t("samplesCtaFree") } : primary}
+        />
       )}
 
       <section aria-labelledby="benefits" className="mt-16">

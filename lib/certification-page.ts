@@ -18,6 +18,7 @@ export const EXAM_FORMATS = [...Object.values(QuestionType), "case_study"] as co
 export type ExamFormat = (typeof EXAM_FORMATS)[number];
 
 export interface CertificationPageData {
+  id: string;
   code: string;
   title: string;
   vendor: string;
@@ -96,6 +97,7 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
   const questions = await db.question.count({ where: examBank({ certificationId: row.id, status: { in: examStatuses() } }) });
   const bp = row.blueprints[0];
   return {
+    id: row.id,
     code: row.code,
     title: row.title,
     vendor: row.vendor,
