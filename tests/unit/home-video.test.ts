@@ -14,7 +14,6 @@ describe("the home video", () => {
       uploadDate: "2026-12-10",
       duration: "PT59S",
       embedUrl: "https://www.youtube-nocookie.com/embed/fkC3sBnPtc0",
-      contentUrl: "https://www.youtube.com/watch?v=fkC3sBnPtc0",
       inLanguage: "en",
     });
     expect(playUrl(video.id)).toBe("https://www.youtube-nocookie.com/embed/fkC3sBnPtc0?autoplay=1&rel=0");

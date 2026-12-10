@@ -5,7 +5,7 @@
  * section and its structured data.
  */
 import type { Locale } from "@/lib/i18n/config";
-import { embedUrl, VIDEO_ID, watchUrl, youTubeThumbnailUrl } from "@/lib/youtube";
+import { embedUrl, VIDEO_ID, youTubeThumbnailUrl } from "@/lib/youtube";
 
 /** The YouTube id of the video; "" for none. */
 export const homeVideoId = "fkC3sBnPtc0";
@@ -40,7 +40,11 @@ export function homeVideo(id: string = homeVideoId): HomeVideo | null {
 /** Whether the thumbnail route serves this video: the home page shows it to everyone. */
 export const isHomeVideo = (id: string) => homeVideo()?.id === id;
 
-/** schema.org VideoObject of the home video. */
+/**
+ * schema.org VideoObject of the home video. No contentUrl: it names the video
+ * file itself, which YouTube does not give; the same choice as for the videos
+ * of the blog (owner's decision of 09/12/2026).
+ */
 export function homeVideoJsonLd(video: HomeVideo) {
   return {
     "@type": "VideoObject",
@@ -50,7 +54,6 @@ export function homeVideoJsonLd(video: HomeVideo) {
     uploadDate: video.uploadDate,
     duration: video.duration,
     embedUrl: embedUrl(video.id),
-    contentUrl: watchUrl(video.id),
     inLanguage: video.language,
   };
 }
