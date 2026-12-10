@@ -56,7 +56,7 @@ function course(node: Node, byId: Map<string, Node>): string[] {
   if (!isText(node.name)) problems.push("Course: no name");
   if (!isText(node.description)) problems.push("Course: no description");
   const providerRef = asNode(node.provider);
-  const provider = providerRef && isText(providerRef["@id"]) ? byId.get(providerRef["@id"]) : providerRef;
+  const provider = isText(providerRef?.["@id"]) ? byId.get(providerRef["@id"]) : providerRef;
   if (!provider || provider["@type"] !== "Organization" || !isText(provider.name)) problems.push("Course: no provider Organization with a name");
   if (!isText(node.inLanguage)) problems.push("Course: no inLanguage");
   const instances = Array.isArray(node.hasCourseInstance) ? node.hasCourseInstance : [node.hasCourseInstance];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   extendOrganizationAction,
@@ -12,6 +12,7 @@ import {
   type BusinessState,
 } from "@/lib/actions/business";
 import { QUOTE_STATUSES } from "@/lib/business/statuses";
+import { CSV_MAX_BYTES } from "@/lib/business/limits";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/card";
@@ -137,12 +138,27 @@ export function GrantForm({ organizationId, certifications, today }: Readonly<{ 
   );
 }
 
+/** A file or a text over CSV_MAX_BYTES: the import's own message, without sending it. */
+function tooLarge(form: HTMLFormElement): BusinessState {
+  const file = form.querySelector<HTMLInputElement>('input[name="file"]')?.files?.[0];
+  if (file && file.size > CSV_MAX_BYTES) return { error: "csv", lines: [{ line: 0, message: "file over 1 MB" }] };
+  const text = form.querySelector<HTMLTextAreaElement>('textarea[name="csv"]')?.value ?? "";
+  if (new TextEncoder().encode(text).length > CSV_MAX_BYTES) return { error: "csv", lines: [{ line: 0, message: "text over 1 MB" }] };
+  return undefined;
+}
+
 export function ImportForm({ organizationId }: Readonly<{ organizationId: string }>) {
   const t = useTranslations("businessAdmin");
   const [state, action, pending] = useActionState(importGrantsAction, undefined);
+  const [refused, setRefused] = useState<BusinessState>(undefined);
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    const error = tooLarge(event.currentTarget);
+    setRefused(error);
+    if (error) event.preventDefault();
+  }
   return (
-    <form action={action} className="space-y-4" data-testid="business-import-form">
-      <Status state={state} done={(m) => t("granted", counts(m))} />
+    <form action={action} onSubmit={onSubmit} className="space-y-4" data-testid="business-import-form">
+      <Status state={refused ?? state} done={(m) => t("granted", counts(m))} />
       <input type="hidden" name="organizationId" value={organizationId} />
       <div>
         <Label htmlFor="import-file">{t("file")}</Label>

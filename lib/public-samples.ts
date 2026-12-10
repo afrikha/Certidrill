@@ -146,9 +146,11 @@ export async function selectPublicSamples(db: PrismaClient, code: string, { forc
         const after = await checkExamBank(tx, certification.id);
         if (fits(after) || list.length === 0) {
           const unchanged = list.length === existing.length && list.every((q, i) => q.id === existing[i]?.id);
+          let outcome: "none" | "kept" | "selected" = unchanged ? "kept" : "selected";
+          if (list.length === 0) outcome = "none";
           return {
             code,
-            outcome: list.length === 0 ? "none" : unchanged ? "kept" : "selected",
+            outcome,
             samples: describe(list),
             reduced: list.length < SAMPLE_COUNT && five.length >= SAMPLE_COUNT,
             bankOk: after.ok,

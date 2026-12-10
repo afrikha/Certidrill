@@ -86,7 +86,8 @@ export async function createQuoteRequest(db: PrismaClient, input: QuoteInput, no
   const q = await parseQuote(db, input);
   return db.$transaction(async (tx) => {
     // Two requests for the same address at once: the second waits for the first.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quote_ack:${q.email}`}))`;
+    const lockKey = `quote_ack:${q.email}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
     const acknowledged = await tx.emailOutbox.count({
       where: { kind: "quote_ack", quoteRequest: { email: q.email }, sendAfter: { gt: new Date(now.getTime() - QUOTE_ACK_INTERVAL_MS) } },
     });
@@ -141,7 +142,7 @@ export async function updateQuote(db: PrismaClient, actorId: string, input: z.in
     const before = await tx.quoteRequest.findUnique({ where: { id: data.id }, select: { status: true, company: true } });
     if (!before) return null;
     const quote = await tx.quoteRequest.update({ where: { id: data.id }, data: { status: data.status, notes: data.notes } });
-    await audit(tx, { actorId, action: "quote.update", details: { quoteId: data.id, company: before.company, from: before.status, to: data.status } });
+    await audit(tx, { actorId, action: "quote.update", details: { quoteId: data.id, from: before.status, to: data.status } });
     return quote;
   });
 }

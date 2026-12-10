@@ -12,6 +12,7 @@ import { quoteAttemptLimiter, quoteLimiter } from "@/lib/security/rate-limit";
 import { kickEmailWorker } from "@/lib/email/worker";
 import { logError } from "@/lib/log";
 import { HONEYPOT } from "@/lib/business/form";
+import { CSV_MAX_BYTES } from "@/lib/business/limits";
 import { createQuoteRequest, QuoteError, updateQuote, type QuoteField, type QuoteInput } from "@/lib/business/quotes";
 import { BusinessError, extendOrganization, grantAccess, parseGrantCsv, revokeGrants, saveOrganization } from "@/lib/business/grants";
 
@@ -118,9 +119,9 @@ export async function importGrantsAction(_prev: BusinessState, formData: FormDat
   const organizationId = formString(formData, "organizationId");
   const file = formData.get("file");
   const upload = file instanceof File && file.size > 0 ? file : null;
-  if (upload && upload.size > 1_000_000) return { error: "csv", lines: [{ line: 0, message: "file over 1 MB" }] };
+  if (upload && upload.size > CSV_MAX_BYTES) return { error: "csv", lines: [{ line: 0, message: "file over 1 MB" }] };
   const text = upload ? await upload.text() : formString(formData, "csv");
-  if (text.length > 1_000_000) return { error: "csv", lines: [{ line: 0, message: "text over 1 MB" }] };
+  if (text.length > CSV_MAX_BYTES) return { error: "csv", lines: [{ line: 0, message: "text over 1 MB" }] };
   const { rows, errors } = parseGrantCsv(text);
   if (errors.length > 0) return { error: "csv", lines: errors.slice(0, 50) };
   if (rows.length === 0) return { error: "invalid" };

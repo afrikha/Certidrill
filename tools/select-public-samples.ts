@@ -28,7 +28,9 @@ function report(results: SampleSelection[], at: Date): string {
     "| --- | --- | --- | --- | --- | --- |",
   ];
   for (const r of results) {
-    const outcome = `${r.outcome}${r.reduced ? ` (reduced to ${r.samples.length}: the bank could not spare ${SAMPLE_COUNT})` : ""}${r.bankOk ? "" : " · bank short of complete exams"}`;
+    const reduced = r.reduced ? ` (reduced to ${r.samples.length}: the bank could not spare ${SAMPLE_COUNT})` : "";
+    const short = r.bankOk ? "" : " · bank short of complete exams";
+    const outcome = `${r.outcome}${reduced}${short}`;
     if (r.samples.length === 0) lines.push(`| ${r.code} | ${outcome} | | | | |`);
     for (const s of r.samples) lines.push(`| ${r.code} | ${s.order === 1 ? outcome : ""} | ${s.order} | \`${s.id}\` | ${s.domain} | ${s.type} |`);
   }

@@ -258,7 +258,11 @@ export default async function AdminBillingPage({ searchParams }: Readonly<{ sear
                       <td className="px-4 py-2">{t(`source_${e.source}`)}</td>
                       <td className="px-4 py-2">{date(e.startsAt)} → {date(e.expiresAt)}</td>
                       <td className="px-4 py-2">{t(`state_${state}`)}{e.revokedAt && <> ({date(e.revokedAt)})</>}</td>
-                      <td className="px-4 py-2">{!e.revokedAt && e.expiresAt > now && <RevokeForm entitlementId={e.id} />}</td>
+                      <td className="px-4 py-2">
+                        {!e.revokedAt && e.expiresAt > now && (e.businessGrant
+                          ? <Link href={`/admin/business/${e.businessGrant.organizationId}`} className="text-sm underline">{t("revokeBusiness")}</Link>
+                          : <RevokeForm entitlementId={e.id} />)}
+                      </td>
                     </tr>
                   );
                 })}

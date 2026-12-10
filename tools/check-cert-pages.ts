@@ -41,7 +41,8 @@ function siteBase(input: string): string {
   const protocol = PROTOCOLS.find((p) => p === url.protocol);
   if (!host || !protocol) throw new Error(`--base must be http(s) on ${ALLOWED_HOSTS.join(", ")}: ${input}`);
   const port = url.port ? Number(url.port) : null;
-  return `${protocol}//${host}${port ? `:${port}` : ""}`;
+  const suffix = port ? `:${port}` : "";
+  return `${protocol}//${host}${suffix}`;
 }
 
 const OUT_DIR = path.resolve(import.meta.dirname, "../scripts/out");

@@ -11,7 +11,7 @@ import { addPass } from "./passes";
 import { GRANT_REASONS, REVOKE_REASONS } from "./reasons";
 
 export class BillingAdminError extends Error {
-  constructor(readonly code: "not_found" | "inactive_certification") {
+  constructor(readonly code: "not_found" | "inactive_certification" | "business") {
     super(code);
     this.name = "BillingAdminError";
   }
@@ -34,7 +34,16 @@ export function userEntitlements(db: PrismaClient, userId: string) {
   return db.entitlement.findMany({
     where: { userId },
     orderBy: [{ expiresAt: "desc" }],
-    select: { id: true, source: true, startsAt: true, expiresAt: true, revokedAt: true, createdAt: true, certification: { select: { code: true } } },
+    select: {
+      id: true,
+      source: true,
+      startsAt: true,
+      expiresAt: true,
+      revokedAt: true,
+      createdAt: true,
+      certification: { select: { code: true } },
+      businessGrant: { select: { organizationId: true } },
+    },
   });
 }
 
@@ -82,10 +91,16 @@ export const revokeSchema = z.object({ entitlementId: z.string().min(1), reason:
 
 export type RevokeInput = z.input<typeof revokeSchema>;
 
-/** Withdraws a Pass (refund, mistake): it stops giving access at once. Revoking twice changes nothing. */
+/**
+ * Withdraws a Pass (refund, mistake): it stops giving access at once. Revoking twice changes nothing.
+ * A business right is refused: it is withdrawn with its grant, on the organization's page
+ * (/admin/business), or that page would still show the grant as active.
+ */
 export async function revokeEntitlement(db: PrismaClient, actorId: string, input: RevokeInput, now = new Date()) {
   const { entitlementId, reason } = revokeSchema.parse(input);
   return db.$transaction(async (tx) => {
+    const current = await tx.entitlement.findUnique({ where: { id: entitlementId }, select: { source: true } });
+    if (current?.source === "business") throw new BillingAdminError("business");
     const { count } = await tx.entitlement.updateMany({ where: { id: entitlementId, revokedAt: null }, data: { revokedAt: now } });
     if (count === 0) return false;
     const e = await tx.entitlement.findUniqueOrThrow({ where: { id: entitlementId }, select: { userId: true, source: true, expiresAt: true, certification: { select: { code: true } } } });

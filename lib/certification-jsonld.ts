@@ -27,7 +27,9 @@ export interface CertificationJsonLdInput {
 export function isoDuration(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return `PT${h > 0 ? `${h}H` : ""}${m > 0 || h === 0 ? `${m}M` : ""}`;
+  const hours = h > 0 ? `${h}H` : "";
+  const rest = m > 0 || h === 0 ? `${m}M` : "";
+  return `PT${hours}${rest}`;
 }
 
 export function certificationJsonLd({ urls, names, faq, course, offer }: CertificationJsonLdInput) {
@@ -50,8 +52,7 @@ export function certificationJsonLd({ urls, names, faq, course, offer }: Certifi
     });
   }
   if (course && course.minutes > 0) {
-    graph.push({ "@type": "Organization", "@id": organization, name: names.siteName, ...(urls.site && { url: urls.site }) });
-    graph.push({
+    graph.push({ "@type": "Organization", "@id": organization, name: names.siteName, ...(urls.site && { url: urls.site }) }, {
       "@type": "Course",
       "@id": `${urls.page}#course`,
       name: course.name,

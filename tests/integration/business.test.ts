@@ -13,6 +13,7 @@ import { createUser } from "@/lib/users";
 import { confirmSignup, signUp, type Mailer } from "@/lib/auth/signup";
 import { createRateLimiter } from "@/lib/security/rate-limit";
 import { getAccess } from "@/lib/access";
+import { BillingAdminError, revokeEntitlement } from "@/lib/access/admin";
 import { drainOutbox, type Mail } from "@/lib/email/outbox";
 import { SWITCHES } from "@/lib/settings";
 import { QuoteError, createQuoteRequest, listQuotes, purgeQuotes, quoteCounts, updateQuote, type QuoteInput } from "@/lib/business/quotes";
@@ -159,6 +160,8 @@ describe("a quote request", () => {
     const entry = await db.auditLog.findFirstOrThrow({ where: { action: "quote.update" } });
     expect(JSON.stringify(entry.details)).not.toContain("Rappel");
     expect(JSON.stringify(entry.details)).not.toContain("@");
+    // Only the request's id: nothing typed in the public form.
+    expect(entry.details).toEqual({ quoteId: id, from: "new", to: "contacted" });
 
     await db.quoteRequest.update({ where: { id }, data: { updatedAt: new Date(Date.now() - 1096 * DAY) } });
     expect(await purgeQuotes(db)).toBe(1);
@@ -194,6 +197,22 @@ describe("business grants", () => {
     expect(entitlement.source).toBe("business");
     // No reminder e-mail is queued for it.
     expect(await db.emailOutbox.count({ where: { userId } })).toBe(0);
+    // Not withdrawn from /admin/billing, or /admin/business would still show the grant as active.
+    const refused = await revokeEntitlement(db, adminId, { entitlementId: entitlement.id, reason: "mistake" }).catch((err: unknown) => err);
+    expect(refused).toBeInstanceOf(BillingAdminError);
+    expect((refused as BillingAdminError).code).toBe("business");
+    expect((await getAccess(db, userId, az104)).level).toBe("full");
+  });
+
+  it("outlives the deletion of the account and applies again to a new account with that address", async () => {
+    await grantAccess(db, adminId, orgId, [{ email: "gus@acme.test", certifications: ["az-305"], start: isoDay(0), end: isoDay(20) }]);
+    const first = await createUser(db, { email: "gus@acme.test" });
+    await db.user.delete({ where: { id: first.id } });
+    const grant = await db.businessGrant.findFirstOrThrow({ where: { email: "gus@acme.test" } });
+    expect(grant.entitlementId).toBeNull();
+    const again = await createUser(db, { email: "gus@acme.test" });
+    expect((await getAccess(db, again.id, az305)).level).toBe("full");
+    await revokeGrants(db, adminId, { organizationId: orgId, grantId: grant.id });
   });
 
   it("waits for an address without an account and applies at account creation", async () => {
