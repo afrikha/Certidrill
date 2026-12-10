@@ -117,7 +117,11 @@ test("each active certification has its own page, linked from the list of the ce
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Examen blanc AZ-104");
   expect(await head(page, 'link[rel="canonical"]')).toBe(`${baseURL}/fr/certifications/az-104`);
   expect(await head(page, 'link[rel="alternate"][hreflang="en"]')).toBe(`${baseURL}/en/certifications/az-104`);
-  expect(await head(page, 'meta[name="description"]', "content")).toContain("45–58 questions en 100 minutes");
+  const description = (await head(page, 'meta[name="description"]', "content")) ?? "";
+  // 140 to 160 characters: the duration, the size of the bank and the free mock exam.
+  expect(description).toMatch(/^Préparez AZ-104 \(Microsoft Azure Administrator\).* \d+ questions .*100 minutes.*gratuit/);
+  expect(description.length).toBeGreaterThanOrEqual(140);
+  expect(description.length).toBeLessThanOrEqual(160);
   const domains = page.getByTestId("certification-domains");
   await expect(domains.getByRole("row")).toHaveCount(6);
   await expect(domains.getByRole("row", { name: /Gérer les identités et la gouvernance Azure/ })).toContainText("20 % à 25 %");
@@ -148,6 +152,14 @@ test("the page of an exam offered in English only exists in French too, saying t
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Examen blanc KCNA");
     await expect(page.getByTestId("english-only")).toContainText("n'existe qu'en anglais");
     await expect(page.getByText("Fondamentaux de Kubernetes").first()).toBeVisible();
+    // The official facts of the real exam, with the date they were checked and their source.
+    const facts = page.getByTestId("exam-facts");
+    await expect(facts).toContainText("Validité");
+    await expect(facts).toContainText("2 ans");
+    await expect(facts).toContainText("Aucun prérequis.");
+    await expect(facts.getByRole("link", { name: "training.linuxfoundation.org" })).toBeVisible();
+    // Related: the other active certifications of its vendor only (none here).
+    await expect(page.getByTestId("related-certifications")).toHaveCount(0);
     expect(await head(page, 'link[rel="alternate"][hreflang="en"]')).toBe(`${baseURL}/en/certifications/kcna`);
     expect(await head(page, 'link[rel="alternate"][hreflang="x-default"]')).toBe(`${baseURL}/en/certifications/kcna`);
 

@@ -72,8 +72,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const certificationEntries: MetadataRoute.Sitemap = certs.flatMap((c) =>
     c.languages.map((locale) => ({
       url: absolute(localizedPath(locale, certificationPath(c.code))),
-      // Its exam, its texts and its price change as the other public pages' (publicPagesModifiedAt).
-      ...(lastModified && { lastModified }),
+      // The last change of its content (blueprint, published course), else that of the public pages.
+      ...((c.lastModified ?? lastModified) && { lastModified: c.lastModified ?? lastModified }),
       changeFrequency: "weekly" as const,
       priority: 0.9,
       alternates: alternates(certificationPath(c.code), c.languages),

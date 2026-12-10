@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   examAt: null as Date | null,
   dbDown: false,
   posts: [] as { slug: string; languages: string[]; updatedAt: Date }[],
+  /** The last change of each certification's content, by code (contentModifiedAt). */
+  modified: {} as Record<string, Date>,
 }));
 vi.mock("@/lib/db", () => ({
   prisma: {
@@ -26,6 +28,7 @@ vi.mock("@/lib/db", () => ({
       },
     },
     blueprint: { aggregate: async () => ({ _max: { createdAt: h.examAt } }) },
+    $queryRaw: async () => Object.entries(h.modified).map(([code, at]) => ({ code, at })),
     blogPost: {
       findMany: async () => {
         if (h.dbDown) throw new Error("Can't reach database server");
@@ -327,10 +330,15 @@ describe("robots.txt and sitemap.xml", () => {
       });
       // An exam in English only: a French page too, saying so.
       expect(certifications[3]!.alternates?.languages).toEqual({ en: "https://certidrill.com/en/certifications/cka", fr: "https://certidrill.com/fr/certifications/cka", "x-default": "https://certidrill.com/en/certifications/cka" });
-      expect((certifications[0]!.lastModified as Date).toISOString()).toBe("2026-11-14T10:00:00.000Z");
+      // Without a known change of its content, that of the public pages; else its own.
+      expect((certifications[2]!.lastModified as Date).toISOString()).toBe("2026-11-14T10:00:00.000Z");
+      h.modified = { "az-104": new Date("2026-12-01T08:00:00Z") };
+      const dated = (await sitemap()).filter((e) => e.url.includes("/certifications/az-104"));
+      expect(dated.map((e) => (e.lastModified as Date).toISOString())).toEqual(["2026-12-01T08:00:00.000Z", "2026-12-01T08:00:00.000Z"]);
     } finally {
       h.codes = [];
       h.languages = {};
+      h.modified = {};
     }
   });
 

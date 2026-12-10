@@ -12,7 +12,7 @@ import { pricesByCertification } from "@/lib/billing/prices";
 import { pageCurrency } from "@/lib/billing/page-currency";
 import { certificationPage, type CertificationPageData } from "@/lib/certification-page";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { BUSINESS_PATH, CERTIFICATIONS_PATH, certificationPath, isCertificationCode, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, BUSINESS_PATH, CERTIFICATIONS_PATH, blogPostPath, certificationPath, isCertificationCode, localizedPath } from "@/lib/i18n/routing";
 import { SITE_NAME, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { vendorOf } from "@/lib/vendors";
 import { buttonClasses } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import { Icon } from "@/components/icon";
 import { publicSamples } from "@/lib/public-samples-view";
 import { PublicSamples } from "@/components/certifications/public-samples";
 import { certificationJsonLd } from "@/lib/certification-jsonld";
+import { certificationTitle, fitDescription } from "@/lib/certification-meta";
+import { examFactsOf } from "@/lib/certification-data";
 
 // Read in the database at each request: the catalogue changes without a new build.
 export const dynamic = "force-dynamic";
@@ -42,15 +44,18 @@ export async function generateMetadata({ params }: Readonly<Params>): Promise<Me
   const [{ code }, locale] = await Promise.all([params, pageLocale()]);
   const page = await load(code, locale);
   if (!page?.languages.includes(locale)) return {};
-  const [t, tSeo] = await Promise.all([getTranslations("certificationPage"), getTranslations("seo")]);
+  const [t, tSeo, quota] = await Promise.all([getTranslations("certificationPage"), getTranslations("seo"), freeExamQuota(prisma)]);
   const name = page.code.toUpperCase();
+  const values = { code: name, title: page.title };
+  const free = quota !== null && quota > 0 ? "yes" : "no";
   const description = page.exam
-    ? t("metaDescription", { code: name, title: page.title, questions: questionRange(page.exam), duration: page.exam.durationMin })
-    : t("metaDescriptionNoExam", { code: name, title: page.title });
+    ? fitDescription((["metaDescriptionXl", "metaDescriptionL", "metaDescriptionM", "metaDescriptionS"] as const).map((k) => t(k, { ...values, bank: page.questions, duration: page.exam!.durationMin, free })))
+    : t("metaDescriptionNoExam", values);
+  const title = certificationTitle({ full: t("metaTitle", values), short: t("metaTitleShort", values), generic: t("metaTitleGeneric", values) });
   return publicPageMetadata({
     locale,
     path: certificationPath(page.code),
-    title: t("metaTitle", { code: name, title: page.title }),
+    title: title.absolute ? { absolute: title.text } : title.text,
     description,
     imageAlt: tSeo("shareImageAlt"),
     languages: page.languages,
@@ -127,6 +132,15 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
         [t("examLanguages"), t("languagesValue", { languages })],
       ] as const)
     : [];
+  // The real exam as its vendor states it (lib/certification-data/exam-facts.json): a value not checked is not shown.
+  const official = examFactsOf(page.code);
+  const officialFacts = official
+    ? ([
+        official.price && [t("officialPrice"), format.number(official.price.amount, { style: "currency", currency: official.price.currency, maximumFractionDigits: official.price.amount % 1 === 0 ? 0 : 2 })],
+        official.deliveredBy && [t("deliveredBy"), official.deliveredBy],
+        official.validityMonths && [t("validity"), official.validityMonths % 12 === 0 ? t("validityYears", { years: official.validityMonths / 12 }) : t("validityMonths", { months: official.validityMonths })],
+      ].filter((f): f is [string, string] => Boolean(f)))
+    : [];
   const faq = [
     exam && { q: t("faqQuestionsQ", { code: name }), a: t("faqQuestionsA", { questions: questionRange(exam), duration: exam.durationMin }) },
     exam && { q: t("faqPassQ", { code: name }), a: t("faqPassA", { score: t("faqPassScore", { pass: exam.passScore, max: exam.maxScore }) }) },
@@ -201,6 +215,54 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
               <ul className="mt-3 flex flex-wrap gap-2">
                 {exam.formats.map((f) => <li key={f} className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-sm text-blue-900">{tHome(`formats.${f}`)}</li>)}
               </ul>
+            </div>
+          )}
+          {official && (officialFacts.length > 0 || official.renewal || official.prerequisites || page.prerequisites.length > 0) && (
+            <div className="mt-8 rounded-xl border border-border p-5" data-testid="exam-facts">
+              {officialFacts.length > 0 && (
+                <dl className="grid gap-4 sm:grid-cols-3">
+                  {officialFacts.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="mt-1 font-semibold">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {official.renewal && (
+                <div className="mt-4 text-sm">
+                  <p className="font-semibold">{t("renewal")}</p>
+                  <p className="mt-1 text-pretty">{official.renewal[locale]}</p>
+                </div>
+              )}
+              {(official.prerequisites || page.prerequisites.length > 0) && (
+                <div className="mt-4 text-sm">
+                  <p className="font-semibold">{t("prerequisites")}</p>
+                  {official.prerequisites && <p className="mt-1 text-pretty">{official.prerequisites[locale]}</p>}
+                  {page.prerequisites.length > 0 && (
+                    <p className="mt-1">
+                      {t("prerequisitePages")}{" "}
+                      {page.prerequisites.map((c, i) => (
+                        <span key={c.code}>
+                          {i > 0 && ", "}
+                          <Link href={localizedPath(locale, certificationPath(c.code))} className="font-medium text-primary hover:underline">{c.code.toUpperCase()}</Link>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              )}
+              {official.lastChecked && official.sources.length > 0 && (
+                <p className="mt-4 text-xs text-muted-foreground">
+                  {t("factsChecked", { date: format.dateTime(new Date(`${official.lastChecked}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}{" "}
+                  {official.sources.map((url, i) => (
+                    <span key={url}>
+                      {i > 0 && ", "}
+                      <a href={url} rel="noopener" target="_blank" className="underline">{new URL(url).hostname}</a>
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -287,6 +349,40 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
           ))}
         </dl>
       </section>
+
+      {page.related.length > 0 && (
+        <section aria-labelledby="related" className="mt-16">
+          <h2 id="related" className="text-2xl font-bold tracking-tight">{t("relatedTitle")}</h2>
+          <p className="mt-2 text-muted-foreground">{t("relatedSubtitle", { code: name })}</p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="related-certifications">
+            {page.related.map((r) => (
+              <li key={r.code}>
+                <Link href={localizedPath(locale, certificationPath(r.code))} className="flex h-full flex-col rounded-xl border border-border p-4 transition-colors hover:border-primary">
+                  <span className="font-mono text-sm font-semibold text-primary">{r.code.toUpperCase()}</span>
+                  <span className="mt-1 text-sm text-pretty">{r.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {page.articles.length > 0 && (
+        <section aria-labelledby="articles" className="mt-16">
+          <h2 id="articles" className="text-2xl font-bold tracking-tight">{t("articlesTitle", { code: name })}</h2>
+          <ul className="mt-6 space-y-3" data-testid="certification-articles">
+            {page.articles.map((a) => (
+              <li key={a.slug} className="rounded-xl border border-border p-4">
+                <Link href={localizedPath(locale, blogPostPath(a.slug))} className="font-semibold text-primary hover:underline">{a.title}</Link>
+                <p className="mt-1 text-sm text-muted-foreground text-pretty">{a.description}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm">
+            <Link href={`${localizedPath(locale, BLOG_PATH)}?certification=${page.code}`} className="text-primary hover:underline">{t("allArticles", { code: name })}</Link>
+          </p>
+        </section>
+      )}
 
       <aside className="mt-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-8 text-center text-white">
         <p className="text-2xl font-bold tracking-tight text-balance">{t("h1", { code: name })}</p>

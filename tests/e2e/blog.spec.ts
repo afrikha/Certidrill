@@ -87,6 +87,16 @@ test.describe.serial("blog", () => {
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "null");
     expect(ld["@graph"].map((n: { "@type": string }) => n["@type"])).toEqual(["Organization", "BlogPosting", "BreadcrumbList"]);
     expect(ld["@graph"][1]).toMatchObject({ headline: "AZ-104: ten tips for exam day", inLanguage: "en", url: `${baseURL}/en/blog/${SLUG}` });
+    // The box towards the page of its certification, which lists the post in return.
+    const box = page.getByTestId("post-certifications");
+    await expect(box.getByRole("heading")).toHaveText("Prepare for this certification");
+    await box.getByRole("link", { name: /AZ-104/ }).click();
+    await page.waitForURL("**/en/certifications/az-104");
+    const articles = page.getByTestId("certification-articles");
+    await expect(articles.getByRole("link", { name: "AZ-104: ten tips for exam day" })).toHaveAttribute("href", `/en/blog/${SLUG}`);
+    await expect(page.getByRole("link", { name: "All the articles about AZ-104" })).toHaveAttribute("href", "/en/blog?certification=az-104");
+    await page.goBack();
+    await page.waitForURL(`**/en/blog/${SLUG}`);
 
     // The same post in French, through the language switcher.
     await page.getByRole("form", { name: "Language" }).getByRole("button", { name: "fr" }).click();
