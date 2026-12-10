@@ -22,7 +22,7 @@ const DAY_MS = 86_400_000;
 export const GRANT_RETENTION_DAYS = 3 * 365;
 
 export class BusinessError extends Error {
-  constructor(readonly code: "not_found" | "name_taken" | "inactive_certification" | "invalid_dates") {
+  constructor(readonly code: "not_found" | "name_taken" | "inactive_certification" | "invalid_dates" | "too_many") {
     super(code);
     this.name = "BusinessError";
   }
@@ -132,22 +132,34 @@ async function syncEntitlement(tx: Tx, grant: { id: string; email: string; certi
 }
 
 /**
+ * At most this many grants (address × certification) in one action: they are
+ * written one by one in a single transaction, which must end within its
+ * timeout. A larger list is split into several imports.
+ */
+export const MAX_GRANTS_PER_ACTION = 1000;
+
+/**
  * Gives (or gives again, with new dates) access to certifications for
  * addresses of an organization: one grant per address and certification,
- * applied at once to the addresses that have an account. All rows or none.
+ * applied at once to the addresses that have an account. All rows or none;
+ * BusinessError("too_many") over MAX_GRANTS_PER_ACTION grants.
  */
 export async function grantAccess(db: PrismaClient, actorId: string, organizationId: string, rows: readonly GrantRow[]) {
+  if (rows.length > MAX_GRANTS_PER_ACTION) throw new BusinessError("too_many");
   const parsed = rows.map((r) => grantRowSchema.parse(r));
   return db.$transaction(
     async (tx) => {
       const org = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
       if (!org) throw new BusinessError("not_found");
+      const resolved: { row: (typeof parsed)[number]; certifications: { id: string; code: string }[] }[] = [];
+      for (const row of parsed) resolved.push({ row, certifications: await certificationIds(tx, row.certifications) });
+      if (resolved.reduce((n, r) => n + r.certifications.length, 0) > MAX_GRANTS_PER_ACTION) throw new BusinessError("too_many");
       let granted = 0;
       let applied = 0;
       const codes = new Set<string>();
-      for (const row of parsed) {
+      for (const { row, certifications } of resolved) {
         const { startsAt, endsAt } = grantWindow(row.start, row.end);
-        for (const c of await certificationIds(tx, row.certifications)) {
+        for (const c of certifications) {
           codes.add(c.code);
           const key = { organizationId_email_certificationId: { organizationId, email: row.email, certificationId: c.id } };
           const grant = await tx.businessGrant.upsert({

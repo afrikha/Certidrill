@@ -57,7 +57,7 @@ export async function quoteRequestAction(_prev: QuoteState, formData: FormData):
   return { ok: true };
 }
 
-export type BusinessState = { ok?: true; message?: string; error?: "invalid" | "not_found" | "name_taken" | "inactive_certification" | "invalid_dates" | "csv"; lines?: { line: number; message: string }[] } | undefined;
+export type BusinessState = { ok?: true; message?: string; error?: "invalid" | "not_found" | "name_taken" | "inactive_certification" | "invalid_dates" | "too_many" | "csv"; lines?: { line: number; message: string }[] } | undefined;
 
 async function run(fn: () => Promise<string | undefined>, paths: string[]): Promise<BusinessState> {
   let message: string | undefined;

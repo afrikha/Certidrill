@@ -397,6 +397,8 @@ Une entreprise achète, sur devis et contre facture (hors Stripe), l'accès comp
   ```
   certifications séparées par `;`, `|` ou des espaces, ou `all` (`toutes`) ; dates `AAAA-MM-JJ`, le dernier jour inclus. Une seule ligne fausse et rien n'est importé : les lignes à corriger sont listées.
 
+Au plus 1 000 accès (adresses × certifications, `all` comptant chaque certification active) par ajout ou import, et un fichier d'au plus 1 Mo (`MAX_GRANTS_PER_ACTION`) : au-delà, rien n'est fait et il faut découper la liste.
+
 Une adresse qui a déjà l'accès à cette certification par cette organisation reçoit les nouvelles dates. Pour une adresse qui a un compte, l'accès est un droit de source `business` (`entitlement`) : les mêmes droits qu'un accès payé jusqu'au dernier jour inclus, sans e-mail de rappel ; un examen blanc commencé peut être terminé après la fin. Sans compte, l'accès attend (« en attente ») et s'applique tout seul à la création du compte (inscription ou création par un administrateur). Depuis la fiche de l'organisation, on prolonge d'un coup tous ses accès en cours (nouveau dernier jour ; un accès déjà fini, ou qui finit après cette date, ne change pas) ou on les retire tous (ou un seul). Chaque action est au journal d'audit (`organization.save`, `business.grant`, `business.extend`, `business.revoke`), sans adresse. Les accès finis ou retirés depuis 3 ans sont supprimés (les droits déjà donnés restent dans les comptes).
 
 ## E-mails (liens magiques)

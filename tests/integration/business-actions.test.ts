@@ -146,6 +146,10 @@ describe("organization actions", () => {
     expect(await grantAction(undefined, form({ ...fields, emails: "business-actions-user@example.com,\nnew@acme.test; " }))).toEqual({ ok: true, message: "2/1/1" });
     expect(await grantAction(undefined, form({ ...fields, emails: "  " }))).toEqual({ error: "invalid" });
     expect(await grantAction(undefined, form({ ...fields, certifications: ["zz-999"], emails: "a@acme.test" }))).toEqual({ error: "inactive_certification" });
+    // Over 1,000 grants at once: nothing is done, the list is to be split.
+    const many = Array.from({ length: 1001 }, (_, i) => `p${i}@acme.test`).join("\n");
+    expect(await grantAction(undefined, form({ ...fields, emails: many }))).toEqual({ error: "too_many" });
+    expect(await prisma.businessGrant.count({ where: { email: "p0@acme.test" } })).toBe(0);
   });
 
   it("imports a CSV: every line checked, nothing while one is wrong; too big refused", async () => {

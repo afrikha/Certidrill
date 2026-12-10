@@ -270,6 +270,18 @@ describe("business grants", () => {
     for (const details of actions) expect(details).not.toContain("@");
   });
 
+  it("refuses more than 1,000 grants at once, counting every certification of « all »", async () => {
+    const rows = (n: number, certifications: string[]) => Array.from({ length: n }, (_, i) => ({ email: `many${i}@acme.test`, certifications, start: isoDay(0), end: isoDay(5) }));
+    expect(await refusal(grantAccess(db, adminId, orgId, rows(1001, ["az-104"])))).toBe("too_many");
+    expect(await refusal(grantAccess(db, adminId, orgId, rows(501, ["all"])))).toBe("too_many");
+    expect(await db.businessGrant.count({ where: { email: { startsWith: "many" } } })).toBe(0);
+    const started = Date.now();
+    expect(await grantAccess(db, adminId, orgId, rows(500, ["all"]))).toMatchObject({ granted: 1000 });
+    // Well within the 60 s of the transaction.
+    expect(Date.now() - started).toBeLessThan(30_000);
+    await db.businessGrant.deleteMany({ where: { email: { startsWith: "many" } } });
+  });
+
   it("deletes the grants ended or withdrawn 3 years ago, not their entitlements", async () => {
     const old = await db.businessGrant.findFirstOrThrow({ where: { email: "dan@acme.test" } });
     await db.businessGrant.update({ where: { id: old.id }, data: { endsAt: new Date(Date.now() - 1096 * DAY), startsAt: new Date(Date.now() - 1200 * DAY) } });
