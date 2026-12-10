@@ -75,7 +75,9 @@ async function run(fn: () => Promise<string | undefined>, paths: string[]): Prom
 export async function updateQuoteAction(_prev: BusinessState, formData: FormData): Promise<BusinessState> {
   const admin = await requireAdmin();
   return run(async () => {
-    await updateQuote(prisma, admin.id, { id: formString(formData, "id"), status: formString(formData, "status") as QuoteStatus, notes: formString(formData, "notes") });
+    const quote = await updateQuote(prisma, admin.id, { id: formString(formData, "id"), status: formString(formData, "status") as QuoteStatus, notes: formString(formData, "notes") });
+    // Deleted meanwhile (purge): said, not shown as saved.
+    if (!quote) throw new BusinessError("not_found");
     return undefined;
   }, ["/admin/quotes"]);
 }

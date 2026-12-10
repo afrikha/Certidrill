@@ -1,7 +1,9 @@
 /**
  * The e-mails of a quote request (/business, lib/business/quotes.ts): the
  * owner's notice, to QUOTE_NOTIFY_EMAIL (else ADMIN_NOTIFY_EMAIL), with every
- * field; the acknowledgement to the requester, in the language of the page.
+ * field; the acknowledgement to the requester, in the language of the page,
+ * with the choices of the form only: its address is not proven to be the
+ * requester's, so it never repeats what was typed (name, company, message).
  * Both read the request when they are sent: a request deleted meanwhile
  * sends nothing.
  */
@@ -32,20 +34,23 @@ export interface QuoteSummary {
   createdAt: Date;
 }
 
-/** The fields of a request as lines of the summary box, in the language of the e-mail. */
-function details(q: QuoteSummary, locale: string, withContact: boolean) {
+/**
+ * The fields of a request as lines of the summary box, in the language of the
+ * e-mail. `full` (the owner's notice) adds what was typed: name, address,
+ * company, language and message.
+ */
+function details(q: QuoteSummary, locale: string, full: boolean) {
   const t = translator(locale);
   const l = isLocale(locale) ? locale : defaultLocale;
   const country = new Intl.DisplayNames([l], { type: "region" }).of(q.country) ?? q.country;
   const rows = [
-    ...(withContact ? [{ label: t("detailName"), value: q.name }, { label: t("detailEmail"), value: q.email }] : []),
-    { label: t("detailCompany"), value: q.company },
+    ...(full ? [{ label: t("detailName"), value: q.name }, { label: t("detailEmail"), value: q.email }, { label: t("detailCompany"), value: q.company }] : []),
     { label: t("detailCountry"), value: country },
     { label: t("detailEmployees"), value: String(q.employees) },
     { label: t("detailCertifications"), value: q.allCertifications ? t("quoteAllCertifications") : q.certifications.map((c) => c.toUpperCase()).join(", ") || "—" },
     { label: t("detailDuration"), value: q.durationMonths ? t("quoteMonths", { months: q.durationMonths }) : t("quoteOtherDuration") },
-    ...(withContact ? [{ label: t("detailLanguage"), value: q.locale.toUpperCase() }] : []),
-    ...(q.message ? [{ label: t("detailMessage"), value: q.message }] : []),
+    ...(full ? [{ label: t("detailLanguage"), value: q.locale.toUpperCase() }] : []),
+    ...(full && q.message ? [{ label: t("detailMessage"), value: q.message }] : []),
   ];
   return rows;
 }
@@ -74,9 +79,9 @@ export function quoteAckMessage(p: { quote: QuoteSummary; url: string }): EmailM
   return render({
     locale,
     subject: t("quoteAckSubject"),
-    preheader: t("quoteAckIntro", { company: p.quote.company }),
+    preheader: t("quoteAckIntro"),
     heading: t("quoteAckHeading"),
-    intro: t("quoteAckIntro", { company: p.quote.company }),
+    intro: t("quoteAckIntro"),
     details: details(p.quote, locale, false),
     button: { label: t("quoteAckButton"), url: p.url },
     notes: [t("quoteAckNote")],

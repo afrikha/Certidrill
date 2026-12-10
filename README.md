@@ -222,7 +222,7 @@ Les comptes se créent avec `npm run user:create` ou depuis **Administration →
 | `npm run user:create` | Crée un compte (`--email`, `--password`, `--name`, `--admin`, `--locale`) |
 | `npm run stripe:sync-prices` | Crée ou retrouve dans Stripe le prix de chaque tarif actif et l'enregistre dans `plan` (`-- --dry-run` pour voir sans rien changer) |
 | `npm run samples:select [-- --cert <codes>] [--force <codes>]` | Choisit les 5 questions d'exemple publiques de chaque certification active (idempotent) ; rapport dans `scripts/out/public-samples-report.md` |
-| `npm run check:cert-pages -- --base <url> [--cert <codes>] [--out <nom de fichier>]` | Contrôle les pages de certification du sitemap d'un site en marche (200, une H1, titre ≤ 65 caractères, meta description, 5 questions d'exemple avec leur corrigé dans le HTML, JSON-LD, hreflang réciproques, ≥ 3 liens vers d'autres certifications) et liste les données manquantes de la fiche examen ; rapport dans `scripts/out/cert-pages-report.md` (toujours dans `scripts/out/`), code de sortie 1 ; `--base` n'accepte que `localhost`, `127.0.0.1`, le service `app` et `certidrill.com` si une page échoue |
+| `npm run check:cert-pages -- --base <url> [--cert <codes>] [--out <nom de fichier>]` | Contrôle les pages de certification du sitemap d'un site en marche (200, une H1, titre ≤ 65 caractères, meta description, 5 questions d'exemple avec leur corrigé dans le HTML, JSON-LD, hreflang réciproques, ≥ 3 liens vers d'autres certifications) et liste les données manquantes de la fiche examen ; rapport dans `scripts/out/cert-pages-report.md` (toujours dans `scripts/out/`), code de sortie 1 si une page échoue ; `--base` n'accepte que `localhost`, `127.0.0.1`, le service `app` et `certidrill.com` |
 
 ## Tests et qualité
 
@@ -361,6 +361,8 @@ Après un déploiement qui active une certification (ou à la première mise en 
 docker compose run --rm migrate npm run samples:select
 docker compose run --rm -v "$PWD/scripts/out:/app/scripts/out" migrate npm run check:cert-pages -- --base http://app:3000
 ```
+
+Les questions d'exemple ne sont jamais tirées dans un examen blanc ; le nombre de questions annoncé (accueil, page de la certification) est celui de la banque, exemples compris (« ces 5 questions viennent d'une banque de N questions »). Une question d'exemple qui ne peut plus entrer dans un examen (signalée, `needs_review` ; retirée ; ou repassée en brouillon par une nouvelle `version` de son fichier) disparaît de la page sans être remplacée : relancer `samples:select`, qui garde les autres et la remplace (`check:cert-pages` signale une page qui n'en a plus 5).
 
 Le titre et la description de l'accueil et des tarifs nomment les certifications actives tant qu'il y en a 3 au plus (« AZ-104 · AZ-305 practice exams… »), puis leurs éditeurs (« Microsoft, AWS and Kubernetes certification practice exams… », `titleCodes` dans `lib/seo.ts`) : chaque certification a sa propre page pour son code.
 

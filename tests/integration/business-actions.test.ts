@@ -111,6 +111,8 @@ describe("quote request action", () => {
     expect(await prisma.quoteRequest.findUniqueOrThrow({ where: { id: q.id } })).toMatchObject({ status: "contacted", notes: "Called." });
     expect(h.revalidatePath).toHaveBeenCalledWith("/admin/quotes");
     expect(await updateQuoteAction(undefined, form({ id: q.id, status: "archived", notes: "" }))).toEqual({ error: "invalid" });
+    // Deleted meanwhile (purge): not shown as saved.
+    expect(await updateQuoteAction(undefined, form({ id: "no-such-quote", status: "won", notes: "" }))).toEqual({ error: "not_found" });
     as(userId, "user");
     expect(await redirectOf(updateQuoteAction(undefined, form({ id: q.id, status: "won", notes: "" })))).toBe("/dashboard");
   });

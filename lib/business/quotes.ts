@@ -83,6 +83,8 @@ export const QUOTE_ACK_INTERVAL_MS = 24 * 3_600_000;
 export async function createQuoteRequest(db: PrismaClient, input: QuoteInput, now = new Date()) {
   const q = await parseQuote(db, input);
   return db.$transaction(async (tx) => {
+    // Two requests for the same address at once: the second waits for the first.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quote_ack:${q.email}`}))`;
     const acknowledged = await tx.emailOutbox.count({
       where: { kind: "quote_ack", quoteRequest: { email: q.email }, sendAfter: { gt: new Date(now.getTime() - QUOTE_ACK_INTERVAL_MS) } },
     });

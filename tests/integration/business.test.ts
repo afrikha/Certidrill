@@ -85,6 +85,12 @@ describe("a quote request", () => {
     const notice = mails.find((m) => m.kind === "quote_notice")!;
     expect(ack.to).toBe("ada@example.com");
     expect(ack.message.text).toContain("2 jours ouvrés");
+    // The acknowledgement repeats the choices of the form only, never what was typed (its address is not proven).
+    expect(ack.message.text).toContain("AZ-104, AZ-305");
+    for (const typed of ["Ada Lovelace", "Analytical Engines", "Pour la rentrée."]) {
+      expect(ack.message.text).not.toContain(typed);
+      expect(ack.message.html).not.toContain(typed);
+    }
     expect(ack.link).toBe(`${BASE}/fr/business`);
     expect(notice.to).toBe("devis@certidrill.test");
     for (const value of ["Ada Lovelace", "ada@example.com", "Analytical Engines", "France", "12", "AZ-104", "AZ-305", "6", "Pour la rentrée."]) expect(notice.message.text).toContain(value);
@@ -105,6 +111,13 @@ describe("a quote request", () => {
     await createQuoteRequest(db, request({ email: "once@example.com" }), nextDay);
     expect((await sent(new Date(nextDay.getTime() + 1000))).map((m) => m.kind).sort()).toEqual(["quote_ack", "quote_notice"]);
     expect(await db.quoteRequest.count({ where: { email: "once@example.com" } })).toBe(3);
+
+    // Two requests at the same moment: one acknowledgement only.
+    const at = new Date(first.getTime() + 3 * DAY);
+    await Promise.all(Array.from({ length: 6 }, () => createQuoteRequest(db, request({ email: "twice@example.com" }), at)));
+    const kinds = (await sent(new Date(at.getTime() + 1000))).map((m) => m.kind);
+    expect(kinds.filter((k) => k === "quote_ack")).toHaveLength(1);
+    expect(kinds.filter((k) => k === "quote_notice")).toHaveLength(6);
   });
 
   it("goes to ADMIN_NOTIFY_EMAIL without QUOTE_NOTIFY_EMAIL, and only acknowledges without either", async () => {
