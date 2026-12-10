@@ -51,8 +51,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Static list (read at build time): PUBLIC_PATHS, the blog and the certifications, bare and under each locale.
   matcher: [
-    "/", "/pricing", "/blog", "/blog/:slug", "/certifications/:code",
-    "/en", "/en/pricing", "/en/blog", "/en/blog/:slug", "/en/certifications/:code",
-    "/fr", "/fr/pricing", "/fr/blog", "/fr/blog/:slug", "/fr/certifications/:code",
+    "/", "/pricing", "/certifications", "/blog", "/blog/:slug", "/certifications/:code",
+    "/en", "/en/pricing", "/en/certifications", "/en/blog", "/en/blog/:slug", "/en/certifications/:code",
+    "/fr", "/fr/pricing", "/fr/certifications", "/fr/blog", "/fr/blog/:slug", "/fr/certifications/:code",
   ],
 };

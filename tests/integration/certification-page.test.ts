@@ -34,7 +34,7 @@ afterAll(() => db.$disconnect());
 describe("certificationPage", () => {
   it("reads the exam, its domains and weights in the page's language", async () => {
     const page = await certificationPage(db, "az-104", "fr");
-    expect(page).toMatchObject({ code: "az-104", title: "Microsoft Azure Administrator", vendor: "Microsoft", languages: ["en", "fr"] });
+    expect(page).toMatchObject({ code: "az-104", title: "Microsoft Azure Administrator", vendor: "Microsoft", examLanguages: ["en", "fr"], languages: ["en", "fr"] });
     expect(page!.exam).toMatchObject({ durationMin: 100, minQuestions: 45, maxQuestions: 58, passScore: 700, maxScore: 1000 });
     expect(page!.exam!.formats).toEqual(["single", "multi", "yesno_statements", "dropdown", "dragdrop", "ordering", "hotarea", "series_yesno", "case_study"]);
     expect(page!.exam!.domains[0]).toEqual({ code: "identities", title: "Gérer les identités et la gouvernance Azure", weightMin: 0.2, weightMax: 0.25 });
@@ -52,12 +52,17 @@ describe("certificationPage", () => {
     expect(course[0]!.chapters).toEqual([{ code: chapter.code, title: (chapter.title as { en: string }).en, minutes: chapter.minutes, free: chapter.free }]);
   });
 
-  it("gives an exam offered in English only its English texts and an English page only", async () => {
+  it("gives an exam offered in English only a French page too, its titles translated (lib/certification-data)", async () => {
     const page = await certificationPage(db, "kcna", "fr");
-    expect(page!.languages).toEqual(["en"]);
+    expect(page!.examLanguages).toEqual(["en"]);
+    expect(page!.languages).toEqual(["en", "fr"]);
     expect(page!.exam).toMatchObject({ passScore: 75, maxScore: 100 });
-    expect(page!.exam!.domains.every((d) => /^[A-Z][a-z]/.test(d.title))).toBe(true);
+    expect(page!.exam!.domains.map((d) => d.title)).toContain("Fondamentaux de Kubernetes");
     expect(page!.questions).toBe(0);
+    // In English, the titles of its content.
+    const en = await certificationPage(db, "kcna", "en");
+    expect(en!.exam!.domains.map((d) => d.title)).not.toContain("Fondamentaux de Kubernetes");
+    expect(en!.exam!.domains.every((d) => /^[A-Z][a-z]/.test(d.title))).toBe(true);
   });
 
   it("has no page for an unknown or inactive certification", async () => {
@@ -69,10 +74,10 @@ describe("certificationPage", () => {
     } finally {
       await db.certification.update({ where: { code: "kcna" }, data: { active: true } });
     }
-    expect(await certificationPages(db)).toEqual([{ code: "az-104", languages: ["en", "fr"] }, { code: "kcna", languages: ["en"] }]);
+    expect(await certificationPages(db)).toEqual([{ code: "az-104", languages: ["en", "fr"] }, { code: "kcna", languages: ["en", "fr"] }]);
   });
 
-  it("has no page for a certification offered in no language of the site (it would redirect to itself)", async () => {
+  it("has no page for a certification offered in no language of the site", async () => {
     await db.certification.update({ where: { code: "kcna" }, data: { languages: ["de"] } });
     try {
       expect(await certificationPage(db, "kcna", "en")).toBeNull();

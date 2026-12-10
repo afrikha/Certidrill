@@ -1,17 +1,19 @@
 /**
  * The public page of a certification (/en/certifications/az-104): what search
  * engines and visitors learn about it before signing up, read in the database
- * at request time. Only an active certification has a page, in the languages
- * its exam is offered in (certification.languages): English only for an exam
- * that exists in English only. Only what a candidate can really use is
- * counted (published chapters, the statuses an exam draws from).
+ * at request time. Only an active certification has a page, in every language
+ * of the site: the page of an exam offered in English only says so in
+ * French, its domain and chapter titles translated (lib/certification-data).
+ * Only what a candidate can really use is counted (published chapters, the
+ * statuses an exam draws from).
  */
 import type { PrismaClient } from "@prisma/client";
 import { QuestionType } from "@prisma/client";
 import { examStatuses } from "@/lib/exam/bank-query";
 import { examBank } from "@/lib/questions/usage";
 import { structureSchema } from "@/lib/content/schema";
-import { isLocale, pick, type ContentText, type Locale } from "@/lib/i18n/config";
+import { isLocale, locales, pick, type ContentText, type Locale } from "@/lib/i18n/config";
+import { pageTitle } from "@/lib/certification-data";
 
 /** The formats an exam can draw (QuestionType) and the case studies, in the order the page lists them. */
 export const EXAM_FORMATS = [...Object.values(QuestionType), "case_study"] as const;
@@ -22,7 +24,9 @@ export interface CertificationPageData {
   code: string;
   title: string;
   vendor: string;
-  /** The languages its exam is offered in, hence the languages of the page. */
+  /** The languages its exam (questions, course) is offered in, among the site's. */
+  examLanguages: Locale[];
+  /** The languages of the page: every language of the site. */
   languages: Locale[];
   format: string;
   exam: {
@@ -84,7 +88,7 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
       },
       courseModules: {
         orderBy: { order: "asc" },
-        select: { title: true, chapters: { where: { status: "published" }, orderBy: { order: "asc" }, select: { code: true, title: true, minutes: true, free: true } } },
+        select: { code: true, title: true, chapters: { where: { status: "published" }, orderBy: { order: "asc" }, select: { code: true, title: true, minutes: true, free: true } } },
       },
     },
   });
@@ -92,8 +96,9 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
   const languages = pageLanguages(row.languages);
   // No language of the site: no page (it would redirect to itself).
   if (languages.length === 0) return null;
-  // The texts of a certification offered in English only are in English.
+  // The texts of a certification offered in English only are in English, but the page's titles are translated.
   const textLocale: Locale = languages.includes(locale) ? locale : "en";
+  const title = (kind: "domains" | "modules" | "chapters", key: string, value: unknown) => pageTitle(row.code, kind, key, locale, languages, localized(value, textLocale));
   const questions = await db.question.count({ where: examBank({ certificationId: row.id, status: { in: examStatuses() } }) });
   const bp = row.blueprints[0];
   return {
@@ -101,7 +106,8 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
     code: row.code,
     title: row.title,
     vendor: row.vendor,
-    languages,
+    examLanguages: languages,
+    languages: [...locales],
     format: row.format,
     exam: bp
       ? {
@@ -112,18 +118,18 @@ export async function certificationPage(db: PrismaClient, code: string, locale: 
           passScore: bp.passScore,
           maxScore: bp.maxScore,
           formats: examFormats(bp.typeMix, bp.structure),
-          domains: bp.domains.map((d) => ({ code: d.code, title: localized(d.title, textLocale), weightMin: d.weightMin, weightMax: d.weightMax })),
+          domains: bp.domains.map((d) => ({ code: d.code, title: title("domains", d.code, d.title), weightMin: d.weightMin, weightMax: d.weightMax })),
         }
       : null,
     course: row.courseModules
       .filter((m) => m.chapters.length > 0)
-      .map((m) => ({ module: localized(m.title, textLocale), chapters: m.chapters.map((c) => ({ code: c.code, title: localized(c.title, textLocale), minutes: c.minutes, free: c.free })) })),
+      .map((m) => ({ module: title("modules", m.code, m.title), chapters: m.chapters.map((c) => ({ code: c.code, title: title("chapters", c.code, c.title), minutes: c.minutes, free: c.free })) })),
     questions,
   };
 }
 
-/** The active certifications and the languages of their pages, for the sitemap. */
+/** The active certifications and the languages of their pages (all of the site's), for the sitemap. */
 export async function certificationPages(db: PrismaClient): Promise<{ code: string; languages: Locale[] }[]> {
   const rows = await db.certification.findMany({ where: { active: true }, orderBy: { code: "asc" }, select: { code: true, languages: true } });
-  return rows.map((r) => ({ code: r.code, languages: pageLanguages(r.languages) })).filter((r) => r.languages.length > 0);
+  return rows.filter((r) => pageLanguages(r.languages).length > 0).map((r) => ({ code: r.code, languages: [...locales] }));
 }

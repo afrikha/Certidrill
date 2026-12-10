@@ -10,6 +10,8 @@ import { localizeDocsUrl } from "@/lib/vendors";
 export interface PublicSample {
   id: string;
   order: number;
+  /** The domain's code, to show its title as the page does (translated for an exam in English only). */
+  domainCode: string;
   domain: string;
   /** The language the question is shown in: the page's, or English when the exam has no other. */
   locale: Locale;
@@ -26,7 +28,7 @@ export interface PublicSample {
 export async function publicSamples(db: PrismaClient, certification: { id: string; languages: readonly string[] }, locale: Locale): Promise<PublicSample[]> {
   const rows = await db.question.findMany({
     where: { certificationId: certification.id, publicSample: true, status: { in: examStatuses() }, caseStudyId: null, seriesId: null },
-    include: { objective: { select: { domain: { select: { title: true } } } } },
+    include: { objective: { select: { domain: { select: { code: true, title: true } } } } },
     orderBy: [{ publicSampleOrder: "asc" }, { id: "asc" }],
   });
   const contentLocale: Locale = certification.languages.includes(locale) ? locale : "en";
@@ -36,6 +38,7 @@ export async function publicSamples(db: PrismaClient, certification: { id: strin
       return {
         id: q.id,
         order: i + 1,
+        domainCode: q.objective.domain.code,
         // The domain in the language of the page (its title has French when the page does).
         domain: pick(q.objective.domain.title as ContentText, locale),
         locale: contentLocale,

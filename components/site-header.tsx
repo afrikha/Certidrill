@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { hasVisibleCourse } from "@/lib/course/read";
 import { readSwitches } from "@/lib/settings";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
-import { BLOG_PATH, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, CERTIFICATIONS_PATH, localizedPath } from "@/lib/i18n/routing";
 import { hasPublishedPosts } from "@/lib/blog";
 import { activeCatalog, joinNames } from "@/lib/catalog";
 import { buttonClasses } from "@/components/ui/button";
@@ -105,7 +105,7 @@ export async function SiteFooter() {
           <div>
             <h2 className="text-sm font-semibold">{t("footerProduct")}</h2>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><Link href={`${localizedPath(locale, "/")}#certifications`} className={link}>{t("footerCatalog")}</Link></li>
+              <li><Link href={localizedPath(locale, CERTIFICATIONS_PATH)} className={link}>{t("footerCatalog")}</Link></li>
               <li><Link href={localizedPath(locale, "/pricing")} className={link}>{t("pricing")}</Link></li>
               {blog && <li><Link href={localizedPath(locale, BLOG_PATH)} className={link}>{t("blog")}</Link></li>}
             </ul>

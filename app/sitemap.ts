@@ -33,8 +33,8 @@ async function certifications() {
 /**
  * Every public page in every language, each listing its translations
  * (hreflang); the blog list in each language that has a post, and each post
- * in the languages it is written in; each active certification in the
- * languages its exam is offered in.
+ * in the languages it is written in; each active certification in every
+ * language of the site (an exam in English only has a French page too).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
