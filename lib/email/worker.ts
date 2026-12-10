@@ -2,7 +2,9 @@
  * Sends the queued e-mails (./outbox.ts) from the app process: every minute,
  * and right after an event queued some (kickEmailWorker). Each pass also
  * deletes at Stripe the customers of deleted accounts (lib/billing/erase.ts)
- * and, once an hour, the sign-ins older than a year (lib/activity/logins.ts).
+ * and, once an hour, the sign-ins older than a year (lib/activity/logins.ts)
+ * the quote requests unchanged for 3 years (lib/business/quotes.ts) and the
+ * business grants ended or withdrawn 3 years ago (lib/business/grants.ts).
  * Started by instrumentation.ts; set EMAIL_WORKER=off to run it elsewhere or
  * not at all (then nothing deletes the old sign-ins: the retention announced
  * to users is no longer kept). A failed purge is tried again the next hour.
@@ -10,6 +12,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { eraseDeletedCustomers } from "@/lib/billing/erase";
 import { purgeLogins } from "@/lib/activity/logins";
+import { purgeQuotes } from "@/lib/business/quotes";
+import { purgeGrants } from "@/lib/business/grants";
 import { stripeApi } from "@/lib/billing/stripe";
 import { logError, logEvent } from "@/lib/log";
 import { drainOutbox } from "./outbox";
@@ -42,7 +46,7 @@ export function kickEmailWorker(db: PrismaClient): Promise<void> {
   return running;
 }
 
-/** Sign-ins past their retention, at most once an hour. */
+/** Sign-ins, quote requests and business grants past their retention, at most once an hour. */
 async function purgeDue(db: PrismaClient): Promise<void> {
   if (Date.now() - lastPurge < PURGE_EVERY_MS) return;
   lastPurge = Date.now();
@@ -51,6 +55,18 @@ async function purgeDue(db: PrismaClient): Promise<void> {
     if (purged > 0) logEvent("activity.purge", { purged });
   } catch (err) {
     logError("activity.purge", err);
+  }
+  try {
+    const purged = await purgeQuotes(db);
+    if (purged > 0) logEvent("quotes.purge", { purged });
+  } catch (err) {
+    logError("quotes.purge", err);
+  }
+  try {
+    const purged = await purgeGrants(db);
+    if (purged > 0) logEvent("business.purge", { purged });
+  } catch (err) {
+    logError("business.purge", err);
   }
 }
 

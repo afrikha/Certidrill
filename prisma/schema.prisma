@@ -90,6 +90,8 @@ enum EntitlementSource {
   pack_code
   extension
   admin
+  /// From a business grant (formule Entreprise): its dates are the grant's.
+  business
 }
 
 enum PaymentStatus {
@@ -234,6 +236,7 @@ model Certification {
   attempts       Attempt[]
   outcomes       ExamOutcome[]
   entitlements   Entitlement[]
+  businessGrants BusinessGrant[]
   payments       Payment[]
   subscriptions  Subscription[]
   planPrices     PlanPrice[]
@@ -677,9 +680,10 @@ model Entitlement {
   revokedAt       DateTime?
   createdAt       DateTime          @default(now())
 
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  certification Certification @relation(fields: [certificationId], references: [id])
-  payment       Payment?      @relation(fields: [paymentId], references: [id])
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certification Certification  @relation(fields: [certificationId], references: [id])
+  payment       Payment?       @relation(fields: [paymentId], references: [id])
+  businessGrant BusinessGrant?
 
   @@index([userId, certificationId])
   @@map("entitlement")
@@ -813,26 +817,108 @@ model StripeEvent {
 /// The address and language are read from the user when sending: no copy here,
 /// and deleting the account deletes its pending e-mails.
 model EmailOutbox {
-  id          String      @id @default(cuid())
-  userId      String
-  /// purchase, pass_reminder, pass_expired, signup_notice, billing_notice
-  kind        String
-  payload     Json
+  id             String      @id @default(cuid())
+  /// The account the e-mail is about; null for a quote request (no account).
+  userId         String?
+  /// The quote request of a quote_notice or quote_ack e-mail.
+  quoteRequestId String?
+  /// purchase, pass_reminder, pass_expired, signup_notice, billing_notice, quote_notice, quote_ack
+  kind           String
+  payload        Json
   /// Same key, same e-mail: enqueuing it again does nothing.
-  dedupeKey   String      @unique
-  status      EmailStatus @default(pending)
-  sendAfter   DateTime
-  attempts    Int         @default(0)
+  dedupeKey      String      @unique
+  status         EmailStatus @default(pending)
+  sendAfter      DateTime
+  attempts       Int         @default(0)
   /// A worker holds the row until then (several instances never send twice).
-  lockedUntil DateTime?
-  lastError   String?
-  sentAt      DateTime?
-  createdAt   DateTime    @default(now())
+  lockedUntil    DateTime?
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime    @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quoteRequest QuoteRequest? @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
 
   @@index([status, sendAfter])
   @@map("email_outbox")
+}
+
+enum QuoteStatus {
+  new
+  contacted
+  won
+  lost
+}
+
+/// A quote request sent from /business (formule Entreprise, B3), followed in
+/// /admin/quotes. Deleted 3 years after its last change (lib/business/quotes.ts).
+model QuoteRequest {
+  id                String      @id @default(cuid())
+  name              String
+  email             String
+  company           String
+  /// ISO 3166-1 alpha-2.
+  country           String
+  employees         Int
+  /// Codes of the certifications wanted; empty when all are.
+  certifications    String[]
+  allCertifications Boolean     @default(false)
+  /// 3, 6 or 12; null for another duration (said in the message).
+  durationMonths    Int?
+  message           String?
+  /// The language of the page, and of the acknowledgement.
+  locale            String
+  status            QuoteStatus @default(new)
+  /// Internal notes, never shown to the requester.
+  notes             String?
+  consentAt         DateTime
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  emails EmailOutbox[]
+
+  @@index([status, createdAt])
+  @@map("quote_requests")
+}
+
+/// A company with business grants: its grants are extended or withdrawn at once.
+model Organization {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  contact   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  grants BusinessGrant[]
+
+  @@map("organizations")
+}
+
+/// Full access to one certification given to an address by an organization
+/// (business_grant), from startsAt to endsAt. Pending while the address has
+/// no account: applied when it signs up (an Entitlement of source business).
+model BusinessGrant {
+  id              String    @id @default(cuid())
+  organizationId  String
+  /// Lowercase, as accounts store it.
+  email           String
+  certificationId String
+  startsAt        DateTime
+  endsAt          DateTime
+  revokedAt       DateTime?
+  /// The right of the account; null while pending (or once that account is deleted).
+  entitlementId   String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  organization  Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  certification Certification @relation(fields: [certificationId], references: [id])
+  entitlement   Entitlement?  @relation(fields: [entitlementId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, email, certificationId])
+  @@index([email])
+  @@map("business_grant")
 }
 
 /// Switches and settings changed without deployment (offer.*.enabled, signup.open).

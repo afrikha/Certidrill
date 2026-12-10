@@ -15,7 +15,7 @@ export default async function AdminHomePage() {
   const t = await getTranslations("admin");
   const now = new Date();
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
-  const [certifications, active, published, review, reports, chapters, chaptersPublished, posts, postsPublished, users, newUsers, logins, rights, outcomes] = await Promise.all([
+  const [certifications, active, published, review, reports, chapters, chaptersPublished, posts, postsPublished, users, newUsers, logins, rights, outcomes, newQuotes, organizations] = await Promise.all([
     prisma.certification.count(),
     prisma.certification.count({ where: { active: true } }),
     prisma.question.count({ where: { status: "published" } }),
@@ -30,6 +30,8 @@ export default async function AdminHomePage() {
     prisma.loginEvent.count({ where: { createdAt: { gte: weekAgo }, kind: { not: "failed" } } }),
     prisma.entitlement.count({ where: { revokedAt: null, startsAt: { lte: now }, expiresAt: { gt: now } } }),
     prisma.examOutcome.count(),
+    prisma.quoteRequest.count({ where: { status: "new" } }),
+    prisma.organization.count(),
   ]);
   // Each card's figures, by name.
   const stats: Record<AdminSection, Record<string, string>> = {
@@ -41,10 +43,12 @@ export default async function AdminHomePage() {
     activity: { logins: t("stat_logins", { n: logins }) },
     billing: { rights: t("stat_rights", { n: rights }) },
     calibration: { outcomes: t("stat_outcomes", { n: outcomes }) },
+    quotes: { quotes: t("stat_quotes", { n: newQuotes }) },
+    business: { organizations: t("stat_organizations", { n: organizations }) },
   };
 
-  // What needs the administrator: questions to review, open reports.
-  const attention: Partial<Record<AdminSection, boolean>> = { questions: review > 0 || reports > 0 };
+  // What needs the administrator: questions to review, open reports, new quote requests.
+  const attention: Partial<Record<AdminSection, boolean>> = { questions: review > 0 || reports > 0, quotes: newQuotes > 0 };
 
   return (
     <div className="space-y-6">

@@ -12,7 +12,7 @@ import { pricesByCertification } from "@/lib/billing/prices";
 import { pageCurrency } from "@/lib/billing/page-currency";
 import { certificationPage, type CertificationPageData } from "@/lib/certification-page";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n/config";
-import { CERTIFICATIONS_PATH, certificationPath, isCertificationCode, localizedPath } from "@/lib/i18n/routing";
+import { BUSINESS_PATH, CERTIFICATIONS_PATH, certificationPath, isCertificationCode, localizedPath } from "@/lib/i18n/routing";
 import { SITE_NAME, jsonLd, publicPageMetadata, siteUrl } from "@/lib/seo";
 import { vendorOf } from "@/lib/vendors";
 import { buttonClasses } from "@/components/ui/button";
@@ -177,6 +177,9 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
             <Link href={primary.href} className={buttonClasses("primary", "px-4 py-2.5")}>{primary.label}<Icon name="arrow" className="size-4" /></Link>
             <Link href={pricingPath} className={buttonClasses("secondary", "px-4 py-2.5")}>{t("pricingLink")}</Link>
           </div>
+          <p className="mt-4 text-sm text-muted-foreground" data-testid="team-quote">
+            {t.rich("teamQuote", { link: (chunks) => <Link href={`${localizedPath(locale, BUSINESS_PATH)}?certification=${page.code}`} className="font-medium text-primary hover:underline">{chunks}</Link> })}
+          </p>
         </aside>
       </header>
 

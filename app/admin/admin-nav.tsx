@@ -11,6 +11,8 @@ export const ADMIN_SECTIONS = [
   { key: "users", icon: "users" },
   { key: "activity", icon: "pulse" },
   { key: "billing", icon: "card" },
+  { key: "quotes", icon: "chat" },
+  { key: "business", icon: "users" },
   { key: "calibration", icon: "target" },
 ] as const satisfies readonly { key: string; icon: IconName }[];
 

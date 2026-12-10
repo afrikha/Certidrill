@@ -23,6 +23,7 @@ import { locales } from "@/lib/i18n/config";
 import { readSwitches } from "@/lib/settings";
 import type { RateLimiter } from "@/lib/security/rate-limit";
 import { enqueueSignupNotice } from "@/lib/email/outbox";
+import { applyPendingGrants } from "@/lib/business/grants";
 
 export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -127,6 +128,8 @@ export async function confirmSignup(
       const { count } = await tx.signupRequest.deleteMany({ where: { id: request.id } });
       if (count === 0) return false;
       const user = await tx.user.create({ data: { email, passwordHash: request.passwordHash, locale: request.locale, emailVerified: now }, select: { id: true } });
+      // Access an organization gave this address before it had an account (formule Entreprise).
+      await applyPendingGrants(tx, { userId: user.id, email, now });
       // The owner's notice (ADMIN_NOTIFY_EMAIL) goes with the account: no account, no notice.
       await enqueueSignupNotice(tx, { userId: user.id, now });
       // The other pending sign-ups of this address are void once it has an account.

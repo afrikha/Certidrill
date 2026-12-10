@@ -90,7 +90,7 @@ describe("localized public addresses", () => {
     const pages = publicPages().map((p) => p.url);
     const blog = ["/blog", "/blog/:slug", "/en/blog", "/en/blog/:slug", "/fr/blog", "/fr/blog/:slug"];
     const certifications = ["/certifications/:code", "/en/certifications/:code", "/fr/certifications/:code"];
-    expect([...config.matcher].sort()).toEqual([...pages, "/", "/pricing", "/certifications", ...blog, ...certifications].sort());
+    expect([...config.matcher].sort()).toEqual([...pages, "/", "/pricing", "/certifications", "/business", ...blog, ...certifications].sort());
   });
 
   it("maps the page of a certification to one address per language, checking the code", () => {
@@ -265,7 +265,7 @@ describe("robots.txt and sitemap.xml", () => {
     vi.stubEnv("CERTIDRILL_BUILT_AT", "2026-11-14T10:00:00.000Z");
     h.planAt = null;
     const entries = await sitemap();
-    expect(entries.map((e) => e.url)).toEqual(["https://certidrill.com/en", "https://certidrill.com/fr", "https://certidrill.com/en/pricing", "https://certidrill.com/fr/pricing", "https://certidrill.com/en/certifications", "https://certidrill.com/fr/certifications"]);
+    expect(entries.map((e) => e.url)).toEqual(["https://certidrill.com/en", "https://certidrill.com/fr", "https://certidrill.com/en/pricing", "https://certidrill.com/fr/pricing", "https://certidrill.com/en/certifications", "https://certidrill.com/fr/certifications", "https://certidrill.com/en/business", "https://certidrill.com/fr/business"]);
     expect(entries[1]!.alternates?.languages).toEqual({ en: "https://certidrill.com/en", fr: "https://certidrill.com/fr", "x-default": "https://certidrill.com/en" });
     expect(entries.every((e) => (e.lastModified as Date).toISOString() === "2026-11-14T10:00:00.000Z")).toBe(true);
     vi.stubEnv("AUTH_URL", "");
@@ -297,7 +297,7 @@ describe("robots.txt and sitemap.xml", () => {
       h.dbDown = true;
       const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
       try {
-        expect((await sitemap()).map((e) => e.url)).toEqual(["https://certidrill.com/en", "https://certidrill.com/fr", "https://certidrill.com/en/pricing", "https://certidrill.com/fr/pricing", "https://certidrill.com/en/certifications", "https://certidrill.com/fr/certifications"]);
+        expect((await sitemap()).map((e) => e.url)).toEqual(["https://certidrill.com/en", "https://certidrill.com/fr", "https://certidrill.com/en/pricing", "https://certidrill.com/fr/pricing", "https://certidrill.com/en/certifications", "https://certidrill.com/fr/certifications", "https://certidrill.com/en/business", "https://certidrill.com/fr/business"]);
       } finally {
         h.dbDown = false;
         quiet.mockRestore();

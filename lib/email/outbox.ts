@@ -15,10 +15,11 @@ import { logError } from "@/lib/log";
 import { renewalDate } from "@/lib/billing/renewal";
 import { expiredMessage, purchaseMessage, reminderMessage, subscriptionMessage } from "./billing";
 import { adminNotifyAddress, billingNoticeMessage, noticeToReview, signupNoticeMessage, type BillingNotice } from "./admin";
+import { composeQuoteEmail } from "./quote";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export type EmailKind = "purchase" | "pass_reminder" | "pass_expired" | "signup_notice" | "billing_notice";
+export type EmailKind = "purchase" | "pass_reminder" | "pass_expired" | "signup_notice" | "billing_notice" | "quote_notice" | "quote_ack";
 
 /** The reminder goes this many days before a Pass ends. */
 export const REMINDER_DAYS = 7;
@@ -166,11 +167,20 @@ async function deliver(db: PrismaClient, id: string, { now, sender, base }: { no
   return mail ? "sent" : "skipped";
 }
 
+type UserRow = EmailOutbox & { userId: string; user: { email: string; locale: string } };
+
 /** The e-mail of a row, or null when it is no longer relevant. */
-async function compose(db: PrismaClient, row: EmailOutbox & { user: { email: string; locale: string } }, base: string, now: Date): Promise<Mail | null> {
+async function compose(db: PrismaClient, row: EmailOutbox & { user: { email: string; locale: string } | null }, base: string, now: Date): Promise<Mail | null> {
+  const link = (path: string) => new URL(path, base).toString();
+  // About a quote request, without an account (lib/business/quotes.ts).
+  if (row.kind === "quote_notice" || row.kind === "quote_ack") return composeQuoteEmail(db, row, link);
+  if (!row.userId || !row.user) throw new Error(`${row.kind} e-mail without an account`);
+  return composeForUser(db, { ...row, userId: row.userId, user: row.user }, link, now);
+}
+
+async function composeForUser(db: PrismaClient, row: UserRow, link: (path: string) => string, now: Date): Promise<Mail | null> {
   const { email: to, locale } = row.user;
   const payload = (row.payload ?? {}) as Record<string, unknown>;
-  const link = (path: string) => new URL(path, base).toString();
   if (row.kind === "purchase") return composePurchase(db, { to, locale, paymentId: String(payload.paymentId) }, link);
   if (row.kind === "signup_notice") return composeSignupNotice(db, row, link);
   if (row.kind === "billing_notice") return composeBillingNotice(db, row, payload, link);
@@ -236,7 +246,7 @@ async function composePurchase(db: PrismaClient, { to, locale, paymentId }: { to
  * account when the address has one (French otherwise); null once the address
  * is removed from the configuration.
  */
-async function composeSignupNotice(db: PrismaClient, row: EmailOutbox & { user: { email: string; locale: string } }, link: (path: string) => string): Promise<Mail | null> {
+async function composeSignupNotice(db: PrismaClient, row: UserRow, link: (path: string) => string): Promise<Mail | null> {
   const to = adminNotifyAddress();
   if (!to) return null;
   const owner = await db.user.findUnique({ where: { email: to.toLowerCase() }, select: { locale: true } });

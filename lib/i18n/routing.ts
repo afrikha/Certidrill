@@ -8,7 +8,9 @@ import { defaultLocale, isLocale, locales, type Locale } from "./config";
  * language. The rest of the site (sign-in, the application, the admin) keeps a
  * single address and its language comes from the cookies (lib/i18n/cookie.ts).
  */
-export const PUBLIC_PATHS = ["/", "/pricing", "/certifications"] as const;
+export const PUBLIC_PATHS = ["/", "/pricing", "/certifications", "/business"] as const;
+/** The business offer (formule Entreprise): quote requests. */
+export const BUSINESS_PATH = "/business";
 /**
  * The blog (lib/blog.ts) is public too: its list, /en/blog, and each post,
  * /en/blog/<slug>, whose slug is lowercase words joined by hyphens.

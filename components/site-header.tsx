@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { hasVisibleCourse } from "@/lib/course/read";
 import { readSwitches } from "@/lib/settings";
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
-import { BLOG_PATH, CERTIFICATIONS_PATH, localizedPath } from "@/lib/i18n/routing";
+import { BLOG_PATH, BUSINESS_PATH, CERTIFICATIONS_PATH, localizedPath } from "@/lib/i18n/routing";
 import { hasPublishedPosts } from "@/lib/blog";
 import { activeCatalog, joinNames } from "@/lib/catalog";
 import { buttonClasses } from "@/components/ui/button";
@@ -56,6 +56,8 @@ export async function SiteHeader() {
         <div className="-mx-4 flex w-[calc(100%+2rem)] items-center gap-1 overflow-x-auto px-4 pb-1 text-sm [scrollbar-width:none] sm:mx-0 sm:w-auto sm:overflow-visible sm:p-0">
           <NavLink href={localizedPath(locale, "/pricing")} className={navLink} activeClassName={navActive}>{t("pricing")}</NavLink>
           {blog && <NavLink href={localizedPath(locale, BLOG_PATH)} className={navLink} activeClassName={navActive}>{t("blog")}</NavLink>}
+          {/* The business offer, for visitors: a signed-in candidate has no use for it in the menu (the footer keeps it). */}
+          {!user && <NavLink href={localizedPath(locale, BUSINESS_PATH)} className={navLink} activeClassName={navActive}>{t("business")}</NavLink>}
           {user ? (
             <>
               <NavLink href="/dashboard" className={navLink} activeClassName={navActive}>{t("dashboard")}</NavLink>
@@ -108,6 +110,7 @@ export async function SiteFooter() {
               <li><Link href={localizedPath(locale, CERTIFICATIONS_PATH)} className={link}>{t("footerCatalog")}</Link></li>
               <li><Link href={localizedPath(locale, "/pricing")} className={link}>{t("pricing")}</Link></li>
               {blog && <li><Link href={localizedPath(locale, BLOG_PATH)} className={link}>{t("blog")}</Link></li>}
+              <li><Link href={localizedPath(locale, BUSINESS_PATH)} className={link}>{t("business")}</Link></li>
             </ul>
           </div>
           <div>

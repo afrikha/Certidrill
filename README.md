@@ -361,6 +361,25 @@ Publication : « Publier maintenant », ou à une date et une heure de Paris (l'
 
 Pages publiques : `/en/blog` et `/fr/blog` (12 articles par page, filtre `?certification=az-104`, ces vues filtrées et les pages suivantes en `noindex, follow`), `/en/blog/<slug>` et `/fr/blog/<slug>`. Un article déclare son adresse canonique, des hreflang limités à ses langues, une carte Open Graph `article` et un JSON-LD `BlogPosting` et `BreadcrumbList` ; ouvert dans une langue qu'il n'a pas, il redirige vers une langue qu'il a. Le lien « Blog » de l'en-tête et du pied de page n'apparaît que lorsqu'un article est publié dans la langue de la page, et `/sitemap.xml` liste les listes et les articles publiés (le sitemap répond sans eux si la base est indisponible).
 
+### Formule Entreprise
+
+Une entreprise achète, sur devis et contre facture (hors Stripe), l'accès complet de N personnes à des certifications choisies (ou à toutes), pour une durée choisie. Le prix n'est jamais affiché : « Sur devis ».
+
+**Page publique** : `/en/business` et `/fr/business` (`app/(marketing)/business/page.tsx`), liée depuis le pied de page, le menu (visiteurs non connectés), une troisième carte « Entreprise » de la tarification et la mention « Vous formez une équipe ? Demandez un devis » de chaque page de certification (qui précoche sa certification : `/fr/business?certification=az-104`). Le formulaire (`lib/actions/business.ts`, `lib/business/quotes.ts`) demande nom, adresse professionnelle, entreprise, pays, nombre de personnes (2 au moins), certifications (ou « Toutes »), durée (3, 6, 12 mois ou autre), un message facultatif (2 000 caractères au plus) et le consentement, avec un lien vers la politique de confidentialité. Un champ caché piège les robots (rempli : réponse « envoyé », rien n'est gardé), et une adresse IP ne peut envoyer que 3 demandes par heure (en mémoire, l'adresse n'est pas enregistrée). La demande est gardée dans `quote_requests` (langue, date, statut `new`/`contacted`/`won`/`lost`, notes internes), et deux e-mails partent par la file `email_outbox` : un accusé de réception à l'auteur, dans la langue de la page (réponse promise sous 2 jours ouvrés), et un avis avec tous les champs à `QUOTE_NOTIFY_EMAIL` (`ADMIN_NOTIFY_EMAIL` si elle est vide ; aucune des deux : pas d'avis, la demande reste visible dans le back-office). Les demandes sont supprimées 3 ans après leur dernière modification.
+
+**Back-office** : *Devis* (`/admin/quotes`, filtre par statut, changement de statut et notes, journal `quote.update`) et *Entreprises* (`/admin/business`). Une organisation (`organizations` : nom unique, contact, notes) porte les accès de ses salariés (`business_grant` : adresse, certification, premier et dernier jour inclus). On les donne :
+
+- à la main : des adresses (une par ligne), des certifications (ou toutes celles actives ce jour-là), deux dates ;
+- par fichier CSV (ou lignes collées), une ligne par adresse, l'en-tête facultatif :
+  ```csv
+  email,certifications,start,end
+  alice@example.com,az-104;az-305,2027-01-01,2027-06-30
+  bob@example.com,all,2027-01-01,2027-12-31
+  ```
+  certifications séparées par `;`, `|` ou des espaces, ou `all` (`toutes`) ; dates `AAAA-MM-JJ`, le dernier jour inclus. Une seule ligne fausse et rien n'est importé : les lignes à corriger sont listées.
+
+Une adresse qui a déjà l'accès à cette certification par cette organisation reçoit les nouvelles dates. Pour une adresse qui a un compte, l'accès est un droit de source `business` (`entitlement`) : les mêmes droits qu'un accès payé jusqu'au dernier jour inclus, sans e-mail de rappel ; un examen blanc commencé peut être terminé après la fin. Sans compte, l'accès attend (« en attente ») et s'applique tout seul à la création du compte (inscription ou création par un administrateur). Depuis la fiche de l'organisation, on prolonge d'un coup tous ses accès en cours (nouveau dernier jour) ou on les retire tous (ou un seul). Chaque action est au journal d'audit (`organization.save`, `business.grant`, `business.extend`, `business.revoke`), sans adresse. Les accès finis ou retirés depuis 3 ans sont supprimés (les droits déjà donnés restent dans les comptes).
+
 ## E-mails (liens magiques)
 
 Les liens de connexion partent par SMTP (`EMAIL_SERVER`), dans la langue du compte, en texte et en HTML. Ils expirent au bout de 15 minutes. La connexion SMTP est toujours chiffrée : `smtps://` (port 465), ou `smtp://` avec STARTTLS obligatoire (port 587).
@@ -387,6 +406,8 @@ Il faut un service d'envoi transactionnel (Brevo, Scaleway TEM, Amazon SES…). 
 Une boîte ou une redirection Ionos sur `dmarc@` ou `contact@<domaine>` permet de recevoir les rapports DMARC et les réponses.
 
 **Avis d'inscription au propriétaire** : avec `ADMIN_NOTIFY_EMAIL="vous@example.com"` dans `.env` (puis `docker compose up -d --force-recreate app`), chaque compte créé par l'inscription publique envoie un e-mail à cette adresse : l'adresse du nouvel inscrit, sa langue, la date et un lien vers son activité dans le back-office (choix du propriétaire du 23/11/2026, mentionné dans la politique de confidentialité, rubrique *Destinataires*). L'avis est mis dans la file `email_outbox` dans la transaction qui crée le compte (pas de compte, pas d'avis), puis envoyé par le worker avec les autres e-mails. Il est rédigé dans la langue du compte qui porte cette adresse, en français sinon. Vide : aucun avis ; un avis encore en file quand l'adresse est retirée n'est pas envoyé. Les comptes créés par un administrateur (`user:create`, back-office) n'en déclenchent pas.
+
+**Demandes de devis** : avec `QUOTE_NOTIFY_EMAIL="devis@example.com"` dans `.env` (puis `docker compose up -d --force-recreate app`), chaque demande de devis de la page Entreprises envoie un avis à cette adresse ; vide, l'avis part à `ADMIN_NOTIFY_EMAIL` (voir *Formule Entreprise*).
 
 **Avis de paiement au propriétaire** : la même adresse (`ADMIN_NOTIFY_EMAIL`) reçoit un e-mail pour chaque événement de paiement qui compte, avec l'adresse de l'acheteur, l'offre (Pass ou abonnement mensuel), la ou les certifications et le montant encaissé (ou la date de fin d'accès pour un abonnement) :
 
