@@ -221,6 +221,8 @@ Les comptes se créent avec `npm run user:create` ou depuis **Administration →
 | `npm run seed` | Charge `content/` en base (idempotent ; la base est reconstructible) |
 | `npm run user:create` | Crée un compte (`--email`, `--password`, `--name`, `--admin`, `--locale`) |
 | `npm run stripe:sync-prices` | Crée ou retrouve dans Stripe le prix de chaque tarif actif et l'enregistre dans `plan` (`-- --dry-run` pour voir sans rien changer) |
+| `npm run samples:select [-- --cert <codes>] [--force <codes>]` | Choisit les 5 questions d'exemple publiques de chaque certification active (idempotent) ; rapport dans `scripts/out/public-samples-report.md` |
+| `npm run check:cert-pages -- --base <url> [--cert <codes>] [--out <fichier>]` | Contrôle les pages de certification du sitemap d'un site en marche (200, une H1, titre ≤ 65 caractères, meta description, 5 questions d'exemple avec leur corrigé dans le HTML, JSON-LD, hreflang réciproques, ≥ 3 liens vers d'autres certifications) et liste les données manquantes de la fiche examen ; rapport dans `scripts/out/cert-pages-report.md`, code de sortie 1 si une page échoue |
 
 ## Tests et qualité
 
@@ -352,6 +354,13 @@ Chaque certification active a sa page dans les deux langues : `/en/certification
 - les 4 derniers articles du blog liés à la certification (champ `certifications`, voir *Blog*).
 
 Elle porte son adresse canonique, des hreflang `en`/`fr`/`x-default` et un JSON-LD (`BreadcrumbList` Accueil › Certifications › code, `FAQPage` identique à la FAQ affichée, `Course` avec son `CourseInstance` en ligne et l'offre). Titre (`lib/certification-meta.ts`) : « AZ-104 practice exam and sample questions: Microsoft Azure Administrator · Certidrill », raccourci pour tenir en 65 caractères (sans « and sample questions », puis sans « · Certidrill », puis sans le nom) ; meta description de 140 à 160 caractères avec la durée de l'examen, le nombre de questions de la banque et l'examen gratuit. Le sitemap donne pour chacune la date de dernière modification de son contenu (blueprint en vigueur, chapitres publiés et leurs sections ; pas les questions, réécrites à chaque déploiement).
+
+Après un déploiement qui active une certification (ou à la première mise en ligne des pages), choisir ses questions d'exemple puis contrôler les pages, depuis le dossier du projet sur le serveur (le conteneur `migrate` joint `app` sur le réseau du projet ; le rapport arrive dans `scripts/out/` du serveur) :
+
+```bash
+docker compose run --rm migrate npm run samples:select
+docker compose run --rm -v "$PWD/scripts/out:/app/scripts/out" migrate npm run check:cert-pages -- --base http://app:3000
+```
 
 Le titre et la description de l'accueil et des tarifs nomment les certifications actives tant qu'il y en a 3 au plus (« AZ-104 · AZ-305 practice exams… »), puis leurs éditeurs (« Microsoft, AWS and Kubernetes certification practice exams… », `titleCodes` dans `lib/seo.ts`) : chaque certification a sa propre page pour son code.
 
