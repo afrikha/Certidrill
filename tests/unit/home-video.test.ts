@@ -12,14 +12,15 @@ describe("the home video", () => {
       description: "Mock exams in the real exam format for 58 IT certifications, with every answer option explained.",
       thumbnailUrl: "https://i.ytimg.com/vi/JfGC8wPTRmE/maxresdefault.jpg",
       uploadDate: "2026-12-10",
+      duration: "PT1M1S",
       embedUrl: "https://www.youtube-nocookie.com/embed/JfGC8wPTRmE",
       inLanguage: "en",
     });
     expect(playUrl(video.id)).toBe("https://www.youtube-nocookie.com/embed/JfGC8wPTRmE?autoplay=1&rel=0");
   });
 
-  it("names its duration only once it is set", () => {
-    expect(homeVideoJsonLd({ ...homeVideo()!, duration: "PT1M5S" })).toMatchObject({ duration: "PT1M5S" });
+  it("leaves the duration out while it is unknown", () => {
+    expect(homeVideoJsonLd({ ...homeVideo()!, duration: undefined })).not.toHaveProperty("duration");
   });
 
   it("is none with an empty or invalid id: the section is hidden", () => {

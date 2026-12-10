@@ -28,6 +28,7 @@ const VIDEO: Omit<HomeVideo, "id"> = {
   title: "Certidrill: mock exams in the real format for 58 IT certifications",
   description: "Mock exams in the real exam format for 58 IT certifications, with every answer option explained.",
   uploadDate: "2026-12-10",
+  duration: "PT1M1S",
   language: "en",
 };
 

@@ -38,7 +38,7 @@ for (const { locale, eyebrow, heading, play, note, mobile } of [
     await expect(link).toHaveAttribute("href", `https://www.youtube.com/watch?v=${ID}`);
     await expect(link.locator("img")).toHaveAttribute("src", `/api/video-thumbnails/${ID}`);
     const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent()) ?? "null");
-    expect(ld["@graph"]).toContainEqual(expect.objectContaining({ "@type": "VideoObject", name: TITLE, embedUrl: `https://www.youtube-nocookie.com/embed/${ID}`, inLanguage: "en" }));
+    expect(ld["@graph"]).toContainEqual(expect.objectContaining({ "@type": "VideoObject", name: TITLE, embedUrl: `https://www.youtube-nocookie.com/embed/${ID}`, duration: "PT1M1S", inLanguage: "en" }));
     expect(thirdParty).toEqual([]);
 
     if (mobile) await link.tap();
