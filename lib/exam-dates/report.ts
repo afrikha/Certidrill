@@ -4,7 +4,7 @@
  * domain weights of the blueprint, and the chapters that cover the questions
  * missed in the weakest domain. Never a question's text (spec B1).
  */
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { pick, type Locale } from "@/lib/i18n/config";
 import { breakdownBy } from "@/lib/exam/scoring";
 import { QUIZ_RULES } from "@/lib/course/quiz-rules";
@@ -33,11 +33,21 @@ export interface MockReport {
   missed: Map<string, Map<string, number>>;
 }
 
-/** The user's last finished mock exam of a certification (not a quiz), or null. */
-export async function lastMockReport(db: PrismaClient, { userId, certificationId, locale }: { userId: string; certificationId: string; locale: Locale }): Promise<MockReport | null> {
+const FINISHED = { mode: "exam", status: { in: ["submitted", "expired"] } } satisfies Prisma.AttemptWhereInput;
+
+/**
+ * The user's last finished mock exam of a certification (not a quiz), or
+ * null; with `first`, the first one: the free mock exam (spec B6), the one the
+ * free plan gives before any purchase.
+ */
+export async function lastMockReport(
+  db: PrismaClient,
+  { userId, certificationId, locale, first = false }: { userId: string; certificationId: string; locale: Locale; first?: boolean },
+): Promise<MockReport | null> {
+  const order = first ? "asc" : "desc";
   const last = await db.attempt.findFirst({
-    where: { userId, certificationId, mode: "exam", status: { in: ["submitted", "expired"] } },
-    orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+    where: { userId, certificationId, ...FINISHED },
+    orderBy: [{ submittedAt: order }, { id: order }],
     select: {
       id: true,
       scaledScore: true,
@@ -64,6 +74,11 @@ export async function lastMockReport(db: PrismaClient, { userId, certificationId
     .sort((a, b) => a.domain.score - b.domain.score || a.order - b.order)
     .map((d) => d.domain);
   return { attemptId: last.id, scaledScore: last.scaledScore ?? 0, maxScore, passScore, domains, missed };
+}
+
+/** How many mock exams of a certification the user has finished. */
+export function finishedMocks(db: PrismaClient, { userId, certificationId }: { userId: string; certificationId: string }): Promise<number> {
+  return db.attempt.count({ where: { userId, certificationId, ...FINISHED } });
 }
 
 export interface ChapterToReview {

@@ -2,7 +2,8 @@
  * The e-mails planned by an exam date (lib/exam-dates), composed when their
  * time comes from what the database says then. An e-mail is skipped (null)
  * when it no longer applies: e-mails stopped, date changed or removed, exam
- * day passed (or, for the e-mail after the exam, not passed yet). Each carries
+ * day passed (or, for the e-mail after the exam, not passed yet); for the
+ * "not booked yet" e-mails, a date given or another answer since. Each carries
  * a one-click unsubscribe link and the List-Unsubscribe headers (RFC 8058).
  */
 import type { EmailOutbox, PrismaClient } from "@prisma/client";
@@ -12,10 +13,21 @@ import { priceFor } from "@/lib/billing/prices";
 import { isCurrency } from "@/lib/billing/zone";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { dateToDay, daysBetween, parisDay } from "@/lib/exam-dates/days";
-import { EXAM_DATE_KINDS, FOLLOWUP_KIND, followUpToken, prepNumber, UNSUBSCRIBE_PURPOSE } from "@/lib/exam-dates";
-import { chaptersToReview, lastMockReport, type MockReport } from "@/lib/exam-dates/report";
+import { EXAM_DATE_KINDS, FOLLOWUP_KIND, followUpToken, notBookedNumber, prepNumber, UNSUBSCRIBE_PURPOSE } from "@/lib/exam-dates";
+import { chaptersToReview, finishedMocks, lastMockReport, type MockReport } from "@/lib/exam-dates/report";
+import { examFactsOf } from "@/lib/certification-data";
 import { signToken } from "@/lib/security/signed-token";
-import { breakdownMessage, finalCheckMessage, followUpMessage, weakestMessage, type SeriesContext, type WeakestDomain } from "./exam-prep-messages";
+import {
+  breakdownMessage,
+  finalCheckMessage,
+  followUpMessage,
+  notBookedFirstMessage,
+  notBookedSecondMessage,
+  weakestMessage,
+  type NotBookedContext,
+  type SeriesContext,
+  type WeakestDomain,
+} from "./exam-prep-messages";
 import type { Mail } from "./outbox";
 
 /** First try and 3 more, spaced (spec B5), then "failed" in the back-office. */
@@ -26,13 +38,40 @@ export const isExamDateKind = (kind: string): boolean => (EXAM_DATE_KINDS as rea
 
 type Row = EmailOutbox & { user: { email: string; locale: string } };
 
+const EXAM_SELECT = {
+  id: true,
+  userId: true,
+  status: true,
+  examDate: true,
+  emailsOptIn: true,
+  optInLocale: true,
+  currency: true,
+  notBookedAt: true,
+  certification: { select: { id: true, code: true, active: true } },
+} as const;
+
+type Exam = NonNullable<Awaited<ReturnType<typeof findExam>>>;
+
+const findExam = (db: PrismaClient, id: string) => db.examDate.findUnique({ where: { id }, select: EXAM_SELECT });
+
+/** The language of the interface when the answer was given, else the account's. */
+const localeOf = (exam: Exam, row: Row): Locale => [exam.optInLocale, row.user.locale].find((l): l is Locale => !!l && isLocale(l)) ?? "en";
+
+/** The one-click unsubscribe link of an e-mail and its List-Unsubscribe headers (RFC 8058). */
+function unsubscribeOf(exam: Exam, row: Row, link: (path: string) => string) {
+  const token = encodeURIComponent(signToken(UNSUBSCRIBE_PURPOSE, `${exam.id}:${row.kind}`));
+  return {
+    url: link(`/email/unsubscribe?t=${token}`),
+    headers: { "List-Unsubscribe": "<" + link("/api/exam-dates/unsubscribe?t=" + token) + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  };
+}
+
 export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: Record<string, unknown>, link: (path: string) => string, now: Date): Promise<Mail | null> {
   if (!row.examDateId) return null;
-  const exam = await db.examDate.findUnique({
-    where: { id: row.examDateId },
-    select: { id: true, userId: true, status: true, examDate: true, emailsOptIn: true, optInLocale: true, currency: true, certification: { select: { id: true, code: true, active: true } } },
-  });
-  if (!exam?.emailsOptIn || exam.status !== "scheduled" || !exam.examDate || !exam.certification.active) return null;
+  const exam = await findExam(db, row.examDateId);
+  if (!exam?.emailsOptIn || !exam.certification.active) return null;
+  if (notBookedNumber(row.kind)) return composeNotBooked(db, row, exam, payload, link, now);
+  if (exam.status !== "scheduled" || !exam.examDate) return null;
   const examDate = dateToDay(exam.examDate);
   // Planned for another date: the e-mails of the new one were planned when it was given.
   if (payload.examDate !== examDate) return null;
@@ -40,21 +79,16 @@ export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: 
   const followUp = row.kind === FOLLOWUP_KIND;
   if (followUp ? daysLeft >= 0 : daysLeft < 1) return null;
 
-  // The language of the interface when the date was given, else the account's.
-  const locale: Locale = [exam.optInLocale, row.user.locale].find((l): l is Locale => !!l && isLocale(l)) ?? "en";
+  const locale = localeOf(exam, row);
   const code = exam.certification.code;
-  const unsubscribe = signToken(UNSUBSCRIBE_PURPOSE, `${exam.id}:${row.kind}`);
+  const { url: unsubscribeUrl, headers } = unsubscribeOf(exam, row, link);
   const context: SeriesContext = {
     locale,
     certification: code,
     examDate,
     daysLeft,
-    unsubscribeUrl: link(`/email/unsubscribe?t=${encodeURIComponent(unsubscribe)}`),
+    unsubscribeUrl,
     offer: followUp ? null : await offerLine(db, { userId: exam.userId, certificationId: exam.certification.id, code, currency: exam.currency, now }, link),
-  };
-  const headers = {
-    "List-Unsubscribe": "<" + link("/api/exam-dates/unsubscribe?t=" + encodeURIComponent(unsubscribe)) + ">",
-    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
   };
   const startUrl = link(`/dashboard?certification=${encodeURIComponent(code)}#new-exam`);
 
@@ -82,6 +116,39 @@ export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: 
   }
   const weakest = report?.domains[0] ? { domain: report.domains[0], maxScore: report.maxScore } : null;
   return { to: row.user.email, kind: row.kind, message: finalCheckMessage(context, weakest, startUrl), link: startUrl, headers };
+}
+
+/**
+ * N1 and N2 (spec B6): only while the answer is still the "not booked yet"
+ * that planned them. The passing score and the booking page come from the
+ * referential only: without them, no comparison and no booking link.
+ */
+async function composeNotBooked(db: PrismaClient, row: Row, exam: Exam, payload: Record<string, unknown>, link: (path: string) => string, now: Date): Promise<Mail | null> {
+  if (exam.status !== "not_booked" || !exam.notBookedAt || payload.since !== exam.notBookedAt.toISOString()) return null;
+  const locale = localeOf(exam, row);
+  const code = exam.certification.code;
+  const certificationId = exam.certification.id;
+  const { url: unsubscribeUrl, headers } = unsubscribeOf(exam, row, link);
+  const facts = examFactsOf(code);
+  const context: NotBookedContext = {
+    locale,
+    certification: code,
+    unsubscribeUrl,
+    offer: await offerLine(db, { userId: exam.userId, certificationId, code, currency: exam.currency, now }, link),
+    passingScore: facts?.passingScore ?? null,
+    booking: facts?.booking ? { url: facts.booking.url, provider: facts.deliveredBy } : null,
+    dateUrl: link(`/dashboard?certification=${encodeURIComponent(code)}#exam-date`),
+    startUrl: link(`/dashboard?certification=${encodeURIComponent(code)}#new-exam`),
+  };
+  const free = await lastMockReport(db, { userId: exam.userId, certificationId, locale, first: true });
+  if (notBookedNumber(row.kind) === 1) {
+    const message = notBookedFirstMessage(context, free);
+    return { to: row.user.email, kind: row.kind, message, link: free ? (context.booking?.url ?? context.dateUrl) : context.startUrl, headers };
+  }
+  const last = free && (await lastMockReport(db, { userId: exam.userId, certificationId, locale }));
+  const several = !!free && (await finishedMocks(db, { userId: exam.userId, certificationId })) > 1;
+  const message = notBookedSecondMessage(context, last ? { last, first: several ? free : null } : null);
+  return { to: row.user.email, kind: row.kind, message, link: last ? context.dateUrl : context.startUrl, headers };
 }
 
 /** The weakest domain of a mock exam and the three chapters that cover the questions missed in it. */

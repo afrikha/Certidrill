@@ -44,7 +44,11 @@ export async function ExamDateCard({ certification, source, answer, bounds, plac
         <div className="mb-4">
           <h2 id={titleId} className="font-semibold">{t("title", { code })}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-          {place === "dashboard" && answer?.status === "not_booked" && <p className="mt-3 text-sm">{t("statusNotBooked")}</p>}
+          {place === "dashboard" && answer?.status === "not_booked" && (
+            <p className="mt-3 text-sm">
+              {t("statusNotBooked")} <span className="text-muted-foreground">{answer.emails ? t("emailsOn") : t("emailsOff")}</span>
+            </p>
+          )}
           {place === "dashboard" && answer?.status === "declined" && <p className="mt-3 text-sm">{t("statusDeclined")}</p>}
         </div>
       )}

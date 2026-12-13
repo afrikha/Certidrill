@@ -1,5 +1,5 @@
 /**
- * The e-mails planned by an exam date (spec « date d'examen » B1, C): built
+ * The e-mails planned by an exam date (spec « date d'examen » B1, B6, C): built
  * from the data read when they are sent (lib/exam-dates/report.ts), in the
  * language of the interface when the date was given. Short, one main button,
  * the reason for the e-mail and a one-click unsubscribe link under the card.
@@ -8,6 +8,7 @@
 import { defaultLocale, isLocale } from "@/lib/i18n/config";
 import { render, translator, type EmailMessage, type Layout } from "@/lib/auth/email";
 import type { DomainScore } from "@/lib/exam-dates/report";
+import type { PassingScore } from "@/lib/certification-data";
 
 type T = ReturnType<typeof translator>;
 
@@ -55,11 +56,14 @@ function weight(t: T, d: DomainScore): string {
   return t("examPrepWeight", { same: min === max ? "yes" : "no", min, max });
 }
 
+/** What the footer and the offer line need. */
+type FrameContext = Pick<SeriesContext, "locale" | "certification" | "unsubscribeUrl" | "offer">;
+
 /** The footer, the offer line and the reason for the e-mail, the same for the whole series. */
-function frame(t: T, c: SeriesContext): Pick<Layout, "why" | "unsubscribe" | "aside" | "fallback"> {
+function frame(t: T, c: FrameContext, why: "examPrepWhy" | "examNotBookedWhy" = "examPrepWhy"): Pick<Layout, "why" | "unsubscribe" | "aside" | "fallback"> {
   const certification = label(c.certification);
   return {
-    why: t("examPrepWhy", { certification }),
+    why: t(why, { certification }),
     unsubscribe: { label: t("examPrepUnsubscribe"), url: c.unsubscribeUrl },
     aside: c.offer
       ? {
@@ -162,4 +166,98 @@ export function followUpMessage(c: SeriesContext, answers: { passed: string; fai
     ...frame(t, { ...c, offer: null }),
     fallback: t("examFollowUpFallback"),
   });
+}
+
+/** What the "not booked yet" e-mails carry (spec B6): no exam date, the official facts of the referential instead. */
+export interface NotBookedContext extends FrameContext {
+  /** The passing score of the real exam (lib/certification-data), or null: then no comparison at all. */
+  passingScore: PassingScore | null;
+  /** The official booking page and who runs it (referential), or null. */
+  booking: { url: string; provider: string | null } | null;
+  /** The dashboard's exam date block, to give the date once booked. */
+  dateUrl: string;
+  startUrl: string;
+}
+
+/** A change in points with its sign (+12, −5). */
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`.replace("-", "−"));
+
+/** A score of the blueprint scale as a share of its maximum, in % (rounded). */
+export const percentOf = (score: number, max: number) => (max > 0 ? Math.round((score / max) * 100) : 0);
+
+/** The indication of spec B6, word for word: never a prediction, only where the referential has the threshold. */
+function comparison(t: T, c: NotBookedContext, percent: number): string[] {
+  const p = c.passingScore;
+  if (!p) return [];
+  const scale = t("examNotBookedScale", { unit: p.unit, max: p.max });
+  const threshold = t("examNotBookedThreshold", { unit: p.unit, value: p.value });
+  return [t("examNotBookedComparison", { score: percent, threshold, scale })];
+}
+
+const percent = (t: T, value: number) => t("examNotBookedPercent", { value });
+
+const domainRows = (t: T, domains: readonly DomainScore[], max: number) => domains.map((d) => ({ label: `${d.title} · ${weight(t, d)}`, value: percent(t, percentOf(d.score, max)) }));
+
+function bookingButton(t: T, c: NotBookedContext) {
+  return c.booking && { label: c.booking.provider ? t("examNotBookedBookWith", { provider: c.booking.provider }) : t("examNotBookedBook"), url: c.booking.url };
+}
+
+/**
+ * N1, two days after "not booked yet": the free mock exam domain by domain,
+ * weakest first, compared to the official passing score when the referential
+ * has it, then the official booking page and the link to give the date.
+ */
+export function notBookedFirstMessage(c: NotBookedContext, mock: { scaledScore: number; maxScore: number; domains: DomainScore[] } | null): EmailMessage {
+  const t = translator(c.locale);
+  const certification = label(c.certification);
+  const dateButton = { label: t("examNotBookedSaveDate"), url: c.dateUrl };
+  const book = bookingButton(t, c);
+  if (!mock) {
+    const subject = t("examNotBooked1NoMockSubject", { certification });
+    const intro = t("examNotBooked1NoMockIntro", { certification });
+    const more = [book, dateButton].filter((b) => !!b);
+    return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, button: { label: t("examPrepStartMock"), url: c.startUrl }, moreButtons: more, notes: [], ...frame(t, c, "examNotBookedWhy") });
+  }
+  const subject = t("examNotBooked1Subject", { certification });
+  const intro = t("examNotBooked1Intro", { certification });
+  const weakest = mock.domains[0];
+  return render({
+    locale: c.locale,
+    subject,
+    preheader: intro,
+    heading: subject,
+    intro,
+    details: domainRows(t, mock.domains, mock.maxScore),
+    button: book ?? dateButton,
+    moreButtons: book ? [dateButton] : [],
+    notes: [
+      ...comparison(t, c, percentOf(mock.scaledScore, mock.maxScore)),
+      ...(weakest ? [t("examNotBookedWeakest", { domain: weakest.title, score: percentOf(weakest.score, mock.maxScore) })] : []),
+    ],
+    ...frame(t, c, "examNotBookedWhy"),
+  });
+}
+
+/**
+ * N2, fourteen days after N1: the last mock exam compared to the official
+ * passing score, how far it moved since the free mock exam when there were
+ * others, and the link to give the date.
+ */
+export function notBookedSecondMessage(c: NotBookedContext, mocks: { last: { scaledScore: number; maxScore: number }; first: { scaledScore: number; maxScore: number } | null } | null): EmailMessage {
+  const t = translator(c.locale);
+  const certification = label(c.certification);
+  const dateButton = { label: t("examNotBookedSaveDate"), url: c.dateUrl };
+  const subject = t("examNotBooked2Subject", { certification });
+  if (!mocks) {
+    const intro = t("examNotBooked2NoMockIntro", { certification });
+    return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, button: { label: t("examPrepStartMock"), url: c.startUrl }, moreButtons: [dateButton], notes: [], ...frame(t, c, "examNotBookedWhy") });
+  }
+  const last = percentOf(mocks.last.scaledScore, mocks.last.maxScore);
+  const intro = t("examNotBooked2Intro", { certification });
+  const details = [{ label: t("examNotBookedLast"), value: percent(t, last) }];
+  if (mocks.first) {
+    const first = percentOf(mocks.first.scaledScore, mocks.first.maxScore);
+    details.push({ label: t("examNotBookedFree"), value: percent(t, first) }, { label: t("examNotBookedChange"), value: t("examNotBookedPoints", { points: Math.abs(last - first), signed: signed(last - first) }) });
+  }
+  return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, details, button: dateButton, notes: comparison(t, c, last), ...frame(t, c, "examNotBookedWhy") });
 }

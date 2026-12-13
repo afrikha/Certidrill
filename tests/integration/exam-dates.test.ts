@@ -7,7 +7,7 @@
  * answer to the e-mail after the exam (C) and the back-office totals (D).
  */
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma as db } from "@/lib/db";
 import { loadCertification } from "@/lib/content/loader";
 import { loadBank } from "@/lib/content/bank";
@@ -21,6 +21,13 @@ import { readToken, signToken } from "@/lib/security/signed-token";
 import { POST as oneClick } from "@/app/api/exam-dates/unsubscribe/route";
 import { publishSampleBank } from "./sample-bank";
 import { grantFullAccess, playHalf } from "./access";
+
+// The referential as it is, unless a test replaces the facts of the certification (B6: no passing score).
+const facts = vi.hoisted(() => ({ override: undefined as unknown }));
+vi.mock("@/lib/certification-data", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/certification-data")>();
+  return { ...actual, examFactsOf: (code: string) => (facts.override === undefined ? actual.examFactsOf(code) : facts.override) };
+});
 
 const BASE = "http://localhost:3000";
 // 11:00 in Paris; the exam 20 days later.
@@ -421,6 +428,79 @@ describe("not booked yet (B6)", () => {
       if (stop === "unsubscribe") await stopEmails(db, { examDateId: row.id, all: false, via: "exam_nb_1", now: at(1) });
       expect((await rows(userId)).map((r) => r.status), stop).toEqual(["skipped", "skipped"]);
     }
+  });
+
+  it("sends N1 two days later: the free mock exam by domain, compared to the official passing score, the weakest domain, the booking page and the date link", async () => {
+    const userId = await user();
+    await playHalf(db, userId, new Date("2027-02-27T10:00:00Z"));
+    await notBooked(userId);
+    expect((await drain(at(1, 12))).mails).toEqual([]);
+    const [n1] = (await drain(at(2, 8))).mails;
+    expect(n1!.kind).toBe("exam_nb_1");
+    expect(n1!.message.subject).toBe("Your AZ-104 breakdown before you book the exam");
+    expect(n1!.message.text).toMatch(/Your mock exam score: \d+%\. Passing score of the official exam: 700 \(out of 1,000\)\. The two don't compare exactly/);
+    expect(n1!.message.text).toMatch(/Your weakest domain: .+ \(\d+%\)\./);
+    expect(n1!.message.text).toContain("https://learn.microsoft.com/en-us/credentials/certifications/schedule-through-pearson-vue?examUid=exam.AZ-104");
+    expect(n1!.message.text).toContain(`${BASE}/dashboard?certification=az-104#exam-date`);
+    expect(n1!.message.text).toContain("You get this e-mail because you told Certidrill your AZ-104 exam is not booked yet.");
+    const unsubscribe = /<([^>]+)>/.exec(n1!.headers!["List-Unsubscribe"]!)![1]!;
+    expect(readToken(UNSUBSCRIBE_PURPOSE, new URL(unsubscribe).searchParams.get("t"))).toMatch(/:exam_nb_1$/);
+    // Sent once, even when the worker runs again.
+    expect((await drain(at(2, 9))).mails).toEqual([]);
+  });
+
+  it("a certification without a passing score in the referential: N1 goes, with the scores by domain and no comparison", async () => {
+    const userId = await user();
+    await playHalf(db, userId, new Date("2027-02-27T10:00:00Z"));
+    await notBooked(userId);
+    facts.override = null;
+    try {
+      const [n1] = (await drain(at(2, 8))).mails;
+      expect(n1!.kind).toBe("exam_nb_1");
+      expect(n1!.message.text).toMatch(/% of the exam: \d+%/);
+      expect(n1!.message.text).not.toContain("Passing score");
+      expect(n1!.message.text).not.toContain("Book the exam");
+    } finally {
+      facts.override = undefined;
+    }
+  });
+
+  it("N2, fourteen days after N1: the last mock exam, its change since the free one, and the date link; nothing after", async () => {
+    const userId = await user({ full: true });
+    await playHalf(db, userId, new Date("2027-02-20T10:00:00Z"));
+    await notBooked(userId);
+    await drain(at(2, 8));
+    await playHalf(db, userId, at(10));
+    const [n2] = (await drain(at(16, 8))).mails;
+    expect(n2!.kind).toBe("exam_nb_2");
+    expect(n2!.message.text).toMatch(/Last mock exam: \d+%/);
+    expect(n2!.message.text).toMatch(/Free mock exam: \d+%/);
+    expect(n2!.message.text).toMatch(/Change: (No change|[+−]\d+ points?)/);
+    expect(n2!.message.text).toContain(`${BASE}/dashboard?certification=az-104#exam-date`);
+    expect((await drain(new Date("2027-06-01T08:00:00Z"))).mails).toEqual([]);
+  });
+
+  it("a date entered between N1 and N2: N2 never goes, the dated series starts with e-mail 2, e-mail 1 not sent twice", async () => {
+    const userId = await user();
+    await playHalf(db, userId, new Date("2027-02-27T10:00:00Z"));
+    await notBooked(userId);
+    expect((await drain(at(2, 8))).mails.map((m) => m.kind)).toEqual(["exam_nb_1"]);
+    await save(userId, { choice: { status: "scheduled", date: "2027-04-03" }, now: at(4) });
+    const sent: string[] = [];
+    for (const day of ["2027-03-10", "2027-03-17", "2027-03-29", "2027-04-04"]) sent.push(...(await drain(new Date(`${day}T08:00:00Z`))).mails.map((m) => m.kind));
+    expect(sent).toEqual(["exam_prep_2", "exam_prep_3", "exam_followup"]);
+  });
+
+  it("an N1 planned for a stretch that ended is skipped, even if the answer is « not booked yet » again", async () => {
+    const userId = await user();
+    await notBooked(userId);
+    const [n1] = await rows(userId);
+    await save(userId, { choice: { status: "declined" }, now: at(1) });
+    // A row left pending (a worker that had locked it before the cancel): its stretch is over.
+    await db.emailOutbox.update({ where: { id: n1!.id }, data: { status: "pending", lastError: null } });
+    await notBooked(userId, { now: at(1, 11) });
+    const kinds = (await drain(at(3, 8))).mails.map((m) => m.kind);
+    expect(kinds).toEqual(["exam_nb_1"]);
   });
 
   it("ticking the box later, still not booked, starts N1 two days after", async () => {

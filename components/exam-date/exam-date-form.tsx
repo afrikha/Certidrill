@@ -14,7 +14,7 @@ export interface ExamDateFormProps {
   /** Accepted days (YYYY-MM-DD): tomorrow to twelve months ahead. */
   min: string;
   max: string;
-  /** The current answer, to change it; the box is unticked for a new answer. */
+  /** The current answer, to change it; the box is unticked for a new answer. The box applies to a date and to "not booked yet". */
   initialDate?: string | null;
   initialOptIn?: boolean;
   /** With a date already given: the form folds under this link ("Change"). */
@@ -71,7 +71,8 @@ export function ExamDateForm({ certification, source, min, max, initialDate, ini
         {state?.ok === "scheduled" && state.date && (
           <Alert tone="success">{t("saved_scheduled", { date: day(state.date) })} {state.emails ? t("savedEmails") : t("savedNoEmails")}</Alert>
         )}
-        {(state?.ok === "not_booked" || state?.ok === "declined") && <Alert tone="success">{t(`saved_${state.ok}`)}</Alert>}
+        {state?.ok === "not_booked" && <Alert tone="success">{t("saved_not_booked")} {state.emails && t("savedNotBookedEmails")}</Alert>}
+        {state?.ok === "declined" && <Alert tone="success">{t("saved_declined")}</Alert>}
         {state?.error && <Alert tone="error">{t(`error_${state.error}`)}</Alert>}
       </div>
     </div>
