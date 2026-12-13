@@ -13,7 +13,7 @@ export function UnsubscribeForm({ token, code }: Readonly<{ token: string; code:
   if (state?.ok) {
     return (
       <div aria-live="polite" data-testid="unsubscribed">
-        <Alert tone="success">{t("unsubscribed", { list: (state.certifications ?? [code]).map((c) => c.toUpperCase()).join(", ") })}</Alert>
+        <Alert tone="success">{t("unsubscribed", { list: (state.certifications?.length ? state.certifications : [code]).map((c) => c.toUpperCase()).join(", ") })}</Alert>
         <p className="mt-3 text-sm text-muted-foreground">{t("unsubscribedAgain")}</p>
       </div>
     );

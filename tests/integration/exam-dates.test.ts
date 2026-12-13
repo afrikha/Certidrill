@@ -15,7 +15,7 @@ import { loadCourse } from "@/lib/content/course";
 import { seedBank, seedCourse, seedReferential } from "@/lib/content/seed";
 import { createUser } from "@/lib/users";
 import { drainOutbox, type Mail } from "@/lib/email/outbox";
-import { ExamDateError, examDatesOf, followUpToken, recordFollowUp, RESULT_PURPOSE, saveExamDate, stopEmails, UNSUBSCRIBE_PURPOSE, type SaveExamDateInput } from "@/lib/exam-dates";
+import { ExamDateError, examDatesOf, followUpTarget, followUpToken, recordFollowUp, RESULT_PURPOSE, saveExamDate, stopEmails, UNSUBSCRIBE_PURPOSE, type SaveExamDateInput } from "@/lib/exam-dates";
 import { examDateStats } from "@/lib/exam-dates/admin";
 import { readToken, signToken } from "@/lib/security/signed-token";
 import { POST as oneClick } from "@/app/api/exam-dates/unsubscribe/route";
@@ -304,6 +304,18 @@ describe("changes and stops (B3, B4)", () => {
     const exam = await db.examDate.findFirstOrThrow({ where: { userId } });
     expect(await stopEmails(db, { examDateId: exam.id, all: true, via: "exam_prep_1", now: at(1) })).toEqual({ certifications: ["az-104"] });
     expect(await db.examDate.findUniqueOrThrow({ where: { id: exam.id } })).toMatchObject({ emailsOptIn: false, optOutVia: "all" });
+    // A second click stops nothing more, and says so by naming no certification.
+    expect(await stopEmails(db, { examDateId: exam.id, all: true, via: "exam_prep_1", now: at(2) })).toEqual({ certifications: [] });
+  });
+
+  it("names only the certifications whose e-mails were on", async () => {
+    const userId = await user();
+    await save(userId);
+    const other = await db.certification.create({ data: { code: "zz-900", title: "Other", vendor: "Test" } });
+    await db.examDate.create({ data: { userId, certificationId: other.id, status: "not_booked", source: "dashboard" } });
+    const exam = await db.examDate.findFirstOrThrow({ where: { userId, certificationId: { not: other.id } } });
+    expect(await stopEmails(db, { examDateId: exam.id, all: true, via: "exam_prep_1", now: at(1) })).toEqual({ certifications: ["az-104"] });
+    await db.certification.delete({ where: { id: other.id } });
   });
 
   it("deletes the exam date and its e-mails with the account", async () => {
@@ -329,8 +341,10 @@ describe("after the exam (C)", () => {
     const token = links[0]!.searchParams.get("t");
     const id = readToken(RESULT_PURPOSE, token)!.split(":")[0]!;
     const after = new Date("2027-03-22T10:00:00Z");
-    // Not before the exam day is over.
+    // Not before the exam day is over, nor more than 30 days after it (Paris time).
     expect(await recordFollowUp(db, { token, answer: "passed", now: new Date("2027-03-21T12:00:00Z") })).toBeNull();
+    expect(await recordFollowUp(db, { token, answer: "passed", now: new Date("2027-04-21T12:00:00Z") })).toBeNull();
+    expect(await followUpTarget(db, token, new Date("2027-04-20T21:00:00Z"))).not.toBeNull();
     expect(await recordFollowUp(db, { token, answer: "failed", now: after })).toEqual({ certification: "az-104", status: "failed" });
     expect(await recordFollowUp(db, { token, answer: "not_taken", now: after })).toEqual({ certification: "az-104", status: "not_booked" });
     expect(await db.examDate.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "not_booked", examDate: null, followUpAnswer: "not_taken" });

@@ -21,6 +21,8 @@ export const EXAM_DATE_MAX_MONTHS = 12;
 export const SEND_HOUR = 9;
 export const PREP_KINDS = ["exam_prep_1", "exam_prep_2", "exam_prep_3"] as const;
 export const FOLLOWUP_KIND = "exam_followup";
+/** Days after the exam during which the links of the e-mail of the day after still answer (owner's choice, 13/12/2026). */
+export const FOLLOWUP_LINK_DAYS = 30;
 export const EXAM_DATE_KINDS = [...PREP_KINDS, FOLLOWUP_KIND] as const;
 /** Purposes of the signed links (lib/security/signed-token.ts). */
 export const UNSUBSCRIBE_PURPOSE = "exam-date-unsubscribe";
@@ -166,7 +168,8 @@ export async function stopEmails(db: PrismaClient, { examDateId, all, via, now =
     const stopping = rows.filter((r) => r.emailsOptIn).map((r) => r.id);
     if (stopping.length > 0) await tx.examDate.updateMany({ where: { id: { in: stopping } }, data: { emailsOptIn: false, optOutAt: now, optOutVia: all ? "all" : via } });
     await cancelPending(tx, rows.map((r) => r.id));
-    return { certifications: rows.map((r) => r.certification.code) };
+    // Only the certifications whose e-mails this click stopped (none on a second click).
+    return { certifications: rows.filter((r) => r.emailsOptIn).map((r) => r.certification.code) };
   });
 }
 
@@ -181,7 +184,8 @@ export function followUpToken(examDateId: string, examDate: string): string {
 
 /**
  * The exam date a follow-up link may answer: its signature is valid, the
- * date it was sent for is still the user's date, and that day is past. Null otherwise.
+ * date it was sent for is still the user's date, that day is past, and by no
+ * more than FOLLOWUP_LINK_DAYS days. Null otherwise.
  */
 export async function followUpTarget(db: PrismaClient, token: string | null | undefined, now = new Date()): Promise<{ examDateId: string; certification: string } | null> {
   const value = readToken(RESULT_PURPOSE, token);
@@ -190,7 +194,8 @@ export async function followUpTarget(db: PrismaClient, token: string | null | un
   const examDateId = value.slice(0, sep);
   const day = value.slice(sep + 1);
   const row = await db.examDate.findUnique({ where: { id: examDateId }, select: { examDate: true, certification: { select: { code: true } } } });
-  if (!row?.examDate || dateToDay(row.examDate) !== day || day >= parisDay(now)) return null;
+  const today = parisDay(now);
+  if (!row?.examDate || dateToDay(row.examDate) !== day || day >= today || today > addDays(day, FOLLOWUP_LINK_DAYS)) return null;
   return { examDateId, certification: row.certification.code };
 }
 
