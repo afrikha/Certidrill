@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planEmails } from "@/lib/exam-dates/schedule";
+import { planEmails, planNotBookedEmails } from "@/lib/exam-dates/schedule";
 import { addDays, addMonths, daysBetween, isDay, parisDay, parisTime } from "@/lib/exam-dates/days";
 
 const TODAY = "2027-03-01";
@@ -81,6 +81,25 @@ describe("planEmails (B2)", () => {
   it("moves an e-mail that would fall on the day of the last one sent, and drops it on the exam day", () => {
     expect(plan(6, { 1: addDays(TODAY, -1), 2: addDays(TODAY, 3) })).toEqual([{ n: 3, in: 4 }]);
     expect(plan(4, { 1: addDays(TODAY, -2), 2: addDays(TODAY, 3) })).toEqual([]);
+  });
+});
+
+describe("planNotBookedEmails (B6)", () => {
+  const nb = (start: string, sent?: Parameters<typeof planNotBookedEmails>[0]["sent"], today = TODAY) =>
+    planNotBookedEmails({ today, start, sent }).map((e) => ({ n: e.number, in: daysBetween(today, e.day) }));
+
+  it("plans N1 two days after the choice and N2 fourteen days after N1 (J+2, J+16)", () => {
+    expect(nb(TODAY)).toEqual([{ n: 1, in: 2 }, { n: 2, in: 16 }]);
+  });
+
+  it("never sends again an e-mail already sent; N2 counts from the day N1 really went", () => {
+    expect(nb(addDays(TODAY, -3), { 1: addDays(TODAY, -1) })).toEqual([{ n: 2, in: 13 }]);
+    expect(nb(addDays(TODAY, -20), { 1: addDays(TODAY, -18), 2: addDays(TODAY, -4) })).toEqual([]);
+  });
+
+  it("never plans a day already past: a late N1 goes tomorrow, N2 fourteen days after it, a late N2 tomorrow", () => {
+    expect(nb(addDays(TODAY, -5))).toEqual([{ n: 1, in: 1 }, { n: 2, in: 15 }]);
+    expect(nb(addDays(TODAY, -30), { 1: addDays(TODAY, -28) })).toEqual([{ n: 2, in: 1 }]);
   });
 });
 

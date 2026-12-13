@@ -3,8 +3,8 @@
  * PostgreSQL: the e-mails planned from the date (B2), sent once even when the
  * worker runs twice, cancelled by an unsubscribe made after they were planned,
  * planned again when the date changes, tried three more times then failed,
- * deleted with the account; the answer to the e-mail after the exam (C) and
- * the back-office totals (D).
+ * deleted with the account; the "not booked yet" e-mails N1 and N2 (B6); the
+ * answer to the e-mail after the exam (C) and the back-office totals (D).
  */
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -269,7 +269,7 @@ describe("changes and stops (B3, B4)", () => {
   });
 
   it.each([
-    ["not booked", { choice: { status: "not_booked" } }],
+    ["not booked, box unticked", { choice: { status: "not_booked" }, optIn: false }],
     ["rather not say", { choice: { status: "declined" } }],
     ["box unticked", { optIn: false }],
   ] as const)("cancels every e-mail to come: %s", async (_label, change) => {
@@ -324,6 +324,114 @@ describe("changes and stops (B3, B4)", () => {
     await db.user.delete({ where: { id: userId } });
     expect(await db.examDate.count({ where: { userId } })).toBe(0);
     expect(await db.emailOutbox.count({ where: { userId } })).toBe(0);
+  });
+});
+
+describe("not booked yet (B6)", () => {
+  const notBooked = (userId: string, overrides: Partial<SaveExamDateInput> = {}) => save(userId, { choice: { status: "not_booked" }, ...overrides });
+  const markSent = (id: string, sentAt: Date) => db.emailOutbox.update({ where: { id }, data: { status: "sent", sentAt, attempts: 1 } });
+
+  it("with the box ticked, plans N1 two days later and N2 fourteen days after N1, at 9:00 in Paris", async () => {
+    const userId = await user();
+    const saved = await notBooked(userId);
+    expect(saved).toMatchObject({ status: "not_booked", examDate: null, emails: true, planned: 2, sendsNow: false });
+    expect((await rows(userId)).map((r) => [r.kind, r.sendAfter.toISOString(), r.status])).toEqual([
+      ["exam_nb_1", "2027-03-03T08:00:00.000Z", "pending"],
+      ["exam_nb_2", "2027-03-17T08:00:00.000Z", "pending"],
+    ]);
+    const row = await db.examDate.findFirstOrThrow({ where: { userId } });
+    expect(row).toMatchObject({ emailsOptIn: true, optInText: "Send me these preparation emails", notBookedAt: T0, bookedAt: null });
+  });
+
+  it("after a date, « not booked yet » with the box ticked cancels the dated e-mails and plans N1 and N2", async () => {
+    const userId = await user();
+    await save(userId);
+    await notBooked(userId, { now: at(1) });
+    expect((await rows(userId)).filter((r) => r.status === "pending").map((r) => [r.kind, r.sendAfter.toISOString()])).toEqual([
+      ["exam_nb_1", "2027-03-04T08:00:00.000Z"],
+      ["exam_nb_2", "2027-03-18T08:00:00.000Z"],
+    ]);
+  });
+
+  it("without the box ticked, records « not booked yet » and plans nothing", async () => {
+    const userId = await user();
+    expect(await notBooked(userId, { optIn: false })).toMatchObject({ status: "not_booked", emails: false, planned: 0 });
+    expect(await rows(userId)).toEqual([]);
+  });
+
+  it("answering « not booked yet » again keeps the series: N1 not moved, nor sent twice", async () => {
+    const userId = await user();
+    await notBooked(userId);
+    await notBooked(userId, { now: at(1) });
+    expect((await rows(userId)).filter((r) => r.status === "pending").map((r) => [r.kind, r.sendAfter.toISOString()])).toEqual([
+      ["exam_nb_1", "2027-03-03T08:00:00.000Z"],
+      ["exam_nb_2", "2027-03-17T08:00:00.000Z"],
+    ]);
+    const n1 = (await rows(userId)).find((r) => r.kind === "exam_nb_1" && r.status === "pending")!;
+    await markSent(n1.id, at(2, 8));
+    await notBooked(userId, { now: at(5) });
+    const pending = (await rows(userId)).filter((r) => r.status === "pending");
+    expect(pending.map((r) => [r.kind, r.sendAfter.toISOString()])).toEqual([["exam_nb_2", "2027-03-17T08:00:00.000Z"]]);
+  });
+
+  it("a date given between N1 and N2 cancels N2 and starts the dated series, without e-mail 1 when N1 went within three days", async () => {
+    const userId = await user();
+    await notBooked(userId);
+    const n1 = (await rows(userId)).find((r) => r.kind === "exam_nb_1")!;
+    await markSent(n1.id, at(2, 8));
+    // Two days after N1, an exam 30 days ahead: the series starts with e-mail 2, a week after N1.
+    const saved = await save(userId, { choice: { status: "scheduled", date: "2027-04-03" }, now: at(4) });
+    expect(saved).toMatchObject({ status: "scheduled", sendsNow: false });
+    expect((await rows(userId)).map((r) => [r.kind, r.status, r.sendAfter.toISOString()])).toEqual([
+      ["exam_nb_1", "sent", "2027-03-03T08:00:00.000Z"],
+      ["exam_prep_2", "pending", "2027-03-10T08:00:00.000Z"],
+      ["exam_nb_2", "skipped", "2027-03-17T08:00:00.000Z"],
+      ["exam_prep_3", "pending", "2027-03-29T07:00:00.000Z"],
+      ["exam_followup", "pending", "2027-04-04T07:00:00.000Z"],
+    ]);
+    expect(await db.examDate.findFirstOrThrow({ where: { userId } })).toMatchObject({ notBookedAt: T0, bookedAt: at(4) });
+  });
+
+  it("with a short delay after a recent N1, the series starts with e-mail 3", async () => {
+    const userId = await user();
+    await notBooked(userId);
+    const n1 = (await rows(userId)).find((r) => r.kind === "exam_nb_1")!;
+    await markSent(n1.id, at(2, 8));
+    await save(userId, { choice: { status: "scheduled", date: "2027-03-10" }, now: at(3) });
+    expect((await rows(userId)).filter((r) => r.status === "pending").map((r) => r.kind)).toEqual(["exam_prep_3", "exam_followup"]);
+  });
+
+  it("an N1 sent more than three days before the date does not replace e-mail 1", async () => {
+    const userId = await user();
+    await notBooked(userId);
+    const n1 = (await rows(userId)).find((r) => r.kind === "exam_nb_1")!;
+    await markSent(n1.id, at(2, 8));
+    const saved = await save(userId, { choice: { status: "scheduled", date: "2027-04-03" }, now: at(6) });
+    expect(saved.sendsNow).toBe(true);
+    expect((await rows(userId)).filter((r) => r.status === "pending").map((r) => r.kind)).toEqual(["exam_prep_1", "exam_prep_2", "exam_prep_3", "exam_followup"]);
+  });
+
+  it("stops the series on « I'd rather not say », an unticked box or an unsubscribe", async () => {
+    for (const stop of ["declined", "untick", "unsubscribe"] as const) {
+      const userId = await user();
+      await notBooked(userId);
+      const row = await db.examDate.findFirstOrThrow({ where: { userId } });
+      if (stop === "declined") await save(userId, { choice: { status: "declined" }, now: at(1) });
+      if (stop === "untick") await notBooked(userId, { optIn: false, now: at(1) });
+      if (stop === "unsubscribe") await stopEmails(db, { examDateId: row.id, all: false, via: "exam_nb_1", now: at(1) });
+      expect((await rows(userId)).map((r) => r.status), stop).toEqual(["skipped", "skipped"]);
+    }
+  });
+
+  it("ticking the box later, still not booked, starts N1 two days after", async () => {
+    const userId = await user();
+    await notBooked(userId, { optIn: false });
+    await notBooked(userId, { now: at(10) });
+    expect((await rows(userId)).map((r) => [r.kind, r.sendAfter.toISOString()])).toEqual([
+      ["exam_nb_1", "2027-03-13T08:00:00.000Z"],
+      ["exam_nb_2", "2027-03-27T08:00:00.000Z"],
+    ]);
+    expect(await db.examDate.findFirstOrThrow({ where: { userId } })).toMatchObject({ notBookedAt: T0 });
   });
 });
 

@@ -63,3 +63,24 @@ export function planEmails({ today, examDate, sent = {} }: { today: string; exam
   }
   return planned;
 }
+
+export type NotBookedNumber = 1 | 2;
+
+/** Days from the start of the "not booked yet" series to N1, and from N1 to N2 (spec B6). */
+export const NOT_BOOKED_FIRST_DAYS = 2;
+export const NOT_BOOKED_SECOND_DAYS = 14;
+
+/**
+ * When the two "not booked yet" e-mails go (spec B6), at 9:00 that day: N1
+ * two days after `start` (the day "not booked yet" was chosen with the box
+ * ticked), N2 fourteen days after N1. Those already sent are given in `sent`
+ * and not sent again; never today nor two on the same day. No reminder after N2.
+ */
+export function planNotBookedEmails({ today, start, sent = {} }: { today: string; start: string; sent?: Partial<Record<NotBookedNumber, string>> }): { number: NotBookedNumber; day: string }[] {
+  const tomorrow = addDays(today, 1);
+  const first = sent[1] ?? later(addDays(start, NOT_BOOKED_FIRST_DAYS), tomorrow);
+  const planned: { number: NotBookedNumber; day: string }[] = [];
+  if (!sent[1]) planned.push({ number: 1, day: first });
+  if (!sent[2]) planned.push({ number: 2, day: later(addDays(first, NOT_BOOKED_SECOND_DAYS), tomorrow) });
+  return planned;
+}
