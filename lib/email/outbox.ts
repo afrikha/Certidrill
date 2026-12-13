@@ -31,7 +31,9 @@ export type EmailKind =
   | "exam_prep_1"
   | "exam_prep_2"
   | "exam_prep_3"
-  | "exam_followup";
+  | "exam_followup"
+  | "exam_nb_1"
+  | "exam_nb_2";
 
 /** The reminder goes this many days before a Pass ends. */
 export const REMINDER_DAYS = 7;

@@ -5,7 +5,8 @@
  * questions (3 when reduced) with their correction in the initial HTML, valid
  * structured data, reciprocal hreflang links and at least 3 links to other
  * certification pages (lib/cert-page-check.ts). Also lists the facts of the
- * real exam missing from lib/certification-data/exam-facts.json (A5).
+ * real exam missing from lib/certification-data/exam-facts.json (A5), the passing
+ * score and booking page of the e-mails included (spec « date d'examen » B6).
  *   npm run check:cert-pages                                   http://localhost:3000
  *   npm run check:cert-pages -- --base https://certidrill.com
  *   npm run check:cert-pages -- --cert az-104,cka              some certifications

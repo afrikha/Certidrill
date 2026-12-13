@@ -1,15 +1,16 @@
 /**
- * The date of the real exam (spec « date d'examen » A, B3, B4, C): asked at
- * the end of mock exams and on the dashboard, one per user and certification.
- * With the box ticked, it plans the preparation e-mails (./schedule.ts) in the
+ * The date of the real exam (spec « date d'examen » A, B3, B4, B6, C): asked
+ * at the end of mock exams and on the dashboard, one per user and
+ * certification. With the box ticked, a date plans the preparation e-mails,
+ * and "not booked yet" the two e-mails N1 and N2 (./schedule.ts), in the
  * e-mail queue (email_outbox, rows linked to the exam date): a new answer
- * cancels those not sent yet and plans again from the new date; the e-mails
- * already sent are not sent again. When an e-mail's time comes it is checked
+ * cancels those not sent yet and plans again; the e-mails already sent are
+ * not sent again. When an e-mail's time comes it is checked
  * again (lib/email/exam-prep.ts): stopped, moved or past, it is skipped.
  */
 import type { ExamDateSource, ExamDateStatus, Prisma, PrismaClient } from "@prisma/client";
 import { addDays, addMonths, dateToDay, dayToDate, isDay, parisDay, parisTime } from "./days";
-import { planEmails, type PrepNumber } from "./schedule";
+import { planEmails, planNotBookedEmails, type NotBookedNumber, type PrepNumber } from "./schedule";
 import { readToken, signToken } from "@/lib/security/signed-token";
 import type { FollowUpAnswer } from "./answers";
 
@@ -23,7 +24,13 @@ export const PREP_KINDS = ["exam_prep_1", "exam_prep_2", "exam_prep_3"] as const
 export const FOLLOWUP_KIND = "exam_followup";
 /** Days after the exam during which the links of the e-mail of the day after still answer (owner's choice, 13/12/2026). */
 export const FOLLOWUP_LINK_DAYS = 30;
-export const EXAM_DATE_KINDS = [...PREP_KINDS, FOLLOWUP_KIND] as const;
+/** A date left without an answer this many days after the exam gets the status unknown_result: the links of the e-mail of the day after no longer answer then. */
+export const UNKNOWN_RESULT_DAYS = FOLLOWUP_LINK_DAYS;
+/** The "not booked yet" e-mails N1 and N2 (spec B6). */
+export const NOT_BOOKED_KINDS = ["exam_nb_1", "exam_nb_2"] as const;
+/** E-mail 1 is not sent when N1 went within these days: the series starts with the next one (spec B3). */
+export const NOT_BOOKED_RECENT_DAYS = 3;
+export const EXAM_DATE_KINDS = [...PREP_KINDS, FOLLOWUP_KIND, ...NOT_BOOKED_KINDS] as const;
 /** Purposes of the signed links (lib/security/signed-token.ts). */
 export const UNSUBSCRIBE_PURPOSE = "exam-date-unsubscribe";
 export const RESULT_PURPOSE = "exam-date-result";
@@ -33,6 +40,11 @@ export const prepKind = (n: PrepNumber) => PREP_KINDS[n - 1]!;
 export const prepNumber = (kind: string): PrepNumber | null => {
   const i = (PREP_KINDS as readonly string[]).indexOf(kind);
   return i < 0 ? null : ((i + 1) as PrepNumber);
+};
+export const notBookedKind = (n: NotBookedNumber) => NOT_BOOKED_KINDS[n - 1]!;
+export const notBookedNumber = (kind: string): NotBookedNumber | null => {
+  const i = (NOT_BOOKED_KINDS as readonly string[]).indexOf(kind);
+  return i < 0 ? null : ((i + 1) as NotBookedNumber);
 };
 
 /** The days the date field accepts: from tomorrow to twelve months ahead (Paris). */
@@ -54,7 +66,7 @@ export interface SaveExamDateInput {
   userId: string;
   certificationCode: string;
   choice: ExamDateChoice;
-  /** The box "Send me these preparation emails" (only with a date). */
+  /** The box "Send me these preparation emails" (with a date, or "not booked yet"). */
   optIn: boolean;
   /** Language of the interface, and the text of the box as shown: the proof of consent. */
   locale: string;
@@ -77,6 +89,23 @@ export interface SaveExamDateResult {
 /** The consent fields of an answer. */
 type Consent = Pick<Prisma.ExamDateUncheckedCreateInput, "emailsOptIn" | "optInAt" | "optInLocale" | "optInText" | "optOutAt" | "optOutVia">;
 
+type Before = { status: ExamDateStatus; emailsOptIn: boolean; notBookedAt: Date | null; bookedAt: Date | null } | null;
+
+/**
+ * The stretch of "not booked yet" (spec B6, D): a new one begins on "not
+ * booked yet" after another answer, or after a date given since the last
+ * one; a date given right after it (no other answer between) ends it with
+ * bookedAt: only that counts as "not booked, then booked" in the back-office.
+ */
+function notBookedStretch(choice: ExamDateChoice["status"], before: Before, now: Date): Pick<Prisma.ExamDateUncheckedCreateInput, "notBookedAt" | "bookedAt"> & { renewed: boolean } {
+  if (choice === "not_booked") {
+    const renewed = before?.status !== "not_booked" || !before.notBookedAt || !!before.bookedAt;
+    return renewed ? { notBookedAt: now, bookedAt: null, renewed } : { renewed };
+  }
+  if (choice === "scheduled" && before?.status === "not_booked" && before.notBookedAt && !before.bookedAt) return { bookedAt: now, renewed: false };
+  return { renewed: false };
+}
+
 /** Records the user's answer, cancels the e-mails not sent yet and plans them again. */
 export async function saveExamDate(db: PrismaClient, input: SaveExamDateInput): Promise<SaveExamDateResult> {
   const now = input.now ?? new Date();
@@ -89,23 +118,30 @@ export async function saveExamDate(db: PrismaClient, input: SaveExamDateInput): 
   }
   const certification = await db.certification.findFirst({ where: { code: input.certificationCode, active: true }, select: { id: true } });
   if (!certification) throw new ExamDateError("unknown_certification");
-  const emails = choice.status === "scheduled" && input.optIn;
+  const emails = choice.status !== "declined" && input.optIn;
   const examDate = choice.status === "scheduled" ? choice.date : null;
 
   return db.$transaction(async (tx) => {
     const key = { userId_certificationId: { userId: input.userId, certificationId: certification.id } };
-    const before = await tx.examDate.findUnique({ where: key, select: { emailsOptIn: true } });
+    const before = await tx.examDate.findUnique({ where: key, select: { status: true, emailsOptIn: true, notBookedAt: true, bookedAt: true } });
     // Ticked: the proof of consent. Unticked after a consent: when and how it was withdrawn.
     let consent: Consent = { emailsOptIn: false };
     if (emails) consent = { emailsOptIn: true, optInAt: now, optInLocale: input.locale, optInText: input.consentText, optOutAt: null, optOutVia: null };
     else if (before?.emailsOptIn) consent = { emailsOptIn: false, optOutAt: now, optOutVia: "form" };
-    const data = { status: choice.status, examDate: examDate ? dayToDate(examDate) : null, currency: input.currency, source: input.source, ...consent };
+    const { renewed, ...stretch } = notBookedStretch(choice.status, before, now);
+    const data = { status: choice.status, examDate: examDate ? dayToDate(examDate) : null, currency: input.currency, source: input.source, ...consent, ...stretch };
     // The upsert (INSERT … ON CONFLICT DO UPDATE) locks the row until the commit: two answers sent at the
     // same moment run one after the other, and the second cancels what the first planned. Keep it before
     // cancelPending and planFor (test "two answers sent at the same moment").
-    const row = await tx.examDate.upsert({ where: key, create: { ...key.userId_certificationId, ...data }, update: data, select: { id: true } });
+    const row = await tx.examDate.upsert({ where: key, create: { ...key.userId_certificationId, ...data }, update: data, select: { id: true, notBookedAt: true } });
     await cancelPending(tx, [row.id]);
-    const planned = emails && examDate ? await planFor(tx, { examDateId: row.id, userId: input.userId, examDate, now }) : [];
+    let planned: { now: boolean }[] = [];
+    if (emails && examDate) planned = await planFor(tx, { examDateId: row.id, userId: input.userId, examDate, now });
+    else if (emails && row.notBookedAt) {
+      // A new stretch, or the box ticked only now: N1 counts from today; otherwise from the start of the stretch.
+      const start = renewed || !before?.emailsOptIn ? parisDay(now) : parisDay(row.notBookedAt);
+      planned = await planNotBooked(tx, { examDateId: row.id, userId: input.userId, since: row.notBookedAt, start, now });
+    }
     return { status: choice.status, examDate, emails, planned: planned.length, sendsNow: planned.some((p) => p.now) };
   });
 }
@@ -134,6 +170,13 @@ async function planFor(db: Db, { examDateId, userId, examDate, now }: { examDate
     const n = prepNumber(r.kind);
     if (n && r.sentAt) sent[n] = parisDay(r.sentAt);
   }
+  // Booked just after N1 (spec B3): N1 already gave the scores by domain, e-mail 1 is not sent again.
+  const recentN1 = await db.emailOutbox.findFirst({
+    where: { examDateId, kind: notBookedKind(1), status: "sent", sentAt: { gte: new Date(now.getTime() - NOT_BOOKED_RECENT_DAYS * 86_400_000) } },
+    orderBy: { sentAt: "desc" },
+    select: { sentAt: true },
+  });
+  if (!sent[1] && recentN1?.sentAt) sent[1] = parisDay(recentN1.sentAt);
   const plan = planEmails({ today, examDate, sent });
   // Unique per answer: an answer given again plans its own rows.
   const version = now.getTime();
@@ -150,6 +193,34 @@ async function planFor(db: Db, { examDateId, userId, examDate, now }: { examDate
   }
   await db.emailOutbox.createMany({ data: rows, skipDuplicates: true });
   return plan;
+}
+
+/**
+ * Queues the "not booked yet" e-mails still to send (spec B6) for the stretch
+ * begun at `since`: those already sent for it are not sent again.
+ */
+async function planNotBooked(db: Db, { examDateId, userId, since, start, now }: { examDateId: string; userId: string; since: Date; start: string; now: Date }) {
+  const stretch = since.toISOString();
+  const sentRows = await db.emailOutbox.findMany({ where: { examDateId, kind: { in: [...NOT_BOOKED_KINDS] }, status: "sent" }, select: { kind: true, sentAt: true, payload: true } });
+  const sent: Partial<Record<NotBookedNumber, string>> = {};
+  for (const r of sentRows) {
+    const n = notBookedNumber(r.kind);
+    if (n && r.sentAt && (r.payload as { since?: unknown } | null)?.since === stretch) sent[n] = parisDay(r.sentAt);
+  }
+  const plan = planNotBookedEmails({ today: parisDay(now), start, sent });
+  const version = now.getTime();
+  await db.emailOutbox.createMany({
+    data: plan.map((e) => ({
+      userId,
+      examDateId,
+      kind: notBookedKind(e.number),
+      payload: { since: stretch },
+      dedupeKey: `${notBookedKind(e.number)}:${examDateId}:${version}`,
+      sendAfter: parisTime(e.day, SEND_HOUR),
+    })),
+    skipDuplicates: true,
+  });
+  return plan.map(() => ({ now: false }));
 }
 
 /**
@@ -215,6 +286,18 @@ export async function recordFollowUp(db: PrismaClient, { token, answer, now = ne
     await cancelPending(tx, [target.examDateId]);
   });
   return { certification: target.certification, status };
+}
+
+/**
+ * A past exam whose e-mail of the day after got no answer within
+ * UNKNOWN_RESULT_DAYS days: the result is unknown (counted apart in the
+ * back-office; the dashboard asks for the date again). Run hourly by the
+ * e-mail worker. Returns how many dates changed.
+ */
+export async function markUnknownResults(db: PrismaClient, now = new Date()): Promise<number> {
+  const before = dayToDate(addDays(parisDay(now), -UNKNOWN_RESULT_DAYS));
+  const { count } = await db.examDate.updateMany({ where: { status: "scheduled", examDate: { lt: before } }, data: { status: "unknown_result" } });
+  return count;
 }
 
 export interface UserExamDate {

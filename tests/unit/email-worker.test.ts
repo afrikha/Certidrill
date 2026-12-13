@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   purge: vi.fn(),
   purgeQuotes: vi.fn(),
   purgeGrants: vi.fn(),
+  markUnknown: vi.fn(),
   stripe: { customers: {} } as object | null,
   events: [] as [string, unknown][],
   errors: [] as [string, unknown][],
@@ -16,6 +17,7 @@ vi.mock("@/lib/billing/erase", () => ({ eraseDeletedCustomers: h.erase }));
 vi.mock("@/lib/activity/logins", () => ({ purgeLogins: h.purge }));
 vi.mock("@/lib/business/quotes", () => ({ purgeQuotes: h.purgeQuotes }));
 vi.mock("@/lib/business/grants", () => ({ purgeGrants: h.purgeGrants }));
+vi.mock("@/lib/exam-dates", () => ({ markUnknownResults: h.markUnknown }));
 vi.mock("@/lib/billing/stripe", () => ({ stripeApi: () => h.stripe }));
 vi.mock("@/lib/log", () => ({
   logEvent: (name: string, data: unknown) => h.events.push([name, data]),
@@ -37,6 +39,7 @@ beforeEach(() => {
   h.purge.mockReset().mockResolvedValue(0);
   h.purgeQuotes.mockReset().mockResolvedValue(0);
   h.purgeGrants.mockReset().mockResolvedValue(0);
+  h.markUnknown.mockReset().mockResolvedValue(0);
   h.drain.mockReset().mockResolvedValue(sent);
   h.erase.mockReset().mockResolvedValue({ erased: 1, failed: 0 });
   h.stripe = { customers: {} };
@@ -49,6 +52,20 @@ afterEach(() => {
 });
 
 describe("e-mail worker pass", () => {
+  it("marks unknown, once an hour, the results of past exams left without an answer, and logs it", async () => {
+    h.markUnknown.mockResolvedValue(2);
+    await kickEmailWorker(db);
+    expect(h.markUnknown).toHaveBeenCalledWith(db);
+    expect(h.events).toContainEqual(["exam-dates.unknown", { marked: 2 }]);
+    vi.setSystemTime(clock + HOUR_MS - 1);
+    await kickEmailWorker(db);
+    expect(h.markUnknown).toHaveBeenCalledTimes(1);
+    h.markUnknown.mockRejectedValue(new Error("db down"));
+    vi.setSystemTime(clock + HOUR_MS);
+    await kickEmailWorker(db);
+    expect(h.errors.map(([name]) => name)).toEqual(["exam-dates.unknown"]);
+  });
+
   it("purges the sign-ins past their retention at most once an hour, and logs it", async () => {
     h.purge.mockResolvedValue(3);
     await kickEmailWorker(db);

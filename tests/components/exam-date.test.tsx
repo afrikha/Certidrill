@@ -62,6 +62,16 @@ describe("ExamDateForm", () => {
     expect(await screen.findByText("Noted. Add your date here once your exam is booked.")).toBeInTheDocument();
   });
 
+  it("answers « Not booked yet » with the box ticked: the two e-mails are announced (B6)", async () => {
+    saveExamDateAction.mockResolvedValueOnce({ ok: "not_booked", date: null, emails: true });
+    renderIntl(<ExamDateForm certification="az-104" source="free_mock_end" min={bounds.min} max={bounds.max} />);
+    await userEvent.click(screen.getByLabelText("Send me these preparation emails"));
+    await userEvent.click(screen.getByRole("button", { name: "Not booked yet" }));
+    await waitFor(() => expect(saveExamDateAction).toHaveBeenCalledTimes(1));
+    expect(Object.fromEntries(sent().entries())).toEqual({ certification: "az-104", source: "free_mock_end", date: "", optIn: "on", choice: "not_booked" });
+    expect(await screen.findByText("Noted. Add your date here once your exam is booked. Your breakdown will arrive by email in two days.")).toBeInTheDocument();
+  });
+
   it("saves the date, not another answer, when Enter is pressed in the date field", async () => {
     renderIntl(<ExamDateForm certification="az-104" source="dashboard" min={bounds.min} max={bounds.max} />);
     await userEvent.type(screen.getByLabelText("Exam date"), "2027-03-21{Enter}");

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { breakdownMessage, finalCheckMessage, followUpMessage, weakestMessage, type SeriesContext } from "@/lib/email/exam-prep-messages";
+import { breakdownMessage, finalCheckMessage, followUpMessage, notBookedFirstMessage, notBookedSecondMessage, weakestMessage, type NotBookedContext, type SeriesContext } from "@/lib/email/exam-prep-messages";
 import { readToken, signToken } from "@/lib/security/signed-token";
 import type { DomainScore } from "@/lib/exam-dates/report";
 
@@ -151,5 +151,81 @@ describe("signed tokens", () => {
     delete process.env.AUTH_SECRET;
     expect(readToken("p", token)).toBeNull();
     expect(() => signToken("p", "x")).toThrow("AUTH_SECRET");
+  });
+});
+
+describe("not booked yet (B6)", () => {
+  const nb = (over: Partial<NotBookedContext> = {}): NotBookedContext => ({
+    locale: "en",
+    certification: "az-104",
+    unsubscribeUrl: `${base}/email/unsubscribe?t=abc`,
+    offer: null,
+    passingScore: { value: 700, max: 1000, unit: "points", source: "https://learn.microsoft.com/x", lastChecked: "2026-12-13" },
+    booking: { url: "https://learn.microsoft.com/schedule", provider: "Pearson VUE" },
+    dateUrl: `${base}/dashboard?certification=az-104#exam-date`,
+    startUrl: `${base}/dashboard?certification=az-104#new-exam`,
+    ...over,
+  });
+  const free = { scaledScore: 655, maxScore: 1000, domains };
+
+  it("N1: the free mock exam by domain in %, the official passing score as an indication, the weakest domain, then booking and date links", () => {
+    const m = notBookedFirstMessage(nb(), free);
+    expect(m.subject).toBe("Your AZ-104 breakdown before you book the exam");
+    expect(m.text).toContain("Networking · 15–20% of the exam: 54%");
+    expect(m.text).toContain("Your mock exam score: 66%. Passing score of the official exam: 700 (out of 1,000). The two don't compare exactly, but the gap gives you an idea of the work left.");
+    expect(m.text).toContain("Your weakest domain: Networking (54%).");
+    expect(m.text).toContain("Book the exam (Pearson VUE): https://learn.microsoft.com/schedule");
+    // The logo and the footer stay on the site, not on the booking page the main button opens.
+    expect(m.html).toContain('<a href="https://certidrill.test" style="color:');
+    expect(m.html).not.toContain(">learn.microsoft.com<");
+    expect(m.text).toContain(`Save my date on Certidrill: ${base}/dashboard?certification=az-104#exam-date`);
+    expect(m.text).toContain("You get this e-mail because you told Certidrill your AZ-104 exam is not booked yet.");
+    expect(m.text).not.toMatch(/below the pass mark|predict/i);
+  });
+
+  it("N1 in French, word for word as the spec says", () => {
+    const m = notBookedFirstMessage(nb({ locale: "fr" }), free);
+    // French groups thousands with a narrow no-break space.
+    expect(m.text.replaceAll(/[\u202f\u00a0]/g, " ")).toContain(
+      "Votre score à l'examen blanc : 66 %. Seuil de réussite de l'examen officiel : 700 (sur 1 000). Les deux ne se comparent pas exactement, mais l'écart vous donne une idée du travail restant.",
+    );
+    expect(m.text).toContain("Networking · 15 à 20 % de l'examen : 54\u00a0%");
+    const percent = notBookedFirstMessage(nb({ locale: "fr", passingScore: { value: 66, max: 100, unit: "percent", source: "https://x", lastChecked: "2026-12-13" } }), free);
+    expect(percent.text).toContain("Seuil de réussite de l'examen officiel : 66\u00a0% (en pourcentage).");
+  });
+
+  it("N1 for a certification without a passing score in the referential: the scores by domain only, no comparison; no booking page, the date link only", () => {
+    const m = notBookedFirstMessage(nb({ passingScore: null, booking: null }), free);
+    expect(m.text).toContain("Storage · 15% of the exam: 82%");
+    expect(m.text).not.toContain("Passing score");
+    expect(m.text).not.toContain("Book the exam");
+    expect(m.text).toContain(`${base}/dashboard?certification=az-104#exam-date`);
+  });
+
+  it("N1 without a finished mock exam: a mock exam to take, then booking and date links", () => {
+    const m = notBookedFirstMessage(nb(), null);
+    expect(m.text).toContain(`Start a mock exam: ${base}/dashboard?certification=az-104#new-exam`);
+    expect(m.text).toContain("Book the exam (Pearson VUE)");
+    expect(m.text).not.toContain("Passing score");
+  });
+
+  it("N2: the last mock exam against the passing score, the change since the free mock exam, and the date link", () => {
+    const m = notBookedSecondMessage(nb(), { last: { scaledScore: 742, maxScore: 1000 }, first: { scaledScore: 655, maxScore: 1000 } });
+    expect(m.subject).toBe("AZ-104: where do you stand?");
+    expect(m.text).toContain("Last mock exam: 74%");
+    expect(m.text).toContain("First mock exam: 66%");
+    expect(m.text).toContain("Change: +8 points");
+    expect(m.text).toContain("Your mock exam score: 74%.");
+    expect(m.html).toContain("Save my date on Certidrill");
+    expect(m.text).toContain(`${base}/dashboard?certification=az-104#exam-date`);
+    const fr = notBookedSecondMessage(nb({ locale: "fr" }), { last: { scaledScore: 600, maxScore: 1000 }, first: { scaledScore: 655, maxScore: 1000 } });
+    expect(fr.text).toContain("Évolution : −6 points");
+  });
+
+  it("N2 with only the free mock exam: no change line; without a threshold, no comparison", () => {
+    const m = notBookedSecondMessage(nb({ passingScore: null }), { last: { scaledScore: 655, maxScore: 1000 }, first: null });
+    expect(m.text).toContain("Last mock exam: 66%");
+    expect(m.text).not.toContain("Change");
+    expect(m.text).not.toContain("Passing score");
   });
 });
