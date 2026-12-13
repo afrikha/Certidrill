@@ -15,7 +15,7 @@ import { loadCourse } from "@/lib/content/course";
 import { seedBank, seedCourse, seedReferential } from "@/lib/content/seed";
 import { createUser } from "@/lib/users";
 import { drainOutbox, type Mail } from "@/lib/email/outbox";
-import { ExamDateError, examDatesOf, followUpTarget, followUpToken, recordFollowUp, RESULT_PURPOSE, saveExamDate, stopEmails, UNSUBSCRIBE_PURPOSE, type SaveExamDateInput } from "@/lib/exam-dates";
+import { ExamDateError, examDatesOf, followUpTarget, followUpToken, markUnknownResults, recordFollowUp, RESULT_PURPOSE, saveExamDate, stopEmails, UNSUBSCRIBE_PURPOSE, type SaveExamDateInput } from "@/lib/exam-dates";
 import { examDateStats } from "@/lib/exam-dates/admin";
 import { readToken, signToken } from "@/lib/security/signed-token";
 import { POST as oneClick } from "@/app/api/exam-dates/unsubscribe/route";
@@ -559,6 +559,22 @@ describe("after the exam (C)", () => {
     }
   });
 
+  it("a past exam left without an answer 30 days after it becomes « result unknown », counted apart; an answer within 30 days keeps it", async () => {
+    await db.examDate.deleteMany({});
+    const silent = await user();
+    const answered = await user();
+    await save(silent);
+    await save(answered);
+    const row = await db.examDate.findFirstOrThrow({ where: { userId: answered } });
+    await recordFollowUp(db, { token: followUpToken(row.id, EXAM), answer: "passed", now: new Date("2027-03-22T10:00:00Z") });
+    // The 30th day after the exam: the links still answer, nothing changes.
+    expect(await markUnknownResults(db, new Date("2027-04-20T10:00:00Z"))).toBe(0);
+    expect(await markUnknownResults(db, new Date("2027-04-21T10:00:00Z"))).toBe(1);
+    expect((await db.examDate.findFirstOrThrow({ where: { userId: silent } })).status).toBe("unknown_result");
+    expect((await db.examDate.findFirstOrThrow({ where: { userId: answered } })).status).toBe("passed");
+    expect((await examDateStats(db, { now: new Date("2027-04-21T10:00:00Z") })).certifications[0]).toMatchObject({ unknown: 1, passed: 1 });
+  });
+
   it("an old follow-up link does not touch a new date nor its planned e-mails", async () => {
     const userId = await user();
     await save(userId);
@@ -594,7 +610,7 @@ describe("back-office totals (D)", () => {
     const stats = await examDateStats(db, { now: T0 });
     expect(stats.certifications).toEqual([
       {
-        code: "az-104", dates: 2, optIn: 1, within: { 7: 1, 30: 1, 90: 2 }, notBooked: 0, declined: 1, passed: 0, failed: 0, notTaken: 0,
+        code: "az-104", dates: 2, optIn: 1, within: { 7: 1, 30: 1, 90: 2 }, notBooked: 0, declined: 1, passed: 0, failed: 0, notTaken: 0, unknown: 0,
         bookedAfterNotBooked: 0, medianDaysToBook: null, freeMocks: 0, noAnswer: 0,
       },
     ]);

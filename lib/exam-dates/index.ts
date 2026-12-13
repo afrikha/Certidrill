@@ -24,6 +24,8 @@ export const PREP_KINDS = ["exam_prep_1", "exam_prep_2", "exam_prep_3"] as const
 export const FOLLOWUP_KIND = "exam_followup";
 /** Days after the exam during which the links of the e-mail of the day after still answer (owner's choice, 13/12/2026). */
 export const FOLLOWUP_LINK_DAYS = 30;
+/** A date left without an answer this many days after the exam gets the status unknown_result: the links of the e-mail of the day after no longer answer then. */
+export const UNKNOWN_RESULT_DAYS = FOLLOWUP_LINK_DAYS;
 /** The "not booked yet" e-mails N1 and N2 (spec B6). */
 export const NOT_BOOKED_KINDS = ["exam_nb_1", "exam_nb_2"] as const;
 /** E-mail 1 is not sent when N1 went within these days: the series starts with the next one (spec B3). */
@@ -283,6 +285,18 @@ export async function recordFollowUp(db: PrismaClient, { token, answer, now = ne
     await cancelPending(tx, [target.examDateId]);
   });
   return { certification: target.certification, status };
+}
+
+/**
+ * A past exam whose e-mail of the day after got no answer within
+ * UNKNOWN_RESULT_DAYS days: the result is unknown (counted apart in the
+ * back-office; the dashboard asks for the date again). Run hourly by the
+ * e-mail worker. Returns how many dates changed.
+ */
+export async function markUnknownResults(db: PrismaClient, now = new Date()): Promise<number> {
+  const before = dayToDate(addDays(parisDay(now), -UNKNOWN_RESULT_DAYS));
+  const { count } = await db.examDate.updateMany({ where: { status: "scheduled", examDate: { lt: before } }, data: { status: "unknown_result" } });
+  return count;
 }
 
 export interface UserExamDate {

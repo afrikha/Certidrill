@@ -24,6 +24,8 @@ export interface CertificationTotals {
   passed: number;
   failed: number;
   notTaken: number;
+  /** Past exams without an answer to the e-mail of the day after (unknown_result). */
+  unknown: number;
   /** Gave a date after "not booked yet" (spec B6, D), and the median days between the two (null without one). */
   bookedAfterNotBooked: number;
   medianDaysToBook: number | null;
@@ -75,6 +77,7 @@ function totalsByCertification(db: PrismaClient, today: string) {
       count(*) FILTER (WHERE e."followUpAnswer" = 'passed')::int AS "passed",
       count(*) FILTER (WHERE e."followUpAnswer" = 'failed')::int AS "failed",
       count(*) FILTER (WHERE e."followUpAnswer" = 'not_taken')::int AS "notTaken",
+      count(*) FILTER (WHERE e."status" = 'unknown_result')::int AS "unknown",
       count(e."bookedAt")::int AS "bookedAfterNotBooked",
       percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM e."bookedAt" - e."notBookedAt")) AS "medianSeconds"
     FROM "exam_dates" e JOIN "certification" c ON c."id" = e."certificationId"
@@ -118,7 +121,7 @@ export async function examDateStats(db: PrismaClient, { now = new Date(), certif
   ]);
 
   const empty = (code: string): CertificationTotals => ({
-    code, dates: 0, optIn: 0, within: { 7: 0, 30: 0, 90: 0 }, notBooked: 0, declined: 0, passed: 0, failed: 0, notTaken: 0,
+    code, dates: 0, optIn: 0, within: { 7: 0, 30: 0, 90: 0 }, notBooked: 0, declined: 0, passed: 0, failed: 0, notTaken: 0, unknown: 0,
     bookedAfterNotBooked: 0, medianDaysToBook: null, freeMocks: 0, noAnswer: 0,
   });
   const byCode = new Map<string, CertificationTotals>();

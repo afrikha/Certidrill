@@ -57,7 +57,7 @@ export async function ExamDateCard({ certification, source, answer, bounds, plac
         source={source}
         min={bounds.min}
         max={bounds.max}
-        initialDate={answer?.examDate}
+        initialDate={scheduled}
         initialOptIn={answer?.emails ?? false}
         collapsed={scheduled ? t("change") : null}
       />

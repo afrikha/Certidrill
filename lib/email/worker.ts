@@ -4,7 +4,9 @@
  * deletes at Stripe the customers of deleted accounts (lib/billing/erase.ts)
  * and, once an hour, the sign-ins older than a year (lib/activity/logins.ts)
  * the quote requests unchanged for 3 years (lib/business/quotes.ts) and the
- * business grants ended or withdrawn 3 years ago (lib/business/grants.ts).
+ * business grants ended or withdrawn 3 years ago (lib/business/grants.ts), and
+ * marks unknown the results of past exams left without an answer
+ * (lib/exam-dates).
  * Started by instrumentation.ts; set EMAIL_WORKER=off to run it elsewhere or
  * not at all (then nothing deletes the old sign-ins: the retention announced
  * to users is no longer kept). A failed purge is tried again the next hour.
@@ -14,6 +16,7 @@ import { eraseDeletedCustomers } from "@/lib/billing/erase";
 import { purgeLogins } from "@/lib/activity/logins";
 import { purgeQuotes } from "@/lib/business/quotes";
 import { purgeGrants } from "@/lib/business/grants";
+import { markUnknownResults } from "@/lib/exam-dates";
 import { stripeApi } from "@/lib/billing/stripe";
 import { logError, logEvent } from "@/lib/log";
 import { drainOutbox } from "./outbox";
@@ -67,6 +70,12 @@ async function purgeDue(db: PrismaClient): Promise<void> {
     if (purged > 0) logEvent("business.purge", { purged });
   } catch (err) {
     logError("business.purge", err);
+  }
+  try {
+    const marked = await markUnknownResults(db);
+    if (marked > 0) logEvent("exam-dates.unknown", { marked });
+  } catch (err) {
+    logError("exam-dates.unknown", err);
   }
 }
 

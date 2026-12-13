@@ -44,6 +44,7 @@ export default async function ExamDatesAdminPage({ searchParams }: Readonly<{ se
                 <th scope="col" className={th}>{t("passed")}</th>
                 <th scope="col" className={th}>{t("failed")}</th>
                 <th scope="col" className={th}>{t("notTaken")}</th>
+                <th scope="col" className={th}>{t("unknown")}</th>
                 <th scope="col" className={th}>{t("bookedAfter")}</th>
                 <th scope="col" className={th}>{t("medianDays")}</th>
                 <th scope="col" className={th}>{t("freeMocks")}</th>
@@ -62,6 +63,7 @@ export default async function ExamDatesAdminPage({ searchParams }: Readonly<{ se
                   <td className={td}>{c.passed}</td>
                   <td className={td}>{c.failed}</td>
                   <td className={td}>{c.notTaken}</td>
+                  <td className={td}>{c.unknown}</td>
                   <td className={td}>{c.bookedAfterNotBooked}</td>
                   <td className={td}>{c.medianDaysToBook === null ? "—" : format.number(c.medianDaysToBook)}</td>
                   <td className={td}>{c.freeMocks}</td>
