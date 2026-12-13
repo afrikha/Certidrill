@@ -15,7 +15,7 @@ import { loadCourse } from "@/lib/content/course";
 import { seedBank, seedCourse, seedReferential } from "@/lib/content/seed";
 import { createUser } from "@/lib/users";
 import { drainOutbox, type Mail } from "@/lib/email/outbox";
-import { ExamDateError, examDatesOf, recordFollowUp, RESULT_PURPOSE, saveExamDate, stopEmails, UNSUBSCRIBE_PURPOSE, type SaveExamDateInput } from "@/lib/exam-dates";
+import { ExamDateError, examDatesOf, followUpToken, recordFollowUp, RESULT_PURPOSE, saveExamDate, stopEmails, UNSUBSCRIBE_PURPOSE, type SaveExamDateInput } from "@/lib/exam-dates";
 import { examDateStats } from "@/lib/exam-dates/admin";
 import { readToken, signToken } from "@/lib/security/signed-token";
 import { POST as oneClick } from "@/app/api/exam-dates/unsubscribe/route";
@@ -313,10 +313,36 @@ describe("after the exam (C)", () => {
     expect(mails[0]!.message.subject).toBe("How did your AZ-104 exam go?");
     const links = [...mails[0]!.message.text.matchAll(/(http\S+exam-result\S+)/g)].map((m) => new URL(m[1]!));
     expect(links.map((l) => l.searchParams.get("r"))).toEqual(["passed", "failed", "not_taken"]);
-    const id = readToken(RESULT_PURPOSE, links[0]!.searchParams.get("t"))!;
-    expect(await recordFollowUp(db, { examDateId: id, answer: "failed" })).toEqual({ certification: "az-104", status: "failed" });
-    expect(await recordFollowUp(db, { examDateId: id, answer: "not_taken" })).toEqual({ certification: "az-104", status: "not_booked" });
+    const token = links[0]!.searchParams.get("t");
+    const id = readToken(RESULT_PURPOSE, token)!.split(":")[0]!;
+    const after = new Date("2027-03-22T10:00:00Z");
+    // Not before the exam day is over.
+    expect(await recordFollowUp(db, { token, answer: "passed", now: new Date("2027-03-21T12:00:00Z") })).toBeNull();
+    expect(await recordFollowUp(db, { token, answer: "failed", now: after })).toEqual({ certification: "az-104", status: "failed" });
+    expect(await recordFollowUp(db, { token, answer: "not_taken", now: after })).toEqual({ certification: "az-104", status: "not_booked" });
     expect(await db.examDate.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: "not_booked", examDate: null, followUpAnswer: "not_taken" });
+    // Once the date is gone, the same link changes nothing.
+    expect(await recordFollowUp(db, { token, answer: "passed", now: after })).toBeNull();
+  });
+
+  it("an old follow-up link does not touch a new date nor its planned e-mails", async () => {
+    const userId = await user();
+    await save(userId);
+    const exam = await db.examDate.findFirstOrThrow({ where: { userId } });
+    const old = followUpToken(exam.id, EXAM);
+    // Ten days after the first exam, a new date is given, with the e-mails.
+    const later = at(30);
+    await save(userId, { choice: { status: "scheduled", date: "2027-05-10" }, now: later });
+    const planned = await db.emailOutbox.count({ where: { userId, status: "pending" } });
+    expect(planned).toBeGreaterThan(0);
+    for (const answer of ["passed", "failed", "not_taken"] as const) {
+      expect(await recordFollowUp(db, { token: old, answer, now: later })).toBeNull();
+    }
+    expect(await db.examDate.findUniqueOrThrow({ where: { id: exam.id } })).toMatchObject({ status: "scheduled", followUpAnswer: null });
+    expect((await db.examDate.findUniqueOrThrow({ where: { id: exam.id } })).examDate?.toISOString().slice(0, 10)).toBe("2027-05-10");
+    expect(await db.emailOutbox.count({ where: { userId, status: "pending" } })).toBe(planned);
+    // A forged date in a token signed for another purpose is refused too.
+    expect(await recordFollowUp(db, { token: signToken(UNSUBSCRIBE_PURPOSE, `${exam.id}:2027-05-10`), answer: "passed", now: at(71) })).toBeNull();
   });
 });
 

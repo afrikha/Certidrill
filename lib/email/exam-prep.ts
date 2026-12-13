@@ -12,7 +12,7 @@ import { priceFor } from "@/lib/billing/prices";
 import { isCurrency } from "@/lib/billing/zone";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { dateToDay, daysBetween, parisDay } from "@/lib/exam-dates/days";
-import { EXAM_DATE_KINDS, FOLLOWUP_KIND, prepNumber, RESULT_PURPOSE, UNSUBSCRIBE_PURPOSE } from "@/lib/exam-dates";
+import { EXAM_DATE_KINDS, FOLLOWUP_KIND, followUpToken, prepNumber, UNSUBSCRIBE_PURPOSE } from "@/lib/exam-dates";
 import { chaptersToReview, lastMockReport, type MockReport } from "@/lib/exam-dates/report";
 import { signToken } from "@/lib/security/signed-token";
 import { breakdownMessage, finalCheckMessage, followUpMessage, weakestMessage, type SeriesContext, type WeakestDomain } from "./exam-prep-messages";
@@ -58,7 +58,7 @@ export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: 
   const startUrl = link(`/dashboard?certification=${encodeURIComponent(code)}#new-exam`);
 
   if (followUp) {
-    const token = encodeURIComponent(signToken(RESULT_PURPOSE, exam.id));
+    const token = encodeURIComponent(followUpToken(exam.id, examDate));
     const answer = (r: string) => link(`/email/exam-result?t=${token}&r=${r}`);
     const message = followUpMessage(context, { passed: answer("passed"), failed: answer("failed"), notTaken: answer("not_taken") });
     return { to: row.user.email, kind: row.kind, message, link: answer("passed"), headers };

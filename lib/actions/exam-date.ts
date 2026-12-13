@@ -12,7 +12,6 @@ import {
   ExamDateError,
   FOLLOWUP_ANSWERS,
   recordFollowUp,
-  RESULT_PURPOSE,
   saveExamDate,
   stopEmails,
   UNSUBSCRIBE_PURPOSE,
@@ -74,9 +73,8 @@ export type ResultState = { ok?: FollowUpAnswer; error?: "invalid_link" } | unde
 
 /** The answer to the e-mail of the day after the exam (signed link, no sign-in). */
 export async function examResultAction(_prev: ResultState, formData: FormData): Promise<ResultState> {
-  const examDateId = readToken(RESULT_PURPOSE, formString(formData, "t"));
   const answer = FOLLOWUP_ANSWERS.find((a) => a === formString(formData, "r"));
-  if (!examDateId || !answer) return { error: "invalid_link" };
-  const done = await recordFollowUp(prisma, { examDateId, answer });
+  if (!answer) return { error: "invalid_link" };
+  const done = await recordFollowUp(prisma, { token: formString(formData, "t"), answer });
   return done ? { ok: answer } : { error: "invalid_link" };
 }

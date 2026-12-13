@@ -10,6 +10,7 @@
 import type { ExamDateSource, ExamDateStatus, Prisma, PrismaClient } from "@prisma/client";
 import { addDays, addMonths, dateToDay, dayToDate, isDay, parisDay, parisTime } from "./days";
 import { planEmails, type PrepNumber } from "./schedule";
+import { readToken, signToken } from "@/lib/security/signed-token";
 import type { FollowUpAnswer } from "./answers";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -159,20 +160,45 @@ export async function stopEmails(db: PrismaClient, { examDateId, all, via, now =
 }
 
 /**
- * The answer to the e-mail of the day after the exam (spec C): passed or
- * failed is kept as the status; "not taken yet" goes back to not booked (the
- * date is removed, to be given again on the dashboard). Only totals are shown
- * (admin), never an individual answer.
+ * The link of the e-mail sent the day after the exam carries the exam day it
+ * was sent for: once the date has changed (a new date, "not taken yet"), an
+ * old e-mail or a forwarded link no longer changes anything.
  */
-export async function recordFollowUp(db: PrismaClient, { examDateId, answer, now = new Date() }: { examDateId: string; answer: FollowUpAnswer; now?: Date }) {
-  const row = await db.examDate.findUnique({ where: { id: examDateId }, select: { status: true, certification: { select: { code: true } } } });
-  if (!row) return null;
+export function followUpToken(examDateId: string, examDate: string): string {
+  return signToken(RESULT_PURPOSE, `${examDateId}:${examDate}`);
+}
+
+/**
+ * The exam date a follow-up link may answer: its signature is valid, the
+ * date it was sent for is still the user's date, and that day is past. Null otherwise.
+ */
+export async function followUpTarget(db: PrismaClient, token: string | null | undefined, now = new Date()): Promise<{ examDateId: string; certification: string } | null> {
+  const value = readToken(RESULT_PURPOSE, token);
+  const sep = value?.lastIndexOf(":") ?? -1;
+  if (!value || sep < 0) return null;
+  const examDateId = value.slice(0, sep);
+  const day = value.slice(sep + 1);
+  const row = await db.examDate.findUnique({ where: { id: examDateId }, select: { examDate: true, certification: { select: { code: true } } } });
+  if (!row?.examDate || dateToDay(row.examDate) !== day || day >= parisDay(now)) return null;
+  return { examDateId, certification: row.certification.code };
+}
+
+/**
+ * The answer to the e-mail of the day after the exam (spec C): passed or
+ * failed is kept as the status (a later click on the same e-mail corrects
+ * it); "not taken yet" goes back to not booked (the date is removed, to be
+ * given again on the dashboard, and the link stops working). Only totals are
+ * shown (admin), never an individual answer.
+ */
+export async function recordFollowUp(db: PrismaClient, { token, answer, now = new Date() }: { token: string | null | undefined; answer: FollowUpAnswer; now?: Date }) {
+  const target = await followUpTarget(db, token, now);
+  if (!target) return null;
   const status: ExamDateStatus = answer === "not_taken" ? "not_booked" : answer;
   await db.$transaction(async (tx) => {
-    await tx.examDate.update({ where: { id: examDateId }, data: { status, followUpAnswer: answer, followUpAt: now, ...(answer === "not_taken" && { examDate: null }) } });
-    await cancelPending(tx, [examDateId]);
+    await tx.examDate.update({ where: { id: target.examDateId }, data: { status, followUpAnswer: answer, followUpAt: now, ...(answer === "not_taken" && { examDate: null }) } });
+    await cancelPending(tx, [target.examDateId]);
   });
-  return { certification: row.certification.code, status };
+  return { certification: target.certification, status };
 }
 
 export interface UserExamDate {
