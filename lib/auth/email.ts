@@ -87,13 +87,22 @@ export interface Layout {
   intro: string;
   /** A summary shown in a box under the intro (certification, amount, dates). */
   details?: { label: string; value: string }[];
+  /** Links listed under the summary (chapters to review), after a sentence of their own. */
+  linksTitle?: string;
+  links?: { label: string; url: string }[];
   button: { label: string; url: string };
+  /** Other answers, as plain buttons next to the main one (an e-mail asking a question). */
+  moreButtons?: { label: string; url: string }[];
   /** Short paragraphs under the button (expiry, what to do if unexpected). */
   notes: string[];
+  /** A discreet line at the end of the card (the offer, for a user without full access). */
+  aside?: { text: string; link: { label: string; url: string } };
   /** Records kept for legal reasons (the waiver of the right of withdrawal), in a box of their own. */
   legal?: { text: string; link?: string }[];
   /** Why the recipient gets this e-mail, under the card. */
   why?: string;
+  /** The link that stops these e-mails, under the card. */
+  unsubscribe?: { label: string; url: string };
   fallback: string;
 }
 
@@ -118,8 +127,10 @@ function brandHeader(home: string): string {
  * Plain text and HTML around one call to action. The HTML follows what mail
  * clients accept: tables, inline styles, no images (they are often blocked).
  */
-export function render({ locale, subject, preheader, heading, intro, details = [], button, notes, legal = [], why, fallback }: Layout): EmailMessage {
+export function render({ locale, subject, preheader, heading, intro, details = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe, fallback }: Layout): EmailMessage {
   const lang = isLocale(locale) ? locale : defaultLocale;
+  // French puts a space before a colon.
+  const colon = lang === "fr" ? " :" : ":";
   const link = escapeHtml(button.url);
   const target = new URL(button.url);
   const home = escapeHtml(target.origin);
@@ -141,6 +152,27 @@ export function render({ locale, subject, preheader, heading, intro, details = [
         "</table>",
       ]
     : [];
+  const list = links.length
+    ? [
+        ...(linksTitle ? [`<p style="margin:0 0 12px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(linksTitle)}</p>`] : []),
+        '<ul style="margin:0 0 28px;padding:0 0 0 20px">',
+        ...links.map((l) => `<li style="margin:0 0 8px;font-size:15px;line-height:1.5"><a href="${escapeHtml(l.url)}" style="color:${BRAND}">${escapeHtml(l.label)}</a></li>`),
+        "</ul>",
+      ]
+    : [];
+  // Several answers (an e-mail asking a question): buttons that wrap to the next line on a phone.
+  const pill = (b: { label: string; url: string }, primary: boolean) =>
+    `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;font-size:15px;font-weight:600;text-decoration:none;border:2px solid ${BRAND};border-radius:8px;${primary ? `background:${BRAND};color:#ffffff` : `color:${BRAND}`}">${escapeHtml(b.label)}</a>`;
+  const buttons = moreButtons.length
+    ? [`<div style="margin:0 0 -8px">${[pill(button, true), ...moreButtons.map((b) => pill(b, false))].join("")}</div>`]
+    : [
+        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
+        `<td style="border-radius:8px;background:${BRAND}"><a href="${link}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a></td>`,
+        "</tr></table>",
+      ];
+  const fallbackLinks = moreButtons.length
+    ? [button, ...moreButtons].map((b) => `${escapeHtml(b.label)}${colon} ${linkTo(b.url)}`).join("<br>")
+    : linkTo(button.url);
   const record = legal.length
     ? [
         `<div style="margin:28px 0 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #cbd5e1;border-radius:4px">`,
@@ -165,16 +197,17 @@ export function render({ locale, subject, preheader, heading, intro, details = [
     `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:${INK}">${escapeHtml(heading)}</h1>`,
     `<p style="margin:0 0 28px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(intro)}</p>`,
     ...summary,
-    '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
-    `<td style="border-radius:8px;background:${BRAND}"><a href="${link}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a></td>`,
-    "</tr></table>",
+    ...list,
+    ...buttons,
     ...(first ? [`<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:${MUTED}">${escapeHtml(first)}</p>`] : []),
     ...rest.map((n) => `<p style="${note}">${escapeHtml(n)}</p>`),
+    ...(aside ? [`<p style="${note}">${escapeHtml(aside.text)} <a href="${escapeHtml(aside.link.url)}" style="color:${BRAND}">${escapeHtml(aside.link.label)}</a></p>`] : []),
     ...record,
-    `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(fallback)}<br>${linkTo(button.url)}</p>`,
+    `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(fallback)}<br>${fallbackLinks}</p>`,
     "</td></tr>",
     `<tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:1.6;color:${MUTED}">`,
     ...(why ? [`<p style="margin:0 0 8px">${escapeHtml(why)}</p>`] : []),
+    ...(unsubscribe ? [`<p style="margin:0 0 8px"><a href="${escapeHtml(unsubscribe.url)}" style="color:${MUTED}">${escapeHtml(unsubscribe.label)}</a></p>`] : []),
     `<p style="margin:0"><a href="${home}" style="color:${MUTED};text-decoration:none;font-weight:600">Certidrill</a> · <a href="${home}" style="color:${MUTED}">${site}</a></p>`,
     "</td></tr>",
     "</table>",
@@ -183,12 +216,15 @@ export function render({ locale, subject, preheader, heading, intro, details = [
   ].join("\n");
   const text = [
     intro,
-    ...(details.length ? ["", ...details.map((d) => `${d.label}${lang === "fr" ? " :" : ":"} ${d.value}`)] : []),
+    ...(details.length ? ["", ...details.map((d) => `${d.label}${colon} ${d.value}`)] : []),
+    ...(links.length ? ["", ...(linksTitle ? [linksTitle] : []), ...links.map((l) => `- ${l.label}${colon} ${l.url}`)] : []),
     "",
-    button.url,
+    ...(moreButtons.length ? [button, ...moreButtons].map((b) => `${b.label}${colon} ${b.url}`) : [button.url]),
     ...notes.flatMap((n) => ["", n]),
+    ...(aside ? ["", `${aside.text} ${aside.link.url}`] : []),
     ...legal.flatMap((l) => ["", l.link ? `${l.text} ${l.link}` : l.text]),
     ...(why ? ["", "—", why] : []),
+    ...(unsubscribe ? [`${unsubscribe.label}${colon} ${unsubscribe.url}`] : []),
   ];
   return { subject, text: text.join("\n"), html };
 }
@@ -250,7 +286,7 @@ export function accountExistsMessage({ url, locale }: { url: string; locale: str
  * written to the server log when AUTH_LOG_MAGIC_LINKS=true (development, or a
  * personal instance whose administrator reads the logs).
  */
-export async function send({ to, message, link, kind }: { to: string; message: EmailMessage; link: string; kind: string }): Promise<void> {
+export async function send({ to, message, link, kind, headers }: { to: string; message: EmailMessage; link: string; kind: string; headers?: Record<string, string> }): Promise<void> {
   const server = process.env.EMAIL_SERVER;
   if (!server) {
     if (process.env.AUTH_LOG_MAGIC_LINKS !== "true") throw new Error("EMAIL_SERVER is not configured");
@@ -258,7 +294,7 @@ export async function send({ to, message, link, kind }: { to: string; message: E
     return;
   }
   try {
-    await transportFor(server).sendMail({ to, from: sender(), ...message });
+    await transportFor(server).sendMail({ to, from: sender(), ...message, ...(headers && { headers }) });
   } catch (err) {
     // The error is logged by the caller: never with the SMTP credentials.
     throw new Error(redactSmtp(err instanceof Error ? err.message : String(err), server));

@@ -138,6 +138,26 @@ enum ReportStatus {
   rejected
 }
 
+/// Where a user stands with the real exam of a certification (exam_dates).
+enum ExamDateStatus {
+  /// A date is set (exam_dates.examDate).
+  scheduled
+  not_booked
+  /// "I'd rather not say": the question is no longer asked at the end of mock exams.
+  declined
+  /// Answers to the e-mail sent the day after the exam (spec C).
+  passed
+  failed
+  unknown_result
+}
+
+/// Where the exam date was given.
+enum ExamDateSource {
+  free_mock_end
+  mock_end
+  dashboard
+}
+
 // ---------------------------------------------------------------- users & auth
 
 model User {
@@ -165,6 +185,7 @@ model User {
   auditActions   AuditLog[]       @relation("audit_actor")
   auditEntries   AuditLog[]       @relation("audit_target")
   logins         LoginEvent[]
+  examDates      ExamDate[]
 
   @@map("user")
 }
@@ -242,6 +263,7 @@ model Certification {
   planPrices     PlanPrice[]
   courseModules  CourseModule[]
   courseChapters CourseChapter[]
+  examDates      ExamDate[]
 
   @@map("certification")
 }
@@ -611,6 +633,46 @@ model ExamOutcome {
   @@map("exam_outcome")
 }
 
+// ---------------------------------------------------------------- real exam dates
+
+/// The date a user plans to take the real exam of a certification, asked at
+/// the end of mock exams and on the dashboard (lib/exam-dates). One per user
+/// and certification; a new answer replaces the previous one. Personal data:
+/// deleted with the account, with the e-mails it planned.
+model ExamDate {
+  id              String         @id @default(cuid())
+  userId          String
+  certificationId String
+  status          ExamDateStatus
+  /// A calendar day; set only while status is scheduled (kept after the e-mail answers of spec C).
+  examDate        DateTime?      @db.Date
+  /// The preparation e-mails were asked for (unticked box by default).
+  emailsOptIn     Boolean        @default(false)
+  /// Proof of consent: when, in which language (the e-mails go in it) and the text of the box as shown.
+  optInAt         DateTime?
+  optInLocale     String?
+  optInText       String?
+  /// When and how the e-mails were stopped: an e-mail's unsubscribe link (its kind), "all" (every certification) or "dashboard".
+  optOutAt        DateTime?
+  optOutVia       String?
+  /// Currency of the prices shown to the user when the date was given (the price line of the e-mails).
+  currency        String         @default("eur")
+  source          ExamDateSource
+  /// Answer to the e-mail of the day after the exam: passed, failed or not_taken (admin totals).
+  followUpAnswer  String?
+  followUpAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certification Certification @relation(fields: [certificationId], references: [id], onDelete: Cascade)
+  emails        EmailOutbox[]
+
+  @@unique([userId, certificationId])
+  @@index([certificationId, status])
+  @@map("exam_dates")
+}
+
 // ------------------------------------------------------------------ offers and access
 
 /// Catalogue of offers and prices. Prices, durations and limits are data:
@@ -822,7 +884,9 @@ model EmailOutbox {
   userId         String?
   /// The quote request of a quote_notice or quote_ack e-mail.
   quoteRequestId String?
-  /// purchase, pass_reminder, pass_expired, signup_notice, billing_notice, quote_notice, quote_ack
+  /// The exam date of a preparation e-mail (exam_prep_1, _2, _3) or of the e-mail after the exam (exam_followup).
+  examDateId     String?
+  /// purchase, pass_reminder, pass_expired, signup_notice, billing_notice, quote_notice, quote_ack, exam_prep_1, exam_prep_2, exam_prep_3, exam_followup
   kind           String
   payload        Json
   /// Same key, same e-mail: enqueuing it again does nothing.
@@ -838,8 +902,10 @@ model EmailOutbox {
 
   user         User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   quoteRequest QuoteRequest? @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+  examDate     ExamDate?     @relation(fields: [examDateId], references: [id], onDelete: Cascade)
 
   @@index([status, sendAfter])
+  @@index([examDateId])
   @@map("email_outbox")
 }
 

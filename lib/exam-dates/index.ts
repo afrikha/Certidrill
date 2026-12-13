@@ -1,0 +1,202 @@
+/**
+ * The date of the real exam (spec « date d'examen » A, B3, B4, C): asked at
+ * the end of mock exams and on the dashboard, one per user and certification.
+ * With the box ticked, it plans the preparation e-mails (./schedule.ts) in the
+ * e-mail queue (email_outbox, rows linked to the exam date): a new answer
+ * cancels those not sent yet and plans again from the new date; the e-mails
+ * already sent are not sent again. When an e-mail's time comes it is checked
+ * again (lib/email/exam-prep.ts): stopped, moved or past, it is skipped.
+ */
+import type { ExamDateSource, ExamDateStatus, Prisma, PrismaClient } from "@prisma/client";
+import { addDays, addMonths, dateToDay, dayToDate, isDay, parisDay, parisTime } from "./days";
+import { planEmails, type PrepNumber } from "./schedule";
+import type { FollowUpAnswer } from "./answers";
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+/** The latest exam date accepted, in months from today. */
+export const EXAM_DATE_MAX_MONTHS = 12;
+/** Hour (Paris) of the e-mails that do not go at once. */
+export const SEND_HOUR = 9;
+export const PREP_KINDS = ["exam_prep_1", "exam_prep_2", "exam_prep_3"] as const;
+export const FOLLOWUP_KIND = "exam_followup";
+export const EXAM_DATE_KINDS = [...PREP_KINDS, FOLLOWUP_KIND] as const;
+/** Purposes of the signed links (lib/security/signed-token.ts). */
+export const UNSUBSCRIBE_PURPOSE = "exam-date-unsubscribe";
+export const RESULT_PURPOSE = "exam-date-result";
+export { FOLLOWUP_ANSWERS, type FollowUpAnswer } from "./answers";
+
+export const prepKind = (n: PrepNumber) => PREP_KINDS[n - 1]!;
+export const prepNumber = (kind: string): PrepNumber | null => {
+  const i = (PREP_KINDS as readonly string[]).indexOf(kind);
+  return i < 0 ? null : ((i + 1) as PrepNumber);
+};
+
+/** The days the date field accepts: from tomorrow to twelve months ahead (Paris). */
+export function dateBounds(now: Date): { today: string; min: string; max: string } {
+  const today = parisDay(now);
+  return { today, min: addDays(today, 1), max: addMonths(today, EXAM_DATE_MAX_MONTHS) };
+}
+
+export type ExamDateChoice = { status: "scheduled"; date: string } | { status: "not_booked" } | { status: "declined" };
+
+export type ExamDateErrorCode = "unknown_certification" | "invalid_date" | "date_out_of_range" | "missing_date";
+export class ExamDateError extends Error {
+  constructor(public readonly code: ExamDateErrorCode) {
+    super(code);
+  }
+}
+
+export interface SaveExamDateInput {
+  userId: string;
+  certificationCode: string;
+  choice: ExamDateChoice;
+  /** The box "Send me these preparation emails" (only with a date). */
+  optIn: boolean;
+  /** Language of the interface, and the text of the box as shown: the proof of consent. */
+  locale: string;
+  consentText: string;
+  /** Currency of the prices shown to the user (the offer line of the e-mails). */
+  currency: string;
+  source: ExamDateSource;
+  now?: Date;
+}
+
+export interface SaveExamDateResult {
+  status: ExamDateStatus;
+  examDate: string | null;
+  emails: boolean;
+  /** E-mails planned, the first one included when it goes at once. */
+  planned: number;
+  sendsNow: boolean;
+}
+
+/** Records the user's answer, cancels the e-mails not sent yet and plans them again. */
+export async function saveExamDate(db: PrismaClient, input: SaveExamDateInput): Promise<SaveExamDateResult> {
+  const now = input.now ?? new Date();
+  const { choice } = input;
+  if (choice.status === "scheduled") {
+    if (!choice.date) throw new ExamDateError("missing_date");
+    if (!isDay(choice.date)) throw new ExamDateError("invalid_date");
+    const { min, max } = dateBounds(now);
+    if (choice.date < min || choice.date > max) throw new ExamDateError("date_out_of_range");
+  }
+  const certification = await db.certification.findFirst({ where: { code: input.certificationCode, active: true }, select: { id: true } });
+  if (!certification) throw new ExamDateError("unknown_certification");
+  const emails = choice.status === "scheduled" && input.optIn;
+  const examDate = choice.status === "scheduled" ? choice.date : null;
+
+  return db.$transaction(async (tx) => {
+    const key = { userId_certificationId: { userId: input.userId, certificationId: certification.id } };
+    const before = await tx.examDate.findUnique({ where: key, select: { emailsOptIn: true } });
+    const consent = emails
+      ? { emailsOptIn: true, optInAt: now, optInLocale: input.locale, optInText: input.consentText, optOutAt: null, optOutVia: null }
+      : before?.emailsOptIn
+        ? { emailsOptIn: false, optOutAt: now, optOutVia: "form" }
+        : { emailsOptIn: false };
+    const data = { status: choice.status, examDate: examDate ? dayToDate(examDate) : null, currency: input.currency, source: input.source, ...consent };
+    const row = await tx.examDate.upsert({ where: key, create: { ...key.userId_certificationId, ...data }, update: data, select: { id: true } });
+    await cancelPending(tx, [row.id]);
+    const planned = emails && examDate ? await planFor(tx, { examDateId: row.id, userId: input.userId, examDate, now }) : [];
+    return { status: choice.status, examDate, emails, planned: planned.length, sendsNow: planned.some((p) => p.now) };
+  });
+}
+
+/** Cancels the e-mails not sent yet of these exam dates (a worker sending one right now still sends it). */
+export async function cancelPending(db: Db, examDateIds: string[]): Promise<number> {
+  if (examDateIds.length === 0) return 0;
+  const { count } = await db.emailOutbox.updateMany({
+    where: { examDateId: { in: examDateIds }, status: "pending" },
+    data: { status: "skipped", lastError: "cancelled", lockedUntil: null },
+  });
+  return count;
+}
+
+/** Queues the e-mails still to send for an exam date (the one after the exam included), given those already sent. */
+async function planFor(db: Db, { examDateId, userId, examDate, now }: { examDateId: string; userId: string; examDate: string; now: Date }) {
+  const sentRows = await db.emailOutbox.findMany({ where: { examDateId, status: "sent" }, select: { kind: true, sentAt: true } });
+  const sent: Partial<Record<PrepNumber, string>> = {};
+  for (const r of sentRows) {
+    const n = prepNumber(r.kind);
+    if (n && r.sentAt) sent[n] = parisDay(r.sentAt);
+  }
+  const plan = planEmails({ today: parisDay(now), examDate, sent });
+  // Unique per answer: an answer given again plans its own rows.
+  const version = now.getTime();
+  const rows: Prisma.EmailOutboxCreateManyInput[] = plan.map((e) => ({
+    userId,
+    examDateId,
+    kind: prepKind(e.number),
+    payload: { examDate, condensed: e.condensed },
+    dedupeKey: `${prepKind(e.number)}:${examDateId}:${version}`,
+    sendAfter: e.now ? now : parisTime(e.day, SEND_HOUR),
+  }));
+  if (!sentRows.some((r) => r.kind === FOLLOWUP_KIND)) {
+    rows.push({ userId, examDateId, kind: FOLLOWUP_KIND, payload: { examDate }, dedupeKey: `${FOLLOWUP_KIND}:${examDateId}:${version}`, sendAfter: parisTime(addDays(examDate, 1), SEND_HOUR) });
+  }
+  await db.emailOutbox.createMany({ data: rows, skipDuplicates: true });
+  return plan;
+}
+
+/**
+ * Stops the e-mails of an exam date (its unsubscribe link: `via` is the kind
+ * of the e-mail), or of all the user's exam dates. Immediate: the e-mails
+ * already planned are cancelled, and one sent meanwhile is checked again.
+ */
+export async function stopEmails(db: PrismaClient, { examDateId, all, via, now = new Date() }: { examDateId: string; all: boolean; via: string; now?: Date }): Promise<{ certifications: string[] } | null> {
+  return db.$transaction(async (tx) => {
+    const one = await tx.examDate.findUnique({ where: { id: examDateId }, select: { userId: true } });
+    if (!one) return null;
+    const rows = await tx.examDate.findMany({
+      where: all ? { userId: one.userId } : { id: examDateId },
+      select: { id: true, emailsOptIn: true, certification: { select: { code: true } } },
+    });
+    const stopping = rows.filter((r) => r.emailsOptIn).map((r) => r.id);
+    if (stopping.length > 0) await tx.examDate.updateMany({ where: { id: { in: stopping } }, data: { emailsOptIn: false, optOutAt: now, optOutVia: all ? "all" : via } });
+    await cancelPending(tx, rows.map((r) => r.id));
+    return { certifications: rows.map((r) => r.certification.code) };
+  });
+}
+
+/**
+ * The answer to the e-mail of the day after the exam (spec C): passed or
+ * failed is kept as the status; "not taken yet" goes back to not booked (the
+ * date is removed, to be given again on the dashboard). Only totals are shown
+ * (admin), never an individual answer.
+ */
+export async function recordFollowUp(db: PrismaClient, { examDateId, answer, now = new Date() }: { examDateId: string; answer: FollowUpAnswer; now?: Date }) {
+  const row = await db.examDate.findUnique({ where: { id: examDateId }, select: { status: true, certification: { select: { code: true } } } });
+  if (!row) return null;
+  const status: ExamDateStatus = answer === "not_taken" ? "not_booked" : answer;
+  await db.$transaction(async (tx) => {
+    await tx.examDate.update({ where: { id: examDateId }, data: { status, followUpAnswer: answer, followUpAt: now, ...(answer === "not_taken" && { examDate: null }) } });
+    await cancelPending(tx, [examDateId]);
+  });
+  return { certification: row.certification.code, status };
+}
+
+export interface UserExamDate {
+  certification: string;
+  status: ExamDateStatus;
+  examDate: string | null;
+  emails: boolean;
+}
+
+/** The user's answers, by certification code. */
+export async function examDatesOf(db: PrismaClient, userId: string): Promise<Map<string, UserExamDate>> {
+  const rows = await db.examDate.findMany({ where: { userId }, select: { status: true, examDate: true, emailsOptIn: true, certification: { select: { code: true } } } });
+  return new Map(
+    rows.map((r) => [r.certification.code, { certification: r.certification.code, status: r.status, examDate: r.examDate ? dateToDay(r.examDate) : null, emails: r.emailsOptIn }]),
+  );
+}
+
+/**
+ * Whether the end of a mock exam asks for the date: not when a date is set
+ * (then "Exam on {date} · Change"), nor after "I'd rather not say" or a pass.
+ */
+export function askAtExamEnd(answer: UserExamDate | undefined): "ask" | "scheduled" | "hidden" {
+  if (!answer) return "ask";
+  if (answer.status === "scheduled" && answer.examDate) return "scheduled";
+  if (answer.status === "declined" || answer.status === "passed") return "hidden";
+  return "ask";
+}
