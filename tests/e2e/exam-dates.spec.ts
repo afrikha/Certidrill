@@ -32,6 +32,8 @@ test.afterAll(async () => {
 /** Starts an AZ-104 mock exam, answers nothing and submits it: the results page is open. */
 async function finishMock(page: Page) {
   await page.goto("/dashboard?certification=az-104");
+  // The exam language is remembered: another spec may have left it in French.
+  await page.getByLabel("Exam language").selectOption("en");
   await page.getByRole("button", { name: "New mock exam" }).click();
   await page.waitForURL(/\/exam\//);
   await page.getByRole("button", { name: "Start" }).click();
