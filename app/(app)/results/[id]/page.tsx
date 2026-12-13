@@ -16,6 +16,8 @@ import { chaptersForDomains } from "@/lib/course/read";
 import { vendorOf } from "@/lib/vendors";
 import { PerformanceNotice } from "@/components/performance";
 import { EnglishOnlyNotice } from "@/components/english-only";
+import { ExamDateCard } from "@/components/exam-date/exam-date-card";
+import { dateBounds, examDatesOf } from "@/lib/exam-dates";
 
 export const metadata = { title: "Results" };
 export const dynamic = "force-dynamic";
@@ -45,6 +47,8 @@ export default async function ResultsPage({ params }: Readonly<{ params: Promise
     locale: r.locale,
   });
   const review = weak.filter((d) => (toReview.get(d.key) ?? []).length > 0);
+  // Under the score and the domains: when is the real exam? (spec « date d'examen » A1)
+  const examDate = (await examDatesOf(prisma, user.id)).get(r.certification.code);
   const minutes = Math.round(r.timeUsedMs / 60_000);
 
   return (
@@ -111,6 +115,14 @@ export default async function ResultsPage({ params }: Readonly<{ params: Promise
           </table>
         </Card>
       </div>
+
+      <ExamDateCard
+        certification={r.certification.code}
+        source={r.correction.level === "free" ? "free_mock_end" : "mock_end"}
+        answer={examDate}
+        bounds={dateBounds(new Date())}
+        place="exam_end"
+      />
 
       {review.length > 0 && (
         <Card data-testid="course-review">

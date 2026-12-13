@@ -27,6 +27,8 @@ import { LevelHero } from "./level-hero";
 import { formatArg, PerformanceNotice } from "@/components/performance";
 import { EnglishOnlyBadge } from "@/components/english-only";
 import { Icon } from "@/components/icon";
+import { ExamDateCard, UpcomingExamDates } from "@/components/exam-date/exam-date-card";
+import { dateBounds, examDatesOf } from "@/lib/exam-dates";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -71,6 +73,8 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
   const shown = certifications.filter((c) => c.code === selected);
   const titles = Object.fromEntries(certifications.map((c) => [c.code, c.title]));
   const latestDay = latestOutcomeDay();
+  const examDates = await examDatesOf(prisma, user.id);
+  const bounds = dateBounds(new Date());
   const access = new Map((await getAccessSummary(prisma, user.id)).map((a) => [a.certification, a]));
   const viewer = { userId: user.id, isAdmin: user.role === "admin" };
   const courseLocale = user.locale === "fr" ? "fr" : "en";
@@ -145,6 +149,8 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
         </Card>
       ))}
 
+      <UpcomingExamDates dates={[...examDates.values()].filter((d) => activeCodes.includes(d.certification))} today={bounds.today} />
+
       {overview.rows.length > 0 && <OverviewCard overview={overview} selected={selected} titles={titles} />}
 
       <div className={courses.length > 0 ? "grid items-start gap-6 lg:grid-cols-2" : "grid gap-6"}>
@@ -171,6 +177,10 @@ export default async function DashboardPage({ searchParams }: Readonly<{ searchP
 
       {courses.map(({ outline, suggestions }) => <CourseCard key={outline.certification.code} outline={outline} suggestions={suggestions} />)}
       </div>
+
+      {shown.map((c) => (
+        <ExamDateCard key={c.id} certification={c.code} source="dashboard" answer={examDates.get(c.code)} bounds={bounds} place="dashboard" />
+      ))}
 
       {shown.map((c) => {
         const history = progress.attempts.filter((a) => a.certification === c.code);

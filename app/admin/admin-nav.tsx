@@ -14,6 +14,7 @@ export const ADMIN_SECTIONS = [
   { key: "quotes", icon: "chat" },
   { key: "business", icon: "users" },
   { key: "calibration", icon: "target" },
+  { key: "exam-dates", icon: "clock" },
 ] as const satisfies readonly { key: string; icon: IconName }[];
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number]["key"];

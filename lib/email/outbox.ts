@@ -16,10 +16,22 @@ import { renewalDate } from "@/lib/billing/renewal";
 import { expiredMessage, purchaseMessage, reminderMessage, subscriptionMessage } from "./billing";
 import { adminNotifyAddress, billingNoticeMessage, noticeToReview, signupNoticeMessage, type BillingNotice } from "./admin";
 import { composeQuoteEmail } from "./quote";
+import { composeExamDateEmail, isExamDateKind, EXAM_DATE_MAX_ATTEMPTS, EXAM_DATE_BACKOFF_MINUTES } from "./exam-prep";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export type EmailKind = "purchase" | "pass_reminder" | "pass_expired" | "signup_notice" | "billing_notice" | "quote_notice" | "quote_ack";
+export type EmailKind =
+  | "purchase"
+  | "pass_reminder"
+  | "pass_expired"
+  | "signup_notice"
+  | "billing_notice"
+  | "quote_notice"
+  | "quote_ack"
+  | "exam_prep_1"
+  | "exam_prep_2"
+  | "exam_prep_3"
+  | "exam_followup";
 
 /** The reminder goes this many days before a Pass ends. */
 export const REMINDER_DAYS = 7;
@@ -88,10 +100,17 @@ export interface Mail {
   message: EmailMessage;
   /** The link of the e-mail (written to the log instead when there is no SMTP, like sign-in links). */
   link: string;
+  /** Extra headers (List-Unsubscribe). */
+  headers?: Record<string, string>;
 }
 export type Sender = (mail: Mail) => Promise<void>;
 
-const smtpSender: Sender = ({ to, message, link, kind }) => send({ to, message, link, kind });
+const smtpSender: Sender = ({ to, message, link, kind, headers }) => send({ to, message, link, kind, headers });
+
+/** Tries before giving up, and wait before the next one, by kind: the preparation e-mails try 3 more times, then show as failed in the back-office. */
+function retryPolicy(kind: string): { max: number; backoff: readonly number[] } {
+  return isExamDateKind(kind) ? { max: EXAM_DATE_MAX_ATTEMPTS, backoff: EXAM_DATE_BACKOFF_MINUTES } : { max: MAX_ATTEMPTS, backoff: BACKOFF_MINUTES };
+}
 
 export interface DrainResult {
   sent: number;
@@ -145,8 +164,9 @@ async function deliver(db: PrismaClient, id: string, { now, sender, base }: { no
     if (mail) await sender(mail);
   } catch (err) {
     const attempts = row.attempts + 1;
-    const failed = attempts >= MAX_ATTEMPTS;
-    const wait = BACKOFF_MINUTES[Math.min(attempts, BACKOFF_MINUTES.length) - 1]!;
+    const policy = retryPolicy(row.kind);
+    const failed = attempts >= policy.max;
+    const wait = policy.backoff[Math.min(attempts, policy.backoff.length) - 1]!;
     await db.emailOutbox.update({
       where: { id },
       data: {
@@ -184,6 +204,7 @@ async function composeForUser(db: PrismaClient, row: UserRow, link: (path: strin
   if (row.kind === "purchase") return composePurchase(db, { to, locale, paymentId: String(payload.paymentId) }, link);
   if (row.kind === "signup_notice") return composeSignupNotice(db, row, link);
   if (row.kind === "billing_notice") return composeBillingNotice(db, row, payload, link);
+  if (isExamDateKind(row.kind)) return composeExamDateEmail(db, row, payload, link, now);
   if (row.kind !== "pass_reminder" && row.kind !== "pass_expired") throw new Error(`unknown e-mail kind: ${row.kind}`);
 
   const certificationId = String(payload.certificationId);
