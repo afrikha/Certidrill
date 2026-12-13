@@ -37,8 +37,9 @@ const FINISHED = { mode: "exam", status: { in: ["submitted", "expired"] } } sati
 
 /**
  * The user's last finished mock exam of a certification (not a quiz), or
- * null; with `first`, the first one: the free mock exam (spec B6), the one the
- * free plan gives before any purchase.
+ * null; with `first`, the first one (spec B6): the free mock exam for a user
+ * without full access then; an attempt does not record which access it was
+ * taken with.
  */
 export async function lastMockReport(
   db: PrismaClient,

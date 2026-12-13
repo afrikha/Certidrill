@@ -213,7 +213,7 @@ describe("not booked yet (B6)", () => {
     const m = notBookedSecondMessage(nb(), { last: { scaledScore: 742, maxScore: 1000 }, first: { scaledScore: 655, maxScore: 1000 } });
     expect(m.subject).toBe("AZ-104: where do you stand?");
     expect(m.text).toContain("Last mock exam: 74%");
-    expect(m.text).toContain("Free mock exam: 66%");
+    expect(m.text).toContain("First mock exam: 66%");
     expect(m.text).toContain("Change: +8 points");
     expect(m.text).toContain("Your mock exam score: 74%.");
     expect(m.html).toContain("Save my date on Certidrill");

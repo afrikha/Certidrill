@@ -474,7 +474,7 @@ describe("not booked yet (B6)", () => {
     const [n2] = (await drain(at(16, 8))).mails;
     expect(n2!.kind).toBe("exam_nb_2");
     expect(n2!.message.text).toMatch(/Last mock exam: \d+%/);
-    expect(n2!.message.text).toMatch(/Free mock exam: \d+%/);
+    expect(n2!.message.text).toMatch(/First mock exam: \d+%/);
     expect(n2!.message.text).toMatch(/Change: (No change|[+−]\d+ points?)/);
     expect(n2!.message.text).toContain(`${BASE}/dashboard?certification=az-104#exam-date`);
     expect((await drain(new Date("2027-06-01T08:00:00Z"))).mails).toEqual([]);

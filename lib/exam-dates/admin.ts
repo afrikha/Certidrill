@@ -30,8 +30,8 @@ export interface CertificationTotals {
   bookedAfterNotBooked: number;
   medianDaysToBook: number | null;
   /**
-   * Users who finished a mock exam of the certification (their first one is
-   * the free mock exam), and among them those who never answered the exam
+   * Users who finished a mock exam of the certification (for a user without
+   * full access, the first one is the free mock exam), and among them those who never answered the exam
    * date question: no exam_dates row (spec A3, the « no answer » segment).
    */
   freeMocks: number;

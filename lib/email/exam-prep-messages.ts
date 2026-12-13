@@ -203,7 +203,7 @@ function bookingButton(t: T, c: NotBookedContext) {
 }
 
 /**
- * N1, two days after "not booked yet": the free mock exam domain by domain,
+ * N1, two days after "not booked yet": the first mock exam domain by domain,
  * weakest first, compared to the official passing score when the referential
  * has it, then the official booking page and the link to give the date.
  */
@@ -243,7 +243,7 @@ export function notBookedFirstMessage(c: NotBookedContext, mock: { scaledScore: 
 
 /**
  * N2, fourteen days after N1: the last mock exam compared to the official
- * passing score, how far it moved since the free mock exam when there were
+ * passing score, how far it moved since the first mock exam when there were
  * others, and the link to give the date.
  */
 export function notBookedSecondMessage(c: NotBookedContext, mocks: { last: { scaledScore: number; maxScore: number }; first: { scaledScore: number; maxScore: number } | null } | null): EmailMessage {
