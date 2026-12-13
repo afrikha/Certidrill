@@ -96,6 +96,9 @@ export async function saveExamDate(db: PrismaClient, input: SaveExamDateInput): 
         ? { emailsOptIn: false, optOutAt: now, optOutVia: "form" }
         : { emailsOptIn: false };
     const data = { status: choice.status, examDate: examDate ? dayToDate(examDate) : null, currency: input.currency, source: input.source, ...consent };
+    // The upsert (INSERT … ON CONFLICT DO UPDATE) locks the row until the commit: two answers sent at the
+    // same moment run one after the other, and the second cancels what the first planned. Keep it before
+    // cancelPending and planFor (test "two answers sent at the same moment").
     const row = await tx.examDate.upsert({ where: key, create: { ...key.userId_certificationId, ...data }, update: data, select: { id: true } });
     await cancelPending(tx, [row.id]);
     const planned = emails && examDate ? await planFor(tx, { examDateId: row.id, userId: input.userId, examDate, now }) : [];

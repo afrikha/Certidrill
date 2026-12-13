@@ -236,6 +236,19 @@ describe("changes and stops (B3, B4)", () => {
     expect((await oneClick(new Request(`${BASE}/api/exam-dates/unsubscribe?t=${encodeURIComponent(other)}`, { method: "POST" }))).status).toBe(400);
   });
 
+  it("two answers sent at the same moment (double click, two tabs) plan each e-mail once", async () => {
+    for (const fresh of [true, false]) {
+      const userId = await user();
+      if (!fresh) await save(userId, { optIn: false });
+      const results = await Promise.allSettled(Array.from({ length: 4 }, (_, i) => save(userId, { now: new Date(T0.getTime() + i) })));
+      expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled", "fulfilled", "fulfilled"]);
+      const pending = await db.emailOutbox.findMany({ where: { userId, status: "pending" }, select: { kind: true } });
+      const kinds = pending.map((p) => p.kind).sort();
+      expect(kinds, fresh ? "first answer" : "answer changed").toEqual([...new Set(kinds)]);
+      expect(kinds).toContain("exam_followup");
+    }
+  });
+
   it("plans again from a new date, without sending again the e-mails already sent", async () => {
     const userId = await user({ full: true });
     await playHalf(db, userId);
