@@ -118,13 +118,19 @@ export async function cancelPending(db: Db, examDateIds: string[]): Promise<numb
 
 /** Queues the e-mails still to send for an exam date (the one after the exam included), given those already sent. */
 async function planFor(db: Db, { examDateId, userId, examDate, now }: { examDateId: string; userId: string; examDate: string; now: Date }) {
-  const sentRows = await db.emailOutbox.findMany({ where: { examDateId, status: "sent" }, select: { kind: true, sentAt: true } });
+  // Only the e-mails sent for an exam still to come count: after a past exam (not this time, not taken
+  // yet), a new date starts a new series, the e-mail of the day after included.
+  const today = parisDay(now);
+  const sentRows = (await db.emailOutbox.findMany({ where: { examDateId, status: "sent" }, select: { kind: true, sentAt: true, payload: true } })).filter((r) => {
+    const day = (r.payload as { examDate?: unknown } | null)?.examDate;
+    return typeof day === "string" && day >= today;
+  });
   const sent: Partial<Record<PrepNumber, string>> = {};
   for (const r of sentRows) {
     const n = prepNumber(r.kind);
     if (n && r.sentAt) sent[n] = parisDay(r.sentAt);
   }
-  const plan = planEmails({ today: parisDay(now), examDate, sent });
+  const plan = planEmails({ today, examDate, sent });
   // Unique per answer: an answer given again plans its own rows.
   const version = now.getTime();
   const rows: Prisma.EmailOutboxCreateManyInput[] = plan.map((e) => ({

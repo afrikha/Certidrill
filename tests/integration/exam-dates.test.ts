@@ -338,6 +338,25 @@ describe("after the exam (C)", () => {
     expect(await recordFollowUp(db, { token, answer: "passed", now: after })).toBeNull();
   });
 
+  it("a new date after a past exam (not this time, not taken yet) starts a new series, the e-mail of the day after included", async () => {
+    for (const answer of ["failed", "not_taken"] as const) {
+      const userId = await user();
+      await save(userId);
+      expect((await drain(T0)).mails.map((m) => m.kind)).toEqual(["exam_prep_1"]);
+      await db.emailOutbox.updateMany({ where: { userId, status: "pending", kind: { startsWith: "exam_prep" } }, data: { status: "skipped" } });
+      const { mails } = await drain(new Date("2027-03-22T08:00:00Z"));
+      expect(mails.map((m) => m.kind)).toEqual(["exam_followup"]);
+      const token = [...mails[0]!.message.text.matchAll(/(http\S+exam-result\S+)/g)].map((m) => new URL(m[1]!))[0]!.searchParams.get("t");
+      expect(await recordFollowUp(db, { token, answer, now: new Date("2027-03-22T10:00:00Z") })).not.toBeNull();
+      // A new date, 45 days later: the three e-mails and the one of the day after, as for a first date.
+      const later = at(26);
+      const result = await save(userId, { choice: { status: "scheduled", date: "2027-05-10" }, now: later });
+      expect(result, answer).toMatchObject({ planned: 3, sendsNow: true });
+      const pending = await db.emailOutbox.findMany({ where: { userId, status: "pending" }, select: { kind: true }, orderBy: { sendAfter: "asc" } });
+      expect(pending.map((p) => p.kind), answer).toEqual(["exam_prep_1", "exam_prep_2", "exam_prep_3", "exam_followup"]);
+    }
+  });
+
   it("an old follow-up link does not touch a new date nor its planned e-mails", async () => {
     const userId = await user();
     await save(userId);
