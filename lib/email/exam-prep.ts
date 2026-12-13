@@ -90,32 +90,40 @@ export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: 
     unsubscribeUrl,
     offer: followUp ? null : await offerLine(db, { userId: exam.userId, certificationId: exam.certification.id, code, currency: exam.currency, now }, link),
   };
-  const startUrl = link(`/dashboard?certification=${encodeURIComponent(code)}#new-exam`);
-
   if (followUp) {
     const token = encodeURIComponent(followUpToken(exam.id, examDate));
     const answer = (r: string) => link(`/email/exam-result?t=${token}&r=${r}`);
     const message = followUpMessage(context, { passed: answer("passed"), failed: answer("failed"), notTaken: answer("not_taken") });
     return { to: row.user.email, kind: row.kind, message, link: answer("passed"), headers };
   }
+  const prep = await composePrep(db, { exam, kind: row.kind, condensed: payload.condensed === true, context, locale }, link);
+  return prep && { to: row.user.email, kind: row.kind, ...prep, headers };
+}
 
-  const n = prepNumber(row.kind)!;
-  const report = await lastMockReport(db, { userId: exam.userId, certificationId: exam.certification.id, locale });
+/** E-mails 1 to 3: the message and its main link, from the last finished mock exam (e-mail 2 needs one). */
+async function composePrep(
+  db: PrismaClient,
+  { exam, kind, condensed, context, locale }: { exam: Exam; kind: string; condensed: boolean; context: SeriesContext; locale: Locale },
+  link: (path: string) => string,
+): Promise<Pick<Mail, "message" | "link"> | null> {
+  const { code, id: certificationId } = exam.certification;
+  const startUrl = link(`/dashboard?certification=${encodeURIComponent(code)}#new-exam`);
+  const report = await lastMockReport(db, { userId: exam.userId, certificationId, locale });
   const correctionUrl = report ? link(`/results/${report.attemptId}/review`) : startUrl;
+  const n = prepNumber(kind);
   if (n === 1) {
-    const condensed = payload.condensed === true && report ? await weakestDomain(db, report, exam.certification.id, code, locale, link) : null;
+    const weakest = condensed && report ? await weakestDomain(db, report, certificationId, code, locale, link) : null;
     const mock = report && { scaledScore: report.scaledScore, maxScore: report.maxScore, passScore: report.passScore, domains: report.domains, correctionUrl };
-    return { to: row.user.email, kind: row.kind, message: breakdownMessage(context, mock, condensed, startUrl), link: report ? correctionUrl : startUrl, headers };
+    return { message: breakdownMessage(context, mock, weakest, startUrl), link: report ? correctionUrl : startUrl };
   }
   if (n === 2) {
     // Nothing to say without a finished mock exam.
     if (!report) return null;
-    const weakest = await weakestDomain(db, report, exam.certification.id, code, locale, link);
-    const message = weakestMessage(context, { maxScore: report.maxScore, passScore: report.passScore, correctionUrl }, weakest);
-    return { to: row.user.email, kind: row.kind, message, link: weakest.chapters[0]?.url ?? correctionUrl, headers };
+    const weakest = await weakestDomain(db, report, certificationId, code, locale, link);
+    return { message: weakestMessage(context, { maxScore: report.maxScore, passScore: report.passScore, correctionUrl }, weakest), link: weakest.chapters[0]?.url ?? correctionUrl };
   }
   const weakest = report?.domains[0] ? { domain: report.domains[0], maxScore: report.maxScore } : null;
-  return { to: row.user.email, kind: row.kind, message: finalCheckMessage(context, weakest, startUrl), link: startUrl, headers };
+  return { message: finalCheckMessage(context, weakest, startUrl), link: startUrl };
 }
 
 /**

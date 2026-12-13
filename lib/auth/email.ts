@@ -127,66 +127,120 @@ function brandHeader(home: string): string {
  * Plain text and HTML around one call to action. The HTML follows what mail
  * clients accept: tables, inline styles, no images (they are often blocked).
  */
-export function render({ locale, subject, preheader, heading, intro, details = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe, fallback }: Layout): EmailMessage {
-  const lang = isLocale(locale) ? locale : defaultLocale;
-  // French puts a space before a colon.
-  const colon = lang === "fr" ? " :" : ":";
-  const link = escapeHtml(button.url);
-  const target = new URL(button.url);
-  const home = escapeHtml(target.origin);
-  const site = escapeHtml(target.host);
-  const note = `margin:16px 0 0;font-size:14px;line-height:1.6;color:${MUTED}`;
-  const [first, ...rest] = notes;
-  const linkTo = (url: string) => `<a href="${escapeHtml(url)}" style="color:${BRAND};word-break:break-all">${escapeHtml(url)}</a>`;
+const note = `margin:16px 0 0;font-size:14px;line-height:1.6;color:${MUTED}`;
+const linkTo = (url: string) => `<a href="${escapeHtml(url)}" style="color:${BRAND};word-break:break-all">${escapeHtml(url)}</a>`;
+
+/** The summary box under the intro. */
+function summaryHtml(details: NonNullable<Layout["details"]>): string[] {
+  if (details.length === 0) return [];
   const rowSeparator = `padding:12px 16px;border-top:1px solid ${LINE};`;
-  const summary = details.length
-    ? [
-        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;background:#f8fafc;border:1px solid ${LINE};border-radius:10px">`,
-        ...details.map((d, i) => {
-          const cell = i ? rowSeparator : "padding:12px 16px;";
-          return (
-            `<tr><td style="${cell}font-size:14px;color:${MUTED}">${escapeHtml(d.label)}</td>` +
-            `<td align="right" style="${cell}font-size:14px;font-weight:600;color:${INK}">${escapeHtml(d.value)}</td></tr>`
-          );
-        }),
-        "</table>",
-      ]
-    : [];
-  const list = links.length
-    ? [
-        ...(linksTitle ? [`<p style="margin:0 0 12px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(linksTitle)}</p>`] : []),
-        '<ul style="margin:0 0 28px;padding:0 0 0 20px">',
-        ...links.map((l) => `<li style="margin:0 0 8px;font-size:15px;line-height:1.5"><a href="${escapeHtml(l.url)}" style="color:${BRAND}">${escapeHtml(l.label)}</a></li>`),
-        "</ul>",
-      ]
-    : [];
-  // Several answers (an e-mail asking a question): buttons that wrap to the next line on a phone.
+  return [
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;background:#f8fafc;border:1px solid ${LINE};border-radius:10px">`,
+    ...details.map((d, i) => {
+      const cell = i ? rowSeparator : "padding:12px 16px;";
+      return (
+        `<tr><td style="${cell}font-size:14px;color:${MUTED}">${escapeHtml(d.label)}</td>` +
+        `<td align="right" style="${cell}font-size:14px;font-weight:600;color:${INK}">${escapeHtml(d.value)}</td></tr>`
+      );
+    }),
+    "</table>",
+  ];
+}
+
+/** The links under the summary, after their sentence. */
+function linksHtml(linksTitle: string | undefined, links: NonNullable<Layout["links"]>): string[] {
+  if (links.length === 0) return [];
+  return [
+    ...(linksTitle ? [`<p style="margin:0 0 12px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(linksTitle)}</p>`] : []),
+    '<ul style="margin:0 0 28px;padding:0 0 0 20px">',
+    ...links.map((l) => `<li style="margin:0 0 8px;font-size:15px;line-height:1.5"><a href="${escapeHtml(l.url)}" style="color:${BRAND}">${escapeHtml(l.label)}</a></li>`),
+    "</ul>",
+  ];
+}
+
+/** The main button, or several answers as buttons that wrap on a phone; and their addresses for the fallback line. */
+function buttonsHtml(button: Layout["button"], moreButtons: NonNullable<Layout["moreButtons"]>, colon: string): { buttons: string[]; fallbackLinks: string } {
+  if (moreButtons.length === 0) {
+    return {
+      buttons: [
+        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
+        `<td style="border-radius:8px;background:${BRAND}"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a></td>`,
+        "</tr></table>",
+      ],
+      fallbackLinks: linkTo(button.url),
+    };
+  }
   const pillPrimary = "background:" + BRAND + ";color:#ffffff";
   const pillOther = "color:" + BRAND;
   const pill = (b: { label: string; url: string }, primary: boolean) =>
     `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;font-size:15px;font-weight:600;text-decoration:none;border:2px solid ${BRAND};border-radius:8px;${primary ? pillPrimary : pillOther}">${escapeHtml(b.label)}</a>`;
   const pills = [pill(button, true), ...moreButtons.map((b) => pill(b, false))].join("");
-  const buttons = moreButtons.length
-    ? [`<div style="margin:0 0 -8px">${pills}</div>`]
-    : [
-        '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
-        `<td style="border-radius:8px;background:${BRAND}"><a href="${link}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a></td>`,
-        "</tr></table>",
-      ];
-  const fallbackLinks = moreButtons.length
-    ? [button, ...moreButtons].map((b) => `${escapeHtml(b.label)}${colon} ${linkTo(b.url)}`).join("<br>")
-    : linkTo(button.url);
-  const record = legal.length
-    ? [
-        `<div style="margin:28px 0 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #cbd5e1;border-radius:4px">`,
-        ...legal.map((l, i) => {
-          const margin = i ? "8px" : "0";
-          const after = l.link ? " " + linkTo(l.link) : "";
-          return `<p style="margin:${margin} 0 0;font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(l.text)}${after}</p>`;
-        }),
-        "</div>",
-      ]
-    : [];
+  return {
+    buttons: [`<div style="margin:0 0 -8px">${pills}</div>`],
+    fallbackLinks: [button, ...moreButtons].map((b) => `${escapeHtml(b.label)}${colon} ${linkTo(b.url)}`).join("<br>"),
+  };
+}
+
+/** The notes under the button, then the offer line. */
+function notesHtml(notes: string[], aside: Layout["aside"]): string[] {
+  const [first, ...rest] = notes;
+  return [
+    ...(first ? [`<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:${MUTED}">${escapeHtml(first)}</p>`] : []),
+    ...rest.map((n) => `<p style="${note}">${escapeHtml(n)}</p>`),
+    ...(aside ? [`<p style="${note}">${escapeHtml(aside.text)} <a href="${escapeHtml(aside.link.url)}" style="color:${BRAND}">${escapeHtml(aside.link.label)}</a></p>`] : []),
+  ];
+}
+
+/** Records kept for legal reasons, in a box of their own. */
+function legalHtml(legal: NonNullable<Layout["legal"]>): string[] {
+  if (legal.length === 0) return [];
+  return [
+    `<div style="margin:28px 0 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #cbd5e1;border-radius:4px">`,
+    ...legal.map((l, i) => {
+      const margin = i ? "8px" : "0";
+      const after = l.link ? " " + linkTo(l.link) : "";
+      return `<p style="margin:${margin} 0 0;font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(l.text)}${after}</p>`;
+    }),
+    "</div>",
+  ];
+}
+
+/** Under the card: why this e-mail, how to stop it, and the site. */
+function footerHtml(why: string | undefined, unsubscribe: Layout["unsubscribe"], home: string, site: string): string[] {
+  return [
+    `<tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:1.6;color:${MUTED}">`,
+    ...(why ? [`<p style="margin:0 0 8px">${escapeHtml(why)}</p>`] : []),
+    ...(unsubscribe ? [`<p style="margin:0 0 8px"><a href="${escapeHtml(unsubscribe.url)}" style="color:${MUTED}">${escapeHtml(unsubscribe.label)}</a></p>`] : []),
+    `<p style="margin:0"><a href="${home}" style="color:${MUTED};text-decoration:none;font-weight:600">Certidrill</a> · <a href="${home}" style="color:${MUTED}">${site}</a></p>`,
+    "</td></tr>",
+  ];
+}
+
+/** The plain text version, in the order of the HTML. */
+function textOf({ intro, details = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe }: Layout, colon: string): string {
+  return [
+    intro,
+    ...(details.length ? ["", ...details.map((d) => `${d.label}${colon} ${d.value}`)] : []),
+    ...(links.length ? ["", ...(linksTitle ? [linksTitle] : []), ...links.map((l) => `- ${l.label}${colon} ${l.url}`)] : []),
+    "",
+    ...(moreButtons.length ? [button, ...moreButtons].map((b) => `${b.label}${colon} ${b.url}`) : [button.url]),
+    ...notes.flatMap((n) => ["", n]),
+    ...(aside ? ["", `${aside.text} ${aside.link.url}`] : []),
+    ...legal.flatMap((l) => ["", l.link ? `${l.text} ${l.link}` : l.text]),
+    ...(why ? ["", "—", why] : []),
+    ...(unsubscribe ? [`${unsubscribe.label}${colon} ${unsubscribe.url}`] : []),
+  ].join("\n");
+}
+
+export function render(layout: Layout): EmailMessage {
+  const { locale, subject, preheader, heading, intro, details = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe, fallback } = layout;
+  const lang = isLocale(locale) ? locale : defaultLocale;
+  // French puts a space before a colon.
+  const colon = lang === "fr" ? " :" : ":";
+  const target = new URL(button.url);
+  const home = escapeHtml(target.origin);
+  const site = escapeHtml(target.host);
+  const { buttons, fallbackLinks } = buttonsHtml(button, moreButtons, colon);
   const html = [
     "<!doctype html>",
     `<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(subject)}</title></head>`,
@@ -199,37 +253,19 @@ export function render({ locale, subject, preheader, heading, intro, details = [
     `<tr><td style="background:#ffffff;border:1px solid ${LINE};border-top:4px solid ${BRAND};border-radius:12px;padding:32px 32px 28px">`,
     `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:${INK}">${escapeHtml(heading)}</h1>`,
     `<p style="margin:0 0 28px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(intro)}</p>`,
-    ...summary,
-    ...list,
+    ...summaryHtml(details),
+    ...linksHtml(linksTitle, links),
     ...buttons,
-    ...(first ? [`<p style="margin:24px 0 0;font-size:14px;line-height:1.6;color:${MUTED}">${escapeHtml(first)}</p>`] : []),
-    ...rest.map((n) => `<p style="${note}">${escapeHtml(n)}</p>`),
-    ...(aside ? [`<p style="${note}">${escapeHtml(aside.text)} <a href="${escapeHtml(aside.link.url)}" style="color:${BRAND}">${escapeHtml(aside.link.label)}</a></p>`] : []),
-    ...record,
+    ...notesHtml(notes, aside),
+    ...legalHtml(legal),
     `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:${MUTED}">${escapeHtml(fallback)}<br>${fallbackLinks}</p>`,
     "</td></tr>",
-    `<tr><td align="center" style="padding:24px 16px 0;font-size:12px;line-height:1.6;color:${MUTED}">`,
-    ...(why ? [`<p style="margin:0 0 8px">${escapeHtml(why)}</p>`] : []),
-    ...(unsubscribe ? [`<p style="margin:0 0 8px"><a href="${escapeHtml(unsubscribe.url)}" style="color:${MUTED}">${escapeHtml(unsubscribe.label)}</a></p>`] : []),
-    `<p style="margin:0"><a href="${home}" style="color:${MUTED};text-decoration:none;font-weight:600">Certidrill</a> · <a href="${home}" style="color:${MUTED}">${site}</a></p>`,
-    "</td></tr>",
+    ...footerHtml(why, unsubscribe, home, site),
     "</table>",
     "</td></tr></table>",
     "</body></html>",
   ].join("\n");
-  const text = [
-    intro,
-    ...(details.length ? ["", ...details.map((d) => `${d.label}${colon} ${d.value}`)] : []),
-    ...(links.length ? ["", ...(linksTitle ? [linksTitle] : []), ...links.map((l) => `- ${l.label}${colon} ${l.url}`)] : []),
-    "",
-    ...(moreButtons.length ? [button, ...moreButtons].map((b) => `${b.label}${colon} ${b.url}`) : [button.url]),
-    ...notes.flatMap((n) => ["", n]),
-    ...(aside ? ["", `${aside.text} ${aside.link.url}`] : []),
-    ...legal.flatMap((l) => ["", l.link ? `${l.text} ${l.link}` : l.text]),
-    ...(why ? ["", "—", why] : []),
-    ...(unsubscribe ? [`${unsubscribe.label}${colon} ${unsubscribe.url}`] : []),
-  ];
-  return { subject, text: text.join("\n"), html };
+  return { subject, text: textOf(layout, colon), html };
 }
 
 /** The magic link e-mail, in the user's language: plain text and HTML. */
