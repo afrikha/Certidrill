@@ -583,6 +583,7 @@ describe("after the exam (C)", () => {
 describe("back-office totals (D)", () => {
   it("counts dates, consents, exams within 7/30/90 days, answers and e-mails; no personal data", async () => {
     await db.examDate.deleteMany({});
+    await db.attempt.deleteMany({});
     const a = await user();
     const b = await user();
     const c = await user();
@@ -592,12 +593,37 @@ describe("back-office totals (D)", () => {
     await drain(T0);
     const stats = await examDateStats(db, { now: T0 });
     expect(stats.certifications).toEqual([
-      { code: "az-104", dates: 2, optIn: 1, within: { 7: 1, 30: 1, 90: 2 }, notBooked: 0, declined: 1, passed: 0, failed: 0, notTaken: 0 },
+      {
+        code: "az-104", dates: 2, optIn: 1, within: { 7: 1, 30: 1, 90: 2 }, notBooked: 0, declined: 1, passed: 0, failed: 0, notTaken: 0,
+        bookedAfterNotBooked: 0, medianDaysToBook: null, freeMocks: 0, noAnswer: 0,
+      },
     ]);
+    expect(stats.booked).toEqual({ count: 0, medianDays: null });
     expect(stats.weeks[0]).toEqual({ start: "2027-03-01", count: 1 });
     expect(stats.weeks.reduce((s, w) => s + w.count, 0)).toBe(2);
     expect(stats.emails.find((e) => e.kind === "exam_prep_1")).toMatchObject({ sent: 1, failed: 0 });
     expect(JSON.stringify(stats)).not.toMatch(/@example\.com/);
   });
-});
 
+  it("counts the « not booked yet » that gave a date later and the median delay, the mock exams finished without an answer, and N1 and N2 (B6)", async () => {
+    await db.examDate.deleteMany({});
+    await db.attempt.deleteMany({});
+    const [a, b, c, d] = [await user(), await user(), await user(), await user({ full: true })];
+    await save(a, { choice: { status: "not_booked" } });
+    await save(a, { choice: { status: "scheduled", date: "2027-04-03" }, now: at(4) });
+    await save(b, { choice: { status: "not_booked" } });
+    await save(b, { choice: { status: "scheduled", date: "2027-04-03" }, now: at(10) });
+    await save(c, { choice: { status: "not_booked" } });
+    // Mock exams finished: c answered, d never did.
+    await playHalf(db, c, new Date("2027-02-20T10:00:00Z"));
+    await playHalf(db, d, new Date("2027-02-20T10:00:00Z"));
+    await playHalf(db, d, new Date("2027-02-21T10:00:00Z"));
+    await drain(at(2, 8));
+    const stats = await examDateStats(db, { now: at(10) });
+    expect(stats.certifications[0]).toMatchObject({ code: "az-104", notBooked: 1, bookedAfterNotBooked: 2, medianDaysToBook: 7, freeMocks: 2, noAnswer: 1 });
+    expect(stats.booked).toEqual({ count: 2, medianDays: 7 });
+    expect(stats.emails.find((e) => e.kind === "exam_nb_1")).toMatchObject({ sent: 1, skipped: 2 });
+    expect(stats.emails.find((e) => e.kind === "exam_nb_2")).toMatchObject({ pending: 1, skipped: 2 });
+    expect(JSON.stringify(stats)).not.toMatch(/@example\.com/);
+  });
+});
