@@ -70,23 +70,28 @@ describe("related certifications", () => {
     for (const code of Object.keys(facts)) {
       const f = examFactsOf(code)!;
       // Prerequisites may come from the course itself (its first chapter), without a web source.
-      const stated = f.price || f.deliveredBy || f.passingScore || f.bookingUrl || f.validityMonths || f.renewal;
+      const stated = f.price || f.deliveredBy || f.validityMonths || f.renewal;
       if (!stated) continue;
       expect(f.lastChecked, code).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(f.sources.length, code).toBeGreaterThan(0);
     }
   });
 
-  it("keeps a passing score with its scale and an official https booking page, or nothing", () => {
+  it("keeps a passing score with its scale and an official https booking page, or nothing; each with its source and check date", () => {
     for (const code of Object.keys(facts)) {
-      const { passingScore: p, bookingUrl } = examFactsOf(code)!;
+      const { passingScore: p, booking } = examFactsOf(code)!;
       if (p) {
         expect(["points", "percent"], code).toContain(p.unit);
         expect(p.value, code).toBeGreaterThan(0);
         expect(p.value, code).toBeLessThan(p.max);
         if (p.unit === "percent") expect(p.max, code).toBe(100);
       }
-      if (bookingUrl) expect(new URL(bookingUrl).protocol, code).toBe("https:");
+      if (booking) expect(new URL(booking.url).protocol, code).toBe("https:");
+      for (const fact of [p, booking]) {
+        if (!fact) continue;
+        expect(new URL(fact.source).protocol, code).toBe("https:");
+        expect(fact.lastChecked, code).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      }
     }
   });
 });

@@ -27,10 +27,20 @@ export function pageTitle(code: string, kind: keyof Titles, key: string, locale:
   return FR_TITLES[code]?.[kind]?.[key] ?? contentTitle;
 }
 
-export interface PassingScore {
+/** Each with the official page it was read on and the day it was checked (the record's own date covers the other facts). */
+interface Checked {
+  source: string;
+  lastChecked: string;
+}
+
+export interface PassingScore extends Checked {
   value: number;
   max: number;
   unit: "points" | "percent";
+}
+
+export interface Booking extends Checked {
+  url: string;
 }
 
 export interface ExamFacts {
@@ -42,8 +52,8 @@ export interface ExamFacts {
    * the vendor does not publish it: the e-mails then compare nothing.
    */
   passingScore: PassingScore | null;
-  /** The official page where the exam is booked (the vendor's, or its test provider's that it links to). */
-  bookingUrl: string | null;
+  /** The official page where the exam is booked: the one the vendor's own "Schedule exam" button opens. */
+  booking: Booking | null;
   validityMonths: number | null;
   renewal: { en: string; fr: string } | null;
   prerequisites: { en: string; fr: string } | null;
@@ -60,7 +70,7 @@ export function examFactsOf(code: string): ExamFacts | null {
 }
 
 /** The fields of ExamFacts a page or an e-mail can show, in the order of the check report. */
-export const EXAM_FACT_FIELDS = ["price", "deliveredBy", "passingScore", "bookingUrl", "validityMonths", "renewal", "prerequisites"] as const;
+export const EXAM_FACT_FIELDS = ["price", "deliveredBy", "passingScore", "booking", "validityMonths", "renewal", "prerequisites"] as const;
 
 const RELATED: Record<string, string[]> = related.related;
 
