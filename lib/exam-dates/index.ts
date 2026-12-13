@@ -94,14 +94,15 @@ type Before = { status: ExamDateStatus; emailsOptIn: boolean; notBookedAt: Date 
 /**
  * The stretch of "not booked yet" (spec B6, D): a new one begins on "not
  * booked yet" after another answer, or after a date given since the last
- * one; a date given during a stretch ends it (bookedAt).
+ * one; a date given right after it (no other answer between) ends it with
+ * bookedAt: only that counts as "not booked, then booked" in the back-office.
  */
 function notBookedStretch(choice: ExamDateChoice["status"], before: Before, now: Date): Pick<Prisma.ExamDateUncheckedCreateInput, "notBookedAt" | "bookedAt"> & { renewed: boolean } {
   if (choice === "not_booked") {
     const renewed = before?.status !== "not_booked" || !before.notBookedAt || !!before.bookedAt;
     return renewed ? { notBookedAt: now, bookedAt: null, renewed } : { renewed };
   }
-  if (choice === "scheduled" && before?.notBookedAt && !before.bookedAt) return { bookedAt: now, renewed: false };
+  if (choice === "scheduled" && before?.status === "not_booked" && before.notBookedAt && !before.bookedAt) return { bookedAt: now, renewed: false };
   return { renewed: false };
 }
 

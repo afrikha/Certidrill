@@ -503,6 +503,14 @@ describe("not booked yet (B6)", () => {
     expect(kinds).toEqual(["exam_nb_1"]);
   });
 
+  it("counts as « not booked, then booked » only a date given right after « not booked yet », not after « I'd rather not say »", async () => {
+    const userId = await user();
+    await notBooked(userId, { optIn: false });
+    await save(userId, { choice: { status: "declined" }, now: at(1) });
+    await save(userId, { choice: { status: "scheduled", date: "2027-04-03" }, now: at(2) });
+    expect(await db.examDate.findFirstOrThrow({ where: { userId } })).toMatchObject({ status: "scheduled", bookedAt: null });
+  });
+
   it("ticking the box later, still not booked, starts N1 two days after", async () => {
     const userId = await user();
     await notBooked(userId, { optIn: false });
