@@ -72,6 +72,9 @@ export interface SaveExamDateResult {
   sendsNow: boolean;
 }
 
+/** The consent fields of an answer. */
+type Consent = Pick<Prisma.ExamDateUncheckedCreateInput, "emailsOptIn" | "optInAt" | "optInLocale" | "optInText" | "optOutAt" | "optOutVia">;
+
 /** Records the user's answer, cancels the e-mails not sent yet and plans them again. */
 export async function saveExamDate(db: PrismaClient, input: SaveExamDateInput): Promise<SaveExamDateResult> {
   const now = input.now ?? new Date();
@@ -90,11 +93,10 @@ export async function saveExamDate(db: PrismaClient, input: SaveExamDateInput): 
   return db.$transaction(async (tx) => {
     const key = { userId_certificationId: { userId: input.userId, certificationId: certification.id } };
     const before = await tx.examDate.findUnique({ where: key, select: { emailsOptIn: true } });
-    const consent = emails
-      ? { emailsOptIn: true, optInAt: now, optInLocale: input.locale, optInText: input.consentText, optOutAt: null, optOutVia: null }
-      : before?.emailsOptIn
-        ? { emailsOptIn: false, optOutAt: now, optOutVia: "form" }
-        : { emailsOptIn: false };
+    // Ticked: the proof of consent. Unticked after a consent: when and how it was withdrawn.
+    let consent: Consent = { emailsOptIn: false };
+    if (emails) consent = { emailsOptIn: true, optInAt: now, optInLocale: input.locale, optInText: input.consentText, optOutAt: null, optOutVia: null };
+    else if (before?.emailsOptIn) consent = { emailsOptIn: false, optOutAt: now, optOutVia: "form" };
     const data = { status: choice.status, examDate: examDate ? dayToDate(examDate) : null, currency: input.currency, source: input.source, ...consent };
     // The upsert (INSERT … ON CONFLICT DO UPDATE) locks the row until the commit: two answers sent at the
     // same moment run one after the other, and the second cancels what the first planned. Keep it before

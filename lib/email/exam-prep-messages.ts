@@ -99,7 +99,7 @@ export function breakdownMessage(c: SeriesContext, mock: MockSummary | null, con
     intro,
     details: mock.domains.map((d) => ({
       label: `${d.title} · ${weight(t, d)}`,
-      value: `${d.score} / ${mock.maxScore}${d.score < mock.passScore ? ` · ${t("examPrepBelowPass")}` : ""}`,
+      value: `${d.score} / ${mock.maxScore}` + (d.score < mock.passScore ? " · " + t("examPrepBelowPass") : ""),
     })),
     ...(weakest && withChapters && { linksTitle: t("examPrepWeakest", weakest), links: weakestLinks(condensed) }),
     button: { label: t("examPrep1Button"), url: mock.correctionUrl },
@@ -116,11 +116,9 @@ export function weakestMessage(c: SeriesContext, mock: Pick<MockSummary, "maxSco
   const subject = t("examPrep2Subject", { certification, domain: w.domain.title });
   const first = w.chapters[0];
   const intro = first ? t("examPrep2Intro", values) : t("examPrep2IntroNoCourse", values);
-  const button = !first
-    ? { label: t("examPrep2Correction"), url: mock.correctionUrl }
-    : first.quizUrl
-      ? { label: t("examPrep2Quiz", { chapter: first.title }), url: first.quizUrl }
-      : { label: t("examPrep2Chapter", { chapter: first.title }), url: first.url };
+  let button = { label: t("examPrep2Correction"), url: mock.correctionUrl };
+  if (first?.quizUrl) button = { label: t("examPrep2Quiz", { chapter: first.title }), url: first.quizUrl };
+  else if (first) button = { label: t("examPrep2Chapter", { chapter: first.title }), url: first.url };
   return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, links: weakestLinks(w), button, notes: [], ...frame(t, c) });
 }
 

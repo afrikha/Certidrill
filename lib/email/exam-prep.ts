@@ -40,7 +40,8 @@ export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: 
   const followUp = row.kind === FOLLOWUP_KIND;
   if (followUp ? daysLeft >= 0 : daysLeft < 1) return null;
 
-  const locale: Locale = exam.optInLocale && isLocale(exam.optInLocale) ? exam.optInLocale : isLocale(row.user.locale) ? row.user.locale : "en";
+  // The language of the interface when the date was given, else the account's.
+  const locale: Locale = [exam.optInLocale, row.user.locale].find((l): l is Locale => !!l && isLocale(l)) ?? "en";
   const code = exam.certification.code;
   const unsubscribe = signToken(UNSUBSCRIBE_PURPOSE, `${exam.id}:${row.kind}`);
   const context: SeriesContext = {
@@ -52,7 +53,7 @@ export async function composeExamDateEmail(db: PrismaClient, row: Row, payload: 
     offer: followUp ? null : await offerLine(db, { userId: exam.userId, certificationId: exam.certification.id, code, currency: exam.currency, now }, link),
   };
   const headers = {
-    "List-Unsubscribe": `<${link(`/api/exam-dates/unsubscribe?t=${encodeURIComponent(unsubscribe)}`)}>`,
+    "List-Unsubscribe": "<" + link("/api/exam-dates/unsubscribe?t=" + encodeURIComponent(unsubscribe)) + ">",
     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
   };
   const startUrl = link(`/dashboard?certification=${encodeURIComponent(code)}#new-exam`);

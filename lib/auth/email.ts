@@ -161,10 +161,13 @@ export function render({ locale, subject, preheader, heading, intro, details = [
       ]
     : [];
   // Several answers (an e-mail asking a question): buttons that wrap to the next line on a phone.
+  const pillPrimary = "background:" + BRAND + ";color:#ffffff";
+  const pillOther = "color:" + BRAND;
   const pill = (b: { label: string; url: string }, primary: boolean) =>
-    `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;font-size:15px;font-weight:600;text-decoration:none;border:2px solid ${BRAND};border-radius:8px;${primary ? `background:${BRAND};color:#ffffff` : `color:${BRAND}`}">${escapeHtml(b.label)}</a>`;
+    `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;font-size:15px;font-weight:600;text-decoration:none;border:2px solid ${BRAND};border-radius:8px;${primary ? pillPrimary : pillOther}">${escapeHtml(b.label)}</a>`;
+  const pills = [pill(button, true), ...moreButtons.map((b) => pill(b, false))].join("");
   const buttons = moreButtons.length
-    ? [`<div style="margin:0 0 -8px">${[pill(button, true), ...moreButtons.map((b) => pill(b, false))].join("")}</div>`]
+    ? [`<div style="margin:0 0 -8px">${pills}</div>`]
     : [
         '<table role="presentation" cellpadding="0" cellspacing="0"><tr>',
         `<td style="border-radius:8px;background:${BRAND}"><a href="${link}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escapeHtml(button.label)}</a></td>`,

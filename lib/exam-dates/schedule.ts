@@ -50,7 +50,7 @@ export function planEmails({ today, examDate, sent = {} }: { today: string; exam
   }
 
   // Never the day of an e-mail already sent, never two the same day, never on or after the exam day.
-  let previous = Object.values(sent).sort().at(-1) ?? "";
+  let previous = Object.values(sent).sort((a, b) => a.localeCompare(b)).at(-1) ?? "";
   const planned: PlannedEmail[] = [];
   for (const e of wanted.filter((w) => !sent[w.number]).sort((a, b) => a.day.localeCompare(b.day) || a.number - b.number)) {
     const now = e.number === 1;
