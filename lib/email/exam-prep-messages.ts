@@ -216,7 +216,7 @@ export function notBookedFirstMessage(c: NotBookedContext, mock: { scaledScore: 
     const subject = t("examNotBooked1NoMockSubject", { certification });
     const intro = t("examNotBooked1NoMockIntro", { certification });
     const more = [book, dateButton].filter((b) => !!b);
-    return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, button: { label: t("examPrepStartMock"), url: c.startUrl }, moreButtons: more, notes: [], ...frame(t, c, "examNotBookedWhy") });
+    return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, button: { label: t("examPrepStartMock"), url: c.startUrl }, moreButtons: more, notes: [], site: c.dateUrl, ...frame(t, c, "examNotBookedWhy") });
   }
   const subject = t("examNotBooked1Subject", { certification });
   const intro = t("examNotBooked1Intro", { certification });
@@ -228,12 +228,15 @@ export function notBookedFirstMessage(c: NotBookedContext, mock: { scaledScore: 
     heading: subject,
     intro,
     details: domainRows(t, mock.domains, mock.maxScore),
-    button: book ?? dateButton,
-    moreButtons: book ? [dateButton] : [],
-    notes: [
+    // Then, before the links (spec B6): the indication against the official passing score and the weakest domain.
+    paragraphs: [
       ...comparison(t, c, percentOf(mock.scaledScore, mock.maxScore)),
       ...(weakest ? [t("examNotBookedWeakest", { domain: weakest.title, score: percentOf(weakest.score, mock.maxScore) })] : []),
     ],
+    button: book ?? dateButton,
+    moreButtons: book ? [dateButton] : [],
+    site: c.dateUrl,
+    notes: [],
     ...frame(t, c, "examNotBookedWhy"),
   });
 }
@@ -259,5 +262,5 @@ export function notBookedSecondMessage(c: NotBookedContext, mocks: { last: { sca
     const first = percentOf(mocks.first.scaledScore, mocks.first.maxScore);
     details.push({ label: t("examNotBookedFree"), value: percent(t, first) }, { label: t("examNotBookedChange"), value: t("examNotBookedPoints", { points: Math.abs(last - first), signed: signed(last - first) }) });
   }
-  return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, details, button: dateButton, notes: comparison(t, c, last), ...frame(t, c, "examNotBookedWhy") });
+  return render({ locale: c.locale, subject, preheader: intro, heading: subject, intro, details, paragraphs: comparison(t, c, last), button: dateButton, notes: [], ...frame(t, c, "examNotBookedWhy") });
 }

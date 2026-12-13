@@ -175,6 +175,9 @@ describe("not booked yet (B6)", () => {
     expect(m.text).toContain("Your mock exam score: 66%. Passing score of the official exam: 700 (out of 1,000). The two don't compare exactly, but the gap gives you an idea of the work left.");
     expect(m.text).toContain("Your weakest domain: Networking (54%).");
     expect(m.text).toContain("Book the exam (Pearson VUE): https://learn.microsoft.com/schedule");
+    // The logo and the footer stay on the site, not on the booking page the main button opens.
+    expect(m.html).toContain('<a href="https://certidrill.test" style="color:');
+    expect(m.html).not.toContain(">learn.microsoft.com<");
     expect(m.text).toContain(`Save my date on Certidrill: ${base}/dashboard?certification=az-104#exam-date`);
     expect(m.text).toContain("You get this e-mail because you told Certidrill your AZ-104 exam is not booked yet.");
     expect(m.text).not.toMatch(/below the pass mark|predict/i);
@@ -183,12 +186,12 @@ describe("not booked yet (B6)", () => {
   it("N1 in French, word for word as the spec says", () => {
     const m = notBookedFirstMessage(nb({ locale: "fr" }), free);
     // French groups thousands with a narrow no-break space.
-    expect(m.text.replaceAll("\u202f", " ")).toContain(
+    expect(m.text.replaceAll(/[\u202f\u00a0]/g, " ")).toContain(
       "Votre score à l'examen blanc : 66 %. Seuil de réussite de l'examen officiel : 700 (sur 1 000). Les deux ne se comparent pas exactement, mais l'écart vous donne une idée du travail restant.",
     );
-    expect(m.text).toContain("Networking · 15 à 20 % de l'examen : 54 %");
+    expect(m.text).toContain("Networking · 15 à 20 % de l'examen : 54\u00a0%");
     const percent = notBookedFirstMessage(nb({ locale: "fr", passingScore: { value: 66, max: 100, unit: "percent", source: "https://x", lastChecked: "2026-12-13" } }), free);
-    expect(percent.text).toContain("Seuil de réussite de l'examen officiel : 66 % (en pourcentage).");
+    expect(percent.text).toContain("Seuil de réussite de l'examen officiel : 66\u00a0% (en pourcentage).");
   });
 
   it("N1 for a certification without a passing score in the referential: the scores by domain only, no comparison; no booking page, the date link only", () => {

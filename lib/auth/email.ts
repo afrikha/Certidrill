@@ -87,10 +87,14 @@ export interface Layout {
   intro: string;
   /** A summary shown in a box under the intro (certification, amount, dates). */
   details?: { label: string; value: string }[];
+  /** Short paragraphs under the summary, before the links and the button (what the summary means). */
+  paragraphs?: string[];
   /** Links listed under the summary (chapters to review), after a sentence of their own. */
   linksTitle?: string;
   links?: { label: string; url: string }[];
   button: { label: string; url: string };
+  /** An address of the site, for the logo and the footer, when the button leads elsewhere (an official booking page). Default: the button's. */
+  site?: string;
   /** Other answers, as plain buttons next to the main one (an e-mail asking a question). */
   moreButtons?: { label: string; url: string }[];
   /** Short paragraphs under the button (expiry, what to do if unexpected). */
@@ -145,6 +149,11 @@ function summaryHtml(details: NonNullable<Layout["details"]>): string[] {
     }),
     "</table>",
   ];
+}
+
+/** Paragraphs under the summary, before the links and the button. */
+function paragraphsHtml(paragraphs: string[]): string[] {
+  return paragraphs.map((p) => `<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#334155">${escapeHtml(p)}</p>`);
 }
 
 /** The links under the summary, after their sentence. */
@@ -217,10 +226,11 @@ function footerHtml(why: string | undefined, unsubscribe: Layout["unsubscribe"],
 }
 
 /** The plain text version, in the order of the HTML. */
-function textOf({ intro, details = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe }: Layout, colon: string): string {
+function textOf({ intro, details = [], paragraphs = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe }: Layout, colon: string): string {
   return [
     intro,
     ...(details.length ? ["", ...details.map((d) => `${d.label}${colon} ${d.value}`)] : []),
+    ...paragraphs.flatMap((p) => ["", p]),
     ...(links.length ? ["", ...(linksTitle ? [linksTitle] : []), ...links.map((l) => `- ${l.label}${colon} ${l.url}`)] : []),
     "",
     ...(moreButtons.length ? [button, ...moreButtons].map((b) => `${b.label}${colon} ${b.url}`) : [button.url]),
@@ -233,11 +243,11 @@ function textOf({ intro, details = [], linksTitle, links = [], button, moreButto
 }
 
 export function render(layout: Layout): EmailMessage {
-  const { locale, subject, preheader, heading, intro, details = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe, fallback } = layout;
+  const { locale, subject, preheader, heading, intro, details = [], paragraphs = [], linksTitle, links = [], button, moreButtons = [], notes, aside, legal = [], why, unsubscribe, fallback } = layout;
   const lang = isLocale(locale) ? locale : defaultLocale;
   // French puts a space before a colon.
   const colon = lang === "fr" ? " :" : ":";
-  const target = new URL(button.url);
+  const target = new URL(layout.site ?? button.url);
   const home = escapeHtml(target.origin);
   const site = escapeHtml(target.host);
   const { buttons, fallbackLinks } = buttonsHtml(button, moreButtons, colon);
@@ -254,6 +264,7 @@ export function render(layout: Layout): EmailMessage {
     `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;font-weight:700;color:${INK}">${escapeHtml(heading)}</h1>`,
     `<p style="margin:0 0 28px;font-size:16px;line-height:1.6;color:#334155">${escapeHtml(intro)}</p>`,
     ...summaryHtml(details),
+    ...paragraphsHtml(paragraphs),
     ...linksHtml(linksTitle, links),
     ...buttons,
     ...notesHtml(notes, aside),
