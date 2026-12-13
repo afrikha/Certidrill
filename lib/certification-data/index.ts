@@ -4,8 +4,9 @@
  * - fr-titles.json: French titles of the domains, modules and chapters of an
  *   exam offered in English only, for its French public page;
  * - exam-facts.json: facts about the real exam (price, test provider,
- *   validity, renewal, prerequisites), only as a source states them, with the
- *   date they were checked: a value missing here is not shown;
+ *   passing score, booking page, validity, renewal, prerequisites), only as
+ *   an official source states them, with the date they were checked: a value
+ *   missing here is not shown, never guessed;
  * - related.json: the related certifications a page links to.
  */
 import frTitles from "./fr-titles.json";
@@ -26,9 +27,23 @@ export function pageTitle(code: string, kind: keyof Titles, key: string, locale:
   return FR_TITLES[code]?.[kind]?.[key] ?? contentTitle;
 }
 
+export interface PassingScore {
+  value: number;
+  max: number;
+  unit: "points" | "percent";
+}
+
 export interface ExamFacts {
   price: { amount: number; currency: string } | null;
   deliveredBy: string | null;
+  /**
+   * The passing score of the real exam as the vendor publishes it: `value`
+   * out of `max` points, or `value` % (unit "percent", max 100). Null when
+   * the vendor does not publish it: the e-mails then compare nothing.
+   */
+  passingScore: PassingScore | null;
+  /** The official page where the exam is booked (the vendor's, or its test provider's that it links to). */
+  bookingUrl: string | null;
   validityMonths: number | null;
   renewal: { en: string; fr: string } | null;
   prerequisites: { en: string; fr: string } | null;
@@ -37,15 +52,15 @@ export interface ExamFacts {
   sources: string[];
 }
 
-const FACTS: Record<string, ExamFacts> = examFacts;
+const FACTS = examFacts as Record<string, ExamFacts>;
 
 /** The facts known about the real exam of a certification (all null when none). */
 export function examFactsOf(code: string): ExamFacts | null {
   return FACTS[code] ?? null;
 }
 
-/** The fields of ExamFacts a page can show, in the order of the check report. */
-export const EXAM_FACT_FIELDS = ["price", "deliveredBy", "validityMonths", "renewal", "prerequisites"] as const;
+/** The fields of ExamFacts a page or an e-mail can show, in the order of the check report. */
+export const EXAM_FACT_FIELDS = ["price", "deliveredBy", "passingScore", "bookingUrl", "validityMonths", "renewal", "prerequisites"] as const;
 
 const RELATED: Record<string, string[]> = related.related;
 
