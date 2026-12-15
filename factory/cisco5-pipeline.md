@@ -79,6 +79,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-2c | done: 46 questions, single 33 / multi 8 / dragdrop 3 / ordering 2, difficulty 10/24/12, 11 exhibits (GUI topic), validate 0 problems, all draft |
 | FIX-sise-bank-policy | done: 16 of 171 questions changed, validate 0 problems, all draft |
 | Q-dccor-3a | done: 54 questions (3.1.1-3.1.9 6 each), single 39 / multi 9 / dragdrop 4 / ordering 2, difficulty 13/28/13, 18 exhibits, validate 0 problems, all draft; one assembled exhibit flagged for FIX |
+| FIX-sise-bank-profiler | done: 4 of 102 questions changed, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
