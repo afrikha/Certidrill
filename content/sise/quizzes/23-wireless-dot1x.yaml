@@ -1,0 +1,346 @@
+chapter: 23-wireless-dot1x
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sise-qz-23-01
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network engineer explains to a new colleague why the CORP SSID of WLC1, which authenticates its users with 802.1X against ISE1, is configured with WPA2-Enterprise or WPA3-Enterprise security.
+
+        Which statement explains the link between 802.1X and the Enterprise security mode?
+    body:
+      options:
+        - { id: a, text: { en: "ISE1 receives the client's data traffic and encrypts it, which only Enterprise modes forward to the RADIUS server." } }
+        - { id: b, text: { en: "802.1X needs Protected Management Frames to carry EAP, and only Enterprise modes turn on Protected Management Frames." } }
+        - { id: c, text: { en: "The successful EAP method produces keying material that ISE1 sends to WLC1, so the controller and client can derive the encryption keys." } }
+        - { id: d, text: { en: "WLC1 uses the RADIUS shared secret that it shares with ISE1 as the pre-shared key that encrypts the client's traffic." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          On an 802.1X SSID the EAP method runs between the client and ISE1, and its success yields a master session key on both ends. ISE1 sends that keying material to WLC1 in the Access-Accept (the MS-MPPE key attributes), and the controller and client use it to set up the WPA2 or WPA3 encryption keys. That is why 802.1X always goes with an Enterprise security mode.
+      options:
+        a: { en: "ISE1 never carries client data traffic: it only answers RADIUS. The controller and the client encrypt the traffic on the air." }
+        b: { en: "EAP does not depend on Protected Management Frames. PMF is mandatory for every WPA3 mode, including WPA3-Personal, so it is not what ties 802.1X to Enterprise mode." }
+        d: { en: "The RADIUS shared secret protects the RADIUS exchange between WLC1 and ISE1. It is never used as a key for client traffic, and a pre-shared key is what Personal modes use instead of 802.1X." }
+    references:
+      - title: "RFC 3579: RADIUS (Remote Authentication Dial In User Service) Support For Extensible Authentication Protocol (EAP)"
+        url: https://www.rfc-editor.org/rfc/rfc3579.html
+      - title: "Configure Dynamic VLAN Assignment with ISE and Catalyst 9800 Wireless LAN Controller - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless-mobility/wlan-security/217043-configure-dynamic-vlan-assignment-with-c.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sise-qz-23-02
+    objective: "2.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Field technicians at a utility company will join the OPS SSID of WLC1 with rugged tablets. Each technician authenticates with a one-time password from a hardware token, which ISE1 checks against the token server. The tablet supplicant sends the one-time password in clear text inside a TLS tunnel built from the ISE1 certificate, and it supports no inner EAP method.
+
+        Which method must the Allowed Protocols service of the OPS policy set allow?
+    body:
+      options:
+        - { id: a, text: { en: "PEAP with the EAP-MS-CHAPv2 inner method" } }
+        - { id: b, text: { en: "EAP-TTLS with the PAP/ASCII inner method" } }
+        - { id: c, text: { en: "EAP-TLS with a client certificate on each tablet" } }
+        - { id: d, text: { en: "EAP-MD5 with the token code as the password" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          EAP-TTLS builds a TLS tunnel from the ISE certificate and can carry non-EAP inner methods such as PAP/ASCII, so a supplicant can send the one-time password as a cleartext password protected by the tunnel. Cisco documents EAP-TTLS with PAP for token and OTP-based authentication.
+      options:
+        a: { en: "PEAP's inner methods are EAP methods (EAP-MS-CHAPv2, EAP-GTC, EAP-TLS). EAP-MS-CHAPv2 sends a challenge-response, not the cleartext password that the tablets send." }
+        c: { en: "EAP-TLS authenticates with a client certificate and carries no password, so the token code could not be checked." }
+        d: { en: "EAP-MD5 has no tunnel and does not authenticate the server, so it does not match a supplicant that sends its password inside a TLS tunnel." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sise-qz-23-03
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        WLC1 (10.10.10.5), a Cisco 9800 Series wireless controller, serves two 802.1X SSIDs, CORP and OPS, both with PEAP. All their requests currently match CORP-SET, an ISE1 policy set whose condition is Wireless_802.1X. OPS now needs its own Allowed Protocols service and rules, so the engineer inserts a new policy set, OPS-SET, above CORP-SET. CORP clients must keep matching CORP-SET.
+
+        Which condition should OPS-SET use?
+    body:
+      options:
+        - { id: a, text: { en: "Wireless_802.1X" } }
+        - { id: b, text: { en: "Radius:NAS-IP-Address EQUALS 10.10.10.5" } }
+        - { id: c, text: { en: "Radius:Calling-Station-ID ENDS_WITH OPS" } }
+        - { id: d, text: { en: "Radius:Called-Station-ID ENDS_WITH OPS" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The 9800 controller sends the SSID at the end of the Called-Station-ID attribute, so Called-Station-ID ENDS_WITH OPS matches only requests from the OPS SSID. Policy sets are evaluated from the top, so OPS requests stop at OPS-SET and CORP requests, which do not match it, still reach CORP-SET.
+      options:
+        a: { en: "Wireless_802.1X matches the 802.1X requests of both SSIDs; placed above CORP-SET, it would take the CORP clients too." }
+        b: { en: "Both SSIDs are served by the same controller, so its NAS-IP-Address is the same in CORP and OPS requests." }
+        c: { en: "Calling-Station-ID carries the client's MAC address, not the SSID, so this condition would match no OPS request." }
+    references:
+      - title: "Configure 802.1X Authentication on Catalyst 9800 Wireless Controller Series - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213919-configure-802-1x-authentication-on-catal.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sise-qz-23-04
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On the CORP SSID, company laptops authenticate with EAP-TLS and employee phones authenticate with PEAP and EAP-MS-CHAPv2. In the CORP policy set of ISE1, the engineer adds an authentication rule above the default rule. The new rule must catch only the laptop requests and send them to an identity source sequence that contains a certificate authentication profile; the default rule keeps sending the phone requests to the Active Directory join point.
+
+        Which condition should the new authentication rule use?
+    body:
+      options:
+        - { id: a, text: { en: "EAP-MSCHAPv2 (Network Access EapAuthentication EQUALS EAP-MSCHAPv2)" } }
+        - { id: b, text: { en: "Wireless_802.1X (Normalized Radius RadiusFlowType EQUALS Wireless802_1x)" } }
+        - { id: c, text: { en: "EAP-TLS (Network Access EapAuthentication EQUALS EAP-TLS)" } }
+        - { id: d, text: { en: "Network_Access_Authentication_Passed (Network Access AuthenticationStatus EQUALS AuthenticationPassed)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The predefined EAP-TLS smart condition tests the EAP method used for authentication, and Network Access EapAuthentication can be used in authentication rules. It matches the laptops' EAP-TLS requests only, so they reach the certificate authentication profile, while PEAP requests fall through to the default rule and the AD join point.
+      options:
+        a: { en: "EAP-MSCHAPv2 matches the inner method of the phones' PEAP sessions, the opposite of the requests the rule must catch." }
+        b: { en: "Both the laptops and the phones send wireless 802.1X requests, so this condition would send the PEAP phones to the certificate profile as well." }
+        d: { en: "AuthenticationStatus is the result of authentication, so it is used in authorization rules; it cannot select the identity source of the request that is being authenticated." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sise-qz-23-05
+    objective: "2.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        ISE1 runs Cisco ISE 3.5 and is joined to an Active Directory domain whose domain controllers all run Windows Server 2025 with their default security settings. Employees connect to the CORP SSID with PEAP and EAP-MS-CHAPv2. The help desk asks that users whose password has expired be able to set a new one at the Wi-Fi prompt.
+
+        What should the engineer tell the help desk?
+    body:
+      options:
+        - { id: a, text: { en: "Check Allow Password Change under the EAP-MS-CHAPv2 inner method of PEAP; the domain controllers then accept the change." } }
+        - { id: b, text: { en: "Switch the inner method to EAP-GTC and check its Allow Password Change; these domain controllers accept changes made through EAP-GTC." } }
+        - { id: c, text: { en: "Set Retry Attempts to 3 under EAP-MS-CHAPv2 so that ISE1 asks for a new password after the expired one is refused." } }
+        - { id: d, text: { en: "Leave Allow Password Change disabled; these domain controllers deny password changes made through EAP-MS-CHAPv2 by default." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ISE 3.5 can join Windows Server 2025 domains without changes on the domain controllers, but with their default security settings those controllers deny password change requests initiated through EAP-MS-CHAPv2 (and EAP-GTC). For that reason Allow Password Change is disabled by default in ISE 3.5, and users with an expired password must change it another way.
+      options:
+        a: { en: "Enabling the setting on ISE1 does not change the domain controllers' default behavior: they still deny password changes over EAP-MS-CHAPv2." }
+        b: { en: "Cisco states that Windows Server 2025 domain controllers also deny password changes initiated through EAP-GTC." }
+        c: { en: "Retry Attempts only sets how many times ISE1 asks for credentials before returning a failure; it does not offer a password change." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sise-qz-23-06
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A laptop joins the CORP SSID served by WLC1, a Cisco 9800 Series wireless controller with access points in local mode. It authenticates with PEAP and EAP-MS-CHAPv2 against ISE1, which checks the password in Active Directory and places the laptop in VLAN 30. No Change of Authorization is involved.
+
+        Which five events occur, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: coa, text: { en: "ISE1 sends WLC1 a CoA-Request that carries the VLAN 30 attributes for the new session." } }
+        - { id: tunnel, text: { en: "The laptop validates the ISE1 server certificate, then runs EAP-MS-CHAPv2 inside the tunnel over further Access-Request and Access-Challenge round trips." } }
+        - { id: identity, text: { en: "After the laptop associates, WLC1 sends it an EAP-Request/Identity, and the laptop answers with an EAP-Response/Identity." } }
+        - { id: accept, text: { en: "ISE1 evaluates the authorization policy and sends an Access-Accept with EAP-Success, the VLAN attributes and the keying material." } }
+        - { id: apreq, text: { en: "AP1 sends ISE1 an Access-Request for the laptop, signed with the shared secret of AP1." } }
+        - { id: request, text: { en: "WLC1 sends ISE1 an Access-Request whose EAP-Message attribute carries the EAP-Response/Identity." } }
+        - { id: negotiate, text: { en: "ISE1 selects the policy set and its Allowed Protocols service, and ISE1 and the laptop agree on PEAP through Access-Challenge exchanges." } }
+    answer:
+      sequence: [identity, request, negotiate, tunnel, accept]
+    explanation:
+      correct:
+        en: |
+          The controller, as authenticator, starts EAP with an Identity request and relays the answer to ISE1 inside the EAP-Message attribute of an Access-Request. ISE1 matches the policy set, whose Allowed Protocols service decides which methods it can propose, and answers each step with an Access-Challenge until the PEAP tunnel and its inner EAP-MS-CHAPv2 exchange are complete. Only then does ISE1 run the authorization policy and end the exchange with an Access-Accept carrying EAP-Success, the VLAN attributes and the keying material.
+      options:
+        coa: { en: "The VLAN is part of the Access-Accept. A CoA-Request changes an existing session later and is not part of the initial authentication." }
+        apreq: { en: "In local mode the access point is not a RADIUS client: WLC1 relays EAP and is the network device that ISE1 knows." }
+    references:
+      - title: "RFC 3579: RADIUS (Remote Authentication Dial In User Service) Support For Extensible Authentication Protocol (EAP)"
+        url: https://www.rfc-editor.org/rfc/rfc3579.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sise-qz-23-07
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Users report that the CORP SSID is missing in one building. On WLC1, a Cisco 9800 Series wireless controller, the CORP WLAN is mapped to the CORP-POLICY policy profile in the CORP-TAG policy tag, and the 802.1X method list points to a server group that contains ISE1. Before changing anything, the engineer wants each of the four answers below from the CLI of WLC1.
+
+        Match each answer the engineer needs with the command that provides it. Each command can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: aptag, text: { en: "show ap tag summary" } }
+        - { id: tagdet, text: { en: "show wireless tag policy detailed CORP-TAG" } }
+        - { id: aaasrv, text: { en: "show aaa servers" } }
+        - { id: runaaa, text: { en: "show run aaa" } }
+        - { id: wlansum, text: { en: "show wlan summary" } }
+        - { id: profdet, text: { en: "show wireless profile policy detailed CORP-POLICY" } }
+      targets:
+        - { id: t1, text: { en: "Which policy tag each access point that joined WLC1 has received" } }
+        - { id: t2, text: { en: "Which policy profile the CORP WLAN is mapped to inside CORP-TAG" } }
+        - { id: t3, text: { en: "Whether WLC1 currently considers ISE1 up or dead" } }
+        - { id: t4, text: { en: "The configured RADIUS server, server group and 802.1X method list lines" } }
+    answer:
+      mapping: { t1: aptag, t2: tagdet, t3: aaasrv, t4: runaaa }
+    explanation:
+      correct:
+        en: |
+          show ap tag summary lists the tags assigned to the joined access points, which shows the APs of the building that did not receive CORP-TAG. show wireless tag policy detailed CORP-TAG shows the WLAN-to-policy-profile mappings of that tag. show aaa servers reports the state of each RADIUS server (for example current UP), and show run aaa displays the AAA configuration: servers, server groups and method lists.
+      options:
+        wlansum: { en: "show wlan summary lists the WLANs and their status; it shows neither the tags of the access points nor the mappings inside a policy tag." }
+        profdet: { en: "This command details the settings of the policy profile itself (VLAN, AAA override and others), not which tag uses it or which APs carry that tag." }
+    references:
+      - title: "Configure 802.1X Authentication on Catalyst 9800 Wireless Controller Series - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213919-configure-802-1x-authentication-on-catal.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sise-qz-23-08
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On ISE1, the CORP-SET policy set (CORP SSID) and the WIRED-SET policy set (wired 802.1X and MAB) both use the Default Network Access service. A new security baseline requires that, on the CORP SSID only, ISE1 accept EAP-TLS and PEAP with EAP-MS-CHAPv2 and refuse every other protocol, such as PAP/ASCII and EAP-MD5. WIRED-SET must keep exactly the protocols it uses today.
+
+        Which two actions should the engineer perform? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Uncheck Allow PAP/ASCII and Allow EAP-MD5 in the Default Network Access service." } }
+        - { id: b, text: { en: "Create an Allowed Protocols service that allows only EAP-TLS and PEAP with the EAP-MS-CHAPv2 inner method." } }
+        - { id: c, text: { en: "Set the Preferred EAP Protocol of the Default Network Access service to EAP-TLS." } }
+        - { id: d, text: { en: "Select the new service in the Allowed Protocols/Server Sequence column of CORP-SET." } }
+        - { id: e, text: { en: "Check Require Message Authenticator for all RADIUS Requests in the Default Network Access service." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The protocols that ISE accepts are those of the Allowed Protocols service selected by the matched policy set. A dedicated service that allows only EAP-TLS and PEAP with EAP-MS-CHAPv2, selected in CORP-SET, makes ISE1 refuse every other protocol on the CORP SSID, while WIRED-SET keeps Default Network Access unchanged.
+      options:
+        a: { en: "Default Network Access is shared with WIRED-SET, so editing it would change the wired protocols, which the baseline forbids; it would also leave other methods, such as EAP-FAST and EAP-TTLS, allowed on CORP." }
+        c: { en: "The Preferred EAP Protocol is only the method ISE proposes first; the other allowed methods are still accepted, and the change would also touch WIRED-SET. EAP-TLS is already proposed first when no preference is set." }
+        e: { en: "Requiring the Message-Authenticator protects against spoofed or altered Access-Requests; it does not remove any authentication protocol, and it would change WIRED-SET too." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sise-qz-23-09
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An employee connects to the CORP SSID of WLC1, a Cisco 9800 Series wireless controller. The CORP-POLICY policy profile sets VLAN 20. The engineer collects a RadioActive trace for the client; the exhibit shows an excerpt.
+
+        Which three statements about the exhibit are true? Choose three.
+    exhibits:
+      - id: trace
+        title: { en: "WLC1 RadioActive trace (excerpt)" }
+        body: |
+          ```text
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS: Received from id 1812/18 10.10.10.21:0, Access-Accept, len 340
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:  User-Name           [1]     6   "jdoe"
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:  Class               [25]    54  ...
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:  Tunnel-Type         [64]     6  VLAN                   [13]
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:  Tunnel-Medium-Type  [65]     6  ALL_802                [6]
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:  EAP-Message         [79]     6  ...
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:  Tunnel-Private-Group-Id[81]     5  "30"
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:   MS-MPPE-Send-Key   [16]    52  *
+          2026/12/14 10:41:07.112 {wncd_x_R0-0}{1}: [radius] [21877]: (info): RADIUS:   MS-MPPE-Recv-Key   [17]    52  *
+          2026/12/14 10:41:07.114 {wncd_x_R0-0}{1}: [eap-auth] [21877]: (info): SUCCESS for EAP method name: PEAP on handle 0x0C000011
+          2026/12/14 10:41:08.530 {wncd_x_R0-0}{1}: [aaa-attr-inf] [21877]: (info): [ Applied attribute :tunnel-private-group-id   1 "30" ]
+          2026/12/14 10:41:08.530 {wncd_x_R0-0}{1}: [auth-mgr-feat_wireless] [21877]: (info): [0000.0000.0000:unknown] AAA override is enabled under policy profile
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The packet is an Access-Challenge, so the PEAP exchange between the client and ISE1 is not finished yet." } }
+        - { id: b, text: { en: "ISE1 accepted the client after a successful PEAP authentication of the user jdoe." } }
+        - { id: c, text: { en: "WLC1 ignores the VLAN, because Tunnel-Private-Group-Id carries it as a string instead of an integer." } }
+        - { id: d, text: { en: "Because AAA override is enabled, the client is placed in VLAN 30 instead of the VLAN set in CORP-POLICY." } }
+        - { id: e, text: { en: "The VLAN arrives as Cisco AV pairs, which WLC1 applies only because NAC is enabled on CORP-POLICY." } }
+        - { id: f, text: { en: "The MS-MPPE key attributes carry the keying material that WLC1 needs to set up the encryption of the client's traffic." } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          The first line shows an Access-Accept from ISE1, and the eap-auth line reports success for the PEAP method. The three IETF tunnel attributes 64, 65 and 81 assign VLAN 30, and the last lines show that WLC1 applied it because AAA override is enabled under the policy profile, which overrides the profile's VLAN 20. The MS-MPPE-Send-Key and MS-MPPE-Recv-Key attributes deliver the keying material derived by the EAP method, which the controller needs to protect the client's traffic.
+      options:
+        a: { en: "The trace says Access-Accept, and the EAP method is reported as successful: the exchange is over." }
+        c: { en: "Tunnel-Private-Group-ID is a string attribute, so a VLAN ID is always encoded as a string; the trace shows WLC1 applying it." }
+        e: { en: "The VLAN uses the IETF tunnel attributes 64, 65 and 81, not Cisco AV pairs. NAC on the policy profile is for redirect attributes; AAA override is what lets the VLAN apply." }
+    references:
+      - title: "Configure Dynamic VLAN Assignment with ISE and Catalyst 9800 Wireless LAN Controller - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless-mobility/wlan-security/217043-configure-dynamic-vlan-assignment-with-c.html
+      - title: "RFC 3580: IEEE 802.1X Remote Authentication Dial In User Service (RADIUS) Usage Guidelines"
+        url: https://www.rfc-editor.org/rfc/rfc3580.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sise-qz-23-10
+    objective: "2.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Example Corp serves the CORP SSID from two Cisco 9800 Series wireless controllers with access points in local mode: WLC1 at headquarters and WLC2 at the branch. Both send RADIUS to ISE1, and both CORP policy profiles have AAA override enabled. Staff must be placed in VLAN 20 at headquarters and VLAN 120 at the branch; contractors in VLAN 30 at headquarters and VLAN 130 at the branch. The security team requires one authorization rule and one authorization profile per user type, with no condition on location or network device.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep VLAN IDs 20 and 30 in the two profiles, and set vlan 120 in the CORP policy profile of WLC2 so that WLC2 uses it for IDs it lacks." } }
+        - { id: b, text: { en: "Keep VLAN IDs 20 and 30 in the two profiles, remove AAA override from the CORP policy profile of WLC2, and set vlan 120 in that profile." } }
+        - { id: c, text: { en: "Give the staff VLANs the name STAFF and the contractor VLANs the name CONTRACTOR on both controllers, and return those names in the two profiles." } }
+        - { id: d, text: { en: "Return the Airespace ACL Names STAFF and CONTRACTOR, and create ACLs with those names on both controllers for each group's subnets." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The 9800 accepts either a VLAN ID or a VLAN name in Tunnel-Private-Group-ID (attribute 81), and the VLAN field of an ISE authorization profile accepts a string. If each controller names its local staff and contractor VLANs identically, one profile per user type returns the same name everywhere and each controller maps it to its own VLAN ID, which meets the single-rule, single-profile requirement.
+      options:
+        a: { en: "The VLAN that ISE returns must exist on the controller; nothing in the policy profile translates an unknown VLAN ID 20 or 30 into VLAN 120 or 130." }
+        b: { en: "Without AAA override, WLC2 ignores the ISE VLAN and puts every CORP client, staff and contractors alike, in VLAN 120, so contractors would not reach VLAN 130." }
+        d: { en: "An Airespace ACL Name applies a locally defined ACL to the client; it does not move the client to another VLAN." }
+    references:
+      - title: "Configure 802.1X Authentication on Catalyst 9800 Wireless Controller Series - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213919-configure-802-1x-authentication-on-catal.html
+      - title: "Configure Dynamic VLAN Assignment with ISE and Catalyst 9800 Wireless LAN Controller - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless-mobility/wlan-security/217043-configure-dynamic-vlan-assignment-with-c.html
