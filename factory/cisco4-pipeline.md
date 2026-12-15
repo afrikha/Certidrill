@@ -107,6 +107,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-24 (quiz) | 10 questions (2.5.1 ×5, 2.6.1 ×5 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | FIX-enarsi-course-3 | ch33, 34, 41-44, 46 corrigés ; ch45, quiz 33-46 et profil sans changement ; 1 explication de la banque corrigée (enarsi-4c-sla-multi-verify-commands) ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 | FIX-enarsi-course-2 | ch17, 18, 19, 21, 22, 23, 31 corrigés ; ch32 et les 8 quiz sans changement ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
+| QZ-scor-32 (quiz) | 10 questions (3.4.1 ×6, 3.6.1 ×4 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -194,3 +195,9 @@ Les chapitres 34, 43, 44 et 46 font environ 2 260 à 2 450 mots.
 - mode d'allocation des labels VPN : aucune valeur par défaut n'est énoncée ;
 - dans le chapitre 32 : « un second `ip access-group` remplace le premier » et « `established` = ACK ou RST » restent sans citation Cisco.
 Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code) dépassent la cible de 2 200 mots.
+- QZ-scor-32 (pour FIX-scor-course ch32) :
+- Le livre blanc Multicloud Defense décrit un troisième modèle, « combined », absent du chapitre : l'ajouter.
+- Préciser que l'IPS et le DLP exigent le mode proxy, et que le mode forwarding sert surtout à l'est-ouest et au filtrage de sortie.
+- La phrase CWPP/CNAPP du chapitre est sourcée sur Microsoft Learn, un chemin non accepté par lib/vendors.ts : la resourcer ou la retirer.
+- Le datasheet Secure Workload ajoute une étape de décommissionnement des politiques.
+- Pour la relecture humaine : les questions Q2, Q7 et Q10 sont proches des questions d'examen blanc scor-3b-mcd-egress-forwarding et scor-3b-mcd-proxy-required.
