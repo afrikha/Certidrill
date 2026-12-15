@@ -31,6 +31,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-1a (questions) | done 2026-12-15: 66 questions on 1.1.1, 1.2.1, 1.3.1 (48 single, 11 multi, 5 dragdrop, 2 ordering), validate 0; distance bgp / distance ospf inter-area syntax not confirmed (FIX notes); 4 questions rewritten to avoid enarsi-1b decisions |
 | Q-enarsi-1c (questions) | 60 questions, validate 0 |
 | C-scor-5 (course) | ch34, 41, 42, 43; check-cert 0 |
+| C-scor-4 (course) | ch26, 31, 32, 33; check-cert 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
