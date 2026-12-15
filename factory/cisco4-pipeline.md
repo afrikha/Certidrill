@@ -54,6 +54,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-3b (questions) | 48 questions, validate 0 |
 | Q-scor-3a (questions) | 48 questions, validate 0 |
 | Q-scor-2d (questions) | 54 questions, validate 0 |
+| Q-scor-2c (questions) | 56 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -86,3 +87,5 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-scor-3b: Secure Access help pages (Cloud Malware, SaaS API rules) answered 503 during the run; the CASB questions rest on the Secure Access data sheet. FIX-bank cloud: recheck them against the help pages.
 - Q-scor-3a: the AWS and Microsoft shared-responsibility pages are not accepted hosts (lib/vendors.ts), so 3.1.1 rests on Cisco, NIST, CSA and AWS IAM/S3 pages.
 - Q-scor-2d: IOS XE TLS syslog commands rest on SD-WAN tech note 222665 (as in ch23); the related question is in prose, no command exhibit.
+- Orchestrator: the weekly usage limit stopped 10 SCOR question agents (2c, 2e, 3c, 4a, 4b, 5a, 5b, 5c, 6a, 6b) mid-task; resumed with SendMessage after the reset, same agents.
+- scor ch24 (FIX-course, from Q-scor-2c): ch24 says 'test aaa group' does not work for TACACS+; Cisco tech note 222880 shows it does. Reword. No accepted CIS page states the Automated/Manual status or recommendation sections: no question depends on them.

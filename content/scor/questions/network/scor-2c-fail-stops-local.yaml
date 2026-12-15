@@ -1,0 +1,44 @@
+id: scor-2c-fail-stops-local
+objective: "2.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 sends TACACS+ requests to Cisco ISE at 10.9.9.10, which is reachable and answers. The emergency account breakglass exists only in the local database of R1, not in ISE. An administrator who logs in over SSH as breakglass is refused, and the ISE TACACS+ live logs show a failed authentication for breakglass from R1.
+
+    Why is the login refused?
+exhibits:
+  - id: cfg
+    title: { en: "Excerpt of R1 running configuration (keys and secrets omitted)" }
+    body: |
+      ```text
+      aaa new-model
+      aaa group server tacacs+ ADMIN-TAC
+       server name ISE-1
+      aaa authentication login VTY-AUTH group ADMIN-TAC local
+      !
+      tacacs server ISE-1
+       address ipv4 10.9.9.10
+      !
+      line vty 0 4
+       login authentication VTY-AUTH
+       transport input ssh
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The local database is consulted only on the console line, never on the VTY lines" } }
+    - { id: b, text: { en: "ISE rejected the user, which ends the method list; the local method is tried only when the server group returns an error, such as no response" } }
+    - { id: c, text: { en: "The local method must be written `local-case` for accounts that have privilege level 15" } }
+    - { id: d, text: { en: "R1 needs an `aaa authorization exec` list before the local method can authenticate users" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "A method list is tried left to right, and the next method is used only if the previous one returns an error (for example, the server does not respond), not if it fails. ISE answered with a reject for the unknown user, which is a failure, so R1 stops and never checks its local database. The local fallback protects against unreachable servers, not against users that the server does not know."
+  options:
+    a: { en: "The VTY lines use VTY-AUTH, which includes the local method; the issue is when that method is reached, not which line is used." }
+    c: { en: "`local-case` only makes the username check case-sensitive; privilege level has nothing to do with it, and the local method is never reached here." }
+    d: { en: "Exec authorization is a separate step that runs after authentication; it is not a prerequisite for local authentication." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring TACACS+ [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_tacacs_.html
