@@ -1,0 +1,45 @@
+# C-ensdwi-4 — course report (2026-12-15)
+
+ENSDWI (300-415 v1.2), role COURSE, English only. Release written for: Cisco Catalyst SD-WAN Release 26.x ("Release 26.x and Later" guides), with the 17.x / 20.x guides where no 26.x guide exists (Segmentation). Current names only (SD-WAN Manager, SD-WAN Controller, SD-WAN Validator; vManage, vSmart, vBond only as "formerly"); vEdge only as history.
+
+## Files written
+
+| Chapter | Objectives | Words (prose, rough count) |
+| --- | --- | --- |
+| `content/ensdwi/course/chapters/36-configuration-policy-groups.en.md` | 3.7.1 | about 2,200 |
+| `content/ensdwi/course/chapters/41-control-policies.en.md` | 4.1.1 | about 2,000 |
+| `content/ensdwi/course/chapters/42-data-policies.en.md` | 4.2.1 | about 1,870 |
+| `content/ensdwi/course/chapters/43-segmentation-topologies.en.md` | 4.3.1, 4.3.2 | about 1,710 |
+
+No `.fr.md`, no change to course.yaml, objectives.yaml or the plan. The chapters directory did not exist when I started; I created it.
+
+## Checks
+
+- `npx tsx factory/check-cert.ts ensdwi 36-configuration-policy-groups 41-control-policies 42-data-policies 43-segmentation-topologies`: referential OK; course problems (my chapters): 0 (all chapters: 0).
+- `npm run content:validate -- --cert ensdwi --course --chapters ...`: 0 problems in my four chapters (all chapters: 0), 60/60 objectives covered.
+
+## Sources (www.cisco.com, fetched)
+
+- Policies Configuration Guide, Releases 26.x and Later: policy overview (framework basics, Controller policy operation, processing and application, architecture components, monitor commands), centralized policy (overview, configure, data policy examples), localized policy (overview, ACL/implicit ACL, CLI, IPv4 IOS XE, examples).
+- Policy Groups Configuration Guide 26.x (info, add, workflows, objects and profiles, Application Priority & SLA, sequence generation, feature history).
+- Configuration Groups guide (introduction, using configuration groups, workflows, System, Transport & Management, Service, Policy Object, Other and CLI profiles; updated Sept. 2026, no release number).
+- Network Topology 26.x (Topology page: prerequisites, create, activate, tagging, history; Hub-and-Spoke: configuration, use cases, connectivity example, configure, verification).
+- Routing Configuration Guide 26.x (route leaking, redistribution, restrictions, configure).
+- Segmentation Configuration Guide, IOS XE 17.x (no 26.x edition) and Policies Configuration Guide 17.x centralized policy page (Cisco examples change-tloc, prefer-west-hub, tcp-only, OSPF protocol 89 sequence).
+- Qualified Command Reference (policy commands, troubleshooting commands, hub-and-spoke, transport gateways) and the SD-WAN command reference (configuration and operational commands).
+
+Exhibits follow layouts seen on those pages: Controller policy/apply-policy configuration listings (Segmentation guide and architecture-components page), VPN membership listing (command reference), localized ACL and `sdwan interface` application, policer CLI, service VRF configuration and `show ip vrf brief` (Segmentation guide), `route-replicate` (Routing guide), `topology hub-and-spoke enable`, `transport-gateway enable` and `site-type` prompts (command reference). No show output was assembled from other layouts; `show sdwan omp routes`, `show omp summary`, `service-path` and `from-vsmart` results are described in prose.
+
+## Doubts and points for review
+
+1. **Preference ranges conflict**: the 26.x Policies guide gives `set preference` 0–255 for control policy, the command reference 1–256, and TLOC-list preference 0 to 2^32−1. The chapters avoid stating a range for `set preference`.
+2. **VPN membership default action**: the command reference hierarchy says `default-action (accept | reject)` while a table says `(accept | drop)`; the chapter only reproduces Cisco's example with `default-action reject`.
+3. **Route leaking vs `export-to`**: the Routing guide's restrictions say "Route leaking using centralized policy is not supported", yet the Policies guide documents the control-policy `export-to` action. Chapter 43 presents both and attributes the restriction to the router route-leaking feature, quoting Cisco's list.
+4. **Hub-and-spoke by control policy** (chapter 41 example): rejecting spoke TLOCs outbound so spokes build no spoke-to-spoke tunnels, and rewriting spoke routes to a hub TLOC list, is built from Cisco's documented actions (`match tloc site-list`, `set tloc-list`) and the simplified hub-and-spoke description ("no TLOCs → no BFD sessions"); there is no Cisco page with this exact policy.
+5. **NAT fallback direction**: the 26.x Policies guide describes NAT DIA fallback as falling back to DIA "when tunnel connectivity is unavailable", which differs from the usual description (fallback from DIA to the overlay). Chapter 42 names `nat fallback` without describing its direction.
+6. **Locally generated packets**: the Policies guide says data policies match routing protocol packets generated by the router (OSPF protocol 89 example, kept in chapter 42); the Policy Groups guide adds that from 26.2.1 high-priority traffic consumed by the local router is skipped by policy processing. Not mentioned in the chapter; a reviewer may want a sentence.
+7. **Policy groups minimum release**: the feature is 17.12.1a / 20.12.1, but a prerequisites page lists devices from 17.8.1a. The chapter uses 17.12.1a / 20.12.1.
+8. **Topology page path** "Configuration > Topology" comes only from the prerequisites page of the Network Topology guide.
+9. **VRF scale** (2,000 per overlay, 500 per device) is given from 17.13.1a only; the matching Control Components release was not confirmed, so none is named.
+10. **Controller prompts**: Cisco pages use `vSmart#`, `vm9#` and `sdwanController#`; the chapters use `Controller1` with the same prompt layout (`Controller1(config-system)#`). The Controller configuration listings in chapters 41–43 are shown without a prompt, as on the Cisco pages.
+11. Chapter 36 is at the top of the word budget (about 2,200 by a prose word count; `wc -w`, which also counts table pipes, gives more).

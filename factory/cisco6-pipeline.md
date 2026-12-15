@@ -19,6 +19,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | C-ensdwi-5 | OK : chapitres 44, 45, 51, 52 (EN), check-cert sans problème sur leur périmètre |
 | C-ensdwi-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert sans problème sur leur périmètre |
 | Q-ensdwi-1c | OK : 46 questions (brouillon), validate 0 problème ; Colocation à revoir en FIX |
+| C-ensdwi-4 | OK : chapitres 36, 41, 42, 43 (EN), check-cert sans problème sur leur périmètre |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -27,3 +28,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - C-ensdwi-5 : les deux descriptions Cisco du NAT fallback divergent (historique 17.x et procédure 26.x) ; aucune question ne doit dépendre de la différence.
 - C-ensdwi-1 : le titre du chapitre 13 dans course.yaml mentionne encore les subregions, que Cisco a retirées depuis 20.15.1 / 17.15.1a ; le chapitre les présente comme retirées (remplacées par les tunnel groups ou affinity groups). Titre à revoir en passe FIX.
 - Q-ensdwi-1c : les 11 questions Colocation reposent sur le seul guide Cisco Colocation 20.10.1 (aucun guide 26.x). Décision : on les garde en brouillon, puisque l'objectif 1.3.c est toujours au programme v1.2. La passe FIX vérifiera que chaque réponse porte sur un principe stable (rôle, architecture, flux) et non sur un détail propre à 20.10, et que l'explication cite la version du guide ; elle réécrira ou supprimera les autres. Précision sur la note 1.3.b/1.3.c : « détail absent des guides actuels » visait les détails de version, pas les objectifs eux-mêmes.
+- C-ensdwi-4 : 11 contradictions Cisco listées dans factory/reports/C-ensdwi-4.md (plages de set preference, sens du NAT fallback, route leaking ou export-to). Les chapitres évitent ces détails ; aucune question ne doit en dépendre.
