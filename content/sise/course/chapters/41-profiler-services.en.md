@@ -13,7 +13,7 @@ The profiling service identifies the devices that connect to the network and the
 | Global settings | Administration > System > Settings > Profiling: CoA type, custom SNMP community strings for NMAP scans, Endpoint Attribute Filter, Enable Probe Data Publisher (pxGrid, off by default) |
 | Work center | Work Centers > Profiler groups the profiler pages: Endpoint Classification dashboard, Node Config, Feeds, Manual Scans, Policy Elements, Profiling Policies, Settings |
 
-**Endpoint ownership.** A PSN writes the endpoints it profiles to its local database and sends them to the PAN only when a **significant attribute** changes (for example `ip`, `EndPointPolicy`, `MatchedPolicyID`, `StaticAssignment`, `StaticGroupAssignment`, `PortalUser`, `BYODRegistration`); the PAN then replicates them to the other PSNs. The PSN that collects an endpoint's attributes owns it and reprofiles it. Put PSNs behind a load balancer in a node group so they exchange attributes for the same endpoint; in ISE 3.5 the Endpoint Owner Directory (enabled by default) replicates the owning PSN of each MAC address so ownership changes only after a successful RADIUS authentication on another PSN.
+**Endpoint ownership.** A PSN writes the endpoints it profiles to its local database and sends them to the PAN only when a **significant attribute** changes (for example `ip`, `EndPointPolicy`, `MatchedPolicyID`, `StaticAssignment`, `StaticGroupAssignment`, `PortalUser`, `BYODRegistration`); the PAN then replicates them to the other PSNs. The PSN that collects an endpoint's attributes owns it and reprofiles it. Put PSNs behind a load balancer in a node group so they exchange attributes for the same endpoint; in ISE 3.5, Light Data Distribution includes an Endpoint Owner Directory that shares endpoint ownership across the PSNs, so ownership changes only after a successful RADIUS authentication of that endpoint on another PSN.
 
 **Endpoint Attribute Filter.** When enabled, the profiler keeps only the attributes on an allowed list (those used by profiling policies and needed for CoA, BYOD and Device Registration WebAuth) and drops the rest at collection, which reduces database writes and replication. Cisco recommends enabling it in production. An attribute becomes allowed when a profiler condition and policy use it.
 
@@ -85,7 +85,7 @@ An **exception action** is a single action triggered when the policy matches and
 | Action | Trigger |
 | --- | --- |
 | Authorization Change | An endpoint is added to or removed from an endpoint identity group used by an authorization policy; a CoA is issued |
-| Endpoint Delete | An endpoint is deleted from the Endpoints page or reassigned to Unknown; a CoA is issued |
+| Endpoint Delete | An endpoint is deleted from the system in the Endpoints page, or reassigned to the unknown profile from the edit page; a CoA is issued |
 | FirstTimeProfiled | An endpoint is profiled for the first time (Unknown to a known profile) without having authenticated successfully; a CoA is issued |
 
 An administrator-created exception action (Policy > Policy Elements > Results > Profiling > Exception Actions) has a **CoA Action** check box and a **Policy Assignment**: it moves the endpoint to a static profile, for example when a device that claims to be a printer shows workstation behavior.

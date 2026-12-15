@@ -7,7 +7,7 @@ Probes are enabled per Policy Service node: Administration > System > Deployment
 
 | Probe | What it collects | Network side | Settings and defaults |
 | --- | --- | --- | --- |
-| RADIUS | RADIUS attributes (Calling-Station-ID, Framed-IP-Address, NAS-IP-Address, NAS-Port-Id, NAS-Port-Type…) and device sensor CDP, LLDP and DHCP data in accounting | RADIUS authentication and accounting to the PSN | Running by default, even without the profiling service (3.5 guide) |
+| RADIUS | RADIUS attributes (Calling-Station-ID, Framed-IP-Address, NAS-IP-Address, NAS-Port-Id, NAS-Port-Type…) and device sensor CDP, LLDP and DHCP data in accounting | RADIUS authentication and accounting to the PSN | No fields; the ISE 3.5 guide says it runs by default, even on systems not configured for the profiling service |
 | DHCP | DHCP options (host name, class identifier, requested address) | IP helper toward the PSN | Interface; UDP port 67 by default |
 | DHCP SPAN | Same attributes from mirrored DHCP traffic | SPAN of DHCP server traffic to a PSN interface | Interface |
 | HTTP | User-Agent and other HTTP request headers | Traffic to ISE portals, or SPAN of HTTP traffic | Interface; enabled by default per the guide |
@@ -26,7 +26,7 @@ Probes are enabled per Policy Service node: Administration > System > Deployment
 <!-- section: radius-device-sensor | objectives: 4.2.1 -->
 ## RADIUS probe and device sensor
 
-The RADIUS probe reads the attributes of the authentication and accounting requests that ISE already receives. When an accounting Stop arrives, ISE reprofiles an endpoint that was profiled with an IP address. It is also the probe that receives **device sensor** data: Catalyst switches with the embedded sensor gather CDP, LLDP and DHCP information from directly connected endpoints and add it to RADIUS accounting, so ISE profiles without SPAN or IP helpers. ISE's checklist: RADIUS probe enabled, CDP and LLDP running on the switch, session accounting configured, and accounting augmentation enabled.
+The RADIUS probe reads the attributes of the authentication and accounting requests that ISE already receives. The ISE 3.5 guide says it runs by default, even on systems not configured for the profiling service, so that ISE can track endpoint authentication and authorization details for Context Visibility and the creation and update times used by endpoint purge. When an accounting Stop arrives, ISE reprofiles an endpoint that was profiled with an IP address. It is also the probe that receives **device sensor** data: Catalyst switches with the embedded sensor gather CDP, LLDP and DHCP information from directly connected endpoints and add it to RADIUS accounting, so ISE profiles without SPAN or IP helpers. ISE's checklist: RADIUS probe enabled, CDP and LLDP running on the switch, session accounting configured, and accounting augmentation enabled.
 
 ```text
 SW1(config)# aaa new-model
@@ -44,7 +44,7 @@ SW1(config-if)# cdp enable
 | --- | --- |
 | `aaa accounting dot1x default start-stop group radius` | Session accounting to ISE; device sensor data rides on these records |
 | `radius-server vsa send accounting` | The switch sends vendor-specific attributes (attribute 26, cisco-av-pair) in accounting |
-| `device-sensor accounting` | Accounting augmentation: adds sensor protocol data to accounting messages (`no device-sensor accounting` on a port disables it there) |
+| `device-sensor accounting` | Accounting augmentation: adds sensor protocol data to accounting messages (a global command) |
 | `device-sensor notify all-changes` | Sends an update for new TLVs and for changed values; the default (`device-sensor notify new-tlvs`) reports only TLVs not seen before in the session |
 
 Filters choose which TLVs or options are sent:

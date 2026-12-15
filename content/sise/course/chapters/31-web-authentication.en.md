@@ -10,7 +10,7 @@ Topic 3.1 covers web authentication: giving a browser-based login to devices tha
 | Device Registration WebAuth (DRW) | ISE Hotspot portal | ISE (MAB after registration) | Hotspot only | Accept-the-terms access without credentials |
 | Switch native web authentication | The switch's internal or custom pages | The switch | None (ISE is only the RADIUS server) | Small sites, fallback when MAB fails |
 
-Native switch web authentication on Catalyst 9000 has four types: `webauth` (credentials), `consent` (accept a banner, no credentials, the web-passthrough case), `webconsent` (both), and `authbypass` (no login, used for nonresponsive hosts). External login pages hosted elsewhere are not supported by the switch's own web authentication; that need is met by CWA.
+Native switch web authentication on a Catalyst 9300 has three types: `webauth` (credentials), `consent` (accept a banner, no credentials, also called web-passthrough), and `webconsent` (a combination of the two). External web authentication, where the switch redirects the client to another web server for the login page, is not supported by the switch's own web authentication; that need is met by CWA.
 
 > **Exam trap.** LWA works only with **credentialed** ISE portals (Sponsored-Guest and Self-Registered), because the NAD must receive a user name and password to send in its own RADIUS request. A Hotspot portal has no credentials to post back, so it is CWA or DRW only.
 
@@ -26,7 +26,7 @@ CWA is built on MAB. The endpoint has no supplicant, so the switch or controller
 5. ISE sends a **CoA** (reauthenticate) to the NAD. The NAD sends a new MAB request for the same session.
 6. This time ISE knows the session came from a guest login: the request matches a rule with **Guest_Flow** (NetworkAccess UseCase equals Guest Flow), or a rule on the guest's identity group or the GuestEndpoints endpoint group, and returns the final access.
 
-If the final profile changes the VLAN, the portal can renew the client IP address (VLAN DHCP Release, Windows only) so the endpoint gets an address in the new subnet. On wireless, Cisco recommends returning an ACL rather than changing the VLAN after the portal.
+If the final profile changes the VLAN, the portal can release and renew the client IP address (VLAN DHCP Release) so the endpoint gets an address in the new subnet. The ISE 3.5 guide limits it to Windows devices, says it does not work on mobile devices (the guest must renew the address manually), and ties the release and renew to Internet Explorer, a browser Microsoft has retired. For mobile users Cisco recommends returning an ACL rather than changing the VLAN after the portal.
 
 | Authorization rule (top to bottom) | Condition | Result |
 | --- | --- | --- |
@@ -50,7 +50,6 @@ SW1(config-ext-nacl)# deny udp any any eq domain
 SW1(config-ext-nacl)# permit tcp any any eq www
 SW1(config-ext-nacl)# exit
 SW1(config)# ip http server
-SW1(config)# ip http secure-server
 SW1(config)# aaa server radius dynamic-author
 SW1(config-locsvr-da-radius)# client 10.10.1.21 server-key Rad1usK3y
 SW1(config-locsvr-da-radius)# exit
@@ -66,7 +65,7 @@ SW1(config-if)# device-tracking
 | `deny` in the redirect ACL | The packet is not redirected and is forwarded (to the DACL or port ACL); it is **not** dropped |
 | Neither permit nor deny | Processed by the next DACL; with no DACL, the implicit deny drops it |
 | `ip http server` | The switch must listen on HTTP to intercept and redirect |
-| `ip http secure-server` | HTTPS for the switch's own web pages; HTTPS interception for CWA redirect is not supported on Catalyst 9300 |
+| No HTTPS redirect | The Catalyst 9300 guide states that HTTPS traffic interception for the CWA redirect is not supported, so the redirect ACL permits TCP 80 only; an old Cisco tech note that also permits 443 and enables `ip http secure-server` predates this statement. `ip http secure-server` is needed for switch LWA (below), not for the CWA redirect |
 | `aaa server radius dynamic-author` | Accepts the CoA that ends the flow (UDP 1700 for Cisco devices) |
 | `radius-server vsa send authentication` | Lets the switch process the cisco-av-pair attributes (url-redirect, url-redirect-acl) |
 | `device-tracking` | SISF device tracking, a prerequisite for web authentication; disabled by default |
@@ -86,7 +85,8 @@ SW1# show authentication sessions interface GigabitEthernet1/0/10
         Authorized By:  Authentication Server
               ACS ACL:  xACSACLx-IP-GUEST-PRE-AUTH-51519b43
      URL Redirect ACL:  REDIRECT-ACL
-         URL Redirect:  https://ise1.example.com:8443/guestportal/gateway?sessionId=C0A82102000002D8489E0E84&portal=7d4d5c40&action=cwa
+         URL Redirect:  https://ise1.example.com:8443/guestportal/gateway?
+                        sessionId=C0A82102000002D8489E0E84&portal=7d4d5c40&action=cwa
     Common Session ID:  C0A82102000002D8489E0E84
 Runnable methods list:
        Method   State
@@ -116,7 +116,7 @@ On ISE, the predefined **Cisco_WebAuth** profile and the default policy rule **W
 
 **LWA on a wireless controller.** The controller redirects the browser to the ISE credentialed portal; after the AUP and optional password change, the portal makes the browser POST the credentials back to the controller, which authenticates the guest with a RADIUS request to ISE and then sends the browser to its original URL.
 
-**LWA on a switch with an ISE portal.** A `login.html` file containing an HTML redirect to the ISE portal is uploaded to the switch and set as the login page; the portal posts the credentials back to the switch over HTTPS, and the switch authenticates them with ISE. The portal's authentication source and the identity source sequence used by the authentication policy must contain the same identity stores. In the authorization rule, the profile with **Web Authentication (Local Web Auth)** returns `priv-lvl=15` together with a DACL.
+**LWA on a switch with an ISE portal.** A `login.html` file containing an HTML redirect to the ISE portal is uploaded to the switch and set as the login page; the portal posts the credentials back to the switch over HTTPS (so the switch needs `ip http secure-server`), and the switch authenticates them with ISE. The portal's authentication source and the identity source sequence used by the authentication policy must contain the same identity stores. In the authorization rule, the profile with **Web Authentication (Local Web Auth)** returns `priv-lvl=15` together with a DACL.
 
 **Native switch web authentication** is configured with IBNS 2.0 (chapter 24) and a parameter map:
 
@@ -127,7 +127,7 @@ SW1(config-params-parameter-map)# exit
 SW1(config)# ip admission max-login-attempts 3
 ```
 
-The control policy then uses `authenticate using webauth parameter-map WEBAUTH-FALLBACK priority 30` after MAB fails. The global parameter map (`parameter-map type webauth global`) holds settings such as the virtual IP and the watch list; custom pages are loaded with `custom-page login device flash:login_page.htm` and the matching success, failure and login expired pages. `ip admission max-login-attempts` defaults to 5. Web authentication runs on access ports only, not on trunks or EtherChannel members, and cannot be combined with NEAT on the same port.
+The control policy then uses `authenticate using webauth parameter-map WEBAUTH-FALLBACK priority 30` after MAB fails. The global parameter map (`parameter-map type webauth global`) holds settings such as the virtual IP and the watch list; custom pages are loaded with `custom-page login device flash:login_page.htm` and the matching success, failure and login expired pages. `ip admission max-login-attempts` defaults to 5. Web authentication runs on access ports only, not on trunk ports, dynamic trunk ports or EtherChannel member ports; it can be configured on a Layer 2 EtherChannel interface, which applies it to all members. It cannot be combined with NEAT on the same port, and it requires SISF device tracking.
 
 | Decision | CWA | LWA |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ The control policy then uses `authenticate using webauth parameter-map WEBAUTH-F
 | --- | --- |
 | No redirect, browser times out | Redirect ACL missing on the NAD or HTTP server not enabled; client has no IP (device tracking, DHCP) |
 | Redirect to a name the client cannot reach | PSN FQDN not in DNS for clients; Static IP/Host Name/FQDN not set |
-| Certificate warning on every site | HTTPS is being redirected (permit ip any any or HTTPS interception) |
+| Certificate warning on every site | HTTPS is being redirected on a wireless controller (redirect ACL ending with permit ip any any, or HTTPS interception enabled) |
 | Login succeeds, portal reappears | CoA not accepted, or the post-login rule is below the redirect rule |
 | Live Log shows DenyAccess for the first MAB | MAB rule set to Reject on user not found |
 
@@ -156,4 +156,4 @@ The control policy then uses `authenticate using webauth parameter-map WEBAUTH-F
 - Redirect ACL: permit means redirect, deny means do not redirect (not drop); the name must match the NAD exactly.
 - Switch: `ip http server`, `aaa server radius dynamic-author`, `radius-server vsa send authentication`, device tracking; no HTTPS interception for CWA on Catalyst 9300.
 - 9800: MAC Filtering on the WLAN, AAA Override and NAC State in the policy profile, CoA support on the RADIUS server, redirect only port 80.
-- Native switch types: webauth, consent, webconsent, authbypass; access ports only; `ip admission max-login-attempts` default 5.
+- Native switch types: webauth, consent, webconsent; access ports or a Layer 2 EtherChannel interface, never member ports; `ip admission max-login-attempts` default 5.

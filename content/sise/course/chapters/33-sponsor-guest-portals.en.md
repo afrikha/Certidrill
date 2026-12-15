@@ -43,7 +43,7 @@ Page settings of the credentialed Guest portals:
 | Guest Device Registration | Register the device automatically in the portal's endpoint group, or let guests register devices by MAC address; the maximum number of devices comes from the guest type |
 | BYOD Settings | Let employees onboard personal devices from this portal, optionally choose guest access only |
 | Guest Device Compliance | Redirect to the Client Provisioning page for posture; guests support only the temporal agent |
-| VLAN DHCP Release | Release and renew the IP address after a VLAN change, with delays to release, to CoA and to renew |
+| VLAN DHCP Release | Release and renew the IP address after a VLAN change, with delays to release, to CoA and to renew; Windows devices only (the guide ties it to Internet Explorer, now retired), not mobile devices, whose users renew the address manually |
 | Authentication Success | Originating URL, Authentication Success page or a fixed URL |
 
 The **Portal Test URL** shown after saving opens the portal without a RADIUS session, so flows that need one (client provisioning, BYOD, redirects) cannot be tested end to end with it.

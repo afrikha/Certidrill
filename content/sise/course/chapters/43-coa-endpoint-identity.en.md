@@ -42,6 +42,8 @@ The device identifies the target session from the attributes in the request, suc
 
 **Reauthenticate** keeps the link up: the switch runs authentication again and ISE returns a new result. It is enough when the new result changes only a DACL or an SGT, and it is the safe choice when several endpoints share the port. **Port Bounce** shuts the port briefly and enables it again, so the endpoint renews its DHCP lease; it is needed when the new result changes the VLAN of an endpoint that will not notice it otherwise (printers, cameras). **Disconnect** ends the session; **Port Shutdown** disables the port until an administrator enables it again.
 
+From **Operations > RADIUS > Live Sessions**, Cisco's guidance follows the same logic: use Session reauthentication to troubleshoot or to push an updated policy, but never to restrict access (use the shutdown option for that); use termination with port bounce for endpoints without a supplicant after a VLAN change. Some devices send no Accounting Stop after a reload, so the session directory can show two sessions for one endpoint, one of them expired: always act on the most recent session.
+
 > **Exam tip.** A VLAN change for a device without a supplicant needs a Port Bounce (or a disconnect) so the endpoint requests a new IP address. A DACL or SGT change needs only a Reauthenticate.
 
 <!-- section: switch-coa | objectives: 4.3.1 -->
@@ -70,7 +72,14 @@ The profiler issues CoA so that a newly profiled endpoint is authorized again wi
 - With the global **No CoA**, no profiler CoA is sent at all, whatever the policies say.
 - With a global Port Bounce or Reauth, a policy left on the global setting inherits it, and a policy with its own type overrides it (a mobile device policy can be set to No CoA, for example).
 
-The profiler sends CoA when an endpoint is profiled for the first time (unknown to a known profile, not statically assigned), when an exception action fires, when an endpoint is deleted from the Endpoints page, when the endpoint's identity group changes and that group is used in an authorization policy, and when its profiling policy changes and that policy is in a logical profile used in an authorization policy. It needs session data to do so: the RADIUS probe (faster), or the Monitoring persona REST API.
+The profiler sends CoA in these cases (ISE 3.5 use cases):
+
+- An endpoint is profiled for the first time (unknown to a known profile) and is not statically assigned.
+- An exception action fires. The Cisco-provided **Endpoint Delete** action, for example, issues a CoA "when an endpoint is deleted from the system in the Endpoints page, or reassigned to the unknown profile from the edit page".
+- The endpoint is added to or removed from an endpoint identity group that an authorization policy uses: when the profiler moves a dynamically profiled endpoint, and also when the **static assignment flag is set to true for a dynamic endpoint** and its group changes as a result.
+- Its profiling policy changes and that policy is in a logical profile used in an authorization policy (after a new match or a static assignment to that policy).
+
+It needs session data to do so: the RADIUS probe (faster), or the Monitoring persona REST API.
 
 It does not send CoA, or sends a different one, in these cases:
 
@@ -81,7 +90,7 @@ It does not send CoA, or sends a different one, in these cases:
 | Several active sessions on the same switch port, Port Bounce configured | Reauth instead, to protect the other sessions |
 | Wireless endpoint, Port Bounce configured | Packet of Disconnect (Terminate Session) for the wireless controller |
 | Authorization profile with **Suppress Profiler CoA for endpoints in Logical Profile** | No CoA for that logical profile |
-| Identity group change on an endpoint already statically assigned | No CoA |
+| Identity group change on an endpoint whose static assignment is already true | No CoA |
 | Missing RADIUS attributes | No CoA |
 
 > **Exam trap.** "The printer is now profiled correctly but keeps its restricted access until someone unplugs it" usually means the global profiler CoA is still on its default, No CoA. Setting a policy's Associated CoA Type alone does not help while the global setting is No CoA.
@@ -96,7 +105,7 @@ ANC changes an endpoint's authorization without editing the policy. It runs on t
 3. Add an authorization exception rule with the condition `Session:ANCPolicy EQUALS Quarantine` that returns that profile, so it is evaluated before the standard rules.
 4. **Operations > Adaptive Network Control > Endpoint Assignment**: assign the policy to the endpoint's MAC or IP address.
 
-Assigning or unassigning a Quarantine, Port_Bounce or Re_Authenticate policy triggers a CoA. Assigning Shut_Down triggers a CoA that shuts the switch interface, but unassigning it sends nothing: the port must be enabled again manually, and shutdown applies to wired endpoints only. The RADIUS Live Sessions page shows each session's ANC status.
+Assigning or unassigning a Quarantine, Port_Bounce or Re_Authenticate policy triggers a CoA. Assigning Shut_Down triggers a CoA that shuts the switch interface, but unassigning it sends nothing: the port must be enabled again manually, and shutdown applies to wired endpoints only. The RADIUS Live Sessions page shows each session's ANC Status (Quarantine, Unquarantine or Shutdown). An ANC operation fails when the endpoint's active session does not contain the address or identifier used (IP address, MAC address or session ID); ISE then reports "No active session found for this MAC address, IP Address or Session ID".
 
 > **Exam trap.** Assigning a Quarantine ANC policy changes nothing on the network unless an authorization rule tests `Session:ANCPolicy`. The ANC policy only labels the session; the rule and its profile restrict it.
 
@@ -122,7 +131,7 @@ Assignment is **dynamic** (the profiler places the endpoint according to its mat
 <!-- section: endpoint-management | objectives: 4.4.1 -->
 ## Managing endpoints: static assignment, import, custom attributes and purge
 
-**Work Centers > Network Access > Identities > Endpoints** lists the endpoints. **Add** takes a MAC address and offers **Policy Assignment** with **Static Assignment** (the profile no longer changes) and **Identity Group Assignment** with **Static Group Assignment**. Statically assigned endpoints are not reprofiled, although ISE still records the policy they would match.
+**Work Centers > Network Access > Identities > Endpoints** lists the endpoints. **Add** takes a MAC address and offers **Policy Assignment** with **Static Assignment** (the profile no longer changes) and **Identity Group Assignment** with **Static Group Assignment**. Statically assigned endpoints keep their assigned profile, although the profiling service still computes the matched profile for them.
 
 **Import**: Context Visibility > Endpoints > Import, from a CSV file built on the ISE template (MAC address required; only about 30 attributes are importable, so a full export from another deployment cannot be imported as is). Imported endpoints with the Unknown profile are profiled again. Endpoints can also be imported from an LDAP server.
 

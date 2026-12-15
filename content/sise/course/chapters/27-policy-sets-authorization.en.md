@@ -39,7 +39,7 @@ Allowed protocols services are under **Policy > Policy Elements > Results > Auth
 **Authentication rules** inside a set are evaluated top-down; the **first matching rule** chooses the identity source. The result is one of:
 
 - an identity store: Internal Users, Guest Users, Internal Endpoints, an Active Directory join point, LDAP, a RADIUS token server (RSA or SafeWord), or a certificate authentication profile (for EAP-TLS);
-- an **identity source sequence**: stores tried in order until authentication succeeds; Cisco recommends three, at most four, stores; a user found twice in an external store fails;
+- an **identity source sequence**: stores tried in order (the next store is tried when the current one does not know the user); Cisco recommends three, at most four, stores; a user who exists in more than one external database fails authentication;
 - DenyAccess.
 
 The default rules show the intended pattern: **MAB** (Wired_MAB or Wireless_MAB, Internal Endpoints), **Dot1X** (Wired_802.1X or Wireless_802.1X), and **Default** (no condition, All_User_ID_Stores: internal users, all AD join points and guest users).
@@ -52,11 +52,11 @@ The default rules show the intended pattern: **MAB** (Wired_MAB or Wireless_MAB,
 | User not found | Reject (MAB rule: Continue) | Reject, Drop, Continue |
 | Process failed (store unreachable) | Drop | Reject, Drop, Continue |
 
-**Continue** sends the request on to authorization with an unsuccessful authentication status. It works for host lookup (MAB), PAP/ASCII, CHAP and EAP-MD5. For tunneled EAP methods with MS-CHAPv2 or GTC inside (PEAP, EAP-FAST, TEAP, EAP-TTLS) and for LEAP, an authentication failure or unknown user is rejected whatever the option says; for EAP-TLS, ISE can continue when the certificate or user check in AD or LDAP fails.
+**Continue** sends the request on to authorization with an unsuccessful authentication status. The ISE 3.5 guide says that processing can continue after a failed authentication or an unknown user for **PAP/ASCII and MAB** (host lookup), and that it cannot for **PEAP, LEAP, EAP-FAST, EAP-TLS or RADIUS MS-CHAP**: for those, the request is rejected whatever the option says. Other passages of the guide are not consistent about EAP-TLS and EAP-MD5, so design Continue around MAB and PAP only.
 
 > **Exam tip.** The MAB rule's "If user not found: Continue" is what makes unknown MAC addresses reach authorization, where a rule matching the unknown user returns a web redirection. Change it to Reject and every unknown device gets an Access-Reject before any guest portal can be offered.
 
-In an identity source sequence, an unreachable store either stops the sequence with ProcessError or is treated as "user not found" so the next store is tried; choose per sequence. In authorization, NetworkAccess:AuthenticationIdentityStore holds the store that answered (the last store accessed, for a sequence).
+In an identity source sequence, an unreachable store either stops the sequence with ProcessError or is treated as "user not found" so the next store is tried; choose per sequence. In authorization, NetworkAccess.AuthenticationIdentityStore holds the store that answered (the last store accessed, for a sequence).
 
 <!-- section: conditions | objectives: 2.7.1 -->
 ## Building conditions
@@ -85,9 +85,9 @@ Rules to remember when reading or writing conditions:
 <!-- section: authorization-rules | objectives: 2.7.1 -->
 ## Authorization rules and exceptions
 
-Authorization rules are evaluated in table order and the **first matching rule** returns its results: one or more authorization profiles and, optionally, a security group. Before the regular rules, ISE checks the **local exceptions** of the set, then the **global exceptions** shared by every policy set; a local exception wins over a global one. Exceptions suit temporary overrides, such as quarantining a compromised endpoint identity group in every set without editing each policy.
+Authorization rules are checked and matched in the order of the table, so place specific rules above generic ones: the **first matching rule** returns its results, one or more authorization profiles and, optionally, a security group. Before the regular rules, ISE checks the **local exceptions** of the set; only if no local exception matches does it evaluate the **global exceptions** shared by every policy set, and only if none of those matches does it evaluate the regular rules. A local exception therefore wins over a global one. Exceptions suit temporary overrides, such as quarantining a compromised endpoint identity group in every set without editing each policy.
 
-The default policy set ships rules that show common patterns: Wi-Fi_Redirect_to_Guest_Login (Wireless_MAB to Cisco_WebAuth), Wi-Fi_Guest_Access (disabled; GuestEndpoints identity group to PermitAccess with the Guest SGT), Employee_EAP-TLS, Employee_Onboarding, posture redirection rules, Profiled Cisco IP Phones (Cisco_IP_Phones), Wireless Black List Default (Blackhole_Wireless_Access), Basic_Authenticated_Access (Network_Access_Authentication_Passed to PermitAccess) and **Default** (DenyAccess, cannot be deleted).
+The default policy set ships rules that show common patterns, among them Wi-Fi_Redirect_to_Guest_Login, Wi-Fi_Guest_Access, Employee_EAP-TLS, Employee_Onboarding, posture redirection rules, Profiled Cisco IP Phones (Cisco_IP_Phones), Wireless Black List Default (Blackhole_Wireless_Access), Basic_Authenticated_Access (Network_Access_Authentication_Passed to PermitAccess) and **Default** (DenyAccess, cannot be deleted). The guide's tables are not consistent about the status and conditions of the two Wi-Fi guest rules: read them on your own deployment rather than from memory.
 
 | Ordering rule | Reason |
 | --- | --- |
@@ -106,7 +106,7 @@ Authorization profiles live under **Policy > Policy Elements > Results > Authori
 | Common task | Sent to the device |
 | --- | --- |
 | DACL Name | Downloadable ACL by name; predefined PERMIT_ALL_IPV4_TRAFFIC, PERMIT_ALL_IPV6_TRAFFIC, DENY_ALL_IPV4_TRAFFIC, DENY_ALL_IPV6_TRAFFIC (not editable: duplicate them) |
-| ACL (Filter-ID) | Name of an ACL already on the device; a typed name needs the `.in` suffix for Cisco devices |
+| ACL (Filter-ID) | An ACL already on the device; typed text needs the `.in` suffix for Cisco devices. On Catalyst 9000 switches, Filter-Id supports only numbered IP ACLs, in the ranges 1 to 199 and 1300 to 2699: `150.in` filters ingress, `150.out` egress, a value without suffix is applied outbound |
 | VLAN | Tunnel-Private-Group-ID with the VLAN number or name |
 | Voice Domain Permission | `device-traffic-class=voice` so a phone joins the voice domain in multi-domain or multi-auth mode |
 | Web Redirection | CWA, Client Provisioning (Posture), Hot Spot, MDM Redirect or Native Supplicant Provisioning, plus the redirect ACL name sent as `url-redirect-acl` |
@@ -118,9 +118,9 @@ Authorization profiles live under **Policy > Policy Elements > Results > Authori
 
 For web redirection, **Static IP/Host Name/FQDN** redirects to a chosen PSN; without it, the endpoint is sent to the FQDN of the PSN that handled the request, which must therefore resolve in DNS for clients.
 
-**Downloadable ACLs** (Policy > Policy Elements > Results > Authorization > Downloadable ACLs) are written with `any` as the source, which the switch replaces with the endpoint address; the IP version is IPv4, IPv6 or Agnostic, and Check DACL Syntax validates them. If the device cannot get a DACL that the profile names, the session fails. A Filter-ID or Airespace ACL, by contrast, must already exist on the device.
+**Downloadable ACLs** (Policy > Policy Elements > Results > Authorization > Downloadable ACLs) are written with `any` as the source, which the switch replaces with the endpoint address; the IP version is IPv4, IPv6 or Agnostic, and Check DACL Syntax validates them. If the device cannot get a DACL that the profile names, the session fails. A Filter-ID or Airespace ACL, by contrast, must already exist on the device: a switch marks the user unauthorized when the Filter-Id ACL it receives is not configured.
 
-> **Exam tip.** A DACL travels with the session and needs no local configuration; Filter-ID and redirect ACL names must match an ACL that exists on the switch or controller, character for character. "Authorization succeeded on ISE but the port stays unauthorized" often means the named ACL is missing on the device.
+> **Exam tip.** A DACL travels with the session and needs no local configuration; a Filter-ID ACL number and a redirect ACL name must match an ACL that exists on the switch or controller, character for character. "Authorization succeeded on ISE but the port stays unauthorized" often means the named ACL is missing on the device.
 
 <!-- section: verify-policy | objectives: 2.7.1 -->
 ## Verifying which rule matched
@@ -139,9 +139,9 @@ For web redirection, **Static IP/Host Name/FQDN** redirects to a chosen PSN; wit
 
 - Order: one policy set (first match, else Default), allowed protocols, authentication rule, local exceptions, global exceptions, authorization rules.
 - Default Network Access enables Process Host Lookup, which MAB needs; CHAP cannot authenticate against AD.
-- Authentication options default to Reject, Reject, Drop; the MAB rule continues on user not found; Continue cannot rescue PEAP or EAP-FAST password failures.
+- Authentication options default to Reject, Reject, Drop; the MAB rule continues on user not found; Continue works for MAB and PAP/ASCII, not for PEAP, LEAP, EAP-FAST, EAP-TLS or RADIUS MS-CHAP.
 - Identity source sequences: three, at most four, stores; ProcessError or treat as not found when a store is down.
 - Not Equals on a missing attribute is true; Matches is a regular expression; Tunnel-Private-Group-ID conditions need the tag.
 - Monitor Only rules are evaluated and logged, not enforced.
-- Profiles: DACL (downloaded, `any` source), Filter-ID (local ACL, `.in`), VLAN, voice domain, web redirection with `url-redirect-acl`, `priv-lvl=15` for local web auth.
+- Profiles: DACL (downloaded, `any` source), Filter-ID (local numbered ACL on Catalyst 9000, `.in` for ingress), VLAN, voice domain, web redirection with `url-redirect-acl`, `priv-lvl=15` for local web auth.
 - Verify in Live Logs: policy set, authentication rule, authorization rule and profile per request.

@@ -33,6 +33,7 @@ TrustSec objects live under **Work Centers > TrustSec**.
 | --- | --- |
 | Default policy | The ANY-to-ANY cell; its final catch-all rule is Permit IP, Deny IP, Permit IP Log or Deny IP Log, its status Enabled or Monitored |
 | Cell evaluation | The device appends the default policy after the cell's own SGACLs; an empty cell means the default policy alone |
+| Direction | Cells are directional (source to destination) and SGACLs are stateless: a reply is a new packet checked against the reverse cell, which needs its own permit |
 | Multiple SGACLs per cell | Allowed only after enabling Allow Multiple SGACLs in TrustSec Matrix Settings (disabled on a fresh install) |
 | Monitoring | Allow Monitoring (disabled on a fresh install) enables the Monitor option per cell and Monitor All: monitored cells show what the SGACL would drop without enforcing it |
 | Publishing | Push sends a CoA so devices refresh; Verify Deployment raises alarms when the policy on a device differs from ISE |
@@ -53,7 +54,7 @@ For network devices themselves, **Network Device Authorization** (TrustSec Polic
 <!-- section: switch-policy-download | objectives: 2.6.1 -->
 ## Switch configuration: credentials, policy download and enforcement
 
-The switch needs RADIUS to ISE, a TrustSec authorization list, and its TrustSec credentials. `cts credentials` is entered in **privileged EXEC mode**, not in configuration mode, and the password is never displayed.
+The switch needs RADIUS to ISE, a TrustSec authorization list, and its TrustSec credentials. `cts credentials` is entered in **privileged EXEC mode**, not in configuration mode, and the password is never displayed. The authorization list matters on the **seed** device, which talks to ISE directly; non-seed devices receive the TrustSec AAA server list from their authenticator peer in their environment data.
 
 ```text
 SW1# cts credentials id SW1 password Ts3cDev1ce
@@ -77,12 +78,12 @@ SW1(config)# cts role-based enforcement vlan-list 10,20
 | --- | --- |
 | `cts credentials id ... password ...` (EXEC) | Device ID and password used with EAP-FAST; must match the ISE network device |
 | `pac key` (RADIUS server mode) | RADIUS secret in PAC mode; PAC-less mode uses an ordinary `key` |
-| `cts authorization list` with `aaa authorization network` | Method list used to download environment data and SGACLs |
+| `cts authorization list` with `aaa authorization network` | Method list the seed device uses to download environment data and SGACLs (the 17.18 command reference writes `cts authorization list MLIST`; the 17.18 TrustSec configuration guide writes the same step as `cts authorization list network cts-mlist`) |
 | `cts role-based enforcement` | Enforces SGACLs on routed traffic: every Layer 3 interface except SVIs |
 | `cts role-based enforcement vlan-list` | Enforces SGACLs on traffic switched inside the VLAN or forwarded to its SVI; required per VLAN |
-| `cts refresh policy` (EXEC) | Downloads SGACLs again immediately |
+| `cts refresh policy peer` or `cts refresh policy sgt` (EXEC) | Refreshes the peer policy or the SGACLs from ISE immediately |
 
-With IOS XE 17.15.1 or later and ISE 3.4 or later, **PAC-less** mode removes the PAC: the RADIUS server uses an ordinary `key`, the switch still needs `cts credentials` and the authorization list, and every server of the group must use the PAC-less form (mixing `pac key` and `key` servers is not allowed). The environment data then downloads as in this Catalyst 9300 output:
+With IOS XE 17.15.1 or later and ISE 3.4 or later, **PAC-less** mode removes the PAC: the RADIUS server uses an ordinary `key`, the switch still needs `cts credentials` (the device ID is what lets it download environment data), and every server of the group must use the PAC-less form (mixing `pac key` and `key` servers is not allowed). PAC-less mode has no IPv6 support and works with at most two ISE servers. The environment data then downloads as in this Catalyst 9300 output:
 
 ```text
 SW1# show cts environment-data
@@ -167,7 +168,7 @@ On the access switch where the user authenticated, the same address shows Source
 
 | Symptom | Likely cause and fix |
 | --- | --- |
-| Environment data never COMPLETE | Device ID or password differ between `cts credentials` and Advanced TrustSec Settings, or no `cts authorization list` |
+| Environment data never COMPLETE | Device ID or password differ between `cts credentials` and Advanced TrustSec Settings, or no `cts authorization list` on the seed device |
 | User session shows no SGT | Authorization rule returns no security group; check the Live Log result |
 | Listener has no binding for the user | SXP not enabled, wrong role pair or password, or ISE not adding RADIUS mappings to SXP |
 | Traffic between tagged hosts not filtered | No enforcement for that VLAN or routed port on the egress switch, or the cell is monitored |
@@ -177,10 +178,10 @@ On the access switch where the user authenticated, the same address shows Source
 <!-- section: key-points -->
 ## Key points
 
-- SGT: 16-bit source tag; Unknown is 0; destination tag looked up by the enforcing device; SGACLs on egress, IP traffic between hosts only.
+- SGT: 16-bit source tag; Unknown is 0; destination tag looked up by the enforcing device; SGACLs on egress, IP traffic between hosts only, stateless (replies use the reverse cell).
 - ISE: Work Centers > TrustSec for security groups, SGACLs, IP-SGT mappings and the egress matrix; default ANY-ANY policy appended after each cell; multiple SGACLs per cell and monitoring are off by default.
 - SGT assignment to endpoints: Security Groups result in the authorization rule, sent as `cts:security-group-tag`.
 - Network device: Advanced TrustSec Settings (device ID and password, one-day refresh defaults, trusted, CoA or SSH push).
-- Switch: `cts credentials` in EXEC mode, `pac key` (or PAC-less on 17.15.1 with ISE 3.4+), `cts authorization list`, `cts role-based enforcement` (routed, not SVIs) plus `vlan-list` for switched traffic.
+- Switch: `cts credentials` in EXEC mode, `pac key` (or PAC-less on 17.15.1 with ISE 3.4+), `cts authorization list` on the seed device, `cts role-based enforcement` (routed, not SVIs) plus `vlan-list` for switched traffic.
 - Inline tagging: `cts manual`, `propagate sgt`, `policy static sgt N trusted`. SXP: TCP 64999, speaker to listener, same password, `mode local` is this device's role.
 - Binding priority: INTERNAL over LOCAL over IP_ARP over SXP over CLI over VLAN.

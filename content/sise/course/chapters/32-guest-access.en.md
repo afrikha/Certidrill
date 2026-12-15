@@ -3,7 +3,7 @@ Topic 3.2 asks you to configure guest access services in Cisco ISE 3.5: choosing
 <!-- section: guest-architecture | objectives: 3.2.1 -->
 ## Guest services and the three guest flows
 
-Guest portals run on **Policy Service nodes**: the PSN must have the Policy Service toggle and **Enable Session Services** turned on (Administration > System > Deployment). Configuration is written to the PAN, and the MnT node collects the guest, sponsor and device activity used in reports. Guest services need only the basic ISE license. Guest objects live under **Work Centers > Guest Access**.
+Guest portals run on **Policy Service nodes**: the PSN must have the Policy Service toggle and **Enable Session Services** turned on (Administration > System > Deployment). Configuration is written to the PAN, and the MnT node collects the guest, sponsor and device activity used in reports. Guest access and sponsor services are part of the Essentials license, the base tier. Guest objects live under **Work Centers > Guest Access**.
 
 | Flow | Credentials | Who creates the account | Endpoint identity group | Typical need |
 | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ The Hotspot portal uses **Device Registration WebAuth (DRW)**: the device, not a
 | Endpoint identity group | Required for the Hotspot portal (default GuestEndpoints) |
 | CoA type | The DRW flow uses Termination CoA for wired and wireless (Change of Auth when VLAN DHCP Release is on); the portal supports Reauthenticate and Terminate |
 | Guest_Flow condition in the final rule | Usable only when the portal uses the Reauthenticate CoA type |
-| VLAN DHCP Release | Windows devices only; for mobile devices use ACLs on the controller instead of a VLAN change |
+| VLAN DHCP Release | Windows devices only (the guide ties the release and renew to Internet Explorer, now retired); it does not work on mobile devices, so use ACLs on the controller instead of a VLAN change |
 | When is the AUP shown again? | Only after the endpoint leaves the endpoint identity group (deleted or purged) |
 
 The last line matters operationally: a returning device skips the portal as long as its MAC address is in the group. The portal setting **Purge Endpoints in this Identity Group when they Reach N Days**, or an endpoint purge policy (Administration > Identity Management > Settings > Endpoint Purge), decides how long that lasts.
@@ -93,7 +93,7 @@ Every guest account has a **guest type** (Work Centers > Guest Access > Portals 
 | Account expiration notification | Email or SMS a set time before expiry |
 | Sponsor groups | Which sponsor groups may create accounts of this type |
 
-Most changes to a guest type apply to existing accounts of that type (logged-in guests see them after logging in again); a change to when the account duration starts does not. A guest type in use cannot be deleted; remove it from sponsor groups and self-registration portals first.
+The ISE 3.5 guide is not consistent about which guest type changes reach accounts that already exist: it says that changes apply to existing accounts of the type, but also that changes to the Maximum Access Time settings (such as when the account duration starts) do not apply to existing accounts, and that the maximum devices setting affects only new accounts. Logged-in guests see changes only after logging in again. Plan guest type changes before accounts are created, and check existing accounts after a change. A guest type in use cannot be deleted; remove it from sponsor groups and self-registration portals first.
 
 **Lifecycle.**
 
