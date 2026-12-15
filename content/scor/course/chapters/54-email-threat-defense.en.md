@@ -9,7 +9,7 @@ Secure Email Threat Defense needs a copy of the mail (to analyze it) and, for re
 | --- | --- | --- |
 | Journal message source, Microsoft 365 (also called Supplemental) | A Microsoft 365 journal rule sends a copy of every message to the tenant's journal address | Analyze after delivery; remediate in mailboxes through Microsoft 365 permissions |
 | Journal message source, Cisco SEG | A Cisco Secure Email Gateway sends the messages to the message intake address | Same, with the gateway as source |
-| Gateway Mode (formerly SMTP or Inline message source; Advantage license for new customers) | Mail is routed through Secure Email Threat Defense by SMTP | Analyze before delivery: deliver, deliver to junk or quarantine, or drop; also analyze and drop outgoing threats |
+| Gateway Mode (formerly SMTP or Inline message source; Advantage license for new customers) | Mail is routed through Secure Email Threat Defense by SMTP | Analyze before delivery: deliver to the inbox or junk, quarantine, or drop; also analyze and drop outgoing threats |
 
 Gateway Mode mail flows, configured per domain:
 
@@ -21,6 +21,8 @@ Gateway Mode mail flows, configured per domain:
 | Gateway Test Mode | A BCC copy is analyzed and marked with delivery actions but **not delivered**, to test policy and reporting |
 
 Relayed connections are accepted over TLS 1.2 only, with at most 10 messages per connection. When Secure Email Threat Defense delivers to Microsoft 365 in Gateway Mode, the Microsoft side needs an inbound connector from the partner (rejecting mail not sent over TLS), a transport rule that sets the spam confidence level to -1 for mail from Secure Email Threat Defense, and rules that act on the `X-CSE-Quarantine` and `X-CSE-Junk` headers (hosted quarantine, or SCL 9 for the Junk folder).
+
+Gateway Mode setup has three parts: the initial setup (choose Gateway mode and the visibility), the mail flow, and the Microsoft 365 integration. The guide orders the last two differently: the overview page lists "Set up Your Mail Flow" before "Integrate with Microsoft 365", while the Initial Gateway Mode Setup page says to integrate with Microsoft 365 (if you authenticated to Microsoft) and then set up the mail flow. Learn what each part does rather than one fixed order.
 
 For a Microsoft 365 journal source, setup adds a journal rule in the Microsoft Purview portal that journals messages for everyone to the journal address. The undeliverable journal reports address must be a mailbox you do not want analyzed, because it is not journaled. If a gateway is in place, Cisco recommends an outbound connector so that journals go directly from Microsoft 365 to Secure Email Threat Defense.
 
@@ -66,7 +68,7 @@ The Configuration pages are split into **Mail flow configuration**, **Connection
 | Global setting | Facts |
 | --- | --- |
 | Content analysis | Directions of messages and attachments analyzed (incoming, internal, outgoing); messages default to all directions for a Microsoft 365 source and incoming for Gateway Mode; attachments default to incoming |
-| Unwanted message analysis | Spam and Graymail analysis, checked by default for accounts created after November 4, 2025; option to apply policy to Microsoft Safe Sender messages (unchecked by default) |
+| Unwanted message analysis | Spam and Graymail analysis, checked by default for accounts created after November 4, 2025; option Apply policy to Microsoft Safe Sender messages (unchecked by default; see the contradiction below) |
 | Message bypass rules | Phish Test rules (sender address, domain, IPv4 or CIDR) and Security Mailbox rules (recipient addresses); up to 50 criteria per rule and 20 active rules; matching messages bypass all analysis |
 | URL rules | Bypass URL is the only action: listed domains, wildcards or IP addresses are not analyzed while the rest of the message is; no paths; changes take up to 20 minutes |
 | Calendar event remediation | Removes calendar events convicted as threats; needs calendar read and write permission |
@@ -74,7 +76,7 @@ The Configuration pages are split into **Mail flow configuration**, **Connection
 
 Message bypass rules are for exactly two scenarios: employee phishing simulations and the security mailbox where users report suspicious mail. Cisco recommends matching Phish Test senders on the vendor's dedicated IP addresses or CIDR blocks, because sender addresses and domains are easy to spoof. A Security Mailbox rule applies only if **all** recipients of the message are in the rule.
 
-> **Exam trap.** Do not use a message bypass rule to fix a false positive from a business partner: it removes all scanning. Use a policy exception or an allow list for that, and keep bypass rules for phishing simulations and the security mailbox.
+> **Exam trap.** Do not use a message bypass rule to fix a false positive from a business partner: it removes all scanning. Use a policy exception for that, and keep bypass rules for phishing simulations and the security mailbox.
 
 <!-- section: policy | objectives: 5.7.1 -->
 ## Base policy, policy exceptions and custom actions
@@ -84,19 +86,27 @@ The **base policy** sets the default action per verdict category (Threats, Spam,
 | Base policy | Actions | Defaults |
 | --- | --- | --- |
 | Journal sources | Move to Trash, Move to Junk, Move to Quarantine, No Action | Threats: Move to Quarantine; Spam: Move to Junk; Graymail: No Action |
-| Gateway Mode, incoming | Deliver to Inbox, Deliver to Junk, Deliver to Quarantine, Drop | Threats: Deliver to Quarantine; Spam: Deliver to Quarantine; Graymail: Deliver to Junk |
+| Gateway Mode, incoming | Options listed: Deliver to Inbox, Deliver to Junk, Drop | Threats: Deliver to Quarantine; Spam: Deliver to Quarantine; Graymail: Deliver to Junk (the defaults use a value the options list omits) |
 | Gateway Mode, retrospective verdicts | Mailbox moves | Threats and Spam: Move to Quarantine; Graymail: Move to Junk |
 | Gateway Mode, outgoing threats | Drop, Deliver | Drop |
 
-The quarantine is a folder users cannot access. For journal sources, mailbox actions are not applied if the sender is on an Exchange allow list or Microsoft 365 already remediated the message. Internal message settings also apply to the sender's copy in Sent Items. Gateway Mode adds subject modifications (`[Spam]`, `[Graymail]`, `[Marketing]`, `[Bulk]`, `[External]`, `[Malicious]`, `[Potentially harmful]`) and message modification templates (header or footer banners, up to 8 templates).
+The quarantine is a folder users cannot access. For journal sources, mailbox actions are not applied when Microsoft 365 has already remediated the message. Internal message settings also apply to the sender's copy in Sent Items. Gateway Mode adds subject modifications (`[Spam]`, `[Graymail]`, `[Marketing]`, `[Bulk]`, `[External]`, `[Malicious]`, `[Potentially harmful]`) and message modification templates (header or footer banners, up to 8 templates).
 
-**Policy exceptions** override the base policy for specific senders (email address, domain, IP address, CIDR) or recipients (address, domain, Microsoft 365 groups, security groups, distribution groups; not dynamic distribution groups). They are evaluated in ranked order, domains match exactly (subdomains are not included automatically), and they take precedence over Microsoft Safe Sender handling. They replace the deprecated message rules (Allow List and Verdict Override rules), which were scheduled for removal on May 18, 2026.
+**Policy exceptions** override the base policy for specific senders (email address, domain, IP address, CIDR) or recipients (address, domain, Microsoft 365 groups, security groups, distribution groups; not dynamic distribution groups). They are evaluated in ranked order, domains match exactly (subdomains are not included automatically), and they can take precedence over Microsoft Safe Sender handling (next paragraph). They replace the deprecated message rules (Allow List and Verdict Override rules), which were scheduled for removal on May 18, 2026.
 
-Microsoft allow lists: senders on Microsoft 365 spam filter allow lists are honored for Spam, Graymail, BEC and Scam verdicts but not for Malicious or Phishing. User Safe Sender flags are respected for Spam and Graymail, never for threat verdicts, and Safe Sender messages are still analyzed.
+Microsoft Safe Sender flags are respected for Spam and Graymail verdicts but not for threat verdicts, and a Safe Sender match does not stop analysis: the message still gets a verdict (only a message bypass rule stops analysis). If a policy exception that sets an action for the verdict category also matches, the exception's action applies instead of the Safe Sender allowance.
 
-**Custom actions** (up to 100) match conditions (SPF, DKIM, DMARC, Header, Mail from, RCPT to, Message Verdict, QR Code; AND or OR) and apply Drop, Add X-Header, Modify Header or Strip Header; Drop wins over delivery when actions conflict, and custom headers should not start with `X-CSE`, which the product uses itself. On delivered Gateway messages, Secure Email Threat Defense stamps `X-CSE-Verdict` (bec, scam, phishing, malicious, spam, graymail) and, for threat verdicts, `X-CSE-Confidence` (high or medium), which downstream mail-flow rules can use.
+The user guide contradicts itself on three related points, so no single rule can be stated for them:
 
-> **Exam trap.** A Safe Sender entry does not let phishing or malware through: threat verdicts ignore it. Reclassifying a message changes only that message's verdict and sends feedback to Talos; to change what happens to future mail from a sender, create a policy exception.
+| Point | One page says | Another page says |
+| --- | --- | --- |
+| Exchange allow lists | Base Policy: for journal sources, if the sender is on an Exchange allow list, mailbox actions are not applied (no verdict restriction) | Microsoft Allow Lists and Safe Senders: allow lists are honored for Spam, Graymail, BEC and Scam, not for Malicious or Phishing |
+| Apply policy to Microsoft Safe Sender messages | Content Analysis: with the box checked, Safe Sender messages with Spam or Graymail verdicts are not remediated | Microsoft Allow Lists and Safe Senders: deselect the box for Secure Email Threat Defense to honor users' allow lists |
+| Deliver to Quarantine in Gateway Mode | Base Policy: default for incoming Threats and Spam | Base Policy, same table: not among the listed options |
+
+**Custom actions** (up to 100) match conditions (SPF, DKIM, DMARC, Header, Mail from, RCPT to, Message Verdict, QR Code; AND or OR) and apply Drop, Add X-Header, Modify Header or Strip Header; Drop wins over delivery when actions conflict, and custom headers should not start with `X-CSE`, which the product uses itself. On delivered Gateway messages, Secure Email Threat Defense stamps `X-CSE-Verdict` (bec, scam, phishing, malicious, spam, graymail) and, for threat verdicts, `X-CSE-Confidence` (high or medium), which downstream mail-flow rules can use; header stamping is not available for Supplemental (journal) businesses.
+
+> **Exam trap.** A Safe Sender entry does not let phishing or malware through: Safe Sender flags are not respected for threat verdicts. Reclassifying a message changes only that message's verdict and sends feedback to Talos; to change what happens to future mail from a sender, create a policy exception.
 
 <!-- section: investigate-remediate | objectives: 5.7.1 -->
 ## Investigating and remediating messages
@@ -110,7 +120,7 @@ The **Messages** page searches mail for strings or indicators such as hashes or 
 | Protect executives from impersonation | High Impact Personnel list (up to 500 people): deviations from their display name and address show as a technique in convictions |
 | Share with other tools | Cisco XDR integration and ribbon, the Message Search API on developer.cisco.com, the Cisco Security Cloud App for Splunk |
 
-Delivery failures in Gateway Mode: a 4xx response is retried up to 5 times (5, 10, 20, 40 and 80 minutes), then a non-delivery report goes to the sender; a 5xx response produces a non-delivery report immediately.
+Delivery failures in Gateway Mode: a 4xx response is retried up to 5 times (5, 10, 20, 40 and 80 minutes), then a non-delivery report goes to the sender; a 5xx response produces a non-delivery report immediately. All retries of a queued message use the destination host name that was active when it was first queued: a change of the Primary mail server host name applies only to new messages.
 
 <!-- section: key-points -->
 ## Key points

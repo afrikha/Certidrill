@@ -5,7 +5,7 @@ Topic 5.5 asks you to configure endpoint antimalware protection with Cisco Secur
 
 The connector (Windows, Mac, Linux, Android, iOS) queries the Secure Endpoint cloud and enforces the **policy** of its **group**. Outbreak Control lists and exclusion sets are combined with other settings into a policy, and a policy is applied to devices through groups.
 
-- A new group with a parent inherits the parent's policies; without a parent it gets the default policies. If the parent is deleted, child groups move to the Default Group.
+- A new group with a parent inherits the parent's policies; without a parent it gets the default policies. If the parent is deleted, child groups move to the Default Group. If you remove a child group that inherits its policy from its parent, its policy reverts to the organization default policy until you assign it to a new parent.
 - Policy changes reach Windows connectors 8.1.1 and later immediately; otherwise, and when the cloud is unreachable, at the next **heartbeat interval**.
 - The default policies created for a new organization:
 
@@ -74,9 +74,15 @@ The result keeps `192.168.1.0/23` and `192.168.1.15:80`: the plain addresses fal
 
 The policy's **Blocked List Data Source** selects Custom (your lists only), Cisco (the Cisco Intelligence Feed, Talos addresses with a poor reputation, flushed every 24 hours) or Custom and Cisco. **Terminate and Quarantine** ends the parent process of a connection to a malicious host if the process came from a file of unknown disposition (Block mode only).
 
-**Endpoint isolation** (Management, Devices, Start Isolation) blocks all network traffic except the Cisco cloud and the IP isolation allow list, so the connector still reports and can be released from the console. Allow DNS and Allow DHCP (UDP 67 and 68) are policy options. Supported on Windows 7.0.5 and later (x64), Mac 1.21.0 and later and Linux 1.27.0 and later.
+**Endpoint isolation** (Management, Devices, Start Isolation) blocks all network traffic except the Cisco cloud and the IP isolation allow list, so the connector still reports and can be released from the console. Isolation policy options:
 
-**Exclusions** stop scanning or convicting by threat name, path, file extension, wildcard, process, executable (Exploit Prevention) or IOC. Use them for conflicts with other security software (exclude each product's directory in the other) and for heavily written files such as databases. All new Windows policies include Cisco-Maintained Exclusions for operating system components. Files in an excluded directory are not subject to application blocking or custom detections.
+- **Allow DNS**: the connector automatically adds the DNS server configured in the endpoint's network settings to the allow list; with the option off, add your DNS servers to the IP isolation allow list by hand.
+- **Allow DHCP** (UDP 67 and 68): lets the endpoint obtain or renew a lease; safe to turn off with static addresses, otherwise add the DHCP servers to the allow list by hand.
+- **Allow isolation when endpoint is using a proxy**: if the proxy is in the IP isolation allow list, the endpoint can still send and receive traffic through it, which in most cases negates the isolation.
+
+Isolation is supported on Windows connector 7.0.5 and later (x64), Mac connector 1.21.0 and later and Linux connector 1.27.0 and later.
+
+**Exclusions** stop scanning or convicting by threat name, path, file extension, wildcard, process, executable (Exploit Prevention) or IOC. Use them for conflicts with other security software (exclude each product's directory in the other) and for heavily written files such as databases. All new Windows policies include Cisco-Maintained Exclusions for operating system components. Files in an excluded directory are not subject to application blocking or custom detections. A **Threat** exclusion is for a confirmed false positive only, using the exact threat name from the event: even a true-positive detection of that threat name is then neither detected and quarantined nor reported as an event.
 
 > **Exam trap.** One file falsely convicted: add its SHA-256 to an **Allowed Applications** list, not an exclusion, which would blind the connector to everything in that path. A file you want removed everywhere: **Simple Custom Detection** (quarantine plus retrospective). A program you want to stop from running without deleting it: **Blocked Applications**.
 

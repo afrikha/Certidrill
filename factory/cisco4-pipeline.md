@@ -128,6 +128,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-scor-bank-network | 276 questions relues, 16 modifiées (1 quasi-doublon réécrit en placement de root guard, Replace Cert, chemins FMC 7.6, SNMP AES, CIS) ; validate 0/0 sur scor-2 |
 | FIX-scor-bank-access | 165 questions relues, 47 fichiers modifiés (7 corrections de fond : Session:PostureStatus, défaut MDM, quasi-doublon scor-6b-coa-mdm-polling réécrit, SISF ; 40 titres de références) ; validate 0/0 sur scor-6 |
 | FIX-scor-bank-cloud | 165 questions relues, 65 modifiées (3 réécrites : Event Hub, 2 quasi-doublons ; 12 explications corrigées ; 50 titres ou URL de références) ; validate 0/0 sur scor-3 |
+| FIX-scor-course-3 | ch51-54 et 61-64 corrigés, quiz 52 Q6, 54 Q9 et 61 Q7 corrigés, piège Trust Monitor du profil mis à jour ; aucune question de la banque modifiée ; check-cert 0, check-quiz 27 fichiers 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -348,3 +349,8 @@ Pour la relecture humaine : la décision `switchport mode access` est partagée 
 - Les URL OWASP CICD-SEC redirigent vers owasp.github.io, hôte non accepté (gardées telles quelles, comme décidé plus tôt).
 - Les tenant restrictions de Secure Access ne reposent que sur le data sheet.
 - Orchestrateur : tous les quiz SCOR (27) et toutes les corrections de banque SCOR (6) sont terminés. J'ai retiré FIX-scor-course de cisco4hold.txt et lancé ses trois parties en parallèle.
+- FIX-scor-course-3 : les huit chapitres 51 à 64 dépassent la cible de 2 200 mots (2 317 à 2 719, balisage compris) après les ajouts demandés. Non confirmés, laissés tels quels :
+- le mode de conviction Files par défaut ;
+- la copie des actions de la politique de base par les exceptions ETD ;
+- les prérequis de Run Workflows ;
+- le type de CoA d'une quarantaine ANC et le port CoA par défaut du switch (l'exemple fixe désormais `port 1700`).

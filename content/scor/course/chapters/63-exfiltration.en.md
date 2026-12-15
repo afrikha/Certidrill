@@ -28,7 +28,7 @@ DNS is allowed almost everywhere and rarely inspected, which makes it the classi
 **Signs.** Long subdomain labels with encoded, random-looking strings; a high number of unique subdomains under one domain; high query volume from one host, often from a process that is not a browser; unusual record types for the client (many TXT queries); queries sent directly to external DNS servers instead of the internal resolver. MITRE's detection guidance lists high volume, long subdomain lengths and encoded payload patterns.
 
 **Controls.**
-- Force all clients to use the internal or cloud resolver, and block outbound DNS (UDP and TCP 53) from any other host at the firewall. MITRE's mitigation: filter DNS requests to unknown, untrusted or known bad domains, and resolve through on-premise or proxy servers.
+- Force all clients to use the internal or cloud resolver, and block outbound DNS (UDP and TCP 53) from any other host at the firewall. MITRE's mitigation: filter DNS requests to unknown, untrusted or known bad domains, and resolve through on-premise or proxy servers. This step is necessary but not sufficient: the internal resolver still forwards each tunneled query to the attacker's authoritative server (Talos), so restricting port 53 removes direct queries, not the tunnel. The resolvers' own lookups need DNS-layer security or DNS monitoring.
 - DNS-layer security: Cisco Secure Access has a **DNS Tunneling VPN** threat category, which "Blocks VPN services that allow users to disguise their traffic by tunneling it through the DNS protocol", next to Command Control Callbacks, Malware, Potentially Harmful Domains, Newly Seen Domains and Dynamic DNS.
 - Watch encrypted DNS: DNS over HTTPS (RFC 8484) carries queries inside HTTPS, so a client that uses its own DoH resolver bypasses DNS-layer controls. Block unapproved DoH resolvers and inspect HTTPS where possible.
 
@@ -37,7 +37,7 @@ DNS is allowed almost everywhere and rarely inspected, which makes it the classi
 <!-- section: web-cloud-messaging | objectives: 6.5.1 -->
 ## HTTPS, cloud storage and messaging applications
 
-**HTTPS.** Uploads over TLS look like any other web traffic and hide their content. Exfiltration over HTTPS goes to attacker servers, to compromised sites, or to legitimate services. Without decryption, the network sees only the destination (SNI, IP address, reputation), the volume and the timing. Controls: TLS decryption on the secure web gateway or firewall for the categories where it is allowed, data loss prevention (DLP) on the decrypted content, destination reputation and category filtering, and alerts on outbound volume that departs from the host's baseline (uploads larger than downloads).
+**HTTPS.** Uploads over TLS look like any other web traffic and hide their content. Exfiltration over HTTPS goes to attacker servers, to compromised sites, or to legitimate services. Without decryption, the network sees only the destination (SNI, IP address, reputation), the volume and the timing. Controls: TLS decryption on the secure web gateway or firewall for the categories where it is allowed (Secure Firewall decrypts TLS up to 1.3, DNS over HTTPS and over TLS, FTPS, SMTPS, IMAPS, POP3S and QUIC; other encrypted traffic, such as SSH, can be allowed or blocked but not inspected), data loss prevention (DLP) on the decrypted content, destination reputation and category filtering, and alerts on outbound volume that departs from the host's baseline (uploads larger than downloads).
 
 **Cloud storage.** ATT&CK T1567.002 cites Dropbox and Google Docs; Talos adds rclone and cloud command-line tools copying archives to storage buckets. The problem is that the same services are often sanctioned for business. Controls: keep users on the organization's tenant (tenant controls), block unsanctioned storage applications, inspect uploads with DLP (Cisco Secure Access Real Time rules for traffic through its proxy, SaaS API rules for files already in sanctioned tenants), and restrict cloud permissions (MITRE M1022 and M1018: access control lists on cloud storage, temporary credentials).
 
@@ -48,7 +48,7 @@ DNS is allowed almost everywhere and rarely inspected, which makes it the classi
 <!-- section: email-file-transfer | objectives: 6.5.1 -->
 ## Email and file transfer protocols
 
-**Email.** Data leaves as attachments or message bodies, sent from the corporate mail system, from webmail, or directly over SMTP by malware (ATT&CK cites malware with "routines for exfiltration over SMTP, FTP, and HTTP"). Controls: outbound DLP on the mail system, alerts on mail forwarded automatically to external addresses, and blocking outbound SMTP (TCP 25) from every host except the mail servers.
+**Email.** Data leaves as attachments or message bodies, sent from the corporate mail system, from webmail, or directly over SMTP by malware (ATT&CK cites malware with "routines for exfiltration over SMTP, FTP, and HTTP"). An attacker with a mailbox's credentials can also create an inbox or transport rule that forwards mail to an outside address (ATT&CK T1114.003 Email Forwarding Rule, a Collection technique that keeps working after a password reset). Controls: outbound DLP on the mail system, auditing forwarding rules and alerting on or disabling automatic forwarding to external addresses (MITRE M1042), and blocking outbound SMTP (TCP 25) from every host except the mail servers.
 
 **FTP.** FTP (TCP 21 for control) sends credentials and data in cleartext; MITRE's detection guidance cites unencrypted transfers (TFTP, FTP, HTTP) of configuration files, routing tables or logs to untrusted addresses, such as a router running `copy run ftp:`. Because it is cleartext, an IPS or DLP can read the content. Control: block outbound FTP and TFTP except to known servers.
 
@@ -91,8 +91,8 @@ MITRE's mitigations for exfiltration over alternative protocols summarize the to
 ## Key points
 
 - ATT&CK TA0010: over C2 channel (T1041), over alternative protocol (T1048: FTP, SMTP, HTTP/S, DNS, SMB), over web service (T1567: cloud storage, code repositories, webhooks), to a cloud account (T1537), size limits and scheduled transfers.
-- DNS tunneling: data in long encoded subdomains, replies in TXT or other records; controls: internal resolvers only, block outbound 53, DNS-layer security (DNS Tunneling VPN category), control DoH.
+- DNS tunneling: data in long encoded subdomains, replies in TXT or other records; controls: internal resolvers only and block outbound 53 (necessary, not sufficient: the resolver forwards the queries), DNS-layer security (DNS Tunneling VPN category), control DoH.
 - HTTPS, cloud storage, messengers: content hidden by TLS; controls: decryption with DLP, application control, tenant controls, volume baselines.
-- Email: outbound DLP, block direct SMTP from hosts. FTP is cleartext (inspectable); SSH, SCP and SFTP are encrypted (control by source, destination and endpoint telemetry).
+- Email: outbound DLP, audit and restrict external auto-forwarding (T1114.003), block direct SMTP from hosts. FTP is cleartext (inspectable); SSH, SCP and SFTP are encrypted (control by source, destination and endpoint telemetry).
 - ICMP: payloads in echo messages, watch size and rate; IRC: TCP 6667, 6697 with TLS (RFC 7194), block by application; NTP: UDP 123, header plus extension fields, allow only to approved servers.
 - Detection needs correlation of DNS, flow, endpoint and cloud telemetry; Talos: legitimate tools and trusted clouds make behavior, not tool names, the signal.

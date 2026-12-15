@@ -32,7 +32,7 @@ EPP answers "stop it before it runs"; EDR answers "it got in, or it is behaving 
 | Reputation (cloud lookup) | Asks the cloud for the file's disposition by SHA-256 | Always current, light on the endpoint | Needs connectivity, unknown files get no verdict | Dispositions Clean, Malicious, Unknown |
 | Machine learning and similarity | Scores file features or groups file families | Catches variants never seen before | Can produce false positives | SPERO (machine learning fingerprint), ETHOS (file grouping, not supported by Windows connector 8.6.0 and later) |
 | Behavioral | Watches what a process does at run time | Catches fileless attacks, ransomware, exploitation | Acts after execution starts | Malicious Activity Protection, Behavioral Protection, Exploit Prevention, System Process Protection |
-| Sandboxing | Detonates a sample in an instrumented virtual machine | Reveals intent of unknown files | Takes time (minutes), evasive samples | File Analysis with Cisco Secure Malware Analytics |
+| Sandboxing | Detonates a sample in an instrumented virtual machine | Reveals intent of unknown files | Takes time (about 30 to 60 minutes for a file submitted from Secure Endpoint, depending on system load), evasive samples | File Analysis with Cisco Secure Malware Analytics |
 | Retrospection | Re-evaluates files already seen when their disposition changes | Finds threats that were unknown when they arrived | Detection comes after the fact | Retrospective detections and quarantines |
 
 **Retrospective security** is the idea that the verdict on a file can change after the file has been allowed: when the cloud later classifies an earlier "unknown" file as malicious, the console flags every endpoint that saw it, and the connector can quarantine it after the fact. The Secure Endpoint documentation notes that files are reviewed again for 7 days using Retrospective, which is why scheduled scans are optional.
@@ -53,7 +53,11 @@ Cisco Secure Endpoint (formerly AMP for Endpoints) combines both layers in one l
 | Network | IP block lists and the Cisco Intelligence Feed with device flow correlation, Host Firewall | Network events in Device Trajectory, Network Profile of a file |
 | Response | Outbreak Control lists (simple and advanced custom detections, application control) | Endpoint isolation, Orbital live queries, Inbox triage of compromises |
 
-Some features depend on the license package: Orbital requires the Advantage package or higher, and Host Firewall is available with the Advantage and Premier packages.
+Some features depend on the license package: Orbital requires the Advantage package or higher, and Host Firewall is available with the Advantage and Premier packages. Cisco's product page places one-click isolation of an infected host in the Essentials package. A few operating limits from the user guide are worth knowing:
+
+- The offline TETRA engine is a full antivirus replacement and should never be enabled if another antivirus product is installed.
+- Orbital cannot be enabled while an endpoint is isolated.
+- A SHA-256 added to a Simple Custom Detection or Blocked Applications list takes effect on a connector only when the cached disposition of that file expires (by default 1 hour for unknown and malicious files, 7 days for clean files); the chapter on Cisco Secure Endpoint gives the details.
 
 > **Exam trap.** Cisco XDR is not an endpoint agent. Secure Endpoint is the endpoint product that provides EPP and EDR; Cisco XDR consumes its telemetry together with that of other products. A stem that asks for the solution installed on laptops to quarantine malware is answered by Secure Endpoint, not by XDR.
 
@@ -67,17 +71,18 @@ Cisco's ISE documentation describes MDM servers as systems that "secure, monitor
 | Enrollment | Brings a device under management | "New company iPads must be managed out of the box" |
 | Configuration profiles | Push Wi-Fi, VPN, certificates, passcode rules, restrictions | "Every phone must use the corporate SSID with certificates" |
 | Application management | Install, update or remove managed apps | "Deploy the expense app to sales devices only" |
-| Compliance policies | Check passcode, encryption, OS version, jailbreak or root, and act on violations | "Flag phones that are jailbroken" |
+| Compliance (security) policies | Evaluate device traits (Systems Manager names location, root or jailbreak status, cellular data limits and app lists) and act on violations | "Flag phones that are jailbroken" |
 | Inventory | Report hardware, OS version, installed apps, location | "List all devices still running an old OS" |
 | Remote actions | Lock, clear passcode, selective wipe, erase | "Remove corporate data from a lost BYOD phone without touching personal photos" |
 
-Enrollment methods in Meraki Systems Manager follow ownership:
+Meraki Systems Manager offers several enrollment methods; which one fits depends mostly on who owns the device:
 
 | Method | Devices | Fits |
 | --- | --- | --- |
-| Fully automated | iOS and macOS devices eligible for Apple's Device Enrollment Program | Corporate-owned devices; not BYOD |
-| Partially automated | A wider range, for example Android devices configured in Device Owner mode | Corporate-owned devices |
-| Manual (user enrolls at m.meraki.com) | Any supported device | Often suitable for BYOD |
+| Apple Automated Device Enrollment (ADE, formerly the Device Enrollment Program) or Apple Configurator | iOS, iPadOS and macOS devices the organization owns | Corporate-owned devices, enrolled and supervised in bulk |
+| Android Device Owner mode or work profile | Android devices | Device Owner for corporate-owned devices; a work profile separates corporate apps on a personal device |
+| Manual: the user opens enroll.meraki.com and enters the network ID shown in the dashboard (Windows and macOS can also install the Meraki agent) | iOS, iPadOS, Android, macOS, Windows | User-driven enrollment, typical for BYOD |
+| Systems Manager Sentry enrollment SSID | Devices joining a Sentry-enabled Meraki wireless network | Forces enrollment before network access |
 
 **Selective wipe** removes only managed apps and profiles; **erase** restores the device to factory settings. On a personally owned device the correct answer is almost always the selective wipe. Systems Manager security policies tag each device **Compliant** or **Violating** for each policy; those tags scope profiles and apps (for example, give an app only to compliant devices), and scheduled security reports can be emailed. Creating a policy by itself does not enforce or block anything: enforcement comes from what the tags are used for.
 
@@ -98,10 +103,10 @@ The integration flow:
 
 | Setting or action | Value |
 | --- | --- |
-| Compliance polling interval | Default 240 minutes (four hours), range 15 to 1440 minutes, 0 disables polling |
+| Compliance polling interval (External MDM Servers page) | Default 240 minutes (four hours), range 15 to 1440 minutes, 0 disables polling; not to be confused with the SNMP polling interval of a network device, set in seconds (default 3600) |
 | MDM server availability check | Every five minutes |
 | Attributes used in policies | Device registration and compliance status, disk encryption, PIN lock, jailbroken status, MDM server reachability, plus IMEI, model, OS version, serial number |
-| Remote actions from ISE | Full Wipe, Corporate Wipe (removes apps configured in the MDM server policies), PIN Lock |
+| Remote actions from ISE | Full Wipe (depending on the MDM vendor, removes the corporate apps or resets the device to factory settings), Corporate Wipe (removes apps configured in the MDM server policies), PIN Lock |
 
 The ISE 3.3 guide lists verified vendors such as Microsoft Endpoint Manager Intune, JAMF Casper Suite, VMware Workspace ONE, IBM MaaS360, Ivanti, Citrix XenMobile, BlackBerry and Absolute.
 
@@ -130,5 +135,5 @@ Good practice correlates these sources: a device seen by ISE but absent from the
 - Detection techniques: signature, cloud reputation (Clean, Malicious, Unknown), machine learning (SPERO), behavioral engines, sandboxing (Secure Malware Analytics), retrospection.
 - Cisco Secure Endpoint (formerly AMP for Endpoints) is both EPP and EDR; Cisco XDR is not an endpoint agent.
 - MDM/UEM: enrollment, profiles, apps, compliance, inventory, remote lock and wipe. Selective wipe for BYOD, erase for factory reset. Meraki Systems Manager tags devices Compliant or Violating; a policy alone does not enforce.
-- ISE with MDM: redirect unregistered devices to the MDM, authorize on MDM attributes, CoA on compliance change; polling default 240 minutes; Full Wipe, Corporate Wipe, PIN Lock from ISE.
+- ISE with MDM: redirect unregistered devices to the MDM, authorize on MDM attributes, CoA on compliance change; polling default 240 minutes; Full Wipe (result depends on the MDM vendor), Corporate Wipe, PIN Lock from ISE.
 - Asset inventory comes first (CIS Controls 1 and 2); correlate MDM, EDR and ISE views to find unmanaged devices.
