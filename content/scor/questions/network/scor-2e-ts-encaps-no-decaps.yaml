@@ -1,0 +1,44 @@
+id: scor-2e-ts-encaps-no-decaps
+objective: "2.10.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    FTD1 (outside 203.0.113.10, LAN 10.1.0.0/24) has a policy-based tunnel to FTD2 (outside 198.51.100.20, LAN 10.2.0.0/24). Users in 10.1.0.0/24 ping servers in 10.2.0.0/24 and get no replies. The exhibit shows output collected on FTD1 during the test.
+
+    What is the most likely cause?
+exhibits:
+  - id: out
+    title: { en: "FTD1 output (extract)" }
+    body: |
+      ```text
+      > show crypto ipsec sa peer 198.51.100.20
+      interface: outside
+            local ident (addr/mask/prot/port): (10.1.0.0/255.255.255.0/0/0)
+            remote ident (addr/mask/prot/port): (10.2.0.0/255.255.255.0/0/0)
+            current_peer: 198.51.100.20
+            #pkts encaps: 1287, #pkts encrypt: 1287, #pkts digest: 1287
+            #pkts decaps: 0, #pkts decrypt: 0, #pkts verify: 0
+            #send errors: 0, #recv errors: 0
+            local crypto endpt.: 203.0.113.10, remote crypto endpt.: 198.51.100.20
+      ```
+body:
+  options:
+    - { id: a, text: { en: "FTD1 translates the pings with its PAT rule because VPN traffic is not exempt from NAT." } }
+    - { id: b, text: { en: "The IKEv2 policies of FTD1 and FTD2 have no algorithm set in common." } }
+    - { id: c, text: { en: "FTD2 does not send replies into the tunnel, for example without NAT exemption for 10.1.0.0/24." } }
+    - { id: d, text: { en: "FTD1's access control policy blocks the pings before they are encrypted." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The IPsec SA exists and its selectors mirror the two LANs, so both negotiation phases succeeded. FTD1 has encapsulated and encrypted 1,287 packets but decapsulated none, so the requests leave through the tunnel and nothing comes back: the return path on FTD2's side (its NAT exemption, its routing for 10.1.0.0/24, or the servers' replies) is where to look next."
+  options:
+    a: { en: "Translated traffic would no longer match the protected networks and would not be encapsulated; the encaps counter would stay at 0." }
+    b: { en: "Without a common IKE policy there would be no IKE SA and no IPsec SA to display." }
+    d: { en: "Packets blocked before encryption are never encapsulated; here 1,287 packets were encrypted and sent." }
+references:
+  - title: "Cisco Secure Firewall Threat Defense Command Reference - show c [Cisco Secure Firewall Threat Defense] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/firepower/command_ref/b_Command_Reference_for_Firepower_Threat_Defense/s_3.html
+  - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 7.6 - Site-to-Site VPN [Cisco Secure Firewall Management Center] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/760/management-center-device-config-76/secure-connections-s2s.html
