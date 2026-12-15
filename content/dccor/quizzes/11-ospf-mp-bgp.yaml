@@ -1,0 +1,362 @@
+chapter: 11-ospf-mp-bgp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On leaf switch N9K-4, every routed interface carries `ip router ospf LEGACY area 0.0.0.0`. The engineer deletes the OSPFv2 instance with `no router ospf LEGACY` and leaves `feature ospf` enabled.
+
+        What happens to the `ip router ospf LEGACY area 0.0.0.0` lines on the interfaces?
+    body:
+      options:
+        - { id: a, text: { en: "They are deleted together with the instance and its router-mode settings." } }
+        - { id: b, text: { en: "They stay in the interface configuration until the engineer removes them." } }
+        - { id: c, text: { en: "They are deleted only on the interfaces that have no OSPF neighbor." } }
+        - { id: d, text: { en: "They stay, and OSPF keeps running on those interfaces with default settings." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `no router ospf` deletes the instance and its router-mode configuration, but Cisco notes that it does not remove the OSPF configuration in interface mode: the interface commands must be removed manually. Only `no feature ospf` disables OSPFv2 and removes all its associated configuration.
+      options:
+        a: { en: "Deleting the instance removes only the router-mode configuration; the interface-mode OSPF commands are left behind." }
+        c: { en: "The neighbor state plays no part: the interface commands stay on every interface, with or without a neighbor." }
+        d: { en: "The lines stay, but the instance they name no longer exists, so they do not keep an OSPF process running on the interfaces." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-11-02
+    objective: "1.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer configures an iBGP session from leaf N9K-2 to route reflector 10.0.0.1 and does not enter the `timers` command under the neighbor.
+
+        Which keepalive and hold times does NX-OS use for this session?
+    body:
+      options:
+        - { id: a, text: { en: "Keepalive 10 seconds, hold 40 seconds" } }
+        - { id: b, text: { en: "Keepalive 30 seconds, hold 90 seconds" } }
+        - { id: c, text: { en: "Keepalive 3 seconds, hold 9 seconds" } }
+        - { id: d, text: { en: "Keepalive 60 seconds, hold 180 seconds" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The NX-OS BGP defaults are a 60-second keepalive and a 180-second hold time. They can be changed per neighbor with `timers keepalive-time hold-time`, each in the range 0 to 3600 seconds.
+      options:
+        a: { en: "10 and 40 seconds are the default OSPF hello and dead intervals, not BGP timers." }
+        b: { en: "30 and 90 seconds keep the 1:3 ratio of BGP timers, but they are not the NX-OS defaults." }
+        c: { en: "3 and 9 seconds are aggressive values an engineer may configure with `timers`; NX-OS does not use them by default." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/configuring-bgp.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-11-03
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        LEAF-2 Ethernet1/50 (`mtu 9216`) connects to SPINE-2 Ethernet1/2, which is configured with `mtu 1500`. Both ends use /31 addressing, `ip ospf network point-to-point` and area 0.0.0.0, but the OSPF neighbor never reaches the FULL state. VXLAN-encapsulated frames from servers that use a 1500-byte MTU must cross this link.
+
+        Which change meets Cisco's underlay recommendations and brings the adjacency up?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `mtu 9216` on SPINE-2 Ethernet1/2." } }
+        - { id: b, text: { en: "Configure `ip ospf mtu-ignore` on both ends of the link." } }
+        - { id: c, text: { en: "Configure `mtu 1500` on LEAF-2 Ethernet1/50." } }
+        - { id: d, text: { en: "Remove `ip ospf network point-to-point` from both ends of the link." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, NX-OS does not establish an OSPF adjacency when the neighbor's MTU differs from the local interface MTU. Cisco's VXLAN underlay guidance is to configure both ends of a link identically, with an MTU of 9216 bytes, which leaves room for a full server frame plus the VXLAN overhead. Raising SPINE-2 to 9216 fixes the adjacency and the data path.
+      options:
+        b: { en: "`ip ospf mtu-ignore` lets the adjacency form, but the MTUs still differ and SPINE-2 still cannot carry VXLAN frames larger than 1500 bytes." }
+        c: { en: "Matching at 1500 bytes brings the adjacency up, but a 1500-byte server frame plus the VXLAN headers no longer fits on the link." }
+        d: { en: "The network type does not cause the MTU check; removing it only reverts to the broadcast type that Cisco advises against, and the mismatch remains." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configuring the Underlay [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_the_underlay.html
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-11-04
+    objective: "1.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        N9K-A is the area border router between OSPF area 0.0.0.10 and the backbone area 0.0.0.0 (instance CORE). Area 0.0.0.10 contains 40 subnets, all within 10.10.0.0/16, and no redistributed routes. The routers of the backbone must receive one 10.10.0.0/16 route instead of the 40 subnets.
+
+        Which command should the engineer enter under `router ospf CORE` on N9K-A?
+    body:
+      options:
+        - { id: a, text: { en: "`summary-address 10.10.0.0/16`" } }
+        - { id: b, text: { en: "`area 0.0.0.0 range 10.10.0.0/16`" } }
+        - { id: c, text: { en: "`area 0.0.0.10 range 10.10.0.0/16`" } }
+        - { id: d, text: { en: "`area 0.0.0.10 range 10.10.0.0/16 no-advertise`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `area area-id range` creates a summary on an ABR for the prefixes of the named area, so `area 0.0.0.10 range 10.10.0.0/16` replaces the 40 type 3 LSAs sent into the backbone with one. NX-OS also installs a discard route for the summary, with administrative distance 220.
+      options:
+        a: { en: "`summary-address` summarizes routes redistributed into OSPF on an ASBR; it does not summarize intra-area routes on an ABR." }
+        b: { en: "The area ID of `area range` is the area whose prefixes are summarized; the subnets are in area 0.0.0.10, not in the backbone." }
+        d: { en: "`no-advertise` keeps the summary out of the type 3 LSAs: the backbone would receive neither the subnets nor the summary." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-11-05
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Border leaf N9K-B runs `router bgp 65001` and has an IPv4 unicast eBGP session with firewall 192.0.2.2. The route map SERVICES already matches the directly connected service subnets of N9K-B. These subnets must be advertised to the firewall without listing each prefix.
+
+        Which configuration should the engineer add?
+    body:
+      options:
+        - { id: a, text: { en: "Under `router bgp 65001`, enter `redistribute direct route-map SERVICES`." } }
+        - { id: b, text: { en: "Under `address-family ipv4 unicast` of `router bgp 65001`, enter `redistribute direct`." } }
+        - { id: c, text: { en: "Under `address-family ipv4 unicast` of `router bgp 65001`, enter `redistribute direct route-map SERVICES`." } }
+        - { id: d, text: { en: "Under `neighbor 192.0.2.2`, then `address-family ipv4 unicast`, enter `redistribute direct route-map SERVICES`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In NX-OS BGP, redistribution is configured in the router address family mode (`switch(config-router-af)#`), and the `redistribute` syntax requires a route map that selects the routes. The prefixes then enter the IPv4 unicast BGP table and are advertised to the neighbors activated for that address family.
+      options:
+        a: { en: "Router mode holds process-wide settings such as the router ID and neighbors; Cisco's procedure configures redistribution after `address-family ipv4 unicast`." }
+        b: { en: "On NX-OS, redistribution into BGP always names a route map; `redistribute direct` alone is incomplete." }
+        d: { en: "The neighbor address family mode holds per-peer policies (route maps in or out, send-community); redistribution is a property of the BGP table, not of one peer." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - BGP [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/configuring-bgp.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-11-06
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer writes the OSPFv3 configuration of border switch N9K-7 (instance UNDERLAY6, `feature ospfv3` already enabled). N9K-7 is an ABR, redistributes its connected loopbacks and must not send hellos toward a server-facing interface. Each command on the right is accepted in one configuration mode only.
+
+        Drag the configuration mode on the left to each command on the right. Each mode can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: glob, text: { en: "Global configuration mode, N9K-7(config)#" } }
+        - { id: rtr, text: { en: "Router configuration mode, N9K-7(config-router)#" } }
+        - { id: af, text: { en: "IPv6 unicast address family mode of the instance, N9K-7(config-router-af)#" } }
+        - { id: intf, text: { en: "Interface configuration mode, N9K-7(config-if)#" } }
+      targets:
+        - { id: t1, text: "area 0.0.0.20 stub" }
+        - { id: t2, text: "area 0.0.0.10 range 2001:db8:10::/48" }
+        - { id: t3, text: "redistribute direct route-map LOOPBACKS" }
+        - { id: t4, text: "ospfv3 passive-interface" }
+        - { id: t5, text: "area 0.0.0.30 nssa" }
+        - { id: t6, text: "router-id 10.0.0.7" }
+    answer:
+      mapping: { t1: rtr, t2: af, t3: af, t4: intf, t5: rtr, t6: rtr }
+    explanation:
+      correct:
+        en: |
+          OSPFv3 on NX-OS splits its configuration: stub and NSSA areas and the router ID are defined in router configuration mode, while area ranges, summary addresses, redistribution, default-information originate and filter lists are address family features entered after `address-family ipv6 unicast`. Per-interface settings such as `ospfv3 passive-interface` and `ospfv3 cost` belong to interface mode.
+      options:
+        glob: { en: "Global configuration mode takes `feature ospfv3` and `router ospfv3`, not the area, redistribution or interface settings of the instance." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv3 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-n9k-configuring-ospfv3-93x.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-11-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        LEAF-1 (loopback0 10.0.0.11) and route reflector SPINE-1 (loopback0 10.0.0.1) are in AS 65001. Each switch has the other as neighbor with `update-source loopback0` and `address-family l2vpn evpn` under the neighbor, and the OSPF underlay already carries both loopbacks. An engineer traces what happens on the wire after the session is enabled.
+
+        Which four events occur, in order, until SPINE-1 receives the EVPN routes of LEAF-1? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: nlri, text: { en: "LEAF-1 sends UPDATE messages that list its EVPN routes in the NLRI field that follows the path attributes." } }
+        - { id: tcp, text: { en: "A TCP connection to port 179 is established between 10.0.0.11 and 10.0.0.1." } }
+        - { id: kaneg, text: { en: "The two switches agree on the L2VPN EVPN address family in the KEEPALIVE messages they send every 60 seconds." } }
+        - { id: open, text: { en: "Each switch sends an OPEN message whose Multiprotocol Extensions capability lists AFI 25 and SAFI 70." } }
+        - { id: upd, text: { en: "LEAF-1 sends UPDATE messages whose MP_REACH_NLRI attribute carries its EVPN routes." } }
+        - { id: ka, text: { en: "Each switch confirms the OPEN it received with a KEEPALIVE message, and the session becomes established." } }
+    answer:
+      sequence: [tcp, open, ka, upd]
+    explanation:
+      correct:
+        en: |
+          BGP runs over TCP port 179, and the first message each side sends on the new connection is an OPEN. MP-BGP peers advertise each address family they support as a Multiprotocol Extensions capability (code 1) in the OPEN; EVPN uses AFI 25 (L2VPN) and SAFI 70 (EVPN). An acceptable OPEN is confirmed with a KEEPALIVE, and only then are routes exchanged: EVPN routes travel in the MP_REACH_NLRI attribute of UPDATE messages.
+      options:
+        nlri: { en: "The NLRI field at the end of an UPDATE carries IPv4 prefixes only; routes of other address families, EVPN included, are carried in the MP_REACH_NLRI attribute." }
+        kaneg: { en: "KEEPALIVE messages carry no capabilities; address families are negotiated once, in the OPEN messages." }
+    references:
+      - title: "RFC 4271: A Border Gateway Protocol 4 (BGP-4)"
+        url: https://www.rfc-editor.org/rfc/rfc4271.html
+      - title: "RFC 7432: BGP MPLS-Based Ethernet VPN"
+        url: https://www.rfc-editor.org/rfc/rfc7432.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-11-08
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        LEAF-1 and SPINE-1 run NX-OS 10.6. The exhibit shows their OSPF configuration for the link between them; no other OSPF command is configured under the instances or the interfaces. The link is up and each switch pings the other end, but no OSPF adjacency forms on it.
+
+        Which two changes are required for the adjacency to reach the FULL state? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "LEAF-1 and SPINE-1 configuration" }
+        body: |
+          ```text
+          LEAF-1                                SPINE-1
+          router ospf UNDERLAY                  router ospf FABRIC
+            router-id 10.0.0.11                   router-id 10.0.0.1
+          interface Ethernet1/49                interface Ethernet1/1
+            no switchport                         no switchport
+            mtu 9216                              mtu 9216
+            ip address 10.1.1.1/31                ip address 10.1.1.0/31
+            ip ospf network point-to-point        ip ospf network point-to-point
+            ip ospf hello-interval 5              ip ospf cost 10
+            ip router ospf UNDERLAY area 0.0.0.0  ip ospf passive-interface
+            no shutdown                           ip router ospf FABRIC area 0.0.0.0
+                                                  no shutdown
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Rename the OSPF instance of one switch so that both switches use the same instance tag." } }
+        - { id: b, text: { en: "Remove `ip ospf hello-interval 5` from Ethernet1/49 on LEAF-1." } }
+        - { id: c, text: { en: "Configure the same `ip ospf cost` value on both ends of the link." } }
+        - { id: d, text: { en: "Remove `ip ospf passive-interface` from Ethernet1/1 on SPINE-1." } }
+        - { id: e, text: { en: "Configure `ip ospf mtu-ignore` on both ends of the link." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `ip ospf passive-interface` suppresses OSPF routing updates on the interface, and NX-OS forms no adjacency on a passive interface, so SPINE-1 Ethernet1/1 cannot peer while the command is configured. LEAF-1 also sends hellos every 5 seconds with a dead interval of 20 seconds (four times the hello interval by default), while SPINE-1 uses 10 and 40 seconds; OSPF drops a hello whose HelloInterval or RouterDeadInterval differs from its own. Both commands must be removed.
+      options:
+        a: { en: "The instance tag is a local name, which can be any string; it is not carried in OSPF packets, so UNDERLAY and FABRIC can peer." }
+        c: { en: "The cost only affects the SPF result of each switch; different costs at the two ends of a link do not prevent an adjacency." }
+        e: { en: "Both interfaces already use MTU 9216, so the MTU check passes; ignoring it changes nothing." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-11-09
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A VXLAN fabric uses OSPF with the point-to-point network type on all leaf-spine links, and every fabric link borrows the address of loopback0 with IP unnumbered. New leaf LEAF-3 connects to SPINE-1 through two 100-Gbps links, Ethernet1/49 and Ethernet1/50, and must load-share traffic to SPINE-1 over both links.
+
+        Which design follows Cisco's supported underlay design?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `ip unnumbered loopback0` on both links and rely on the OSPF default `maximum-paths` of 8 to install both paths." } }
+        - { id: b, text: { en: "Configure `ip unnumbered loopback0` on Ethernet1/49 and a /31 address on Ethernet1/50, so the two paths form an ECMP set." } }
+        - { id: c, text: { en: "Configure `ip unnumbered loopback0` on Ethernet1/49 and `ip unnumbered loopback1` on Ethernet1/50, so each link borrows its own address." } }
+        - { id: d, text: { en: "Bundle both links into a Layer 3 port channel and configure `ip unnumbered loopback0` on the port-channel interface." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Cisco supports only one IP unnumbered link between a pair of devices such as a leaf and a spine. When several physical links connect the same leaf and spine, Cisco recommends bundling them into a single Layer 3 port channel and applying IP unnumbered to the port channel, which load-shares across its member links.
+      options:
+        a: { en: "Two unnumbered links between LEAF-3 and SPINE-1 break the one-unnumbered-link-per-pair rule, whatever the `maximum-paths` value." }
+        b: { en: "Cisco says not to mix numbered and unnumbered interfaces in one ECMP path set." }
+        c: { en: "Borrowing from a second loopback still leaves two unnumbered links between the same pair of devices, which is not supported." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configuring the Underlay [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_the_underlay.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-11-10
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A VXLAN BGP EVPN fabric runs eBGP in the overlay. SPINE-1 and SPINE-2 share AS 65000, host no VNI and only relay EVPN routes. Every leaf has its own AS number: LEAF-1 is in AS 65011, LEAF-2 in AS 65012, and so on. All EVPN sessions are established, but no leaf installs the EVPN routes of another leaf. The exhibit shows SPINE-1; SPINE-2 has the same configuration. Traffic between two leaves must be tunneled directly from one VTEP to the other.
+
+        Which two changes must be made on both spines? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "SPINE-1 configuration" }
+        body: |
+          ```text
+          nv overlay evpn
+          feature bgp
+          router bgp 65000
+            router-id 10.0.0.1
+            address-family l2vpn evpn
+            neighbor 10.0.0.11
+              remote-as 65011
+              update-source loopback0
+              ebgp-multihop 2
+              address-family l2vpn evpn
+                send-community extended
+            neighbor 10.0.0.12
+              remote-as 65012
+              update-source loopback0
+              ebgp-multihop 2
+              address-family l2vpn evpn
+                send-community extended
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `disable-peer-as-check` under the L2VPN EVPN address family of each leaf neighbor." } }
+        - { id: b, text: { en: "Add `retain route-target all` under the L2VPN EVPN address family of `router bgp 65000`." } }
+        - { id: c, text: { en: "Add `route-reflector-client` under the L2VPN EVPN address family of each leaf neighbor." } }
+        - { id: d, text: { en: "Add `allowas-in` under the L2VPN EVPN address family of each leaf neighbor." } }
+        - { id: e, text: { en: "Apply a route map with `set ip next-hop unchanged` outbound to each leaf neighbor for L2VPN EVPN." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A spine without a local VNI has no import route target matching the EVPN routes, so it neither keeps nor readvertises them; `retain route-target all` makes it retain and advertise all EVPN routes. As an eBGP speaker, the spine would also put itself as next hop, so Cisco requires a route map with `set ip next-hop unchanged`, applied outbound, to keep the originating VTEP as next hop.
+      options:
+        a: { en: "Cisco requires `disable-peer-as-check` only when all leaves share one AS; here a route from LEAF-1 reaches LEAF-2 with the AS path 65000 65011, which does not contain AS 65012, so the check does not block it." }
+        c: { en: "Route reflection only lifts the iBGP rule against readvertising routes between internal peers; eBGP routes are readvertised to other eBGP peers anyway." }
+        d: { en: "`allowas-in` is optional on leaves that share an AS, so that they accept routes carrying their own AS; it does not belong on the spines of this design." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
