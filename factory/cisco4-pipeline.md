@@ -347,3 +347,4 @@ Pour la relecture humaine : la décision `switchport mode access` est partagée 
 - Pour FIX-scor-course ch33 : vérifier la phrase « all inputs on one heavy forwarder » et le quiz 33.
 - Les URL OWASP CICD-SEC redirigent vers owasp.github.io, hôte non accepté (gardées telles quelles, comme décidé plus tôt).
 - Les tenant restrictions de Secure Access ne reposent que sur le data sheet.
+- Orchestrateur : tous les quiz SCOR (27) et toutes les corrections de banque SCOR (6) sont terminés. J'ai retiré FIX-scor-course de cisco4hold.txt et lancé ses trois parties en parallèle.
