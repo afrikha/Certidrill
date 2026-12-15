@@ -1,0 +1,43 @@
+id: scor-1a-ssrf-metadata
+objective: "1.1.1"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A cloud-hosted API offers a link preview feature: it receives a full URL from the client, fetches that URL from the server, and returns a summary of the page. The exhibit shows a request sent by a tester who has a valid account. The response contained the instance metadata, including temporary cloud credentials. The previews are only needed for the company's own partner sites.
+
+    Which two changes best remediate this weakness? Choose two.
+exhibits:
+  - id: req
+    title: { en: "Tester's request" }
+    body: |
+      ```text
+      POST /api/v1/preview HTTP/1.1
+      Host: api.example.com
+      Authorization: Bearer (tester's valid token)
+      Content-Type: application/json
+
+      {"url": "http://169.254.169.254/"}
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Accept only the identifier of an approved partner site from the client instead of a full URL" } }
+    - { id: b, text: { en: "Add a WAF rule that blocks every request containing the string 169.254.169.254" } }
+    - { id: c, text: { en: "Require clients to authenticate with an OAuth access token before using the feature" } }
+    - { id: d, text: { en: "Check the requested host against an allow-list of partner hosts, by exact match, before fetching" } }
+    - { id: e, text: { en: "Require HTTPS for every URL that the preview feature fetches from the internet" } }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: "The API performs server-side request forgery: it fetches a destination chosen by the caller and reaches the link-local metadata service, a common way to steal cloud credentials. When the destinations are known, OWASP recommends an allow-list matched by exact equality, and advises against accepting complete URLs from the user because URLs are hard to validate; letting the client pick an identifier that the server maps to a fixed URL removes the attacker's choice entirely."
+  options:
+    b: { en: "Deny-lists are bypass-prone: the same address can be reached through other encodings, a DNS name that resolves to it, or a redirect." }
+    c: { en: "The tester already had a valid token; authentication does not limit which destinations the server fetches." }
+    e: { en: "Forcing HTTPS changes the scheme, not the destination; the attacker can still target internal services, and some answer over HTTPS." }
+references:
+  - title: "Server Side Request Forgery Prevention - OWASP Cheat Sheet Series"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+  - title: "API7:2023 Server Side Request Forgery - OWASP API Security Top 10"
+    url: https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/
