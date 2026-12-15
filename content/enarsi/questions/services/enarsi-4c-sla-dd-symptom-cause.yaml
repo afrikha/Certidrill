@@ -5,7 +5,7 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    An engineer reviews IP SLA problems reported on several IOS XE routers. Every operation is a UDP jitter operation toward a Cisco router that runs the responder, unless the symptom says otherwise.
+    An engineer reviews IP SLA problems reported on several IOS XE routers. Every operation is a UDP jitter operation from a router toward another Cisco router.
 
     Drag the cause on the left to the symptom on the right. Each cause can be used once or not at all.
 body:
@@ -13,21 +13,21 @@ body:
   items:
     - { id: ntp, text: { en: "The source and target clocks are not synchronized" } }
     - { id: perm, text: { en: "The target has a permanent responder port configured for this sender" } }
-    - { id: sched, text: { en: "The operation was never scheduled" } }
-    - { id: life, text: { en: "The operation was scheduled without a `life` value" } }
     - { id: resp, text: { en: "The target does not run the IP SLA responder" } }
+    - { id: port, text: { en: "The operation sets no source port, and UDP chose the reserved port 1967" } }
+    - { id: hist, text: { en: "The operation type does not support the IP SLA History feature" } }
   targets:
-    - { id: t1, text: { en: "Return code OK, jitter and loss reported, one-way latency always 0/0/0" } }
-    - { id: t2, text: { en: "Return code OK, round-trip times vary, jitter always 0/0/0" } }
-    - { id: t3, text: { en: "`show ip sla configuration` shows \"Pending trigger\" and the row status notInService" } }
-    - { id: t4, text: { en: "Results stop about one hour after the operation started and never resume" } }
+    - { id: t1, text: { en: "Every run of the operation fails, although the target answers pings from the source" } }
+    - { id: t2, text: { en: "The CPU utilization of the IP SLA responder on the target is high while the operation runs" } }
+    - { id: t3, text: { en: "`show ip sla history` shows no entry for the operation, although `show ip sla statistics` is updated" } }
 answer:
-  mapping: { t1: ntp, t2: perm, t3: sched, t4: life }
+  mapping: { t1: resp, t2: port, t3: hist }
 explanation:
   correct:
-    en: "One-way delay needs synchronized clocks; without them it reads 0 while jitter and loss are still reported. A permanent responder port for a sender makes jitter read zero. An unscheduled operation stays pending with the row status notInService. Without `life`, an operation runs for the default 3600 seconds and then stops."
+    en: "A UDP jitter operation needs the IP SLA responder on the target, so it fails even when the target is reachable. Without a configured source port, UDP picks a random port for the control packets, and if it picks the reserved port 1967, the responder can use a lot of CPU. The UDP jitter operation does not support the IP SLA History feature because of the volume of data, so its results are read with `show ip sla statistics`."
   options:
-    resp: { en: "Without a responder, a UDP jitter operation gets no reply at all, so it never returns code OK with round-trip times." }
+    ntp: { en: "Unsynchronized clocks make the one-way delay values read 0 while jitter and loss are still reported; they cause none of these symptoms." }
+    perm: { en: "A permanent responder port for a sender makes the jitter values zero although the packets succeed; it causes none of these symptoms." }
 references:
   - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring IP SLAs UDP Jitter Operations [Cisco IOS XE 17]"
     url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_sla_udp_jitter-xe.html
