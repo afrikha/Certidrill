@@ -29,6 +29,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-3a | done: 68 questions (3.1.1 34, 3.2.1 34), single 49 / multi 12 / dragdrop 5 / ordering 2, difficulty 17/34/17, 21 exhibits, validate 0 problems, all draft |
 | Q-sise-6a | done: 23 questions (6.1.1), single 16 / multi 4 / dragdrop + ordering 3 (single 16 instead of 17 to keep 23), validate 0 problems, all draft |
 | Q-sise-3b | done: 34 questions (3.3.1), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
+| Q-sise-4a | done: 52 questions (4.1.1 26, 4.2.1 26), single 37 / multi 9 / dragdrop 4 / ordering 2, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -44,3 +45,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-sise-bank-guest: sise-3a-hotspot-access-code-reappear and sise-3a-aup-periodic-hotspot may overlap sise-3b Hotspot questions; keep one decision per topic. HTTPS interception for the CWA redirect: the IOS XE 17.x Catalyst 9300 guide says not supported, tech note 113362 configures it; no correct answer may depend on it.
 - For FIX-sise-bank-compliance: sise-6a and sise-6b were written in parallel and may test the same points (periodic reassessment, grace period, requirement types, Temporal Agent compliance module); keep one decision per point.
 - For FIX-sise-bank-guest: sise-3b GUI exhibits are simplified renderings of ISE pages (check that field names match the ISE 3.5 guide); sise-3b-hotspot-guest-flow-reauth is close to sise-3a-hotspot-guestflow-terminate (different constraint and answer).
+- SISE profiler feed: the ISE 3.5 guide contradicts itself on whether feed updates overwrite Administrator Modified profiling policies; no correct answer may depend on it.

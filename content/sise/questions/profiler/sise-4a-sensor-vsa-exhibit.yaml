@@ -1,0 +1,49 @@
+id: sise-4a-sensor-vsa-exhibit
+objective: "4.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    IP phones on SW1, a Catalyst 9300 switch, authenticate with MAB, and Cisco ISE receives RADIUS accounting Start messages for their sessions on PSN 10.1.1.21, where the RADIUS probe is enabled. The phones answer CDP and LLDP, but their endpoints in ISE show no cdpCachePlatform, cdpCacheDeviceId or LLDP attribute. The exhibit shows the relevant part of the SW1 configuration.
+
+    Which change makes ISE receive the device sensor data?
+exhibits:
+  - id: config
+    title: { en: "SW1 configuration (extract)" }
+    body: |
+      ```text
+      aaa new-model
+      aaa authentication dot1x default group radius
+      aaa authorization network default group radius
+      aaa accounting dot1x default start-stop group radius
+      !
+      lldp run
+      cdp run
+      !
+      device-sensor filter-list cdp list CDP-LIST
+       tlv name device-name
+       tlv name platform-type
+      device-sensor filter-spec cdp include list CDP-LIST
+      device-sensor accounting
+      device-sensor notify all-changes
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace device-sensor notify all-changes with device-sensor notify new-tlvs." } }
+    - { id: b, text: { en: "Add ip helper-address commands that point to the PSN on the voice VLAN SVI." } }
+    - { id: c, text: { en: "Add radius-server vsa send accounting." } }
+    - { id: d, text: { en: "Enable the HTTP probe on the PSN in addition to the RADIUS probe." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The device sensor adds the CDP, LLDP and DHCP data to RADIUS accounting as Cisco vendor-specific attributes (cisco-av-pair values such as cdp-tlv and lldp-tlv). Cisco's checklist for sensor-enabled switches includes radius-server vsa send accounting with the AAA accounting commands; without it, the accounting messages reach ISE without the sensor attributes."
+  options:
+    a: { en: "new-tlvs is the default behavior and sends fewer updates; all-changes also reports changed values." }
+    b: { en: "IP helpers feed the DHCP probe; the sensor data travels in RADIUS accounting, which already reaches ISE." }
+    d: { en: "The HTTP probe reads HTTP headers; CDP and LLDP attributes from the sensor are collected by the RADIUS probe." }
+references:
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+  - title: "Configure Device Sensor for ISE Profiling - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/200292-Configure-Device-Sensor-for-ISE-Profilin.html
