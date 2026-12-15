@@ -23,9 +23,11 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | C-enarsi-4 (course) | done 2026-12-15: chapters 23, 31, 32, 33 (English), 0 problems; IPv6 ACL implicit ND permits platform-dependent, RADIUS default ports 1645 vs 1812: both stated |
 | C-enarsi-1 (course) | done 2026-12-15: chapters 00, 11, 12, 13 (English), 0 problems; EIGRP auto-summary default contradictory in Cisco documents, chapter states the conflict |
 | C-enarsi-2 (course) | done 2026-12-15: chapters 14-17 (English), 0 problems; EIGRP active timer: command reference says 'disabled by default', RFC 7868, a tech note and show eigrp protocols say 3 minutes; chapter teaches 3 minutes. (chapters 41-43 still being written by C-enarsi-5) |
+| C-enarsi-5 (course) | done 2026-12-15: chapters 34, 41, 42, 43 (English), 0 problems; ENARSI course complete (23 chapters, 0 problems); DHCP ping timeout and ip ssh time-out spelling contradictory, two DHCP statements unconfirmed (FIX notes) |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
 - enarsi ch32 (FIX-course): IPv6 ACL implicit ND permits documented in the IOS command reference but absent on ASR 1000 per the XE 17 guide; ch31: RADIUS default ports 1645/1646 (9300 guide) vs 1812/1813 (RFC). Chapters state both; questions must not depend on a platform default.
 - enarsi ch12 (FIX-course): EIGRP auto-summary default stated as a conflict between Cisco documents. Settle on the current IOS XE 17.x EIGRP command reference / configuration guide (auto-summary disabled by default in current releases is the usual exam point; verify before writing it).
+- enarsi ch41/ch43 (FIX-course): DHCP ping timeout 2 s vs 500 ms and 'ip ssh timeout' vs 'time-out' spelling contradictory on Cisco pages; unconfirmed: DHCP-snooping switch inserting option 82 with giaddr 0, the 169.254 fallback. Confirm or rewrite so nothing depends on them.
