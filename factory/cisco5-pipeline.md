@@ -20,6 +20,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-1a | done: 34 questions (1.1.1 17, 1.2.1 17), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
 | C-sise-1 | done: 00-getting-started (1523 words), 11-personas (2289), 12-deployment-sizing-ztp (2312), 21-ad-ldap (2372); check-cert 0 problems in these chapters |
 | Q-sise-1b | done: 34 questions (1.3.1 18, 1.4.1 16), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
+| C-sise-6 | done: 62-posture-conditions-policy, 63-posture-work-center, 71-aaa-tacacs-device-admin (about 2130-2200 words each); check-cert 0 problems in these chapters |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -27,3 +28,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - Orchestrator slip: the Q-sise-1a commit (git add of the whole architecture folder) also took 20 sise-1b-* files that Q-sise-1b was still writing; their final versions come with the Q-sise-1b commit. Later commits add batch files by prefix.
 - For FIX-sise-course: chapter 11 (line ~120 and ~128) states that the secondary MnT is not promoted automatically, following the ISE 3.5 Administrator Guide while the Installation Guide says the opposite; reword to state the documented manual role change without asserting either side, or cite both guides.
 - SISE Extra Small VM and ZTP: Cisco pages disagree on which personas an Extra Small VM may run (install guide: PSN only; performance guide: ISE Lite standalone), and the ZTP configuration keys are not documented for 3.5; no correct answer may depend on either.
+- SISE posture cache: Cisco gives two maximums for Cache Last Known Posture Compliant Status (200 days in tech note 222876, 30 days in the ISE 3.5 guide); no correct answer may depend on the maximum.
