@@ -124,6 +124,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-62 (quiz) | 10 questions (6.3.1 ×5, 6.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | FIX-scor-bank-concepts | 221 questions relues, 18 modifiées (9 titres OWASP, VTI multi-SA et fin de vie des crypto maps, baiting, PIN SAFE, 1 quasi-doublon réécrit) ; validate 0/0 sur scor-1 |
 | QZ-scor-64 (quiz) | 10 questions (6.6.1 ×5, 6.8.1 ×5 ; 5 single, 2 multi, 1 ordering, 2 dragdrop), check-quiz 0/0 ; les 27 quiz SCOR passent check-quiz 0/0 |
+| FIX-scor-bank-endpoint | 165 questions relues, 34 fichiers modifiés (5 questions réécrites, 11 corrigées sur le fond, 18 titres de références) ; validate 0/0 sur scor-5 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -320,3 +321,9 @@ Le type de CoA d'une quarantaine ANC et le port CoA par défaut du switch ne son
 - Ajouts possibles : fusion des incidents XDR (Closed: Merged) ; Run Workflows exige un workflow validé et une cible dans le groupe Automation.
 - La page du menu pivot XDR écrit « Secure Client », probablement pour Secure Endpoint.
 Pour la relecture humaine : chevauchements par combinaison avec les questions d'examen blanc scor-6b-vis-* et scor-6c-spl-*.
+- FIX-scor-bank-endpoint :
+- L'intervalle de polling MDM vaut 240 min (plage 15-1440) de façon cohérente dans le chapitre Secure Access d'ISE 3.3. Le champ de 3600 s appartient aux réglages SNMP : la « contradiction d'unités » relevée par Q-scor-6a n'en est pas une. Les questions restent quand même indépendantes de cette valeur.
+- `scor-5c-etd-ms-allow-list-verdicts` garde son identifiant mais teste désormais les règles de contournement (bypass rules).
+Pour la relecture humaine, deux paires de quasi-doublons gardées parce que leurs objectifs diffèrent :
+- exploit-prevention-event (5.1.1 et 5.6.1) ;
+- low-prevalence (5.1.1 et 5.6.1).
