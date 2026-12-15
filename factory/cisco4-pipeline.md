@@ -67,7 +67,8 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-5b (questions) | 48 questions (5.3.1 posture, 5.4.1 endpoint protection and detection; commit message 733d4c10 wrongly says MDM), validate 0; endpoint domain complete (165) |
 | Q-scor-6a (questions) | 63 questions, validate 0 |
 | Q-scor-6b (questions) | 62 questions, validate 0; SCOR bank complete: 1102 questions (the Q tasks sum to 1102 against bankTotal 1103, as for ENCOR) |
-| QZ-scor (27 quizzes), FIX-scor-bank-* (6 domains) | queued 2026-12-15 (bank complete: 1102 questions); FIX-scor-course held in factory/cisco4hold.txt until they finish |
+| QZ-scor (27 quizzes), FIX-scor-bank-* (6 domains) | queued 2026-12-15 (bank complete: 1102 questions); FIX-scor-course held in factory/cisco4hold.txt until they finish || QZ-enarsi-13 (quiz) | 10 questions (1.6.1, 1.7.1, 1.8.1; 5 single, 3 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts in report |
+
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
@@ -112,3 +113,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - FIX-bank endpoint (from Q-scor-5b): scor-5b-grace-period does not state that the last compliant status is cached (unexpired cache), which the ISE grace period requires; add it to the stem.
 - Q-scor-6a: Cisco docs contradict themselves on the 802.1X retransmission timer, the ISE Non_Compliant_Devices definition and MDM polling units; no answer relies on them.
 - Q-scor-6b: the ISE 3.4 guide contradicts itself on SNMP CoA vs RFC 5176 for guest/posture flows; the non-Cisco-switch question covers only profiler CoA.
+- QZ-enarsi-13: the Catalyst 9300 and router PBR guides contradict each other on route-map match/deny logic; no answer depends on it. FIX-course: check ch13 wording.

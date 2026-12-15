@@ -1,0 +1,392 @@
+chapter: 13-pbr-vrf-lite-bfd
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-13-01
+    objective: "1.6.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 has `ip policy route-map BRANCH-OUT` on GigabitEthernet0/0/1. The route map has a single entry, `route-map BRANCH-OUT permit 10`, with `match ip address 110` and `set ip next-hop 10.255.1.2`. A packet arrives on GigabitEthernet0/0/1, and access list 110 does not permit it.
+
+        What does R1 do with this packet?
+    body:
+      options:
+        - { id: a, text: { en: "It drops the packet, because the route map ends with an implicit deny" } }
+        - { id: b, text: { en: "It sends the packet to 10.255.1.2, because the only entry of the route map is a permit entry" } }
+        - { id: c, text: { en: "It forwards the packet according to its routing table" } }
+        - { id: d, text: { en: "It sends the packet to 10.255.1.2 only if its routing table has no route to the destination" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A packet that matches no entry of a PBR route map hits the implicit deny at the end of the map, and for policy routing a deny only means "not policy routed". R1 therefore forwards the packet by destination, with its routing table. PBR never drops a packet by itself.
+      options:
+        a: { en: "The implicit deny does not discard anything in PBR: it sends the packet back to normal destination-based forwarding." }
+        b: { en: "The set clauses of an entry apply only when all its match clauses are met; access list 110 does not permit this packet, so entry 10 does not match." }
+        d: { en: "That is the behaviour of `set ip default next-hop` for packets that match the entry; this packet matches no entry at all." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-13-02
+    objective: "1.8.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        R1 and R4 are iBGP peers that run their session between loopback addresses, two routers apart. They use multihop BFD for the session, and a firewall that filters traffic between the two sites sits on the path.
+
+        Which UDP destination port must the firewall permit for the BFD control packets of this session?
+    body:
+      options:
+        - { id: a, text: "3784" }
+        - { id: b, text: "3785" }
+        - { id: c, text: "4784" }
+        - { id: d, text: "4789" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          RFC 5883 requires multihop BFD control packets to use UDP destination port 4784. The different port keeps multihop sessions apart from single-hop sessions, which use port 3784 for control packets.
+      options:
+        a: { en: "UDP 3784 is the destination port of single-hop BFD control packets, for directly connected neighbors." }
+        b: { en: "UDP 3785 is used by echo packets, and the echo function must not be used over multiple hops." }
+        d: { en: "UDP 4789 is the VXLAN port, not a BFD port." }
+    references:
+      - title: "RFC 5883: Bidirectional Forwarding Detection (BFD) for Multihop Paths"
+        url: https://www.rfc-editor.org/rfc/rfc5883.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-13-03
+    objective: "1.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On R1, subinterface GigabitEthernet0/0/1.201 (10.0.201.1/30) is in VRF BLUE, and `ping vrf BLUE 10.0.201.2` to router R2 succeeds. To give BLUE users access to 10.80.0.0/16 behind R2, an engineer entered `ip route 10.80.0.0 255.255.0.0 10.0.201.2`. BLUE users still cannot reach 10.80.0.0/16, and `show ip route vrf BLUE` does not list it.
+
+        Which command gives VRF BLUE the route?
+    body:
+      options:
+        - { id: a, text: "`ip route vrf BLUE 10.80.0.0 255.255.0.0 10.0.201.2 global`" }
+        - { id: b, text: "`ip route vrf BLUE 10.80.0.0 255.255.0.0 10.0.201.2`" }
+        - { id: c, text: "`ip route 10.80.0.0 255.255.0.0 GigabitEthernet0/0/1.201 10.0.201.2`" }
+        - { id: d, text: "`route-target import 65000:201` under `vrf definition BLUE`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A static route belongs to the global table unless `ip route vrf` names the VRF. `ip route vrf BLUE` installs the route in BLUE, and the next hop 10.0.201.2 is resolved in BLUE, where the connected subnet 10.0.201.0/30 is. The route the engineer entered went to the global table, which BLUE users never use.
+      options:
+        a: { en: "`global` says that the next hop is in the global routing table; 10.0.201.2 is reachable only in BLUE, so the route would not resolve." }
+        c: { en: "Without `vrf BLUE`, the route still goes to the global routing table, whatever exit interface it names." }
+        d: { en: "Route targets are BGP extended communities; without BGP they move no route, and no other VRF has this route to import." }
+    references:
+      - title: "Cisco IOS IP Addressing Services Command Reference - ip nat source through iterate-ip-addrs [Cisco 4000 Series Integrated Services Routers]"
+        url: https://cisco.com/en/US/docs/ios-xml/ios/ipaddr/command/ipaddr-i4.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-13-04
+    objective: "1.8.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs OSPF with `bfd all-interfaces` under `router ospf 1`, and a standard template gives every interface the same BFD interval; the template must not change. The OSPF neighbor on GigabitEthernet0/0/3 belongs to a partner that does not run BFD and asks that R1 send no BFD packets toward it. OSPF must keep its adjacency on that interface, and BFD must stay in use for OSPF on every other interface.
+
+        What should the engineer configure?
+    body:
+      options:
+        - { id: a, text: "`no bfd echo` on GigabitEthernet0/0/3" }
+        - { id: b, text: "`passive-interface GigabitEthernet0/0/3` under `router ospf 1`" }
+        - { id: c, text: "`ip ospf bfd disable` on GigabitEthernet0/0/3" }
+        - { id: d, text: "`bfd all-interfaces strict-mode` under `router ospf 1`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `ip ospf bfd disable` removes one interface from BFD support after `bfd all-interfaces` enabled it for every OSPF interface. OSPF no longer asks BFD to monitor the partner, so R1 starts no BFD session toward it, and the adjacency on GigabitEthernet0/0/3 relies on OSPF hellos alone, while the other interfaces keep using BFD.
+      options:
+        a: { en: "`no bfd echo` only stops the echo function; OSPF still registers the partner with BFD, so R1 keeps sending BFD control packets toward it." }
+        b: { en: "A passive interface sends no OSPF hellos, so the adjacency with the partner would go down." }
+        d: { en: "Strict mode makes the adjacency wait for the BFD session, so the adjacency with a neighbor that never runs BFD would not come up." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Bidirectional Forwarding Detection [Cisco IOS XE 26]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irb-bi-fwd-det-0.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-13-05
+    objective: "1.7.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 extends VRFs RED and BLUE to R2 over two subinterfaces: GigabitEthernet0/0/1.101 (10.0.101.1/30) in RED and GigabitEthernet0/0/1.201 (10.0.201.1/30) in BLUE. R1 has one OSPF process, `router ospf 101 vrf RED`, with `network 10.0.101.0 0.0.0.3 area 0` and `network 10.0.201.0 0.0.0.3 area 0`. R2 is configured correctly. The RED adjacency is FULL, but no OSPF adjacency forms in BLUE. RED and BLUE must stay separate.
+
+        Which change on R1 brings up the BLUE adjacency?
+    body:
+      options:
+        - { id: a, text: "Add `capability vrf-lite` under `router ospf 101 vrf RED`" }
+        - { id: b, text: "Configure `router ospf 102` with `network 10.0.201.0 0.0.0.3 area 0`" }
+        - { id: c, text: "Change GigabitEthernet0/0/1.201 to `vrf forwarding RED` and re-enter its address" }
+        - { id: d, text: "Configure `router ospf 102 vrf BLUE` with `network 10.0.201.0 0.0.0.3 area 0`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An OSPF process started with `router ospf 101 vrf RED` belongs to VRF RED, so its network statements only enable OSPF on RED interfaces. BLUE needs its own process bound to BLUE, here `router ospf 102 vrf BLUE`, which runs on the BLUE subinterface and installs routes in the BLUE table.
+      options:
+        a: { en: "`capability vrf-lite` turns off the PE checks of a VRF-bound process; it does not add BLUE interfaces to a process that belongs to RED." }
+        b: { en: "A process without the `vrf` keyword belongs to the global table and never runs on a subinterface that is in BLUE." }
+        c: { en: "Moving the subinterface into RED would bring OSPF up but would merge the two VRFs, which the requirement forbids." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Multi-VRF Support [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_mp-multi-vrf-vrf-lite.html
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - OSPF Support for Multi-VRF on CE Routers [Cisco IOS XE 26]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_iro-sup-vrf-0.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-13-06
+    objective: "1.8.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        R1 and R2 are OSPF neighbors on a switched Ethernet segment, with `bfd all-interfaces` under OSPF, `bfd interval 100 min_rx 100 multiplier 3` on both interfaces and echo disabled on both routers. OSPF also knows an alternative path to R2's networks through R3. R2 suddenly loses power, while R1's interface toward the switch stays up.
+
+        Which five events occur on R1, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: adj, text: { en: "OSPF tears down its adjacency with R2" } }
+        - { id: dead, text: { en: "The OSPF dead interval for R2 expires" } }
+        - { id: rx, text: { en: "BFD control packets from R2 stop arriving" } }
+        - { id: conv, text: { en: "R1 converges on the path through R3" } }
+        - { id: notify, text: { en: "BFD notifies OSPF that R2 is no longer reachable" } }
+        - { id: purge, text: { en: "BFD removes the routes learned through R2 from the routing table" } }
+        - { id: down, text: { en: "The detection time expires, and R1 brings its BFD session with R2 down" } }
+    answer:
+      sequence: [rx, down, notify, adj, conv]
+    explanation:
+      correct:
+        en: |
+          With echo disabled, R1 learns about the failure only because R2's control packets stop arriving. When no packet arrives within the detection time (3 x 100 ms here), R1 brings the BFD session down and notifies OSPF, its registered client. OSPF then tears down the adjacency with R2, and R1 converges on the alternative path through R3.
+      options:
+        dead: { en: "BFD brings the adjacency down long before the OSPF dead interval could expire; that timer only matters for neighbors that BFD does not monitor." }
+        purge: { en: "BFD only reports the failure. Removing routes is the routing protocol's job, after it tears down the adjacency." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Bidirectional Forwarding Detection [Cisco IOS XE 26]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irb-bi-fwd-det-0.html
+      - title: "RFC 5880: Bidirectional Forwarding Detection (BFD)"
+        url: https://www.rfc-editor.org/rfc/rfc5880.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-13-07
+    objective: "1.7.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 runs IOS XE with `ipv6 unicast-routing`. GigabitEthernet0/0/2 served dual-stack users in the global table with 10.20.1.1/24 and 2001:db8:20:1::1/64. To isolate them, an engineer moved the interface into the existing VRF CORP with the commands in the exhibit. IPv4 users now work in CORP, but IPv6 users have lost their default gateway. CORP must route both IPv4 and IPv6.
+
+        Which two actions must the engineer take? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "VRF CORP and the commands entered on R1" }
+        body: |
+          ```text
+          vrf definition CORP
+           rd 65000:30
+           !
+           address-family ipv4
+           exit-address-family
+          !
+          R1(config)# interface GigabitEthernet0/0/2
+          R1(config-if)# vrf forwarding CORP
+          R1(config-if)# ip address 10.20.1.1 255.255.255.0
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Enter `vrf upgrade-cli multi-af-mode common-policies vrf CORP`" } }
+        - { id: b, text: { en: "Add `address-family ipv6` under `vrf definition CORP`" } }
+        - { id: c, text: { en: "Enter `ip vrf forwarding CORP` on GigabitEthernet0/0/2 to bind its IPv6 traffic" } }
+        - { id: d, text: { en: "Enter `ipv6 address 2001:db8:20:1::1/64` on GigabitEthernet0/0/2 again" } }
+        - { id: e, text: { en: "Enter `vrf forwarding CORP` again on GigabitEthernet0/0/2 once IPv6 is ready" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Binding an interface to a VRF with `vrf forwarding` removes all its IPv4 and IPv6 addresses: the engineer re-entered the IPv4 address but not the IPv6 one. An IPv6 address is accepted on a VRF interface only when the IPv6 address family is active in that VRF, and CORP has only `address-family ipv4`. The engineer must add `address-family ipv6` to CORP, then configure the IPv6 address again.
+      options:
+        a: { en: "`vrf upgrade-cli` converts an `ip vrf` (single-protocol) VRF to the multiprotocol model; CORP already uses `vrf definition`." }
+        c: { en: "`ip vrf forwarding` is the older IPv4-only syntax; `vrf forwarding` already binds the interface for both address families." }
+        e: { en: "Entering `vrf forwarding` again would remove the interface addresses once more; the binding itself is already correct." }
+    references:
+      - title: "MPLS VPN VRF CLI for IPv4 and IPv6 VPNs [Support]"
+        url: https://www.cisco.com/en/US/docs/ios-xml/ios/mp_l3_vpns/configuration/15-2mt/mp-vpn-ipv4-ipv6.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-13-08
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 applies the policy in the exhibit with `ip policy route-map WAN-SELECT` on GigabitEthernet0/0/1, its campus interface. R1's routing table holds an OSPF route to 172.16.0.0/16 via 10.255.3.2, a static default route via 203.0.113.1 and connected routes, and nothing else. The next hops 10.255.1.2 and 10.255.2.2 are directly connected and reachable.
+
+        Drag the next hop on the left to the packet on the right to show where R1 sends each packet that arrives on GigabitEthernet0/0/1. Each next hop can be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          ip access-list extended VOICE-SITE
+           10 deny ip 10.10.20.0 0.0.0.255 any
+           20 permit ip 10.10.0.0 0.0.255.255 172.16.0.0 0.0.255.255
+          ip access-list extended BULK
+           10 permit ip 10.10.0.0 0.0.255.255 any
+          !
+          route-map WAN-SELECT permit 10
+           match ip address VOICE-SITE
+           set ip next-hop 10.255.1.2
+          route-map WAN-SELECT permit 20
+           match ip address BULK
+           set ip default next-hop 10.255.2.2
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: nh1, text: "10.255.1.2" }
+        - { id: nh2, text: "10.255.2.2" }
+        - { id: ospf, text: { en: "10.255.3.2 (OSPF route)" } }
+        - { id: dflt, text: { en: "203.0.113.1 (default route)" } }
+        - { id: drop, text: { en: "None: R1 drops the packet" } }
+      targets:
+        - { id: t1, text: { en: "From 10.10.20.7 to 172.16.8.8" } }
+        - { id: t2, text: { en: "From 10.10.5.10 to 172.16.8.8" } }
+        - { id: t3, text: { en: "From 10.10.5.10 to 198.51.100.40" } }
+        - { id: t4, text: { en: "From 10.30.1.5 to 198.51.100.40" } }
+        - { id: t5, text: { en: "From 10.10.20.7 to 198.51.100.40" } }
+    answer:
+      mapping: { t1: ospf, t2: nh1, t3: nh2, t4: dflt, t5: nh2 }
+    explanation:
+      correct:
+        en: |
+          When the access list of a permit entry denies a packet, that entry does not match and the next entry is tested. 10.10.20.7 is denied by line 10 of VOICE-SITE, and 10.10.5.10 to 198.51.100.40 falls to VOICE-SITE's implicit deny, so these packets reach entry 20. There, `set ip default next-hop` applies only when R1 has no explicit route: 172.16.8.8 has the OSPF route (normal forwarding to 10.255.3.2), while 198.51.100.40 has only the default route, which is not explicit, so both packets go to 10.255.2.2. 10.10.5.10 to 172.16.8.8 matches entry 10 and goes to 10.255.1.2. 10.30.1.5 matches no entry and follows the default route to 203.0.113.1.
+      options:
+        drop: { en: "PBR never drops a packet by itself: an access-list deny moves the packet to the next entry, and a packet that matches no entry is routed normally." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Policy-Based Routing [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-pbr.html
+      - title: "Configure Policy-based Routing with Next-Hop Commands"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-routed-protocols/47121-pbr-cmds-ce.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-13-09
+    objective: "1.6.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company replaces its branch router with SW1, a Catalyst 9300 switch that runs IOS XE 17.18. The engineer plans to copy the router's policy to SW1 as shown in the exhibit. The backup hosts are in VLAN 50, the next hop 10.50.0.2 is directly connected to SW1, and track 5 follows an IP SLA probe to 10.50.0.2.
+
+        Which two statements about this plan on SW1 are true? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "Planned SW1 configuration (extract)" }
+        body: |
+          ```text
+          ip access-list extended BACKUP-HOSTS
+           10 permit ip 10.50.10.0 0.0.0.255 10.200.0.0 0.0.255.255
+          !
+          route-map BACKUP-PATH permit 10
+           match ip address BACKUP-HOSTS
+           set ip next-hop verify-availability 10.50.0.2 10 track 5
+          !
+          interface Vlan50
+           ip address 10.50.10.1 255.255.255.0
+           ip nat inside
+           ip policy route-map BACKUP-PATH
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The set clause must become a plain `set ip next-hop 10.50.0.2`, because the switch does not support `verify-availability`" } }
+        - { id: b, text: { en: "The policy cannot be applied to the SVI Vlan50; it must be applied to the access ports of VLAN 50" } }
+        - { id: c, text: { en: "The policy and NAT cannot both run on Vlan50, so one of them must move to another interface" } }
+        - { id: d, text: { en: "Fragmented packets from the backup hosts are policy routed like the other matching packets" } }
+        - { id: e, text: { en: "The entry should use `set ip default next-hop 10.50.0.2` instead, because the switch evaluates it before the routing table" } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          PBR on Catalyst 9300 switches is narrower than on routers: `set ip next-hop recursive` and `verify-availability` are not available, so the next hop must be directly connected and set with plain `set ip next-hop`. PBR and NAT are not supported on the same interface either, so Vlan50 cannot keep both `ip nat inside` and the policy.
+      options:
+        b: { en: "The switch supports PBR on routed ports and SVIs; the access ports of VLAN 50 are Layer 2 ports and cannot take a policy." }
+        d: { en: "PBR does not apply to fragmented traffic on these switches: fragments follow normal routing." }
+        e: { en: "`set ip default next-hop` is not supported on these switches, and on routers it is used only when the routing table has no explicit route, not before the routing table." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Protocol-Independent Features [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/rtng/b_1718_rtng_9300_cg/protocol_independent_features.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-13-10
+    objective: "1.8.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 and R2 run OSPF with `bfd all-interfaces` over their shared link, with the default echo setting. During a change window, the security team applied access list WAN-IN to R1's GigabitEthernet0/0/1, and the QoS team applied the output policy WAN-QOS: its class BFD matches UDP ports 3784 and 3785 and has a bandwidth guarantee, and its class-default carries the bulk data traffic and is policed to a rate well below that traffic. Since then, R1's BFD session with R2 goes down repeatedly, and the OSPF adjacency goes down with it. Echo must stay enabled, and both policies must stay on the interface.
+
+        Which two changes on R1 stop the BFD failures? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/1
+           ip address 10.1.12.1 255.255.255.252
+           ip access-group WAN-IN in
+           service-policy output WAN-QOS
+           bfd interval 50 min_rx 50 multiplier 3
+          !
+          ip access-list extended WAN-IN
+           10 permit ospf any any
+           20 permit udp any any eq 3784 log
+           30 permit udp any any eq 3785
+           40 permit ip 10.0.0.0 0.255.255.255 10.0.0.0 0.255.255.255
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Remove the `log` keyword from entry 20 of WAN-IN" } }
+        - { id: b, text: { en: "Make class BFD of WAN-QOS a priority class so that BFD packets use the low-latency queue" } }
+        - { id: c, text: { en: "Add an entry that permits UDP destination port 4784 to WAN-IN" } }
+        - { id: d, text: { en: "Give class-default of WAN-QOS enough bandwidth for BFD instead of policing it so low" } }
+        - { id: e, text: { en: "Replace `bfd all-interfaces` with `bfd all-interfaces strict-mode` under the OSPF process" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Cisco documents that a BFD session goes down when the entry that permits BFD control packets in the interface access list has the `log` keyword, so entry 20 must lose it. BFD packets that the router sends are not matched by the classes of a QoS policy: they fall into class-default, which here is policed far below its load, so R1's control and echo packets are dropped. Class-default needs enough bandwidth for them.
+      options:
+        b: { en: "The class BFD never sees the BFD packets that R1 generates, because they are matched only by class-default; changing its queue changes nothing for them." }
+        c: { en: "UDP 4784 is used by multihop BFD; this session is single hop, and entries 20 and 30 already admit its control and echo ports." }
+        e: { en: "Strict mode only makes the OSPF adjacency wait for an Up BFD session; the BFD packets would still be dropped, so neither the session nor the adjacency would stay up." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Bidirectional Forwarding Detection [Cisco IOS XE 26]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irb-bi-fwd-det-0.html
