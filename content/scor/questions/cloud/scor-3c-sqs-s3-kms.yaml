@@ -1,0 +1,48 @@
+id: scor-3c-sqs-s3-kms
+objective: "3.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An SQS-based S3 input collects CloudTrail logs from the bucket example-cloudtrail-logs, which does not use versioning. The objects are encrypted with a customer managed AWS KMS key. The add-on receives and deletes the queue messages, but no CloudTrail events are indexed, and its log shows that the objects cannot be read. The exhibit shows the IAM policy of the role the add-on uses.
+
+    Which permission must be added?
+exhibits:
+  - id: ex1
+    title: { en: "IAM policy of the add-on role" }
+    body: |
+      ```json
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": ["sqs:GetQueueUrl", "sqs:ReceiveMessage", "sqs:SendMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:ListQueues"],
+            "Resource": "*"
+          },
+          {
+            "Effect": "Allow",
+            "Action": ["s3:GetObject"],
+            "Resource": "arn:aws:s3:::example-cloudtrail-logs/*"
+          }
+        ]
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "s3:GetObjectVersion on the objects of the bucket" } }
+    - { id: b, text: { en: "sns:Subscribe on the notification topic" } }
+    - { id: c, text: { en: "sqs:PurgeQueue on the dead-letter queue" } }
+    - { id: d, text: { en: "kms:Decrypt on the key that encrypts the objects" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The add-on documentation lists the permissions of the SQS-based S3 input: the SQS actions shown, GetObject on the bucket (GetObjectVersion if versioning is on) and KMS Decrypt. The SQS part works, which is why messages are consumed, but without kms:Decrypt the role cannot read the encrypted objects."
+  options:
+    a: { en: "GetObjectVersion replaces GetObject only when bucket versioning is on; this bucket does not use versioning." }
+    b: { en: "The SQS queue's subscription to the SNS topic is configured on the AWS side; the add-on reads the queue, not the topic." }
+    c: { en: "Purging a queue deletes its messages; it is not among the documented permissions and would not let the role decrypt objects." }
+references:
+  - title: "SQS-Based S3 - Splunk Add-on for Amazon Web Services"
+    url: https://splunk.github.io/splunk-add-on-for-amazon-web-services/SQS-basedS3/
