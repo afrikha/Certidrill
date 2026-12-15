@@ -22,7 +22,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | C-enarsi-6 (course) | done 2026-12-15: chapters 44, 45, 46 (English), 0 problems; UDP jitter default interval 10 vs 20 ms on Cisco pages, chapter gives none |
 | C-enarsi-4 (course) | done 2026-12-15: chapters 23, 31, 32, 33 (English), 0 problems; IPv6 ACL implicit ND permits platform-dependent, RADIUS default ports 1645 vs 1812: both stated |
 | C-enarsi-1 (course) | done 2026-12-15: chapters 00, 11, 12, 13 (English), 0 problems; EIGRP auto-summary default contradictory in Cisco documents, chapter states the conflict |
-| C-enarsi-2 (course) | done 2026-12-15: chapters 14-17 (English), 0 problems; EIGRP active timer: command reference says 'disabled by default', RFC 7868, a tech note and show eigrp protocols say 3 minutes; chapter teaches 3 minutes. ENARSI course complete (23 chapters) |
+| C-enarsi-2 (course) | done 2026-12-15: chapters 14-17 (English), 0 problems; EIGRP active timer: command reference says 'disabled by default', RFC 7868, a tech note and show eigrp protocols say 3 minutes; chapter teaches 3 minutes. (chapters 41-43 still being written by C-enarsi-5) |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
