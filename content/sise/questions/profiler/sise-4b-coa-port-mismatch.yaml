@@ -1,0 +1,47 @@
+id: sise-4b-coa-port-mismatch
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    SW1 is defined on ISE1 (10.1.50.21) with the Cisco network device profile, and the CoA port of SW1 on its Network Devices page has been left at the profile's default. Authentication works, but every CoA from ISE1 to SW1 times out without any response. The network team does not want to change the ISE1 network device settings. The relevant part of the SW1 configuration is shown in the exhibit.
+
+    Which change on SW1 fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      aaa new-model
+      !
+      radius server ISE1
+       address ipv4 10.1.50.21 auth-port 1812 acct-port 1813
+       key Rad1usK3y
+      !
+      aaa server radius dynamic-author
+       client 10.1.50.21 server-key Rad1usK3y
+       port 3799
+       auth-type any
+      !
+      radius-server vsa send authentication
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Under `aaa server radius dynamic-author`, add `ignore server-key`." } }
+    - { id: b, text: { en: "Under `aaa server radius dynamic-author`, replace `auth-type any` with `auth-type all`." } }
+    - { id: c, text: { en: "Under `aaa server radius dynamic-author`, replace `port 3799` with `port 1700`." } }
+    - { id: d, text: { en: "In global configuration mode, add `authentication command bounce-port ignore`." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The Cisco network device profile sends CoA to port 1700 by default, while SW1 listens for dynamic authorization requests on port 3799, so the requests never reach the listener and ISE1 times out. The `port` command under `aaa server radius dynamic-author` sets the listening port; it must match the CoA port that ISE uses for the device."
+  options:
+    a: { en: "The keys already match, and ignoring the key would weaken security without moving the listener to the port ISE1 uses." }
+    b: { en: "The authorization type decides which attributes a client must match; it does not change the port on which SW1 listens." }
+    d: { en: "This command makes SW1 refuse port bounce requests; it adds a restriction and does not fix the port mismatch." }
+references:
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Threat Containment [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_threat_containment.html
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring RADIUS [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_radius.html
