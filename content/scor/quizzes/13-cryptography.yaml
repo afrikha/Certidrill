@@ -1,0 +1,335 @@
+chapter: 13-cryptography
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-13-01
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A log server stores a SHA-384 digest of each daily log archive in a separate integrity file. During an investigation, an analyst asks the security team to decrypt one of these digests to recover the original log lines.
+
+        Why is this request impossible?
+    body:
+      options:
+        - { id: a, text: { en: "The digest can be decrypted only with the private key of the server that computed it." } }
+        - { id: b, text: { en: "The digest is encrypted with an AES-256 key that only the log server holds." } }
+        - { id: c, text: { en: "A hash is a one-way function with a fixed-size output and no key, so the input cannot be recovered." } }
+        - { id: d, text: { en: "The digest is a compressed copy of the archive that only the original hashing tool can expand." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Hash functions are irreversible and produce a fixed-size digest from inputs of any size; they use no key, so there is nothing to decrypt. A digest only lets someone check whether the archive was changed, by recomputing the hash and comparing the two values."
+      options:
+        a: { en: "This confuses hashing with a digital signature. A signature uses a private key; a plain SHA-384 hash uses no key at all." }
+        b: { en: "Hashing is not encryption. SHA-384 involves no AES key, and no key can turn a digest back into its input." }
+        d: { en: "A digest is not a compressed copy: its size is fixed whatever the input size, so it cannot contain the original data." }
+    references:
+      - title: "Next Generation Cryptography"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/next_generation_cryptography
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-13-02
+    objective: "1.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A zero trust access client tunnels the user's traffic to its provider's proxy with MASQUE over HTTP/3. The proxy is reached at an https URI that contains no explicit port. The perimeter firewall team asks which outbound traffic the client needs.
+
+        Which traffic should the firewall permit to the proxy?
+    body:
+      options:
+        - { id: a, text: { en: "UDP ports 500 and 4500, because MASQUE runs IKEv2 with NAT traversal" } }
+        - { id: b, text: { en: "UDP port 443, because HTTP/3 runs over QUIC on the https default port" } }
+        - { id: c, text: { en: "IP protocol 50, because MASQUE carries the user's packets in ESP" } }
+        - { id: d, text: { en: "TCP port 443 only, because MASQUE uses the HTTP CONNECT method over TLS" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "MASQUE proxies UDP flows or full IP packets through an HTTP proxy, with HTTP Extended CONNECT when HTTP/3 is used. HTTP/3 runs over QUIC, which is carried in UDP datagrams; with an https URI and no explicit port, the default https port 443 applies. To a firewall, such a client looks like HTTPS traffic on UDP 443."
+      options:
+        a: { en: "UDP 500 and 4500 are used by IKE and IPsec NAT traversal. MASQUE is HTTP proxying, not IKE." }
+        c: { en: "ESP is the IPsec protocol. MASQUE carries traffic in HTTP Datagrams inside the QUIC connection, not in ESP." }
+        d: { en: "The classic CONNECT method opens a TCP tunnel to one destination. Over HTTP/3, MASQUE uses Extended CONNECT on QUIC, which is UDP." }
+    references:
+      - title: "RFC 9484: Proxying IP in HTTP"
+        url: https://www.rfc-editor.org/rfc/rfc9484.html
+      - title: "RFC 9114: HTTP/3"
+        url: https://www.rfc-editor.org/rfc/rfc9114.html
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-13-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer downloads a router image from a third-party mirror site. The SHA-512 digest of the file matches the digest displayed on the same mirror page. The security team says this check does not prove that the image comes from the vendor.
+
+        Which control proves both the origin and the integrity of the image?
+    body:
+      options:
+        - { id: a, text: { en: "Recompute the digest with SHA3-512 and compare it with a second value from the mirror page" } }
+        - { id: b, text: { en: "Download the image again from the mirror over HTTPS with TLS 1.3 and an AES-256-GCM suite" } }
+        - { id: c, text: { en: "Compute an HMAC-SHA-256 of the image with the key that the mirror page publishes" } }
+        - { id: d, text: { en: "Verify the vendor's digital signature on the image with the vendor's public key" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "A digital signature is made with the signer's private key and verified with the matching public key, so a valid signature shows that the data was not modified and that the key holder produced it. Whoever controls the mirror can replace both the image and the digest next to it, but cannot forge the vendor's signature."
+      options:
+        a: { en: "A stronger hash does not help: an attacker who replaces the image on the mirror also recomputes and replaces the published digest." }
+        b: { en: "TLS protects the transfer between the mirror and the engineer. If the mirror itself serves a modified image, TLS delivers it faithfully." }
+        c: { en: "An HMAC proves origin only if the key is secret and shared with a trusted party. A key published on the mirror page proves nothing." }
+    references:
+      - title: "Module-Lattice-Based Digital Signature Standard"
+        url: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf
+      - title: "Next Generation Cryptography"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/next_generation_cryptography
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-13-04
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two offices are joined by an IPsec tunnel that uses AH in tunnel mode, because an old policy required integrity and data origin authentication only. The branch office moves to a new internet provider that places it behind a PAT device, and the tunnel stops passing traffic.
+
+        Which change restores the tunnel and keeps integrity and data origin authentication?
+    body:
+      options:
+        - { id: a, text: { en: "Replace AH with ESP and enable NAT traversal, so that ESP is carried in UDP on port 4500." } }
+        - { id: b, text: { en: "Keep AH and enable NAT traversal, so that AH is carried in UDP on port 4500." } }
+        - { id: c, text: { en: "Keep AH and move to transport mode, so that the outer IP header is no longer protected." } }
+        - { id: d, text: { en: "Keep AH and permit IP protocol 51 through the PAT device of the new provider." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "AH authenticates the outer IP addresses, which NAT rewrites, so AH cannot work through NAT; NAT traversal (RFC 3948) was specified for ESP only. ESP provides integrity and data origin authentication (and confidentiality), and its UDP encapsulation on port 4500 gives PAT the port numbers it needs to translate the traffic."
+      options:
+        b: { en: "RFC 3948 leaves AH out of scope because protecting the outer addresses is inherently incompatible with NAT; only ESP is UDP-encapsulated." }
+        c: { en: "In transport mode AH still protects the immutable fields of the IP header, including the addresses that NAT changes." }
+        d: { en: "Permitting protocol 51 does not stop the PAT device from rewriting the addresses that AH protects, and AH has no ports for PAT to track." }
+    references:
+      - title: "RFC 3948: UDP Encapsulation of IPsec ESP Packets"
+        url: https://www.rfc-editor.org/rfc/rfc3948.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPsec NAT Transparency [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-ipsec-nat-transp-0.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-13-05
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer hardens an internal web server so that it accepts TLS 1.3 only. The server's configuration file has a separate list of cipher suites for TLS 1.3, and a colleague proposes four entries for it.
+
+        Which entry is a valid TLS 1.3 cipher suite?
+    body:
+      options:
+        - { id: a, text: "`TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256`" }
+        - { id: b, text: "`TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384`" }
+        - { id: c, text: "`TLS_CHACHA20_POLY1305_SHA256`" }
+        - { id: d, text: "`TLS_DHE_RSA_WITH_AES_128_GCM_SHA256`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A TLS 1.3 cipher suite names only the AEAD algorithm used for record protection and the hash used with HKDF, as in TLS_CHACHA20_POLY1305_SHA256. The key exchange and the signature algorithm are negotiated separately, and TLS 1.2 suites cannot be used with TLS 1.3."
+      options:
+        a: { en: "This is a TLS 1.2 suite: it names the key exchange (ECDHE) and the authentication (RSA), which TLS 1.3 suites no longer do." }
+        b: { en: "This is a TLS 1.2 suite that names ECDHE and ECDSA. TLS 1.3 negotiates them outside the cipher suite." }
+        d: { en: "This is a TLS 1.2 suite with finite-field DHE and RSA in its name; it cannot be negotiated in TLS 1.3." }
+    references:
+      - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc9846.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-13-06
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A passive sensor receives a copy of the data center traffic from a SPAN port. One of its rules flags HTTPS servers whose certificate was issued by an untrusted CA, by reading the Certificate message of the TLS handshake. Since the servers moved to TLS 1.3 with the default TLS 1.3 suites, the rule no longer matches. The security team must restore this check, and the team has administrative access to all the servers.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Load the servers' private keys on the sensor, so that it decrypts the handshakes copied from the SPAN port." } }
+        - { id: b, text: { en: "Inspect the traffic on an inline device that decrypts it by terminating the TLS sessions as a proxy." } }
+        - { id: c, text: { en: "Change the rule to read the certificate from the ServerHello, which carries it in TLS 1.3." } }
+        - { id: d, text: { en: "Restrict the servers to TLS_AES_128_CCM_8_SHA256, a suite that leaves the handshake in clear." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In TLS 1.3 every handshake message after the ServerHello, including the server certificate, is encrypted with handshake traffic keys, so a passive copy no longer shows it. TLS 1.3 also removed static RSA key exchange: every key exchange is ephemeral and forward secret. Only an inline device that takes part in the session, such as a decryption policy on a firewall acting as a TLS proxy, can see the certificate and the content."
+      options:
+        a: { en: "With ephemeral (EC)DHE key exchange, the server's private key only signs the handshake; it cannot derive the session keys from a recorded copy." }
+        c: { en: "The ServerHello carries the server's key share and selected parameters, not the certificate, which follows in an encrypted message." }
+        d: { en: "This suite exists, but every TLS 1.3 suite is an AEAD suite and the handshake is encrypted after the ServerHello whatever suite is chosen." }
+    references:
+      - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc9846.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-13-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 builds an IKEv2 tunnel to a partner's gateway. The partner verifies R1 with a preshared key that both sides hold, but it authenticates itself only with a certificate issued by its own CA, whose root certificate is installed in the trustpoint CA-PARTNER on R1. The exhibit shows the IKEv2 profile used for this peer. The keyring KR-PARTNER contains a key for the partner's address.
+
+        Which two statements about this profile are true? Choose two.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          crypto ikev2 profile PROF-PARTNER
+           match identity remote fqdn vpn.partner.example.com
+           identity local fqdn r1.example.com
+           authentication local pre-share
+           authentication remote rsa-sig
+           keyring local KR-PARTNER
+           pki trustpoint CA-PARTNER verify
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The profile is incomplete and is not used, because the local and remote authentication methods differ." } }
+        - { id: b, text: { en: "R1 proves its own identity to the partner with the preshared key from KR-PARTNER." } }
+        - { id: c, text: { en: "The partner can authenticate with the key in KR-PARTNER if its certificate fails validation." } }
+        - { id: d, text: { en: "R1 validates the partner's certificate signature with the CA certificate held in CA-PARTNER." } }
+        - { id: e, text: { en: "A second line, authentication local rsa-sig, can be added so that R1 falls back to a certificate." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "An IKEv2 profile sets the local and remote authentication methods separately, so R1 can authenticate itself with a preshared key while it requires an RSA signature from the partner. The keyring supplies R1's key, and the trustpoint, used here to verify, validates the partner's certificate chain. The match identity statement makes the profile complete."
+      options:
+        a: { en: "Cisco documents profiles with different local and remote methods. A profile is incomplete only when it has no match identity or match certificate statement." }
+        c: { en: "The only remote method configured is rsa-sig, so R1 accepts no preshared key authentication from the partner." }
+        e: { en: "An IKEv2 profile accepts only one local authentication method; only the remote methods can be several." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Internet Key Exchange Version 2 [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-13-08
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Two IKEv2 peers authenticate with certificates and must protect their tunnel against "harvest now, decrypt later" attacks. They use RFC 9370 with a classical ECDH group as the main key exchange and ML-KEM-768 as the only additional key exchange. The keys of the IKE SA and of the first child SA must depend on both exchanges.
+
+        Which four events occur, in order, from the first IKE message to the first protected data packet? To answer, move the appropriate events from the list of events to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - id: auth
+          text: { en: "IKE_AUTH: the peers authenticate with their certificates and create the first child SA." }
+        - id: ccsa
+          text: { en: "CREATE_CHILD_SA: the peers run the ML-KEM exchange to finish the IKE SA before authentication." }
+        - id: esp
+          text: { en: "ESP: the peers protect data with child SA keys derived from both shared secrets." }
+        - id: init
+          text: { en: "IKE_SA_INIT: the peers agree on ML-KEM as an additional key exchange and complete the ECDH exchange." }
+        - id: followup
+          text: { en: "IKE_FOLLOWUP_KE: the peers run the ML-KEM exchange right after IKE_SA_INIT, in clear." }
+        - id: inter
+          text: { en: "IKE_INTERMEDIATE: the peers run the ML-KEM exchange and update the IKE SA keys." }
+    answer:
+      sequence: [init, inter, auth, esp]
+    explanation:
+      correct:
+        en: "IKE_SA_INIT negotiates the additional key exchange types and performs the classical exchange. Each additional key exchange then runs in its own IKE_INTERMEDIATE exchange, which is already encrypted, and the IKE SA keys are recomputed after it. IKE_AUTH comes only after all intermediate exchanges, authenticates the peers and creates the first child SA, whose keys therefore depend on both secrets; ESP traffic follows."
+      options:
+        ccsa: { en: "CREATE_CHILD_SA can run only on an established, authenticated IKE SA, so it cannot come before IKE_AUTH." }
+        followup: { en: "IKE_FOLLOWUP_KE carries additional key exchanges of a CREATE_CHILD_SA exchange, after IKE_AUTH; it is not sent in clear after IKE_SA_INIT." }
+    references:
+      - title: "RFC 9370: Multiple Key Exchanges in the Internet Key Exchange Protocol Version 2 (IKEv2)"
+        url: https://www.rfc-editor.org/rfc/rfc9370.html
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-13-09
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1, an IOS XE router, authenticates its IKEv2 peers with certificates. Unless a symptom says otherwise, R1 is synchronized with NTP and its IKEv2 profile is complete. An engineer collects four incidents from the last months.
+
+        Match each incident with its most likely cause. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: cache, text: { en: "R1 still relies on a CRL it cached before the revocation" } }
+        - { id: nocrl, text: { en: "The trustpoint checks CRLs without the none fallback, and R1 has no CRL to use" } }
+        - { id: clock, text: { en: "R1 has no authoritative time source, so its PKI functions are not initialized" } }
+        - { id: nonce, text: { en: "The nonce in each OCSP response differs from the nonce in R1's request" } }
+        - { id: none, text: { en: "The trustpoint is configured with revocation-check none" } }
+        - { id: match, text: { en: "The IKEv2 profile has no match certificate or match identity statement" } }
+      targets:
+        - { id: t1, text: { en: "A branch certificate revoked by the CA this morning still authenticates. The trustpoint uses the default revocation method, and the CRL server is reachable." } }
+        - { id: t2, text: { en: "R1 reloads and resynchronizes with its local NTP server, but its link to the CRL distribution point is down. Every peer that reconnects is refused until the link returns." } }
+        - { id: t3, text: { en: "After a reload, every certificate authentication fails, and the log shows PKI-2-NON_AUTHORITATIVE_CLOCK." } }
+        - { id: t4, text: { en: "The OCSP responder answers every request quickly, but certificate verification fails for every peer." } }
+    answer:
+      mapping: { t1: cache, t2: nocrl, t3: clock, t4: nonce }
+    explanation:
+      correct:
+        en: "CRL checking is the default, and R1 downloads a new CRL only when the cached one expires, so a certificate revoked in the meantime still passes. After a reload R1 has no cached CRL; if it cannot obtain one and none is not configured, it rejects the peer's certificate. PKI functions are not initialized until an authoritative time source such as NTP is available, because certificate validity depends on time. An OCSP response whose nonce does not match the request is invalid, and verification fails."
+      options:
+        none: { en: "With revocation-check none every certificate is accepted, revoked or not; it explains no refusal, and t1 states the default method, which is CRL." }
+        match: { en: "An incomplete profile is never used, so the failure would not depend on the CRL server, the clock or OCSP; the stem also states that the profile is complete." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Authorization and Revocation of Certificates in a PKI [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-auth-rev-cert-0.html
+      - title: "Loss of Network Time Impacts PKI - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/syslog/222538-loss-of-network-time-impacts-pki.html
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-13-10
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A defense contractor must keep the traffic of its WAN confidential until at least 2040. Its IOS XE routers run FlexVPN hub-and-spoke tunnels to the branches, DMVPN between regional sites and GETVPN on a private MPLS network. All tunnels use ECDH key exchange, RSA certificates and AES-256-GCM. The routers' releases do not support ML-KEM, so the architect plans manual postquantum preshared keys (PPKs) now.
+
+        Which two statements about this plan are correct? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The same PPK configuration on the GETVPN group members protects the MPLS traffic against later decryption." } }
+        - { id: b, text: { en: "Manual PPKs mixed into IKEv2 protect the FlexVPN and DMVPN IPsec keys even if the recorded ECDH exchange is broken later." } }
+        - { id: c, text: { en: "Replacing the RSA certificates with ML-DSA certificates first would protect the traffic that attackers are recording now." } }
+        - { id: d, text: { en: "Without the required keyword, the hub refuses a spoke that has no PPK, so every session is protected." } }
+        - { id: e, text: { en: "AES-256-GCM can stay on the IPsec SAs, because Cisco's guidance states that AES-256 is believed to have postquantum security." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "A PPK is an additional input to the IKEv2 key derivation (RFC 8784), so a quantum attacker who later breaks the recorded ECDH exchange still cannot derive the IPsec keys; Cisco supports it on IKEv2 and IPsec VPNs such as FlexVPN and DMVPN. The quantum threat targets public-key algorithms: Cisco states that AES-256, SHA-384 and SHA-512 are believed to have postquantum security, so the symmetric encryption can stay."
+      options:
+        a: { en: "Cisco's PPK feature applies to IKEv2 and IPsec VPNs except GETVPN, so the GETVPN traffic needs another plan." }
+        c: { en: "A signature must resist only until it is verified; new signature algorithms do not change the key exchange of sessions recorded today." }
+        d: { en: "The required keyword is what forbids fallback to a normal IKEv2 or IPsec session; without it, a peer without a PPK continues without one." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Configuring Quantum-Safe Encryption Using Postquantum Preshared Keys [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m-sec-cfg-quantum-encryption-ppk.html
+      - title: "Next Generation Cryptography"
+        url: https://sec.cloudapps.cisco.com/security/center/resources/next_generation_cryptography
