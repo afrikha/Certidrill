@@ -1,0 +1,398 @@
+chapter: 42-snmp-logging
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-42-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 sends its syslog messages to the server 10.1.99.20 with `logging host 10.1.99.20` and `logging trap notifications`, and it has no other logging command. The server team wants to file the messages of each router group by syslog facility.
+
+        With which facility do R1's messages currently arrive, and which command changes it?
+    body:
+      options:
+        - { id: a, text: { en: "local0, changed with `logging facility`" } }
+        - { id: b, text: { en: "local7, changed with `logging origin-id`" } }
+        - { id: c, text: { en: "local7, changed with `logging facility`" } }
+        - { id: d, text: { en: "syslog, changed with `logging trap`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Unless another facility is configured, R1 tags the messages it sends to syslog servers with the facility local7. `logging facility` followed by a facility keyword (for example `logging facility local5`) changes the facility carried by every message sent to the servers.
+      options:
+        a: { en: "The default server facility is local7, not local0; local0 is only one of the values `logging facility` accepts." }
+        b: { en: "`logging origin-id` adds an identifier (hostname, IP address or a string) at the beginning of the messages sent to remote hosts; it does not change the facility." }
+        d: { en: "The default facility is local7, and `logging trap` sets the severity limit for the servers, not the facility." }
+    references:
+      - title: "Cisco IOS Embedded Syslog Manager Command Reference - A through Z Commands"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/esm/command/esm-cr-book/esm-cr-a1.html
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring System Message Logs [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/configuring_system_message_logs.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-42-02
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On R1, the SNMPv3 group NOC is configured with `snmp-server group NOC v3 priv read NOC-VIEW`, and the user nocuser belongs to it. R1 must now send SNMPv3 notifications to the NMS at 10.1.99.10 on behalf of nocuser, and the group needs a notify view for that.
+
+        Following Cisco's guidelines, which command should provide this notify view?
+    body:
+      options:
+        - { id: a, text: "`snmp-server group NOC v3 priv read NOC-VIEW notify NOC-VIEW`" }
+        - { id: b, text: "`snmp-server host 10.1.99.10 version 3 priv nocuser`" }
+        - { id: c, text: "`snmp-server view NOC-VIEW iso included`" }
+        - { id: d, text: "`snmp-server enable traps`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A group has no notify view until a notification host is configured: `snmp-server host` generates the notify view for the user automatically. Cisco recommends letting the software generate it and not specifying a notify view on the group.
+      options:
+        a: { en: "The command is valid, but Cisco advises against setting a notify view on the group: `snmp-server host` generates it, and a change to the group's notify view affects every user of the group." }
+        c: { en: "`snmp-server view` defines or extends a MIB view; it does not make the view the group's notify view, and it would also widen what NOC-VIEW lets nocuser read." }
+        d: { en: "`snmp-server enable traps` decides which notifications R1 generates; it says nothing about where they go or which view authorizes them." }
+    references:
+      - title: "Cisco IOS SNMP Support Command Reference - snmp-server engineID local through snmp trap link-status [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s5.html
+      - title: "Network Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Simple Network Management Protocol [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/nmgmt/b_1715_nmgmt_9300_cg/configuring_simple_network_management_protocol.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-42-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is in Paris and synchronizes its clock with NTP. Its logging configuration is shown in the exhibit. GigabitEthernet0/0/2 went down at 14:05 Paris time (CET), but the message that R1 logged for this event shows 13:05, with no time zone. The operations team requires every log message to show the local time and the name of the time zone.
+
+        Which command meets the requirement?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          clock timezone CET 1 0
+          ntp server 10.1.99.5
+          service timestamps log datetime msec
+          logging host 10.1.99.20
+          ```
+    body:
+      options:
+        - { id: a, text: "`service timestamps log datetime msec show-timezone`" }
+        - { id: b, text: "`clock timezone CET 2 0`" }
+        - { id: c, text: "`service timestamps log uptime`" }
+        - { id: d, text: "`service timestamps log datetime msec localtime show-timezone`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Without the `localtime` keyword, `datetime` timestamps are expressed in UTC even when `clock timezone` is set, which explains the one-hour difference. `localtime` uses the configured time zone and `show-timezone` adds its name; entering the command again replaces the previous timestamp options.
+      options:
+        a: { en: "`show-timezone` only adds the zone name; without `localtime` the time stays in UTC, so the message would still show 13:05." }
+        b: { en: "The offset of CET is already correct; changing it would make the clock wrong, and log timestamps would still be in UTC without `localtime`." }
+        c: { en: "`uptime` replaces the date and time with the time since the last reload, which removes both the local time and the time zone." }
+    references:
+      - title: "Cisco IOS Configuration Fundamentals Command Reference - R through setup [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fundamentals/command/Cisco_IOS_Configuration_Fundamentals_Command_Reference/R_through_setup.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The NMS at 10.1.99.10 polls R1 with the community N0c-R3ad, and the polls succeed. The NMS accepts SNMPv2c notifications only when they carry the community N0c-Trap and discards all others. When an eBGP session of R1 goes down, the NMS logs that it discarded a notification from R1. The exhibit shows the SNMP configuration of R1.
+
+        Which change makes the NMS accept the notifications from R1?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          access-list 20 permit host 10.1.99.10
+          snmp-server community N0c-R3ad RO 20
+          snmp-server enable traps bgp
+          snmp-server host 10.1.99.10 version 2c N0c-R3ad
+          ```
+    body:
+      options:
+        - { id: a, text: "Replace the host entry with `snmp-server host 10.1.99.10 version 2c N0c-Trap`" }
+        - { id: b, text: "Add `snmp-server community N0c-Trap RO 20`" }
+        - { id: c, text: "Replace the host entry with `snmp-server host 10.1.99.10 informs version 2c N0c-R3ad`" }
+        - { id: d, text: "Add `snmp-server enable traps snmp`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The community string of `snmp-server host` is the string sent with each notification to that host, independently of the communities used for polling. R1 sends its traps with N0c-R3ad, which the NMS rejects; the host entry must carry N0c-Trap. Such a mismatch is a silent failure on R1, which keeps sending traps.
+      options:
+        b: { en: "`snmp-server community` controls which requests R1 accepts from managers; it does not change the string R1 puts in the notifications, which comes from the host entry." }
+        c: { en: "Informs would be acknowledged and resent, but they would still carry N0c-R3ad, so the NMS would keep discarding them." }
+        d: { en: "The BGP notification is already generated, since the NMS receives it; enabling the SNMP traps (linkUp, coldStart...) adds more notifications with the same wrong community." }
+    references:
+      - title: "Cisco IOS SNMP Support Command Reference - snmp-server engineID local through snmp trap link-status [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s5.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-42-05
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 already streams interface counters to a collector through a configured subscription over gRPC. A second collector must create its own dynamic subscription to R1 over NETCONF, but it cannot establish a NETCONF session with R1. SSH access to R1 with the collector's account works.
+
+        Which command must be configured on R1?
+    body:
+      options:
+        - { id: a, text: "`restconf`" }
+        - { id: b, text: "`telemetry ietf subscription 102`, with a receiver for the second collector" }
+        - { id: c, text: "`netconf-yang`" }
+        - { id: d, text: "`ip http secure-server`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Dynamic (dial-in) subscriptions are created by the collector over a NETCONF or gNMI session, and NETCONF-YANG must be configured and running on the device for NETCONF. A working configured gRPC subscription does not prove that NETCONF is enabled, because telemetry needs NETCONF-YANG or gNXI, not both.
+      options:
+        a: { en: "`restconf` enables the RESTCONF interface over HTTPS, not the NETCONF sessions the collector uses to establish a subscription." }
+        b: { en: "That creates a configured (dial-out) subscription in which R1 connects to the collector over gRPC; the requirement is a dynamic subscription created by the collector over NETCONF." }
+        d: { en: "The HTTPS server is used by RESTCONF; NETCONF runs over SSH and is enabled by `netconf-yang`." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-42-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 is configured as shown in the exhibit. An engineer connected to R1 over SSH has entered `terminal monitor` and then `debug ip ospf adj`. The OSPF adjacency on GigabitEthernet0/0/1 flaps: R1 produces debug output and logs `%OSPF-5-ADJCHG` messages.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          service timestamps debug datetime msec
+          service timestamps log datetime msec
+          logging buffered 64000 warnings
+          logging console critical
+          logging monitor informational
+          logging host 10.1.99.20
+          logging trap notifications
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`show logging` displays the `%OSPF-5-ADJCHG` messages and the debug output." } }
+        - { id: b, text: { en: "The SSH session displays the `%OSPF-5-ADJCHG` messages but not the debug output." } }
+        - { id: c, text: { en: "The console displays the debug output, because console logging sends every severity by default." } }
+        - { id: d, text: { en: "The syslog server 10.1.99.20 receives the `%OSPF-5-ADJCHG` messages." } }
+        - { id: e, text: { en: "The debug does not run, because no destination accepts messages of severity 7." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Each destination takes its level and every lower number. The terminal lines take 0 to 6 (`informational`), so the SSH session with `terminal monitor` shows the severity 5 ADJCHG messages but not the debug output (severity 7). The servers take 0 to 5 (`notifications`), so 10.1.99.20 receives the ADJCHG messages. No destination here accepts severity 7, so the debug output is seen nowhere.
+      options:
+        a: { en: "The buffer is limited to `warnings` (0 to 4): it stores neither the severity 5 ADJCHG messages nor the severity 7 debug output." }
+        c: { en: "Debugging is only the default console level; `logging console critical` limits the console to severities 0 to 2." }
+        e: { en: "Hiding the output does not stop a debug: it keeps running and using CPU until `undebug all` or `no debug ip ospf adj` is entered." }
+    references:
+      - title: "System Management Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring System Message Logs [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sys_mgmt/b_1715_sys_mgmt_9300_cg/configuring_system_message_logs.html
+      - title: "Understand Important Information on Debug Commands"
+        url: https://www.cisco.com/c/en/us/support/docs/dial-access/integrated-services-digital-networks-isdn-channel-associated-signaling-cas/10374-debug.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-42-07
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 sends SNMP notifications to two managers: a security NMS at 10.1.99.10 and an operations NMS at 10.1.99.11. All the notification types configured on R1 are supported by its software image. The exhibit shows the SNMP and logging configuration of R1 that relates to notifications.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          logging history notifications
+          snmp-server community N0c-R3ad RO 20
+          snmp-server enable traps snmp authentication
+          snmp-server enable traps bgp
+          snmp-server enable traps syslog
+          snmp-server host 10.1.99.10 version 2c N0c-Trap snmp
+          snmp-server host 10.1.99.11 version 2c N0c-Trap
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "When a BGP peer of R1 goes down, 10.1.99.11 receives a BGP notification." } }
+        - { id: b, text: { en: "When a BGP peer of R1 goes down, 10.1.99.10 receives a BGP notification." } }
+        - { id: c, text: { en: "If `logging history debugging` is configured, the output of `debug ip ospf adj` reaches 10.1.99.11 as SNMP notifications." } }
+        - { id: d, text: { en: "The `%OSPF-5-ADJCHG` messages of R1 reach 10.1.99.11 as SNMP notifications." } }
+        - { id: e, text: { en: "10.1.99.11 acknowledges each notification, and R1 sends it again when no acknowledgment arrives." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A host entry without a notification type receives every enabled type, so 10.1.99.11 gets the BGP notifications and the syslog notifications. `snmp-server enable traps syslog` sends system messages through the Cisco Syslog MIB at the level set by `logging history`; `notifications` (0 to 5) includes the severity 5 ADJCHG messages.
+      options:
+        b: { en: "The `snmp` keyword limits 10.1.99.10 to the RFC 1157 notifications (linkUp, linkDown, authenticationFailure, coldStart, warmStart); BGP and syslog notifications are not sent to it." }
+        c: { en: "Debug messages are never included in the system messages that R1 sends through SNMP, whatever the `logging history` level." }
+        e: { en: "Without the `informs` keyword, a host entry receives traps, which are sent once and never acknowledged." }
+    references:
+      - title: "Cisco IOS SNMP Support Command Reference - snmp-server enable traps ospf cisco-specific state-change through snmp-server enable traps voice poor-qov [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s3.html
+      - title: "Cisco IOS SNMP Support Command Reference - snmp-server engineID local through snmp trap link-status [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s5.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-42-08
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A collector at 10.1.99.30 receives model-driven telemetry from R1, which runs IOS XE. Some of its data comes from dynamic subscriptions that it created over NETCONF, the rest from subscriptions configured on R1. The collector team reports three situations.
+
+        Drag the action or explanation on the left to the situation on the right. Each item can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: newsub, text: { en: "The collector establishes a new subscription with a period of 3000 and deletes the old one" } }
+        - { id: modify, text: { en: "The collector sends a modify-subscription RPC with a period of 3000" } }
+        - { id: cli, text: { en: "The engineer enters `update-policy periodic 3000` for that subscription on R1" } }
+        - { id: again, text: { en: "The collector establishes the subscription again" } }
+        - { id: save, text: { en: "The engineer saves the running configuration of R1 so that the subscription persists" } }
+        - { id: slow, text: { en: "The collector cannot keep up with the update notifications; check its capacity before anything on R1" } }
+      targets:
+        - { id: t1, text: { en: "A dynamic subscription sends CPU data every 60 seconds; the team now needs it every 30 seconds." } }
+        - { id: t2, text: { en: "After R1 reloaded, the configured subscriptions resumed, but nothing arrives from a dynamic subscription." } }
+        - { id: t3, text: { en: "For a Connected receiver, the message drop count increases while the records sent count does not." } }
+    answer:
+      mapping: { t1: newsub, t2: again, t3: slow }
+    explanation:
+      correct:
+        en: |
+          On IOS XE, dynamic subscriptions cannot be modified, only terminated: a new period means a new subscription (3000 centiseconds = 30 seconds), and the old one is deleted. Their lifetime is tied to the session, so they do not survive a reload, unlike configured subscriptions; the collector must establish them again. A drop count rising while records sent stays flat points to a collector that cannot keep up.
+      options:
+        modify: { en: "RFC 8639 defines modify-subscription, but Cisco IOS XE does not allow a dynamic subscription to be modified." }
+        cli: { en: "`update-policy` belongs to configured subscriptions; a dynamic subscription is not in the configuration of R1." }
+        save: { en: "Dynamic subscriptions are not part of the configuration, so saving it cannot make them persist." }
+    references:
+      - title: "Programmability Configuration Guide, Cisco IOS XE 17.18.x - Model-driven telemetry [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/1718/b-1718-programmability-cg/model-driven-telemetry.html
+      - title: "RFC 8639: Subscription to YANG Notifications"
+        url: https://www.rfc-editor.org/rfc/rfc8639.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-42-09
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The NMS polls R1 with SNMPv3 at the authPriv level as nocuser, a member of the group NOC, and reads the interface descriptions (ifAlias) without error. A new workflow on the same NMS must change these descriptions with Set requests, and company policy requires every Set to use SNMPv3 at the authPriv level. Every Set request from the NMS fails. The exhibit shows the group on R1.
+
+        Which change allows the Set requests and meets the policy?
+    exhibits:
+      - id: out
+        title: { en: "R1 output" }
+        body: |
+          ```text
+          R1# show snmp group
+          groupname: NOC                              security model:v3 priv
+          readview : NOC-VIEW                         writeview: <no writeview specified>
+          notifyview: <no notifyview specified>
+          row status: active
+          ```
+    body:
+      options:
+        - { id: a, text: "`snmp-server community N0c-Wr1te RW 20`" }
+        - { id: b, text: "`snmp-server group NOC v3 priv read NOC-VIEW write NOC-VIEW`" }
+        - { id: c, text: "`snmp-server view NOC-VIEW iso included`" }
+        - { id: d, text: "`snmp-server group NOC v3 priv read NOC-VIEW notify NOC-VIEW`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Under the View-based Access Control Model, a Get is checked against the group's read view and a Set against its write view. The group NOC has no write view, so every Set fails although the same objects can be read. Adding `write NOC-VIEW` to the group lets nocuser change the objects it can read, still at the authPriv level.
+      options:
+        a: { en: "A read-write community would allow Sets, but with SNMPv2c and a clear-text community, which violates the authPriv policy." }
+        c: { en: "The read view already contains ifAlias, since the Gets succeed; extending it gives more read access but still no write view." }
+        d: { en: "A notify view authorizes objects in notifications, not Set requests; Cisco also advises letting `snmp-server host` generate it." }
+    references:
+      - title: "RFC 3415: View-based Access Control Model (VACM) for the Simple Network Management Protocol (SNMP)"
+        url: https://www.rfc-editor.org/rfc/rfc3415.html
+      - title: "SNMP Configuration Guide, Cisco IOS XE 17 - Configuring SNMP Support [Cisco 1000 Series Integrated Services Routers]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/configuration/xe-17-x/snmp-xe-17-book/nm-snmp-cfg-snmp-support.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-42-10
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The security team wants an SNMP notification whenever a manager presents wrong credentials to R1. R1 is configured as shown in the exhibit, and the user nocuser is a member of the group NOC with SHA authentication and AES 128 encryption. Two tests are run from the NMS at 10.1.99.10:
+
+        - An SNMPv2c Get with the community Wr0ng-Str1ng: the poll fails, and the NMS receives an authenticationFailure trap from R1.
+        - An SNMPv3 Get at the authPriv level as nocuser, with a wrong authentication password: the poll fails, and no trap arrives.
+
+        What explains the result of the second test?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          access-list 20 permit host 10.1.99.10
+          snmp-server group NOC v3 priv access 20
+          snmp-server community N0c-R3ad RO 20
+          snmp-server enable traps snmp authentication
+          snmp-server host 10.1.99.10 version 2c N0c-Trap
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "The host entry uses version 2c, so authenticationFailure traps report only SNMPv1 and SNMPv2c requests; a version 3 host entry would report SNMPv3 failures." } }
+        - { id: b, text: { en: "Access list 20 on the group NOC discarded the request before authentication, so R1 recorded no authentication failure." } }
+        - { id: c, text: { en: "R1 does not generate authenticationFailure traps for SNMPv3; a request with a wrong digest is answered with a Report PDU instead." } }
+        - { id: d, text: { en: "SNMPv3 authentication failures are reported only as informs; the host entry must include the `informs` keyword." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The authenticationFailure trap covers SNMPv1 and v2c requests with an incorrect community string. For SNMPv3, a wrong SHA or MD5 key (or a message outside the time window) is an authentication failure too, but R1 sends a Report PDU to the requester and generates no trap; the USM wrong-digest counter records it. Detecting these attempts needs another source than the trap.
+      options:
+        a: { en: "The trap is not tied to the version of the host entry: R1 simply does not generate authenticationFailure traps for SNMPv3, whatever the host configuration." }
+        b: { en: "Access list 20 permits 10.1.99.10, the address both tests come from, so the request was processed and failed authentication." }
+        d: { en: "Traps and informs are two ways to deliver the same notifications; no authenticationFailure notification exists for SNMPv3 failures to deliver as an inform." }
+    references:
+      - title: "Cisco IOS SNMP Support Command Reference - snmp-server enable traps ospf cisco-specific state-change through snmp-server enable traps voice poor-qov [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s3.html
+      - title: "RFC 3414: User-based Security Model (USM) for version 3 of the Simple Network Management Protocol (SNMPv3)"
+        url: https://www.rfc-editor.org/rfc/rfc3414.html
