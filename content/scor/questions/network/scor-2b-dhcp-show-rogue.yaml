@@ -1,0 +1,48 @@
+id: scor-2b-dhcp-show-rogue
+objective: "2.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Users in VLAN 10 on SW1 sometimes receive an IPv4 address and a default gateway from an unauthorized DHCP server. The security team traced the unauthorized server to a device on access port Gi1/0/12. The legitimate DHCP server is reached through the uplink Gi1/0/48. The exhibit shows the DHCP snooping status of SW1.
+
+    Why are the unauthorized server's replies still reaching the users?
+exhibits:
+  - id: out
+    title: { en: "SW1 output" }
+    body: |
+      ```text
+      SW1# show ip dhcp snooping
+      Switch DHCP snooping is enabled
+      DHCP snooping is configured on following VLANs:
+      10
+      DHCP snooping is operational on following VLANs:
+      10
+      Verification of hwaddr field is enabled
+      DHCP snooping trust/rate is configured on the following Interfaces:
+
+      Interface                  Trusted    Allow option    Rate limit (pps)
+      -----------------------    -------    ------------    ----------------
+      GigabitEthernet1/0/12      yes        yes             unlimited
+        Custom circuit-ids:
+      GigabitEthernet1/0/48      yes        yes             unlimited
+        Custom circuit-ids:
+      ```
+body:
+  options:
+    - { id: a, text: { en: "DHCP snooping is not operational on VLAN 10, so no DHCP message is inspected" } }
+    - { id: b, text: { en: "Gi1/0/12 is trusted, so DHCP server messages received on it are forwarded" } }
+    - { id: c, text: { en: "Gi1/0/12 has no rate limit, so the server's offers exceed the inspection capacity" } }
+    - { id: d, text: { en: "Hardware address verification only checks client requests, not server offers" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "DHCP snooping is enabled and operational on VLAN 10, but Gi1/0/12 is listed as trusted. Only untrusted interfaces drop DHCP server messages (DHCPOFFER, DHCPACK, DHCPNAK, DHCPLEASEQUERY); a trusted interface accepts them. Trust should be configured only on Gi1/0/48, the path toward the legitimate server, and removed from Gi1/0/12 with `no ip dhcp snooping trust`."
+  options:
+    a: { en: "The output shows VLAN 10 both configured and operational for DHCP snooping." }
+    c: { en: "The rate limit caps DHCP packets per second on a port to counter floods; it does not decide whether server messages are accepted, and trusted ports usually have no limit." }
+    d: { en: "MAC verification checks that a client's source MAC address matches the client hardware address field; it is unrelated to accepting offers on a trusted port." }
+references:
+  - title: "Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html

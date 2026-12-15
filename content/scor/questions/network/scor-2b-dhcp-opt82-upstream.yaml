@@ -1,0 +1,44 @@
+id: scor-2b-dhcp-opt82-upstream
+objective: "2.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Access switch SW1 runs DHCP snooping on VLAN 10 and is configured to insert option 82 into the DHCP requests of its clients. Its uplink connects to distribution switch SW2, which also runs DHCP snooping on VLAN 10 and reaches the DHCP server. On SW2, the downlink toward SW1 is untrusted, and the security policy requires it to stay untrusted. Since SW1 was added, its clients get no address, and SW2 logs that it drops DHCP messages with a non-zero giaddr or option 82 value on an untrusted port.
+
+    What should the engineer configure?
+exhibits:
+  - id: cfg
+    title: { en: "DHCP snooping configuration (extract)" }
+    body: |
+      ```text
+      SW1(config)# ip dhcp snooping
+      SW1(config)# ip dhcp snooping vlan 10
+      SW1(config)# ip dhcp snooping information option
+      SW1(config)# interface GigabitEthernet1/0/48
+      SW1(config-if)# ip dhcp snooping trust
+
+      SW2(config)# ip dhcp snooping
+      SW2(config)# ip dhcp snooping vlan 10
+      SW2(config)# interface GigabitEthernet1/0/1
+      SW2(config-if)# ip dhcp snooping trust
+      ! Gi1/0/1 of SW2 faces the DHCP server; Gi1/0/10 faces SW1 (untrusted)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ip dhcp snooping trust` on the client ports of SW1" } }
+    - { id: b, text: { en: "`ip dhcp snooping trust` on the SW2 downlink toward SW1" } }
+    - { id: c, text: { en: "`ip dhcp snooping information option allow-untrusted` on SW2" } }
+    - { id: d, text: { en: "`ip dhcp snooping limit rate 100` on the SW2 downlink toward SW1" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "By default, an untrusted DHCP snooping interface drops packets that carry option 82 or a non-zero relay agent address. SW1 inserts option 82, so SW2 drops the requests on its untrusted downlink. Configuring `ip dhcp snooping information option allow-untrusted` on SW2 accepts option 82 on untrusted ports, so the downlink can stay untrusted and keep dropping server messages that come from the access layer."
+  options:
+    a: { en: "The drop happens on SW2, not on SW1; trusting client ports on SW1 would also allow rogue DHCP servers on them." }
+    b: { en: "Trusting the downlink would make the requests pass, but it breaks the stated requirement that the downlink stays untrusted." }
+    d: { en: "A rate limit does not change which messages are accepted; the requests with option 82 are still dropped." }
+references:
+  - title: "Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html
