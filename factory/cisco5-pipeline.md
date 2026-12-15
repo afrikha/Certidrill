@@ -22,6 +22,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-1b | done: 34 questions (1.3.1 18, 1.4.1 16), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
 | C-sise-6 | done: 62-posture-conditions-policy, 63-posture-work-center, 71-aaa-tacacs-device-admin (about 2130-2200 words each); check-cert 0 problems in these chapters |
 | Q-sise-2a | done: 50 questions (2.1.1 25, 2.2.1-2.2.5 5 each), single 37 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/26/12, validate 0 problems, all draft |
+| C-sise-4 | done: 33-sponsor-guest-portals, 41-profiler-services, 42-profiler-probes, 43-coa-endpoint-identity (2017-2184 words each); check-cert 0 problems in these chapters |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -31,3 +32,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - SISE Extra Small VM and ZTP: Cisco pages disagree on which personas an Extra Small VM may run (install guide: PSN only; performance guide: ISE Lite standalone), and the ZTP configuration keys are not documented for 3.5; no correct answer may depend on either.
 - SISE posture cache: Cisco gives two maximums for Cache Last Known Posture Compliant Status (200 days in tech note 222876, 30 days in the ISE 3.5 guide); no correct answer may depend on the maximum.
 - SISE identity source sequences: the ISE guide words the stop rule two ways (first match where the user is found vs. 'until the authentication succeeds'); the RADIUS token 'reject as User Not Found' GUI label was not seen (sise-2a-mfa-token-reject-sequence describes the setting). FIX-sise-bank-policy checks both.
+- SISE RADIUS probe default: the ISE 3.5 guide says the RADIUS probe runs by default (chapter 42 follows it); a Cisco Live session (not an accepted source) says it is off since 3.3. No correct answer may depend on the RADIUS probe default; FIX-sise-bank-profiler and FIX-sise-course check it.
