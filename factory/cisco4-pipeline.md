@@ -125,6 +125,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-scor-bank-concepts | 221 questions relues, 18 modifiées (9 titres OWASP, VTI multi-SA et fin de vie des crypto maps, baiting, PIN SAFE, 1 quasi-doublon réécrit) ; validate 0/0 sur scor-1 |
 | QZ-scor-64 (quiz) | 10 questions (6.6.1 ×5, 6.8.1 ×5 ; 5 single, 2 multi, 1 ordering, 2 dragdrop), check-quiz 0/0 ; les 27 quiz SCOR passent check-quiz 0/0 |
 | FIX-scor-bank-endpoint | 165 questions relues, 34 fichiers modifiés (5 questions réécrites, 11 corrigées sur le fond, 18 titres de références) ; validate 0/0 sur scor-5 |
+| FIX-scor-bank-network | 276 questions relues, 16 modifiées (1 quasi-doublon réécrit en placement de root guard, Replace Cert, chemins FMC 7.6, SNMP AES, CIS) ; validate 0/0 sur scor-2 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -327,3 +328,10 @@ Pour la relecture humaine : chevauchements par combinaison avec les questions d'
 Pour la relecture humaine, deux paires de quasi-doublons gardées parce que leurs objectifs diffèrent :
 - exploit-prevention-event (5.1.1 et 5.6.1) ;
 - low-prevalence (5.1.1 et 5.6.1).
+- FIX-scor-bank-network : ces points restent ouverts ; aucune réponse n'en dépend.
+- Ports RADIUS par défaut : la page RADIUS 9300 17.15 se contredit (1645/1646 d'un côté, 1812/1813 de l'autre).
+- L'état par défaut de sysopt permit-vpn n'a pas été trouvé.
+- `test aaa` : le message PARSER-5-HIDDEN de la note 220919 affiche `test platform-aaa group`.
+- Codes d'échec ISE tirés du guide ISE 1.0.
+- Le repli DTLS est déduit.
+Pour la relecture humaine : la décision `switchport mode access` est partagée entre deux questions.
