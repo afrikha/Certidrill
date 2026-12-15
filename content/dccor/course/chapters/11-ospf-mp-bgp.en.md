@@ -177,7 +177,7 @@ NX-OS configuration modes follow the same split:
 | Feature | `feature bgp`, disabled by default |
 | Administrative distance | eBGP 20, iBGP 200, locally originated 220 |
 | Timers | Keepalive 60 s, hold 180 s (`timers` per neighbor, 0–3600) |
-| Router ID if not configured | loopback0, else the first loopback, else the first interface in the configuration; without a router ID, no session starts |
+| Router ID if not configured | loopback0, else the first loopback; without any loopback, the 10.6 guide gives two rules (the first interface in the configuration, or the highest physical interface address), so configure `router-id`; without a router ID, no session starts |
 | Session requirement | An address family configured **under each neighbor**: without it, the session does not come up |
 | Advertising prefixes | `network` or `redistribute ... route-map` under the global address family |
 | `remote-as` | An AS number, or `external` / `internal` to accept any eBGP or iBGP peer |

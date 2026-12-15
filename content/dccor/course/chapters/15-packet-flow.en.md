@@ -28,7 +28,7 @@ A vPC makes two Nexus switches look like one port channel to the attached device
 | Routed through HSRP or VRRP | **Both peers forward** frames sent to the virtual MAC (active-active data plane); the active FHRP router answers ARP |
 | Frames sent to the peer's own router MAC | Crossed the peer link unless `peer-gateway` lets each peer route them locally (TTL is decremented) |
 
-**Peer link failure.** If the peer link fails while the peer-keepalive still answers, the **secondary** peer suspends its vPC member ports; traffic continues through the primary. A single-attached (orphan) device on the secondary loses connectivity unless its port is set with `vpc orphan-ports suspend`.
+**Peer link failure.** If the peer link fails while the peer-keepalive still answers, the **secondary** peer suspends its vPC member ports and brings down the SVIs of the vPC VLANs; traffic continues through the primary. An orphan port on the secondary stays up but loses everything reachable through the primary. `vpc orphan-ports suspend` helps a device that has an active orphan link to the secondary and a standby link to the primary: the secondary shuts that port with its vPCs, so the standby link takes over. A device attached to the secondary only is not saved by the command.
 
 **Multicast with vPC.** For a source outside the vPC domain, the peers elect one **forwarder** per source on the metric toward the source (tie: the vPC primary). Only the forwarder has outgoing interfaces in its (S,G); the other keeps an (S,G) with an empty list, so receivers get one copy. `ip pim pre-build-spt` lets the non-forwarder join the source tree too, for faster failover.
 
@@ -75,7 +75,7 @@ Topology    Mac Address    Prod   Next Hop (s)
 
 **BUM.** The ingress VTEP sends one copy to the VNI's underlay multicast group (the PIM tree delivers it to every VTEP that joined) or, with ingress replication, one unicast copy to each VTEP learned through route type 3. Each egress VTEP floods it to its local ports in the VLAN.
 
-**vPC VTEPs.** Both peers encapsulate with the shared secondary loopback address (anycast VTEP), so remote VTEPs see one next hop. BUM from local hosts is also copied over the peer link to reach the peer's orphan ports; the guide notes that native packets received on the peer link are not sent to the uplink, which keeps a single copy in the fabric.
+**vPC VTEPs.** Both peers encapsulate with the shared secondary loopback address (anycast VTEP): Cisco's guide states that the secondary address is used for all VXLAN traffic, multicast and unicast, so remote VTEPs see one next hop, and with ingress replication they send the pair a single copy of BUM traffic. BUM from local hosts is also copied over the peer link to reach the peer's orphan ports; the guide notes that native packets received on the peer link are not sent to the uplink, which keeps a single copy in the fabric.
 
 > **Exam trap.** In a routed VXLAN flow, the VNI on the wire is the **L3VNI**, not the destination L2VNI, and the inner destination MAC is the egress VTEP's router MAC. A capture showing VNI 50001 between two leaves for traffic between VLAN 10 and VLAN 20 is normal symmetric IRB.
 
@@ -114,7 +114,7 @@ ACI also forwards in VXLAN between leaf TEPs, with IS-IS for the underlay and CO
 | Symptom | Likely cause |
 | --- | --- |
 | Return traffic of a NAS crosses the vPC peer link and is dropped | Replies to the peer's router MAC: `peer-gateway` missing |
-| Orphan host on the vPC secondary isolated after a peer link failure | Secondary suspended vPC ports; orphan not covered |
+| Orphan host on the vPC secondary cut off from the primary side after a peer link failure | Secondary suspended its vPC ports and vPC SVIs; the orphan port stayed up without a path through the peer link |
 | Multicast floods every port of a VLAN | IGMP snooping disabled on the switch or the VLAN |
 | VTEP sees remote MACs as `Prod BGP` but routed traffic fails | L3VNI missing or not `associate-vrf` on one VTEP |
 | BUM lost between VTEPs in a fabric without PIM | VNI configured with `mcast-group` instead of ingress replication |

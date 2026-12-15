@@ -42,7 +42,7 @@ Spines are usually not VTEPs (no NVE interface), but they still need `nv overlay
 
 **Auto RD and RT.** `rd auto` combines the BGP router ID with the internal VRF ID for an IP-VRF (IDs 1 and 2 are the default and management VRFs, so the first tenant VRF is 3), or with VLAN ID + 32767 for a MAC-VRF: router ID 10.0.0.11 and VLAN 10 give `10.0.0.11:32777`. `route-target both auto` combines the ASN and the VNI: AS 65001 and VNI 10010 give `65001:10010` (a 4-byte ASN appears as 23456).
 
-> **Exam trap.** Auto route targets work for **iBGP** only. With eBGP each leaf has its own AS, so `ASN:VNI` differs on every switch and nothing is imported: configure the RTs manually. Border nodes also need unique RDs, which `rd auto` guarantees.
+> **Exam trap.** Cisco's guide documents auto route targets for **iBGP** and asks for manual route targets with eBGP (and for asymmetric VNIs). The reason is the derivation: when each leaf has its own AS, `ASN:VNI` differs on every switch and nothing is imported. Border nodes also need unique RDs, which `rd auto` guarantees.
 
 <!-- section: nxos-vtep-config | objectives: 1.3.1 -->
 ## Configuring a VTEP on NX-OS
@@ -100,7 +100,7 @@ N9K-1(config-router-neighbor-af)# send-community extended
 | `host-reachability protocol bgp` | EVPN learning instead of flood and learn | Data-plane learning only |
 | `send-community extended` | Carries RTs and router MAC | Routes received but not imported |
 
-In the 10.6(x) guide, each L2VNI uses `rd auto` and auto route targets unless overridden; the `evpn` mode (`vni 10010 l2`, then `rd`, `route-target`) is optional and serves only for overrides. Since 10.2(3)F, the **new L3VNI mode** (`vni 50001 l3` under the VRF) needs no VLAN or SVI per L3VNI and scales further; Silicon One switches support only this mode.
+The 10.6(x) "Enable VXLAN" procedure lists both `feature vn-segment` and `feature vn-segment-vlan-based`; its configuration examples, like this chapter, use `feature vn-segment-vlan-based`. In the 10.6(x) guide, each L2VNI uses `rd auto` and auto route targets unless overridden; the `evpn` mode (`vni 10010 l2`, then `rd`, `route-target`) is optional and serves only for overrides. Since 10.2(3)F, the **new L3VNI mode** (`vni 50001 l3` under the VRF) needs no VLAN or SVI per L3VNI and scales further; Silicon One switches support only this mode.
 
 <!-- section: anycast-gateway-irb | objectives: 1.3.1 -->
 ## Distributed anycast gateway, symmetric IRB and ARP suppression
@@ -117,9 +117,9 @@ In the 10.6(x) guide, each L2VNI uses `rd auto` and auto route targets unless ov
 
 In symmetric IRB (RFC 9135), the inner destination MAC of a routed packet is the **egress VTEP's router MAC**, advertised by EVPN and shown by `show nve peers`.
 
-**ARP suppression.** The VTEP answers ARP requests from the MAC/IP bindings learned through route type 2 instead of flooding them; an unknown target is still flooded. Configure `suppress-arp` per VNI or `global suppress-arp` under the NVE (`suppress-arp disable` exempts a VNI). It works only for a VNI whose anycast gateway is on the VTEP, the setting must match on all VTEPs of the VNI, and older platforms need `hardware access-list tcam region arp-ether 256 double-wide` (CloudScale switches such as 9300-FX and GX do not). Check it with `show ip arp suppression-cache detail` (flag L local, R remote).
+**ARP suppression.** The VTEP answers ARP requests from the MAC/IP bindings learned through route type 2 instead of flooding them; an unknown target is still flooded. Configure `suppress-arp` per VNI or `global suppress-arp` under the NVE (`suppress-arp disable` exempts a VNI). It works only for a VNI whose anycast gateway is on the VTEP, the setting must match on all VTEPs of the VNI, and on older platforms any VTEP with an SVI needs `hardware access-list tcam region arp-ether 256 double-wide`, with or without ARP suppression (CloudScale switches such as 9300-FX and GX do not). Check it with `show ip arp suppression-cache detail` (flag L local, R remote).
 
-**Duplicate hosts.** By default, 5 moves within 180 seconds flag an IP or MAC as duplicate and start a 30-second hold; repeated holds freeze it.
+**Duplicate hosts.** By default, 5 moves within 180 seconds flag an IP or MAC as duplicate and start a 30-second hold; repeated holds freeze it permanently (after 5 hold-downs in 24 hours for an IP address, 3 for a MAC address).
 
 > **Exam trap.** `fabric forwarding anycast-gateway-mac` must be identical on every leaf. A VM that moves to a leaf with another value keeps a stale gateway MAC in its ARP cache and loses off-subnet traffic.
 
@@ -141,7 +141,7 @@ N9K-1(config-if-nve)# member vni 10020
 N9K-1(config-if-nve-vni)# ingress-replication protocol bgp
 ```
 
-VNIs may share a group: fewer multicast states, but VTEPs receive BUM traffic of VNIs they do not host and drop it. Static ingress replication (`ingress-replication protocol static` with `peer-ip`) needs no EVPN.
+VNIs may share a group: fewer multicast states, but VTEPs receive BUM traffic of VNIs they do not host; a VTEP forwards a packet only when its VNI matches a local segment, so tenants stay isolated. Cisco adds that VTEPs sharing a group with different VNIs should have at least one VNI in common, so that NVE peers are discovered and the underlay multicast traffic is forwarded correctly. Static ingress replication (`ingress-replication protocol static` with `peer-ip`) needs no EVPN.
 
 **vPC VTEPs.** A vPC pair acts as one **anycast VTEP**: loopback1 has a unique primary IP on each peer and the **same secondary IP** on both, and the NVE sources VXLAN traffic from the secondary. Both peers need identical VLAN-to-VNI, loopback and group mappings (VXLAN vPC consistency check), `peer-gateway`, and a backup routing SVI across the peer link (with PIM for a multicast underlay). Cisco recommends `vpc orphan-ports suspend` for single-attached devices. With `advertise-pip` (BGP) and `advertise virtual-rmac` (NVE), always configured together, type 5 routes use each peer's primary IP while type 2 routes keep the shared address. If the peer link fails, the secondary shuts its NVE loopback so the spines send everything to the primary.
 

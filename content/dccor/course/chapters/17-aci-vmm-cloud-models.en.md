@@ -77,9 +77,11 @@ Two settings on the EPG-to-VMM-domain association decide when a leaf gets the po
 | **Immediate** | As soon as it reaches the leaf software |
 | **On demand** | When the first packet arrives on the data path, to save hardware resources |
 
-With Immediate and On Demand resolution, the leaf removes the policy if the host and leaf lose their LLDP or CDP neighborship. Since APIC 6.2(1), Immediate resolution can also be scoped to selected vCenter clusters so that EPGs are not deployed on every leaf port of a VDS that spans several clusters.
+With Immediate and On Demand resolution, the leaf removes the policy if the host and leaf lose their LLDP or CDP neighborship. Since APIC 6.2(1), Immediate resolution can also be scoped to selected vCenter clusters so that EPGs are not deployed on every leaf port of a VDS that spans several clusters. The cluster option exists only with Immediate resolution; with no cluster named, the regular Immediate behavior applies (every leaf port facing a host of the VDS), and if a named cluster does not match any cluster of the Datacenter, the deployment behaves like On Demand resolution.
 
 > **Exam tip.** Choose **Pre-provision** when the VDS itself carries vCenter or ESXi management traffic. Otherwise the APIC never sees the LLDP or CDP information it needs, because the VLAN that would carry it is not deployed yet.
+
+**Troubleshooting VMM connectivity.** Cisco's procedure has three steps, in this order: trigger an inventory resync on the APIC; if that does not fix the issue, set the resolution immediacy of the impacted EPGs to Pre-provision, which removes the dependency on neighbor adjacencies (and the dynamic VLAN programming that comes with it); if the problem persists and affects all the VMs, delete the VM controller policy and add it again, which interrupts the traffic of every VM on that controller.
 
 A VDS VMM domain also supports **microsegmentation (uSeg) EPGs**, which classify VMs by attributes such as VM Name, Operating System, Hypervisor Identifier, Datacenter, Custom Attribute or Tag. A uSeg EPG does not appear as a port group; the VM stays in the base EPG's port group in vCenter.
 

@@ -188,33 +188,29 @@ questions:
     type: ordering
     stem:
       en: |
-        EPG APP is associated with a VMware VMM domain with resolution immediacy Immediate and deployment immediacy On demand. Its port group already exists on the APIC-managed VDS. In the morning, the VMware team adds a new host, ESX-05, whose uplinks are cabled to leaf 103; no other host of the VDS connects to leaf 103. In the afternoon, the team migrates VM APP-07, which is connected to the APP port group, onto ESX-05.
+        After a vCenter maintenance window, several EPGs associated with VMware VMM domain DC1-VDS no longer reach their VMs: the APIC shows an outdated inventory for the domain, and the leaves do not deploy the VLANs of the impacted EPGs on the host-facing ports. The ACI administrator follows Cisco's procedure for troubleshooting VMM connectivity and moves to the next step only when the current one does not fix the issue. In this case, only the last step of the procedure fixes it, and the issue affects all the VMs of the controller.
 
-        Which five events occur, in order, until the policy of EPG APP is programmed in the hardware of leaf 103? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+        Which three actions does the administrator take, in order? To answer, move the appropriate actions from the list of actions to the answer area and arrange them in the correct order.
     body:
-      count: 5
+      count: 3
       actions:
-        - { id: pg, text: { en: "The APIC creates a port group for EPG APP that is specific to ESX-05." } }
-        - { id: soft, text: { en: "Leaf 103 downloads the policy of EPG APP to its software." } }
-        - { id: add, text: { en: "The vCenter administrator adds ESX-05 to the VDS and assigns its uplinks to leaf 103." } }
-        - { id: hw, text: { en: "Leaf 103 programs the policy of EPG APP in its hardware policy CAM." } }
-        - { id: static, text: { en: "The ACI administrator adds a static port for EPG APP on leaf 103." } }
-        - { id: pkt, text: { en: "APP-07 sends its first packet into leaf 103." } }
-        - { id: lldp, text: { en: "The APIC learns from LLDP that ESX-05 is connected to leaf 103." } }
+        - { id: readd, text: { en: "Delete the VM controller policy of the domain and add it again." } }
+        - { id: vds, text: { en: "Ask the VMware team to delete the VDS in vCenter so that the APIC creates it again." } }
+        - { id: resync, text: { en: "Trigger an inventory resync of the controller on the APIC." } }
+        - { id: deploy, text: { en: "Set the deployment immediacy of the impacted EPGs to Immediate." } }
+        - { id: preprov, text: { en: "Set the resolution immediacy of the impacted EPGs to Pre-provision." } }
     answer:
-      sequence: [add, lldp, soft, pkt, hw]
+      sequence: [resync, preprov, readd]
     explanation:
       correct:
         en: |
-          The host must first join the VDS with uplinks to the leaf; the APIC then learns the host-to-leaf attachment from LLDP (or CDP). With Immediate resolution, the EPG policy is downloaded to the leaf software as soon as the host is attached to the VDS, without waiting for a VM. With On demand deployment, the policy is programmed in the hardware policy CAM only when the first packet arrives through the data path, here when APP-07 sends traffic.
+          Cisco's procedure starts with an inventory resync on the APIC. If the issue remains, the impacted EPGs are set to Pre-provision resolution immediacy, which removes the need for neighbor adjacencies (and the dynamic VLAN programming of the VMM domain). Only if both steps fail and all the VMs are affected is the VM controller policy deleted and added again, which interrupts the traffic of every VM on that controller.
       options:
-        pg: { en: "The APIC creates one port group per EPG under the VDS, shared by all hosts; APP already has it." }
-        static: { en: "A VMM domain places the EPG on the right leaf ports from LLDP or CDP information; no static port is needed." }
+        vds: { en: "Deleting the VDS in vCenter is not a step of Cisco's procedure; the last resort is to delete and add the VM controller policy on the APIC." }
+        deploy: { en: "Deployment immediacy only decides when a policy already downloaded to a leaf is programmed in hardware; the problem here is that the policy is not resolved on the leaves." }
     references:
       - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
         url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html
-      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI with VMware VDS Integration [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
-        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-aci-with-vmware-vds.html
 
   # ------------------------------------------------------------------ 8
   - id: dccor-qz-17-08
@@ -224,28 +220,30 @@ questions:
     type: dragdrop
     stem:
       en: |
-        A Cisco ACI fabric runs APIC 6.2(1). One APIC-managed VDS spans two vCenter clusters, PROD and TEST. The ACI administrator sets the resolution immediacy of four EPG-to-VMM-domain associations, each with its own requirement.
+        A Cisco ACI fabric runs APIC 6.2(1). One APIC-managed VDS spans two vCenter clusters, PROD and TEST, of Datacenter DC1. Every host of both clusters is attached to the VDS with uplinks to the leaves, and LLDP is the only discovery protocol between the hosts and the leaves. No VM is connected to the port groups yet. The ACI administrator configures four EPG-to-VMM-domain associations, all with deployment immediacy Immediate.
 
-        Which resolution immediacy meets each requirement? To answer, drag the appropriate resolution immediacy settings to the correct requirements. Each setting may be used once, more than once, or not at all.
+        Which result does each association produce? To answer, drag the appropriate results to the correct associations. Each result can be used once or not at all.
     body:
-      reuse: true
+      reuse: false
       items:
-        - { id: pre, text: { en: "Pre-provision" } }
-        - { id: imm, text: { en: "Immediate" } }
-        - { id: dem, text: { en: "On Demand" } }
+        - { id: prod, text: { en: "Deployed only on the leaf ports facing hosts of cluster PROD" } }
+        - { id: all, text: { en: "Deployed on every leaf port facing a host of the VDS" } }
+        - { id: ondem, text: { en: "Deployed on a leaf port only once a host behind it runs a VM connected to the port group" } }
+        - { id: removed, text: { en: "Removed from the leaf ports facing the PROD hosts" } }
+        - { id: refused, text: { en: "Refused, because a cluster can be selected only with Pre-provision" } }
       targets:
-        - { id: t1, text: { en: "EPG STAGE: its VLAN must be on the leaf ports of the domain before any ESXi host is cabled to them." } }
-        - { id: t2, text: { en: "EPG DB: as soon as hosts join the VDS, deploy it only on leaf ports facing hosts of cluster PROD." } }
-        - { id: t3, text: { en: "EPG LAB: reach a leaf only when a host behind it runs a VM connected to the LAB port group." } }
-        - { id: t4, text: { en: "EPG APP: reach a leaf port when a host behind it joins the VDS, not before, and without waiting for a VM." } }
+        - { id: t1, text: { en: "EPG WEB: resolution immediacy Immediate, cluster PROD selected" } }
+        - { id: t2, text: { en: "EPG APP: resolution immediacy Immediate, no cluster selected" } }
+        - { id: t3, text: { en: "EPG DB: resolution immediacy Immediate, cluster PROD-OLD selected, a name that no longer matches any cluster of DC1" } }
+        - { id: t4, text: { en: "EPG WEB, later: the LLDP neighborship between the PROD hosts and their leaves is lost" } }
     answer:
-      mapping: { t1: pre, t2: imm, t3: dem, t4: imm }
+      mapping: { t1: prod, t2: all, t3: ondem, t4: removed }
     explanation:
       correct:
         en: |
-          Pre-provision downloads the policy to the leaf regardless of CDP or LLDP neighborship, even with no host connected. Immediate downloads it when an ESXi host attaches to the VDS; from APIC 6.2(1), the Immediate association can name vCenter clusters so that the EPG is deployed only on leaf ports facing hosts of those clusters (this option exists only with Immediate). On Demand waits until a host is attached and a VM is placed in the port group.
+          From APIC 6.2(1), an Immediate association can name vCenter clusters, and the EPG is then deployed only on the leaf interfaces connected to hosts of those clusters. With no cluster named, the regular Immediate behavior applies: the EPG reaches every leaf interface facing a host of the VDS. If a named cluster does not match any cluster of the Datacenter, the deployment is equivalent to On Demand resolution, which waits for a VM in the port group. With Immediate and On Demand resolution, the policies are removed when the host and the leaf lose their LLDP or CDP neighborship.
       options:
-        dem: { en: "On Demand saves leaf resources by waiting for a VM, which fits only EPG LAB; cluster selection is not available with it." }
+        refused: { en: "Cluster selection is the opposite: it is available only when Immediate is chosen as resolution immediacy." }
     references:
       - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Cisco ACI Virtual Machine Networking [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
         url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-cisco-aci-vmn.html

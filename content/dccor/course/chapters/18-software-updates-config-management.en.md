@@ -62,7 +62,7 @@ The other nondisruptive tool is **graceful insertion and removal (GIR)**: `syste
 <!-- section: epld | objectives: 1.7.2 -->
 ## EPLD upgrades
 
-Line cards, fabric modules, supervisors and fixed switches contain **programmable logic devices** (EPLDs, FPGAs, CPLDs; ASICs are not PLDs). Cisco releases EPLD images separately from NX-OS, with their own release notes (FPGA/EPLD Upgrade Release Notes, Release 10.6(4)M). From 10.5(3)F, the EPLD images are also bundled in the NX-OS image, so `install all` programs them unless you add `skip-epld`.
+Line cards, fabric modules, supervisors and fixed switches contain **programmable logic devices** (EPLDs, FPGAs, CPLDs; ASICs are not PLDs). Cisco releases EPLD images separately from NX-OS, with their own release notes (FPGA/EPLD Upgrade Release Notes, Release 10.6(4)M). From 10.5(3)F, the EPLD images are also bundled in the NX-OS image, so `install all` programs them unless you add `skip-epld`. One exception in the 10.6(4)M notes: from 10.6(1)F, on switches affected by the Secure Boot hardware tampering vulnerability whose IO FPGA is older than the fixed version, `install all` does not upgrade the EPLD; use `install epld`.
 
 What to remember about EPLD upgrades:
 
@@ -81,7 +81,7 @@ N9K-1# install epld bootflash:nxos64-cs.10.6.4.M.bin module all
 N9K-1# show install epld status
 ```
 
-The impact command lists, per module, the EPLD, its running version, the flashed version, the new version and whether an upgrade is required, followed by a compatibility check that says whether the upgrade is disruptive. On a dual-supervisor switch, upgrade the standby supervisor by its slot number, switch over, then upgrade the other one; `install epld ... module <slot> golden` targets the golden region, and only one region (primary or golden) is programmed per reload.
+The release notes write the impact command `show install impact epld` in their text and `show install all impact epld` in their example; the block above uses the example. The impact command lists, per module, the EPLD, its running version, the flashed version, the new version and whether an upgrade is required, followed by a compatibility check that says whether the upgrade is disruptive. On a dual-supervisor switch, upgrade the standby supervisor by its slot number, switch over, then upgrade the other one; `install epld ... module <slot> golden` targets the golden region, and only one region (primary or golden) is programmed per reload.
 
 > **Exam tip.** EPLD versions do not have to match the NX-OS release you downgrade to, but a new NX-OS release may need new EPLDs: read the EPLD release notes of the target release before planning the outage window.
 
@@ -105,7 +105,8 @@ N9K-1# show install committed
 - An activated but **uncommitted** SMU is lost after a reload: `install commit` makes it persistent.
 - Activating a new SMU does not deactivate earlier ones.
 - To remove a patch: `install deactivate <package>`, `install commit`, then `install remove <package>` (or `install remove inactive` for every inactive package).
-- `install all nxos <image> package <smu>` upgrades and patches in one operation; `keep-committed-smu` keeps the committed SMUs that still apply to the new image.
+- `install all nxos <image> package <smu>` upgrades and patches in one operation, and SMUs installed this way are committed automatically after the upgrade. From 9.3(9), a reload SMU can be applied without a disruptive reload by an ISSU to the image already running: `install all nxos <same image> package <smu> non-disruptive`.
+- From 10.3(4a)M, `keep-committed-smu` keeps a previously installed SMU after an upgrade to the same image version, when the SMU is compatible with the target image.
 - `show install log` lists the past operations.
 
 > **Exam trap.** A switch that "lost" its patch after a reload had an SMU activated but never committed. The fix is `install commit`, not a new `install add`.
@@ -134,10 +135,10 @@ Rules from the guide: up to ten user checkpoints, names up to 80 characters that
 **Configuration replace** replaces the whole running configuration with a complete configuration file and applies only the differences:
 
 ```text
-N9K-1# configure replace bootflash:golden.cfg show-patch
-N9K-1# configure replace bootflash:golden.cfg verbose commit-timeout 300
-N9K-1# configure replace commit
-N9K-1# show config-replace status
+N9K-1(config)# configure replace bootflash:golden.cfg show-patch
+N9K-1(config)# configure replace bootflash:golden.cfg verbose commit-timeout 300
+N9K-1(config)# configure replace commit
+N9K-1(config)# show config-replace status
 ```
 
 With `commit-timeout` (30 to 3,600 seconds), the switch returns to the previous configuration unless `configure replace commit` arrives in time: protection against a change that cuts your access. Unlike `copy bootflash:file running-config`, which merges lines into the running configuration, configuration replace removes what the file does not contain, so the file must be a full configuration.
@@ -145,7 +146,7 @@ With `commit-timeout` (30 to 3,600 seconds), the switch returns to the previous 
 Other tools of the same family:
 
 - **Session Manager** (`configure session <name>`, prompt `N9K-1(config-s)#`) stages ACL and QoS changes, validates them with `verify`, then applies them with `commit` or discards them with `abort`; up to 32 sessions.
-- **Configuration archive** (`archive` mode with `path`, `maximum`, `time-period`, `write-memory`) keeps numbered copies of the configuration; `show archive log config all` shows the logged commands.
+- **Configuration archive** (`archive` mode with `path`, `maximum` 1 to 14 with a default of 10, `time-period`, `write-memory`) keeps numbered copies of the configuration; `show archive log config all` shows the logged commands. The Fundamentals guide notes that `archive` does not apply to Nexus 9300-FX and -R series switches.
 - `show running-config sanitized` masks passwords and keys before you share a configuration.
 
 At fabric scale, **Cisco Nexus Dashboard** manages the configuration intent of NX-OS fabrics: configuration compliance compares the intended configuration with the running configuration of each switch and marks it In-Sync or Out-of-Sync, and change control lets an administrator stage changes behind a ticket so that another user approves them before deployment.

@@ -30,9 +30,9 @@ After the first APIC has its out-of-band address, you browse to it and run the *
 | Fabric Name | Free text | |
 | Cluster Size | 3 (supported: 1, 3 to 9) | |
 | GiPo Pool | 225.0.0.0/15; prefix length must be 15 | No: requires a fabric wipe |
-| Pod ID | 1 for the first APIC; range 1 to 128 | |
+| Pod ID | 1 for the first directly connected APIC (0 for a remotely attached APIC); range 1 to 128 | |
 | TEP Pool | Subnet for internal fabric addressing; its size limits the pod scale | No: requires a fabric wipe |
-| Infrastructure VLAN | 3914; reserve it for the APIC and use it nowhere else | No: requires a fabric wipe |
+| Infrastructure VLAN | 3914 (range 0 to 4093); reserve it for the APIC and use it nowhere else | No: requires a fabric wipe |
 
 Controller Registration then adds each APIC: name, controller ID (1, 2, 3...), pod ID, out-of-band IPv4 address and gateway, and for a physical APIC the CIMC address and credentials. The fabric ID set during setup also cannot be changed without a clean reload.
 
@@ -91,7 +91,7 @@ DNS and NTP servers configured by the wizard go into the default DNS and NTP pol
 | Object | Answers | Notes |
 | --- | --- | --- |
 | VLAN pool | Which VLANs? | Encapsulation blocks; allocation **static** or **dynamic** |
-| Domain | Who may use them? | Physical, bridged external (L2), routed external (L3), VMM or Fibre Channel. **One domain uses one VLAN pool**; several domains may share a pool |
+| Domain | Who may use them? | Physical, bridged external (L2), routed external (L3), VMM or Fibre Channel. **One domain uses one VLAN pool**; several domains may share a pool. A physical domain also serves hypervisor port groups created by hand and bound with static ports |
 | Attachable Access Entity Profile (AAEP) | Where may the domain be used? | Links domains to interface policy groups; required to deploy VLAN pools on leaves |
 | Interface policy group | How is the port configured? | Access port, port channel or vPC; bundles link level, CDP, LLDP, port channel and other policies, plus the AAEP |
 | Interface profile and selectors | Which port numbers? | Applies a policy group to interfaces |
@@ -110,7 +110,7 @@ Since APIC 6.0(1), the **per-port configuration** (also called interface configu
 - Fabric > Access Policies > Quick Start > Configure Interfaces
 - Fabric > Inventory > pod > switch > Interface tab > Configure Interfaces
 
-The profiles-and-selectors method remains under Fabric > Access Policies > Switches > Leaf Switches > Profiles and Interfaces > Leaf Interfaces > Profiles.
+When an interface that a multinode selector (one selector in a profile applied to several leaves) already configures moves to the per-port configuration, configure the same interface on every node of that selector at once; otherwise a validation failure blocks the migration. The profiles-and-selectors method remains under Fabric > Access Policies > Switches > Leaf Switches > Profiles and Interfaces > Leaf Interfaces > Profiles.
 
 A typical bare-metal setup:
 
@@ -132,7 +132,7 @@ With access policies in place, the tenant side is short:
 
 | Static port setting | Values | Default |
 | --- | --- | --- |
-| Mode | Trunk, Access (Tagged), Access (Untagged) | Trunk |
+| Mode | Trunk (traffic tagged with the VLAN ID), an 802.1p mode (Trunk (Native) on the 6.2 AEP page), Access (Untagged) | Trunk |
 | Deployment Immediacy | On Demand, Immediate | On Demand |
 
 An EPG deployed on a vPC must use the domain (and pool) assigned to the ports on both legs. Instead of per-port bindings, you can also associate an EPG with an AAEP to deploy it on every port that uses that AAEP.

@@ -9,7 +9,7 @@ N9K-1 Eth1/1 and N9K-2 Eth1/1 ---- ACC-1 (access switch), port-channel 20 = vPC 
 <!-- section: lacp-port-channels | objectives: 1.2.1 -->
 ## LACP port channels on NX-OS
 
-A port channel bundles up to **32** physical links into one logical interface. LACP needs `feature lacp`. The mode is set per member with `channel-group <number> mode {on | active | passive}`:
+A port channel bundles up to **32** physical links into one logical interface (one LACP passage of the 10.6 guide gives 16). LACP needs `feature lacp`. The mode is set per member with `channel-group <number> mode {on | active | passive}`:
 
 | Mode | Behavior | Result with the other side |
 | --- | --- | --- |
@@ -145,17 +145,17 @@ The peers have separate control planes, so they compare their configuration over
 | Type 1 (must be identical) | Port-channel mode, speed, duplex, trunk mode, native VLAN, allowed VLANs; STP mode, MST region, STP enabled per VLAN; Bridge Assurance, port type, loop guard, root guard; MTU | The vPC is suspended, fully or partly |
 | Type 2 (should be identical) | MAC aging, static MAC entries, ACL, QoS, BPDU guard and filter, STP cost and priority, HSRP, PIM, routing, SVI on both peers | The vPC stays up; traffic may misbehave; reported by the type-2 check |
 
-**Graceful consistency check** (enabled by default) limits the damage of a type 1 mismatch introduced on a working vPC: only the links of the **secondary** are suspended. A per-VLAN check, which cannot be disabled and does not apply to MST, suspends only the inconsistent VLANs. A VLAN that exists on one peer only is suspended on the vPC. `show vpc consistency-parameters` lists the compared values.
+**Graceful consistency check** (enabled by default) limits the damage of a type 1 mismatch introduced on a working vPC: only the links of the **secondary** are suspended. A per-VLAN check, which cannot be disabled and does not apply to MST, suspends only the inconsistent VLANs. A VLAN that exists on one peer only passes no traffic on the vPC or the peer link: create every vPC VLAN on both peers, or the VLAN is suspended. `show vpc consistency-parameters` lists the compared values.
 
 | Failure | What happens |
 | --- | --- |
 | Peer link down, keepalive up | The secondary suspends its vPC member ports and the SVIs of vPC VLANs; traffic uses the primary |
 | Keepalive down, peer link up | Forwarding continues (the keepalive is only consulted when the peer link fails); restore it before a second failure |
 | Peer link and keepalive down, both peers alive | **Dual-active**: the secondary assumes the primary is down and also acts as primary; when the links return, the vPC links of the new secondary go down and up |
-| Primary switch fails | After the hold-timeout and timeout, the secondary receives no keepalive and becomes primary |
+| Primary switch fails | The peer link goes down; the secondary ignores keepalives during the hold-timeout (default 3 s), then, if no keepalive arrives before the timeout ends (default 5 s), it becomes primary |
 | Both peers reload, only one returns | vPCs stay down unless `auto-recovery` is configured (disabled by default, 240 s, range 240–3600 s) |
 
-Orphan ports on the secondary are not suspended by default. `vpc orphan-ports suspend` on a physical or port-channel interface makes the secondary shut it with its vPC ports, so the device fails over to its link on the primary. `delay restore` keeps the vPC down on a reloaded peer until routing has converged; its `interface-vlan` option does the same for the SVIs.
+Orphan ports on the secondary are not suspended by default. `vpc orphan-ports suspend` on a physical or port-channel interface makes the secondary shut it with its vPC ports, so the device fails over to its link on the primary. `delay restore` keeps the vPC down on a reloaded peer until routing has converged; a VLAN-interface option of the same command (spelled `interfaces-vlan` in the 10.6 guide) does the same for the SVIs.
 
 Cisco's multicast guide shows this `show vpc` layout on a primary peer:
 

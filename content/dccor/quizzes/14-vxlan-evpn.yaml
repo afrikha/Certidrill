@@ -344,27 +344,29 @@ questions:
     type: multi
     stem:
       en: |
-        An engineer is migrating a VXLAN BGP EVPN fabric to an eBGP overlay. Every leaf will be in its own private AS (N9K-1 in AS 65101, N9K-2 in AS 65102, and so on), and both spines will be in AS 65000. The spines host no VNIs and only relay EVPN routes between the leaves. The overlay sessions run between loopbacks with `send-community extended` on every session. All VRFs and L2VNIs still use `rd auto` and `route-target both auto` from the former iBGP design.
+        A VXLAN fabric of Nexus 9000 leaves carries broadcast, unknown unicast and multicast (BUM) traffic over a PIM ASM underlay with an anycast RP on the spines. Each of its 400 L2VNIs has its own multicast group today. To reduce the multicast state of the underlay, the team plans to map the L2VNIs of several tenants to eight shared groups. Leaves N9K-7 and N9K-8 host different sets of VNIs, and some of their VNIs would share a group.
 
-        Which three configurations are required so that each leaf installs the hosts and prefixes of the other leaves with the correct VTEP as next hop? (Choose three.)
+        Which three statements about this plan are true? (Choose three.)
     body:
       choose: 3
       options:
-        - { id: a, text: { en: "On the spines, configure `retain route-target all` under the L2VPN EVPN address family." } }
-        - { id: b, text: { en: "On the spines, configure `disable-peer-as-check` under the L2VPN EVPN address family of each leaf neighbor." } }
-        - { id: c, text: { en: "On the spines, apply a route map with `set ip next-hop unchanged` outbound to every leaf neighbor." } }
-        - { id: d, text: { en: "On the leaves, configure `allowas-in` under the L2VPN EVPN address family of the spine neighbors." } }
-        - { id: e, text: { en: "On the leaves, replace the auto route targets with manual route targets that are identical on every leaf for each VNI." } }
-        - { id: f, text: { en: "On the spines, configure `route-reflector-client` under the L2VPN EVPN address family of each leaf neighbor." } }
+        - { id: a, text: { en: "Fewer groups save control plane resources, but a leaf also receives the BUM traffic of the other VNIs that share a group with its own." } }
+        - { id: b, text: { en: "Sharing a group merges the VNIs into one Layer 2 segment, so hosts of different tenants receive each other's broadcasts." } }
+        - { id: c, text: { en: "A leaf forwards BUM traffic received on a shared group only when its VNI matches a local segment, which keeps the tenants isolated." } }
+        - { id: d, text: { en: "Each VNI keeps its own group, because NX-OS accepts a multicast group under only one member VNI of the NVE interface." } }
+        - { id: e, text: { en: "Leaves that use the same group for different VNIs should have at least one VNI in common, such as one VNI configured on both N9K-7 and N9K-8." } }
+        - { id: f, text: { en: "The shared groups must use PIM SSM, because an ASM group cannot carry the traffic of more than one VNI." } }
     answer: { optionIds: [a, c, e] }
     explanation:
       correct:
         en: |
-          An eBGP spine without local VNIs would drop EVPN routes whose route targets it does not import, so `retain route-target all` is required. eBGP also rewrites the next hop, so a route map with `set ip next-hop unchanged` keeps the originating VTEP as next hop. Auto route targets are built from the local ASN and the VNI, so with one AS per leaf they differ on every leaf (65101:10010, 65102:10010) and nothing is imported; Cisco requires manual route targets for eBGP.
+          Cisco describes the trade-off directly: several segments can share one group to conserve control plane resources, at the cost of sending one tenant's packets to the others that share the group. The VTEP checks the VNID of each packet and forwards it only when it matches a local segment, so Layer 2 isolation is kept. The configuration guidelines add that VTEPs using the same group with different VNIs should have at least one VNI in common, so that NVE peer discovery occurs and underlay multicast traffic is forwarded correctly.
       options:
-        b: { en: "`disable-peer-as-check` is for a design where all leaves share one AS; here each leaf has its own AS, so the spines can already advertise routes from one leaf to the others." }
-        d: { en: "`allowas-in` is needed only when leaves share an AS and would see their own AS in the path; with a distinct AS per leaf, no leaf rejects the routes." }
-        f: { en: "Route reflection is an iBGP mechanism; eBGP speakers already advertise routes learned from one peer to their other peers." }
+        b: { en: "The segments stay separate: a packet whose VNID does not match a local segment is not forwarded to local hosts." }
+        d: { en: "Several VNIs can share the same group; Cisco's examples even assign one group to all L2VNIs with `global mcast-group`." }
+        f: { en: "The multicast underlay for VXLAN BUM traffic uses PIM ASM or PIM BiDir, and one ASM group can serve several VNIs." }
     references:
-      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
-        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Overview [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_overview.html

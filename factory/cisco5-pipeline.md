@@ -130,6 +130,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-dccor-54 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | FIX-dccor-bank-automation | 51/165 modifiés (42 titres de référence, 9 corrections, 1 doublon réécrit), 0 problème |
 | FIX-dccor-bank-network | 58 modifiés (44 titres, 14 corrections dont 4 doublons 1d/1e réécrits) ; télémétrie 8 Go confirmée (guide de programmabilité 10.6) ; 0 problème |
+| FIX-dccor-course-1 | ch 11, 13–19 + quiz 14 Q10, 17 Q7/Q8, 19 Q7 ; aucune question de banque ; 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
