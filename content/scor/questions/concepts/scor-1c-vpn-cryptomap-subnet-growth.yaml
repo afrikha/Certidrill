@@ -1,0 +1,45 @@
+id: scor-1c-vpn-cryptomap-subnet-growth
+objective: "1.6.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 and R2 connect two sites of a logistics company over the Internet. R1 has this configuration, and R2 has the mirror image:
+
+    ```text
+    crypto ipsec transform-set TSET esp-aes 256 esp-sha256-hmac
+    !
+    crypto map CMAP 10 ipsec-isakmp
+     set peer 198.51.100.2
+     set transform-set TSET
+     match address CACL
+    !
+    ip access-list extended CACL
+     permit ip 10.1.0.0 0.0.255.255 10.2.0.0 0.0.255.255
+    !
+    interface GigabitEthernet0/0/0
+     ip address 203.0.113.1 255.255.255.0
+     crypto map CMAP
+    ```
+
+    Both sites will add new subnets outside 10.1.0.0/16 and 10.2.0.0/16 every few weeks. The sites must exchange routes with OSPF across the VPN, and adding a subnet must not require any change to the VPN configuration. What should the engineer do?
+body:
+  options:
+    - { id: a, text: { en: "Add a line that permits OSPF (IP protocol 89) between the peers to CACL on both routers" } }
+    - { id: b, text: { en: "Replace the crypto map with a dynamic crypto map that references CACL on both routers" } }
+    - { id: c, text: { en: "Replace the crypto map with a static VTI on each router and run OSPF over the tunnel interface" } }
+    - { id: d, text: { en: "Enable reverse route injection in the crypto map so that each router installs routes for CACL" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "A crypto map is policy-based: only traffic matched by the crypto ACL is encrypted, so every new subnet means editing CACL on both peers. A static VTI is a routable interface whose single IPsec SA has an any-to-any selector; OSPF runs over it, and whatever the routing table sends into the tunnel is encrypted, so new subnets need only routing."
+  options:
+    a: { en: "Even if OSPF could cross the tunnel, traffic from each new subnet would still not match CACL and would leave unencrypted until both ACLs were edited." }
+    b: { en: "A dynamic crypto map is still policy-based: it protects only the traffic in the crypto ACL, so new subnets still require ACL changes." }
+    d: { en: "Reverse route injection creates static routes from the crypto ACL; it does not remove the need to add every new subnet to that ACL." }
+references:
+  - title: "Configure a Multi-SA Virtual Tunnel Interface on a Cisco IOS XE Router"
+    url: https://www.cisco.com/c/en/us/support/docs/security-vpn/ipsec-negotiation-ike-protocols/214728-configure-multi-sa-virtual-tunnel-interf.html
+  - title: "Security for VPNs with IPsec Configuration Guide - IPsec Virtual Tunnel Interfaces [Cisco ASR 1000 Series Aggregation Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-ipsec-virt-tunnl.html
