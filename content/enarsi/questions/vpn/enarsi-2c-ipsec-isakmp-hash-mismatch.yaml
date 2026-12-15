@@ -1,0 +1,48 @@
+id: enarsi-2c-ipsec-isakmp-hash-mismatch
+objective: "2.3.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Spoke R2 (NBMA 198.51.100.2) cannot bring up its DMVPN tunnel to hub R1 (NBMA 203.0.113.1). The DMVPN uses IKEv1 with pre-shared keys. An extended ping between the NBMA addresses succeeds. The exhibit shows output collected on both routers.
+
+    Which change fixes the problem?
+exhibits:
+  - id: out
+    title: { en: "R2 and R1 output" }
+    body: |
+      ```text
+      R2# show crypto isakmp sa
+      IPv4 Crypto ISAKMP SA
+      dst             src             state          conn-id status
+      203.0.113.1     198.51.100.2    MM_NO_STATE          0 ACTIVE
+
+      R1# debug crypto isakmp
+      ISAKMP: (0):Checking ISAKMP transform 1 against priority 10 policy
+      ISAKMP: (0):      encryption AES-CBC
+      ISAKMP: (0):      keylength of 128
+      ISAKMP: (0):      hash SHA512
+      ISAKMP: (0):      default group 19
+      ISAKMP: (0):      auth pre-share
+      ISAKMP-ERROR: (0):Hash algorithm offered does not match policy!
+      ISAKMP-ERROR: (0):atts are not acceptable. Next payload is 0
+      ISAKMP-ERROR: (0):phase 1 SA policy not acceptable! (local 203.0.113.1 remote 198.51.100.2)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Use the same hash in the ISAKMP policies of R1 and R2" } }
+    - { id: b, text: { en: "Configure the same pre-shared key on R1 and on R2" } }
+    - { id: c, text: { en: "Configure the same IPsec transform set on R1 and on R2" } }
+    - { id: d, text: { en: "Permit ESP between the NBMA addresses on the Internet edge" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "`MM_NO_STATE` means that IKEv1 main mode failed, and R1's debug shows why: the phase 1 proposal from R2 uses a hash that matches no ISAKMP policy on R1, so the attributes are not acceptable. Phase 1 parameters (encryption, hash, Diffie-Hellman group, authentication and lifetime) must match a policy on the peer, so aligning the hash fixes the negotiation."
+  options:
+    b: { en: "A key mismatch shows up later in main mode, as a sanity check failure after the key exchange, not as an unacceptable phase 1 proposal." }
+    c: { en: "Transform sets are negotiated in phase 2 (quick mode), which is never reached here." }
+    d: { en: "ESP carries data after IPsec SAs exist; the failure is in IKE phase 1, whose packets reach R1, as the debug shows." }
+references:
+  - title: "Troubleshoot DMVPN Issues"
+    url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html

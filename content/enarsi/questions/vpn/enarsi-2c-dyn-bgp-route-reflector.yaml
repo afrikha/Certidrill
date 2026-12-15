@@ -1,0 +1,40 @@
+id: enarsi-2c-dyn-bgp-route-reflector
+objective: "2.3.4"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Hub R1 and all spokes of a DMVPN run iBGP in AS 65000 over the tunnel. Every spoke establishes its session with R1 and receives R1's LAN prefix 10.1.0.0/24, but no spoke receives the LAN prefixes of the other spokes, although R1 has all of them in its BGP table. The exhibit shows the BGP configuration of R1.
+
+    Which change on R1 gives the spokes the routes to each other's LANs?
+exhibits:
+  - id: cfg
+    title: { en: "R1 BGP configuration" }
+    body: |
+      ```text
+      R1(config)# router bgp 65000
+      R1(config-router)# neighbor SPOKES peer-group
+      R1(config-router)# neighbor SPOKES remote-as 65000
+      R1(config-router)# bgp listen range 10.0.0.0/24 peer-group SPOKES
+      R1(config-router)# address-family ipv4 unicast
+      R1(config-router-af)# network 10.1.0.0 mask 255.255.255.0
+      R1(config-router-af)# neighbor SPOKES activate
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`neighbor SPOKES next-hop-self` in the address family" } }
+    - { id: b, text: { en: "`bgp listen limit 200` under the BGP process" } }
+    - { id: c, text: { en: "`neighbor SPOKES ebgp-multihop 2` under the BGP process" } }
+    - { id: d, text: { en: "`neighbor SPOKES route-reflector-client` in the address family" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A dynamic neighbor inherits the configuration of its peer group. R1 learns each spoke prefix over iBGP, and an iBGP speaker does not advertise iBGP-learned routes to other iBGP peers unless it reflects them. Making the peer group route reflector clients lets R1 reflect every spoke's prefix to the other spokes."
+  options:
+    a: { en: "`next-hop-self` changes the next hop of routes R1 advertises; it does not lift the rule that stops iBGP-learned routes from being sent to iBGP peers." }
+    b: { en: "All spokes already have sessions; the number of dynamic neighbors is not the problem." }
+    c: { en: "`ebgp-multihop` applies to external peers; these are iBGP sessions that are already established." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - BGP Dynamic Neighbors [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_irg-bgp-dynamic-neighbors.html

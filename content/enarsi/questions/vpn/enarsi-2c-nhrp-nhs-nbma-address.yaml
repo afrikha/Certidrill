@@ -1,0 +1,46 @@
+id: enarsi-2c-nhrp-nhs-nbma-address
+objective: "2.3.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Spoke R2 does not register with hub R1 (tunnel 10.0.0.1, NBMA 203.0.113.1). The IKE and IPsec SAs between the two routers are up. The exhibit shows the NHRP lines of R2's Tunnel0 and the output of a verification command.
+
+    Which change on R2 fixes the registration?
+exhibits:
+  - id: out
+    title: { en: "R2 configuration (extract) and output" }
+    body: |
+      ```text
+      interface Tunnel0
+       ip address 10.0.0.2 255.255.255.0
+       ip nhrp map 10.0.0.1 203.0.113.1
+       ip nhrp map multicast 203.0.113.1
+       ip nhrp network-id 100
+       ip nhrp nhs 203.0.113.1
+
+      R2# show ip nhrp nhs detail
+      Legend: E=Expecting replies, R=Responding, W=Waiting, D=Dynamic
+      Tunnel0:
+      203.0.113.1   E priority = 0 cluster = 0  req-sent 0  req-failed 18  repl-recv 0
+      Pending Registration Requests:
+      Registration Request: Reqid 52, Ret 64  NHS 203.0.113.1 expired (Tu0)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `ip nhrp map 10.0.0.1 203.0.113.1` with `ip nhrp map 203.0.113.1 10.0.0.1`" } }
+    - { id: b, text: { en: "Replace `ip nhrp map multicast 203.0.113.1` with `ip nhrp map multicast dynamic`" } }
+    - { id: c, text: { en: "Add `ip nhrp registration no-unique`" } }
+    - { id: d, text: { en: "Replace `ip nhrp nhs 203.0.113.1` with `ip nhrp nhs 10.0.0.1`" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The NHS is in state E (expecting replies) with `req-failed` increasing and no reply received. `ip nhrp nhs` must name the hub by its tunnel address, and `ip nhrp map` then maps that tunnel address to the hub NBMA address. Cisco's troubleshooting note describes exactly this failure: an NHS configured with the hub NBMA address instead of its tunnel address prevents registration."
+  options:
+    a: { en: "The existing static map is already correct: tunnel address first, NBMA address second. Swapping them would break it." }
+    b: { en: "`ip nhrp map multicast dynamic` is the hub command that adds registered spokes to the multicast list; a spoke must send multicast to the hub NBMA address." }
+    c: { en: "`no-unique` lets the NHS overwrite a registration whose NBMA address changed; R2 has no registration at all." }
+references:
+  - title: "Troubleshoot DMVPN Issues"
+    url: https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/111976-dmvpn-troubleshoot-00.html

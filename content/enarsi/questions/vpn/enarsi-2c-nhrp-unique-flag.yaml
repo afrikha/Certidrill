@@ -1,0 +1,42 @@
+id: enarsi-2c-nhrp-unique-flag
+objective: "2.3.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Spoke R2 gets its Internet address by DHCP. After a provider outage, R2 comes back with the NBMA address 198.51.100.77 instead of 198.51.100.2 and tries to register at once. Hub R1 rejects its registrations until the old entry expires, and R2's branch is cut off during that time. The exhibit shows R1's NHRP cache before R2 came back.
+
+    Which change lets R1 accept the new registration immediately?
+exhibits:
+  - id: out
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show ip nhrp
+      10.0.0.2/32 via 10.0.0.2, Tunnel0 created 03:12:40, expire 00:04:51
+        Type: dynamic, Flags: authoritative unique registered
+        NBMA address: 198.51.100.2
+      10.0.0.3/32 via 10.0.0.3, Tunnel0 created 03:10:02, expire 00:05:12
+        Type: dynamic, Flags: authoritative unique registered
+        NBMA address: 192.0.2.3
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `ip nhrp holdtime 300` on R1" } }
+    - { id: b, text: { en: "Configure `ip nhrp registration no-unique` on R2's Tunnel0" } }
+    - { id: c, text: { en: "Configure `ip nhrp map 10.0.0.2 198.51.100.77` on R1" } }
+    - { id: d, text: { en: "Configure `ip nhrp map multicast dynamic` on R1" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The entry for 10.0.0.2 carries the unique flag, set by R2's registration. With the unique flag, the NHS must reject a registration for the same tunnel address from a different NBMA address until the cached entry times out. `ip nhrp registration no-unique` on the client stops it from setting the flag, so the NHS can overwrite the old mapping, which suits spokes whose addresses change."
+  options:
+    a: { en: "Changing the holdtime on R1 does not lift the unique-flag check: R1 still rejects the new NBMA address while the old entry exists." }
+    c: { en: "A static mapping on the hub would break again at the next address change and defeats dynamic registration." }
+    d: { en: "This command adds registered spokes to the multicast replication list; it does not change how registrations are accepted." }
+references:
+  - title: "Cisco IOS IP Addressing Services Command Reference - ip nat source through iterate-ip-addrs [Cisco 4000 Series Integrated Services Routers]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-i4.html
+  - title: "IP Addressing Configuration Guide, Cisco IOS XE 17.x - Configuring NHRP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-nhrp-0.html

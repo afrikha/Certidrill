@@ -36,6 +36,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-1d (questions) | 47 questions, validate 0 |
 | C-scor-7 (course) | ch61-64; check-cert 0; SCOR course complete (28 chapters, 47/47 objectives) |
 | Q-enarsi-2a (questions) | 46 questions, validate 0 |
+| Q-enarsi-2c (questions) | 45 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -51,3 +52,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch18 (FIX-course): the asdot example '1.169031 = 1 x 65536 + 169031' is invalid (low part must be 0-65535; the Cisco 4-byte ASN page has the same error). 234567 asplain = 3.37959 asdot; questions use 65550 = 1.14. Fix the example and the regex sample.
 - scor ch61-64 (C-scor-7): Duo Trust Monitor removed from the Admin Panel in July 2026 (API ends 2027-01-31), taught as retired and replaced by Cisco Identity Intelligence: no question may present it as current. RADIUS switch default ports 1645/1646 vs 1812/1813 contradictory; ISE default Dot1X rule identity source unclear; multi-auth host mode described two ways (chapter uses one auth on voice VLAN, several on data VLAN). Chapter 61 is about 2,560 words (over the 2,200 target).
 - Q-enarsi-2a: LDP session-protection default duration contradictory on Cisco pages (86400 s vs infinite); no question depends on it. FIX-course: check how ch21 states it.
+- enarsi ch23 (FIX-course, from Q-enarsi-2c): the command reference says ip nhrp shortcut is enabled by default since IOS XE 16.6.2; ch23's phase 3 failure cause 'ip nhrp shortcut missing on the spoke' must become 'no ip nhrp shortcut configured' or note the default. Also contradictory defaults: NHRP max-send, map multicast dynamic, network-id, IPsec transform mode; no answer depends on them.
