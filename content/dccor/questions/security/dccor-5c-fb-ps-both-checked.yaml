@@ -1,0 +1,49 @@
+id: dccor-5c-fb-ps-both-checked
+objective: "5.3.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Both databases in the exhibit are active in VSAN 10 on MDS1 (sWWN 20:00:00:0d:ec:51:0e:80), and port security runs without auto-learning. MDS2, with sWWN 20:00:00:0d:ec:3a:21:c0, replaces an old switch on fc1/16, an E port of MDS1 whose port VSAN is 10. The ISL does not come up.
+
+    What is the reason?
+exhibits:
+  - id: out
+    title: { en: "MDS1 fabric binding and port security databases" }
+    body: |
+      ```text
+      MDS1# show fabric-binding database vsan 10
+      --------------------------------------------------
+      Vsan   Logging-in Switch WWN     Domain-id
+      --------------------------------------------------
+      10     20:00:00:0d:ec:3a:21:c0          Any
+      10     20:00:00:0d:ec:51:0e:80   0x0a(10) [Local]
+      [Total 2 entries]
+      MDS1# show port-security database vsan 10
+      --------------------------------------------------------------------------------
+      Vsan   Logging-in Entity              Logging-in Point        (Interface)
+      --------------------------------------------------------------------------------
+      10     20:00:00:0d:ec:24:5a:40(swwn)  20:10:00:0d:ec:51:0e:80 (fc1/16)
+      [Total 1 entries]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Fabric binding denies MDS2, because its entry has no domain ID." } }
+    - { id: b, text: { en: "Port security still binds fc1/16 to the sWWN of the old switch, and a switch login on an E port is checked by both features." } }
+    - { id: c, text: { en: "Fabric binding takes precedence on E ports, so the port security entry is ignored and the failure comes from zoning." } }
+    - { id: d, text: { en: "MDS2 must use domain 10, the domain of MDS1, because fabric binding requires matching domain IDs." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      On E and TE ports, the switch login uses both port security binding and fabric binding for the VSAN. Fabric binding allows MDS2 with any domain ID, but port security binds fc1/16 to the sWWN of the old switch, so MDS2 is denied on that port. Updating the port security entry solves it.
+  options:
+    a: { en: "In a Fibre Channel VSAN, an entry without a domain ID allows any domain." }
+    c: { en: "The two features are independent and both apply; zoning does not prevent an ISL from coming up." }
+    d: { en: "Each switch needs its own domain ID; the entry of MDS2 allows any domain." }
+references:
+  - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Fabric Binding [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_fabric_binding.html
+  - title: "Cisco MDS 9000 Series Security Configuration Guide, Release 9.x - Configuring Port Security [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/security/cisco-mds-9000-nx-os-security-configuration-guide-9x/configuring_port_security.html
