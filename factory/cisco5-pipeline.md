@@ -82,6 +82,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | FIX-sise-bank-profiler | done: 4 of 102 questions changed, validate 0 problems, all draft |
 | Q-dccor-2e | done: 92 questions (2.5.1 46, 2.6.1 46), single 67 / multi 16 / dragdrop 6 / ordering 3, difficulty 23/46/23, 27 exhibits, validate 0 problems, all draft |
 | Q-dccor-2a | done: 56 questions (2.1.1 46, 2.2.1 10), single 41 / multi 9 / dragdrop 4 / ordering 2, validate 0 problems, all draft; 3 drafts duplicating 2c-2e replaced; CIMC default NIC mode after reset and IP-blocking window contradictory, not used |
+| FIX-sise-bank-guest | done: 24 of 102 questions changed (HTTPS redirect removed from 2 switch CWA questions, 2 double-answer questions fixed, Hotspot duplicate reworked, sise-3b GUI field names matched to ISE 3.5, Guest Flow spelling unified), validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
