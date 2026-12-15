@@ -116,6 +116,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-dccor-26 | 10 (dragdrop 1, multi 4, ordering 1, single 4), 0 problème |
 | QZ-dccor-31 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | QZ-dccor-27 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
+| QZ-dccor-32 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
