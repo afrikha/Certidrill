@@ -1,0 +1,400 @@
+chapter: 32-acls-ipv6-filters-urpf
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer must create a numbered IPv4 access list on R1 that permits TCP traffic to destination port 443 on the server 192.0.2.10 and denies the rest.
+
+        Which access list number can the engineer use?
+    body:
+      options:
+        - { id: a, text: "99" }
+        - { id: b, text: "1350" }
+        - { id: c, text: "2050" }
+        - { id: d, text: "2750" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Matching a destination address and a destination port needs an extended access list. Extended IPv4 access lists are numbered 100 to 199 or 2000 to 2699, so 2050 is valid. Standard lists (1 to 99 and 1300 to 1999) match the source address only.
+      options:
+        a: { en: "99 is in the standard range 1 to 99: a standard list matches only the source address and cannot test a destination port." }
+        b: { en: "1350 is in the expanded standard range 1300 to 1999, which also matches the source address only." }
+        d: { en: "2750 is outside both extended ranges, which end at 199 and 2699." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-access-list-ov-0.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-32-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1's dual-stack interface GigabitEthernet0/0/0 already has `ip access-group EDGE-IN in`. An engineer creates the IPv6 access list EDGE6-IN and enters `ipv6 traffic-filter EDGE6-IN in` on the same interface.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "EDGE6-IN replaces EDGE-IN, because an interface accepts only one inbound access list" } }
+        - { id: b, text: { en: "R1 rejects the command until `ip access-group EDGE-IN in` is removed from the interface" } }
+        - { id: c, text: { en: "Every inbound packet is checked against EDGE-IN first, then against EDGE6-IN" } }
+        - { id: d, text: { en: "Both stay applied, EDGE-IN for IPv4 packets and EDGE6-IN for IPv6 packets" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The limit is one access list per interface, per protocol and per direction. IPv4 and IPv6 are different protocols, so `ip access-group` and `ipv6 traffic-filter` coexist in the same direction, and each list sees only the packets of its own protocol.
+      options:
+        a: { en: "Replacement happens only within one protocol: a second `ip access-group ... in` would replace EDGE-IN, an IPv6 filter does not." }
+        b: { en: "Nothing has to be removed: the IPv4 and IPv6 inbound lists are separate settings of the interface." }
+        c: { en: "The lists are not chained: an IPv4 packet is never tested against an IPv6 list, and an IPv6 packet never against an IPv4 list." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-access-list-ov-0.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPv6 Access Control Lists [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_ip6-acls-xe.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-32-03
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Provider edge router R1 connects a single-homed customer on GigabitEthernet0/0/2 and reaches the customer prefix 2001:db8:c1::/48 only through that interface. Other customers' prefixes are reached through other interfaces of R1. R1 must drop IPv6 packets that arrive from this customer with a source address outside 2001:db8:c1::/48, including addresses of the other customers.
+
+        Which command should the engineer enter on GigabitEthernet0/0/2?
+    body:
+      options:
+        - { id: a, text: "`ipv6 verify unicast source reachable-via any`" }
+        - { id: b, text: "`ipv6 verify unicast source reachable-via rx`" }
+        - { id: c, text: "`ip verify unicast source reachable-via rx`" }
+        - { id: d, text: "`ipv6 verify unicast source reachable-via any allow-default`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Strict mode (`rx`) passes a packet only if the source is reachable through the interface on which it was received. Only 2001:db8:c1::/48 is reached through GigabitEthernet0/0/2, so packets from any other source, including other customers' prefixes, fail the check and are dropped. Strict mode fits a single-homed, symmetric edge such as this one.
+      options:
+        a: { en: "Loose mode only requires a route to the source through any interface; other customers' prefixes are in the FIB, so their spoofed addresses pass." }
+        c: { en: "`ip verify unicast` checks IPv4 packets only; IPv6 needs the `ipv6 verify unicast` command." }
+        d: { en: "Loose mode with `allow-default` is even more permissive: sources matched only by the default route also pass." }
+    references:
+      - title: "Cisco IOS IP Switching Command Reference - ip cache-invalidate-delay through monitor event-trace cef ipv6 global"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipswitch/command/isw-cr-book/isw-i1.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Unicast Reverse Path Forwarding Strict Mode [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_cfg-unicast-rpf-0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-32-04
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        ACL PARTNER-IN, applied inbound on R1's partner-facing interface, contains five `permit` entries and nothing else. The security team asks how many packets the list drops each day. The engineer runs `show ip access-lists PARTNER-IN` and sees match counters only on the permit entries. The traffic that passes must not change.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `clear ip access-list counters PARTNER-IN` so that the implicit deny counter starts at zero" } }
+        - { id: b, text: { en: "Add `deny ip any any` as the last entry of PARTNER-IN and read its match counter" } }
+        - { id: c, text: { en: "Add `permit ip any any log` as the last entry of PARTNER-IN to count the remaining packets" } }
+        - { id: d, text: { en: "Read the denied-packet counter of the implicit deny in `show ip interface`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Every access list ends with an implicit deny, but only packets denied by explicit deny statements are counted. An explicit `deny ip any any` at the end drops exactly what the implicit deny dropped, so the traffic that passes does not change, and its counter shows the dropped packets.
+      options:
+        a: { en: "Clearing resets the existing counters; the implicit deny has no counter to reset or to read." }
+        c: { en: "A final permit any changes the policy: everything the list used to drop would now pass." }
+        d: { en: "`show ip interface` shows which list is applied in which direction; no command shows a counter for the implicit deny, because it is not counted." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-access-list-ov-0.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-32-05
+    objective: "3.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 runs `ip verify unicast source reachable-via rx` on GigabitEthernet0/0/1, and its uRPF drop counters keep increasing. The security team wants a syslog message with the source address and the input interface of the packets that fail the check. Those packets must still be dropped, and traffic that passes the check must not be affected.
+
+        Which configuration meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "`ip verify unicast source reachable-via rx 150` with `access-list 150 permit ip any any log-input`" } }
+        - { id: b, text: { en: "`ip access-group 150 in` on GigabitEthernet0/0/1 with `access-list 150 deny ip any any log-input`" } }
+        - { id: c, text: { en: "`ip verify unicast source reachable-via rx 150` with `access-list 150 deny ip any any log-input`" } }
+        - { id: d, text: { en: "No change: uRPF already logs each packet it drops when no access list is attached to the command" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The access list of the uRPF command is checked only when a packet fails the check: a deny entry drops the packet, and its logging option records the event. `log-input` adds the input interface to the message. Packets that pass the check never reach the access list, so they are not affected.
+      options:
+        a: { en: "A permit entry forwards the failing packets (they are counted as suppressed drops), so spoofed traffic would no longer be dropped." }
+        b: { en: "An interface access list is applied to every inbound packet, so `deny ip any any` would drop all traffic on the interface, not only the packets that fail uRPF." }
+        d: { en: "Without an access list, uRPF drops a failing packet immediately and no logging occurs." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Unicast Reverse Path Forwarding ACL Support [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_urpf-acl-sup.html
+      - title: "Cisco IOS IP Switching Command Reference - ip cache-invalidate-delay through monitor event-trace cef ipv6 global"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipswitch/command/isw-cr-book/isw-i1.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-32-06
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        An engineer writes the extended ACL BRANCH-IN, to be applied inbound on R1's LAN interface, where the users are in 10.20.0.0/16. The policy is:
+
+        - The compromised host 10.20.8.15 must reach no destination at all.
+        - The finance users in 10.20.8.0/22 may reach the payroll server 192.0.2.10 over HTTPS (TCP 443).
+        - No other traffic from 10.20.0.0/16 may reach 192.0.2.0/24.
+        - All other traffic is permitted.
+
+        Which four entries should BRANCH-IN contain, in order? To answer, move the appropriate entries from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: anyp, text: "permit ip any any" }
+        - { id: pay24, text: "permit tcp 10.20.8.0 0.0.0.255 host 192.0.2.10 eq 443" }
+        - { id: host, text: "deny ip host 10.20.8.15 any" }
+        - { id: deny16, text: "deny ip 10.20.0.0 0.0.255.255 192.0.2.0 0.0.0.255" }
+        - { id: srcport, text: "permit tcp 10.20.8.0 0.0.3.255 eq 443 host 192.0.2.10" }
+        - { id: pay22, text: "permit tcp 10.20.8.0 0.0.3.255 host 192.0.2.10 eq 443" }
+    answer:
+      sequence: [host, pay22, deny16, anyp]
+    explanation:
+      correct:
+        en: |
+          The first match decides, so each entry must come before every broader entry that would otherwise catch its packets. The host deny comes first because 10.20.8.15 is inside 10.20.8.0/22 and would otherwise match the payroll permit. The payroll permit must precede the deny of 10.20.0.0/16 toward 192.0.2.0/24, which also matches it. That deny must precede `permit ip any any`, which ends the list so that all other traffic passes instead of hitting the implicit deny. Wildcard 0.0.3.255 covers 10.20.8.0 to 10.20.11.255, the /22.
+      options:
+        pay24: { en: "Wildcard 0.0.0.255 matches only 10.20.8.0/24; finance users in 10.20.9.0 to 10.20.11.255 would be denied by the /16 entry." }
+        srcport: { en: "`eq 443` placed after the source matches the source port; the clients' requests use an ephemeral source port and destination port 443, so this entry never matches them." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Overview [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-access-list-ov-0.html
+      - title: "Configure IP Access Lists"
+        url: https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-32-07
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The IPv6 access list in the exhibit is applied with `ipv6 traffic-filter WEB6-IN in` on R1's Internet-facing interface. The web servers are in 2001:db8:10::/64 behind R1, and R1 has routes to every destination listed below.
+
+        Which two packets that arrive on the Internet-facing interface does R1 forward? (Choose two.)
+    exhibits:
+      - id: acl
+        title: { en: "R1 configuration" }
+        body: |
+          ```text
+          R1(config)# ipv6 access-list WEB6-IN
+          R1(config-ipv6-acl)# deny tcp 2001:db8:66::/47 any eq www
+          R1(config-ipv6-acl)# permit tcp any 2001:db8:10::/64 eq www
+          R1(config-ipv6-acl)# permit tcp any 2001:db8:10::/64 eq 443
+          R1(config-ipv6-acl)# permit icmp any any nd-ns
+          R1(config-ipv6-acl)# permit icmp any any nd-na
+          R1(config-ipv6-acl)# deny ipv6 any any log
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "TCP from 2001:db8:67:4::9 to 2001:db8:10::10, destination port 80" } }
+        - { id: b, text: { en: "TCP from 2001:db8:66::20 to 2001:db8:10::10, destination port 443" } }
+        - { id: c, text: { en: "TCP from 2001:db8:65::5 to 2001:db8:10:1::10, destination port 443" } }
+        - { id: d, text: { en: "TCP from 2001:db8:68::5 to 2001:db8:10::10, destination port 80" } }
+        - { id: e, text: { en: "ICMPv6 echo request from 2001:db8:68::5 to 2001:db8:10::10" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A /47 keeps the first 15 bits of the third 16-bit group: 0x0066 is 0000 0000 0110 0110, so 2001:db8:66::/47 covers 2001:db8:66:: and 2001:db8:67:: only. The packet from 2001:db8:66::20 to port 443 does not match the first entry, which denies only `www`, and is permitted by the 443 entry. The packet from 2001:db8:68::5 is outside the /47 and is permitted by the `www` entry.
+      options:
+        a: { en: "0x0067 differs from 0x0066 only in the last bit of the group, which the /47 ignores: the first entry denies this web request." }
+        c: { en: "The destination 2001:db8:10:1::10 is in 2001:db8:10:1::/64, not in 2001:db8:10::/64 (2001:db8:10:0::/64), so no permit matches and the final deny drops it." }
+        e: { en: "No entry permits echo requests; only NS and NA are permitted among ICMPv6 messages, and the final deny drops the packet." }
+    references:
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPv6 Access Control Lists [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_ip6-acls-xe.html
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: n to re"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-m1.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-32-08
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        ACL LAB-IN is applied inbound on R1's lab interface. It is Saturday at 11:00, and R1's clock is synchronized by NTP. The exhibit shows the configuration and the output collected at that moment.
+
+        Drag the entry that decides each packet on the left to the packet on the right. Each entry can be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration and output" }
+        body: |
+          ```text
+          R1(config)# ip access-list extended LAB-IN
+          R1(config-ext-nacl)# 10 permit tcp 172.16.32.0 0.0.15.255 host 192.0.2.25 eq 22 time-range WORKHOURS
+          R1(config-ext-nacl)# 20 deny tcp 172.16.32.0 0.0.31.255 any eq 22
+          R1(config-ext-nacl)# 30 permit ip 172.16.32.0 0.0.31.255 any
+          R1(config-ext-nacl)# 40 permit udp 172.16.0.0 0.0.255.255 any eq 53
+          R1(config-ext-nacl)# end
+          R1# show time-range
+          time-range entry: WORKHOURS (inactive)
+             periodic weekdays 8:00 to 18:00
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: e10, text: { en: "Entry 10 (permit)" } }
+        - { id: e20, text: { en: "Entry 20 (deny)" } }
+        - { id: e30, text: { en: "Entry 30 (permit)" } }
+        - { id: e40, text: { en: "Entry 40 (permit)" } }
+        - { id: imp, text: { en: "Implicit deny" } }
+      targets:
+        - { id: t1, text: { en: "TCP from 172.16.40.7 to 192.0.2.25, destination port 22" } }
+        - { id: t2, text: { en: "TCP from 172.16.50.9 to 198.51.100.80, destination port 443" } }
+        - { id: t3, text: { en: "UDP from 172.16.70.3 to 192.0.2.53, destination port 53" } }
+        - { id: t4, text: { en: "TCP from 172.16.64.5 to 192.0.2.25, destination port 22" } }
+    answer:
+      mapping: { t1: e20, t2: e30, t3: e40, t4: imp }
+    explanation:
+      correct:
+        en: |
+          Wildcard 0.0.15.255 on 172.16.32.0 covers 172.16.32.0 to 172.16.47.255, and 0.0.31.255 covers 172.16.32.0 to 172.16.63.255. On Saturday the WORKHOURS range is inactive, so entry 10 is skipped: the SSH packet from 172.16.40.7 falls to entry 20 and is denied. The HTTPS packet from 172.16.50.9 is not port 22, so entry 30 permits it. 172.16.70.3 is outside the /19 of entries 20 and 30, and its DNS query is permitted by entry 40. 172.16.64.5 is also outside the /19 and sends TCP, which entry 40 (UDP only) does not match, so the implicit deny drops it.
+      options:
+        e10: { en: "Entry 10 decides no packet now: its time range is inactive on Saturday, so the entry is skipped even for SSH from 172.16.40.7 to 192.0.2.25." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - IPv4 ACLs [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv4_acls.html
+      - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - Refining an IP Access List [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-refine-ip-al-0.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-32-09
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1's WAN interface GigabitEthernet0/0/0 is a DHCPv6 client of the ISP: it requests a delegated prefix from the ISP's DHCPv6 server, and it learns its IPv6 default route from the router advertisements of the ISP router. The engineer applies the filter in the exhibit with `ipv6 traffic-filter WAN6-IN in` on that interface. No outbound filter is configured. After the ISP's maintenance window, the delegated prefix and the IPv6 default route are gone, and they do not come back. IPv4 is not affected.
+
+        Which two entries must be added above the final deny to restore IPv6 service? (Choose two.)
+    exhibits:
+      - id: acl
+        title: { en: "R1 configuration" }
+        body: |
+          ```text
+          R1(config)# ipv6 access-list WAN6-IN
+          R1(config-ipv6-acl)# permit icmp any any nd-ns
+          R1(config-ipv6-acl)# permit icmp any any nd-na
+          R1(config-ipv6-acl)# permit tcp any host 2001:db8:20::10 eq 443
+          R1(config-ipv6-acl)# deny ipv6 any any log
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`permit udp any any eq 547`" }
+        - { id: b, text: "`permit icmp any any router-advertisement`" }
+        - { id: c, text: "`permit icmp any any router-solicitation`" }
+        - { id: d, text: "`permit udp any any eq 546`" }
+        - { id: e, text: "`permit icmp any any echo-reply`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          An inbound filter also applies to packets addressed to the router itself. DHCPv6 clients listen on UDP port 546, so the server's answers to R1 arrive with destination port 546 and are dropped by the final deny. Router advertisements are sent by routers and received by R1, so they need `router-advertisement` permitted inbound. The NS and NA entries already in the list keep address resolution working.
+      options:
+        a: { en: "Port 547 is where servers and relay agents listen: R1 sends its requests to 547, and outbound packets are not filtered here." }
+        c: { en: "Router solicitations are sent by R1 to the ISP router, so they leave R1 and are not checked by the inbound filter." }
+        e: { en: "Echo replies concern pings only; neither prefix delegation nor default-route learning uses them." }
+    references:
+      - title: "RFC 8415: Dynamic Host Configuration Protocol for IPv6 (DHCPv6)"
+        url: https://www.rfc-editor.org/rfc/rfc8415.html
+      - title: "RFC 4861: Neighbor Discovery for IP version 6 (IPv6)"
+        url: https://www.rfc-editor.org/rfc/rfc4861.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-32-10
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Before going into production, provider edge router R1 is tested in a lab with the configuration in the exhibit. CEF is enabled. Apart from the connected link subnets, R1's routing table contains only these routes:
+
+        - a static default route through GigabitEthernet0/0/0 (Transit-A)
+        - 192.0.2.0/24, learned over eBGP through GigabitEthernet0/0/1 (Transit-B)
+        - 198.51.100.0/25, a static route through GigabitEthernet0/0/2 (customer C1)
+        - 198.51.100.128/25, a static route through GigabitEthernet0/0/3 (customer C2)
+
+        Which three packets does R1 drop? (Choose three.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration (extract)" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0
+           description Transit-A
+           ip verify unicast source reachable-via any
+          interface GigabitEthernet0/0/1
+           description Transit-B
+           ip verify unicast source reachable-via any
+          interface GigabitEthernet0/0/2
+           description Customer-C1
+           ip verify unicast source reachable-via rx
+          interface GigabitEthernet0/0/3
+           description Customer-C2
+           ip verify unicast source reachable-via rx
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Source 192.0.2.50, received on GigabitEthernet0/0/0" } }
+        - { id: b, text: { en: "Source 198.51.100.140, received on GigabitEthernet0/0/2" } }
+        - { id: c, text: { en: "Source 203.0.113.9, received on GigabitEthernet0/0/1" } }
+        - { id: d, text: { en: "Source 198.51.100.100, received on GigabitEthernet0/0/2" } }
+        - { id: e, text: { en: "Source 198.51.100.140, received on GigabitEthernet0/0/0" } }
+        - { id: f, text: { en: "Source 203.0.113.9, received on GigabitEthernet0/0/2" } }
+    answer: { optionIds: [b, c, f] }
+    explanation:
+      correct:
+        en: |
+          198.51.100.140 is in C2's prefix 198.51.100.128/25 (128 to 255), which is reached through GigabitEthernet0/0/3, so it fails C1's strict check. 203.0.113.9 matches only the default route, and without `allow-default`, sources known only through the default route are dropped in both modes: on GigabitEthernet0/0/1 (loose) and on GigabitEthernet0/0/2 (strict).
+      options:
+        a: { en: "Loose mode only needs a route to the source through any interface; 192.0.2.0/24 is in the FIB, even though it points to Transit-B." }
+        d: { en: "198.51.100.100 is in C1's prefix 198.51.100.0/25 (0 to 127), reached through the receiving interface, so the strict check passes." }
+        e: { en: "Loose mode accepts it because 198.51.100.128/25 is in the FIB: a spoofed customer address coming from a transit link passes the loose check." }
+    references:
+      - title: "Cisco IOS IP Switching Command Reference - ip cache-invalidate-delay through monitor event-trace cef ipv6 global"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipswitch/command/isw-cr-book/isw-i1.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Unicast Reverse Path Forwarding Strict Mode [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_cfg-unicast-rpf-0.html
