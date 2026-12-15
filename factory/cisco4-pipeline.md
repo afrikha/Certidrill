@@ -69,6 +69,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-6b (questions) | 62 questions, validate 0; SCOR bank complete: 1102 questions (the Q tasks sum to 1102 against bankTotal 1103, as for ENCOR) |
 | QZ-scor (27 quizzes), FIX-scor-bank-* (6 domains) | queued 2026-12-15 (bank complete: 1102 questions); FIX-scor-course held in factory/cisco4hold.txt until they finish || QZ-enarsi-13 (quiz) | 10 questions (1.6.1, 1.7.1, 1.8.1; 5 single, 3 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts in report |
 | QZ-enarsi-12 (quiz) | 10 questions, check-quiz 0/0; doubts in report |
+| QZ-enarsi-14 (quiz) | 10 questions (1.9.1 x4, 1.9.2 x3, 1.9.4 x3), check-quiz 0/0; doubts in report |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -116,3 +117,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-scor-6b: the ISE 3.4 guide contradicts itself on SNMP CoA vs RFC 5176 for guest/posture flows; the non-Cisco-switch question covers only profiler CoA.
 - QZ-enarsi-13: the Catalyst 9300 and router PBR guides contradict each other on route-map match/deny logic; no answer depends on it. FIX-course: check ch13 wording.
 - enarsi ch12 (FIX-course, from QZ-enarsi-12): floating summary 'ip summary-address eigrp 100 0.0.0.0 0.0.0.0 250' is shown in the IOS XE 17 EIGRP guide but the command reference says the AD argument was removed in IOS XE 3.2S (summary-metric in named mode): state both. The 17.17 BGP guide's prefix-list rule 'len < ge < le < 32' is read as a typo for <=.
+- enarsi ch14 (FIX-course, from QZ-enarsi-14): 'EIGRP never peers over secondary addresses' is too strong; tech note 118974: hellos are sourced from the primary address, but packets sourced from any primary or secondary subnet are accepted. Reword. Quiz Q10 (leak map passing a learned default route) follows the chapter; no fetched Cisco example shows it: FIX-course to confirm.
