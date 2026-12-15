@@ -32,6 +32,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-1c (questions) | 60 questions, validate 0 |
 | C-scor-5 (course) | ch34, 41, 42, 43; check-cert 0 |
 | C-scor-4 (course) | ch26, 31, 32, 33; check-cert 0 |
+| C-scor-3 (course) | ch22, 23, 24, 25; check-cert 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
