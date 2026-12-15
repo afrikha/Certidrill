@@ -115,6 +115,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-43 (quiz) | 10 questions (4.4.1 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-42 (quiz) | 10 questions (4.2.1 ×6, 4.5.1 ×4 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0 |
 | QZ-scor-51 (quiz) | 10 questions (5.1.1 ×5, 5.2.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-53 (quiz) | 10 questions (5.5.1 ×6, 5.6.1 ×4 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
