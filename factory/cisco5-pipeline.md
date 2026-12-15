@@ -56,6 +56,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-1b | done: 52 questions (1.3.1 25, 1.4.1-1.4.3 9 each), single 37 / multi 9 / dragdrop 4 / ordering 2, difficulty 13/26/13, 12 exhibits, validate 0 problems, all draft |
 | QZ-sise-26-trustsec | done: 10 questions (2.6.1), check-quiz 0 problems 0 warnings, all draft |
 | Q-dccor-1a | done: 49 questions (1.1.1-1.1.4 6 each, 1.2.1 25), single 36 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/25/12, 15 exhibits, validate 0 problems, all draft |
+| QZ-sise-31-web-authentication | done: 10 questions (3.1.1), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.

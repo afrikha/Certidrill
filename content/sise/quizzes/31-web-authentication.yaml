@@ -1,0 +1,365 @@
+chapter: 31-web-authentication
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sise-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ISE1 authorization profile for central web authentication returns two cisco-av-pair attributes to SW1: url-redirect, which carries the portal URL, and url-redirect-acl=REDIRECT-ACL.
+
+        What does SW1 do with the url-redirect-acl value?
+    body:
+      options:
+        - { id: a, text: { en: "It downloads the entries of REDIRECT-ACL from ISE1 and applies them to the session as a security filter." } }
+        - { id: b, text: { en: "It looks up its own ACL named REDIRECT-ACL and redirects the traffic that the ACL's permit entries match." } }
+        - { id: c, text: { en: "It looks up its own ACL named REDIRECT-ACL and drops the traffic that the ACL's deny entries match." } }
+        - { id: d, text: { en: "It uses REDIRECT-ACL as the name of the ISE1 portal to which every web request is sent." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "url-redirect-acl only names an ACL; the ACL itself must already exist on the switch or controller with exactly that name. Its permit entries select the traffic that the device sends to the CPU and redirects to the url-redirect value, and its deny entries mean do not redirect."
+      options:
+        a: { en: "Entries downloaded from ISE are a downloadable ACL, returned with a different attribute. The redirect ACL is only named by ISE and defined locally." }
+        c: { en: "A redirect ACL is not a security filter. A deny entry means the traffic is not redirected; it is forwarded to the DACL or port ACL, not dropped." }
+        d: { en: "The portal and its address are carried by the url-redirect attribute. url-redirect-acl names the ACL that selects which traffic is redirected." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+      - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sise-qz-31-02
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A firewall team asks the ISE administrator to move the Self-Registered Guest portal off its default HTTPS port. The portal stays on the same interface and certificate group tag.
+
+        Which HTTPS port value can the administrator enter in the portal settings?
+    body:
+      options:
+        - { id: a, text: { en: "443" } }
+        - { id: b, text: { en: "7443" } }
+        - { id: c, text: { en: "8445" } }
+        - { id: d, text: { en: "9443" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The HTTPS port of an ISE guest portal accepts any value from 8000 to 8999. The default is 8443 for the default portals (8444 for the Blocked List portal), so 8445 is a valid choice. The redirect URL that ISE builds carries the portal's port."
+      options:
+        a: { en: "443 is outside the 8000-8999 range that ISE accepts for portal ports." }
+        b: { en: "7443 is below the 8000-8999 range that ISE accepts for portal ports." }
+        d: { en: "9443 is above the 8000-8999 range that ISE accepts for portal ports." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Guest and Secure WiFi [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_guest.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sise-qz-31-03
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A visitor plugs a laptop into SW2, which uses MAB and central web authentication with ISE1. The visitor reports that every web page leads to a login page. A help desk technician runs the command in the exhibit and says that MAB succeeded, so the laptop should already have full access.
+
+        What does the output show?
+    exhibits:
+      - id: session
+        title: { en: "SW2 session output" }
+        body: |
+          ```text
+          SW2# show authentication sessions interface GigabitEthernet1/0/7
+                      Interface:  GigabitEthernet1/0/7
+                    MAC Address:  0050.56b2.7c41
+                     IP Address:  10.20.40.57
+                      User-Name:  00-50-56-B2-7C-41
+                         Status:  Authz Success
+                  Authorized By:  Authentication Server
+                        ACS ACL:  xACSACLx-IP-GUEST-PRE-AUTH-5d2e91a7
+               URL Redirect ACL:  REDIRECT-ACL
+                   URL Redirect:  https://psn1.example.com:8443/guestportal/gateway?
+                                  sessionId=0A14280A0000012F3C6D5E21&portal=2f9c41b0&action=cwa
+              Common Session ID:  0A14280A0000012F3C6D5E21
+          Runnable methods list:
+                 Method   State
+                 mab      Authc Success
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "MAB failed, and SW2 keeps the laptop in a restricted state until an 802.1X supplicant answers." } }
+        - { id: b, text: { en: "ISE1 found the MAC address in its endpoint database and granted full access through the downloadable ACL." } }
+        - { id: c, text: { en: "ISE1 accepted the unknown MAC address with a restricted redirect profile, and the visitor still has to log in on the portal." } }
+        - { id: d, text: { en: "The visitor has already logged in on the portal, and SW2 removes the redirect at the next reauthentication timer." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In central web authentication, the MAB rule continues when the endpoint is not found, and the authorization rule for unknown endpoints sends an Access-Accept with a URL redirect, a redirect ACL and a restrictive DACL. The switch therefore shows Authc Success and Authz Success together with the URL Redirect lines: the session is accepted but restricted until the portal login and the CoA."
+      options:
+        a: { en: "The output shows mab in the Authc Success state; a failed MAB would not show an authorized session with redirect attributes from the server." }
+        b: { en: "The URL Redirect ACL and URL Redirect lines show the redirect profile, which ISE returns to endpoints that still have to log in, not full access." }
+        d: { en: "After the portal login, ISE sends a CoA and the new authorization replaces the redirect at once; the redirect is not kept until a reauthentication timer." }
+    references:
+      - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sise-qz-31-04
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Wired visitors on SW1 use central web authentication with an ISE1 Sponsored-Guest portal. After the portal login and the CoA, the final authorization profile moves visitors to VLAN 90, and the portal has the VLAN DHCP release option enabled. Visitors who use tablets keep the IP address they received before the login and cannot reach anything afterwards.
+
+        What explains the behavior?
+    body:
+      options:
+        - { id: a, text: { en: "VLAN DHCP release must be enabled in the final authorization profile, not in the guest portal." } }
+        - { id: b, text: { en: "SW1 needs the ip http secure-server command so that the portal can release the tablets' addresses." } }
+        - { id: c, text: { en: "The redirect profile needs the Static IP/Host Name/FQDN option so that the tablets reach the portal in VLAN 90." } }
+        - { id: d, text: { en: "VLAN DHCP release does not work on mobile devices, so the tablet users must renew their address manually." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "When the final authorization changes the VLAN, the endpoint must release its old address and request a new one in the new VLAN. The portal's VLAN DHCP release option does this only for Windows devices; on mobile devices ISE asks the guest to renew the address manually. For mobile users, Cisco recommends returning an ACL rather than changing the VLAN."
+      options:
+        a: { en: "VLAN DHCP release is a setting of the guest portal (Portal Behavior and Flow Settings), not of the authorization profile, and it is already enabled here." }
+        b: { en: "The release and renew run on the client from the portal page; the switch HTTPS server has no part in them." }
+        c: { en: "The tablets reached the portal and logged in; the problem appears after the VLAN change, and Static IP/Host Name/FQDN only changes the host name in the redirect URL." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Guest and Secure WiFi [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_guest.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sise-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds an authorization rule above the rule that returns the central web authentication redirect for wired MAB requests from SW1. The new rule must match only the requests that SW1 sends after a guest has logged in successfully on the ISE1 portal, and never the first MAB request of an unknown endpoint.
+
+        Which predefined smart condition should the new rule use?
+    body:
+      options:
+        - { id: a, text: { en: "Wired_MAB" } }
+        - { id: b, text: { en: "Guest_Flow" } }
+        - { id: c, text: { en: "Catalyst_Switch_Local_Web_Authentication" } }
+        - { id: d, text: { en: "Compliant_Devices" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Guest_Flow is Network Access UseCase equals Guest Flow. After the guest logs in, ISE sends a CoA and the switch sends a new MAB request for the same session; ISE remembers that the session passed web authentication, so this request matches Guest_Flow while the first MAB request does not."
+      options:
+        a: { en: "Wired_MAB matches every wired MAB request, including the first one from the unknown endpoint, so it cannot tell the two requests apart." }
+        c: { en: "This condition matches the RADIUS requests a switch sends with the guest's credentials in local web authentication (Service-Type Outbound), not the MAB requests of central web authentication." }
+        d: { en: "Compliant_Devices tests the posture status of the session, not whether the guest logged in on a portal." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+      - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sise-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Contractors on SW3 use local web authentication with the ISE1 Sponsored-Guest portal instead of the switch's own login page. SW3 has a login.html file on flash that contains an HTML redirect to the portal, the HTTPS server is enabled, and ISE1 is the RADIUS server. The authorization rule for these requests returns a profile with the Web Authentication (Local Web Auth) option and a DACL.
+
+        Which five events occur, and in which order, from a contractor's first web request until SW3 applies the access? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: page, text: { en: "SW3 intercepts the browser's web request and returns its login.html file." } }
+        - { id: portal, text: { en: "The HTML redirect in login.html sends the browser to the ISE1 Sponsored-Guest portal." } }
+        - { id: creds, text: { en: "The contractor enters a user name and password on the portal." } }
+        - { id: post, text: { en: "The portal makes the browser post the credentials to SW3 over HTTPS." } }
+        - { id: radius, text: { en: "SW3 sends the credentials to ISE1 in a RADIUS request, and ISE1 answers with priv-lvl=15 and the DACL." } }
+        - { id: mab, text: { en: "SW3 sends a MAB request, and ISE1 answers with the url-redirect and url-redirect-acl attributes." } }
+        - { id: coa, text: { en: "ISE1 sends a CoA so that SW3 reauthenticates the contractor's session." } }
+    answer:
+      sequence: [ page, portal, creds, post, radius ]
+    explanation:
+      correct:
+        en: "In wired local web authentication with an ISE portal, the switch returns the login.html file for the browser's request, and its HTML redirect opens the ISE portal. After the login (and the optional AUP and password change), the portal makes the browser post the credentials to the switch over HTTPS. The switch then authenticates the contractor with its own RADIUS request, and the Local Web Auth profile returns priv-lvl=15 with a DACL."
+      options:
+        mab: { en: "A MAB request answered with url-redirect attributes is the start of central web authentication; in local web authentication the switch itself sends the browser to the portal." }
+        coa: { en: "A CoA ends central web authentication; in local web authentication the switch sends the RADIUS request with the credentials, so no CoA is needed." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Guest and Secure WiFi [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_guest.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sise-qz-31-07
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Visitors on SW1 use central web authentication. Before the portal login, ISE1 returns a redirect profile with url-redirect-acl=REDIRECT-ACL and the downloadable ACL GUEST-PRE-AUTH. The guest portal runs on the PSN 10.10.1.21 on port 8443, and the guests' DNS server is 10.10.5.53. The exhibit shows both ACLs.
+
+        Match each kind of traffic that a visitor sends before the portal login with the way SW1 handles it. Each handling can be used once, more than once, or not at all.
+    exhibits:
+      - id: acls
+        title: { en: "SW1 redirect ACL and ISE1 downloadable ACL" }
+        body: |
+          ```text
+          ! SW1
+          ip access-list extended REDIRECT-ACL
+           deny ip any host 10.10.1.21
+           deny udp any any eq domain
+           permit tcp any any eq www
+          !
+          ! ISE1 DACL GUEST-PRE-AUTH
+          permit udp any any eq domain
+          permit tcp any host 10.10.1.21 eq 8443
+          permit tcp any any eq www
+          permit tcp any any eq 443
+          deny ip any any
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: redirect, text: { en: "Redirected to the ISE1 portal" } }
+        - { id: forward, text: { en: "Forwarded without redirection" } }
+        - { id: drop, text: { en: "Dropped" } }
+      targets:
+        - { id: t1, text: { en: "A DNS query to 10.10.5.53" } }
+        - { id: t2, text: { en: "An HTTP request to 203.0.113.80 on TCP port 80" } }
+        - { id: t3, text: { en: "An HTTPS request to 203.0.113.80 on TCP port 443" } }
+        - { id: t4, text: { en: "An SSH session to the internal server 10.10.9.5" } }
+        - { id: t5, text: { en: "The browser's HTTPS request to 10.10.1.21 on TCP port 8443" } }
+    answer:
+      mapping: { t1: forward, t2: redirect, t3: forward, t4: drop, t5: forward }
+    explanation:
+      correct:
+        en: "The redirect ACL only decides what is redirected: permit means redirect, deny means do not redirect, and the traffic it does not redirect is processed by the DACL. DNS and the portal traffic to the PSN match deny entries, so they are not redirected and the DACL permits them. HTTP on port 80 matches the permit entry and is redirected. HTTPS to 203.0.113.80 matches no entry of the redirect ACL, so it is not redirected, and the DACL permits TCP 443 to any host: the visitor reaches HTTPS sites before logging in, which is a reason to limit the DACL's HTTPS entry. SSH is not redirected and reaches the final deny of the DACL."
+    references:
+      - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
+      - title: "Configure CWA on Catalyst 9800 WLC and ISE - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213920-central-web-authentication-cwa-on-cata.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sise-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company runs one Sponsored-Guest portal on ISE1 at two sites. At Site A, switches use central web authentication: the redirect ACL denies all IP traffic to the PSNs and permits TCP port 80, and the redirect profile also returns a DACL that permits DNS, HTTP, HTTPS and TCP 8443 to the PSNs. At Site B, switches use local web authentication with a login.html file that redirects browsers to the portal. The security team moves the portal's HTTPS port from 8443 to 8450.
+
+        Which two changes must the engineer make so that guests at both sites still reach the portal? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "At Site A, add an entry that permits TCP port 8450 to the redirect ACL on the switches." } }
+        - { id: b, text: { en: "At Site A, change the TCP 8443 entry of the DACL returned by the redirect profile to TCP 8450." } }
+        - { id: c, text: { en: "At Site A, enable Static IP/Host Name/FQDN in the redirect profile and enter the PSN name followed by :8450." } }
+        - { id: d, text: { en: "At Site B, configure the ip http port 8450 command on the switches." } }
+        - { id: e, text: { en: "At Site B, edit the port in the login.html file to 8450 and copy the file to the switches again." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "In central web authentication, ISE builds the url-redirect from the portal settings, so the new port reaches the switches by itself, but the DACL still permits only TCP 8443 to the PSNs and would now drop the portal traffic. In wired local web authentication, the PSN address and port are written in the login.html file stored on the switch; Cisco requires them to match the ISE portal settings, so the file must be edited and uploaded again."
+      options:
+        a: { en: "A permit entry in the redirect ACL means redirect: the browser's own requests to the portal would be redirected again instead of reaching the PSN. The existing deny for the PSNs already covers every port." }
+        c: { en: "Static IP/Host Name/FQDN only replaces the host in the redirect URL, for example to reach another PSN; the port comes from the portal settings and already changes with them." }
+        d: { en: "ip http port changes the port on which the switch's own HTTP server listens, for example for clients behind a proxy; it does not change where login.html sends the browser." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Guest and Secure WiFi [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_guest.html
+      - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sise-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A university provides guest access with local web authentication: WLC1, a Cisco 9800 Series wireless controller, and the campus switches send guests to an ISE1 Sponsored-Guest portal and then authenticate them with their own RADIUS requests. The redesign lists six new requirements.
+
+        Which three requirements can be met only by moving the guest design to central web authentication? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Conference visitors accept an acceptable use policy on a Hotspot Guest portal and enter no credentials." } }
+        - { id: b, text: { en: "Visitors register themselves on a Self-Registered Guest portal and log in with the credentials they receive." } }
+        - { id: c, text: { en: "Guest devices go through the Client Provisioning portal for a posture check as part of the guest flow." } }
+        - { id: d, text: { en: "Guest passwords are checked by ISE1 against the Guest Users identity store." } }
+        - { id: e, text: { en: "Wireless controllers and switches never receive the guests' user names and passwords." } }
+        - { id: f, text: { en: "Guests accept an acceptable use policy on the ISE1 portal before they get access." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: "Local web authentication applies only to credentialed portals, because the network device must receive a user name and password to send in its own RADIUS request; a Hotspot portal needs central web authentication or Device Registration WebAuth. The Client Provisioning portal is available in the guest flow only with central web authentication. And in local web authentication the portal posts the credentials to the controller or switch, while in central web authentication the guest logs in on the PSN and the device only sends MAB requests."
+      options:
+        b: { en: "The Self-Registered Guest portal is a credentialed portal, which local web authentication supports." }
+        d: { en: "In local web authentication the device sends the credentials to ISE1, which checks them against its identity stores, including Guest Users." }
+        f: { en: "With local web authentication, the ISE portal can still show an AUP before it posts the credentials back to the device." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Guest and Secure WiFi [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_guest.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sise-qz-31-10
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Guests on SW1 use central web authentication with an ISE1 Sponsored-Guest portal. The MAB authentication rule continues when the endpoint is not found, and the profile CWA-REDIRECT returns the Centralized Web Auth redirect and the redirect ACL. The authorization rules are shown in the exhibit. Guests log in successfully but are sent back to the portal. Live Logs for one guest show, in order: the first MAB request matched CWA_Redirect, the guest authentication on the portal passed, the CoA to SW1 succeeded, and a new MAB request for the same session matched CWA_Redirect again.
+
+        What should the engineer change so that guests get the final access?
+    exhibits:
+      - id: rules
+        title: { en: "ISE1 Wired_Access policy set, authorization rules" }
+        body: |
+          ```text
+          #  Rule name      Conditions                      Profiles
+          1  Guest_Final    Wired_802.1X AND Guest_Flow     GUEST-INTERNET
+          2  CWA_Redirect   Wired_MAB                       CWA-REDIRECT
+          3  Default        (none)                          DenyAccess
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Move CWA_Redirect above Guest_Final so that the redirect is evaluated first." } }
+        - { id: b, text: { en: "Configure aaa server radius dynamic-author with ISE1 as a client on SW1." } }
+        - { id: c, text: { en: "In Guest_Final, replace the Wired_802.1X condition with Wired_MAB." } }
+        - { id: d, text: { en: "Set the If user not found option of the MAB authentication rule to REJECT." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "After the CoA, SW1 reauthenticates the guest with a new MAB request, because the laptop has no supplicant. Guest_Flow is true for that request, but Wired_802.1X matches only wired 802.1X flows, so Guest_Final can never match and the request falls to CWA_Redirect. With Wired_MAB AND Guest_Flow, the second MAB request matches Guest_Final, which is already above the redirect rule."
+      options:
+        a: { en: "Guest_Final must stay above CWA_Redirect; with the redirect rule first, every MAB request, including the one after the login, would be redirected." }
+        b: { en: "Live Logs show that the CoA succeeded and that SW1 sent the new MAB request, so SW1 already accepts CoA from ISE1." }
+        d: { en: "With REJECT, the first MAB request of an unknown endpoint is rejected, so guests would never be redirected to the portal." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+      - title: "Central Web Authentication with a Switch and Identity Services Engine Configuration Example - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
