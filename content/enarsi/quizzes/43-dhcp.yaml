@@ -1,0 +1,428 @@
+chapter: 43-dhcp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-43-01
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is the DHCP server for its user LAN, 10.1.10.0/24, and its interface address 10.1.10.1 is the gateway of that LAN. Users receive addresses from the pool shown in the exhibit and can reach the printers on their own subnet, but they cannot reach any server on another subnet.
+
+        Which command should be added to the USERS pool?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration extract" }
+        body: |
+          ```text
+          ip dhcp excluded-address 10.1.10.1 10.1.10.20
+          !
+          ip dhcp pool USERS
+           network 10.1.10.0 255.255.255.0
+           dns-server 10.1.99.53
+           domain-name example.com
+           lease 0 8
+          ```
+    body:
+      options:
+        - { id: a, text: "`dns-server 10.1.10.1`" }
+        - { id: b, text: "`next-server 10.1.10.1`" }
+        - { id: c, text: "`default-router 10.1.10.1`" }
+        - { id: d, text: "`option 150 ip 10.1.10.1`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The pool has no `default-router` command, so the clients receive an address and a mask but no gateway (option 3). They can reach hosts on their own subnet only. `default-router 10.1.10.1` gives them R1's LAN address as their default gateway.
+      options:
+        a: { en: "`dns-server` sets the name servers. The pool already names 10.1.99.53, and replacing it with R1's address would not give the clients a gateway." }
+        b: { en: "`next-server` names the boot server that clients use during their boot process; it does not set a default gateway." }
+        d: { en: "Option 150 carries the TFTP server list used by Cisco IP phones; it has nothing to do with the default gateway." }
+    references:
+      - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Server"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-server-xe.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-43-02
+    objective: "4.4.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Hosts on GigabitEthernet0/0/1 of R1 build their IPv6 addresses with SLAAC and receive their DNS server and domain name from R1. The exhibit shows the configuration. A junior engineer notices that `show ipv6 dhcp binding` on R1 returns no output and wants to fix it.
+
+        What should you tell the engineer?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration extract" }
+        body: |
+          ```text
+          ipv6 dhcp pool V6-INFO
+           dns-server 2001:db8:99::53
+           domain-name example.com
+          !
+          interface GigabitEthernet0/0/1
+           ipv6 address 2001:db8:10::1/64
+           ipv6 nd other-config-flag
+           ipv6 dhcp server V6-INFO
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `ipv6 nd managed-config-flag` so that R1 records a binding for each host" } }
+        - { id: b, text: { en: "Configure `ipv6 dhcp database` so that R1 stores the bindings it creates" } }
+        - { id: c, text: { en: "Add an `address prefix` to the pool, because a pool without one answers no host" } }
+        - { id: d, text: { en: "Change nothing, because a stateless DHCPv6 server keeps no bindings" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The O flag (`ipv6 nd other-config-flag`) and a pool with only `dns-server` and `domain-name` make R1 a stateless DHCPv6 server: hosts keep their SLAAC addresses and ask only for other parameters with Information-request. A stateless server does not track its clients, so an empty `show ipv6 dhcp binding` is the expected result.
+      options:
+        a: { en: "The M flag would tell hosts to request addresses through DHCPv6, but the pool has no address prefix to assign. It changes the design and is not needed: nothing is broken." }
+        b: { en: "`ipv6 dhcp database` saves existing bindings to a database agent. A stateless server creates no bindings, so there is nothing to store." }
+        c: { en: "A pool without an address prefix returns only its configured options, which is exactly what stateless DHCPv6 needs; the hosts already receive their DNS settings." }
+    references:
+      - title: "Troubleshoot IPv6 Dynamic Address Assignment with Cisco Router and Microsoft Windows PC"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-version-6-ipv6/213272-troubleshoot-ipv6-dynamic-address-assign.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-43-03
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 obtains the address of GigabitEthernet0/0/0 from a provider DHCP server with `ip address dhcp`. The provider identifies each customer router by the value it sends in DHCP option 12, and it has registered R1 as `branch-r1`.
+
+        Which command should be configured under GigabitEthernet0/0/0?
+    body:
+      options:
+        - { id: a, text: "`ip dhcp client client-id ascii branch-r1`" }
+        - { id: b, text: "`ip dhcp client hostname branch-r1`" }
+        - { id: c, text: "`ip dhcp client class-id branch-r1`" }
+        - { id: d, text: "`ip dhcp client request domain-name`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Option 12 carries the client's host name. By default an IOS XE DHCP client sends the router's global hostname; `ip dhcp client hostname branch-r1` sends `branch-r1` on that interface instead. Like the other client options, it is used the next time the interface acquires its address.
+      options:
+        a: { en: "`ip dhcp client client-id` sets the client identifier, option 61, not the host name option." }
+        c: { en: "`ip dhcp client class-id` sets the vendor class identifier, option 60." }
+        d: { en: "`ip dhcp client request` edits the parameter request list (option 55); the domain name is already requested by default, and the command sends no host name." }
+    references:
+      - title: "Cisco IOS IP Addressing Services Command Reference - ip arp gratuitous through ip dhcp ping packets"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-i1.html
+      - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Client"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-client-xe.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-43-04
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is the edge router of a branch office. On the link connected to GigabitEthernet0/0/0, the provider hands each customer an IPv6 /56 through DHCPv6. R1 must obtain that /56 and keep it under the general prefix name ISP-PD, so that the LAN interfaces of R1 can later be numbered from it.
+
+        Which command should be configured under GigabitEthernet0/0/0?
+    body:
+      options:
+        - { id: a, text: "`ipv6 address dhcp rapid-commit`" }
+        - { id: b, text: "`ipv6 address autoconfig`" }
+        - { id: c, text: "`ipv6 dhcp server ISP-PD`" }
+        - { id: d, text: "`ipv6 dhcp client pd ISP-PD`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `ipv6 dhcp client pd ISP-PD` starts the DHCPv6 client on the interface and requests prefix delegation. The delegated prefix is stored in the general prefix pool under the name ISP-PD, and commands such as `ipv6 address` on the LAN interfaces can refer to it.
+      options:
+        a: { en: "`ipv6 address dhcp` requests an address for the interface itself through stateful DHCPv6; it does not request a delegated prefix." }
+        b: { en: "`ipv6 address autoconfig` builds an interface address with SLAAC from the provider's RA; no prefix is delegated." }
+        c: { en: "`ipv6 dhcp server` makes the interface a DHCPv6 server with a local pool; R1 must be a client toward the provider." }
+    references:
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 a to ipv6 g"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-43-05
+    objective: "4.4.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is the DHCP server for 10.1.10.0/24 with the configuration in the exhibit. Only 10.1.10.1 to 10.1.10.20 are used by static devices; the rest of the range up to .60 was set aside for a project that was cancelled. Since a new team moved in, new clients receive no address, while clients that already hold a lease keep working. `show ip dhcp pool USERS` reports 254 total addresses, 194 leased addresses and 60 excluded addresses, and `show ip dhcp conflict` shows no entry.
+
+        Which change gives the new clients addresses without risking the static devices?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration extract" }
+        body: |
+          ```text
+          ip dhcp excluded-address 10.1.10.1 10.1.10.60
+          !
+          ip dhcp pool USERS
+           network 10.1.10.0 255.255.255.0
+           default-router 10.1.10.1
+           dns-server 10.1.99.53
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the exclusion with `ip dhcp excluded-address 10.1.10.1 10.1.10.20`" } }
+        - { id: b, text: { en: "Add `lease 0 4` to the pool so that addresses return to the pool sooner" } }
+        - { id: c, text: { en: "Run `clear ip dhcp conflict *` so that R1 can offer the addresses again" } }
+        - { id: d, text: { en: "Configure `ip dhcp ping packets 0` so that R1 offers addresses without delay" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The free addresses of a pool are its total minus the leased and excluded ones: 254 - (194 + 60) = 0, so the pool is exhausted. Excluding only the 20 static addresses frees 40 addresses (254 - (194 + 20) = 40) and still keeps 10.1.10.1 to 10.1.10.20 out of the pool.
+      options:
+        b: { en: "Clients renew their leases while they are on the network, so a shorter lease frees nothing for the current users; it only adds renewal traffic." }
+        c: { en: "`show ip dhcp conflict` is empty: no address was removed from the pool because of a conflict, so there is nothing to return." }
+        d: { en: "Disabling the ping check removes a delay before each Offer, but the pool still has no free address to offer." }
+    references:
+      - title: "Operate a Robust IOS XE DHCP Server"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/226237-operate-a-robust-ios-xe-dhcp-server.html
+      - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Server"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/config-dhcp-server-xe.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-43-06
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An engineer tests five configurations of GigabitEthernet0/0/1 on R1 before a campus rollout. In every test, R1 has `ipv6 unicast-routing`, the interface has `ipv6 address 2001:db8:10::1/64`, and R1 has two DHCPv6 pools: V6-INFO, which contains only `dns-server` and `domain-name`, and V6-USERS, which also contains `address prefix 2001:db8:10::/64`. The test hosts start DHCPv6 only when an RA flag tells them to, and they build a SLAAC address whenever the advertised prefix has the A flag set.
+
+        What do the hosts obtain with each interface configuration? To answer, drag the appropriate result to each configuration. Each result may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: slaac, text: { en: "A SLAAC address only, with no DNS server from DHCPv6" } }
+        - { id: slaacdns, text: { en: "A SLAAC address and a DNS server from DHCPv6" } }
+        - { id: both, text: { en: "Both a SLAAC address and a DHCPv6 address" } }
+        - { id: dhcp, text: { en: "A DHCPv6 address and a DNS server, but no SLAAC address" } }
+        - { id: ll, text: { en: "Only a link-local address" } }
+        - { id: nogw, text: { en: "A DHCPv6 address and a DNS server, but no default gateway" } }
+      targets:
+        - { id: t1, text: { en: "No other IPv6 command on the interface" } }
+        - { id: t2, text: { en: "`ipv6 dhcp server V6-INFO` and `ipv6 nd other-config-flag`" } }
+        - { id: t3, text: { en: "`ipv6 dhcp server V6-USERS` and `ipv6 nd managed-config-flag`" } }
+        - { id: t4, text: { en: "`ipv6 dhcp server V6-USERS` and `ipv6 nd prefix 2001:db8:10::/64 2592000 604800 no-autoconfig`" } }
+        - { id: t5, text: { en: "`ipv6 dhcp server V6-USERS`, `ipv6 nd managed-config-flag` and `ipv6 nd prefix 2001:db8:10::/64 2592000 604800 no-autoconfig`" } }
+    answer:
+      mapping: { t1: slaac, t2: slaacdns, t3: both, t4: ll, t5: dhcp }
+    explanation:
+      correct:
+        en: |
+          By default the RA carries the prefix with the A flag set and neither M nor O, so hosts use SLAAC only (t1). The O flag adds stateless DHCPv6 for DNS (t2). The M flag sends hosts to stateful DHCPv6, but the A flag is still set, so they also keep a SLAAC address (t3); clearing A with `no-autoconfig` leaves only the DHCPv6 address (t5). Clearing A without setting M removes SLAAC and never starts DHCPv6, so the hosts keep only their link-local address (t4).
+      options:
+        nogw: { en: "The default gateway always comes from the RA, which R1 sends in every test; DHCPv6 never carries a gateway, and its absence from the pool changes nothing." }
+    references:
+      - title: "Troubleshoot IPv6 Dynamic Address Assignment with Cisco Router and Microsoft Windows PC"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/ip-version-6-ipv6/213272-troubleshoot-ipv6-dynamic-address-assign.html
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 mo to ipv6 ospf da"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i3.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-43-07
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 relays the DHCP requests of two LANs, 10.1.10.0/24 on GigabitEthernet0/0/1 (10.1.10.1) and 10.1.20.0/24 on GigabitEthernet0/0/2 (10.1.20.1), with `ip helper-address 10.1.99.2` on both interfaces. R2 (10.1.99.2) is the DHCP server and reaches R1 over 10.1.0.0/30; it runs no routing protocol and has no default route. Clients on 10.1.20.0/24 receive addresses, but clients on 10.1.10.0/24 do not. On R2, `debug ip dhcp server packet` shows the Discovers relayed by 10.1.10.1 and R2 building Offers with addresses from 10.1.10.0/24. The exhibit shows the relevant configuration of R2.
+
+        Why do the clients on 10.1.10.0/24 receive no address?
+    exhibits:
+      - id: cfg
+        title: { en: "R2 configuration extract" }
+        body: |
+          ```text
+          ip dhcp excluded-address 10.1.10.1 10.1.10.20
+          ip dhcp excluded-address 10.1.20.1 10.1.20.20
+          !
+          ip dhcp pool USERS10
+           network 10.1.10.0 255.255.255.0
+           default-router 10.1.10.1
+          ip dhcp pool USERS20
+           network 10.1.20.0 255.255.255.0
+           default-router 10.1.20.1
+          !
+          interface GigabitEthernet0/0/0
+           description Link to R1
+           ip address 10.1.0.2 255.255.255.252
+          !
+          ip route 10.1.10.128 255.255.255.128 10.1.0.1
+          ip route 10.1.20.0 255.255.255.0 10.1.0.1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "R2 has no pool whose network contains the relay address 10.1.10.1, so it cannot choose a pool" } }
+        - { id: b, text: { en: "R2 sends the Offers to the relay address 10.1.10.1, and no route on R2 covers that address" } }
+        - { id: c, text: { en: "R1 also needs `ip helper-address` on its uplink so that it can return the Offers to the clients" } }
+        - { id: d, text: { en: "R2 broadcasts the Offers to 10.1.10.255, and R1 does not forward directed broadcasts" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When giaddr is non-zero, the server sends its replies to the relay agent whose address is in giaddr, here 10.1.10.1. R2's route for that LAN is 10.1.10.128/25, which covers only 10.1.10.128 to 10.1.10.255, so R2 has no route to 10.1.10.1 and the Offers are dropped. LAN 20 works because 10.1.20.0/24 is routed. A route to 10.1.10.0/24 (or a /25 for the lower half) toward 10.1.0.1 fixes the problem.
+      options:
+        a: { en: "Pool USERS10 (10.1.10.0/24) contains 10.1.10.1, and the debug shows R2 building Offers from it, so pool selection works." }
+        c: { en: "The relay handles the server's replies, which are addressed to its own giaddr, without any helper command on the uplink; the helper belongs on the client-facing interface." }
+        d: { en: "A server answering a relayed request unicasts its reply to the giaddr address; it does not send it to the subnet broadcast address." }
+    references:
+      - title: "RFC 2131: Dynamic Host Configuration Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc2131.html
+      - title: "IP Addressing: DHCP Configuration Guide, Cisco IOS XE Release 3S - Configuring the Cisco IOS XE DHCP Relay Agent"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-3s/dhcp-xe-3s-book/dhcp-relay-agent-xe.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-43-08
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        Hosts on GigabitEthernet0/0/1 of R1 (2001:db8:10::1/64) obtain stateful DHCPv6 addresses from R2 (2001:db8:99::2), a remote server. R1 has `ipv6 nd managed-config-flag` and `ipv6 dhcp relay destination 2001:db8:99::2` on GigabitEthernet0/0/1. On the interface that receives the relayed messages, R2 has `ipv6 dhcp server V6-USERS rapid-commit`. The hosts include the Rapid Commit option in their Solicit.
+
+        Which four events occur, in order, when a host obtains its address? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: sol, text: { en: "The host sends a Solicit with the Rapid Commit option to ff02::1:2." } }
+        - { id: fwd, text: { en: "R1 puts the Solicit in a Relay-forward message, with 2001:db8:10::1 as link-address, and sends it to 2001:db8:99::2." } }
+        - { id: giaddr, text: { en: "R1 writes 2001:db8:10::1 into the giaddr field of the Solicit and sends it to 2001:db8:99::2." } }
+        - { id: rreply, text: { en: "R2 commits the lease and sends a Reply, inside a Relay-reply message, to R1." } }
+        - { id: radv, text: { en: "R2 sends an Advertise, inside a Relay-reply message, to R1." } }
+        - { id: direct, text: { en: "R2 sends a Reply directly to the link-local address of the host." } }
+        - { id: deliver, text: { en: "R1 extracts the message from the Relay-reply and sends it to the host." } }
+        - { id: req, text: { en: "The host sends a Request for the address it was offered." } }
+    answer:
+      sequence: [sol, fwd, rreply, deliver]
+    explanation:
+      correct:
+        en: |
+          The host multicasts its Solicit to All_DHCP_Relay_Agents_and_Servers. R1 relays it in a Relay-forward message whose link-address identifies the client link. Because the Solicit carries Rapid Commit and R2's interface has `rapid-commit`, R2 commits the lease and answers with a Reply at once, wrapped in a Relay-reply sent to R1. R1 extracts the Reply and sends it to the host, so no Advertise and no Request are exchanged.
+      options:
+        giaddr: { en: "giaddr is a DHCPv4 field. A DHCPv6 relay encapsulates the client message in a Relay-forward message and uses the link-address field." }
+        radv: { en: "An Advertise is sent only when Rapid Commit is not used by both sides; here both the host and R2 use it." }
+        direct: { en: "A server answers a relayed message with a Relay-reply to the relay agent, which delivers the message to the host." }
+        req: { en: "With Rapid Commit, the Reply to the Solicit completes the exchange; the host sends no Request." }
+    references:
+      - title: "RFC 8415: Dynamic Host Configuration Protocol for IPv6 (DHCPv6)"
+        url: https://www.rfc-editor.org/rfc/rfc8415.html
+      - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 a to ipv6 g"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-43-09
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 relays the DHCP requests of its user LAN to the server 10.1.99.2. Yesterday, the security team applied the inbound access list shown in the exhibit to the user interface. Since then, clients that already had a lease renew it normally, but new clients receive no address, and `debug ip dhcp server packet` on the server shows no message relayed by 10.1.10.1.
+
+        Which two entries would each, if added to USERS-IN, restore address assignment for new clients? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration extract" }
+        body: |
+          ```text
+          ip access-list extended USERS-IN
+           permit ip 10.1.10.0 0.0.0.255 any
+          !
+          interface GigabitEthernet0/0/1
+           ip address 10.1.10.1 255.255.255.0
+           ip helper-address 10.1.99.2
+           ip access-group USERS-IN in
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`permit udp host 0.0.0.0 host 255.255.255.255 eq 67`" }
+        - { id: b, text: "`permit udp any any eq 68`" }
+        - { id: c, text: "`permit udp host 0.0.0.0 host 10.1.99.2 eq 67`" }
+        - { id: d, text: "`permit udp any any eq 67`" }
+        - { id: e, text: "`permit udp 10.1.10.0 0.0.0.255 host 255.255.255.255 eq 67`" }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A client without an address broadcasts its Discover and its first Request from source 0.0.0.0 to 255.255.255.255, UDP port 67. Those packets match no entry of USERS-IN, so the implicit deny drops them before R1 can relay them. Renewals still work because a bound client unicasts them from its 10.1.10.x address, which the existing entry permits. Either an entry for 0.0.0.0 to 255.255.255.255 on port 67, or a broader entry for UDP port 67 from any source, lets the broadcasts in.
+      options:
+        b: { en: "UDP 68 is the client port: clients send to port 67, and port 68 is the destination of server replies, which do not enter on this interface." }
+        c: { en: "The inbound ACL sees the packet as the client sent it, to 255.255.255.255; R1 rewrites the destination to 10.1.99.2 only when it relays the message." }
+        e: { en: "A client with no lease uses source address 0.0.0.0, not an address of 10.1.10.0/24; traffic from that subnet is already permitted by the existing entry." }
+    references:
+      - title: "RFC 2131: Dynamic Host Configuration Protocol"
+        url: https://www.rfc-editor.org/rfc/rfc2131.html
+      - title: "Configure Commonly Used IP ACLs"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/26448-ACLsamples.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-43-10
+    objective: "4.4.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 has two Internet links. GigabitEthernet0/0/0 is the primary link and obtains its address and the router option (option 3) from the provider's DHCP server. GigabitEthernet0/0/2 is a backup link, and an engineer configured a static default route through it so that it is used only when the DHCP-learned default route is gone. R1 runs no routing protocol. The exhibit shows the configuration and the current default route: all Internet traffic uses the backup link.
+
+        Which change meets the requirement?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration extract and default route" }
+        body: |
+          ```text
+          interface GigabitEthernet0/0/0
+           description Primary Internet link
+           ip address dhcp
+          !
+          interface GigabitEthernet0/0/2
+           description Backup Internet link
+           ip address 203.0.113.2 255.255.255.252
+          !
+          ip route 0.0.0.0 0.0.0.0 203.0.113.1 200
+
+          R1# show ip route 0.0.0.0
+          Routing entry for 0.0.0.0/0, supernet
+            Known via "static", distance 200, metric 0, candidate default path
+            Routing Descriptor Blocks:
+            * 203.0.113.1
+                Route metric is 0, traffic share count is 1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the static route with `ip route 0.0.0.0 0.0.0.0 203.0.113.1 255`" } }
+        - { id: b, text: { en: "Add `ip dhcp client default-router distance 210` under GigabitEthernet0/0/0, then release and renew its lease" } }
+        - { id: c, text: { en: "Replace the static route with `ip route 0.0.0.0 0.0.0.0 203.0.113.1 250`" } }
+        - { id: d, text: { en: "Add `ip dhcp client default-router distance 190` under GigabitEthernet0/0/0, then release and renew its lease" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A default route learned through DHCP has an administrative distance of 254, so the static route with distance 200 wins. No static distance can float above 254 and still be usable, so the DHCP route must get a lower distance than 200: `ip dhcp client default-router distance 190`. The new distance applies only after a new DORA, hence `release dhcp` and `renew dhcp GigabitEthernet0/0/0`. The static route then stays out of the table until the DHCP route disappears.
+      options:
+        a: { en: "A route with distance 255 is never installed in the routing table, so R1 would have no backup when the primary link fails." }
+        b: { en: "A distance of 210 is still higher than the static route's 200, so the backup link would keep carrying the traffic." }
+        c: { en: "250 is still lower than the DHCP route's default distance of 254, so the static route would still win." }
+    references:
+      - title: "Configure Administrative Distance for DHCP Routes"
+        url: https://www.cisco.com/c/en/us/support/docs/routers/sd-wan/221891-configure-administrative-distance-for-dh.html
+      - title: "Understand Administrative Distance"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html
