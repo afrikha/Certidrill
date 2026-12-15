@@ -70,6 +70,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor (27 quizzes), FIX-scor-bank-* (6 domains) | queued 2026-12-15 (bank complete: 1102 questions); FIX-scor-course held in factory/cisco4hold.txt until they finish || QZ-enarsi-13 (quiz) | 10 questions (1.6.1, 1.7.1, 1.8.1; 5 single, 3 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; doubts in report |
 | QZ-enarsi-12 (quiz) | 10 questions, check-quiz 0/0; doubts in report |
 | QZ-enarsi-14 (quiz) | 10 questions (1.9.1 x4, 1.9.2 x3, 1.9.4 x3), check-quiz 0/0; doubts in report |
+| QZ-enarsi-16 (quiz) | 10 questions (1.10.1 x3, 1.10.2 x7; 6 single, 2 multi, 1 dragdrop, 1 ordering: the agent reported 7 single), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -118,3 +119,5 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - QZ-enarsi-13: the Catalyst 9300 and router PBR guides contradict each other on route-map match/deny logic; no answer depends on it. FIX-course: check ch13 wording.
 - enarsi ch12 (FIX-course, from QZ-enarsi-12): floating summary 'ip summary-address eigrp 100 0.0.0.0 0.0.0.0 250' is shown in the IOS XE 17 EIGRP guide but the command reference says the AD argument was removed in IOS XE 3.2S (summary-metric in named mode): state both. The 17.17 BGP guide's prefix-list rule 'len < ge < le < 32' is read as a typo for <=.
 - enarsi ch14 (FIX-course, from QZ-enarsi-14): 'EIGRP never peers over secondary addresses' is too strong; tech note 118974: hellos are sourced from the primary address, but packets sourced from any primary or secondary subnet are accepted. Reword. Quiz Q10 (leak map passing a learned default route) follows the chapter; no fetched Cisco example shows it: FIX-course to confirm.
+- enarsi ch15 (FIX-course, from QZ-enarsi-15): the 1.9.3 exam tip 'raise the delay on the primary path' to create a feasible successor is doubtful (the FD keeps its historical minimum unless the route goes active); reword, e.g. 'lower the neighbor's reported distance'. Default EIGRP maximum-paths 4 sourced from show outputs and tech note 16406 only.
+- enarsi ch16 (from QZ-enarsi-16): OSPFv3 router ID on an IPv6-only router is contradictory (auto-selected per the IPv6 command reference vs process stays down until router-id is set); the chapter does not address it, no answer depends on it.
