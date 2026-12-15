@@ -62,7 +62,7 @@ R1(config-sg-radius)# ip radius source-interface Loopback0
 | Item | TACACS+ | RADIUS |
 | --- | --- | --- |
 | Transport | TCP, server port 49 (RFC 8907) | UDP; RFC 2865 assigns 1812 (authentication), RFC 2866 1813 (accounting); 1645 and 1646 are the old ports |
-| Protection | All exchanges with the daemon are encrypted with the shared key | The password is hidden with the shared key |
+| Protection | The whole packet body is protected with the shared key (Cisco says encrypted, RFC 8907 says obfuscated) | The password is hidden with the shared key |
 | Functions | Authentication, authorization and accounting are separate; per-command authorization | Authentication and authorization combined |
 | Timeout | `tacacs-server timeout` default 5 seconds; per-server `timeout` overrides it | `radius-server timeout` and `retransmit`, or per server |
 | Options | `single-connection` keeps one TCP session open (the daemon must support it) | Dead-server detection: `radius-server deadtime minutes` and `radius-server dead-criteria time seconds tries n` |
@@ -93,7 +93,7 @@ R1(config)# aaa authentication enable default group ADMIN-TAC enable
 | `enable` as last method for `aaa authentication enable` | Keeps the enable secret usable when the servers are unreachable |
 | Avoid `none` | Any user is accepted when the previous methods error out |
 
-Cisco documents one mixed-source trap: with `aaa authentication login default group radius local` and `aaa authorization exec default group radius local`, a user authenticated by the local database (RADIUS down) fails **RADIUS** EXEC authorization once the servers answer again, because no data was saved from a RADIUS authentication. Authentication source and authorization source must make sense together.
+Cisco documents one mixed-source case: with `aaa authentication login default group radius local` and `aaa authorization exec default group radius local`, EXEC authorization using RADIUS fails for a user authenticated by the local database, because no data was saved from a RADIUS authentication. The method list then uses the local database to find an autocommand; if there is none, the user becomes the EXEC user. Authentication source and authorization source must make sense together.
 
 > **Exam trap.** A local fallback only helps if it can actually be reached: `group ADMIN-TAC local` with no local user defined, or a console bound to a server-only `default` list, still locks administrators out during a server outage.
 
@@ -114,7 +114,7 @@ R1(config-line)# authorization commands 15 VTY-AUTH
 | --- | --- |
 | `exec` | Whether a shell starts, and attributes such as the privilege level and autocommands returned by the server |
 | `commands level` | Each EXEC command of that level, configuration commands included, is sent to the server before it runs |
-| `config-commands` | `no aaa authorization config-commands` stops authorization of configuration commands |
+| `config-commands` | Per the IOS XE 17 configuration guide, command authorization covers global configuration commands too, and `no aaa authorization config-commands` stops it |
 | `console` | AAA authorization is **disabled on the console by default**; `aaa authorization console` enables it |
 
 | Method | Behaviour |
@@ -184,7 +184,7 @@ EXEC (shell) authorization went to TACACS+ and the server refused it: the fix is
 
 - `aaa new-model`, then method lists: `default` applies everywhere a named list is not applied; named lists need `login authentication` or `authorization` on the line.
 - Next method only on ERROR (no response); a FAIL (rejection) ends the process. Servers in a group are tried in configuration order.
-- TACACS+: TCP 49, whole exchange encrypted, separate AAA, per-command authorization, timeout default 5 seconds. RADIUS: UDP 1812/1813 (old 1645/1646, still the default port values in Cisco's 9300 guide), password hidden, authentication and authorization combined.
+- TACACS+: TCP 49, whole packet body protected with the key, separate AAA, per-command authorization, timeout default 5 seconds. RADIUS: UDP 1812/1813 (old 1645/1646, still the default port values in Cisco's 9300 guide), password hidden, authentication and authorization combined.
 - Match key, ports and source address (`ip tacacs source-interface`, `ip radius source-interface`) with the server.
 - RADIUS dead detection needs `radius-server deadtime`; `dead-criteria` time and tries must both be met.
 - Keep a privilege 15 local user, `local` last, a separate console list, and avoid `none`.

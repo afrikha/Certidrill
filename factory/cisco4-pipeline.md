@@ -106,6 +106,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-enarsi-course-1 | ch11-16 corrigés (6 chapitres), quiz 15 Q3 resourcé (réponse inchangée), ch00 et autres quiz sans changement ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 | QZ-scor-24 (quiz) | 10 questions (2.5.1 ×5, 2.6.1 ×5 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | FIX-enarsi-course-3 | ch33, 34, 41-44, 46 corrigés ; ch45, quiz 33-46 et profil sans changement ; 1 explication de la banque corrigée (enarsi-4c-sla-multi-verify-commands) ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
+| FIX-enarsi-course-2 | ch17, 18, 19, 21, 22, 23, 31 corrigés ; ch32 et les 8 quiz sans changement ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -186,3 +187,10 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - ch44 : mot-clé de la CLI pour le jitter ICMP. Il n'a pas été trouvé.
 - ch46 : le score d'onboarding de l'exemple est déduit des totaux de la page.
 Les chapitres 34, 43, 44 et 46 font environ 2 260 à 2 450 mots.
+- FIX-enarsi-course-2, points non confirmés laissés tels quels (voir le rapport) :
+- délai de rétention NHRP : 7200 ou 600 selon les pages Cisco ; aucune valeur n'est donnée ;
+- `aaa authorization config-commands` : l'entrée de la référence de commandes est tronquée ;
+- durée de la protection de session LDP : indéfinie ou 86400 s ; les deux sont citées ;
+- mode d'allocation des labels VPN : aucune valeur par défaut n'est énoncée ;
+- dans le chapitre 32 : « un second `ip access-group` remplace le premier » et « `established` = ACK ou RST » restent sans citation Cisco.
+Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code) dépassent la cible de 2 200 mots.

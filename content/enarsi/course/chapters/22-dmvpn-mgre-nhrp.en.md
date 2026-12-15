@@ -20,7 +20,7 @@ DMVPN-specific rules from the IOS XE configuration guide:
 - `tunnel key` (0 to 4294967295) is carried in every GRE header and must be the **same on all hubs and spokes**. Several tunnels sharing one tunnel source need different keys (or different sources). The key is not a security feature.
 - GRE **keepalives are not supported** on point-to-point or mGRE tunnels in a DMVPN network.
 - `ip mtu 1400` and `ip tcp adjust-mss 1360` avoid fragmentation once IPsec is added.
-- The default tunnel `bandwidth` is 9 kbps; set 1000 or more, which is critical with EIGRP.
+- The tunnel `bandwidth` does not follow the physical interface. The DMVPN guide gives a default of 9 kbps, while a GRE tunnel in Cisco's interface command reference shows `BW 100 Kbit/sec`: do not rely on the default, set 1000 or more, which is critical with EIGRP.
 
 > **Exam trap.** A route to the remote NBMA address learned **through the tunnel itself** makes the tunnel flap (recursive routing). The underlay route to the tunnel destination must use the physical interface, never the tunnel.
 
@@ -52,16 +52,16 @@ NHRP (RFC 2332) works like ARP for a non-broadcast network: it maps a tunnel add
 
 | Parameter | Behavior |
 | --- | --- |
-| `ip nhrp network-id` | Enables NHRP on the interface (enabled by default since IOS XE 16.3). Locally significant, **never transmitted**: it does not have to match between routers |
+| `ip nhrp network-id` | Enables NHRP on the interface (enabled by default since IOS XE 16.3, per the DMVPN guide). Locally significant, **never transmitted** in NHRP packets: the values need not match between routers, although Cisco recommends the same ID on every router of the DMVPN |
 | `ip nhrp authentication string` | Up to 8 characters, sent in clear text; must be identical on every router of the DMVPN. No string configured by default |
-| `ip nhrp holdtime seconds` | How long other routers keep the mappings this router advertises; recommended 300 to 600 s, not below 300 |
-| `ip nhrp map multicast dynamic` (hub) | Replicates multicast to every spoke that registers; enabled by default since IOS XE 16.3 |
+| `ip nhrp holdtime seconds` | How long other routers keep the mappings this router advertises; recommended 300 to 600 s, not below 300. Cisco pages give different defaults (7200, 600 or 2400 s): configure it |
+| `ip nhrp map multicast dynamic` (hub) | Replicates multicast to every spoke that registers. The DMVPN guide says it is enabled by default since IOS XE 16.3, the command reference says it is not: configure it on the hub |
 | `ip nhrp map multicast hub-nbma` (spoke) | Sends multicast, such as IGP hellos, to the hub |
 | `ip nhrp registration timeout seconds` | Overrides the registration interval |
 
 If an NHS does not answer, the spoke retransmits after 1, 2 and 4 s: after three retransmissions (7 s) the NHS is declared down, and registrations continue at 1, 2, 4, 8, 16 and 32 s until a reply arrives. Static cache entries never expire; dynamic entries expire with their holdtime. Cache entries always use a /32 mask.
 
-> **Exam trap.** The tunnel key **must** match (it is in every GRE header) while the network ID **need not** (it never leaves the router). The NHRP authentication string must match, but it protects nothing: it is clear text.
+> **Exam trap.** The tunnel key **must** match (it is in every GRE header) while the network ID **need not** (it never leaves the router), even though using the same ID everywhere is the recommended practice. The NHRP authentication string must match, but it protects nothing: it is clear text.
 
 <!-- section: dmvpn-single-hub-config | objectives: 2.3.1, 2.3.2 -->
 ## Single-hub configuration
@@ -155,6 +155,6 @@ On a spoke, `show ip nhrp nhs detail` shows the state of each NHS: `RE` (respond
 - `ip mtu 1400`, `ip tcp adjust-mss 1360`, `bandwidth 1000` on tunnels; underlay route to NBMA addresses never through the tunnel.
 - Phase 1 hub-and-spoke (p2p GRE spokes); phase 2 spoke-to-spoke driven by the routing next hop, no summarization; phase 3 redirect on the hub plus shortcut on spokes, summarization allowed, NHRP routes `H` AD 250.
 - NHRP: spokes (NHC) register tunnel-to-NBMA mappings with the hub (NHS); resolution finds other spokes.
-- Network ID local only; authentication string must match, clear text, 8 characters maximum; holdtime 300 to 600 s recommended.
+- Network ID local only (same value recommended); authentication string must match, clear text, 8 characters maximum; holdtime 300 to 600 s recommended.
 - Hub: `ip nhrp map multicast dynamic`. Spoke: `ip nhrp map hub-tunnel hub-nbma`, `ip nhrp map multicast hub-nbma`, `ip nhrp nhs hub-tunnel`.
 - Verify with `show dmvpn`, `show ip nhrp`, `show ip nhrp nhs detail`, `show ip nhrp traffic`.

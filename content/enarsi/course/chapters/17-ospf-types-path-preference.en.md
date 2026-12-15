@@ -33,7 +33,7 @@ Mismatch behavior is the exam point. With **broadcast on one end and point-to-po
 | Totally NSSA | `area 1 nssa no-summary` on the ABR | Default only | No | Yes | Type 3 default from the ABR |
 
 - The stub flag is in every hello, so **all routers in a stub area or NSSA must agree**, or there is no adjacency (`Options` in `show ip ospf neighbor detail` reveals it).
-- A **transit area** is a nonbackbone area that carries a virtual link; it cannot be a stub area.
+- A **transit area** is a nonbackbone area that carries a virtual link; it cannot be a stub area, and RFC 3101 says an NSSA may not be used as a transit area either.
 - `area 1 default-cost` sets the cost of the default the ABR sends into a stub area or NSSA.
 - **NSSA translation**: the NSSA ABR translates type 7 LSAs with the P-bit set into type 5 LSAs for the rest of the domain. With several NSSA ABRs, the one with the highest router ID translates, unless `area 1 nssa translate type7 always` forces one. `area 1 nssa no-redistribution` on an ABR that is also an ASBR keeps its redistributed routes out of the NSSA. `summary-address ... not-advertise` on the NSSA ASBR or ABR stops chosen prefixes from being translated.
 - Cisco implements RFC 3101 NSSA by default; `compatible rfc1587` returns to the older behavior.
@@ -78,7 +78,7 @@ R3(config-router)# area 1 virtual-link 10.255.0.2
 ```
 
 - Both ends configure it, each naming the **transit area** and the **router ID** of the other end, never an interface address. A wrong router ID or area ID on either side keeps it down.
-- Not through stub areas (Cisco and RFC 2328), so the transit area must be a normal area.
+- Not through stub areas (Cisco and RFC 2328) nor through an NSSA (RFC 3101), so the transit area must be a normal area.
 - Options mirror the interface: `hello-interval`, `retransmit-interval`, `transmit-delay`, `dead-interval` (defaults 10, 5, 1, 40), plus `authentication` keywords.
 - Because it is in area 0, area 0 authentication applies to it (previous chapter).
 - Cisco runs virtual links as demand circuits: once up, hellos are suppressed and LSAs do not age, so a change of authentication on the link takes effect only after `clear ip ospf process`.
@@ -135,6 +135,6 @@ Finer rules for exam scenarios:
 - Stub: no type 5, default from the ABR, on all routers. `no-summary` on the ABR removes type 3 except a default.
 - NSSA: type 7 from its ASBR, translated to type 5 by the ABR; no automatic default unless `default-information-originate` or `no-summary`.
 - ASBR = any router that redistributes; not allowed in a stub area.
-- Virtual link: `area transit-area virtual-link peer-router-id` on both ends, not through stubs, part of area 0.
+- Virtual link: `area transit-area virtual-link peer-router-id` on both ends, not through a stub area or NSSA, part of area 0.
 - Preference: intra-area, inter-area, E1/N1, E2/N2, then cost. AD 110 for all.
 - Same `auto-cost reference-bandwidth` on all routers; default 100 Mbps.

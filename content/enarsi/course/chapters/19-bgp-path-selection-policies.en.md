@@ -8,7 +8,8 @@ Topology for the chapter: R1 (AS 65001) is the border router of the enterprise. 
 | Category | Attributes | Behavior |
 | --- | --- | --- |
 | Well-known mandatory | ORIGIN, AS_PATH, NEXT_HOP | In every UPDATE, recognized by every implementation |
-| Well-known discretionary | LOCAL_PREF, ATOMIC_AGGREGATE | Recognized by all, not always present; LOCAL_PREF is sent only to iBGP peers |
+| Well-known discretionary | ATOMIC_AGGREGATE | Recognized by all, not always present |
+| Well-known, iBGP only | LOCAL_PREF | Required in updates to iBGP peers, never sent to eBGP peers (RFC 4271) |
 | Optional transitive | COMMUNITY, AGGREGATOR | Passed on even by a router that does not use them |
 | Optional non-transitive | MED (MULTI_EXIT_DISC), ORIGINATOR_ID, CLUSTER_LIST | Not passed beyond the next AS (MED) or used inside the AS (RR attributes) |
 | Cisco only, not sent | Weight | Local to the router where it is set |
@@ -140,7 +141,8 @@ Prefix list syntax: `ip prefix-list NAME [seq n] {permit | deny} network/len [ge
 | --- | --- |
 | `permit 10.20.0.0/16` | Exactly 10.20.0.0/16 |
 | `permit 10.20.0.0/16 le 24` | 10.20.0.0/16 and its subnets up to /24 |
-| `permit 10.20.0.0/16 ge 24 le 24` | Only the /24 subnets of 10.20.0.0/16 |
+| `permit 10.20.0.0/16 ge 24` | Subnets of 10.20.0.0/16 from /24 to /32 (`ge` alone runs up to 32) |
+| `permit 10.20.0.0/16 ge 24 le 28` | Subnets of 10.20.0.0/16 from /24 to /28, not the /16 itself |
 | `permit 0.0.0.0/0` | The default route only |
 | `permit 0.0.0.0/0 le 32` | Every prefix |
 

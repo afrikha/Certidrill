@@ -23,7 +23,7 @@ A label stack entry is 4 bytes (RFC 3032), inserted between the Layer 2 header a
 | Penultimate LSR | **Pop** the top label (penultimate hop popping, PHP) | Hop before the egress |
 | Egress LSR | IP lookup (or lookup of the remaining label) | Last router of the path |
 
-Reserved labels: 0 IPv4 explicit null, 1 router alert, 2 IPv6 explicit null, 3 implicit null, 4 to 15 reserved. **Implicit null (3) never appears in a packet**: an egress LSR advertises it for its connected routes and loopbacks to ask the upstream router to pop. `mpls ldp explicit-null` makes the egress advertise explicit null instead, so that the last hop still receives a label (and its Traffic Class marking).
+Labels 0 to 15 are reserved for special uses: 0 IPv4 explicit null, 1 router alert, 2 IPv6 explicit null, 3 implicit null; the others are not exam material. **Implicit null (3) never appears in a packet**: an egress LSR advertises it for its connected routes and loopbacks to ask the upstream router to pop. `mpls ldp explicit-null` makes the egress advertise explicit null instead, so that the last hop still receives a label (and its Traffic Class marking).
 
 <!-- section: mpls-ldp | objectives: 2.1.1 -->
 ## LDP: discovery, session and bindings
@@ -48,7 +48,7 @@ P1(config)# interface GigabitEthernet0/0/1
 P1(config-if)# mpls ip
 ```
 
-LDP is enabled globally by default, but no label is exchanged until `mpls ip` is configured on the core interfaces. `force` applies the new router ID immediately and tears down the existing sessions.
+MPLS forwarding (`mpls ip`) is enabled globally by default, but no label is exchanged until `mpls ip` is configured on the core interfaces (or LDP autoconfiguration enables it, below). `force` applies the new router ID immediately and tears down the existing sessions.
 
 ```text
 PE1# show mpls ldp neighbor
@@ -62,7 +62,7 @@ PE1# show mpls ldp neighbor
           10.1.12.2       10.1.23.1       10.0.0.2
 ```
 
-P1 (10.0.0.2) has the higher transport address, so it opened the TCP session towards port 646 on PE1. `Downstream` is the distribution mode; the bound addresses let PE1 map an IGP next hop (10.1.12.2) to this LDP peer.
+P1 (10.0.0.2) has the higher transport address, so it opened the TCP session towards port 646 on PE1. `Downstream` is the distribution mode; the bound addresses let PE1 map an IGP next hop (10.1.12.2) to this LDP peer. Parallel links between the same two LSRs share **one** session: each link adds a hello adjacency (another discovery source), and the session ends only when its last hello adjacency is deleted (RFC 5036).
 
 | LDP symptom | Likely cause |
 | --- | --- |
@@ -71,12 +71,21 @@ P1 (10.0.0.2) has the higher transport address, so it opened the TCP session tow
 | Session up, label missing for a prefix | Prefix not in the routing table |
 | `%TCP-6-BADAUTH` messages | LDP MD5 password mismatch |
 
+Other LDP commands that troubleshooting questions name:
+
+| LDP feature | Effect |
+| --- | --- |
+| `mpls ldp autoconfig [area n]` under `router ospf` | Enables LDP on every interface of the OSPF process (or area); `no mpls ldp igp autoconfig` excludes one interface |
+| `mpls ldp sync` under `router ospf` | LDP-IGP synchronization (OSPF and IS-IS only): the IGP advertises the maximum metric on a link until LDP is synchronized on it |
+| `mpls ldp session protection` | Targeted hellos keep the session and its bindings while the link is down, so labels need not be relearned when it recovers. Default duration: indefinite per the configuration guide, 86400 s per the command reference |
+| `no mpls ip propagate-ttl [forwarded \| local]` | The IP TTL is not copied into the label (copying is the default), so traceroute does not show the core hops |
+
 > **Exam trap.** LDP hellos are multicast, but the session is unicast TCP between **router IDs** (transport addresses), not between interface addresses. A neighbor visible in `show mpls ldp discovery` but absent from `show mpls ldp neighbor` points to routing to the peer's loopback.
 
 <!-- section: mpls-lsp-forwarding | objectives: 2.1.1 -->
 ## LSPs and the forwarding table
 
-An LSP is the **unidirectional** sequence of labels from the ingress to the egress for one FEC; the return traffic uses another LSP. The control plane keeps every binding learned in the LIB (`show mpls ldp bindings`); the data plane uses the LFIB (`show mpls forwarding-table`), built from the bindings of the IGP next hop only.
+An LSP is the **unidirectional** sequence of labels from the ingress to the egress for one FEC; the return traffic uses another LSP. The control plane keeps every binding learned in the LIB (`show mpls ldp bindings`); the data plane uses the LFIB (`show mpls forwarding-table`), built from the bindings of the IGP next hop only. Because the local label is bound to the prefix and the outgoing label comes from each IGP next hop, equal-cost paths give one local label with one outgoing label per next hop.
 
 ```text
 PE1# show mpls forwarding-table
@@ -92,7 +101,7 @@ Label      Label      or Tunnel Id     Switched      interface
 | --- | --- |
 | `17  18  10.0.0.3/32` | PE1 advertised label 17 for PE2's loopback; it forwards with label 18, learned from P1 |
 | `Pop Label` | The next hop advertised implicit null: PE1 is the penultimate hop for P1's networks |
-| `No Label` | The next hop is not an LDP peer: the label is removed and the packet leaves as IP |
+| `No Label` | No label from the next hop for this prefix: the whole label stack is removed and the packet leaves as IP (normal towards a CE; in the core, VPN traffic loses its VPN label) |
 | `[V]` | A VPN prefix: label 19 is the VPN label PE1 allocated for CE1's LAN |
 
 On P1, the entry for 10.0.0.3/32 shows local label 18 and outgoing `Pop Label`: P1 is the penultimate hop for PE2's loopback.

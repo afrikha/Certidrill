@@ -31,7 +31,7 @@ R1(config-router-af)# network 2001:db8:10::/48
 
 The router ID is a 32-bit value even in an IPv6-only design: `bgp router-id`, otherwise the highest loopback IPv4 address, otherwise the highest IPv4 address of an active physical interface. Verify each family separately: `show ip bgp summary` for IPv4, `show bgp ipv6 unicast summary` for IPv6.
 
-> **Exam trap.** After `no bgp default ipv4-unicast`, a neighbor that you forget to activate reaches Established (the session exists) but exchanges no prefix in that family. Look for the missing `activate` before suspecting a filter.
+> **Exam trap.** After `no bgp default ipv4-unicast`, a neighbor that you forget to activate in a family exchanges no prefix in that family, even if its session is up for another family. Look for the missing `activate` before suspecting a filter. Enter the command before the `neighbor ... remote-as` statements: Cisco notes that existing neighbor configurations are not affected.
 
 <!-- section: bgp-sessions-states-timers | objectives: 1.11.2 -->
 ## Session operation, states and timers
@@ -101,7 +101,7 @@ A path whose next hop is not reachable stays in the BGP table but is ignored by 
 | 64496 to 64511, 65536 to 65551 | Reserved for documentation |
 | 23456 | AS_TRANS: cannot be configured |
 
-IOS XE displays 4-byte ASNs in **asplain** by default (234567). `bgp asnotation dot` switches to **asdot** (1.169031 = 1 × 65536 + 169031); clear the sessions afterwards. In asdot, regular expressions must escape the dot (`1\.169031`). Towards a 2-byte-only speaker, a 4-byte speaker writes AS_TRANS 23456 in place of each 4-byte ASN and carries the real path in AS4_PATH.
+IOS XE displays 4-byte ASNs in **asplain** by default (234567). `bgp asnotation dot` switches to **asdot**, written high.low with the low part from 0 to 65535 (234567 = 3 × 65536 + 37959, so 3.37959); clear the sessions afterwards (`clear ip bgp *`). In asdot, regular expressions must escape the dot (`3\.37959`). Towards a 2-byte-only speaker, a 4-byte speaker writes AS_TRANS 23456 in place of each 4-byte ASN and carries the real path in AS4_PATH.
 
 Private ASNs must not leak to the Internet, and IOS XE does not remove them by default:
 
