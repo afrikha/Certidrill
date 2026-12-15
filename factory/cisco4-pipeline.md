@@ -40,6 +40,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-3c (questions) | 34 questions, validate 0 |
 | Q-enarsi-3a (questions) | 46 questions, validate 0 |
 | Q-enarsi-4b (questions) | 50 questions (logging, DHCP; commit message cfbfd949 wrongly says SNMP), validate 0 |
+| Q-enarsi-2b (questions) | 46 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -59,3 +60,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch34 (FIX-course, from Q-enarsi-3c): Cisco documents the 'guard' security level rejecting RA and DHCPv6 server messages only for the legacy IPv6 snooping policy, not for SISF device-tracking policies as ch34 says; reword.
 - Q-enarsi-3a: 'aaa authorization config-commands' default contradictory across Cisco pages (plus RADIUS 1645/1812 already logged); no answer relies on either. FIX-course: check how ch31 states it.
 - Q-enarsi-4b: logging defaults (buffer size, monitor level) contradictory across Cisco pages; no question depends on them.
+- Q-enarsi-2b: default VPN label allocation mode differs between Cisco platforms; no answer relies on it. FIX-course: check ch22/ch21 wording.

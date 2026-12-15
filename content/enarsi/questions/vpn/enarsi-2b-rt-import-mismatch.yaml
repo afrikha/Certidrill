@@ -1,0 +1,52 @@
+id: enarsi-2b-rt-import-mismatch
+objective: "2.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Customer CUST-A has a site behind PE1 and a site behind PE2. The VPNv4 session between PE1 and PE2 is up, and both PEs send extended communities to each other. PE1 has CE1's LAN, 172.16.1.0/24, in VRF CUST-A, but `show ip route vrf CUST-A` on PE2 shows no route to 172.16.1.0/24. The exhibit shows the VRF configuration of both PEs.
+
+    Which change on PE2 makes PE2 install 172.16.1.0/24 in VRF CUST-A?
+exhibits:
+  - id: cfg
+    title: { en: "PE1 and PE2 VRF configuration" }
+    body: |
+      ```text
+      PE1# show running-config vrf CUST-A
+      vrf definition CUST-A
+       rd 65000:1
+       route-target export 65000:1
+       route-target import 65000:1
+       !
+       address-family ipv4
+       exit-address-family
+
+      PE2# show running-config vrf CUST-A
+      vrf definition CUST-A
+       rd 65000:2
+       route-target export 65000:2
+       route-target import 65000:2
+       !
+       address-family ipv4
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change the RD of VRF CUST-A on PE2 to `rd 65000:1`." } }
+    - { id: b, text: { en: "Add `neighbor 10.0.0.1 send-community both` under `address-family vpnv4`." } }
+    - { id: c, text: { en: "Add `route-target import 65000:1` to VRF CUST-A." } }
+    - { id: d, text: { en: "Add `route-target export 65000:1` to VRF CUST-A." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "PE1 tags CE1's routes with its export route target 65000:1. PE2 imports a VPNv4 route into a VRF only if one of the route's route targets matches an import route target of that VRF, and VRF CUST-A on PE2 imports only 65000:2. Adding `route-target import 65000:1` on PE2 makes the route eligible for VRF CUST-A."
+  options:
+    a: { en: "The RD only makes the prefix unique. VRFs with different RDs exchange routes when their route targets match, and VRFs with the same RD do not when they do not match." }
+    b: { en: "The stem says extended communities are already sent, so the route targets reach PE2. The problem is that PE2 does not import 65000:1." }
+    d: { en: "An export route target tags the routes that PE2 advertises. It does not change which received routes PE2 imports." }
+references:
+  - title: "MPLS: Layer 3 VPNs Configuration Guide, Cisco IOS XE 17 - MPLS Virtual Private Networks [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/mp_l3_vpns/configuration/xe-17/mp-l3-vpns-xe-17-book/mpls-virtual-private-networks.html
+  - title: "Verify MPLS Layer 3 VPN Forwarding"
+    url: https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/220921-verify-mpls-layer-3-vpn-forwarding.html

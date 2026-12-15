@@ -1,0 +1,54 @@
+id: enarsi-2b-ospf-domain-id-mismatch
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Customer CUST-A runs OSPF at its two sites and uses OSPF as the PE-CE protocol: site 1 is in area 1 behind PE1, and site 2 is in area 2 behind PE2. Neither PE has a `domain-id` command. CE2 shows the internal networks of site 1 as O E2 routes, but the customer requires them to appear as inter-area routes. The exhibit shows the relevant configuration of both PEs.
+
+    Which change meets the requirement?
+exhibits:
+  - id: cfg
+    title: { en: "PE1 and PE2 configuration" }
+    body: |
+      ```text
+      PE1:
+      router ospf 10 vrf CUST-A
+       redistribute bgp 65000 subnets
+       network 172.16.11.0 0.0.0.3 area 1
+      !
+      router bgp 65000
+       address-family ipv4 vrf CUST-A
+        redistribute ospf 10
+       exit-address-family
+
+      PE2:
+      router ospf 20 vrf CUST-A
+       redistribute bgp 65000 subnets
+       network 172.16.22.0 0.0.0.3 area 2
+      !
+      router bgp 65000
+       address-family ipv4 vrf CUST-A
+        redistribute ospf 20
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `capability vrf-lite` under the VRF CUST-A OSPF process of both PEs." } }
+    - { id: b, text: { en: "Add `metric-type 1` to `redistribute bgp 65000 subnets` on PE2." } }
+    - { id: c, text: { en: "Configure the same domain ID, for example `domain-id 192.0.2.10`, under the VRF CUST-A OSPF process of both PEs." } }
+    - { id: d, text: { en: "Configure a sham-link between the VRF CUST-A OSPF processes of PE1 and PE2." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The domain ID travels with the VPNv4 route as an extended community, and the egress PE compares it with its own to choose the LSA type. The default domain ID equals the OSPF process ID, so 10 and 20 do not match and PE2 treats site 1's routes as external (type 5). With the same domain ID on both PEs, PE2 advertises the intra-area and inter-area routes of site 1 as type 3 summary LSAs, which CE2 sees as O IA."
+  options:
+    a: { en: "`capability vrf-lite` removes the PE loop-prevention checks for routers that are not PEs. It does not change how a PE chooses the LSA type." }
+    b: { en: "`metric-type 1` turns the routes into E1 routes; they are still external, not inter-area." }
+    d: { en: "A sham-link is an intra-area link between sites of the same area; the sites are in areas 1 and 2, and the requirement is inter-area routes." }
+references:
+  - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+  - title: "RFC 4577: OSPF as the Provider/Customer Edge Protocol for BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4577.html
