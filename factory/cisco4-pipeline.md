@@ -117,6 +117,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-51 (quiz) | 10 questions (5.1.1 ×5, 5.2.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-53 (quiz) | 10 questions (5.5.1 ×6, 5.6.1 ×4 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-54 (quiz) | 10 questions (5.7.1 ; 7 single, 1 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 6 single) |
+| QZ-scor-52 (quiz) | 10 questions (5.3.1 ×5, 5.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -280,3 +281,10 @@ Ajouts possibles au chapitre :
 - le changement du serveur de messagerie principal ne vaut que pour les nouveaux messages ;
 - les exceptions copient les actions de la politique de base ;
 - X-CSE-Verdict n'est pas disponible en mode Supplemental.
+- QZ-scor-52 (pour FIX-scor-course ch52) :
+- Retrait du plug-in agentless : la description du flux ISE et l'option « Remove Agentless Plugin after each run » (désactivée par défaut, recommandée) se contredisent. Nuancer.
+- ISE 3.5 ajoute un quatrième type d'exigence, « Visibility ».
+- L'agent temporel ne prend pas en charge le chiffrement de disque, PM Up To Date / Enabled ni certains services macOS.
+- L'agentless exige l'IP de l'endpoint dans l'accounting RADIUS.
+- Types d'application de la PRA : Continue, Logoff, Remediate.
+- La page de déploiement Secure Client indique que FTD ne configure que le module VPN ; la page Threat Defense de la banque déploie pourtant le module ISE Posture depuis FTD. FIX-scor-bank-endpoint doit vérifier les questions concernées.
