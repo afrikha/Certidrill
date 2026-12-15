@@ -1,0 +1,421 @@
+chapter: 12-route-maps-loop-prevention-summarization
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: enarsi-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 redistributes EIGRP AS 100 into OSPF with route map EIGRP-TO-OSPF, and some routes do not arrive in OSPF as expected. Before changing anything, the engineer wants to list every entry of EIGRP-TO-OSPF with its action, sequence number, match clauses and set clauses.
+
+        Which command should the engineer run on R1?
+    body:
+      options:
+        - { id: a, text: "show ip prefix-list" }
+        - { id: b, text: "show ip policy" }
+        - { id: c, text: "show route-map" }
+        - { id: d, text: "show ip protocols" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `show route-map` displays the configured route maps: each entry with its permit or deny action, its sequence number and its match and set clauses. The route map name can be added to limit the output to EIGRP-TO-OSPF.
+      options:
+        a: { en: "`show ip prefix-list` lists the entries of the prefix lists that a route map may reference, not the route map entries themselves." }
+        b: { en: "`show ip policy` shows which interfaces use a route map for policy-based routing; it does not list the clauses of a redistribution route map." }
+        d: { en: "`show ip protocols` summarizes each routing process, including what it redistributes, but it does not list the entries and clauses of a route map." }
+    references:
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: S through T [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html
+
+  # ------------------------------------------------------------------ 2
+  - id: enarsi-qz-12-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A trainee notes that EIGRP uses split horizon to avoid loops and asks what prevents loops in OSPFv2 routing between areas, where routers do not share one link-state database.
+
+        Which OSPFv2 rule answers the question?
+    body:
+      options:
+        - { id: a, text: { en: "Summary LSAs carry a maximum metric of 16, so an inter-area route that loops becomes unreachable" } }
+        - { id: b, text: { en: "Inter-area traffic always crosses area 0, and ABRs use only backbone summary LSAs for inter-area routes" } }
+        - { id: c, text: { en: "An ABR accepts an inter-area route only if the reported cost is lower than its own current cost to the network" } }
+        - { id: d, text: { en: "An ABR advertises each summary LSA back into its source area with an infinite metric" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          OSPFv2 forces a star topology on the areas: area 0 is the hub, and a packet between two non-backbone areas always crosses the backbone. An ABR attached to several areas examines only the summary LSAs of the backbone when it computes inter-area routes, so an inter-area route can never come back through another non-backbone area.
+      options:
+        a: { en: "A maximum metric of 16 is RIP's unreachable value; OSPF costs are not limited this way." }
+        c: { en: "Comparing a reported distance with the current distance is EIGRP's feasibility condition, not an OSPF rule." }
+        d: { en: "Advertising a route back with an infinite metric is poison reverse, a distance vector mechanism that OSPF does not use." }
+    references:
+      - title: "RFC 2328: OSPF Version 2"
+        url: https://www.rfc-editor.org/rfc/rfc2328.html
+
+  # ------------------------------------------------------------------ 3
+  - id: enarsi-qz-12-03
+    objective: "1.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 is an ASBR that redistributes its static routes into OSPF process 1. The static routes 10.77.0.0/24 through 10.77.15.0/24 lead to a lab: they must stay in R1's routing table but must not reach the OSPF domain. Every other static route of R1, including 10.77.200.0/24, must still be advertised into OSPF. No route map or distribute list is configured.
+
+        Which command under `router ospf 1` meets the requirement?
+    body:
+      options:
+        - { id: a, text: "summary-address 10.77.0.0 255.255.0.0 not-advertise" }
+        - { id: b, text: "area 0 range 10.77.0.0 255.255.240.0 not-advertise" }
+        - { id: c, text: "summary-address 10.77.0.0 255.255.240.0" }
+        - { id: d, text: "summary-address 10.77.0.0 255.255.240.0 not-advertise" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `summary-address` acts on the external routes an ASBR redistributes, and the `not-advertise` keyword filters out the routes inside the range instead of advertising a summary. 10.77.0.0/20 covers exactly 10.77.0.0 to 10.77.15.255, so the sixteen lab routes are hidden and 10.77.200.0/24 is still advertised.
+      options:
+        a: { en: "A /16 range also covers 10.77.200.0/24, which must still be advertised into OSPF." }
+        b: { en: "`area range` summarizes intra-area routes on an ABR; it does not act on static routes redistributed by an ASBR." }
+        c: { en: "Without `not-advertise`, the ASBR advertises one external summary for 10.77.0.0/20, so the lab range still reaches the OSPF domain." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring OSPF [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-cfg-0.html
+
+  # ------------------------------------------------------------------ 4
+  - id: enarsi-qz-12-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 redistributes EIGRP AS 100 into OSPF process 1. Every route R1 redistributes must carry tag 100, so that another boundary router can deny these routes when it redistributes OSPF back into EIGRP. All EIGRP routes must still be redistributed, and no other attribute may change.
+
+        Which two configurations on R1 each meet the requirement? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Under `router ospf 1`: `redistribute eigrp 100 subnets tag 100`" }
+        - id: b
+          text: { en: "`route-map TAG-EIGRP permit 10` with `match tag 100`, and `redistribute eigrp 100 subnets route-map TAG-EIGRP` under `router ospf 1`" }
+        - id: c
+          text: { en: "`route-map TAG-EIGRP permit 10` with only `set tag 100`, and `redistribute eigrp 100 subnets route-map TAG-EIGRP` under `router ospf 1`" }
+        - id: d
+          text: { en: "`ip prefix-list ALL seq 5 permit 0.0.0.0/0`, `route-map TAG-EIGRP permit 10` with `match ip address prefix-list ALL` and `set tag 100`, and `redistribute eigrp 100 subnets route-map TAG-EIGRP` under `router ospf 1`" }
+        - id: e
+          text: { en: "`route-map TAG-EIGRP deny 10` with only `set tag 100`, and `redistribute eigrp 100 subnets route-map TAG-EIGRP` under `router ospf 1`" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The `tag` keyword of `redistribute` attaches its 32-bit value to each external route that the command creates. A route map entry without a match command matches every route, so a single `permit` entry that only sets tag 100 tags all redistributed routes and changes nothing else.
+      options:
+        b: { en: "`match tag 100` selects routes that already carry tag 100 and sets nothing; every other EIGRP route falls to the implicit deny and is not redistributed." }
+        d: { en: "A prefix list entry without `le` matches the exact length: `0.0.0.0/0` matches only a default route, so the other routes reach the implicit deny." }
+        e: { en: "An entry without a match command matches every route, and in a `deny` entry those routes are not redistributed; the set command has nothing to act on." }
+    references:
+      - title: "Command Reference, Cisco IOS XE Fuji 16.9.x (Catalyst 9300 Switches) - IP Routing Commands"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/16-9/command_reference/b_169_9300_cr/unicast_routing_commands.html
+      - title: "Configure Route Maps Applied with Redistribution Command"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/49111-route-map-bestp.html
+
+  # ------------------------------------------------------------------ 5
+  - id: enarsi-qz-12-05
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 and R2 are EIGRP AS 100 neighbors over R1's GigabitEthernet0/0/1. R1 must stop advertising the lab network 10.50.0.0/16 to R2 and keep advertising all its other routes. After the change in the exhibit, the adjacency stays up, but R2 no longer has any EIGRP route learned from R1.
+
+        Which change on R1 fixes the problem?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration added" }
+        body: |
+          ```text
+          R1(config)# access-list 10 deny 10.50.0.0 0.0.255.255
+          R1(config)# router eigrp 100
+          R1(config-router)# distribute-list 10 out GigabitEthernet0/0/1
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace `out` with `in` in the `distribute-list` command" } }
+        - { id: b, text: { en: "Add `access-list 10 permit any`" } }
+        - { id: c, text: { en: "Enter `no ip split-horizon eigrp 100` on GigabitEthernet0/0/1" } }
+        - { id: d, text: { en: "Remove the interface name from the `distribute-list` command" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An access list ends with an implicit deny. ACL 10 has only a deny line, so the outbound distribute list blocks every route on GigabitEthernet0/0/1, not just 10.50.0.0/16. A final `permit any` line lets the other routes through.
+      options:
+        a: { en: "`distribute-list ... in` filters routes that R1 receives on that interface; R1 would then advertise 10.50.0.0/16 to R2 again." }
+        c: { en: "Split horizon only stops routes from going back out the interface they were learned on; it does not cause the loss of every route, and the filter would still block them." }
+        d: { en: "Without an interface, ACL 10 still has only a deny line and now filters the updates on every interface: R2 still loses the routes, and so do R1's other neighbors." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring IP Routing Protocol-Independent Features [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-ip-prot-indep-0.html
+
+  # ------------------------------------------------------------------ 6
+  - id: enarsi-qz-12-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R1 in AS 65001 receives 10.20.0.0/24 from CE2 in AS 65002 and about 200 other prefixes in 10.20.0.0/16 from customers in AS 65003. R1 advertises the aggregate to all its eBGP peers, including CE2, with the configuration in the exhibit.
+
+        Two problems are reported. CE2 does not have 10.20.0.0/16 in its BGP table. And the aggregate is withdrawn and advertised again many times a day, although R1 always keeps at least one component; the changes match the flaps of a few AS 65003 prefixes.
+
+        Which two statements explain the problems? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration" }
+        body: |
+          ```text
+          router bgp 65001
+           aggregate-address 10.20.0.0 255.255.0.0 as-set summary-only
+          ```
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "`summary-only` suppresses the component that CE2 advertised, so CE2 rejects any aggregate that covers it" }
+        - id: b
+          text: { en: "CE2 drops the aggregate because the path contains AS 65002 inside the AS_SET" }
+        - id: c
+          text: { en: "CE2 drops the aggregate because it carries the ATOMIC_AGGREGATE attribute" }
+        - id: d
+          text: { en: "With `as-set`, a change in the component routes changes the aggregate's path, so R1 must withdraw and update it" }
+        - id: e
+          text: { en: "R1 removes the aggregate from its BGP table when any of its component routes is withdrawn" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With `as-set`, the aggregate's AS path includes an AS_SET of every AS in its components, here 65002 and 65003. BGP loop detection scans the full AS path, so CE2 finds its own AS and drops the aggregate. Because the AS_SET follows the components, every component flap changes the aggregate, which Cisco warns about: do not use `as-set` when aggregating many paths, because the route must be continually withdrawn and updated.
+      options:
+        a: { en: "`summary-only` only stops R1 from advertising the specific routes; no BGP rule makes a speaker reject an aggregate that covers its own prefix." }
+        c: { en: "ATOMIC_AGGREGATE marks an aggregate that lost path information, typically one built without `as-set`; it does not make a router drop the route." }
+        e: { en: "An aggregate stays in the BGP table as long as at least one more-specific route of the range is present, and R1 always keeps one." }
+    references:
+      - title: "Understand Route Aggregation in BGP"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/5441-aggregation.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.17.x (Catalyst 9300 Switches) - Configuring BGP [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-17/configuration_guide/rtng/b_1717_rtng_9300_cg/configuring_bgp.html
+
+  # ------------------------------------------------------------------ 7
+  - id: enarsi-qz-12-07
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Branch router R1 runs classic-mode EIGRP AS 100 and reaches the hub through GigabitEthernet0/0/1. Its LANs are the twelve subnets 10.8.0.0/24 through 10.8.11.0/24. Another branch uses 10.8.12.0/22 and is reached through the hub.
+
+        The hub must receive as few routes as possible for R1's LANs, and no route that R1 advertises may include any address of 10.8.12.0/22.
+
+        Which configuration on GigabitEthernet0/0/1 of R1 meets the requirements?
+    body:
+      options:
+        - id: a
+          text: { en: "`ip summary-address eigrp 100 10.8.0.0 255.255.240.0`" }
+        - id: b
+          text: { en: "`ip summary-address eigrp 100 10.8.0.0 255.255.248.0` and `ip summary-address eigrp 100 10.8.8.0 255.255.248.0`" }
+        - id: c
+          text: { en: "`ip summary-address eigrp 100 10.8.0.0 255.255.252.0`, `ip summary-address eigrp 100 10.8.4.0 255.255.252.0` and `ip summary-address eigrp 100 10.8.8.0 255.255.252.0`" }
+        - id: d
+          text: { en: "`ip summary-address eigrp 100 10.8.0.0 255.255.248.0` and `ip summary-address eigrp 100 10.8.8.0 255.255.252.0`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          10.8.0.0/21 covers 10.8.0.0 to 10.8.7.255 (eight subnets) and 10.8.8.0/22 covers 10.8.8.0 to 10.8.11.255 (four subnets): two summaries for twelve subnets, none reaching 10.8.12.0. A single summary is impossible, because the smallest block that contains all twelve subnets is 10.8.0.0/20, which also contains 10.8.12.0/22. R1 advertises each summary out of GigabitEthernet0/0/1, suppresses the components there and installs a discard route to Null0 for each.
+      options:
+        a: { en: "10.8.0.0/20 runs from 10.8.0.0 to 10.8.15.255, so it includes the other branch's 10.8.12.0/22." }
+        b: { en: "The first summary is right, but 10.8.8.0/21 runs from 10.8.8.0 to 10.8.15.255 and includes 10.8.12.0/22." }
+        c: { en: "Three /22 summaries cover the twelve subnets exactly, but the hub receives three routes where two are enough." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-enhanced-igrp.html
+      - title: "Understand and Use the Enhanced Interior Gateway Routing Protocol"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/16406-eigrp-toc.html
+
+  # ------------------------------------------------------------------ 8
+  - id: enarsi-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        R1 redistributes EIGRP AS 100 into OSPF. Routes of the server range 10.20.0.0/16 must enter OSPF as type 1 external routes, and all other routes unchanged. To standardize on prefix lists, an engineer replaced the standard ACL of the route map with a prefix list, as shown in the exhibit.
+
+        R1's EIGRP routes in the server range are 10.20.4.0/24, 10.20.8.0/22, 10.20.9.64/26 and the loopbacks 10.20.255.1/32 and 10.20.255.2/32. They all entered OSPF as type 1 before the change; now they all enter as type 2.
+
+        Which prefix list entry restores the previous behavior for these routes and for any future route of the server range?
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration, before and after the change" }
+        body: |
+          ```text
+          ! Before
+          access-list 10 permit 10.20.0.0 0.0.255.255
+          route-map EIGRP-TO-OSPF permit 10
+           match ip address 10
+           set metric-type type-1
+          route-map EIGRP-TO-OSPF permit 20
+          !
+          ! After
+          ip prefix-list SRV seq 5 permit 10.20.0.0/16
+          route-map EIGRP-TO-OSPF permit 10
+           match ip address prefix-list SRV
+           set metric-type type-1
+          route-map EIGRP-TO-OSPF permit 20
+          ```
+    body:
+      options:
+        - { id: a, text: "ip prefix-list SRV seq 5 permit 10.20.0.0/16 le 24" }
+        - { id: b, text: "ip prefix-list SRV seq 5 permit 10.20.0.0/16 ge 24 le 32" }
+        - { id: c, text: "ip prefix-list SRV seq 5 permit 10.20.0.0/16 le 32" }
+        - { id: d, text: "ip prefix-list SRV seq 5 permit 0.0.0.0/0 le 32" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In a redistribution route map, a standard ACL matches the destination network address only, so `10.20.0.0 0.0.255.255` matched every route of the range, whatever its length. A prefix list also checks the length: without `ge` or `le`, it matches 10.20.0.0/16 exactly, so no route matched sequence 10 and all fell to the empty `permit 20`. `le 32` matches the /16 and every longer prefix inside it, as the ACL did.
+      options:
+        a: { en: "`le 24` stops at /24, so 10.20.9.64/26 and the /32 loopbacks would stay type 2." }
+        b: { en: "`ge 24` starts at /24, so 10.20.8.0/22, and any future route shorter than /24, would stay type 2." }
+        d: { en: "`0.0.0.0/0 le 32` matches every route, so all EIGRP routes, not only the server range, would become type 1." }
+    references:
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - Configuring IP Routing Protocol-Independent Features [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iri-ip-prot-indep-0.html
+      - title: "IP Routing Configuration Guide, Cisco IOS XE 17.17.x (Catalyst 9300 Switches) - Configuring BGP [Cisco Catalyst 9300 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-17/configuration_guide/rtng/b_1717_rtng_9300_cg/configuring_bgp.html
+
+  # ------------------------------------------------------------------ 9
+  - id: enarsi-qz-12-09
+    objective: "1.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        R2 is the ABR between area 0 and area 1. Area 1 uses 10.1.0.0/24 through 10.1.31.0/24; the rest of 10.1.0.0/16 is unused. R1, in area 0, originates a default route into OSPF, which R2 installs through R1. During a cleanup, R2 received the configuration in the exhibit.
+
+        Since then, a traceroute from area 0 to 10.1.200.5 shows R1 and R2 answering in turn until the TTL expires. Area 0 must keep receiving only the 10.1.0.0/16 summary for area 1, and R2 must keep its default route.
+
+        Which two changes on R2 each stop the loop? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "R2 configuration" }
+        body: |
+          ```text
+          R2# show running-config | section router ospf
+          router ospf 1
+           router-id 10.255.0.2
+           no discard-route internal
+           area 1 range 10.1.0.0 255.255.0.0
+           network 10.0.12.0 0.0.0.3 area 0
+           network 10.1.0.0 0.0.255.255 area 1
+          ```
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Under `router ospf 1`, enter `discard-route internal`" }
+        - id: b
+          text: { en: "Under `router ospf 1`, enter `discard-route external`" }
+        - id: c
+          text: { en: "In global configuration, enter `ip route 10.1.0.0 255.255.0.0 Null0`" }
+        - id: d
+          text: { en: "Under `router ospf 1`, replace the range with `area 1 range 10.1.0.0 255.255.0.0 not-advertise`" }
+        - id: e
+          text: { en: "Under `router ospf 1`, replace the range with `area 1 range 10.1.0.0 255.255.224.0`" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The discard route of an `area range` points the unused part of the summary to Null0; `no discard-route internal` removed it. R1 sends 10.1.200.5 to R2 through the summary, and R2, with no more specific route, follows its default route back to R1. Restoring the internal discard route, or adding an equivalent static route to Null0 that is not redistributed, makes R2 drop that traffic, while its area 1 subnets still win by longest match.
+      options:
+        b: { en: "The external discard route belongs to `summary-address` on an ASBR; R2's summary comes from `area range`, so the loop stays." }
+        d: { en: "`not-advertise` suppresses the summary and its components, so area 0 would lose every route to area 1." }
+        e: { en: "A 10.1.0.0/19 range would end this loop, but area 0 would no longer receive the required 10.1.0.0/16 summary." }
+    references:
+      - title: "Cisco IOS IP Routing: OSPF Command Reference - OSPF Commands: A through ip ospf demand-circuit [Support]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/command/iro-cr-book/ospf-a1.html
+
+  # ------------------------------------------------------------------ 10
+  - id: enarsi-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        R1 redistributes EIGRP AS 100 into OSPF with the configuration in the exhibit. Each EIGRP route on the right is in R1's routing table with the tag shown.
+
+        Drag the result on the left to each route on the right. Each result can be used once, more than once, or not at all.
+    exhibits:
+      - id: cfg
+        title: { en: "R1 configuration" }
+        body: |
+          ```text
+          ip prefix-list DC seq 5 permit 10.30.0.0/16 le 24
+          ip prefix-list LAB seq 5 permit 10.99.0.0/16 le 32
+          !
+          route-map EIGRP-TO-OSPF deny 10
+           match ip address prefix-list LAB
+          route-map EIGRP-TO-OSPF permit 20
+           match ip address prefix-list DC
+           match tag 200
+           set metric-type type-1
+          route-map EIGRP-TO-OSPF permit 30
+           match ip address prefix-list DC
+           set tag 30
+          !
+          router ospf 1
+           redistribute eigrp 100 subnets route-map EIGRP-TO-OSPF
+          ```
+    body:
+      reuse: true
+      items:
+        - { id: none, text: { en: "Not redistributed" } }
+        - { id: e1, text: { en: "Type 1 external route" } }
+        - { id: e1t30, text: { en: "Type 1 external route with tag 30" } }
+        - { id: e2t30, text: { en: "Type 2 external route with tag 30" } }
+        - { id: e2, text: { en: "Type 2 external route, no attribute set by the route map" } }
+      targets:
+        - { id: t1, text: { en: "10.99.4.0/24, no tag" } }
+        - { id: t2, text: { en: "10.30.8.0/24, tag 200" } }
+        - { id: t3, text: { en: "10.30.9.0/24, tag 100" } }
+        - { id: t4, text: { en: "10.30.10.128/25, tag 200" } }
+    answer:
+      mapping: { t1: none, t2: e1, t3: e2t30, t4: none }
+    explanation:
+      correct:
+        en: |
+          10.99.4.0/24 is permitted by prefix list LAB, so it matches the `deny 10` entry and is not redistributed. 10.30.8.0/24 with tag 200 satisfies both match commands of sequence 20 (they are ANDed), so it becomes type 1 and evaluation stops. 10.30.9.0/24 fails `match tag 200`, falls to sequence 30 and gets tag 30 with the default type 2. 10.30.10.128/25 is longer than the `le 24` of prefix list DC, so it matches no entry and the implicit deny drops it, whatever its tag.
+      options:
+        e1t30: { en: "Evaluation stops at the first matching entry: a route that matches sequence 20 never reaches the `set tag 30` of sequence 30." }
+        e2: { en: "Every route that reaches the end of the route map without a match is denied; there is no empty permit entry that passes routes unchanged." }
+    references:
+      - title: "Configure Route Maps Applied with Redistribution Command"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/49111-route-map-bestp.html
+      - title: "Cisco IOS IP Routing: Protocol-Independent Command Reference - IP Routing Protocol-Independent Commands: S through T [Cisco IOS XE 17]"
+        url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html
