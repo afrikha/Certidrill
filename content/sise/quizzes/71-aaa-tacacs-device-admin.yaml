@@ -216,7 +216,7 @@ questions:
       en: |
         Help desk user hd1 is an internal user in Cisco ISE 3.5 with a login password and a separate enable password. The help desk TACACS profile has Default Privilege 1 and Maximum Privilege 7, and a few troubleshooting commands are assigned to level 7 on SW1. SW1 uses the AAA configuration in the exhibit, and ISE-PSN1 in the server group ISE-TAC is reachable. hd1 logs in over SSH and lands at the `SW1>` prompt.
 
-        Which statement describes what happens when hd1 tries to raise the privilege level?
+        What must hd1 do to run the level-7 troubleshooting commands?
     exhibits:
       - id: aaa
         title: { en: "SW1 AAA configuration (excerpt)" }
@@ -229,19 +229,19 @@ questions:
           ```
     body:
       options:
-        - { id: a, text: { en: "`enable` with the enable password succeeds, and ISE lowers the session to level 7, the Maximum Privilege of the profile." } }
-        - { id: b, text: { en: "`enable` with the enable password is refused by ISE, and SW1 then checks its local enable secret and grants level 15." } }
-        - { id: c, text: { en: "`enable 7` succeeds only with the login password, because ISE checks the login password for the enable requests of internal users." } }
-        - { id: d, text: { en: "`enable` with the enable password fails, because it asks for level 15, above the Maximum Privilege; `enable 7` with it succeeds." } }
-    answer: { optionId: d }
+        - { id: a, text: { en: "Nothing: the Maximum Privilege of the profile places the session at level 7 as soon as hd1 logs in." } }
+        - { id: b, text: { en: "Enter `enable 7` and give the login password, because ISE checks the login password for the enable requests of every user." } }
+        - { id: c, text: { en: "Enter `enable 7` and give the enable password defined for hd1 in Cisco ISE." } }
+        - { id: d, text: { en: "Enter `enable 7` and give the local enable secret of SW1, because the enable method list ends with `enable`." } }
+    answer: { optionId: c }
     explanation:
       correct:
         en: |
-          `enable` without a level asks for privileged EXEC, level 15, and `enable 7` asks for level 7. SW1 sends each request to ISE as an enable authentication, which ISE checks against the internal user's separate enable password and the profile's Maximum Privilege, the highest level enable authentication can grant. Level 15 is above 7 and is refused; level 7 is within the limit and succeeds with the enable password.
+          `enable 7` asks for privilege level 7. With `aaa authentication enable default group ISE-TAC enable`, SW1 sends this request to ISE as an enable authentication. Cisco ISE validates the enable authentication of a user authenticated with an internal identity store with the separate enable password, and the profile's Maximum Privilege (7) is the highest level that enable authentication can reach, so level 7 is within it.
       options:
-        a: { en: "An enable authentication only passes or fails: the server does not return a lower level. A request for level 15 is refused, not reduced." }
-        b: { en: "The `enable` method is tried only when ISE does not respond. A refusal from ISE stops the method list." }
-        c: { en: "Cisco ISE validates the enable request of an internal user with the separate enable password. The login password is used for enable only with external identity stores." }
+        a: { en: "The login level is the Default Privilege (1), which is why hd1 lands at `SW1>`. Maximum Privilege only caps what enable authentication can reach." }
+        b: { en: "Cisco ISE uses the login password for enable only for users authenticated with external identity stores; internal users have a separate enable password." }
+        d: { en: "The `enable` method is tried only when ISE does not respond. Here ISE-PSN1 is reachable, so ISE handles the enable request." }
     references:
       - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Device Administration [Cisco Identity Services Engine] - Cisco"
         url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_device_admin.html
@@ -308,7 +308,7 @@ questions:
     type: ordering
     stem:
       en: |
-        SW1 uses ISE1 for TACACS+ login authentication, EXEC authorization, command authorization at levels 1 and 15, and start-stop EXEC accounting. Command accounting is not configured. Administrator netops1 connects to SW1 over SSH, lands at `SW1#` thanks to the TACACS profile, runs `show running-config` once, and then closes the SSH client, which ends the session.
+        SW1 uses ISE1 for TACACS+ login authentication, EXEC authorization, command authorization at levels 1 and 15, and stop-only EXEC accounting. Command accounting is not configured. Administrator netops1 connects to SW1 over SSH, lands at `SW1#` thanks to the TACACS profile, runs `show running-config`, then `show ip interface brief`, and then closes the SSH client, which ends the session.
 
         Which five TACACS+ exchanges take place, and in which order? To answer, move the appropriate exchanges from the list to the answer area and arrange them in the correct order.
     body:
@@ -320,21 +320,23 @@ questions:
         - { id: acctstop, text: { en: "SW1 sends an accounting REQUEST with the STOP flag for the EXEC session." } }
         - { id: push, text: { en: "ISE1 sends SW1 the command sets of the authorization rule so that SW1 checks commands itself." } }
         - { id: execauthz, text: { en: "SW1 sends an authorization REQUEST with `service=shell` and an empty `cmd`; ISE1 returns `priv-lvl=15`." } }
-        - { id: cmdauthz, text: { en: "SW1 sends an authorization REQUEST with `cmd=show` and `cmd-arg=running-config`; ISE1 permits it." } }
+        - { id: cmdauthz1, text: { en: "SW1 sends an authorization REQUEST with `cmd=show` and the argument `running-config`; ISE1 permits it." } }
+        - { id: cmdauthz2, text: { en: "SW1 sends an authorization REQUEST with `cmd=show` and the arguments `ip interface brief`; ISE1 permits it." } }
     answer:
-      sequence: [authen, execauthz, acctstart, cmdauthz, acctstop]
+      sequence: [authen, execauthz, cmdauthz1, cmdauthz2, acctstop]
     explanation:
       correct:
         en: |
-          TACACS+ keeps authentication, authorization and accounting in separate sessions. After the authentication passes, SW1 asks for session-based shell authorization (empty `cmd`), which returns the privilege level, and the EXEC session can start; start-stop EXEC accounting sends its START record at the beginning of that session. Each command then gets its own command-based authorization request before it runs, and the STOP record is sent when the EXEC session ends.
+          TACACS+ keeps authentication, authorization and accounting in separate sessions. After the authentication passes, SW1 asks for session-based shell authorization (empty `cmd`), which returns the privilege level that places netops1 at `SW1#`. Each command then gets its own command-based authorization request before it runs, in the order the commands are typed. With stop-only EXEC accounting, SW1 sends a single accounting record, with the STOP flag, at the end of the EXEC session.
       options:
+        acctstart: { en: "The stop-only keyword sends only a stop record at the end of the process; a START record needs start-stop." }
         cmdacct: { en: "Command accounting is not configured, so no record is sent for the command. Authorizing a command does not create an accounting record." }
         push: { en: "The server never pushes command sets to the device: the command sets stay in ISE, and the device asks for each command in a client-initiated authorization request." }
     references:
       - title: "RFC 8907: The Terminal Access Controller Access-Control System Plus (TACACS+) Protocol"
         url: https://www.rfc-editor.org/rfc/rfc8907.html
-      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring TACACS+ [Cisco Catalyst 9300 Series Switches] - Cisco"
-        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_tacacs_.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Accounting [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_accounting.html
 
   # ------------------------------------------------------------------ 10
   - id: sise-qz-71-10

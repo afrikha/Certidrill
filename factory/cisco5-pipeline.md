@@ -87,6 +87,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | FIX-sise-bank-devadmin | done: 16 of 68 questions changed (TLS port question rests on ISE 6049 vs IOS XE 17.18 client 2083, three RFC-only answers now cite Cisco pages, a duplicated distractor and an unconfirmed local-fallback option replaced), validate 0 problems, all draft |
 | FIX-sise-bank-compliance | done: 20 of 68 questions changed (3 rewritten on a new decision), validate 0 problems, all draft; SISE bank correction complete |
 | FIX-sise-course-1 | done: chapters 11, 12, 21-25 and quizzes 21, 23, 24, 25 corrected (00 and quizzes 11, 12, 22 unchanged); checks 0 problems, all quiz questions draft; quiz 23 Q5 rewritten (human review) |
+| FIX-sise-course-3 | ch 52, 53, 61, 62, 63, 71 + quiz 51 Q10, 62 Q6/Q8/Q10, 71 Q7/Q9; 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.

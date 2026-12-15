@@ -16,7 +16,7 @@ The Work Center is a shortcut to the same objects found under Policy or Administ
 
 Reports are under Operations > Reports > Endpoints and Users (Posture Assessment by Endpoint...), events in Operations > Live Logs.
 
-Several features of the 3.5 guide arrived in patches and are not exam content: continuous reassessment (patch 3), posture policy export and import (patch 4), sessionless posture (patch 5) and the Min/Max grace period setting (patch 1).
+Several 3.5 guide features arrived in patches and are not exam content: continuous reassessment (patch 3), posture policy export and import (patch 4), sessionless posture and the lease extension after a compliant reassessment (patch 5), and the Min/Max grace period setting (patch 1).
 
 <!-- section: general-settings | objectives: 6.3.1 -->
 ## General settings, timers and the posture lease
@@ -48,7 +48,7 @@ Periodic reassessment (PRA) is configured under Administration > System > Settin
 | Interval | Default 240 minutes; 60 to 1440 |
 | Grace time | 5 to 60 minutes; only with Remediate |
 
-Each PRA configuration has its own user identity groups (two cannot share one), and a configuration that uses **Any** blocks all others until it is changed or deleted. If PRA fails on a mandatory requirement, the RADIUS session is cleared and a new one must start for posture to run again; an optional requirement lets the user Continue. A PRA failure also resets the posture lease. PRA is not supported during PSN failover: enable rescan on the client or use the posture lease. Agentless posture has no PRA.
+Each PRA configuration has its own user identity groups (two cannot share one), and a configuration that uses **Any** blocks all others until it is changed or deleted. With Remediate, an ignored failure of a mandatory requirement clears the RADIUS session, and a new one must start for posture to run again; an optional requirement lets the user Continue. In the base 3.5 wording, a failed PRA makes the endpoint noncompliant and "the posture lease is reset". PRA is not supported during PSN failover: enable rescan on the client or use the posture lease. Agentless posture has no PRA.
 
 The **acceptable use policy** (Administration > System > Settings > Posture > Acceptable Use Policy) shows a link to the network-usage terms after successful posture: **Show AUP to Agent users** (Windows only), with either a URL or an uploaded `.zip` whose top level holds `index.html`. Each AUP configuration needs a unique user identity group or combination (same **Any** rule as PRA); ISE uses the first matched group. The posture AUP does not apply to guest flows, agentless posture or devices in a grace period.
 

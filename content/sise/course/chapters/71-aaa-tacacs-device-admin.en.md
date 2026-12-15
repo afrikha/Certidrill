@@ -12,7 +12,7 @@ Topic 7.1 asks you to describe the AAA protocols, RADIUS and TACACS+, and topic 
 | Per-command control | Cisco's RADIUS implementation does not support command accounting | Command authorization (one request per command) and command accounting |
 | Typical ISE use | Network access: 802.1X, MAB, web authentication, VPN | Device administration: logins to network devices and the commands typed |
 
-Separate exchanges let a device authorize and account for **individual commands**. RFC 8907 calls the body protection **obfuscation**, not encryption: it does not meet modern standards for integrity or privacy. Cisco IOS XE documentation still says TACACS+ exchanges are "encrypted"; the ISE 3.5 guide notes that RADIUS and TACACS+ rely on MD5 and offers IPsec between the network device and ISE for stronger protection. ISE 3.5 can also run **TACACS+ over TLS 1.3** (default port 6049), which IOS XE 17.18.1 and later support as a client.
+RFC 8907 calls the body protection **obfuscation**, not encryption: it does not meet modern standards for integrity or privacy. Cisco IOS XE documentation still says TACACS+ exchanges are "encrypted"; the ISE 3.5 guide notes that RADIUS and TACACS+ rely on MD5 and offers IPsec between the network device and ISE for stronger protection. ISE 3.5 also accepts **TACACS+ over TLS** (TLS 1.3, RFC 9887) on port **6049**; the IOS XE 17.18 client (`tls` under `tacacs server`) defaults to port **2083**, so Cisco's example sets `tls port 6049` on the device.
 
 > **Exam trap.** "Encrypts the entire payload" is the classic TACACS+ answer in a RADIUS versus TACACS+ comparison, and "encrypts only the password" is RADIUS. The RFC 8907 nuance (obfuscation, not real encryption) is why TACACS+ belongs on a protected management network or over TLS.
 
@@ -148,7 +148,7 @@ Work Centers > Device Administration > Settings holds the connection settings (t
 <!-- section: key-points -->
 ## Key points
 
-- RADIUS: UDP 1812/1813, password hidden, authentication and authorization combined. TACACS+: TCP 49, body obfuscated, separate exchanges, per-command authorization and accounting; TLS 1.3 on port 6049 in ISE 3.5.
+- RADIUS: UDP 1812/1813, password hidden, authentication and authorization combined. TACACS+: TCP 49, body obfuscated, separate exchanges, per-command authorization and accounting; over TLS, ISE listens on 6049 while the IOS XE client defaults to 2083.
 - Shell login sends an empty `cmd`; command authorization sends one request per command; `=` mandatory, `*` optional.
 - ISE: Device Administration license, Device Admin Service enabled per PSN, TACACS settings and secret on the device, one shell profile plus command sets per rule.
 - Default Privilege at login, Maximum Privilege for enable; first match per set, Deny Always beats everything.

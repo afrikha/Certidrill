@@ -45,7 +45,7 @@ The global setting (Administration > System > Settings > Client Provisioning) de
 <!-- section: authorization-byod | objectives: 5.2.1 -->
 ## Authorization profiles and rules
 
-The redirect for onboarding is set in an authorization profile: under Common Tasks, **Web Redirection (CWA, MDM, NSP, CPP)**, type **Native Supplicant Provisioning**, the **redirect ACL name** as it exists on the NAD, and the BYOD portal. A full-access profile then gives the employee VLAN, downloadable ACL or SGT. ISE ships the `NSP_Onboard` profile, used by its default onboarding rule.
+The redirect for onboarding is set in an authorization profile: under Common Tasks, **Web Redirection** (the 3.5 guide writes it "(CWA, MDM, NSP, CPP)" in most procedures and "(CWA, DRW, MDM, NSP, CPP)" in its Common Tasks field list), type **Native Supplicant Provisioning**, the **redirect ACL name** as it exists on the NAD, and the BYOD portal. A full-access profile then gives the employee VLAN, downloadable ACL or SGT. ISE ships the `NSP_Onboard` profile, used by its default onboarding rule.
 
 The default policy set contains two BYOD rules, **disabled by default**:
 
@@ -102,7 +102,7 @@ WLC1(config-wireless-policy)# no shutdown
 
 The WLAN and the policy profile are tied by a policy tag (`wireless tag policy`, then `wlan CORP-BYOD policy BYOD-POLICY`) assigned to the access points. For a dual SSID, the provisioning WLAN is open with MAC filtering (`mac-filtering ISE-AUTHZ`, `no security wpa`), so that the controller sends MAB requests to ISE.
 
-The redirect ACL must be **predefined on the controller** (and on the access point for FlexConnect local switching): ISE sends only its name. On the 9800, a `deny` entry means "do not redirect, let it pass" and a `permit` entry means "send to the control plane for redirection":
+The redirect ACL must be **predefined on the controller** (and on the access point for FlexConnect local switching): ISE sends only its name. On the 9800, a `deny` entry means "do not redirect, let it pass" and a `permit` entry means "send to the control plane for redirection". The redirection needs the controller to listen for HTTP on port 80: enable `ip http server` globally, or `webauth-http-enable` under the web authentication parameter map (Cisco tech note on CWA with the 9800). Redirecting HTTPS URLs needs `intercept-https-enable` in the parameter map, which Cisco does not recommend (CPU load, certificate errors); the ACL below redirects TCP 80 only:
 
 ```text
 WLC1(config)# ip access-list extended BYOD-REDIRECT
@@ -150,7 +150,7 @@ Expected Live Logs sequence: an Access-Accept carrying the redirect URL and redi
 | EAP-TLS rejected after provisioning | EAP-TLS not allowed, no certificate authentication profile in the sequence, Endpoint Sub CA chain incomplete or CA service down |
 | Device matches the onboarding rule again after EAP-TLS | Rule order: the EAP-TLS rule is below a rule that matches every 802.1X session |
 | Android cannot install the wizard | ACL does not allow Google Play; use the Google variants of the profiles |
-| Registered Android device rejected by `Employee_EAP-TLS` | Random MAC address: `MAC_in_SAN` fails |
+| Registered Android 10 device rejected by `Employee_EAP-TLS` | Random MAC address per connection profile: remove `BYOD_is_Registered` and `MAC_in_SAN` from the rule for Android clients |
 
 <!-- section: key-points -->
 ## Key points
@@ -159,5 +159,5 @@ Expected Live Logs sequence: an Access-Accept carrying the redirect URL and redi
 - Native supplicant profile: SSID, WPA or WPA2, PEAP or EAP-TLS, certificate template; Android EST or SCEP; iOS hidden-network option only for hidden networks.
 - Client provisioning: Windows and macOS need a Config Wizard plus a Wizard Profile; iOS and Android only the profile.
 - Default rules `Employee_Onboarding` (MSCHAPv2 → `NSP_Onboard`) and `Employee_EAP-TLS` (registered, EAP-TLS, `MAC_in_SAN` → `PermitAccess`) are disabled by default; first match decides.
-- 9800: `aaa-override` and `nac` in the policy profile, CoA with `aaa server radius dynamic-author`, redirect ACL predefined (deny = not redirected).
+- 9800: `aaa-override` and `nac` in the policy profile, CoA with `aaa server radius dynamic-author`, HTTP enabled for the redirect (`ip http server` or `webauth-http-enable`), redirect ACL predefined (deny = not redirected).
 - Switch: CoA, `ip http server`, locally defined redirect ACL (permit = redirect), device tracking; HTTPS interception for the CWA redirect is not supported.

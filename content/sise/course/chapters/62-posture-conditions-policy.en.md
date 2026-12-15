@@ -12,7 +12,7 @@ Topic 6.2 is the configuration core of endpoint compliance in Cisco ISE 3.5: con
 | Client provisioning | Resources (agent, compliance module, profiles) and the policy that assigns them | Policy > Policy Elements > Results > Client Provisioning > Resources; Policy > Client Provisioning |
 | Authorization | One result per posture status | Policy > Policy Elements > Results > Authorization; Policy > Policy Sets |
 
-The administrator guide's agent workflow: agent profile, agent configuration, client provisioning policy, optional custom conditions, remediations and requirements, posture policy, client provisioning policy, authorization profile, authorization policies; the user then downloads the agent from the Client Provisioning portal.
+The guide's agent workflow: agent profile, agent configuration, client provisioning policy, optional custom conditions, remediations and requirements, posture policy, client provisioning policy, authorization profile and policies; the user then downloads the agent from the Client Provisioning portal.
 
 After the initial posture update, ISE creates **Cisco-defined** conditions, simple ones prefixed `pc_` and compound ones `pr_`; they cannot be edited or deleted. Default posture policies, requirements and remediations are created only once, at the initial update: deleted ones are not recreated.
 
@@ -23,7 +23,7 @@ After the initial posture update, ISE creates **Cisco-defined** conditions, simp
 
 | Condition | Checks and key settings |
 | --- | --- |
-| File | FileExistence, FileDate (including "Within" the last 1 to 300 days), FileVersion (Windows), CRC32, SHA-256, PropertyList (macOS); Windows paths such as ABSOLUTE_PATH, SYSTEM_32, SYSTEM_PROGRAMS, USER_PROFILE; Root or Home on macOS and Linux |
+| File | FileExistence, FileDate (including "Within" the last 1 to 300 days), FileVersion (Windows), CRC32, SHA-256, PropertyList (macOS); Windows paths ABSOLUTE_PATH, SYSTEM_32, SYSTEM_DRIVE, SYSTEM_PROGRAMS, SYSTEM_ROOT, USER_DESKTOP, USER_PROFILE (agentless posture: not the last two); Root or Home on macOS and Linux |
 | Registry | Existence or value of a Windows key (Number, String, Version) |
 | Application | Check By Process (Running, Not Running) or Application (Installed, Running; by name or OPSWAT category); Process only on Linux |
 | Service | Windows service Running or Not Running; macOS Daemon, User Agent, or Daemon or User Agent |
@@ -37,10 +37,10 @@ After the initial posture update, ISE creates **Cisco-defined** conditions, simp
 | Firewall | Firewall product running (Enabled); the default firewall conditions are disabled by default |
 | Hardware attributes | Predefined `Hardware_Attributes_Check`, compliance module 4.x |
 | External data source | Endpoint UDID matched in Active Directory (the only source) |
-| Script | PowerShell on Windows, shell on macOS and Linux; timeout 1 to 300 seconds; Pass or Fail on error or timeout; Administrator/Root or Logged-in User |
+| Script | PowerShell on Windows, shell on macOS and Linux; timeout 1 to 300 seconds; Pass or Fail on error or timeout; Administrator/Root or Logged-in User (agentless posture always runs it as Administrator, the temporal agent as the logged-in user) |
 | osquery | Compliance (rules, Match All or Match Any) or Visibility (attributes for reports); Linux tables `rpm_packages`, `system_info`, `os_version`; compliance module 4.3.3394 and Secure Client 5.1.7 or later |
 
-An antimalware **Definition** check compares the client with the latest definition version ISE learned from posture updates, or allows definitions a number of days older (default 0) than the product's latest file date or the current system date. A script passes on exit code 0 and fails above 0; the agent runs it only if the ISE certificate fingerprint is trusted in `AnyConnectLocalPolicy.xml` (not checked for the temporal agent and agentless posture). Windows osquery support came in a 3.5 patch: keep osquery to Linux for the exam.
+An antimalware **Definition** check compares the client with the latest definition version ISE learned from posture updates, or allows definitions a number of days older (default 0) than the product's latest file date or the current system date. A script passes on exit code 0 and fails above 0; the agent runs it only if the ISE certificate fingerprint is trusted in `AnyConnectLocalPolicy.xml` (not checked for the temporal agent and agentless posture). The osquery condition is a base 3.5 feature; Windows support for it came in 3.5 patch 5, so keep osquery to Linux for the exam.
 
 | Compliance module | Conditions |
 | --- | --- |
@@ -66,7 +66,7 @@ An antimalware **Definition** check compares the client with the latest definiti
 
 **Message Text Only** in a requirement informs the user without any action; it is the only remediation of the temporal agent, and Agent Stealth greys out manual remediation.
 
-A **requirement** has a name, operating systems, a compliance module (4.x or later, 3.x or earlier, Any Version), a posture type (Agent, Agent Stealth, Temporal Agent, or agentless), conditions and remediations. Posture-type limits bite here: the temporal agent needs compliance module 4.x, sees only the Installation patch check and has no disk encryption Encryption check; agentless has no remediation and no Enabled or Up To Date patch checks; a disk encryption condition needs the ISE posture agent.
+A **requirement** has a name, operating systems, a compliance module (4.x or later, 3.x or earlier, Any Version), a posture type (Agent, Agent Stealth, Temporal Agent, or agentless), conditions and remediations. Posture-type limits bite here: the temporal agent needs compliance module 4.x, sees only the Installation patch check and has no disk encryption Encryption check; agentless has no remediation, no Enabled or Up To Date patch checks and no location-based disk encryption check.
 
 Each requirement is used in the policy as:
 
@@ -88,7 +88,7 @@ The rule's **Policy Options** set the **grace period**: disabled by default, 1 t
 
 Dictionary conditions created in the posture policy are not offered in authorization policies, and a client provisioning or posture rule that uses a certificate attribute needs an authorization rule using the **same** attribute.
 
-> **Exam trap.** The posture type in the rule must match the agent: the profile pushed by client provisioning sets Agent, Agent Stealth or Temporal Agent, and the agent reports it so ISE can match the rule. An endpoint with no matching posture policy may stay Unknown.
+> **Exam trap.** The posture type in the rule must match the agent: the profile pushed by client provisioning sets the mode, the agent reports it in its initial posture request, and ISE matches the policy on that mode. Cisco's stealth workflow therefore creates both the requirement and the posture policy rule with posture type Agent Stealth.
 
 <!-- section: client-provisioning | objectives: 6.2.1 -->
 ## Client provisioning
@@ -103,7 +103,7 @@ Settings (Administration > System > Settings > Client Provisioning, or Work Cent
 | Agent Configuration | Agent package plus compliance module, modules to install (ISE Posture, VPN, Network Access Manager...) and their profiles |
 | Native Supplicant Profile | Supplicant settings for personal devices |
 
-**Client provisioning policy** rules have a **Behavior** (Enable, Disable, Monitor), identity groups, operating systems, other conditions and a result. Cisco recommends rules for one operating system be mutually exclusive. A computer's result is an agent configuration: agent, **Is Upgrade Mandatory** (only for the agent; profile, compliance module and customization updates are always mandatory), profile, compliance module. Windows on ARM64 needs its own package and policy, without temporal or agentless posture.
+**Client provisioning policy** rules have a **Behavior** (Enable, Disable, Monitor), identity groups, operating systems, other conditions and a result. An endpoint is matched against the rules **sequentially, top to bottom**: a broader rule placed above a specific one (for example an ARM64 rule) matches first. A computer's result is an agent configuration: agent, **Is Upgrade Mandatory** (only for the agent; profile, compliance module and customization updates are always mandatory), profile, compliance module. Windows on ARM64 needs its own package and policy, without temporal or agentless posture.
 
 If no client provisioning policy matches a Windows or macOS endpoint, ISE applies the **Default Posture Status** (Compliant or NonCompliant), the setting also used for mobile devices that cannot run the agent.
 
@@ -112,7 +112,7 @@ If no client provisioning policy matches a Windows or macOS endpoint, ISE applie
 <!-- section: posture-authorization | objectives: 6.2.1 -->
 ## Authorization for posture
 
-One result per status, using `Session:PostureStatus` (library conditions `Compliance_Unknown_Devices`, `Non_Compliant_Devices`, `Compliant_Devices`): Unknown and NonCompliant are redirected or limited to remediation resources, Compliant gets full access (for example PermitAccess). The redirect profile uses **Web Redirection (CWA, MDM, NSP, CPP)** with **Client Provisioning (Posture)**, a redirect ACL and the portal; the switch receives the `url-redirect` and `url-redirect-acl` AV pairs. The switch ACL's deny entries are not redirected; a Cisco example exempts DNS, DHCP, the PSN portal and discovery ports and the remediation server:
+One result per status, using `Session:PostureStatus` (library conditions `Compliance_Unknown_Devices`, `Non_Compliant_Devices`, `Compliant_Devices`): Unknown and NonCompliant are redirected or limited to remediation resources, Compliant gets full access (for example PermitAccess). The redirect profile uses **Web Redirection (CWA, MDM, NSP, CPP)** with **Client Provisioning (Posture)**, a redirect ACL and the portal; the switch receives the `url-redirect` and `url-redirect-acl` AV pairs. The switch ACL's deny entries are not redirected; a Cisco posture example exempts DNS, DHCP, the PSN portal and discovery ports and the remediation server, then redirects web traffic:
 
 ```text
 SW1(config)# ip access-list extended ACL_POSTURE_REDIRECT
@@ -123,8 +123,9 @@ SW1(config-ext-nacl)# deny tcp any host 10.10.10.21 eq 8905
 SW1(config-ext-nacl)# deny udp any host 10.10.10.21 eq 8905
 SW1(config-ext-nacl)# deny ip any host 10.10.20.15
 SW1(config-ext-nacl)# permit tcp any any eq www
-SW1(config-ext-nacl)# permit tcp any any eq 443
 ```
+
+That Cisco example (an ISE 3.1 tech note) also permits TCP 443; the Catalyst 9300 IOS XE 17.15 guide says HTTPS interception for the central web authentication redirect is not supported, so this course redirects TCP 80 only.
 
 The switch also needs `aaa server radius dynamic-author` with the ISE nodes as clients, for the CoA after assessment.
 

@@ -42,11 +42,11 @@ The posture service classifies an endpoint as unknown, compliant or noncompliant
 
 | Status | Meaning in the 3.5 guide | Typical result |
 | --- | --- | --- |
-| Unknown | No matching posture policy, or a matching policy but no assessment reported yet | Redirect to client provisioning, limited access |
+| Unknown | No matching posture policy (the guide says "may be" Unknown), or a matching policy but no assessment reported yet | Redirect to client provisioning, limited access |
 | Compliant | A matching policy exists and the endpoint meets all its mandatory requirements | Privileged (full) access |
 | NonCompliant | A matching policy exists and the endpoint fails at least one mandatory requirement | Limited access to remediation resources |
 
-The library conditions are `Compliance_Unknown_Devices` (PostureStatus equals Unknown), `Compliant_Devices` (equals Compliant) and `Non_Compliant_Devices`. The default policy set ships three rules for them, **disabled by default**: `Unknown_Compliance_Redirect` and `Noncompliant_Devices_Redirect` (result `AnyConnect_Temporal_Onboard`) and `Compliant_Devices_Access` (result `PermitAccess`), each also requiring `Network_Access_Authentication_Passed`.
+The library conditions are `Compliance_Unknown_Devices` (PostureStatus equals Unknown), `Compliant_Devices` (equals Compliant) and `Non_Compliant_Devices`. The default policy set ships three rules for them, **disabled by default**: `Unknown_Compliance_Redirect` and `Noncompliant_Devices_Redirect` (result `AnyConnect_Temporal_Onboard` in the guide's default policy table; a later example in the same guide shows `Cisco_Temporal_Onboard`) and `Compliant_Devices_Access` (result `PermitAccess`), each also requiring `Network_Access_Authentication_Passed`.
 
 > **Exam trap.** The guide says an endpoint with **no** matching posture policy may be set to Unknown, not Compliant: an Unknown rule that redirects would then hold users who have no requirement at all. Give them a posture policy, or an authorization rule that does not test posture. The **Default Posture Status** setting (Compliant or Noncompliant) is what non-agent devices assume.
 
@@ -62,12 +62,12 @@ Two refinements keep compliant devices from being assessed at every connection:
 | --- | --- | --- | --- |
 | **Agent** | Secure Client ISE Posture module, stays on the client, interacts with the user | Yes | The full-featured, persistent option |
 | **Agent Stealth** | Stays on the client, runs as a service with no user interface | No manual remediation (needs user interaction) | Some conditions and remediations are grayed out in requirements |
-| **Temporal Agent** | Downloaded from the Client Provisioning portal, run, then removes itself after compliance processing | No custom remediation; message text only | Does not support the macOS daemon checks, patch management Up To Date and Enabled checks, or the disk encryption check; needs compliance module 4.x or later; no VLAN-controlled posture on macOS (use ACL-controlled posture) |
+| **Temporal Agent** | Downloaded from the Client Provisioning portal, run, then removes itself after compliance processing | No custom remediation; message text only | Does not support the macOS daemon checks, patch management Up To Date and Enabled checks, or the disk encryption Encryption check; needs compliance module 4.x or later; no VLAN-controlled posture on macOS (use ACL-controlled posture) |
 | **Agentless Posture** | ISE connects to the endpoint as an administrative user (PowerShell on TCP 5985 for Windows, SSH on TCP 22 for macOS), pushes and runs a plug-in | No remediation | No grace period, periodic reassessment or acceptable use policy; Windows 10 and 11 and listed macOS releases; the endpoint IP address must be in RADIUS accounting; no redirect ACL or CWA needed |
 
 Agentless posture is enabled in the authorization profile (a profile used only for it). ISE does not start the agentless flow on a re-authentication unless the NAD sends an Accounting Start. The **AMP Enabler** profile of client provisioning pushes endpoint protection software; it is not a posture check.
 
-> **Exam tip.** Match the requirement to the agent: "contractors, no permanent software" → temporal agent or agentless; "no pop-ups for users" → Agent Stealth; "remediate automatically and reassess during the session" → the persistent Agent; "disk encryption must be checked" → not the temporal agent.
+> **Exam tip.** Match the requirement to the agent: "contractors, no permanent software" → temporal agent or agentless; "no pop-ups for users" → Agent Stealth; "remediate automatically and reassess during the session" → the persistent Agent; "disk encryption must be checked" → not the temporal agent (no disk encryption Encryption check).
 
 <!-- section: compliance-module | objectives: 6.1.1 -->
 ## The compliance module
