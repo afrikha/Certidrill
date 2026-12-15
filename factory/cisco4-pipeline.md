@@ -123,6 +123,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-scor-bank-sse | 110 questions relues, 8 modifiées (dont scor-4a-sia-iot-decryption-sources : nouvelle réponse avec profil sans déchiffrement, pages 121155 et 120333) ; validate 0/0 sur scor-4 ; 98 titres de référence vérifiés |
 | QZ-scor-62 (quiz) | 10 questions (6.3.1 ×5, 6.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | FIX-scor-bank-concepts | 221 questions relues, 18 modifiées (9 titres OWASP, VTI multi-SA et fin de vie des crypto maps, baiting, PIN SAFE, 1 quasi-doublon réécrit) ; validate 0/0 sur scor-1 |
+| QZ-scor-64 (quiz) | 10 questions (6.6.1 ×5, 6.8.1 ×5 ; 5 single, 2 multi, 1 ordering, 2 dragdrop), check-quiz 0/0 ; les 27 quiz SCOR passent check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -313,3 +314,9 @@ Note de l'orchestrateur : l'agent a lu la page Secure Access des catégories de 
 - Termination-Action : RADIUS-Request garde la connectivité pendant la réauthentification, DEFAULT met fin à la session. La tâche commune Reauthentication d'ISE dit pourtant l'inverse pour RADIUS-Request (0).
 Le type de CoA d'une quarantaine ANC et le port CoA par défaut du switch ne sont pas documentés.
 - FIX-scor-bank-concepts : le nombre de PIN SAFE est contradictoire (6 dans le guide de présentation, 7 ailleurs) ; la question qui les nomme ne donne plus de liste fermée. Pour FIX-scor-course ch15 : ne pas fixer un nombre de PIN ; la phrase « Cisco n'a pas de guide d'architecture zero trust » est peut-être dépassée. Titres CISA (403) et DevNet non vérifiés.
+- QZ-scor-64 (pour FIX-scor-course ch64) :
+- Le chapitre appelle « risk modifiers » le multiplicateur ×1,5 pour un administrateur privilégié. Le guide RBA le classe sous les **risk factors** : garder « risk modifiers » pour les réglages de risque propres à chaque détection.
+- Triage agent : il n'écrase jamais la disposition fixée par un analyste et ne traite que les détections basées sur des événements activées pour le triage IA (à ajouter). Ses prérequis varient selon la version (8.5, 8.6, 8.9).
+- Ajouts possibles : fusion des incidents XDR (Closed: Merged) ; Run Workflows exige un workflow validé et une cible dans le groupe Automation.
+- La page du menu pivot XDR écrit « Secure Client », probablement pour Secure Endpoint.
+Pour la relecture humaine : chevauchements par combinaison avec les questions d'examen blanc scor-6b-vis-* et scor-6c-spl-*.
