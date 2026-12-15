@@ -1,0 +1,41 @@
+id: enarsi-1c-bfd-static-peer-no-bfd
+objective: "1.8.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    To detect failures of an ISP link faster, an engineer adds the configuration in the exhibit to R1. The ISP router at 198.51.100.1 is reachable with ping, but it is not configured for BFD.
+
+    What is the state of the route to 10.80.0.0/16 on R1?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      interface GigabitEthernet0/0/2
+       ip address 198.51.100.2 255.255.255.252
+       bfd interval 300 min_rx 300 multiplier 3
+      !
+      ip route static bfd GigabitEthernet0/0/2 198.51.100.1
+      ip route 10.80.0.0 255.255.0.0 GigabitEthernet0/0/2 198.51.100.1
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Installed; BFD starts monitoring the next hop only once the ISP router answers, and until then the route behaves as a plain static route" } }
+    - { id: b, text: { en: "Not installed, because the BFD session to 198.51.100.1 never comes up and R1 considers the gateway unreachable" } }
+    - { id: c, text: { en: "Installed with an administrative distance raised to 255 until the BFD session comes up" } }
+    - { id: d, text: { en: "Installed, and R1 checks the next hop with BFD echo packets alone, which need no configuration on the ISP router" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "With `ip route static bfd`, the static routes that use that interface and next hop depend on the BFD session: while the session is down, the gateway is treated as unreachable and the routes are not installed in the routing table. A BFD session forms only if BFD is configured on the peer, so the ISP router must run BFD too, or the BFD association must be removed."
+  options:
+    a: { en: "There is no plain-static fallback: a static route associated with BFD stays out of the routing table while its BFD session is down." }
+    c: { en: "BFD does not change the administrative distance; an AD of 255 would mean that the route is never used anyway." }
+    d: { en: "Echo mode runs only on an established session, and Cisco's asynchronous mode requires BFD on both peers." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Bidirectional Forwarding Detection [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/rtng/b_1718_rtng_9300_cg/configuring_bidirectional_forwarding_detection.html
+  - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - Bidirectional Forwarding Detection [Cisco IOS XE 26]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irb-bi-fwd-det-0.html

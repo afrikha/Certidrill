@@ -1,0 +1,48 @@
+id: enarsi-1c-vrf-route-target-no-bgp
+objective: "1.7.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 is a VRF-Lite router with VRFs SALES and SHARED and no BGP configuration. To let SALES users reach the printers connected to SHARED interfaces, an engineer adds the route-target statements shown in the exhibit. `show ip route vrf SALES` still shows no SHARED subnet.
+
+    Why?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      vrf definition SHARED
+       rd 65000:50
+       !
+       address-family ipv4
+        route-target export 65000:50
+       exit-address-family
+      !
+      vrf definition SALES
+       rd 65000:60
+       !
+       address-family ipv4
+        route-target import 65000:50
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The two VRFs need the same route distinguisher before routes can move between them" } }
+    - { id: b, text: { en: "Connected routes are never exported; only routes learned from an IGP inside the VRF carry route targets" } }
+    - { id: c, text: { en: "Route targets are BGP extended communities, so import and export do nothing without BGP" } }
+    - { id: d, text: { en: "The import must also be configured under the SHARED VRF, because route-target policies have to be symmetrical" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Route targets are encoded as BGP extended communities: export attaches them to routes that BGP advertises from a VRF, and import lets BGP install routes that carry a matching target into another VRF. With no BGP process, R1 attaches and evaluates nothing, so the configuration has no effect on the SALES table."
+  options:
+    a: { en: "The route distinguisher only makes VPN prefixes unique; equal RDs neither are required nor cause routes to be shared." }
+    b: { en: "With BGP, connected routes can be exported once BGP carries them (for example through redistribution); the real problem here is that no BGP runs at all." }
+    d: { en: "Import and export are independent: SALES needs only to import what SHARED exports, and this does not work without BGP anyway." }
+references:
+  - title: "RFC 4364: BGP/MPLS IP Virtual Private Networks (VPNs)"
+    url: https://www.rfc-editor.org/rfc/rfc4364.html
+  - title: "MPLS VPN VRF CLI for IPv4 and IPv6 VPNs [Support]"
+    url: https://www.cisco.com/en/US/docs/ios-xml/ios/mp_l3_vpns/configuration/15-2mt/mp-vpn-ipv4-ipv6.html
