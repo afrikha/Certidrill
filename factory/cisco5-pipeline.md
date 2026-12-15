@@ -40,6 +40,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-7a | done: 34 questions (7.1.1), single 25 / multi 6 / dragdrop 2 / ordering 1, 7 exhibits, validate 0 problems, all draft; 3 drafts overlapping 7b replaced; some answers rest on RFC 8907 alone |
 | C-dccor-2 | done: 14-vxlan-evpn, 15-packet-flow, 16-aci-fabric-access-policies, 17-aci-vmm-cloud-models (2199/2098/1998/1789 words); check-cert 0 problems in these chapters |
 | C-dccor-1 | done: 00-getting-started (1520 words), 11-ospf-mp-bgp (1902), 12-pim-fhrp (1847), 13-vpc-rstp-lacp (2174); check-cert 0 problems in these chapters |
+| C-dccor-8 | done: 53-first-hop-security-keychain-macsec (2435 words with code, 2118 without), 54-mds-port-security-fabric-binding (2189); check-cert 0 problems in these chapters; no IPv6 FHS show output (10.6 page mixes prompts and IOS-style outputs) |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
