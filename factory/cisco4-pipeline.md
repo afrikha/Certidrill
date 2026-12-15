@@ -49,6 +49,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-enarsi (22 quizzes), FIX-enarsi-bank-* (4 domains) | queued 2026-12-15 (bank complete: 684 questions); FIX-enarsi-course held in factory/cisco4hold.txt until they finish || Q-scor-1b (questions) | 66 questions, validate 0 |
 | Q-scor-1d (questions) | 44 questions, validate 0 |
 | Q-scor-1c (questions) | 66 questions, validate 0; concepts domain complete |
+| Q-scor-2a (questions) | 56 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -76,3 +77,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - scor ch13 (FIX-course, from Q-scor-1b): the trap 'phase 1 completes but no traffic passes = UDP 4500 blocked' contradicts RFC 3947 / RFC 7296: once NAT is detected IKE moves to UDP 4500 itself, so blocking 4500 makes phase 1 / IKE_AUTH fail. Reword.
 - Q-scor-1d: FMC 7.6 REST guide contradicts itself on the rate limit (300 GET/min vs 120/min), no question depends on it; SAFE PIN count 6 vs 7 across guides, SAFE component table uses retired names. FIX-course ch15: SAFE attack surface, business flow categories, capability groups, per-PIN top threats and architecture layers are tested by about ten 1.9.1 questions but missing from the chapter: add them, see factory/reports/Q-scor-1d.md.
 - Q-scor-1c: Cisco's zero trust white paper (workforce/workplace/workloads) and its Zero Trust Architecture Guide (different pillars) disagree; only the white-paper definitions are tested, no question maps a product to an area.
+- Q-scor-2a: the 7.6 FTD guides contradict each other on bridge groups with clustering; no question relies on it.
