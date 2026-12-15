@@ -1,0 +1,42 @@
+id: enarsi-4a-scp-openssh-sftp
+objective: "4.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs Cisco IOS XE and is configured as an SCP server: SSH works, `ip scp server enable` is configured, and the local user netops has privilege level 15. An administrator on a Linux station with a recent OpenSSH release (9.6) can open `ssh netops@10.1.1.1` without problems, but every file copy fails as shown in the exhibit. `debug ip scp` on R1 shows no output during the attempts.
+
+    What is the cause, and how can the administrator copy the file?
+exhibits:
+  - id: client
+    title: { en: "Linux station" }
+    body: |
+      ```text
+      admin@nms:~$ scp image.bin netops@10.1.1.1:image.bin
+      (netops@10.1.1.1) Password:
+      scp: Connection closed
+      ```
+  - id: log
+    title: { en: "R1 log" }
+    body: |
+      ```text
+      *Dec 15 09:12:44.518: %SEC_LOGIN-5-LOGIN_SUCCESS: Login Success [user: netops] [Source: 10.1.99.15] [localport: 22] at 09:12:44 UTC Tue Dec 15 2026
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The user is authenticated but not authorized for an EXEC shell; add aaa authorization exec default local" } }
+    - { id: b, text: { en: "The client transfers the file with SFTP, which R1 does not serve; run the copy with scp -O" } }
+    - { id: c, text: { en: "The SSH bulk mode window is too small for the image; increase it with ip ssh bulk-mode window-size" } }
+    - { id: d, text: { en: "SCP is not available while SSH runs in compatibility mode; add ip ssh version 2" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "From OpenSSH 9.0, the scp command still authenticates over SSH but uses SFTP for the transfer. The login succeeds and is logged, then the session closes when the client requests the sftp subsystem, and no SCP debug appears. The -O option forces the legacy SCP protocol, and the copy succeeds."
+  options:
+    a: { en: "The symptom is identical for any user once the client switches to SFTP, and the stem gives no sign of an authorization failure: the SSH shell of the same user works." }
+    c: { en: "The bulk mode window size tunes throughput; a small window slows a transfer, it does not close the session before any data is copied." }
+    d: { en: "Cisco lists `ip ssh version 2` as optional for SCP; the session already negotiates and authenticates, and the transfer fails afterwards." }
+references:
+  - title: "Use the -O Option for Successful SCP from Clients on OpenSSH9.0 to IOS XE Devices"
+    url: https://www.cisco.com/c/en/us/support/docs/troubleshooting/220371-scp-from-clients-on-openssh9-0-to-ios-xe.html

@@ -42,6 +42,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-4b (questions) | 50 questions (logging, DHCP; commit message cfbfd949 wrongly says SNMP), validate 0 |
 | Q-enarsi-2b (questions) | 46 questions, validate 0 |
 | Q-scor-1a (questions) | 45 questions (threats, vulnerabilities; commit message 36cb526e wrongly says cryptography), validate 0 |
+| Q-enarsi-4a (questions) | 49 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -63,3 +64,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-enarsi-4b: logging defaults (buffer size, monitor level) contradictory across Cisco pages; no question depends on them.
 - Q-enarsi-2b: default VPN label allocation mode differs between Cisco platforms; no answer relies on it. FIX-course: check ch22/ch21 wording.
 - Q-scor-1a: the two owasp.org/API-Security/ references redirect to api-security.owasp.org (not in lib/vendors.ts); the owasp.org URLs pass the validator and resolve. Left as is.
+- Q-enarsi-4a: Cisco pages disagree on whether SCP needs AAA and on the keyword order of 'snmp-server host ... vrf'; no correct answer depends on either. FIX-course: check ch41/ch42 wording.
