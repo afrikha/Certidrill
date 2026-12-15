@@ -98,3 +98,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-dccor-bank-network: dccor-1a-bgp-vrf-ipv6-router-id assumes that a global BGP router-id does not cover an IPv6-only VRF (implied by the NX-OS guide, not stated); check it or rework the stem.
 - For FIX-sise-bank-profiler: sise-4a-cf-sibling-debug shows a profiler debug layout and adds parent and child certainty factors in a way not seen on a fetched Cisco page; rewrite the exhibit as prose or check it against the ISE 3.5 guide.
 - For FIX-sise-course: chapter 27 uses named ACLs with Filter-ID while the IOS XE 17.15 switch guide describes Filter-ID with numbered ACLs (QZ-sise-27 report); check the chapter wording.
+- For FIX-sise-bank-policy: sise-2c-pol-filter-id-suffix uses a named ACL (GUEST-WIRED.in) with Filter-ID, while the IOS XE 17.15 guide says Filter-ID supports only numbered IP ACLs (1-199, 1300-2699); check on current IOS XE and rework if needed.
