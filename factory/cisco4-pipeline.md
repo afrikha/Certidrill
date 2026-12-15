@@ -112,6 +112,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-33 (quiz) | 10 questions (3.5.1 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-34 (quiz) | 10 questions (3.7.1 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-41 (quiz) | 10 questions (4.1.1 ×2, 4.3.1 ×8 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-43 (quiz) | 10 questions (4.4.1 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -237,3 +238,8 @@ Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code)
   - la PFS peut empêcher le renouvellement des clés ;
   - la fragmentation IP n'est pas prise en charge ;
   - la fragmentation IKE est activée.
+- QZ-scor-43 (pour FIX-scor-course ch43) :
+- Le DLP pour les ressources privées n'analyse pas les fichiers CSV et TXT (page Add a Real Time Rule) : l'ajouter.
+- EDM : le modèle ne contient que des valeurs d'exemple (limite 10 Ko, pas de données réelles) ; un identifiant ne rejoint une classification qu'une fois à l'état Data Indexed.
+- Le payload Secure ICAP et l'option de blocage de tous les fichiers protégés par mot de passe sont en controlled availability.
+- La page AI Governance contient un reste éditorial (« not sure what this is? »).
