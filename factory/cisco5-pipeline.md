@@ -18,8 +18,10 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | A-sise | done: 7 domains, 36 objectives (27 topics, 12 sub-topics), 23 chapters (00 + 22), maxPerObjective 5, 2.4 split in two chapters; check-cert referential OK, 59 expected missing chapters; catalogOrder + test: sise after scor (6 tests pass) |
 | A-dccor | done: 5 domains, 62 objectives, 30 chapters (00 + 29), ACI VMM paired with the NIST cloud models chapter (validator forbids mixing domains); check-cert referential OK, 92 expected missing chapters; catalogOrder + test: dccor after sise |
 | Q-sise-1a | done: 34 questions (1.1.1 17, 1.2.1 17), single 25 / multi 6 / dragdrop 2 / ordering 1, validate 0 problems, all draft |
+| C-sise-1 | done: 00-getting-started (1523 words), 11-personas (2289), 12-deployment-sizing-ztp (2312), 21-ad-ldap (2372); check-cert 0 problems in these chapters |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
 - SISE MnT failover: Q-sise-1a found that two ISE 3.5 guides disagree on whether the secondary MnT node is promoted automatically; no correct answer may depend on it.
 - Orchestrator slip: the Q-sise-1a commit (git add of the whole architecture folder) also took 20 sise-1b-* files that Q-sise-1b was still writing; their final versions come with the Q-sise-1b commit. Later commits add batch files by prefix.
+- For FIX-sise-course: chapter 11 (line ~120 and ~128) states that the secondary MnT is not promoted automatically, following the ISE 3.5 Administrator Guide while the Installation Guide says the opposite; reword to state the documented manual role change without asserting either side, or cite both guides.
