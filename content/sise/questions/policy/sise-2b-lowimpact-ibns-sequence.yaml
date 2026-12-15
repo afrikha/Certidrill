@@ -1,0 +1,53 @@
+id: sise-2b-lowimpact-ibns-sequence
+objective: "2.4.2"
+type: ordering
+difficulty: 3
+status: draft
+stem:
+  en: |
+    SW1, a Catalyst 9300 with IBNS 2.0, applies the control policy shown in the exhibit to its access ports. The service template LOW_IMPACT_TEMPLATE applies the ACL LOW_IMPACT_ACL, which permits DHCP and access to a remediation network. A printer without an 802.1X supplicant connects, and ISE1 accepts its MAB request.
+
+    Which four events occur, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+exhibits:
+  - id: policy
+    title: { en: "SW1 control policy" }
+    body: |
+      ```text
+      policy-map type control subscriber LOW_IMPACT_POLICY
+       event session-started match-all
+        10 class always do-until-failure
+         10 authorize
+         20 activate service-template LOW_IMPACT_TEMPLATE
+         30 authenticate using mab
+         40 authenticate using dot1x
+       event authentication-success match-all
+        10 class always do-until-failure
+         10 deactivate service-template LOW_IMPACT_TEMPLATE
+       event authentication-failure match-first
+        10 class DOT1X_MAB_FAILED do-until-failure
+         10 authorize
+         20 terminate dot1x
+         30 terminate mab
+      ```
+body:
+  count: 4
+  actions:
+    - { id: start, text: { en: "SW1 authorizes the session and activates LOW_IMPACT_TEMPLATE, so the printer can use what LOW_IMPACT_ACL permits." } }
+    - { id: auth, text: { en: "SW1 starts MAB and 802.1X for the session." } }
+    - { id: accept, text: { en: "ISE1 accepts the MAB request, which raises the authentication-success event." } }
+    - { id: deact, text: { en: "SW1 deactivates LOW_IMPACT_TEMPLATE, and the session keeps the authorization returned by ISE1." } }
+    - { id: fail, text: { en: "SW1 terminates 802.1X and MAB and authorizes the session again." } }
+    - { id: restart, text: { en: "SW1 restarts authentication after 60 seconds." } }
+answer:
+  sequence: [ start, auth, accept, deact ]
+explanation:
+  correct:
+    en: "At session start, the actions run in their numbered order: the session is authorized with the low impact template, so the printer has limited access at once, and then MAB and 802.1X start. When ISE1 accepts the MAB request, the authentication-success event deactivates the template, and the session keeps the authorization received from ISE1. This is Cisco's IBNS 2.0 example for low impact mode."
+  options:
+    fail: { en: "These are the actions of the DOT1X_MAB_FAILED class, which runs only when neither 802.1X nor MAB succeeds." }
+    restart: { en: "The policy has no authentication-restart action, and a successful MAB does not restart authentication." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Identity Service Templates [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_identity_service_templates.html
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Identity Control Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_identity_control_policies.html
