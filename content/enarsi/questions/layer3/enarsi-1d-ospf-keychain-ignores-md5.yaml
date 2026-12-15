@@ -1,0 +1,50 @@
+id: enarsi-1d-ospf-keychain-ignores-md5
+objective: "1.10.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer starts moving R1 to HMAC-SHA authentication but keeps the old MD5 key on the interface so that R2, which has not been changed yet, stays adjacent. Right after the change, the adjacency between R1 and R2 goes down. The exhibit shows the configurations.
+
+    Why did the adjacency go down?
+exhibits:
+  - id: cfg
+    title: { en: "R1 and R2 configuration (extract)" }
+    body: |
+      ```text
+      ! R1
+      key chain OSPF-SHA
+       key 1
+        key-string Sh4-Branch-K1
+        cryptographic-algorithm hmac-sha-256
+      interface GigabitEthernet0/0/0
+       ip address 10.0.12.1 255.255.255.252
+       ip ospf authentication key-chain OSPF-SHA
+       ip ospf message-digest-key 1 md5 Old-Md5-Key
+       ip ospf 1 area 0
+
+      ! R2
+      interface GigabitEthernet0/0/0
+       ip address 10.0.12.2 255.255.255.252
+       ip ospf authentication message-digest
+       ip ospf message-digest-key 1 md5 Old-Md5-Key
+       ip ospf 1 area 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R1 ignores its MD5 key once a key chain is configured, so it uses only HMAC-SHA-256 key 1, which R2 cannot verify." } }
+    - { id: b, text: { en: "Both routers use key ID 1, and a key ID cannot be shared by an MD5 key and a key chain key." } }
+    - { id: c, text: { en: "R1 sends each packet with both keys, and R2 drops packets that carry more than one digest." } }
+    - { id: d, text: { en: "R1 needs `area 0 authentication message-digest` under `router ospf 1` before the key chain is used." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "Cisco documents that when OSPFv2 uses a key chain, every MD5 key configured with `ip ospf message-digest-key` on that interface is ignored. R1 therefore authenticates only with HMAC-SHA-256 key 1, while R2 still expects MD5, so the packets are rejected. The migration needs the key chain on both routers, or keeping MD5 until both are ready."
+  options:
+    b: { en: "The key ID is not the problem: the MD5 key is simply not used once the key chain is present, whatever its ID." }
+    c: { en: "The dual-key sending seen during MD5 rollover applies to several MD5 keys. With a key chain, R1 does not send the MD5 digest at all." }
+    d: { en: "`ip ospf authentication key-chain` enables cryptographic authentication on the interface by itself; the interface setting overrides any area setting." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - OSPFv2 Cryptographic Authentication [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_iro-ospfv2-crypto-authen.html

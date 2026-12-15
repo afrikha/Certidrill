@@ -33,6 +33,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | C-scor-5 (course) | ch34, 41, 42, 43; check-cert 0 |
 | C-scor-4 (course) | ch26, 31, 32, 33; check-cert 0 |
 | C-scor-3 (course) | ch22, 23, 24, 25; check-cert 0 |
+| Q-enarsi-1d (questions) | 47 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -45,3 +46,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-enarsi-1c: some IOS XE 26 reference titles inferred from the guide's naming pattern (URLs fetched); VRF CLI facts from the 15.2MT page; EIGRP hold-time behaviour on timer mismatch from RFC 7868. FIX-bank layer3: check these references.
 - scor ch41-43 (C-scor-5): Cisco pages contradict on the count of built-in DLP classifications (4 vs 5), the IPS signature-list order, the Investigate dga_score range (-100..0 vs example 38.3) and risk-score band boundaries (40, 90). No question may depend on these values.
 - scor ch22-25 (C-scor-3): CIS benchmark PDFs unread (registration); DHCP snooping defaults and rate-limit action unconfirmed; IOS XE TLS syslog commands from a tech note; RADIUS default ports and SGT ranges contradictory across Cisco pages. ch26 (C-scor-4): FTD menu paths for FMC 7.6; CASB inline/API split built from Secure Access facts.
+- enarsi ch18 (FIX-course): the asdot example '1.169031 = 1 x 65536 + 169031' is invalid (low part must be 0-65535; the Cisco 4-byte ASN page has the same error). 234567 asplain = 3.37959 asdot; questions use 65550 = 1.14. Fix the example and the regex sample.

@@ -1,0 +1,49 @@
+id: enarsi-1d-ospf-network-type-mismatch
+objective: "1.10.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 and R2 are the only routers on the Ethernet link 10.0.12.0/24 in area 0. `show ip ospf neighbor` shows the adjacency as FULL on both routers, yet neither router installs any OSPF route learned from the other. The exhibit shows output from both routers.
+
+    Which change makes the routers install each other's routes?
+exhibits:
+  - id: out
+    title: { en: "R1 and R2 outputs (extract)" }
+    body: |
+      ```text
+      R1# show ip ospf interface GigabitEthernet0/0/0
+      GigabitEthernet0/0/0 is up, line protocol is up
+        Internet Address 10.0.12.1/24, Area 0
+        Process ID 1, Router ID 10.255.0.1, Network Type BROADCAST, Cost: 1
+        Transmit Delay is 1 sec, State DR, Priority 1
+        Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+
+      R2# show ip ospf interface GigabitEthernet0/0/0
+      GigabitEthernet0/0/0 is up, line protocol is up
+        Internet Address 10.0.12.2/24, Area 0
+        Process ID 1, Router ID 10.255.0.2, Network Type POINT_TO_POINT, Cost: 1
+        Transmit Delay is 1 sec, State POINT_TO_POINT,
+        Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+
+      R2# show ip ospf database router 10.255.0.1
+        Adv Router is not-reachable
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Configure `ip ospf priority 0` on R1's GigabitEthernet0/0/0." } }
+    - { id: b, text: { en: "Configure `ip ospf network point-to-point` on R1's GigabitEthernet0/0/0." } }
+    - { id: c, text: { en: "Configure `ip ospf mtu-ignore` on both interfaces." } }
+    - { id: d, text: { en: "Run `clear ip ospf process` on both routers." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "R1 describes the link as a transit network with a DR, while R2 describes it as a point-to-point link. Both use hello 10 and dead 40, so the adjacency reaches FULL, but the link-state database is inconsistent and each router sees the other as not reachable (`Adv Router is not-reachable`). Cisco's fix is the same network type on both ends; making R1 point-to-point matches R2."
+  options:
+    a: { en: "Priority 0 stops R1 from being DR, but R1 still describes the link as a broadcast network, so the two descriptions still disagree." }
+    c: { en: "An MTU problem leaves routers stuck in EXSTART or EXCHANGE. These routers are already FULL." }
+    d: { en: "Restarting the process rebuilds the same inconsistent database, because the configuration still has two different network types." }
+references:
+  - title: "Troubleshoot Open Shortest Path First Route Database Issues"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/open-shortest-path-first-ospf/7112-26.html

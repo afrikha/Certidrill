@@ -1,0 +1,40 @@
+id: enarsi-1d-bgp-localpref-outbound-ebgp
+objective: "1.11.5"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1, the only border router of AS 65001, advertises 10.10.0.0/16 to two providers: R4 (AS 65002, 192.0.2.2) and R5 (AS 65003, 198.51.100.2). Internet traffic toward 10.10.0.0/16 must enter through R4, with R5 kept as a backup. After the configuration in the exhibit and a soft outbound reset, most incoming traffic still arrives through R5.
+
+    Which change meets the requirement?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration (extract)" }
+    body: |
+      ```text
+      route-map TO-R5 permit 10
+       set local-preference 50
+      !
+      router bgp 65001
+       address-family ipv4 unicast
+        network 10.10.0.0 mask 255.255.0.0
+        neighbor 198.51.100.2 route-map TO-R5 out
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `set local-preference 50` with `set as-path prepend 65001 65001` in TO-R5." } }
+    - { id: b, text: { en: "Replace `set local-preference 50` with `set metric 200` in TO-R5." } }
+    - { id: c, text: { en: "Apply TO-R5 inbound instead: `neighbor 198.51.100.2 route-map TO-R5 in`." } }
+    - { id: d, text: { en: "Replace `set local-preference 50` with `set weight 0` in TO-R5." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "LOCAL_PREF is sent only to iBGP peers, so setting it toward an eBGP neighbor has no effect on other ASs. Prepending R1's own AS twice on the updates sent to R5 makes the path through AS 65003 longer for the rest of the Internet, so most traffic enters through R4 while R5 stays available."
+  options:
+    b: { en: "MED is passed to AS 65003 only and is compared between paths from the same neighboring AS. With one link to each provider, it does not steer the rest of the Internet away from R5." }
+    c: { en: "An inbound route map with LOCAL_PREF affects which exit R1's AS uses for outgoing traffic, not how other ASs send traffic into AS 65001." }
+    d: { en: "Weight is local to the router where it is set and is never advertised, so it cannot influence other ASs." }
+references:
+  - title: "Examine Border Gateway Protocol Case Studies"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/26634-bgp-toc.html
