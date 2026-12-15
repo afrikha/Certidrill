@@ -57,6 +57,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-sise-26-trustsec | done: 10 questions (2.6.1), check-quiz 0 problems 0 warnings, all draft |
 | Q-dccor-1a | done: 49 questions (1.1.1-1.1.4 6 each, 1.2.1 25), single 36 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/25/12, 15 exhibits, validate 0 problems, all draft |
 | QZ-sise-31-web-authentication | done: 10 questions (3.1.1), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
+| QZ-sise-41-profiler-services | done: 10 questions (4.1.1), single 7 / multi 1 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -94,3 +95,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - DCCOR Cisco self-contradictions (Q-dccor-1b): the VXLAN guide says automatic route targets are iBGP-only yet its eBGP example uses them; the APIC fabric initialization page gives two node-numbering recommendations and two accounts of automatic switch role conversion. No correct answer may depend on them.
 - For FIX-sise-course: chapter 26's 'cts authorization list' syntax does not match the IOS XE 17.18 guide (QZ-sise-26 report). WebFetch truncates the ISE 3.5 Segmentation page; read it in full before checking TrustSec facts.
 - For FIX-dccor-bank-network: dccor-1a-bgp-vrf-ipv6-router-id assumes that a global BGP router-id does not cover an IPv6-only VRF (implied by the NX-OS guide, not stated); check it or rework the stem.
+- For FIX-sise-bank-profiler: sise-4a-cf-sibling-debug shows a profiler debug layout and adds parent and child certainty factors in a way not seen on a fetched Cisco page; rewrite the exhibit as prose or check it against the ISE 3.5 guide.
