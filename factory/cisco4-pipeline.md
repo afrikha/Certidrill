@@ -26,6 +26,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | C-enarsi-5 (course) | done 2026-12-15: chapters 34, 41, 42, 43 (English), 0 problems; ENARSI course complete (23 chapters, 0 problems); DHCP ping timeout and ip ssh time-out spelling contradictory, two DHCP statements unconfirmed (FIX notes) |
 | C-scor-1 (course) | done 2026-12-15: chapters 00-getting-started 11-threats-social-engineering 12-vulnerabilities-owasp-ai 13-cryptography (English), 0 problems; Secure Access QUIC/MASQUE use rests on one data-sheet sentence (no ports or fallback found); RFC 9846 (TLS 1.3), 9989 (DMARC) and 10024 (hybrid ML-KEM), published in 2026, cited as current |
 | Q-enarsi-1b (questions) | done 2026-12-15: 66 questions on 1.4.1, 1.5.1, 1.6.1 (48 single, 11 multi, 5 dragdrop, 2 ordering), validate 0; EIGRP auto-summary default: IOS XE 17 guide and summary-address reference still say on, disabled since 15.0(1)M / IOS XE 2.5; no question depends on it |
+| C-scor-2 (course) | done 2026-12-15: chapters 14, 15, 16, 21 (English), 0 problems; zero-trust product-to-area mapping not on a Cisco page, labelled as examples |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -33,3 +34,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch32 (FIX-course): IPv6 ACL implicit ND permits documented in the IOS command reference but absent on ASR 1000 per the XE 17 guide; ch31: RADIUS default ports 1645/1646 (9300 guide) vs 1812/1813 (RFC). Chapters state both; questions must not depend on a platform default.
 - enarsi ch12 (FIX-course): EIGRP auto-summary default stated as a conflict between Cisco documents. Settle on the current IOS XE 17.x EIGRP command reference / configuration guide (auto-summary disabled by default in current releases is the usual exam point; verify before writing it).
 - enarsi ch41/ch43 (FIX-course): DHCP ping timeout 2 s vs 500 ms and 'ip ssh timeout' vs 'time-out' spelling contradictory on Cisco pages; unconfirmed: DHCP-snooping switch inserting option 82 with giaddr 0, the 169.254 fallback. Confirm or rewrite so nothing depends on them.
+- scor ch15 (FIX-course): no Cisco page maps Duo, Secure Access, ISE and Secure Workload to the zero-trust workforce/workplace/workloads areas; the chapter table is labelled as examples. Confirm on a Cisco zero-trust page or keep questions off it.
