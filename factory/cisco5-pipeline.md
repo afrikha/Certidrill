@@ -100,6 +100,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-5c | 55 (5.3.1 : 19, 5.3.2 : 18, 5.3.3 : 18), 0 problème ; 5 questions à reprendre (fabric binding) |
 | QZ-dccor-12 | 10 (single 6, multi 2, dragdrop 1, ordering 1), 0 problème |
 | QZ-dccor-13 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| QZ-dccor-17 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -160,3 +161,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - Q-dccor-4a : chevauchements possibles avec le lot 4b (NX-API, mode certificat client « two-step » déjà testé par dccor-4b-py-nxapi-two-step-password) → FIX-dccor-bank-automation vérifie les doublons 4a/4b.
 - Q-dccor-5b : l'exhibit de dccor-5b-ucsm-login-profile-per-user affiche la valeur « All Users » dans une sortie `show detail`, tirée du nom de l'option GUI et jamais vue dans l'exemple CLI Cisco (qui montre « Per User ») → FIX-dccor-bank-security réécrit l'exhibit d'après la sortie vue ou le passe en prose. Questions Intersight du lot 5b fondées sur le guide Virtual Appliance (Help Center SaaS illisible).
 - Q-dccor-5c : la référence de commandes MDS se contredit sur l'obligation d'un domain ID pour le fabric binding dans les VSAN Fibre Channel ; 5 questions suivent le guide (facultatif) → FIX-dccor-bank-security les réécrit pour qu'aucune réponse n'en dépende (voir factory/reports/Q-dccor-5c.md).
+- QZ-dccor-17 : Q7 et Q8 recoupent en partie les questions de la banque sur la résolution/le déploiement immédiat (immediacy) → FIX-dccor-course partie 1 vérifie qu'elles testent une autre décision.
