@@ -39,6 +39,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-sise-2c | done: 72 questions (2.5.1, 2.6.1, 2.7.1 24 each), single 52 / multi 12 / dragdrop 5 / ordering 3, difficulty 18/36/18, 24 exhibits, validate 0 problems, all draft |
 | Q-sise-7a | done: 34 questions (7.1.1), single 25 / multi 6 / dragdrop 2 / ordering 1, 7 exhibits, validate 0 problems, all draft; 3 drafts overlapping 7b replaced; some answers rest on RFC 8907 alone |
 | C-dccor-2 | done: 14-vxlan-evpn, 15-packet-flow, 16-aci-fabric-access-policies, 17-aci-vmm-cloud-models (2199/2098/1998/1789 words); check-cert 0 problems in these chapters |
+| C-dccor-1 | done: 00-getting-started (1520 words), 11-ospf-mp-bgp (1902), 12-pim-fhrp (1847), 13-vpc-rstp-lacp (2174); check-cert 0 problems in these chapters |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -62,3 +63,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-sise-bank-policy: no accepted cisco.com page defines monitor, low-impact and closed modes together; the sise-2b questions on them rest on the IOS XE 17.15 and SD-Access guides (same source issue as chapter 25).
 - SISE MAB failure VLAN and Service-Type: the IOS XE 17.18 guide uses older wording (guest VLAN rather than restricted VLAN after a MAB failure), and some Cisco guides number Service-Type Framed as 1 where RFC 2865 gives 2 (Login is 1); no correct answer may depend on either.
 - DCCOR VXLAN feature: the NX-OS 10.6(x) VXLAN guide shows both 'feature vn-segment' and 'feature vn-segment-vlan-based'; chapter 14 uses the latter. No correct answer may hinge on choosing one of the two; FIX-dccor checks the guide's configuration example.
+- DCCOR Anycast-RP: the NX-OS 10.6 PIM guide's Anycast-RP example contradicts itself; chapter 12 follows the VXLAN guide's spine Anycast-RP pattern. No correct answer may depend on the contradictory PIM-guide example.
