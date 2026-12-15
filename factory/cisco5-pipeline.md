@@ -94,6 +94,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-3b | 56 (single 41, multi 9, dragdrop 4, ordering 2), 0 problème |
 | Q-dccor-3c | 56 (single 41, multi 9, dragdrop 4, ordering 2), 0 problème |
 | Q-dccor-4c | 55 (single 40, multi 9, dragdrop 4, ordering 2), 0 problème |
+| Q-dccor-4b | 55 (4.2.1–4.2.6 : 8 chacun, 4.2.7 : 7), 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -150,3 +151,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - Q-dccor-3b : le guide CLI UCS 6.0 donne à la fois `set ipaddress` et `set ip-address` (ligne retirée de l'exhibit) ; 7 questions NFS s'appuient sur les pages man Linux NFS, à confirmer par FIX-dccor-bank-storage au regard du périmètre 3.2.1.
 - Q-dccor-3c : Cisco donne deux commandes d'installation EPLD (`install all epld` et `install module 1 epld`) et deux commandes de rechargement BIOS 32G ; aucune réponse n'en dépend.
 - Q-dccor-4c : décision orchestrateur — le port UDP 4791 de RoCEv2 est confirmé par le livre blanc Cisco « Addressing the Challenges of AI/ML Infrastructure » (cisco.com) et par l'attribution IANA ; une page cisco.com de ce type compte comme source. dccor-4c-ecmp-low-entropy reste tel quel.
+- Q-dccor-4b : le guide POAP dit à la fois que HTTPS n'est pas pris en charge et documente HTTPS pour le POAP sécurisé ; aucune réponse n'en dépend.

@@ -1,0 +1,42 @@
+id: dccor-4b-py-ncclient-candidate-default
+objective: "4.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An engineer runs the script in the exhibit against N9K-12 to create VLAN 100. The `add_vlan` string holds the `BD-list` payload from the NX-OS NETCONF examples (VLAN 100, name `inb_mgmt`). The script prints a reply that reports success, but `show vlan` on N9K-12 does not list VLAN 100, and no other session is connected.
+
+    What explains the result?
+exhibits:
+  - id: script
+    title: { en: "Python script" }
+    body: |
+      ```python
+      from ncclient import manager
+
+      with manager.connect(host='192.0.2.62', port=830, username='netops',
+                           password=password, hostkey_verify=False) as m:
+          reply = m.edit_config(config=add_vlan)
+          print(reply)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`hostkey_verify=False` makes the NETCONF agent accept the session in read-only mode." } }
+    - { id: b, text: { en: "The `BD-list` payload creates a bridge domain that is not a VLAN, so it never appears in `show vlan`." } }
+    - { id: c, text: { en: "NETCONF changes are written to the startup configuration and appear only after a reload." } }
+    - { id: d, text: { en: "`edit_config` wrote to the candidate datastore, its default target in ncclient, and the change was never committed to the running configuration." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      In ncclient, `edit_config` targets the `candidate` datastore unless another target is given. NX-OS supports the running, startup and candidate datastores; a candidate change does not affect the running configuration until it is committed. Call `m.commit()` after the edit, or use `target='running'` as in the NX-OS example.
+  options:
+    a: { en: "`hostkey_verify` only controls whether the client checks the SSH host key of the switch against its known hosts; it does not change the session permissions." }
+    c: { en: "An `edit-config` writes to the target datastore; the running datastore changes immediately and the candidate datastore after a commit, not after a reload." }
+    b: { en: "The Programmability Guide uses this `BD-list` payload with `fabEncap` `vlan-100` precisely to create VLAN 100." }
+references:
+  - title: "manager – High-level API"
+    url: https://ncclient.readthedocs.io/en/latest/manager.html
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NETCONF Agent [Cisco Nexus 9000 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html
