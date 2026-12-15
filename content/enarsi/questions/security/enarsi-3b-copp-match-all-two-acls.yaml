@@ -1,0 +1,48 @@
+id: enarsi-3b-copp-match-all-two-acls
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs both OSPF and EIGRP. After the CoPP configuration in the exhibit is attached with `service-policy input COPP-IN` under `control-plane`, both protocols' neighbors start flapping during convergence. `show policy-map control-plane` shows 0 packets in COPP-ROUTING and a growing exceeded counter in class-default.
+
+    Why does COPP-ROUTING match nothing?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# access-list 111 permit ospf any any
+      R1(config)# access-list 112 permit eigrp any any
+      R1(config)# class-map match-all COPP-ROUTING
+      R1(config-cmap)# match access-group 111
+      R1(config-cmap)# match access-group 112
+      R1(config-cmap)# exit
+      R1(config)# policy-map COPP-IN
+      R1(config-pmap)# class COPP-ROUTING
+      R1(config-pmap-c)# police 512000 16000 16000 conform-action transmit exceed-action drop violate-action drop
+      R1(config-pmap-c)# exit
+      R1(config-pmap)# class class-default
+      R1(config-pmap-c)# police 32000 1500 1500 conform-action transmit exceed-action drop violate-action drop
+      R1(config-pmap-c)# end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "CoPP supports only one `match access-group` statement per class map" } }
+    - { id: b, text: { en: "A packet must match both access lists to enter the class, and no packet is both OSPF and EIGRP" } }
+    - { id: c, text: { en: "Routing protocol packets are multicast, and CoPP access lists match only unicast destinations" } }
+    - { id: d, text: { en: "class-default is evaluated first because it carries a policer of its own" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "With `match-all`, a packet is placed in the class only if it meets every match criterion of the class map. An OSPF packet matches access list 111 but not 112, and an EIGRP packet the reverse, so nothing enters COPP-ROUTING and both protocols fall into the small class-default policer. `class-map match-any COPP-ROUTING`, or one access list with both entries, fixes it."
+  options:
+    a: { en: "Several match statements are allowed in a class map; Cisco's own CoPP example uses two `match access-group` statements in a match-any class." }
+    c: { en: "`any` as the destination includes multicast groups such as 224.0.0.5 and 224.0.0.10." }
+    d: { en: "class-default only receives packets that match no other class, whatever its action." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-apply.html
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html

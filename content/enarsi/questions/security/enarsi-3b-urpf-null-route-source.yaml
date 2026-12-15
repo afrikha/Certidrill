@@ -1,0 +1,34 @@
+id: enarsi-3b-urpf-null-route-source
+objective: "3.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 runs `ip verify unicast source reachable-via any` on its ISP interfaces and has full Internet routes. During an attack from 203.0.113.0/24, an engineer adds the configuration in the exhibit.
+
+    What happens to packets that arrive from the ISPs with a source address in 203.0.113.0/24?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# ip route 203.0.113.0 255.255.255.0 Null0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They are forwarded: the null route only drops packets sent to 203.0.113.0/24" } }
+    - { id: b, text: { en: "They are forwarded: loose mode ignores static routes when it checks sources" } }
+    - { id: c, text: { en: "They are dropped: the source resolves to a null adjacency, which fails the check" } }
+    - { id: d, text: { en: "They are dropped only if `allow-default` is added to the uRPF command" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "The static route to Null0 is more specific than the Internet route for 203.0.113.0/24, so the FIB now resolves those sources to a null adjacency. Unicast RPF drops packets whose source resolves to a null adjacency, so loose mode now drops the attack traffic as well as R1's own traffic toward that prefix."
+  options:
+    a: { en: "The null route does drop traffic to the prefix, but it also makes uRPF fail every packet from it." }
+    b: { en: "The check uses the FIB, which includes static routes." }
+    d: { en: "`allow-default` concerns sources reachable only through the default route; the source here matches a specific null route." }
+references:
+  - title: "Cisco IOS IP Switching Command Reference - ip cache-invalidate-delay through monitor event-trace cef ipv6 global"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipswitch/command/isw-cr-book/isw-i1.html

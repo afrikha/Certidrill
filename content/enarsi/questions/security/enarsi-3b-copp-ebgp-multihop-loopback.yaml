@@ -1,0 +1,42 @@
+id: enarsi-3b-copp-ebgp-multihop-loopback
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R1 peers with R5 over eBGP between loopbacks: R5's loopback is 192.0.2.5, and the directly connected link uses 198.51.100.0/30 with R5 at 198.51.100.2. Since the CoPP configuration in the exhibit was applied, the session to 192.0.2.5 resets during every large update, the COPP-BGP counters do not move, and the class-default exceeded counter increases.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# access-list 121 permit tcp host 198.51.100.2 any eq 179
+      R1(config)# access-list 121 permit tcp host 198.51.100.2 eq 179 any
+      R1(config)# class-map match-all COPP-BGP
+      R1(config-cmap)# match access-group 121
+      R1(config-cmap)# exit
+      R1(config)# router bgp 65001
+      R1(config-router)# neighbor 192.0.2.5 remote-as 65005
+      R1(config-router)# neighbor 192.0.2.5 update-source Loopback0
+      R1(config-router)# neighbor 192.0.2.5 ebgp-multihop 2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`ebgp-multihop` sessions are encapsulated in GRE, so CoPP cannot classify them" } }
+    - { id: b, text: { en: "R5 sends the BGP segments from 192.0.2.5, but access list 121 only permits 198.51.100.2" } }
+    - { id: c, text: { en: "The two entries of access list 121 cancel each other, so the class matches nothing" } }
+    - { id: d, text: { en: "Packets to R1's loopback are not punted to the control plane, so CoPP never sees them" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The session is built between loopbacks, so R5's BGP segments carry 192.0.2.5 as their source address, not the address of the physical link. Access list 121 describes the link address, so the BGP packets fall into class-default and its small policer drops them during large updates. The entries must use host 192.0.2.5."
+  options:
+    a: { en: "`ebgp-multihop` only raises the TTL of the session's packets; BGP stays a plain TCP session." }
+    c: { en: "Both entries are permits: one matches the session R5 opens, the other the session R1 opens; together they cover both directions." }
+    d: { en: "Packets addressed to any of R1's own addresses, loopbacks included, are punted to the control plane and seen by CoPP, as the class-default counter shows." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Control Plane Policing [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-plcshp-ctrl-pln-plc-0.html

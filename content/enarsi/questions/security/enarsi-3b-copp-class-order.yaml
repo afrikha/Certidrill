@@ -1,0 +1,46 @@
+id: enarsi-3b-copp-class-order
+objective: "3.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    After the CoPP policy in the exhibit is attached as an input policy, R1's iBGP session with 10.0.0.2 resets each time a large batch of updates arrives, while OSPF is not affected. Access list 150 contains `permit tcp any any`, and access list 160 permits TCP from 10.0.0.2 with port 179 as source or destination.
+
+    Which change fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# class-map match-all COPP-TCP-OTHER
+      R1(config-cmap)# match access-group 150
+      R1(config-cmap)# exit
+      R1(config)# class-map match-all COPP-BGP
+      R1(config-cmap)# match access-group 160
+      R1(config-cmap)# exit
+      R1(config)# policy-map COPP-IN
+      R1(config-pmap)# class COPP-TCP-OTHER
+      R1(config-pmap-c)# police 16000 1500 1500 conform-action transmit exceed-action drop violate-action drop
+      R1(config-pmap-c)# exit
+      R1(config-pmap)# class COPP-BGP
+      R1(config-pmap-c)# police 512000 16000 16000 conform-action transmit exceed-action drop violate-action drop
+      R1(config-pmap-c)# end
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Raise the police rate of COPP-BGP" } }
+    - { id: b, text: { en: "Change both class maps from match-all to match-any" } }
+    - { id: c, text: { en: "Add a deny entry for TCP port 179 at the end of access list 150" } }
+    - { id: d, text: { en: "Rebuild the policy map so that COPP-BGP comes before COPP-TCP-OTHER" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "A packet is placed in the first class it matches, in the order of the classes in the policy map. BGP runs over TCP, so its packets match access list 150 first and are policed by the 16,000 bps COPP-TCP-OTHER class, which large update batches exceed. Placing the specific BGP class before the catch-all TCP class lets the BGP packets reach COPP-BGP."
+  options:
+    a: { en: "BGP packets never reach COPP-BGP while COPP-TCP-OTHER comes first, so its rate does not matter." }
+    b: { en: "Each class has one match statement, so match-all and match-any behave the same." }
+    c: { en: "A deny at the end of access list 150 comes after `permit tcp any any`, which matches the BGP packets first; the deny would never be reached." }
+references:
+  - title: "Quality of Service Configuration Guide, Cisco IOS XE 17.x - Applying QoS Features Using the MQC [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/qos/b-quality-of-service/m_qos-apply.html

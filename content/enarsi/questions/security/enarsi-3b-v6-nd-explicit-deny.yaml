@@ -1,0 +1,40 @@
+id: enarsi-3b-v6-nd-explicit-deny
+objective: "3.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R1 reaches the Internet over IPv6 through a static default route whose next hop is the global address of the ISP router on GigabitEthernet0/0/0. A few minutes after an engineer applies the filter in the exhibit inbound on that interface, all IPv6 traffic through the ISP stops, while IPv4 traffic is not affected. The logged final deny must stay in place.
+
+    Which change restores IPv6 connectivity?
+exhibits:
+  - id: acl
+    title: { en: "R1 IPv6 access list" }
+    body: |
+      ```text
+      R1# show ipv6 access-list EDGE6-IN
+      IPv6 access list EDGE6-IN
+          permit tcp any host 2001:DB8:10::10 eq www (1250 matches) sequence 10
+          permit tcp any host 2001:DB8:10::11 eq smtp (412 matches) sequence 20
+          deny ipv6 any any log (96 matches) sequence 30
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove the `log` keyword from sequence 30 so that the deny entry stops being process-switched" } }
+    - { id: b, text: { en: "Add `permit icmp any any nd-ns` and `permit icmp any any nd-na` with sequence numbers below 30" } }
+    - { id: c, text: { en: "Add `permit icmp any any router-advertisement` with a sequence number below 30" } }
+    - { id: d, text: { en: "Enter `ipv6 access-list match-local-traffic` in global configuration mode" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "An IPv6 router resolves its next hop with neighbor solicitations and advertisements, which are ICMPv6 packets, not a separate protocol like ARP. The implicit ND permits come after every written entry, so the explicit `deny ipv6 any any log` drops the neighbor advertisements first; once the neighbor cache entry for the ISP router expires, R1 cannot forward to it. Permitting `nd-ns` and `nd-na` above sequence 30 keeps address resolution working while the logged deny stays last."
+  options:
+    a: { en: "The `log` keyword only adds syslog messages; the deny entry would still drop the neighbor discovery packets." }
+    c: { en: "R1 uses a static default route, so it does not depend on router advertisements; address resolution needs neighbor solicitations and advertisements." }
+    d: { en: "`match-local-traffic` makes outbound filters apply to router-generated traffic; it does not let inbound ND packets through this inbound filter." }
+references:
+  - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: ipv6 a to ipv6 g"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IPv6 Access Control Lists [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_ip6-acls-xe.html

@@ -1,0 +1,41 @@
+id: enarsi-3b-v6-packet-too-big
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Users behind R1 open IPv6 TCP sessions to a partner site without problems, and small requests succeed, but large uploads to the partner stall as soon as the hosts start sending full-size segments. The path to the partner includes a GRE tunnel with a smaller MTU. The exhibit shows the inbound filter on R1's Internet interface.
+
+    Which entry should be added above the final deny?
+exhibits:
+  - id: cfg
+    title: { en: "R1 configuration" }
+    body: |
+      ```text
+      R1(config)# ipv6 access-list INET6-IN
+      R1(config-ipv6-acl)# permit tcp any 2001:DB8:10::/48 established
+      R1(config-ipv6-acl)# permit icmp any any nd-ns
+      R1(config-ipv6-acl)# permit icmp any any nd-na
+      R1(config-ipv6-acl)# permit icmp any 2001:DB8:10::/48 echo-reply
+      R1(config-ipv6-acl)# deny ipv6 any any log
+      ```
+body:
+  options:
+    - { id: a, text: "permit icmp any 2001:DB8:10::/48 time-exceeded" }
+    - { id: b, text: "permit ipv6 any 2001:DB8:10::/48 fragments" }
+    - { id: c, text: "permit icmp any 2001:DB8:10::/48 echo-request" }
+    - { id: d, text: "permit icmp any 2001:DB8:10::/48 packet-too-big" }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "IPv6 routers do not fragment packets: a router that cannot forward a packet over a smaller link drops it and sends an ICMPv6 Packet Too Big message to the source. The filter drops those messages on their way back to the hosts, so path MTU discovery fails and the hosts keep sending segments that are too large. RFC 4890 lists Packet Too Big among the ICMPv6 messages that must not be dropped."
+  options:
+    a: { en: "Time Exceeded messages report an expired hop limit (traceroute, loops), not an MTU problem." }
+    b: { en: "Only the source fragments IPv6 packets, and it can only do so after a Packet Too Big message tells it the path MTU." }
+    c: { en: "Echo requests from the Internet to the hosts have nothing to do with the stalled uploads." }
+references:
+  - title: "RFC 4890: Recommendations for Filtering ICMPv6 Messages in Firewalls"
+    url: https://www.rfc-editor.org/rfc/rfc4890.html
+  - title: "Cisco IOS IPv6 Command Reference - IPv6 Commands: n to re"
+    url: https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-m1.html
