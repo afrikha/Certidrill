@@ -26,12 +26,12 @@ ISE enables EAP methods per **Allowed Protocols** service in **Policy > Policy E
 | EAP-FAST | Password or certificate, with or without PACs | Optional with PACs | Cisco method; supports EAP chaining |
 | TEAP | Inner EAP-MS-CHAPv2 or EAP-TLS | Yes | Standards-based tunnel; EAP chaining of machine and user |
 | EAP-TTLS | Inner PAP, CHAP, MS-CHAPv1, MS-CHAPv2, EAP-MD5 or EAP-MS-CHAPv2 | Yes | Clients that send PAP inside the tunnel, for example to a token server |
-| EAP-MD5 | Password | No server authentication | Legacy; never on wireless |
+| EAP-MD5 | Password | No server authentication | Legacy; also used for MAB host lookup (chapter 25) |
 | LEAP | Password | No certificate | Legacy Cisco Aironet method |
 
 Options worth knowing in the Allowed Protocols service:
 
-- **PEAP**: inner methods EAP-MS-CHAPv2, EAP-GTC and EAP-TLS; **Allow Password Change** is disabled by default (Windows Server 2025 domain controllers deny password changes over EAP-MS-CHAPv2 and EAP-GTC); retry attempts 0 to 3; **Require Cryptobinding TLV**; **Allow PEAPv0 only for legacy clients**.
+- **PEAP**: inner methods EAP-MS-CHAPv2, EAP-GTC and EAP-TLS, each EAP-MS-CHAPv2 and EAP-GTC with **Allow Password Change** (the 3.5 release notes list, under cumulative patch 3, Windows Server 2025 support with password changes over these methods disabled by default); retry attempts 0 to 3; **Require Cryptobinding TLV** (the EAP peer and server both take part in the inner and outer authentications); **Allow PEAPv0 Only for Legacy Clients**, for legacy supplicants that do not conform to PEAPv1 and whose PEAP conversations would otherwise be dropped.
 - **EAP-FAST**: **Use PACs** or **Don't Use PACs**, and **Enable EAP Chaining**.
 - **TEAP**: **Accept Client Certificate during Tunnel Establishment**, **Enable EAP Chaining**, **Allow Downgrade to MSK**.
 - **EAP-TLS**: **Allow authentication of expired certificates to allow certificate renewal in Authorization Policy**, which requires an authorization rule that only allows the renewal; **Enable Stateless Session Resume**.
@@ -57,7 +57,7 @@ For EAP-TLS, ISE validates the client certificate in turn: chain to a CA in **Tr
 | Client prompts to trust a certificate, or silently fails after a PSN was added | The new PSN's EAP Authentication certificate is from a CA the clients do not trust |
 | EAP-TLS fails with an unknown CA, PEAP works | Client CA (or its intermediate) missing from ISE trusted certificates, or not trusted for client authentication |
 | All EAP-TLS users of one CA fail at once | CRL not received or expired with the bypass options unchecked |
-| Authentication starts but times out | Supplicant does not trust ISE and drops the TLS handshake; Live Logs often show the supplicant stopped responding |
+| ISE reports **Supplicant Stopped Responding** (an alarm in the Troubleshoot chapter: ISE sent its last message to the client 120 seconds ago with no answer) | Cisco's Troubleshoot chapter lists generic causes: a supplicant not set up for a full EAP conversation with ISE, a NAS that does not relay the EAP messages, or a short EAP timeout on the supplicant or NAS. The message does not by itself name a certificate problem |
 
 <!-- section: wlc-configuration | objectives: 2.3.1 -->
 ## Cisco 9800 controller configuration
@@ -121,7 +121,7 @@ Then `wireless tag policy CORP-TAG` with `wlan CORP policy CORP-POLICY` maps the
 ## ISE configuration for the SSID
 
 1. **Network device**: **Administration > Network Resources > Network Devices > Add**, with WLC1's RADIUS source address, the shared secret, and network device groups (type Wireless, location) that policy sets can match.
-2. **Policy set**: in **Policy > Policy Sets**, a condition such as the smart condition **Wireless_802.1X** (Normalized Radius RadiusFlowType equals Wireless802_1x), the network device group, `Radius:NAS-IP-Address EQUALS` the controller address, or `RADIUS:Called-Station-ID ENDS_WITH` the SSID name, because the controller sends the SSID at the end of the Called-Station-ID. Select the Allowed Protocols service that contains the methods you use.
+2. **Policy set**: in **Policy > Policy Sets**, a condition such as the smart condition **Wireless_802.1X** (Normalized Radius RadiusFlowType equals Wireless802_1x), the network device group, `Radius:NAS-IP-Address EQUALS` the controller address, or `RADIUS:Called-Station-ID ENDS_WITH` the SSID name, as in Cisco's 9800 802.1X configuration example. The 9800 can change the Called-Station-ID format with `radius-server attribute wireless authentication call-station-id` (options such as `policy-tag-name`), so check the format WLC1 sends before matching on the SSID. Select the Allowed Protocols service that contains the methods you use.
 3. **Authentication policy**: EAP-TLS requests (condition **EAP-TLS**: Network Access EapAuthentication equals EAP-TLS) to a certificate authentication profile; password methods to the AD join point or an identity source sequence.
 4. **Authorization profile** in **Policy > Policy Elements > Results > Authorization > Authorization Profiles**: access type ACCESS_ACCEPT and the common tasks needed, such as **VLAN** (sends Tunnel-Type 64 = VLAN (13), Tunnel-Medium-Type 65 = 802 (6) and Tunnel-Private-Group-ID 81 with the VLAN ID or name) and **Airespace ACL Name** for an ACL defined on the controller.
 5. **Authorization rules**: AD group, EAP chaining result or certificate attribute conditions, ending with the default **DenyAccess** rule.

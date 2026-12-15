@@ -105,7 +105,7 @@ A VM must have the same resources as the SNS appliance it replaces, **reserved**
 | Disk | One single virtual disk, 300 GB to 2.4 TB; 512n and 512e disks only (no 4Kn); hosts with disks of at least 10,000 RPM recommended |
 | Storage performance | At least 50 MB/s write and 300 MB/s read (`show tech-support` displays them) |
 | NICs | One required, two or more recommended, up to six; VMware adapters E1000E or VMXNET3 |
-| Hypervisors | VMware ESXi 7.0, 8.0 and 9.0; Linux KVM on QEMU 2.12.0-99 or later; Microsoft Hyper-V (and Azure Stack HCI 23H2 or later); Nutanix AHV (ISO image only, never the OVA) |
+| Hypervisors | VMware ESXi 7.0, 8.0 and 9.0; Linux KVM on QEMU 2.12.0-99 or later; Microsoft Hyper-V (and Azure Stack HCI 23H2 or later); Nutanix AHV (ISO image only, never the OVA); Red Hat OpenShift Virtualization on OpenShift 4.19 or later (supported from ISE 3.4 patch 4; ISO image only, never the OVA) |
 | CPU and memory limits | Set to Unlimited in VMware; hard disk shares set to High |
 
 | Persona | Minimum disk for production | Maximum |
@@ -117,7 +117,7 @@ Rules the exam likes:
 
 - **No VM snapshots**: Cisco does not support them for backup, and they can corrupt the configuration.
 - **Run `application stop` before `halt`** or powering off a VM, to avoid database corruption.
-- **Decreasing** RAM or CPU means reimaging ISE; **increasing** them does not. A larger disk is only detected after a fresh installation.
+- **Decreasing** RAM or CPU means reimaging ISE with the new VM configuration (Installation Guide, virtual machine size recommendations; the disk space guidelines give the steps: back up, reimage, restore); **increasing** them does not. A larger disk is only detected after the node is deregistered, the VM settings updated and ISE reinstalled.
 - On a Monitoring node, **60 % of the disk** stores logs: a 600 GB MnT keeps 360 GB of logs, and every 100 GB added gives 60 GB more. Cisco's example: 100,000 endpoints produce about 4 GB of logs a day, so 600 GB keeps about 76 days.
 - vMotion (hot migration) and cold migration are both supported, for any persona.
 

@@ -60,7 +60,7 @@ A control class map is a condition. It is declared with `class-map type control 
 | Condition | Matches |
 | --- | --- |
 | `method {dot1x \| mab \| webauth}` | The method that produced the event |
-| `result-type [method ...]` | The result: `authoritative` (credentials rejected), `agent-not-found` (no 802.1X supplicant answered), `method-timeout`, `aaa-timeout` (ISE unreachable), `success`, `none` |
+| `result-type [method ...]` | The result of a method, such as `authoritative`, `agent-not-found`, `method-timeout`, `aaa-timeout`, `success` or `none`. No fetched Cisco page defines them in a sentence; Cisco's examples use `authoritative` in the DOT1X_FAILED and MAB_FAILED classes (credentials rejected), `agent-not-found` in DOT1X_NO_RESP (no supplicant answered) and `aaa-timeout` in the AAA-server-down classes |
 | `authorization-status {authorized \| unauthorized}` | Whether the session is already authorized |
 | `authorizing-method-priority`, `current-method-priority` | Priority comparisons, for concurrent methods |
 | `client-type {data \| voice \| switch \| video}` | The domain of the client |
@@ -84,8 +84,9 @@ The other classes of the policy below are built the same way: **DOT1X_FAILED** (
 
 A control policy (`policy-map type control subscriber`) is a list of **events**. Under each event, numbered **classes** are evaluated, and under each class, numbered **actions** run in order:
 
-- **Event** keywords: `match-all` (the default) or `match-first`; failure events are usually written with `match-first` so that only the first matching class acts.
-- **Class** keywords: `do-until-failure` (the default), `do-all` or `do-until-success`, which control how the numbered actions of the class are executed. `class always` matches every time.
+- **Event** keywords: `match-all` (the default; the CLI help says "Evaluate all the classes") or `match-first` ("Evaluate the first class"). Cisco's failure events use `match-first`, so that the first class that matches is the one that acts.
+- **Class** keywords: `do-until-failure` (the default, "Execute actions until one of them fails"), `do-all` ("Execute all the actions") or `do-until-success` ("Execute actions until one of them is successful"). `class always` matches every time.
+- **Class map** keywords, in the same CLI help: `match-all` is true if everything matches, `match-any` if anything matches, `match-none` if nothing matches. A `match-any` class that contains `match method dot1x` is therefore true for every 802.1X failure, whatever the result type.
 - **Events** include `session-started`, `authentication-failure`, `authentication-success`, `agent-found` (an EAPOL frame was seen), `aaa-available` (ISE reachable again) and `inactivity-timeout`.
 - **Actions** include `authenticate using {dot1x | mab | webauth}` with `priority` and `retries`, `terminate`, `authorize`, `unauthorize`, `activate service-template`, `deactivate`, `authentication-restart`, `pause reauthentication`, `resume reauthentication`, `clear-session`, `err-disable`, `protect`, `restrict` and `replace`.
 
@@ -130,7 +131,7 @@ policy-map type control subscriber DOT1X_MAB
 
 Read it event by event: a new session starts 802.1X; a host that turns out to have a supplicant (agent-found) is moved to 802.1X even if MAB was running; on failure, an unreachable ISE gives critical access, a rejected or silent 802.1X falls back to MAB, a rejected MAB waits 60 seconds and restarts; when ISE comes back, sessions in critical access are cleared so they authenticate normally, and the others resume reauthentication. Priority numbers range from 1 to 254, the lower number being the higher priority; by default 802.1X has priority over MAB, which has priority over web authentication, so a later 802.1X success replaces a MAB authorization.
 
-> **Exam tip.** Read a control policy through its failure classes: `agent-not-found` means no supplicant answered (fall back to MAB), `authoritative` means ISE rejected the credentials, and `aaa-timeout` means ISE did not answer at all (critical authorization with service templates).
+> **Exam tip.** Read a control policy through its failure classes, as Cisco's examples use them: `agent-not-found` for a host where no supplicant answered (fall back to MAB), `authoritative` for credentials that ISE rejected, and `aaa-timeout` for an ISE that did not answer at all (critical authorization with service templates).
 
 <!-- section: templates | objectives: 2.4.4 -->
 ## Service templates and interface templates
@@ -145,11 +146,10 @@ SW1(config)# service-template CRITICAL_VOICE
 SW1(config-service-template)# voice vlan
 ```
 
-An **interface template** groups the port configuration, so hundreds of access ports share one definition and ISE can even push a different template to a port:
+An **interface template** groups the port configuration, so hundreds of access ports share one definition and ISE can even push a different template to a port. Cisco warns that stateful switchover fails when `access-session` commands and `switchport mode access` are both in an interface template: configure `switchport mode access` on the interface instead.
 
 ```text
 SW1(config)# template ACCESS-PORT
-SW1(config-template)# switchport mode access
 SW1(config-template)# dot1x pae authenticator
 SW1(config-template)# mab
 SW1(config-template)# access-session port-control auto
@@ -158,6 +158,7 @@ SW1(config-template)# access-session closed
 SW1(config-template)# service-policy type control subscriber DOT1X_MAB
 SW1(config-template)# exit
 SW1(config)# interface GigabitEthernet1/0/10
+SW1(config-if)# switchport mode access
 SW1(config-if)# source template ACCESS-PORT
 SW1(config-if)# spanning-tree portfast
 ```
@@ -173,13 +174,13 @@ SW1(config-if)# spanning-tree portfast
 | --- | --- | --- |
 | `single-host` | One endpoint on the port; any other MAC is a violation | A port that must only ever have one device |
 | `multi-domain` (MDA) | One device in the **data** domain and one in the **voice** domain, each authenticated separately | IP phone with a PC behind it |
-| `multi-auth` | Every endpoint authenticated separately; several data devices, and one voice device when a voice VLAN is configured | Phones with PCs, hubs, virtualized desktops, unmanaged mini-switches |
+| `multi-auth` | Every endpoint authenticated separately; several data devices, and one voice device when a voice VLAN is configured (the 17.18 command reference; the 17.15 configuration guide speaks of multiple authenticated clients on both the voice and data VLANs) | Phones with PCs, hubs, virtualized desktops, unmanaged mini-switches |
 | `multi-host` | The first endpoint authenticates; once authorized, every other MAC on the port gets access | A trusted device in front of others; legacy hubs |
 | `multi-host peer` | Only the peer device connected to the port is authenticated first (IOS XE 17.7.1 and later, fabric edge mode) | Extended nodes or APs on trunk ports in SD-Access |
 
 A phone is placed in the **voice domain** only when ISE returns the attribute `device-traffic-class=voice` (the **Voice Domain Permission** check box in the ISE authorization profile). Without it, the phone is treated as a data device: in MDA, it takes the single data slot and the PC behind it then causes a violation.
 
-When a host mode's limit is exceeded, the port reacts with its **violation** action. In legacy mode, `authentication violation {shutdown | restrict | protect | replace}` sets it, **shutdown** (error-disable) being the default; in IBNS 2.0, the control policy uses the `err-disable`, `restrict`, `protect` or `replace` actions on a violation. **MAC move** is allowed by default: a host that moves to another authentication-enabled port is reauthenticated there. `access-session mac-move deny` turns that into a violation.
+When a host mode's limit is exceeded, the port reacts with its **violation** action. In legacy mode, `authentication violation {shutdown | restrict | protect | replace}` sets it, **shutdown** (error-disable) being the default; in IBNS 2.0, the control policy uses the `err-disable`, `restrict`, `protect` or `replace` actions on a violation. **MAC move** is allowed by default in IBNS 2.0 (the 17.18 command reference gives "MAC move is enabled" as the default of `access-session mac-move deny`): a host that moves to another authentication-enabled port is reauthenticated there. `access-session mac-move deny` turns that into a violation. The same reference gives the opposite default ("MAC move is disabled") for the legacy `authentication mac-move permit` command.
 
 > **Exam trap.** Multi-host authorizes all hosts on the result of the first one. It is the weakest mode: an attacker plugging a hub behind an authenticated device gets access without credentials. If each endpoint must prove its identity, the answer is multi-auth (or MDA for one phone and one PC).
 

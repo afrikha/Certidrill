@@ -11,14 +11,14 @@ ISE keeps three kinds of identities in its own database:
 | Internal Endpoints | MAC addresses of endpoints, with their endpoint identity group and profile | Context Visibility and endpoint identity groups; used by MAB (chapter 25) |
 | Guest Users | Guest accounts created by sponsors or self-registration | Guest portals (chapter 33) |
 
-The internal user store supports every password protocol ISE knows, including the ones that external stores cannot handle:
+The internal user store supports every password protocol ISE knows, including the ones that AD, LDAP and token servers cannot handle. The ISE 3.5 protocol table also has an **ODBC** column (an SQL database used as an identity source), which supports the same password protocols as the internal store:
 
-| Protocol | Internal Users | Active Directory | LDAP | RADIUS token |
-| --- | --- | --- | --- | --- |
-| PAP, EAP-GTC | Yes | Yes | Yes | Yes |
-| MS-CHAPv1, MS-CHAPv2, EAP-MSCHAPv2, LEAP | Yes | Yes | No | No |
-| CHAP, EAP-MD5 | Yes | No | No | No |
-| EAP-TLS, PEAP-TLS | No password check: the certificate authenticates; a store is optional, for authorization or binary comparison | | | |
+| Protocol | Internal Users | Active Directory | LDAP | RADIUS token or RSA | ODBC |
+| --- | --- | --- | --- | --- | --- |
+| PAP, EAP-GTC | Yes | Yes | Yes | Yes | Yes |
+| MS-CHAPv1, MS-CHAPv2, EAP-MSCHAPv2, LEAP | Yes | Yes | No | No | Yes |
+| CHAP, EAP-MD5 | Yes | No | No | No | Yes |
+| EAP-TLS, PEAP-TLS | No password check: the certificate authenticates; a store is optional, for authorization or binary comparison | | | | |
 
 An internal user's **Password Type** is either Internal Users or an external store (AD, LDAP, ODBC, RADIUS Token, RSA). With an external password type, ISE keeps the account and its groups locally but checks the password elsewhere. A **user identity group** can be used in an authorization condition (`IdentityGroup.Name EQUALS User Identity Groups:Employee`, for example) only when the user authenticated against the Internal Users store. Default user identity groups include **Employee**, **All_Accounts**, **Group_Accounts**, **Own_Accounts** and the guest types **GuestType_Contractor**, **GuestType_Daily**, **GuestType_Weekly** and **GuestType_SocialLogin**.
 
@@ -26,11 +26,11 @@ The global password policy is in **Administration > Identity Management > Settin
 
 - **Password Lifetime**: "Change password every n days" (1 to 3650), optionally disabling the account when the password is not changed, and a reminder email before expiry. Per user, **With Expiration** (60 days by default) or **Never Expires**, which overrides the global setting.
 - **Lock/Suspend Account with Incorrect Login Attempts**: 3 to 20 failed attempts.
-- **Account Disable Policy**: disable an account when a date is exceeded, n days after creation or last enable, or after n days of inactivity. A date set on the user overrides the global date.
+- **Account Disable Policy**: disable an account when a date is exceeded, n days after creation or last enable, or after n days of inactivity. A date set on the user overrides the global date. **Disable account after n days of inactivity** applies only to Internal Users with internal passwords, and Cisco warns that a logging **collection filter** can disable active accounts, because the syslog messages of their successful authentications then never reach the MnT node.
 
 **Internal Endpoints** stores MAC addresses with their endpoint identity group. ISE creates **Blocked List**, **GuestEndpoints**, **Profiled**, **RegisteredDevices** and **Unknown** by default. An endpoint statically assigned to a group stays there: the profiler cannot move it.
 
-> **Exam trap.** EAP-MD5 and CHAP need the clear-text-equivalent password, which only the internal store has. A policy that authenticates EAP-MD5 or CHAP users against Active Directory or LDAP always fails, whatever the account state.
+> **Exam trap.** EAP-MD5 and CHAP are supported by the internal store (and ODBC), never by Active Directory, LDAP or a RADIUS token server. A policy that authenticates EAP-MD5 or CHAP users against Active Directory or LDAP always fails, whatever the account state.
 
 <!-- section: identity-source-sequences | objectives: 2.2.5, 2.2.3 -->
 ## Identity source sequences
@@ -42,7 +42,7 @@ An authentication rule points at one identity source. When users live in several
 3. Move stores to the **Selected** list and order them.
 4. In **Advanced Search List**, choose what happens when a store **cannot be accessed**: **Do not access other stores in the sequence and set the AuthenticationStatus attribute to ProcessError**, or **Treat as if the user was not found and proceed to the next store in the sequence**.
 
-The search is **first match**: once a store finds the user, ISE evaluates the credentials there and returns the result. A wrong password in the first store is a failure; ISE does not try the same user in the next store. Only "user not found" (or an unreachable store with the second option) moves to the next store.
+Cisco words the stop rule two ways. The Asset Visibility chapter calls the search a **first match** policy: once a store finds the user, ISE does not look any further, evaluates the credentials there and returns the result. The Segmentation chapter says that ISE accesses the stores in sequence "until the authentication succeeds". Both agree that a store that does not know the user passes the request to the next store, and that an unreachable store does so only with the second Advanced Search List option. Cisco recommends three, or at most four, stores in a sequence.
 
 ISE ships with **All_User_ID_Stores** (internal users, all AD join points and guest users), used by the default authentication rule. For Local WebAuth guests, the guest portal's authentication source and the sequence must contain the same stores. You cannot delete a sequence that a policy still uses.
 
@@ -56,7 +56,7 @@ Each authentication rule then has three **failure options**, each with Reject, D
 
 **Continue** passes the request to authorization even though authentication failed. It is useful for MAB host lookup (the default MAB rule continues when the endpoint is unknown, so a guest redirect can be authorized) and for PAP/ASCII. ISE cannot continue a request when the protocol needs the password to build the session, such as MS-CHAPv2 and PEAP or EAP-FAST with an MS-CHAPv2 inner method: these are always rejected.
 
-> **Exam tip.** "Users of the second store are rejected with a wrong-password error although their password is right" means the same user name exists in an earlier store of the sequence. First match stops at the first store that knows the name.
+> **Exam tip.** Keep each user name in one store of the sequence, and order the stores so that most users are found early. "Users stop at the first store and the second store is never queried" usually means the Advanced Search List is set to **Do not access other stores** and the first store is unreachable (ProcessError).
 
 <!-- section: pki-trust | objectives: 2.2.3 -->
 ## PKI: what ISE trusts and what it presents
@@ -121,6 +121,7 @@ RADIUS Token settings to know:
 | Treat Rejects as | **authentication failed** or **user not found** (to fall through an identity source sequence) |
 | Passcode caching | 30 seconds by default, 1 to 900; recommended only with an encrypted protocol such as EAP-FAST with EAP-GTC |
 | Identity caching | Disabled by default; 120 minutes when enabled, 1 to 1440 |
+| Message Authenticator Required On Response | When checked, a response without the Message-Authenticator attribute is invalid (BlastRADIUS protection); not enabled by default after an upgrade to ISE 3.5 |
 | Authorization attribute | Reads a returned attribute (by default **CiscoSecure-Group-Id**) for authorization |
 
 A RADIUS token server cannot be part of an attribute retrieval sequence, and it is not suitable for MAB: use **Process Host Lookup** against internal endpoints instead.
@@ -149,9 +150,9 @@ It needs ISE **Advantage** licenses, a Duo Essentials, Advantage or Premier plan
 <!-- section: key-points -->
 ## Key points
 
-- Local stores: Internal Users, Internal Endpoints, Guest Users. Only Internal Users handles CHAP and EAP-MD5; LDAP cannot do MS-CHAP.
+- Local stores: Internal Users, Internal Endpoints, Guest Users. Among the stores of this course, only Internal Users handles CHAP and EAP-MD5 (the protocol table also lists ODBC); LDAP cannot do MS-CHAP.
 - Password policy is in User Authentication Settings: lifetime 1 to 3650 days, lockout after 3 to 20 failures, account disable by date, age or inactivity; per-user settings override global ones.
-- Identity source sequences are first match; the Advanced Search List decides whether an unreachable store stops the search (ProcessError) or counts as user not found.
+- Identity source sequences search the stores in order ("first match" in the Asset Visibility chapter); a user not found moves on, and the Advanced Search List decides whether an unreachable store stops the search (ProcessError) or counts as user not found.
 - Failure options: authentication failed and user not found reject by default, process failed drops; Continue is for MAB and PAP-type requests.
 - EAP-TLS needs the issuing CA (and intermediates) trusted for client authentication; ISE presents its EAP Authentication system certificate, which clients must trust.
 - OCSP is checked before the CRL; the reject and bypass options decide whether a revocation outage blocks users.

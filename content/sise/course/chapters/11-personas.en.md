@@ -69,7 +69,7 @@ Enabling or disabling a service restarts the application server on that node: ex
 
 **Node groups.** PSNs on the same high-speed LAN, or behind the same load balancer, can be placed in a **node group** (Deployment window, **Create Node Group**). Members exchange heartbeats over TCP 7800. When a member fails, a peer knows which sessions were on it and sends a **CoA** for its **URL-redirected sessions** (posture, guest, MDM), so that those endpoints authenticate again on a working PSN; some clients (VPN, IP phones, web authentication) must reconnect manually. There is no hard limit on group size, but bigger groups mean more heartbeat traffic; layer 2 adjacency is recommended, not required. A node group is also where **MAR cache distribution** is enabled (chapter 21).
 
-Because any member can send the CoA, every PSN of the group must be a RADIUS server **and** a CoA client on the network access device (NAD). Without a load balancer, the group's PSNs should be the same as, or a subset of, the RADIUS servers configured on the NAD:
+Because any member can send the CoA, Cisco says every PSN of the group should be configured on the network access device (NAD) as a RADIUS server **and** as a client authorized for CoA. Without a load balancer, the group's PSNs should be the same as, or a subset of, the RADIUS servers configured on the NAD:
 
 ```text
 SW1(config)# radius server ISE-PSN1
@@ -125,19 +125,20 @@ Before promoting itself, the secondary PAN checks that the primary is really unr
 **MnT nodes.** Both the primary and the secondary MnT are log collectors and receive the logs of every node; the secondary is read-only. The admin guide gives the failover rules:
 
 - If the primary MnT is down for more than five minutes, the primary PAN reads monitoring data from the secondary MnT.
-- The secondary MnT is **not promoted** automatically: change the roles on the primary PAN (Monitoring role Primary or Secondary), or deregister the failed primary MnT. Setting one MnT to Primary makes the other Secondary; setting one to None cancels the pair.
+- Whether the secondary MnT also takes the **primary role** by itself is worded two ways by Cisco: the ISE 3.5 Administrator Guide says that after the primary fails the secondary "does not become the primary node" and must be promoted manually, while the ISE 3.5 Installation Guide (node types and personas) says it "automatically becomes the primary Monitoring node". Both guides agree on the documented manual role change: edit the Monitoring role (Primary or Secondary) on the primary PAN, or deregister the failed primary MnT, and the standby becomes the primary. Setting one MnT to Primary makes the other Secondary; setting one to None cancels the pair.
 - **Dedicated MnT** disables every other persona and service on the node and stops configuration replication to it.
 - Backup and purge repositories are configured with the CLI on both MnT nodes; they are not synchronized.
 
 Cisco recommends not running Monitoring and Policy Service on the same node.
 
-**pxGrid nodes.** Enable the persona in the node's General Settings (it needs an **ISE Advantage** license). pxGrid 2.0 nodes are **active/active**: use at least two for high availability, up to four in a large deployment. Clients use WebSocket and REST APIs served on **TCP 8910**. Client approval is set in **Administration > pxGrid Services > Settings**: **Automatically approve new certificate-based accounts**, or **Allow password-based account creation** (then clients are never approved automatically). Clients re-register with the controller within 7.5 minutes; when the PAN is down, pxGrid stops handling new client activations until a PAN is primary again.
+**pxGrid nodes.** Enable the persona in the node's General Settings (it needs an **ISE Advantage** license). pxGrid 2.0 nodes are **active/active**: use at least two for high availability, up to four in a large deployment. Clients use WebSocket and REST APIs served on **TCP 8910**. Client approval is set in **Administration > pxGrid Services > Settings**: **Automatically approve new certificate-based accounts**, or **Allow password-based account creation** (then pxGrid clients are not approved automatically). Clients re-register with the controller within 7.5 minutes; when the PAN is down, pxGrid stops handling new client activations until a PAN is primary again.
 
 | Inter-node traffic | Port |
 | --- | --- |
 | Replication (HTTPS/SOAP) and data synchronization (JGroups) | TCP 443 and TCP 12001 |
 | ISE messaging service (syslog over TLS between nodes) | TCP 8671 |
 | Node group heartbeats | TCP 7800 |
+| Profiler endpoint ownership synchronization and replication | TCP 6379 |
 | pxGrid 2.0 clients | TCP 8910 |
 
 The Performance and Scalability Guide sets a maximum of 300 ms network latency between the primary PAN and any other node.
@@ -150,7 +151,7 @@ The Performance and Scalability Guide sets a maximum of 300 ms network latency b
 - Personas: Administration (max 2), Policy Service (1 or more), Monitoring (1 to 2), pxGrid (up to 4 in large deployments). Roles (standalone, primary, secondary) apply only to Administration and Monitoring.
 - Build: Make Primary on one node, then Register the others by FQDN on the primary PAN; DNS forward and reverse, same version, same NTP, certificate trust. Enable Monitoring on the primary PAN at creation.
 - Persona and service changes restart the node; promotion restarts both PANs; deregistered PSNs lose endpoint data.
-- PSN services: Session, Profiling, TC-NAC, SXP, Device Admin, Passive Identity. Node groups (TCP 7800) let a peer CoA the URL-redirected sessions of a failed PSN; every PSN must be a RADIUS server and `dynamic-author` client on the NAD.
+- PSN services: Session, Profiling, TC-NAC, SXP, Device Admin, Passive Identity. Node groups (TCP 7800) let a peer CoA the URL-redirected sessions of a failed PSN; every PSN of the group should be a RADIUS server and a `dynamic-author` client on the NAD.
 - PAN failover: manual Promote to Primary on the secondary PAN, or automatic with a third non-admin health check node; polling 30-300 s, 2-60 failure polls, about 20 minutes by default; no automatic fallback.
-- MnT: both collect logs; the PAN reads from the secondary after five minutes, but roles change only manually. Dedicated MnT stops replication to the node.
+- MnT: both collect logs; the PAN reads from the secondary after five minutes. Cisco's guides disagree on automatic promotion of the secondary MnT; the documented manual change is the Monitoring role on the PAN or deregistering the failed primary. Dedicated MnT stops replication to the node.
 - pxGrid: Advantage license, active/active, TCP 8910, approval in pxGrid Services > Settings.

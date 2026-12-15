@@ -16,7 +16,7 @@ For EAP-TLS and PEAP-TLS no identity store is required: one can be added for aut
 
 | | Native Active Directory (join point) | LDAP identity source |
 | --- | --- | --- |
-| How ISE connects | Each ISE node joins the domain and gets its own machine account; the join credentials are not stored | Bind with an Admin DN and password (or anonymous); those credentials are stored and used for searches |
+| How ISE connects | Each ISE node joins the domain and gets its own machine account; the join credentials are not stored for network access (only the **Store credentials** option of the Join Domain dialog keeps them, for passive identity monitoring of domain controllers) | Bind with an Admin DN and password (or anonymous); those credentials are stored and used for searches |
 | User authentication | MS-RPC by default, or Kerberos for plain-text authentications; MS-CHAP and PAP also check disabled, locked, expired accounts and logon hours | Search for the user entry, then bind with the user's DN and password |
 | Password change | With PEAP and EAP-FAST (inner MS-CHAPv2 or EAP-GTC), if enabled | With PAP (device administration) and EAP-GTC, if enabled, using grace logins |
 | Groups | Primary, direct and nested groups, resolved by SID | Direct membership only when Active Directory is used as LDAP; the primary group does not match |
@@ -37,7 +37,7 @@ For EAP-TLS and PEAP-TLS no identity store is required: one can be added for aut
 | Accounts | An AD account allowed to search, create the machine account and set its attributes; not set to change password at next logon. In ISE, Super Admin or System Admin |
 | Ports from ISE to the DCs | DNS, Kerberos 88, LDAP 389, global catalog 3268, MSRPC 445, NTP 123 |
 
-Once joined, the ISE machine account is a member of Authenticated Users, which Pre-Windows 2000 Compatible Access contains by default: removing it causes authentication failures unless ISE gets the Read Remote Access Information permission. ISE changes its machine account password regularly; on Windows Server 2016 and later, the "Network access: Restrict clients allowed to make remote calls to SAM" policy can block this, raising the **AD: ISE password update failed** alarm, and authentications then stop.
+Once joined, the ISE machine account is a member of Authenticated Users, which Pre-Windows 2000 Compatible Access contains by default: removing it causes authentication failures unless ISE gets the Read Remote Access Information permission. ISE changes its machine account password regularly; on Windows Server 2016 and later, the "Network access: Restrict clients allowed to make remote calls to SAM" policy can block this, raising the **AD: ISE password update failed** alarm (also written "AD: ISE account password update failed" in the guide), and authentications then stop.
 
 <!-- section: ad-join-point | objectives: 2.1.1 -->
 ## Creating a join point and joining the nodes
@@ -140,7 +140,7 @@ How ISE uses the instance:
 
 - LDAP supports PAP, EAP-GTC and certificate retrieval, never MS-CHAP: PEAP-MSCHAPv2 needs a native AD join point (or internal users).
 - AD prerequisites: NTP, DNS with SRV and reverse records, a reachable global catalog, no NAT, AD account allowed to create the machine account; ports 88, 389, 445, 3268.
-- Join point: Add, then Join each node (every PSN that authenticates); OU optional; join credentials not stored; Leave with credentials removes the machine account.
+- Join point: Add, then Join each node (every PSN that authenticates); OU optional; join credentials not stored (except with Store credentials, for passive identity); Leave with credentials removes the machine account.
 - Groups by SID (Select Groups From Directory, 500 at a time); attributes from a sample user or `host/` machine; both per join point.
 - Up to 50 join points; scopes for authentication only; authentication domains, identity resolution and identity rewrite fix ambiguity and latency.
 - MAR: Enable Machine Authentication plus MAR, rule on WasMachineAuthenticated, MAR cache distribution in node groups. Lockout protection uses badPwdCount on a specific join point.

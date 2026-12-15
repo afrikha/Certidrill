@@ -45,13 +45,13 @@ questions:
       options:
         - { id: a, text: { en: "Yes, if Use Kerberos for Plain Text Authentications is checked on CORP, because EAP-MD5 is then sent to AD as a Kerberos request." } }
         - { id: b, text: { en: "No, but an LDAP identity source pointed at the domain controllers of example.com can validate EAP-MD5." } }
-        - { id: c, text: { en: "No; Active Directory does not support EAP-MD5 in ISE, so the accounts must be in the ISE internal user store." } }
+        - { id: c, text: { en: "No; Active Directory does not support EAP-MD5 in ISE, so CORP cannot validate these credentials, while the ISE internal user store can." } }
         - { id: d, text: { en: "Yes, if the accounts are direct members of a group that is selected on the Groups tab of CORP." } }
     answer: { optionId: c }
     explanation:
       correct:
         en: |
-          In Cisco's table of authentication protocols and identity sources, EAP-MD5 (like CHAP) is supported by the internal user database but by neither Active Directory nor LDAP. These devices must therefore be validated against internal users, or moved to a method that AD supports.
+          In Cisco's table of authentication protocols and identity sources, EAP-MD5 (like CHAP) is supported by the internal user database (and by an ODBC source) but by neither Active Directory nor LDAP. These devices can therefore be validated against internal users, or moved to a method that AD supports, but not against CORP.
       options:
         a: { en: "Kerberos for plain-text authentications applies to PAP and EAP-GTC; it does not add EAP-MD5 support to a join point." }
         b: { en: "LDAP supports only plain-text password methods (PAP, EAP-GTC) and certificate retrieval; EAP-MD5 is not supported either." }
@@ -262,23 +262,22 @@ questions:
       en: |
         A user connects with PEAP (EAP-MSCHAPv2) and enters LAB\jdoe. The authentication rule uses join point CORP itself, not a scope or a sequence. On CORP, an identity rewrite rule changes LAB\[IDENTITY] into [IDENTITY]@lab.example.com, and Enable Failed Authentication Protection is checked. The matching authorization rule uses a CORP group.
 
-        Which five actions does ISE perform, and in which order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+        Which four actions does ISE perform, and in which order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
     body:
-      count: 5
+      count: 4
       actions:
         - { id: rewrite, text: { en: "Apply the first CORP identity rewrite rule that matches the username." } }
-        - { id: find, text: { en: "Look up the account that matches the resulting name in Active Directory." } }
         - { id: badpwd, text: { en: "Compare the account's badPwdCount with the maximum configured on CORP." } }
         - { id: auth, text: { en: "Validate the user's MS-CHAPv2 credentials with a domain controller." } }
         - { id: groups, text: { en: "Retrieve the user's groups and attributes for the authorization policy." } }
         - { id: strip, text: { en: "Strip the start of the username up to the last occurrence of the separator." } }
         - { id: bind, text: { en: "Bind to a domain controller with the user's DN and password." } }
     answer:
-      sequence: [ rewrite, find, badpwd, auth, groups ]
+      sequence: [ rewrite, badpwd, auth, groups ]
     explanation:
       correct:
         en: |
-          Identity rewrite rules are applied to the username before it is passed to Active Directory for searches, authentication and authorization queries, the first matching rule winning. ISE then finds the account; with Failed Authentication Protection, it compares the account's badPwdCount with the configured maximum before sending the authentication to AD. The MS-CHAPv2 credentials are then validated against a domain controller, and groups and attributes are retrieved after the successful authentication for the authorization rule.
+          Identity rewrite rules are applied to the username before it is passed to Active Directory for searches, authentication and authorization queries, the first matching rule winning. With Failed Authentication Protection, Cisco states that ISE compares the account's badPwdCount with the configured maximum before authenticating the user, and drops the request instead of sending it to AD when the maximum is reached. The MS-CHAPv2 credentials are then validated against a domain controller, and groups and attributes are retrieved after the successful authentication for the authorization rule.
       options:
         strip: { en: "Stripping a prefix up to the last separator is an option of the LDAP identity source (Directory Organization tab), not of a join point." }
         bind: { en: "A bind with the user's DN and password is how an LDAP identity source authenticates; MS-CHAPv2 never sends the plain-text password, so it cannot be used here." }
