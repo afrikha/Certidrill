@@ -78,6 +78,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-1d | done: 66 questions (1.7.2 8, 1.7.3 8, 1.8.1 25, 1.9.1 25), single 48 / multi 11 / dragdrop 5 / ordering 2, difficulty 16/33/17, 17 exhibits, validate 0 problems, all draft |
 | Q-dccor-2c | done: 46 questions, single 33 / multi 8 / dragdrop 3 / ordering 2, difficulty 10/24/12, 11 exhibits (GUI topic), validate 0 problems, all draft |
 | FIX-sise-bank-policy | done: 16 of 171 questions changed, validate 0 problems, all draft |
+| Q-dccor-3a | done: 54 questions (3.1.1-3.1.9 6 each), single 39 / multi 9 / dragdrop 4 / ordering 2, difficulty 13/28/13, 18 exhibits, validate 0 problems, all draft; one assembled exhibit flagged for FIX |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -126,3 +127,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-dccor-bank-network: dccor-1e Nexus Dashboard assurance and Analysis Hub questions may overlap dccor-1d (1.9.1), written in parallel; Cisco guides contradict themselves on YANG depth and on adding secondary Nexus Dashboard nodes (no answer may depend on them).
 - For FIX-dccor-bank-compute: a dccor-2b boot question's answer (remove the local disk from the boot order to fix a boot LVM problem) is inferred; no Cisco page gives that fix. Confirm or rework so the answer rests on a documented boot-order rule.
 - DCCOR IMM source: the current IMM configuration guide points to the Intersight Help Center (unreadable); the August 2025 IMM guide chapters (m_*.html) still on cisco.com are an acceptable source (Q-dccor-2c).
+- For FIX-dccor-bank-storage: the exhibit of dccor-3a-vsan-trunk-mode-auto (show interface of a non-trunking E port) was assembled from the F-port and TE-port layouts; no E-port example was seen on a Cisco page. Rewrite the exhibit as prose or replace it with a layout seen on a fetched MDS page.
