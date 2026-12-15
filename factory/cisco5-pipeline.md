@@ -71,6 +71,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-sise-62-posture-conditions-policy | done: 10 questions (6.2.1), single 8 / multi 1 / dragdrop 1 (counted; agent said single 7), check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-71-aaa-tacacs-device-admin | done: 10 questions (7.1.1 x3, 7.2.1 x7), single 6 / multi 1 / dragdrop 2 / ordering 1, check-quiz 0 problems 0 warnings, all draft; all 22 SISE quizzes written |
 | Q-dccor-1c | done: 59 questions (1.5.1 25, 1.6.1 25, 1.7.1 9), validate 0 problems, all draft; 11 exhibits (NIST cloud model questions in prose, cite the nvlpubs PDF) |
+| Q-dccor-1e | done: 50 questions (1.10.1 25, 1.11.1 25), single 37 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/25/13, 14 exhibits, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -116,3 +117,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-sise-course: chapter 53 says MDM actions are issued from Context Visibility > Endpoints; the ISE 3.5 Basic Setup chapter says the MDM Actions option is no longer supported in the enhanced endpoint listing, while the Secure Access chapter documents it under Work Centers > Network Access > Identities > Endpoints. Reword the chapter.
 - Quiz sise 62: Q6 (client provisioning rules evaluated top to bottom) and Q8 (a posture rule of type Agent does not match a stealth-mode agent) rest on indirect ISE 3.5 wording; the full client provisioning section could not be read. Check on review.
 - Quiz sise 71: Q7 (enable above the shell profile Maximum Privilege is refused) and Q9 (EXEC authorization before EXEC accounting START) are inferred from the ISE guide definition, the 9300 guide and RFC 8907, not stated on one Cisco page. Check on review.
+- For FIX-dccor-bank-network: dccor-1e Nexus Dashboard assurance and Analysis Hub questions may overlap dccor-1d (1.9.1), written in parallel; Cisco guides contradict themselves on YANG depth and on adding secondary Nexus Dashboard nodes (no answer may depend on them).

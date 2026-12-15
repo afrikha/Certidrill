@@ -1,0 +1,47 @@
+id: dccor-1e-tel-cadence-streaming-time
+objective: "1.10.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    N9K-1 streams a YANG sensor group to a collector every 5 seconds. The collector team reports stale data that does not belong to the current interval, and `show system resources` shows a high CPU user state. Refer to the exhibit.
+
+    What should the engineer do?
+exhibits:
+  - id: out
+    title: { en: "N9K-1 output" }
+    body: |
+      ```text
+      N9K-1# show telemetry control database sensor-groups
+      Sensor Group Database size = 1
+      ----------------------------------------------------------------------------------------------------
+      Row ID     Sensor Group ID  Sensor Group type  Sampling interval(ms)  Linked subscriptions  SubID
+      ----------------------------------------------------------------------------------------------------
+      1          1                Timer   /YANG      5000      /Running      1                     1
+      Collection Time in ms (Cur/Min/Max): 6120/5930/6470
+      Encoding Time in ms (Cur/Min/Max): 210/195/240
+      Transport Time in ms (Cur/Min/Max): 2/1/5
+      Streaming Time in ms (Cur/Min/Max): 6332/6130/6710
+      Collection Statistics:
+      collection_id_dropped      = 0
+      last_collection_id_dropped = 0
+      drop_count                 = 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Lower the sample interval to 2000 ms so that each collection gathers less data" } }
+    - { id: b, text: { en: "Add a second destination group so that the stream is shared by two receivers" } }
+    - { id: c, text: { en: "Change the path depth to unbounded so that child objects are collected in one pass" } }
+    - { id: d, text: { en: "Raise the sample interval of the subscription to a value such as 10000 ms" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The cadence of a YANG path must be greater than the total streaming time. Here the streaming time (about 6.3 seconds) exceeds the 5000 ms sample interval, so data accumulates faster than it is streamed: queues fill, the receiver gets stale data and the CPU is loaded. Setting `snsr-grp 1 sample-interval` to a value above the streaming time fixes the cadence."
+  options:
+    a: { en: "A shorter interval makes the problem worse: collections would start even more often while each one still takes about 6 seconds." }
+    b: { en: "The collection time, not the transport time, is the bottleneck; a second receiver adds streams without shortening the collection." }
+    c: { en: "Unbounded depth includes child managed objects, which increases the data to collect and lengthens each collection." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - Telemetry [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/chapter-3.html
