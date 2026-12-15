@@ -22,6 +22,7 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | C-ensdwi-4 | OK : chapitres 36, 41, 42, 43 (EN), check-cert sans problème sur leur périmètre |
 | C-ensdwi-6 | OK : chapitres 53, 54, 61, 62 (EN) ; cours complet, check-cert ensdwi sans problème (60/60 objectifs) |
 | Q-ensdwi-1a | OK : 45 questions (brouillon), validate 0 problème |
+| Q-ensdwi-1b | OK : 46 questions (brouillon), validate 0 problème ; 8 exhibits seulement |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
@@ -33,3 +34,4 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 - C-ensdwi-4 : 11 contradictions Cisco listées dans factory/reports/C-ensdwi-4.md (plages de set preference, sens du NAT fallback, route leaking ou export-to). Les chapitres évitent ces détails ; aucune question ne doit en dépendre.
 - C-ensdwi-6 : défauts contradictoires dans les guides 26.x (verrouillage de compte, timeout RADIUS, emplacement de la CLI adaptive QoS), absents des chapitres ; zones sans question.
 - Q-ensdwi-1a : syntaxe IOS XE du mot-clé TLOC restrict introuvable (question rédigée en prose) ; maximum de la replay window et dead time BFD contradictoires chez Cisco, aucune réponse n'en dépend.
+- Q-ensdwi-1b : seulement 8 questions à exhibit sur 46 (moins d'un tiers), faute de sorties show Cisco lisibles en entier ; à compléter en passe FIX si possible.
