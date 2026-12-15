@@ -12,5 +12,6 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | Run | Result |
 |---|---|
 | Orchestrator | wave 6 set up (350-901 + ENSDWI). R-cisco-11 and R-cisco-12 launched |
+| R-cisco-12 (research) | done 2026-12-15: ENSDWI v1.2 only (topics revised 2025 as « Implementing Cisco Catalyst SD-WAN Solutions »), no newer version announced; 6 domains 20/15/20/20/15/10 %, 28 topics, 43 lettered sub-topics; 90 min, English and Japanese (no French), US$300; question count and pass score not published; current software train Catalyst SD-WAN 26.x; no new documentation host required. A-ensdwi launched (questionCount 55-65 hypothesis as ENARSI and SISE, bank 683) |
 
 ## Review / FIX notes
