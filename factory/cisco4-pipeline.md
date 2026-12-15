@@ -122,6 +122,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-63 (quiz) | 10 questions (6.5.1 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0, contenu défensif vérifié |
 | FIX-scor-bank-sse | 110 questions relues, 8 modifiées (dont scor-4a-sia-iot-decryption-sources : nouvelle réponse avec profil sans déchiffrement, pages 121155 et 120333) ; validate 0/0 sur scor-4 ; 98 titres de référence vérifiés |
 | QZ-scor-62 (quiz) | 10 questions (6.3.1 ×5, 6.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| FIX-scor-bank-concepts | 221 questions relues, 18 modifiées (9 titres OWASP, VTI multi-SA et fin de vie des crypto maps, baiting, PIN SAFE, 1 quasi-doublon réécrit) ; validate 0/0 sur scor-1 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -311,3 +312,4 @@ Note de l'orchestrateur : l'agent a lu la page Secure Access des catégories de 
 - remplacement possible du port CoA par équipement ;
 - Termination-Action : RADIUS-Request garde la connectivité pendant la réauthentification, DEFAULT met fin à la session. La tâche commune Reauthentication d'ISE dit pourtant l'inverse pour RADIUS-Request (0).
 Le type de CoA d'une quarantaine ANC et le port CoA par défaut du switch ne sont pas documentés.
+- FIX-scor-bank-concepts : le nombre de PIN SAFE est contradictoire (6 dans le guide de présentation, 7 ailleurs) ; la question qui les nomme ne donne plus de liste fermée. Pour FIX-scor-course ch15 : ne pas fixer un nombre de PIN ; la phrase « Cisco n'a pas de guide d'architecture zero trust » est peut-être dépassée. Titres CISA (403) et DevNet non vérifiés.
