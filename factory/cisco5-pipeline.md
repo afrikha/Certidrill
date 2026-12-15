@@ -43,6 +43,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | C-dccor-8 | done: 53-first-hop-security-keychain-macsec (2435 words with code, 2118 without), 54-mds-port-security-fabric-binding (2189); check-cert 0 problems in these chapters; no IPv6 FHS show output (10.6 page mixes prompts and IOS-style outputs) |
 | C-dccor-3 | done: 18-software-updates-config-management,19-monitoring-telemetry-nexus-dashboard,21-ucs-rack-servers,22-ucs-manager-setup-infrastructure; check-cert 0 problems in these chapters |
 | C-dccor-4 | done: 23-ucs-network-management (2189 words), 24-ucs-storage-management (2040), 25-ucs-server-management (1828), 26-ucs-x-intersight-managed-mode (1819); check-cert 0 problems in these chapters |
+| QZ-sise-11-personas | done: 10 questions (1.1.1), single 8 / multi 1 / dragdrop 1, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
