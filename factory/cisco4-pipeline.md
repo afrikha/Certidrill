@@ -77,6 +77,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-enarsi-17 (quiz) | 10 questions (1.10.3, 1.10.4; 6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0 |
 | QZ-enarsi-21 (quiz) | 10 questions (2.1.1, 2.2.1), check-quiz 0/0; Q10 (No Label entry after a loopback mask mismatch) rests on tech note 23565 (2008), FIX-course to recheck |
 | QZ-enarsi-32 (quiz) | 10 questions (3.2.1 x4, 3.2.2 x3, 3.2.3 x3; 5 single, 3 multi, 1 dragdrop, 1 ordering), check-quiz 0/0 |
+| QZ-enarsi-33 (quiz) | 10 questions on 3.3.1 (7 single, 1 multi, 1 dragdrop, 1 ordering), check-quiz 0/0; burst default flagged |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -130,3 +131,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch18 (FIX-course, from QZ-enarsi-18): trap 'after no bgp default ipv4-unicast, a neighbor you forget to activate reaches Established' unconfirmed (a neighbor active in no family may not open a session): reword; table row 'IPv6-address neighbor not activated under IPv4 unicast' unconfirmed; private ASN range 64512-65534 per RFC 6996 (command reference says 65535): chapter right.
 - QZ-enarsi-19: the chapter's 'ge 24 le 24' and bank question enarsi-1a-rm-prefix-list-ge-le rely on ge equal to le, which Cisco's written formula (strict signs) does not confirm. FIX-bank layer3 / FIX-course: find a Cisco example with ge = le, or reword to avoid relying on it.
 - enarsi ch17 (FIX-course, from QZ-enarsi-17): add that an NSSA cannot be a virtual-link transit area either (RFC 3101), not only a stub area.
+- enarsi ch33 (FIX-course, from QZ-enarsi-33): ch33 gives a 1,500-byte default police burst; Cisco's policing page gives a default of 250 ms of the CIR. Check and reword (or give no default).
