@@ -1,0 +1,357 @@
+chapter: 31-fc-fabric-vsan-port-channels
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-31-01
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new server HBA is connected to F port fc1/3 of MDS1 in VSAN 10. The link is up, but the HBA has no FCID yet.
+
+        Which exchange gives the HBA its FCID?
+    body:
+      options:
+        - { id: a, text: { en: "A PLOGI sent to the name server at the well-known address FFFFFC" } }
+        - { id: b, text: { en: "A FLOGI sent to the F_Port Controller at the well-known address FFFFFE" } }
+        - { id: c, text: { en: "An SCR sent to the Fabric Controller at the well-known address FFFFFD" } }
+        - { id: d, text: { en: "A PRLI sent to the storage target port that the HBA must reach" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The fabric login (FLOGI) goes to the F_Port Controller, well-known address FFFFFE, and the switch answers with the FCID it assigns from its own domain. Only after this login can the HBA reach the other fabric services and the targets. A port missing from `show flogi database` never completed this step."
+      options:
+        a: { en: "The PLOGI to the name server (directory service, FFFFFC) registers and queries device attributes; it requires an FCID that FLOGI already assigned." }
+        c: { en: "The SCR to the Fabric Controller (FFFFFD) subscribes the device to RSCNs; it does not assign an address." }
+        d: { en: "PRLI is the process login with a target, which agrees on the upper-layer protocol; it comes after the device has an FCID and has logged in to the target." }
+    references:
+      - title: "Cisco Nexus 5000 Troubleshooting Guide - Troubleshooting SAN Switching Issues [Cisco Nexus 5000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus5000/sw/troubleshooting/guide/N5K_Troubleshooting_Guide/n5K_ts_sans.html
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-31-02
+    objective: "3.1.9"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        On MDS1, an engineer enters `vsan database` and then `vsan 25`. No other setting is configured for VSAN 25.
+
+        Which name and load-balancing attribute does VSAN 25 use?
+    body:
+      options:
+        - { id: a, text: { en: "Name VSAN0025, with load balancing on the source ID and destination ID (src-dst-id)" } }
+        - { id: b, text: { en: "Name VSAN25, with load balancing on the source ID, destination ID, and OX ID (src-dst-ox-id)" } }
+        - { id: c, text: { en: "Name VSAN0025, with load balancing on the source ID, destination ID, and OX ID (src-dst-ox-id)" } }
+        - { id: d, text: { en: "No name until one is configured, with load balancing on the source ID and destination ID (src-dst-id)" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A new VSAN is active by default, and its default name concatenates VSAN with the VSAN ID on four digits, so VSAN 25 is named VSAN0025. Its default load-balancing attribute is src-dst-ox-id, which selects the path per exchange; `show vsan 25` displays it as src-id/dst-id/oxid."
+      options:
+        a: { en: "src-dst-id (flow-based) is the alternative that must be configured with `vsan 25 loadbalancing src-dst-id`; the default uses the OX ID as well." }
+        b: { en: "The default name pads the VSAN ID to four digits: VSAN0025, not VSAN25." }
+        d: { en: "Every VSAN gets a default name, and the default load balancing is exchange-based (src-dst-ox-id), not flow-based." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing VSANs [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-31-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS1 and MDS2 are connected by SAN port channel 20, which carries VSAN 10. The port channel was configured with `no channel mode active` at both ends, so it runs in On mode, and its members fc1/13 and fc1/14 are up. To add bandwidth, an engineer cables fc1/15 of MDS1 to fc1/15 of MDS2 and enters `channel-group 20 force` on fc1/15 of both switches. The compatibility parameters of fc1/15 now match the port channel, but fc1/15 stays down at both ends.
+
+        What should the engineer do to make fc1/15 an operational member?
+    body:
+      options:
+        - { id: a, text: { en: "Wait for the port channel protocol to negotiate with the peer, which brings fc1/15 up at both ends." } }
+        - { id: b, text: { en: "Enter `fcdomain restart vsan 10` on both switches so that the fabric adds the new member link." } }
+        - { id: c, text: { en: "Enter `switchport trunk mode auto` on fc1/15 of MDS2 so that the new member negotiates trunking." } }
+        - { id: d, text: { en: "Enter `no shutdown` on fc1/15 of both switches to enable the new member at each end." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "In On mode no port channel protocol runs, so a port added to the channel is shut down and must be enabled by hand at both ends of the link. Cisco's force-add procedure ends with `no shutdown` on the members of an On-mode port channel. In Active mode, the members would recover automatically."
+      options:
+        a: { en: "Automatic bring-up through negotiation with the peer is the Active mode behavior; On mode exchanges no protocol." }
+        b: { en: "fcdomain handles principal switch selection and domain IDs; adding a member to a port channel does not change the fabric topology, and the restart does not enable the port." }
+        c: { en: "The trunk mode is a compatibility parameter: changing it on one member would make that member incompatible with the port channel, and it does not enable the port." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Port Channels [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_portchannels.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-31-04
+    objective: "3.1.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS1 and MDS2 form VSAN 10. Host H2, attached to MDS2, is zoned with array port T1, attached to MDS1, and H2 registered for state change notifications with SCR. T1 goes offline.
+
+        How does H2 learn about the change?
+    body:
+      options:
+        - { id: a, text: { en: "MDS1 sends an SW-RSCN to MDS2, MDS2 sends an RSCN to H2, and H2 queries the name server for the details." } }
+        - { id: b, text: { en: "The principal switch of VSAN 10 sends every host of the VSAN an RSCN that carries the full details of the event." } }
+        - { id: c, text: { en: "MDS1 sends an RSCN to H2 across the ISL, and its payload carries the new state of T1, so H2 needs no query." } }
+        - { id: d, text: { en: "H2 receives no RSCN, because only devices attached to the switch of T1 are notified, and it waits for an I/O timeout." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The Fabric Controller of the switch where the event occurs sends RSCNs to its local registered devices and an SW-RSCN to the remote switches, which then send RSCNs to their own registered devices. An RSCN carries only the event type and the affected FCIDs, so H2 must query the name server to learn the new state of T1."
+      options:
+        b: { en: "RSCNs are not sent by the principal switch to every host: each switch notifies the local devices that registered with SCR, and the RSCN does not contain the details of the event." }
+        c: { en: "Switches exchange SW-RSCNs between them; the remote switch, not MDS1, sends the RSCN to H2, and the RSCN does not describe the new state." }
+        d: { en: "SW-RSCNs exist precisely so that registered devices on remote switches are notified as well." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Managing FLOGI, Name Server, FDMI, and RSCN Databases [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/managing_flogi.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-31-05
+    objective: "3.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In VSAN 40, MDS1 is the principal switch and uses domain ID 50; MDS2 uses domain ID 51. MDS1 is configured with `fcdomain priority 1 vsan 40` and, on MDS1 only, with `fcdomain allowed 50-110 vsan 40`. A new switch, MDS3, joins VSAN 40 with its factory fcdomain settings.
+
+        Which domain ID does MDS3 receive?
+    body:
+      options:
+        - { id: a, text: { en: "The ID it requests, even outside 50 to 110, because its own allowed domain ID list is still 1 to 239" } }
+        - { id: b, text: { en: "None: MDS3 isolates its interfaces in VSAN 40 because its allowed domain ID list differs from the list of MDS1" } }
+        - { id: c, text: { en: "A free ID from 52 to 110, because MDS1 grants only IDs that are available in its allowed domain ID list" } }
+        - { id: d, text: { en: "None until the same allowed domain ID list is configured on MDS3 or distributed to it with CFS" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "With factory settings, MDS3 has a configured domain ID of 0, type preferred, so it accepts the ID the principal switch grants. MDS1 keeps the principal role (priority 1 is the highest) and assigns only domain IDs available in its allowed list, here 52 to 110 since 50 and 51 are in use. That ID is inside the default list of MDS3 (1 to 239), so no interface is isolated."
+      options:
+        a: { en: "The principal switch decides: a requested ID outside its allowed list is not granted, and a preferred switch accepts the other ID it receives." }
+        b: { en: "Isolation happens when a static domain ID is refused or when the received ID is outside the switch's own allowed list; a granted ID from 52 to 110 is within 1 to 239." }
+        d: { en: "Cisco recommends the same list on every switch, or CFS distribution, for consistency; it is not a condition for receiving a domain ID." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-31-06
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS1 and MDS2 are connected by SAN port channel 10, a TE port channel of four members that carries VSANs 10 and 20. Both VSANs use their default attributes. A replication application in VSAN 20 now requires all frames between a given source port and destination port to cross the same member link. VSAN 10 must keep spreading its traffic exchange by exchange, and all four members must stay in port channel 10.
+
+        Which configuration meets the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "In the VSAN database of MDS1 and MDS2, enter `vsan 20 loadbalancing src-dst-ox-id`." } }
+        - { id: b, text: { en: "In the VSAN database of MDS1 and MDS2, enter `vsan 20 loadbalancing src-dst-id`." } }
+        - { id: c, text: { en: "On port channel 10 of MDS1 and MDS2, enter `no channel mode active` to use On mode." } }
+        - { id: d, text: { en: "Move two members to a new port channel 11 that carries only VSAN 20 between MDS1 and MDS2." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Load balancing over a SAN port channel is a per-VSAN attribute. The default, src-dst-ox-id, spreads each exchange independently, while src-dst-id is flow-based: all frames between the same source and destination IDs take the same link. Setting it for VSAN 20 only, on both switches, leaves VSAN 10 on its exchange-based default and keeps all four members in the port channel."
+      options:
+        a: { en: "src-dst-ox-id is already the default and spreads the exchanges of the same source and destination pair over different members." }
+        c: { en: "The channel mode decides whether the port channel protocol runs and how incompatible members are handled; it does not change how frames are spread over the members." }
+        d: { en: "Port channel 10 would lose two members, which the requirements forbid, and a two-member port channel would still need flow-based balancing." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing VSANs [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Port Channels [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_portchannels.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-31-07
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An AIX host must keep its FCID, 0x210040, because its multipath configuration depends on it. Its HBA, an N port, is connected to fc1/5 of MDS1 in VSAN 10. MDS1 uses the static domain ID 33 (0x21) in VSAN 10, and the persistent FCID feature is at its default setting.
+
+        Which two operations guarantee that the host keeps FCID 0x210040? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Reload MDS1 during a maintenance window." } }
+        - { id: b, text: { en: "Move the HBA cable to an F port of MDS2 that is in VSAN 10." } }
+        - { id: c, text: { en: "Change the static domain ID of MDS1 in VSAN 10 to 48 and restart the fcdomain." } }
+        - { id: d, text: { en: "Move the HBA cable from fc1/5 to fc2/9 of MDS1, with fc2/9 in VSAN 10." } }
+        - { id: e, text: { en: "Disable FCID persistence in VSAN 10, then reload MDS1." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Persistent FCIDs are enabled by default: the FCIDs in use are saved across reboots, and a persistent FCID follows the pWWN when the device moves to another interface of the same switch in the same VSAN. The domain part of the FCID, 0x21, stays the same in both cases because MDS1 keeps its static domain ID."
+      options:
+        b: { en: "MDS2 assigns FCIDs from its own domain, so the first byte of the new FCID is the domain ID of MDS2, not 0x21." }
+        c: { en: "The domain ID is the first byte of every FCID the switch assigns: with domain 48 (0x30), the host gets a 0x30 FCID." }
+        e: { en: "Without persistence, the WWN-to-FCID bindings sit in a best-effort volatile cache that is lost at reboot, so the same FCID is not guaranteed." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-31-08
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Last month an engineer prepared MDS1 to become the principal switch of VSAN 10. MDS2, whose switch WWN is 20:0a:00:3a:9c:12:30:c1, is still the principal switch of VSAN 10, and no other switch is configured. The exhibit shows the fcdomain state of MDS1.
+
+        What should the engineer do to make MDS1 the principal switch with the least impact on VSAN 10 traffic?
+    exhibits:
+      - id: fcd
+        title: { en: "MDS1 fcdomain state (abridged)" }
+        body: |
+          ```text
+          MDS1# show fcdomain vsan 10
+          Local switch run time information:
+                  State: Stable
+                  Local switch WWN:    20:0a:00:3a:9c:51:7e:41
+                  Running fabric name: 20:0a:00:3a:9c:12:30:c1
+                  Running priority: 128
+                  Current domain ID: 0x21(33)
+          Local switch configuration information:
+                  State: Enabled
+                  FCID persistence: Enabled
+                  Auto-reconfiguration: Disabled
+                  Configured priority: 2
+                  Configured domain ID: 0x21(33) (static)
+          Principal switch run time information:
+                  Running priority: 128
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Enter `fcdomain priority 200 vsan 10` and then `fcdomain restart vsan 10` on MDS1, because the higher value wins." } }
+        - { id: b, text: { en: "Enter `fcdomain restart disruptive vsan 10` on MDS1, because only a disruptive restart applies a priority." } }
+        - { id: c, text: { en: "Enter `fcdomain domain 33 preferred vsan 10` on MDS1, because a static domain ID cannot be principal." } }
+        - { id: d, text: { en: "Enter `fcdomain restart vsan 10` on MDS1, because the configured priority 2 is not running yet." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The configured priority 2 is the highest of the fabric (1 to 254, lower is better), but the running priority is still 128: a priority change is applied only when the fcdomain is restarted. With both switches at 128, MDS2 won on its lower WWN. A nondisruptive restart applies the priority, and because the static domain ID equals the runtime domain ID, no device logs out."
+      options:
+        a: { en: "A lower value is a higher priority: 200 would make MDS1 less likely to win than MDS2 at 128, and priority 2 is already configured." }
+        b: { en: "A priority is applied by both nondisruptive and disruptive restarts; the disruptive restart sends RCF frames and disrupts traffic on every switch of VSAN 10." }
+        c: { en: "The domain ID type plays no role in principal switch selection, which compares priorities and then switch WWNs; a preferred domain ID is applied only after a disruptive restart." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Configuring Domain Parameters [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/configuring_domain_parameters.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-31-09
+    objective: "3.1.9"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        MDS1, MDS2, and MDS3 are connected in a triangle by three ISLs. Every ISL port has trunk mode on at both ends and comes up as a TE port. The VSAN databases contain these active VSANs:
+
+        - MDS1: VSANs 1, 10, 20, and 30
+        - MDS2: VSANs 1, 10, and 20
+        - MDS3: VSANs 1, 10, and 30
+
+        All trunk-allowed VSAN lists are at their default, except on fc1/14 of MDS1, the ISL toward MDS3, which is configured with `switchport trunk allowed vsan 1-20`.
+
+        Which VSANs does each description match? To answer, drag the appropriate VSAN lists to the correct descriptions. Each VSAN list may be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: v1, text: { en: "VSAN 1 only" } }
+        - { id: v10, text: { en: "VSANs 1 and 10" } }
+        - { id: v20, text: { en: "VSANs 1, 10, and 20" } }
+        - { id: v30, text: { en: "VSANs 1, 10, and 30" } }
+        - { id: vall, text: { en: "VSANs 1, 10, 20, and 30" } }
+      targets:
+        - { id: t1, text: { en: "Operational VSANs on the MDS1–MDS2 ISL" } }
+        - { id: t2, text: { en: "Operational VSANs on the MDS2–MDS3 ISL" } }
+        - { id: t3, text: { en: "Operational VSANs on the MDS1–MDS3 ISL" } }
+        - { id: t4, text: { en: "VSANs in which devices on MDS1 can reach devices on MDS3" } }
+    answer:
+      mapping: { t1: v20, t2: v10, t3: v10, t4: v10 }
+    explanation:
+      correct:
+        en: "Only the allowed-active VSANs common to both ends of an ISL become operational: VSANs configured and active on the switch and present in the trunk-allowed list. MDS1–MDS2 shares 1, 10, and 20; MDS2–MDS3 shares 1 and 10; on MDS1–MDS3, the list 1-20 of MDS1 removes VSAN 30, leaving 1 and 10. VSAN 30 therefore has no path between MDS1 and MDS3 (MDS2 does not have it), and MDS3 has no VSAN 20, so devices of the two switches meet only in VSANs 1 and 10."
+      options:
+        v30: { en: "VSAN 30 exists on MDS1 and MDS3, but the allowed list of fc1/14 on MDS1 excludes it, so it is not operational on their ISL." }
+        vall: { en: "The default trunk-allowed list (1 to 4093) does not make a VSAN operational: the VSAN must also be configured and active at both ends." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Trunking [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-31-10
+    objective: "3.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        MDS1 and MDS2 are the only switches of the fabric and are connected only by the ISL on fc1/13. After a maintenance on MDS1, a database host attached to MDS2 in VSAN 20 no longer sees its array port, which is attached to MDS1 in VSAN 20. Zoning was not changed. The exhibit shows outputs collected on MDS2.
+
+        Which three statements are true? (Choose three.)
+    exhibits:
+      - id: out
+        title: { en: "MDS2 outputs (abridged)" }
+        body: |
+          ```text
+          MDS2# show interface fc1/13
+          fc1/13 is trunking
+              Admin port mode is auto, trunk mode is on
+              Port mode is TE
+              Trunk vsans (admin allowed and active) (1,10,20)
+              Trunk vsans (up)                       (1,10)
+              Trunk vsans (isolated)                 (20)
+              Trunk vsans (initializing)             ()
+          MDS2# show fcns database vsan 20
+          VSAN 20:
+          --------------------------------------------------------------------------
+          FCID        TYPE  PWWN                    (VENDOR)        FC4-TYPE:FEATURE
+          --------------------------------------------------------------------------
+          0x350000    N     21:00:00:24:ff:4a:10:21                 scsi-fcp:init
+          Total number of entries = 1
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "MDS1 and MDS2 now form two separate VSAN 20 fabrics, each with its own name server database." } }
+        - { id: b, text: { en: "The output is expected, because the name server of a switch lists only the devices that logged in to it." } }
+        - { id: c, text: { en: "VSAN 10 traffic still crosses fc1/13, because each VSAN of a trunk is brought up or isolated separately." } }
+        - { id: d, text: { en: "Until VSAN 20 recovers, fc1/13 forwards no frames in any VSAN, because it is a single physical link." } }
+        - { id: e, text: { en: "MDS2 is the principal switch of the VSAN 20 fabric that it now forms alone." } }
+        - { id: f, text: { en: "The array port is missing because it did not register its FC-4 type and feature with the name server." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: "VSAN 20 is isolated on the only ISL while VSANs 1 and 10 are up: each VSAN runs its own fabric services on the trunk. VSAN 20 is now split into two fabrics, each electing its own principal switch, so MDS2, alone in its VSAN 20 fabric, is principal there, and its distributed name server no longer receives the entries of MDS1. That is why `show fcns database vsan 20` on MDS2 lists only its local initiator."
+      options:
+        b: { en: "That describes the FLOGI database. The name server database is distributed: in a merged VSAN, each switch lists the devices of the whole VSAN." }
+        d: { en: "The port is trunking and lists VSANs 1 and 10 as up; isolating one VSAN does not stop the others on the same TE port." }
+        f: { en: "A device that does not register its FC-4 feature still has a name server entry, and the switch learns the feature through its own PRLI; the array port is missing because VSAN 20 is split." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Trunking [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Managing FLOGI, Name Server, FDMI, and RSCN Databases [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/managing_flogi.html
