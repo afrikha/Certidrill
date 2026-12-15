@@ -95,7 +95,8 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-11 (quiz) | 10 questions (1.1.1 x5, 1.4.1 x5; 5 single, 2 multi, 2 dragdrop, 1 ordering: the agent reported 6 single), check-quiz 0/0 |
 | FIX-enarsi-bank-layer3 | 17 of 239 layer3 questions fixed (ge 24 le 24 prefix lists, distance bgp checked on the command reference, ...), validate 0/0; IPv6-only bgp router-id left as an inference |
 | FIX-enarsi-bank-security | 26 of 137 security files changed (12 content fixes; copp-http-https-ports near-duplicate rewritten as an HSRPv1/VRRP hello question; reference titles), validate 0/0 |
-| Orchestrator | ENARSI quizzes (22) and FIX-enarsi-bank-* (4) done; FIX-enarsi-course released from hold as three parts (Decisions); part 1 launched, parts 2 and 3 at the head of the queue |
+| Orchestrator | ENARSI quizzes (22) and FIX-enarsi-bank-* (4) done; FIX-enarsi-course released from hold as three parts (Decisions); part 1 launched, parts 2 and 3 at the head of the queue || QZ-scor-16 (quiz) | 10 questions on 1.10.1 (6 single, 2 multi, 1 dragdrop, 1 ordering: the agent reported 5 single), check-quiz 0/0; chapter points logged |
+
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
@@ -156,3 +157,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch42 (FIX-course, from QZ-enarsi-42): 'SNMPv3 users are not shown in show running-config' is imprecise (authNoPriv/authPriv users are hidden, noAuthNoPriv users are shown); two facts tested by the quiz are not in the chapter (see report): add them. The 9300 17.15 SNMP page contradicts itself on MD5/DES/3DES with the compliance shield.
 - scor ch13 (FIX-course, from QZ-scor-13): the IOS XE ML-KEM CLI details (keywords pqc/optional, release 26.1, 8000 Series) are not confirmed by the fetched PQC FAQ (hybrid ML-KEM and an optional mode only): verify or remove the release and keywords.
 - scor ch11 (from QZ-scor-11): 'Quishing' in the table and the pretexting/tailgating definitions are not on a fetched Cisco page; check the NIST IR 8547 dates. No quiz answer depends on them.
+- scor ch16 (FIX-course, from QZ-scor-16): 'bulk up to 1,000 objects of any type' is wrong (the FMC guide gives the 1,000-object bulk insert for access rules); ISE ERS port 443 vs 9060 to check; Secure Endpoint v1 rate-limit and response-format statements unconfirmed.

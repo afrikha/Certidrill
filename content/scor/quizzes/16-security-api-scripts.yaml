@@ -1,0 +1,388 @@
+chapter: 16-security-api-scripts
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-16-01
+    objective: "1.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        While reviewing a Firewall Management Center script before it goes into production, a security engineer finds the argument verify=False in every requests call.
+
+        What is the effect of this argument?
+    body:
+      options:
+        - { id: a, text: { en: "Requests sends the calls over plain HTTP, so the token and the data cross the network unencrypted." } }
+        - { id: b, text: { en: "Requests accepts any TLS certificate from the server, which exposes the script to man-in-the-middle attacks." } }
+        - { id: c, text: { en: "Requests skips the token check, so the calls succeed without an X-auth-access-token header." } }
+        - { id: d, text: { en: "Requests stops checking that the JSON response matches the schema that the API documents." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          verify controls the check of the server certificate. With verify=False, Requests accepts any TLS certificate presented by the server and ignores hostname mismatches and expired certificates, so an attacker in the path can impersonate the management center and capture the credentials and token. In production, verify should point to the CA bundle that signed the management center certificate.
+      options:
+        a: { en: "The connection is still HTTPS and still encrypted; what is lost is the authentication of the server." }
+        c: { en: "verify acts only on the client side; the management center still requires a valid token on every call." }
+        d: { en: "Requests does not validate response bodies against an API schema, with or without verify." }
+    references:
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-16-02
+    objective: "1.10.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer adds timeout=10 to each requests call of a Secure Endpoint reporting script.
+
+        What does this argument do?
+    body:
+      options:
+        - { id: a, text: { en: "It retries a failed request up to 10 times before raising an exception." } }
+        - { id: b, text: { en: "It limits the whole request, download included, to 10 seconds of wall-clock time." } }
+        - { id: c, text: { en: "It asks the API to keep the session open for 10 minutes between two calls." } }
+        - { id: d, text: { en: "It raises an exception when the server sends no data for 10 seconds." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The timeout value is the number of seconds Requests waits without receiving any bytes from the server; when it is reached, a Timeout exception is raised. It is not a limit on the total download time. Without a timeout, a request does not time out and the script can hang indefinitely.
+      options:
+        a: { en: "Requests does not retry failed connections by default; retries need a separate mechanism, not timeout." }
+        b: { en: "The timeout counts the time without data, not the total duration: a large response that keeps arriving can take longer." }
+        c: { en: "timeout is a client-side setting that is never sent to the server; it has nothing to do with the lifetime of an API session or token." }
+    references:
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-16-03
+    objective: "1.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The login part of a Firewall Management Center script, shown in the exhibit, worked yesterday. This morning the script stops at the last line with KeyError: 'X-auth-access-token', and the log gives no other detail.
+
+        Which change makes the script report the real reason for the failure?
+    exhibits:
+      - id: code
+        title: { en: "fmc_login.py (extract)" }
+        body: |
+          ```python
+          auth = ("api-soc", os.environ["FMC_PASSWORD"])
+          r = requests.post(f"{FMC}/api/fmc_platform/v1/auth/generatetoken",
+                            auth=auth, verify=CA, timeout=10)
+          token = r.headers["X-auth-access-token"]
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Call r.raise_for_status() right after the POST, before reading the response headers." } }
+        - { id: b, text: { en: "Read r.headers[\"x-auth-access-token\"] in lowercase, as HTTP header names are sent." } }
+        - { id: c, text: { en: "Read the token with r.json()[\"access_token\"] instead of from the response headers." } }
+        - { id: d, text: { en: "Replace verify=CA with verify=False so that the token request cannot be rejected." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A successful generatetoken call returns the token in the X-auth-access-token response header. When the header is missing, the token request itself failed (for example with 401 after a password change), but the script never looks at the status code. raise_for_status() raises HTTPError with the status code for any 4xx or 5xx answer, so the script stops with the real cause instead of a KeyError.
+      options:
+        b: { en: "The headers dictionary of Requests is case-insensitive: any capitalization finds the header when it is present, and none finds it when it is absent." }
+        c: { en: "The management center returns the token in response headers and the body of the generatetoken response is blank, so r.json() would fail too." }
+        d: { en: "A certificate problem raises SSLError before any response exists; disabling verification would only add a man-in-the-middle risk." }
+    references:
+      - title: "How To Generate Authentication Token For FMC REST API Interactions - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/firepower-management-center/215918-how-to-generate-authentication-token-for.html
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-16-04
+    objective: "1.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company's Cisco Secure Endpoint organization is hosted in the European cloud. An analyst reuses the API credential of an existing reporting script for a new containment script, shown in the exhibit. The GET request succeeds, but the PUT request is refused.
+
+        What should the analyst do?
+    exhibits:
+      - id: code
+        title: { en: "contain.py (extract)" }
+        body: |
+          ```python
+          BASE = "https://api.eu.amp.cisco.com/v1/computers"
+          auth = (os.environ["SE_CLIENT_ID"], os.environ["SE_API_KEY"])
+
+          r = requests.get(BASE, auth=auth, timeout=10)
+          r.raise_for_status()
+          r = requests.put(f"{BASE}/{guid}/isolation", auth=auth, timeout=10)
+          r.raise_for_status()
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Send the requests to api.amp.cisco.com, because isolation requests are processed by the North American cloud." } }
+        - { id: b, text: { en: "Send the API key in an Authorization: Bearer header, because changes need a token instead of Basic credentials." } }
+        - { id: c, text: { en: "Create an API credential with read and write scope for the containment script, and keep the existing one for reporting." } }
+        - { id: d, text: { en: "Replace the PUT request with a DELETE request on the same isolation URL to start the isolation." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Secure Endpoint API credentials are created with a read-only or a read and write scope, and only read and write credentials can make changes. The GET proves that the host and the Basic credentials are right, so the refused PUT, which starts isolation, points to a read-only credential. Least privilege keeps the read-only credential for reporting and gives write access only to the script that needs it.
+      options:
+        a: { en: "The API host must match the region of the organization; the European host is right, as the successful GET shows." }
+        b: { en: "Secure Endpoint v1 calls use the client ID and API key as Basic credentials for reads and changes alike; the GET with the same credentials works." }
+        d: { en: "PUT on /isolation starts isolation and DELETE on the same URL stops it; DELETE would not contain the computer." }
+    references:
+      - title: "Secure Endpoint User Guide"
+        url: https://docs.amp.cisco.com/en/SecureEndpoint/Secure%20Endpoint%20User%20Guide.pdf
+      - title: "Automate Start/Stop Isolation on Multiple Endpoints - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/security/secure-endpoint/222226-automate-start-stop-isolation-on-multipl.html
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-16-05
+    objective: "1.10.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cisco Secure Access reporting job obtains one access token from https://api.sse.cisco.com/auth/v2/token when it starts, and the token response contains "expires_in": 3600. The job runs for about three hours. Roughly one hour after it starts, every API call returns 401.
+
+        What should the engineer change in the job?
+    body:
+      options:
+        - { id: a, text: { en: "Change the access of the API key from Read Only to Read / Write for the scopes that the job uses." } }
+        - { id: b, text: { en: "Request a new access token with the client credentials flow before the current token reaches its expires_in time." } }
+        - { id: c, text: { en: "Send the refresh_token of the first response to the token endpoint with grant_type set to refresh_token." } }
+        - { id: d, text: { en: "Edit the API key and set its expiry to Never expire so that its access tokens stay valid." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Secure Access token endpoint returns access_token, token_type and expires_in, the number of seconds until the token expires (3600 here). After that, the token is no longer accepted and the calls fail with 401. A long job must call the token endpoint again with the API key and secret (Basic authentication, grant_type client_credentials) and use the new token.
+      options:
+        a: { en: "Read Only or Read / Write decides what the key may do in each scope; the calls worked for an hour, so the rights are sufficient." }
+        c: { en: "The token response contains no refresh token, and client_credentials is the only grant_type that the endpoint accepts." }
+        d: { en: "The key expiry decides how long the key itself can be used to request tokens; each access token still expires after expires_in seconds." }
+    references:
+      - title: "Create Authorization Token - Cloud Security API - Cisco DevNet"
+        url: https://developer.cisco.com/docs/cloud-security/create-authorization-token/
+      - title: "Cisco Secure Access API, Authentication - Cloud Security API - Cisco DevNet"
+        url: https://developer.cisco.com/docs/cloud-security/secure-access-api-authentication/
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-16-06
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A SOC team tests a Python library of Firewall Management Center functions that uses Requests. Each test in the answer area ends with an HTTP status code or a Requests exception.
+
+        Match each test to the status code or exception that the script reports.
+
+        To answer, drag the appropriate status code or exception to each test. Each item may be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: s401, text: { en: "401" } }
+        - { id: s404, text: { en: "404" } }
+        - { id: s405, text: { en: "405" } }
+        - { id: s422, text: { en: "422" } }
+        - { id: s429, text: { en: "429" } }
+        - { id: ssl, text: { en: "requests.exceptions.SSLError" } }
+        - { id: json, text: { en: "requests.exceptions.JSONDecodeError" } }
+      targets:
+        - { id: t1, text: { en: "r.json()[\"access_token\"] is called on the response of a successful generatetoken request." } }
+        - { id: t2, text: { en: "The management center certificate is issued by the company's private CA, and the calls rely on the CA bundle that Requests uses by default." } }
+        - { id: t3, text: { en: "A POST to object/hosts sends a JSON body in which the attribute value is misspelled vaule." } }
+        - { id: t4, text: { en: "A GET requests a host object by the UUID of an object that another administrator deleted a minute earlier." } }
+        - { id: t5, text: { en: "A POST is sent to a read-only resource of the management center API." } }
+    answer:
+      mapping: { t1: json, t2: ssl, t3: s422, t4: s404, t5: s405 }
+    explanation:
+      correct:
+        en: |
+          The generatetoken answer is 204 with a blank body (the tokens are in the headers), and r.json() raises JSONDecodeError on a 204 or any body that is not JSON. With the default verify=True and no other CA bundle configured, Requests checks the certificate against the CA bundle of the certifi package, so a certificate from a private CA raises SSLError. The Quick Start Guide gives 422 for an unprocessable entity such as an invalid attribute name, 404 when the URL matches no existing resource, and 405 for a method not allowed on the resource, such as a POST on a read-only resource.
+      options:
+        s401: { en: "401 (invalid session) means missing, wrong or expired credentials or token; none of the tests uses a bad token." }
+        s429: { en: "429 reports rate limits, too many concurrent requests or parallel write operations, which none of these single calls exceeds." }
+    references:
+      - title: "Secure Firewall Management Center REST API Quick Start Guide, Version 7.6.0"
+        url: https://www.cisco.com/c/en/us/td/docs/security/firepower/760/api/REST/secure_firewall_management_center_rest_api_quick_start_guide_760.pdf
+      - title: "Advanced Usage — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/advanced/
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-16-07
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A company's Cisco Secure Endpoint organization is hosted in the European cloud and integrated with Cisco XDR. A new automation must use the Secure Endpoint v3 API, which authenticates with OAuth 2.0, instead of the v1 API key.
+
+        Which four steps should the automation engineer perform in sequence? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: reg, text: { en: "Register an API client in Cisco XDR and record its client ID and client password." } }
+        - { id: na, text: { en: "POST grant_type=client_credentials with the client ID and password to https://visibility.amp.cisco.com/iroh/oauth2/token." } }
+        - { id: xdr, text: { en: "POST grant_type=client_credentials with the client ID and password to https://visibility.eu.amp.cisco.com/iroh/oauth2/token." } }
+        - { id: sse, text: { en: "POST grant_type=client_credentials with the client ID and password to https://api.sse.cisco.com/auth/v2/token." } }
+        - { id: se, text: { en: "POST to https://api.eu.amp.cisco.com/v3/access_tokens with the XDR access token as a Bearer token." } }
+        - { id: v1, text: { en: "Send the client ID and password as Basic credentials to https://api.eu.amp.cisco.com/v1/computers." } }
+        - { id: call, text: { en: "Call the v3 API with the Secure Endpoint access token in an Authorization: Bearer header." } }
+    answer:
+      sequence: [reg, xdr, se, call]
+    explanation:
+      correct:
+        en: |
+          The v3 API uses two tokens. The API client registered in Cisco XDR obtains an XDR access token from the regional OAuth2 endpoint with the client credentials grant (visibility.eu.amp.cisco.com for Europe). That token is then sent to the regional Secure Endpoint access_tokens endpoint, which returns the Secure Endpoint access token used as a Bearer token on every v3 call.
+      options:
+        na: { en: "visibility.amp.cisco.com is the North American endpoint; the European organization uses the European hosts for both tokens." }
+        sse: { en: "api.sse.cisco.com issues tokens for the Cisco Secure Access API, not for Secure Endpoint." }
+        v1: { en: "Basic credentials on /v1/computers are the v1 method with an API client ID and API key, which this automation must replace." }
+    references:
+      - title: "Secure Endpoint API - Authentication - Secure Endpoint API - Cisco DevNet"
+        url: https://developer.cisco.com/docs/secure-endpoint/authentication/
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-16-08
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The domain of a Firewall Management Center contains 1,400 host objects. A SOC analyst must print the name and the IP address of every host object of the domain. The script in the exhibit runs after a successful login, but it stops at the first object with KeyError: 'value'.
+
+        Which two changes should the analyst make? (Choose two.)
+    exhibits:
+      - id: code
+        title: { en: "list_hosts.py (extract)" }
+        body: |
+          ```python
+          url = f"{FMC}/api/fmc_config/v1/domain/{domain}/object/hosts"
+          r = requests.get(url, headers={"X-auth-access-token": token},
+                           params={"limit": 1000}, verify=CA, timeout=10)
+          r.raise_for_status()
+          for h in r.json()["items"]:
+              print(h["name"], h["value"])
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add \"expanded\": \"true\" to params so that each item is returned with all its fields." } }
+        - { id: b, text: { en: "Change limit to 1500 so that all host objects are returned in a single page." } }
+        - { id: c, text: { en: "Send a second GET with offset set to 1000 and print the items it returns as well." } }
+        - { id: d, text: { en: "Add \"bulk\": \"true\" to params so that the API returns every host object at once." } }
+        - { id: e, text: { en: "Read the address from r.headers, where the management center returns object values." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Without expanded=true, a GET on a collection lists each item only as a reference, and some fields, such as the host address, appear only when the flag is set to true. The API returns 25 results per page by default and at most 1,000 with limit, so 1,400 objects need a second page: offset sets the position in the list where the page starts, so offset=1000 returns objects 1,001 to 1,400.
+      options:
+        b: { en: "limit can raise the page size up to 1,000 only; the remaining 400 objects still need another page." }
+        d: { en: "bulk is a parameter of POST (and filtered DELETE) operations that act on several objects; it does not change what a GET returns." }
+        e: { en: "Response headers carry metadata such as the content type; the object data is in the JSON body." }
+    references:
+      - title: "Secure Firewall Management Center REST API Quick Start Guide, Version 7.6.0"
+        url: https://www.cisco.com/c/en/us/td/docs/security/firepower/760/api/REST/secure_firewall_management_center_rest_api_quick_start_guide_760.pdf
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-16-09
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A nightly Firewall Management Center job generates a token at 01:00. To stay ahead of the token lifetime, it calls /api/fmc_platform/v1/auth/refreshtoken every 25 minutes with both token headers and then uses the new tokens. The refreshes at 01:25, 01:50 and 02:15 succeed. The refresh at 02:40 fails, and from about 02:45 every call of the job returns 401.
+
+        What should the engineer change in the job?
+    body:
+      options:
+        - { id: a, text: { en: "Refresh every 10 minutes instead of every 25 minutes, so that the access token never reaches the end of its lifetime." } }
+        - { id: b, text: { en: "Send the refresh request to /api/fdm/latest/fdm/token with grant_type set to refresh_token and the refresh token in the body." } }
+        - { id: c, text: { en: "After the third refresh, POST to /api/fmc_platform/v1/auth/generatetoken with Basic authentication and use the new tokens." } }
+        - { id: d, text: { en: "Wait several minutes before the fourth refresh, because the job has exceeded the number of requests allowed per minute." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Management center tokens are valid for 30 minutes and can be refreshed up to three times. The 02:40 call is the fourth refresh, so it is refused whatever its timing, and the access token obtained at 02:15 expires at about 02:45. A job that runs longer must authenticate again with generatetoken, using the API account credentials, and continue with the new token pair.
+      options:
+        a: { en: "The limit is the number of refreshes, not their timing; refreshing more often would only use up the three refreshes sooner." }
+        b: { en: "This is the refresh method of the device manager API of a locally managed FTD, not of the management center." }
+        d: { en: "Exceeding the rate limits returns 429 on any call and clears once the rate drops; here the failure follows the third refresh exactly." }
+    references:
+      - title: "Secure Firewall Management Center REST API Quick Start Guide, Version 7.6.0"
+        url: https://www.cisco.com/c/en/us/td/docs/security/firepower/760/api/REST/secure_firewall_management_center_rest_api_quick_start_guide_760.pdf
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-16-10
+    objective: "1.10.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        During an incident, a SOC analyst runs the script in the exhibit to create 5,000 host objects for indicators of compromise on a Firewall Management Center. FTD1 and FTD2, managed by the management center, must then block traffic to these addresses with an existing block rule. The run lasts about 50 minutes.
+
+        Which three statements about this run are true? (Choose three.)
+    exhibits:
+      - id: code
+        title: { en: "import_iocs.py (extract)" }
+        body: |
+          ```python
+          r = requests.post(f"{FMC}/api/fmc_platform/v1/auth/generatetoken",
+                            auth=("api-ioc", os.environ["FMC_PASSWORD"]),
+                            verify=CA, timeout=10)
+          r.raise_for_status()
+          hdr = {"X-auth-access-token": r.headers["x-auth-access-token"]}
+          url = f"{FMC}/api/fmc_config/v1/domain/{r.headers['domain_uuid']}/object/hosts"
+
+          def add(ip):
+              host = {"name": f"IOC-{ip}", "type": "Host", "value": ip}
+              return requests.post(url, json=host, headers=hdr,
+                                   verify=CA, timeout=10).status_code
+
+          with ThreadPoolExecutor(max_workers=8) as pool:
+              print(list(pool.map(add, iocs)))
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Some POST requests return 429, because the API accepts only one add, update or delete request per user at a time." } }
+        - { id: b, text: { en: "The script stops with KeyError when it reads domain_uuid, because the management center sends the header name in uppercase." } }
+        - { id: c, text: { en: "Requests sent more than 30 minutes after the login return 401, because the script never refreshes its token." } }
+        - { id: d, text: { en: "The token lookup fails, because the management center returns the access token in the JSON body of the generatetoken response." } }
+        - { id: e, text: { en: "Even the objects created with 201 do not change what FTD1 and FTD2 block until the block rule references them and the change is deployed." } }
+        - { id: f, text: { en: "The POST requests return 422, because json= sends the host dictionary form-encoded instead of as JSON." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          The management center blocks parallel add, update and delete operations with 429 (one PUT, POST or DELETE per user at a time), so eight worker threads sending POSTs get 429 answers. The token is valid for 30 minutes and the script never calls refreshtoken, so the calls of the last 20 minutes return 401. Creating host objects changes no traffic: the block rule must reference them (for example through its network group) and the change must be deployed with a deployment request.
+      options:
+        b: { en: "The headers dictionary of Requests is case-insensitive, so r.headers['domain_uuid'] returns the DOMAIN_UUID header." }
+        d: { en: "The generatetoken response returns the tokens and the domain UUID in its headers and has a blank body; the script reads the header correctly." }
+        f: { en: "json= encodes the dictionary as JSON and sets Content-Type: application/json; a dictionary passed with data= would be form-encoded." }
+    references:
+      - title: "Secure Firewall Management Center REST API Quick Start Guide, Version 7.6.0"
+        url: https://www.cisco.com/c/en/us/td/docs/security/firepower/760/api/REST/secure_firewall_management_center_rest_api_quick_start_guide_760.pdf
+      - title: "Quickstart — Requests 2.34.2 documentation"
+        url: https://requests.readthedocs.io/en/latest/user/quickstart/
