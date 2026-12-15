@@ -39,7 +39,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-2c (questions) | 45 questions, validate 0 |
 | Q-enarsi-3c (questions) | 34 questions, validate 0 |
 | Q-enarsi-3a (questions) | 46 questions, validate 0 |
-| Q-enarsi-4b (questions) | 50 questions, validate 0 |
+| Q-enarsi-4b (questions) | 50 questions (logging, DHCP; commit message cfbfd949 wrongly says SNMP), validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
