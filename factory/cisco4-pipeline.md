@@ -119,6 +119,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-54 (quiz) | 10 questions (5.7.1 ; 7 single, 1 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 6 single) |
 | QZ-scor-52 (quiz) | 10 questions (5.3.1 ×5, 5.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-61 (quiz) | 10 questions (6 single, 2 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 5 single), check-quiz 0/0 |
+| QZ-scor-63 (quiz) | 10 questions (6.5.1 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0, contenu défensif vérifié |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -296,3 +297,7 @@ Ajouts possibles au chapitre :
 - Valeurs par défaut Duo : remembered devices basés sur le risque ; code Verified Push à 3 chiffres activé pour Essentials.
 - Préséance Duo par réglage : une politique supérieure ne remplace que les réglages qu'elle configure.
 - Pour la relecture humaine : les questions Q6, Q7 et Q10 sont proches des questions scor-6c-duo-policy-precedence et scor-6a-*.
+- QZ-scor-63 (pour FIX-scor-course ch63) :
+- Préciser que le résolveur interne transmet quand même les requêtes tunnelées au serveur autoritaire de l'attaquant (Talos 2016). Limiter le port 53 aux résolveurs est donc nécessaire, mais pas suffisant sans sécurité DNS en amont.
+- Ajouts possibles : le déchiffrement TLS de Secure Firewall ne couvre que les protocoles TLS, donc SSH, SCP et SFTP restent opaques ; la technique T1114.003 (règles de transfert d'e-mails).
+Note de l'orchestrateur : l'agent a lu la page Secure Access des catégories de menace avec curl (HTTP 200), car WebFetch répondait 503.

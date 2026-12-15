@@ -1,0 +1,341 @@
+chapter: 63-exfiltration
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: scor-qz-63-01
+    objective: "6.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        While reviewing a DNS tunneling incident, an analyst notices that a 500 KB spreadsheet left the network as several thousand DNS queries rather than a few large ones. The data was encoded in the query names.
+
+        Which limit defined in RFC 1035 explains why each query carried only a small piece of the file?
+    body:
+      options:
+        - { id: a, text: { en: "UDP messages are limited to 512 octets" } }
+        - { id: b, text: { en: "Labels are limited to 63 octets and names to 255 octets" } }
+        - { id: c, text: { en: "The TTL is limited to a positive signed 32-bit value" } }
+        - { id: d, text: { en: "The query ID in the header is limited to 16 bits" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          RFC 1035 limits each label of a domain name to 63 octets and the whole name to 255 octets. The tunneled data sits in the subdomain labels of the query name, so once the attacker's own domain is counted, each query carries well under 255 octets of encoded data, and a file has to be split across thousands of queries. That volume of unique names under one domain is itself a detection signal.
+      options:
+        a: { en: "The 512-octet limit applies to a whole UDP message; the query name, where the data travels, reaches its 255-octet limit long before the message does." }
+        c: { en: "The TTL tells resolvers how long to cache a record; it does not limit how much data a query name can carry." }
+        d: { en: "The 16-bit ID matches answers to queries; it does not limit the size of the name that carries the data." }
+    references:
+      - title: "RFC 1035: Domain Names - Implementation and Specification"
+        url: https://www.rfc-editor.org/rfc/rfc1035.html
+      - title: "Detecting DNS Data Exfiltration"
+        url: https://blog.talosintelligence.com/detecting-dns-data-exfiltration/
+
+  # ------------------------------------------------------------------ 2
+  - id: scor-qz-63-02
+    objective: "6.5.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company protects DNS with Cisco Secure Access. Several employees installed a free VPN app that hides their traffic inside DNS queries to get around the company's rules on web access and data transfers.
+
+        Which Secure Access threat category is designed to block this kind of service?
+    body:
+      options:
+        - { id: a, text: { en: "Dynamic DNS" } }
+        - { id: b, text: { en: "Command Control Callbacks" } }
+        - { id: c, text: { en: "DNS Tunneling VPN" } }
+        - { id: d, text: { en: "Potentially Harmful Domains" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The DNS Tunneling VPN category blocks VPN services that let users disguise their traffic by tunneling it through the DNS protocol. Cisco notes that such services can be used to bypass corporate policies on access and data transfers, which is exactly the situation described.
+      options:
+        a: { en: "Dynamic DNS blocks sites that host dynamic DNS content; it is not aimed at VPN services that tunnel traffic through DNS." }
+        b: { en: "Command Control Callbacks stops compromised devices from reaching command and control servers; the VPN app is installed on purpose by users, not malware calling home." }
+        d: { en: "Potentially Harmful Domains blocks domains that behave suspiciously and may be part of an attack; it does not target DNS tunneling VPN services." }
+    references:
+      - title: "Threat Category Descriptions"
+        url: https://securitydocs.cisco.com/docs/csa/olh/120966.dita
+
+  # ------------------------------------------------------------------ 3
+  - id: scor-qz-63-03
+    objective: "6.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The internal resolver log shows that workstation 10.1.20.40 queried about 600 different names in ten minutes. Each name is a different random-looking domain, in several top-level domains, and almost every query was answered with NXDOMAIN. The workstation opened an HTTPS connection to the only two names that resolved.
+
+        What does this pattern most likely indicate?
+    body:
+      options:
+        - { id: a, text: { en: "DNS tunneling that carries data out in encoded subdomain labels" } }
+        - { id: b, text: { en: "A domain generation algorithm looking for a reachable C2 server" } }
+        - { id: c, text: { en: "A wrong DNS search suffix appended by the workstation to every name" } }
+        - { id: d, text: { en: "Browser DNS prefetching of the links on a page the user opened" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Malware that uses a domain generation algorithm (DGA) computes many random-looking domains and queries them until one resolves to a command and control server that the attacker registered. High-entropy names and a high NXDOMAIN rate are the signs MITRE lists, and the HTTPS connections to the few names that resolved fit a malware looking for its server. DGA traffic finds the C2 channel; it does not carry the data out itself.
+      options:
+        a: { en: "DNS tunneling sends many unique subdomains under one domain that the attacker's name server answers; here every query uses a different domain and almost none resolve." }
+        c: { en: "A wrong search suffix adds the same internal domain to names the user or applications look up; it does not produce hundreds of random domains in several top-level domains." }
+        d: { en: "Prefetching resolves the real host names of links on a page, which normally exist; it does not create hundreds of random names that do not exist." }
+    references:
+      - title: "Dynamic Resolution: Domain Generation Algorithms, Sub-technique T1568.002 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1568/002/
+
+  # ------------------------------------------------------------------ 4
+  - id: scor-qz-63-04
+    objective: "6.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        At a regional bank, only the mail gateway may send outbound SMTP. An investigation finds that an attacker who took over a manager's mailbox created an inbox rule that automatically forwards every incoming message to an external webmail address. The rule has been running for three weeks. Employees must keep sending mail to customers.
+
+        Which control addresses this exfiltration path?
+    body:
+      options:
+        - { id: a, text: { en: "Permit outbound TCP 25 at the internet edge only from the mail gateway's address" } }
+        - { id: b, text: { en: "Disable automatic forwarding to external addresses, alert on it and audit inbox rules" } }
+        - { id: c, text: { en: "Enforce DMARC checks with a reject policy on inbound mail at the mail gateway" } }
+        - { id: d, text: { en: "Require TLS for outbound SMTP sessions from the mail gateway to every domain" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The forwarded messages leave through the bank's own mail system, so the control has to sit there: MITRE recommends considering disabling external email forwarding and auditing inbox and transport rules, and alerting on unusual activity such as mass forwarding. The chapter's controls for email exfiltration are the same: alerts on mail forwarded automatically to external addresses and outbound DLP on the mail system.
+      options:
+        a: { en: "This egress rule stops malware that sends mail directly; it is already in place, and the forwarded mail leaves through the permitted gateway anyway." }
+        c: { en: "DMARC authenticates the senders of inbound mail; it does nothing about messages that the bank's own system forwards outward." }
+        d: { en: "TLS protects the messages in transit, including from the bank's own network sensors; it does not stop them from reaching the attacker's mailbox." }
+    references:
+      - title: "Email Collection: Email Forwarding Rule, Sub-technique T1114.003 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1114/003/
+
+  # ------------------------------------------------------------------ 5
+  - id: scor-qz-63-05
+    objective: "6.5.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineering firm reviews an incident: a phishing attachment installed an infostealer, which days later sent design files through the file-transfer feature of a consumer messaging app over HTTPS. The firm's employees use a different, sanctioned collaboration app. The review must recommend a control that stops the exfiltration stage itself, assuming that another infection succeeds.
+
+        Which control should the review recommend?
+    body:
+      options:
+        - { id: a, text: { en: "DMARC enforcement and attachment sandboxing on the inbound mail gateway" } }
+        - { id: b, text: { en: "Deny rules at the edge firewall for the IP addresses of the consumer messaging app" } }
+        - { id: c, text: { en: "Application control that blocks the consumer messaging app, with DLP on decrypted uploads" } }
+        - { id: d, text: { en: "Deny rules at the edge firewall for outbound TCP 6667 and TCP 6697" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          To the network, the transfer is HTTPS to a well-known SaaS domain, so the control must recognize the application and the content: application control identifies the messaging app (or its file transfers) and blocks it, and DLP inspects uploads once the traffic is decrypted. MITRE's mitigations for exfiltration over web services are the same pair: a proxy policy that prevents unauthorized external services, and DLP.
+      options:
+        a: { en: "These controls address the initial access by phishing. The review asks for a control on the exfiltration stage, which must work even when an infection succeeds." }
+        b: { en: "A large SaaS service uses many addresses that change and may be shared; address rules miss part of the traffic and do not inspect what is sent." }
+        d: { en: "TCP 6667 and 6697 are the IRC ports; the messaging app sends its files over HTTPS, so these rules do not touch it." }
+    references:
+      - title: "Exfiltration Over Web Service, Technique T1567 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1567/
+      - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 10.x - Application detection"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/discovery-app-detection.html
+
+  # ------------------------------------------------------------------ 6
+  - id: scor-qz-63-06
+    objective: "6.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A laboratory runs an inline sensor at its internet edge with IPS signatures and network DLP content rules. The sensor performs no decryption. After an intrusion, the incident report lists five transfers that left the network:
+
+        - a router configuration copied with TFTP to an internet address;
+        - documents sent by malware directly to an external mail server on TCP 25, after the session was upgraded with STARTTLS;
+        - a database export uploaded to a cloud storage service over HTTPS;
+        - a design archive sent in an HTTP POST to a compromised website on TCP 80;
+        - archives copied with SFTP to a rented server on TCP 22.
+
+        Which two transfers could the sensor's content rules have inspected? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The router configuration copied with TFTP" } }
+        - { id: b, text: { en: "The documents sent over SMTP after STARTTLS" } }
+        - { id: c, text: { en: "The database export uploaded over HTTPS" } }
+        - { id: d, text: { en: "The design archive sent in an HTTP POST" } }
+        - { id: e, text: { en: "The archives copied with SFTP" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          TFTP and HTTP are natively unencrypted, so a sensor that does not decrypt can still read what they carry. MITRE's detections for exfiltration over unencrypted protocols cite exactly these cases, including configuration files sent with TFTP, FTP or HTTP to untrusted addresses. Every other transfer was encrypted, and Cisco's firewall documentation states that encrypted traffic that is not decrypted cannot be inspected.
+      options:
+        b: { en: "TCP 25 is the SMTP port, but STARTTLS upgrades the session to TLS before the message is sent, so the content is encrypted on the wire." }
+        c: { en: "HTTPS hides the upload inside TLS; without decryption the sensor sees only the destination, the volume and the timing." }
+        e: { en: "SFTP runs inside SSH, so the sensor sees an encrypted SSH session and never the files." }
+    references:
+      - title: "Exfiltration Over Alternative Protocol: Exfiltration Over Unencrypted Non-C2 Protocol, Sub-technique T1048.003 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1048/003/
+      - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 10.x - Traffic Decryption Overview"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/encrypted-traffic-overview.html
+
+  # ------------------------------------------------------------------ 7
+  - id: scor-qz-63-07
+    objective: "6.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A threat intelligence team tags the techniques it observed in four incidents with MITRE ATT&CK.
+
+        Match each observation with the ATT&CK technique that describes it. Each technique can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: c2, text: { en: "T1041 Exfiltration Over C2 Channel" } }
+        - { id: sched, text: { en: "T1029 Scheduled Transfer" } }
+        - { id: size, text: { en: "T1030 Data Transfer Size Limits" } }
+        - { id: medium, text: { en: "T1011 Exfiltration Over Other Network Medium" } }
+        - { id: physical, text: { en: "T1052 Exfiltration Over Physical Medium" } }
+        - { id: tunnel, text: { en: "T1572 Protocol Tunneling" } }
+      targets:
+        - { id: t1, text: { en: "An implant adds stolen data to the HTTPS requests it already sends to its command and control server." } }
+        - { id: t2, text: { en: "A script uploads the staged archive only between 01:00 and 01:20 each night, while the backup jobs run." } }
+        - { id: t3, text: { en: "A laptop on the wired corporate LAN sends files over Bluetooth to a phone held by the attacker nearby." } }
+        - { id: t4, text: { en: "The attacker encapsulates SMB inside an SSH session so that SMB, blocked at the edge, reaches the internet." } }
+    answer:
+      mapping: { t1: c2, t2: sched, t3: medium, t4: tunnel }
+    explanation:
+      correct:
+        en: |
+          Sending stolen data inside the existing command and control traffic, with the same protocol, is T1041. Restricting transfers to certain times of day to blend with normal activity is T1029 Scheduled Transfer. Using a different network medium than the C2 channel, such as Wi-Fi, cellular or Bluetooth when C2 runs over the wired network, is T1011 (sub-technique T1011.001 for Bluetooth). Encapsulating one protocol inside another, such as SSH port forwarding, to reach destinations that would otherwise be filtered is T1572 Protocol Tunneling, a command and control technique that can also carry exfiltrated data.
+      options:
+        size: { en: "T1030 is about splitting data into fixed-size chunks or small packets to stay under volume thresholds; the nightly script is limited by time, not by size." }
+        physical: { en: "T1052 covers physical media such as a USB drive or a phone used as a storage device; Bluetooth is a radio network medium, which is T1011." }
+    references:
+      - title: "Scheduled Transfer, Technique T1029 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1029/
+      - title: "Exfiltration Over Other Network Medium, Technique T1011 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1011/
+
+  # ------------------------------------------------------------------ 8
+  - id: scor-qz-63-08
+    objective: "6.5.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company permits outbound UDP and TCP 53 at its edge only from its two internal resolvers, which forward every query they cannot answer to the ISP's public resolvers. No client can reach an external DNS server directly. Yet the resolver logs show that workstation 10.40.2.21 sent about 9,000 queries in two hours, all for unique names under one domain registered last week, with first labels of about 60 characters and mostly TXT record types. Data loss is confirmed.
+
+        Why did the egress rule not stop this channel, and what closes it?
+    body:
+      options:
+        - { id: a, text: { en: "The resolvers relay each query to the domain's name server, run by the attacker; forward them through DNS-layer security, block the domain and alert on label length and per-host volume." } }
+        - { id: b, text: { en: "The workstation sent its queries over TCP 53, which the egress rule does not inspect; deny TCP 53 for every host, including the resolvers, and keep only UDP 53." } }
+        - { id: c, text: { en: "The resolvers cached forged answers for the attacker's domain; enable DNSSEC validation on the resolvers so that answers that fail authentication are rejected." } }
+        - { id: d, text: { en: "The channel depends on TXT records; configure the resolvers to refuse TXT queries from workstations, which closes the channel without other changes." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A DNS tunnel does not need direct egress: the malware queries names under a domain whose name server the attacker controls, and the corporate resolver, doing its normal recursive job, forwards each query to that server. Restricting port 53 to the resolvers is necessary but not sufficient. The resolvers' traffic must also pass through DNS-layer security that can block the domain or its category, and the resolver logs must be watched for the signs Talos and MITRE describe: long encoded labels, many unique subdomains under one domain and high volume from one host.
+      options:
+        b: { en: "The logs show that the workstation used the internal resolvers, so the transport between the client and an external server is not the problem; TCP 53 is also needed for legitimate DNS, for example large answers." }
+        c: { en: "Nothing was forged: the attacker really runs the authoritative server of the domain. DNSSEC proves that answers come from the zone's owner, so it does not stop a zone that the attacker owns, signed or not." }
+        d: { en: "Tunnels can carry their replies in other record types, such as A records, so refusing TXT alone does not close the channel, and the outbound data travels in the query names anyway." }
+    references:
+      - title: "Detecting DNS Data Exfiltration"
+        url: https://blog.talosintelligence.com/detecting-dns-data-exfiltration/
+      - title: "Application Layer Protocol: DNS, Sub-technique T1071.004 - Enterprise | MITRE ATT&CK®"
+        url: https://attack.mitre.org/techniques/T1071/004/
+
+  # ------------------------------------------------------------------ 9
+  - id: scor-qz-63-09
+    objective: "6.5.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A design company investigates a suspected exfiltration from workstation WS-17. It uses Cisco Secure Access for DNS-layer security and for web traffic (with decryption and DLP), Cisco Secure Network Analytics with NetFlow from the edge router, Cisco Secure Endpoint on every workstation, and Cisco XDR integrated with these products. The data left over SFTP.
+
+        Match each finding with the product whose own telemetry produces it. Each product can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: dns, text: { en: "Cisco Secure Access DNS-layer security" } }
+        - { id: dlp, text: { en: "Cisco Secure Access DLP" } }
+        - { id: sna, text: { en: "Cisco Secure Network Analytics" } }
+        - { id: se, text: { en: "Cisco Secure Endpoint" } }
+        - { id: xdr, text: { en: "Cisco XDR" } }
+        - { id: sma, text: { en: "Cisco Secure Malware Analytics" } }
+      targets:
+        - { id: t1, text: { en: "WS-17 resolved a domain that was being queried through Secure Access for the first time." } }
+        - { id: t2, text: { en: "Over three nights, WS-17 sent about 40 times its usual outbound volume to one external address it had never contacted." } }
+        - { id: t3, text: { en: "The SFTP sessions were opened by a renamed sync tool that a scheduled task started from the user's profile folder." } }
+        - { id: t4, text: { en: "The events of WS-17 from these sources were grouped into one case, mapped to ATT&CK tactics." } }
+    answer:
+      mapping: { t1: dns, t2: sna, t3: se, t4: xdr }
+    explanation:
+      correct:
+        en: |
+          A domain queried through Secure Access for the first time is what its Newly Seen Domains category describes: only the DNS-layer service sees it. Volume, direction and new destinations without payload come from flow records, which Secure Network Analytics analyzes to alarm on data hoarding and exfiltration. The process, its parent and its directory are endpoint facts, recorded by Secure Endpoint. Cisco XDR builds incidents by grouping correlated events from the integrated products and mapping them to MITRE ATT&CK, which is the correlation Talos says reliable detection requires.
+      options:
+        dlp: { en: "SFTP runs inside SSH, so neither the web proxy nor its decryption sees the files; DLP produced none of these findings." }
+        sma: { en: "Secure Malware Analytics analyzes submitted files in a sandbox; it does not observe DNS lookups, flows or the processes on WS-17." }
+    references:
+      - title: "Incidents"
+        url: https://docs.xdr.security.cisco.com/Content/Incidents/incidents.htm
+      - title: "Everyday tools, extraordinary crimes: the ransomware exfiltration playbook"
+        url: https://blog.talosintelligence.com/everyday-tools-extraordinary-crimes-the-ransomware-exfiltration-playbook/
+
+  # ------------------------------------------------------------------ 10
+  - id: scor-qz-63-10
+    objective: "6.5.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Cisco Secure Firewall Threat Defense device protects the internet edge of a design company. Its access control policy allows TCP 22 to the internet only from the jump host 10.1.9.10 and allows TCP 80 and 443 from all internal hosts; everything else is blocked. Flow telemetry shows a five-hour session from workstation 10.30.4.17 to an unknown internet address on TCP 443, with 4 GB sent and very little received. The firewall's connection events identify the application protocol of this session as SSH.
+
+        The team must block this channel without affecting web browsing and must find out what started it on the workstation. Which two actions meet these requirements? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add access control rules above the web rule that allow the SSH application only from 10.1.9.10 and block it from all other sources, on any port." } }
+        - { id: b, text: { en: "Add a decryption rule for the destination address so that the file policy and IPS can inspect the archives sent in the session." } }
+        - { id: c, text: { en: "Block outbound TCP 443 from the workstation subnet and send users' web traffic through the jump host instead." } }
+        - { id: d, text: { en: "Use Secure Endpoint telemetry on 10.30.4.17 to find the process that opened the session and the parent process that started it." } }
+        - { id: e, text: { en: "Add a rule above the web rule that blocks TCP 22 from the workstation subnet to any destination on the internet." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The firewall's application detection identifies services whatever port they run on, so a rule on the SSH application, placed above the port-based web rule, blocks SSH on TCP 443 while HTTPS keeps working; the jump host keeps its access. The network sees only an encrypted session, so the source of the channel must come from the endpoint: Secure Endpoint shows which process opened the connection and what launched it, the execution context that Talos calls a strong signal.
+      options:
+        b: { en: "The decryption policy handles TLS-based traffic (TLS, DoH, DoT, FTPS, SMTPS, IMAPS, POP3S, QUIC); SSH is not one of them, so the archives stay encrypted and cannot be inspected." }
+        c: { en: "Blocking TCP 443 for the workstations breaks web browsing, which the requirements forbid, and a jump host is not a web proxy." }
+        e: { en: "The session uses TCP 443, not TCP 22, and TCP 22 is already blocked for the workstations; a port rule does not match SSH on another port." }
+    references:
+      - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 10.x - Application detection"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/discovery-app-detection.html
+      - title: "Cisco Secure Firewall Management Center Device Configuration Guide, 10.x - Traffic Decryption Overview"
+        url: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/100/management-center-device-config-10-0/encrypted-traffic-overview.html
