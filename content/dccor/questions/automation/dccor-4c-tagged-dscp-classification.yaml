@@ -1,0 +1,42 @@
+id: dccor-4c-tagged-dscp-classification
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    On leaf switch N9K-2, policy AI-CLASSIFY matches DSCP 24 and sets qos-group 3, which the system network-qos policy defines as the no-drop class. GPU-NODE-12 is connected to Ethernet1/7 (exhibit). Its NIC sends RoCEv2 frames tagged with VLAN 180, 802.1p priority 0 and DSCP 24. Under congestion, the RoCEv2 traffic of GPU-NODE-12 is dropped, while servers on untagged access ports with the same classification policy see no drops.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-2 configuration of Ethernet1/7" }
+    body: |
+      ```text
+      interface Ethernet1/7
+        description GPU-NODE-12-NIC2
+        switchport
+        switchport mode trunk
+        switchport trunk allowed vlan 180
+        mtu 9216
+        service-policy type qos input AI-CLASSIFY
+        priority-flow-control mode on
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A classification policy must be applied as `service-policy type qos output` on trunk ports." } }
+    - { id: b, text: { en: "DSCP 24 is reserved for congestion notification packets, so the frames are sent to the strict-priority queue." } }
+    - { id: c, text: { en: "For VLAN-tagged frames, the priority comes from the 802.1p field, and DSCP classification cannot be performed on them." } }
+    - { id: d, text: { en: "WRED drops tagged frames because the ECN field is carried only in untagged frames." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      For VLAN-tagged packets, the priority is assigned from the 802.1p field of the tag and takes precedence over the qos-group, and DSCP or IP access-list classification cannot be performed on VLAN-tagged frames. With priority 0, the traffic does not reach the no-drop class. The Cisco validated design connects GPU NICs to untagged ports for this kind of DSCP-based classification.
+  options:
+    a: { en: "Classification is attached as an input policy on the interface so that incoming traffic is classified; an output policy would not classify received frames." }
+    b: { en: "The switch classifies the frames only with the configured policies; the stem's policy maps DSCP 24 to the no-drop qos-group 3, and the tagged frames miss it because of their 802.1p priority." }
+    d: { en: "ECN is carried in the IP header, whether or not the Ethernet frame has an 802.1Q tag." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html

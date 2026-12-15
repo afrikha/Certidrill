@@ -375,3 +375,4 @@ Chapitres au-dessus de 2 200 mots : 26, 31, 33, 34, 41 (≈ 2 760), 42 (≈ 2 81
 - SCOR : 1 102 questions, 28 chapitres, 27 quiz, 47 objectifs sur 47, 991 questions distinctes vues.
 - content:check sans erreur ; vitest : 538 réussis, 52 ignorés.
 - Test du seed sur une base jetable : les deux certifications se chargent inactives ; le second passage ne change rien ; la base a ensuite été supprimée.
+- Point reporté de la PR #57 (revue automatique, remarque mineure) : dans l'explication de l'option d de `scor-5c-ev-ioc-timing`, la phrase « compromises are by definition activity that was not quarantined » est retirée. L'explication s'en tient au guide Secure Endpoint : les facteurs qui déclenchent une compromission ne se limitent pas aux fichiers mis en quarantaine. Réponse inchangée.

@@ -1,0 +1,389 @@
+chapter: 52-byod-onboarding
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sise-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail chain deploys single SSID BYOD on CORP-WIFI with Cisco ISE 3.5. Employees who connect a personal device with PEAP-MSCHAPv2 must be sent directly to the BYOD portal, where they register the device and receive its native supplicant configuration and a certificate from the internal CA.
+
+        Which Web Redirection type should the engineer select in the authorization profile of the onboarding rule?
+    body:
+      options:
+        - { id: a, text: { en: "Centralized Web Auth" } }
+        - { id: b, text: { en: "Native Supplicant Provisioning" } }
+        - { id: c, text: { en: "Client Provisioning (Posture)" } }
+        - { id: d, text: { en: "Hot Spot" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "In the authorization profile, the Web Redirection common task offers several redirect types; Native Supplicant Provisioning redirects the session to the BYOD portal selected in the Value field. The profile also carries the redirect ACL name, which ISE sends to the network device as the url-redirect-acl cisco-av-pair. The predefined NSP_Onboard profile used by the Employee_Onboarding rule is built for the same purpose."
+      options:
+        a: { en: "Centralized Web Auth redirects to a Guest portal. It fits the MAB sessions of a dual SSID design, where a credentialed Guest portal can hand employees over to device registration; here the employees are already authenticated with PEAP and must reach the BYOD portal directly." }
+        c: { en: "Client Provisioning (Posture) redirects to a client provisioning portal to enable posture on the client, not to native supplicant provisioning." }
+        d: { en: "Hot Spot redirects to a Hotspot Guest portal, which grants access without credentials and offers no BYOD device registration." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sise-qz-52-02
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        WLC1, a Cisco 9800 Series wireless controller with centrally switched WLANs, holds the redirect ACL that ISE1 (10.1.100.21) names in its onboarding authorization profile. A junior engineer reads the entry deny ip any host 10.1.100.21 as "block all traffic to ISE1" and wants to remove it so that employees can reach the BYOD portal.
+
+        What does WLC1 do with client traffic that matches a deny entry of the redirect ACL?
+    body:
+      options:
+        - { id: a, text: { en: "It drops the traffic, so the entry must be removed for the BYOD portal to be reachable." } }
+        - { id: b, text: { en: "It forwards the traffic in the data plane, without redirecting it." } }
+        - { id: c, text: { en: "It sends the traffic to the control plane, which redirects it to the BYOD portal." } }
+        - { id: d, text: { en: "It drops the traffic until ISE1 sends a Change of Authorization at the end of onboarding." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "On the 9800, the redirect ACL is a punt ACL, not a security ACL: traffic that matches a deny entry stays in the data plane and passes without redirection, while traffic that matches a permit entry goes to the control plane for web interception and redirection. Traffic to ISE1 and DNS must therefore be denied, so that the portal itself is never redirected. The ACL must be predefined on the controller, because ISE sends only its name."
+      options:
+        a: { en: "Deny means do not redirect, not drop. Removing the entry would let traffic to ISE1 fall under the permit entries and be redirected, which breaks access to the portal." }
+        c: { en: "Sending traffic to the control plane for redirection is what a permit entry does." }
+        d: { en: "The redirect ACL does not drop denied traffic. The CoA at the end of onboarding makes the device authenticate again; it does not change how the entries of the redirect ACL work." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.15.x - Central Web Authentication [Cisco Catalyst 9800 Series Wireless Controllers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-15/config-guide/b_wl_17_15_cg/m_vewlc_central_web_authentication.html
+      - title: "Configure CWA on Catalyst 9800 WLC and ISE - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213920-central-web-authentication-cwa-on-cata.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sise-qz-52-03
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A logistics company adds dual SSID BYOD to WLC1, a Cisco 9800 Series wireless controller, with ISE1 running Cisco ISE 3.5. STAFF-SECURE is the 802.1X SSID for onboarded devices. New devices first join a second SSID, STAFF-JOIN, where ISE1 must identify each device by its MAC address and return the redirect that starts onboarding.
+
+        How should the engineer configure the STAFF-JOIN WLAN on WLC1?
+    body:
+      options:
+        - { id: a, text: { en: "WPA2 with 802.1X, using the same authentication list as STAFF-SECURE" } }
+        - { id: b, text: { en: "No Layer 2 security, with MAC filtering that uses the authorization method list for ISE1" } }
+        - { id: c, text: { en: "WPA2 with a preshared key given to employees, without MAC filtering" } }
+        - { id: d, text: { en: "No Layer 2 security and no MAC filtering, with local web authentication on WLC1" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "The provisioning SSID of a dual SSID design is open (Security None) with MAC filtering enabled; in the CLI this is mac-filtering with the authorization method list, plus no security wpa. WLC1 then sends a MAB request for each new device, the session matches Wireless_MAB on ISE1, and ISE1 returns the redirect URL and redirect ACL name."
+      options:
+        a: { en: "An 802.1X WLAN for onboarding is the single SSID design; in a dual SSID design the provisioning SSID authenticates devices by MAB, before the device has any certificate or supplicant profile." }
+        c: { en: "Without MAC filtering, WLC1 sends no MAB request to ISE1, so ISE1 can neither identify the device nor return a redirect." }
+        d: { en: "Local web authentication runs the login page on the controller and sends no MAB request; ISE1 never returns the redirect to its portal." }
+    references:
+      - title: "Configure ISE BYOD with Single and Dual SSID in ISE 3.3 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/222841-configure-ise-byod-with-single-and-dual.html
+      - title: "Configure CWA on Catalyst 9800 WLC and ISE - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213920-central-web-authentication-cwa-on-cata.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sise-qz-52-04
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer prepares the policy profile BYOD-POLICY on WLC1, a Cisco 9800 Series wireless controller, for single SSID BYOD with ISE1. The profile assigns VLAN 10, where devices stay while they are onboarded. After onboarding, the full-access authorization profile on ISE1 returns VLAN 30, which exists on WLC1, and onboarded devices must be placed in it.
+
+        Which command in BYOD-POLICY lets WLC1 apply the VLAN that ISE1 returns?
+    body:
+      options:
+        - { id: a, text: "nac" }
+        - { id: b, text: "aaa-override" }
+        - { id: c, text: "vlan 30" }
+        - { id: d, text: "accounting-list ISE-ACCT" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "AAA override in the policy profile lets the controller apply the policies that come from the AAA or ISE server, such as the VLAN of the full-access profile. Without aaa-override, WLC1 keeps the VLAN of the policy profile. The 17.15 guide requires both aaa-override and nac in the policy profile for central web authentication."
+      options:
+        a: { en: "nac lets WLC1 act on the redirect URL and redirect ACL that ISE1 returns, and on CoA; it is also needed, but it is not what makes WLC1 apply a returned VLAN." }
+        c: { en: "A static vlan 30 would place every client of the WLAN in VLAN 30, including the devices that are still being onboarded." }
+        d: { en: "accounting-list only selects where WLC1 sends RADIUS accounting; it does not change which attributes WLC1 applies." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.15.x - Central Web Authentication [Cisco Catalyst 9800 Series Wireless Controllers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-15/config-guide/b_wl_17_15_cg/m_vewlc_central_web_authentication.html
+      - title: "Configure CWA on Catalyst 9800 WLC and ISE - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213920-central-web-authentication-cwa-on-cata.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sise-qz-52-05
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A design firm runs single SSID BYOD on CORP-WIFI with Cisco ISE 3.5. The authorization policy redirects PEAP-MSCHAPv2 sessions to native supplicant provisioning and grants full access only to registered devices that authenticate with EAP-TLS. Full access must require a certificate from the ISE internal CA. Employees complete the BYOD portal and the wizard, but when their devices reconnect, Live Logs show PEAP-MSCHAPv2 again, and the devices are sent back to the BYOD portal. The native supplicant profile is shown in the exhibit.
+
+        What should the engineer change?
+    exhibits:
+      - id: nsp
+        title: { en: "Native Supplicant Profile BYOD_ALL (excerpt)" }
+        body: |
+          ```text
+          Operating System ............ ALL
+          Wireless Profile
+            SSID Name ................. CORP-WIFI
+            Security .................. WPA2
+            Allowed Protocol .......... PEAP
+            Certificate Template ...... (none)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Set Allowed Protocol to EAP-TLS and select a certificate template of the internal CA." } }
+        - { id: b, text: { en: "Accept EAP-MSCHAPv2 as an alternative to EAP-TLS in the full-access authorization rule." } }
+        - { id: c, text: { en: "Change Security to WPA so that the devices stop reusing their PEAP credentials." } }
+        - { id: d, text: { en: "Select EST as the Certificate Enrollment Protocol in the Android settings." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The Allowed Protocol of a wireless profile is either PEAP or EAP-TLS, and the certificate template is chosen only for TLS. With PEAP, the wizard configures the supplicant for PEAP and no certificate is issued, so the device keeps matching the onboarding rule. With EAP-TLS and an internal CA template, the device receives a certificate and its next authentication can match the full-access rule."
+      options:
+        b: { en: "Granting full access to PEAP-MSCHAPv2 sessions would break the requirement that full access needs a certificate from the internal CA, and the onboarding rule would still match these sessions." }
+        c: { en: "Security only selects WPA or WPA2 for the SSID; it does not decide whether the supplicant uses PEAP or EAP-TLS." }
+        d: { en: "The enrollment protocol applies only to Android devices, and no certificate is requested at all while the profile uses PEAP." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Compliance [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_compliance.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Basic Setup [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_basic_setup.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sise-qz-52-06
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        SW2, a Catalyst 9300 switch running Cisco IOS XE 17.15, joins the wired BYOD deployment of a hospital that uses ISE1 (10.1.100.21) running Cisco ISE 3.5. SW2 already has a management IP address, the RADIUS server and AAA method lists for ISE1, and IBNS 2.0 policies that run 802.1X and MAB on the access ports. The redirect ACL BYOD-REDIRECT exists on SW2 under the name that the onboarding authorization profile returns; it denies traffic to ISE1 and DNS, then permits TCP 80. Nothing else has been configured for onboarding.
+
+        Which three configurations must the engineer add to SW2 so that personal laptops are redirected to the BYOD portal and then reauthorized when onboarding ends? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "aaa server radius dynamic-author, with ISE1 as a client and its server key" } }
+        - { id: b, text: { en: "SISF-based device tracking for the access ports" } }
+        - { id: c, text: { en: "ip http server" } }
+        - { id: d, text: { en: "ip access-group BYOD-REDIRECT in, on every access port" } }
+        - { id: e, text: { en: "A local copy of the onboarding downloadable ACL, under the same name" } }
+        - { id: f, text: { en: "permit tcp any host 10.1.100.21 eq 8443, at the top of BYOD-REDIRECT" } }
+    answer: { optionIds: [a, b, c] }
+    explanation:
+      correct:
+        en: "When onboarding ends, ISE1 sends a CoA, which SW2 accepts only from a client listed under aaa server radius dynamic-author. The 17.15 guide makes SISF-based device tracking a prerequisite for web authentication, because the switch must know the endpoint's IP address, and it requires the HTTP server, which intercepts the web requests that the redirect ACL sends to the CPU. HTTPS interception for the central web authentication redirect is not supported, which is why BYOD-REDIRECT permits only TCP 80."
+      options:
+        d: { en: "The redirect ACL is applied per session, by the name ISE1 returns in url-redirect-acl. As a static port ACL it would filter every device on the port, and its deny entries would drop traffic to ISE1 and DNS." }
+        e: { en: "The contents of a downloadable ACL are defined on ISE and downloaded by the switch; only the redirect ACL has to exist locally." }
+        f: { en: "Permit entries send traffic to the CPU for redirection. Traffic to the BYOD portal on ISE1 must stay denied so that it is forwarded and not redirected again." }
+    references:
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Web-Based Authentication [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_web_based_authentication.html
+      - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring RADIUS [Cisco Catalyst 9300 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_radius.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sise-qz-52-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A university runs single SSID BYOD on the CAMPUS-SECURE WLAN of WLC1, a Cisco 9800 Series wireless controller, with ISE1 running Cisco ISE 3.5 and its internal CA. The onboarding rule matches PEAP-MSCHAPv2 sessions, and the full-access rule matches registered devices that authenticate with EAP-TLS. A professor connects a personal Windows laptop to CAMPUS-SECURE for the first time and completes onboarding.
+
+        Which five events occur, and in which order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: peap, text: { en: "The laptop authenticates with PEAP-MSCHAPv2, and ISE1 returns an Access-Accept with the redirect URL and the name of the redirect ACL." } }
+        - { id: portal, text: { en: "The professor registers the laptop in the BYOD portal and downloads the Network Setup Assistant." } }
+        - { id: nsa, text: { en: "The Network Setup Assistant obtains a certificate from the ISE internal CA and configures the native supplicant for EAP-TLS." } }
+        - { id: coa, text: { en: "ISE1 sends a Change of Authorization to WLC1 for the onboarding session." } }
+        - { id: tls, text: { en: "The laptop reconnects with EAP-TLS and matches the full-access rule." } }
+        - { id: mab, text: { en: "The laptop authenticates by MAB and is redirected to a credentialed Guest portal." } }
+        - { id: coaredir, text: { en: "ISE1 sends a Change of Authorization that makes WLC1 redirect the laptop to the BYOD portal." } }
+    answer:
+      sequence: [peap, portal, nsa, coa, tls]
+    explanation:
+      correct:
+        en: |
+          ISE first authenticates the employee credentials (PEAP-MSCHAPv2 on the single SSID) and returns the onboarding authorization, which carries the redirect URL and redirect ACL name. The device is redirected to the BYOD portal, where a Windows or macOS user registers the device and downloads the supplicant provisioning wizard (Network Setup Assistant). The wizard gets its certificate from the ISE CA by SCEP and configures the supplicant. When the flow is complete, ISE initiates a CoA, and the device reconnects to the secure 802.1X network, now with EAP-TLS, and matches the full-access rule.
+      options:
+        mab: { en: "MAB on an open SSID with a redirect to a credentialed Guest portal is the start of a dual SSID flow; here the laptop joins the 802.1X SSID directly." }
+        coaredir: { en: "The redirect is part of the first Access-Accept; the only CoA of the flow comes at the end of onboarding, to make the device authenticate again with its new credentials." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Bring Your Own Device (BYOD) [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_byod.html
+      - title: "Configure ISE BYOD with Single and Dual SSID in ISE 3.3 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/222841-configure-ise-byod-with-single-and-dual.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sise-qz-52-08
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A manufacturer runs BYOD with Cisco ISE 3.5 and its internal CA, on Catalyst 9300 switches and Cisco 9800 Series wireless controllers. Registered devices get full access through a rule that, like the predefined Employee_EAP-TLS rule, requires BYOD_is_Registered, EAP-TLS and MAC_in_SAN. The help desk reports four onboarding problems, each with a single, different cause.
+
+        Match each symptom with its cause. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: acl, text: { en: "The redirect ACL is not defined on the network device under the name that ISE returns." } }
+        - { id: coa, text: { en: "ISE is not configured as a dynamic authorization (CoA) client on the network device." } }
+        - { id: tls, text: { en: "The allowed protocols service of the policy set does not permit EAP-TLS." } }
+        - { id: mac, text: { en: "The devices use a randomized MAC address on the corporate network." } }
+        - { id: hidden, text: { en: "Enable if target network is hidden is checked in the native supplicant profile." } }
+        - { id: monitor, text: { en: "The client provisioning rule for the operating system has the Monitor behavior." } }
+      targets:
+        - id: t1
+          text: { en: "On SW1, Live Logs show the Access-Accept with the redirect URL and the redirect ACL name, but the laptops' browsers are never redirected." }
+        - id: t2
+          text: { en: "Devices complete the BYOD portal and the wizard, but keep their onboarding access until the employee disconnects and reconnects them." }
+        - id: t3
+          text: { en: "After provisioning, the EAP-TLS authentications of all onboarded devices, whatever their operating system, fail before any authorization rule is evaluated." }
+        - id: t4
+          text: { en: "Android 10 phones complete onboarding and authenticate with EAP-TLS, but never match the full-access rule; Windows laptops do." }
+    answer:
+      mapping: { t1: acl, t2: coa, t3: tls, t4: mac }
+    explanation:
+      correct:
+        en: |
+          ISE returns only the name of the redirect ACL, so a device that does not hold an ACL with that name cannot redirect the browser. At the end of onboarding ISE sends a CoA so that the device authenticates again; a device that does not list ISE as a dynamic authorization client ignores it, and the old session stays until the endpoint reconnects. An allowed protocols service without EAP-TLS rejects every certificate authentication during authentication, whatever the endpoint. Android 10 generates a random MAC address when a new connection profile is created, so the MAC address no longer matches the registered endpoint or the MAC address in the certificate SAN; Cisco tells you to remove BYOD_is_Registered and MAC_in_SAN from the rule for Android.
+      options:
+        hidden: { en: "This iOS option, checked for a broadcast SSID, can stop the Wi-Fi configuration from being provisioned on some iPhones; it matches none of these symptoms." }
+        monitor: { en: "A Monitor rule is not applied, so the wizard or profile is not offered; in these symptoms provisioning reached its end or was not involved." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Bring Your Own Device (BYOD) [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_byod.html
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.15.x - Central Web Authentication [Cisco Catalyst 9800 Series Wireless Controllers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-15/config-guide/b_wl_17_15_cg/m_vewlc_central_web_authentication.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sise-qz-52-09
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A law firm runs single SSID BYOD on CORP-WIFI with Cisco ISE 3.5 and its internal CA. Windows laptops complete the BYOD portal and the wizard, receive a CoA and reconnect. Live Logs then show that each laptop authenticates successfully with EAP-TLS and the certificate issued during onboarding, but the session matches the BYOD_Onboard rule, and the laptop is redirected to the BYOD portal again. The authorization rules of the policy set are shown in the exhibit, in order.
+
+        What should the engineer do?
+    exhibits:
+      - id: rules
+        title: { en: "Policy set CORP-WIFI, Authorization Policy" }
+        body: |
+          ```text
+          #  Rule          Conditions                                        Profile
+          1  Corp_Laptops  Corp_Assets AND Wireless_802.1X AND EAP-MSCHAPv2  PermitAccess
+          2  BYOD_Onboard  Wireless_802.1X                                   BYOD_NSP
+          3  BYOD_Full     Wireless_802.1X AND BYOD_is_Registered AND        BYOD_FULL
+                           EAP-TLS AND MAC_in_SAN
+          4  Default       (none)                                            DenyAccess
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add the EAP-MSCHAPv2 condition to the BYOD_Onboard rule." } }
+        - { id: b, text: { en: "Remove the BYOD_is_Registered and MAC_in_SAN conditions from the BYOD_Full rule." } }
+        - { id: c, text: { en: "Check Allow EAP-TLS in the allowed protocols service of the policy set." } }
+        - { id: d, text: { en: "Move the Corp_Laptops rule below the BYOD_Full rule." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Authorization rules are evaluated in order and the first match applies. BYOD_Onboard matches every wireless 802.1X session, so the EAP-TLS sessions of onboarded laptops stop there and never reach BYOD_Full. Restricting it to EAP-MSCHAPv2, as the predefined Employee_Onboarding rule does, sends only PEAP sessions to provisioning and lets EAP-TLS sessions reach BYOD_Full."
+      options:
+        b: { en: "Cisco suggests removing these conditions for Android devices with random MAC addresses, but here BYOD_Full is never evaluated: the sessions already match BYOD_Onboard." }
+        c: { en: "Live Logs show that the EAP-TLS authentication succeeds, so the allowed protocols already permit EAP-TLS; the problem is in authorization." }
+        d: { en: "Corp_Laptops matches only PEAP sessions of corporate assets; moving it changes nothing for the EAP-TLS sessions of personal laptops, and it would expose corporate laptops to the onboarding redirect." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Segmentation [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Basic Setup [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_basic_setup.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sise-qz-52-10
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A school district adds dual SSID BYOD to WLC1, a Cisco 9800 Series wireless controller, with ISE1 (10.1.100.21) running Cisco ISE 3.5. Central web authentication for visitors already works on another WLAN of WLC1, which uses its own policy profile. On the new open SSID STAFF-JOIN, Live Logs show Wireless_MAB sessions that match the onboarding rule and receive the ONBOARD_CWA profile, whose portal is a credentialed Guest portal with Allow employees to use personal devices on the network checked. However, the employees' browsers are never redirected, even to HTTP sites. The relevant configuration is shown in the exhibits.
+
+        Which two changes should the engineer make? Choose two.
+    exhibits:
+      - id: wlc
+        title: { en: "WLC1 configuration (excerpt)" }
+        body: |
+          ```text
+          wlan STAFF-JOIN 5 STAFF-JOIN
+           mac-filtering ISE-AUTHZ
+           no security wpa
+           no security wpa wpa2
+           no security wpa akm dot1x
+           no shutdown
+          wireless profile policy JOIN-POLICY
+           aaa-override
+           vlan 20
+           no shutdown
+          wireless tag policy STAFF-TAG
+           wlan STAFF-JOIN policy JOIN-POLICY
+          ip access-list extended JOIN-REDIRECT
+           deny ip any host 10.1.100.21
+           deny ip host 10.1.100.21 any
+           deny udp any any eq domain
+           deny udp any eq domain any
+           permit tcp any any eq 80
+          ```
+      - id: profile
+        title: { en: "ISE1 authorization profile ONBOARD_CWA (excerpt)" }
+        body: |
+          ```text
+          Access Type ............. ACCESS_ACCEPT
+          Web Redirection ......... Centralized Web Auth
+            ACL ................... NSP-ACL
+            Value ................. Staff-Guest-Portal
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add nac to the JOIN-POLICY policy profile." } }
+        - { id: b, text: { en: "Change the ACL of ONBOARD_CWA to JOIN-REDIRECT." } }
+        - { id: c, text: { en: "Remove aaa-override from the JOIN-POLICY policy profile." } }
+        - { id: d, text: { en: "Reconfigure STAFF-JOIN as a WPA2 802.1X WLAN with security dot1x authentication-list." } }
+        - { id: e, text: { en: "Replace permit tcp any any eq 80 in JOIN-REDIRECT with permit ip any any." } }
+    answer: { optionIds: [a, b] }
+    explanation:
+      correct:
+        en: "The 9800 acts on a redirect URL and redirect ACL from ISE only when nac is set in the policy profile, together with aaa-override; JOIN-POLICY lacks nac. ISE also sends only the name of the redirect ACL, which must already exist on the controller: ONBOARD_CWA names NSP-ACL, while WLC1 holds JOIN-REDIRECT. Both must be fixed before any browser is redirected."
+      options:
+        c: { en: "aaa-override is required, with nac, for central web authentication; without it WLC1 does not apply the policies that ISE1 returns." }
+        d: { en: "In a dual SSID design the provisioning SSID stays open with MAC filtering, so that ISE1 receives MAB requests; 802.1X belongs to the secure SSID." }
+        e: { en: "No redirection happens at all, even for HTTP, so the final entry is not the cause; ending with permit ip any any would also redirect HTTPS, which causes certificate warnings." }
+    references:
+      - title: "Cisco Catalyst 9800 Series Wireless Controller Software Configuration Guide, Cisco IOS XE 17.15.x - Central Web Authentication [Cisco Catalyst 9800 Series Wireless Controllers] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-15/config-guide/b_wl_17_15_cg/m_vewlc_central_web_authentication.html
+      - title: "Configure ISE BYOD with Single and Dual SSID in ISE 3.3 - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/222841-configure-ise-byod-with-single-and-dual.html

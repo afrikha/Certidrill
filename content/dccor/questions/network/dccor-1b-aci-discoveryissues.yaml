@@ -1,0 +1,53 @@
+id: dccor-1b-aci-discoveryissues
+objective: "1.4.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A new spine does not appear in Nodes Pending Registration of a running Cisco ACI fabric. The engineer runs the discovery validation program on its console. Refer to the exhibit.
+
+    What should the engineer check first?
+exhibits:
+  - id: out
+    title: { en: "Spine console output" }
+    body: |
+      ```text
+      spine3# show discoveryissues
+      Checking the platform type................SPINE!
+      Check01 - System state - out-of-service                [FAIL]
+          Upgrade status is notscheduled
+          Node upgrade is notscheduled state
+      Check02 - DHCP status                [FAIL]
+          ERROR: discover not being sent by switch
+          Ignore this, if the IP is already known by switch
+          ERROR: node Id not configured
+          ERROR: IP not assigned by dhcp server
+          ERROR: Address assigner's IP not populated
+          TEP IP: unknown Node Id: unknown Name: unknown
+      Check03 - AV details check                [ok]
+      Check04 - IP reachability to apic                [FAIL]
+          please rerun the CLI with argument apic Ip
+          (show discoveryissues apic <ip>) to check its reachability from switch
+      Check05 - infra VLAN received                [FAIL]
+          Please ignore if this switch is part of a pod with no apic
+      Check06 - LLDP Adjacency                [FAIL]
+          Error: spine not connected to any leaf
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The cabling of the spine, which must reach a fabric port of a leaf" } }
+    - { id: b, text: { en: "The infra VLAN of the APIC setup, because it must be changed to match the spine" } }
+    - { id: c, text: { en: "The node ID of the spine, which must be set with `acidiag setrole spine` first" } }
+    - { id: d, text: { en: "The firmware of the spine, because its version does not match the APIC version" } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: "The LLDP adjacency check reports that the spine is not connected to any leaf. Discovery is cascaded through the leaves: the APIC discovers spines connected to registered leaves, and the switch receives its TEP address and node ID by DHCP only after it is discovered. The DHCP, reachability and infra VLAN failures follow from the missing leaf connection, so the cabling is checked first."
+  options:
+    b: { en: "The infra VLAN cannot be changed without a wipe of the fabric, and the spine has not received any infra VLAN because it has no leaf adjacency." }
+    c: { en: "`acidiag setrole` changes the role of a hybrid switch before discovery; it does not set a node ID, which is assigned at registration." }
+    d: { en: "The output does not show a firmware failure; the failed checks are explained by the missing leaf adjacency." }
+references:
+  - title: "Cisco APIC Getting Started Guide, Release 6.1(x) - Fabric Initialization and Switch Discovery [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/getting-started/cisco-apic-getting-started-guide-61x/fabric-initialization-61x.html

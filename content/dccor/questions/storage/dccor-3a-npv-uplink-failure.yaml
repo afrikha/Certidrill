@@ -1,0 +1,44 @@
+id: dccor-3a-npv-uplink-failure
+objective: "3.1.8"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    NPV1 is an MDS switch in NPV mode. Its external interfaces fc1/1 and fc1/2 are individual NP links (not a port channel) to the same NPIV core switch in VSAN 10. No traffic map and no disruptive load balancing are configured. The exhibit shows the logins. The link on fc1/1 fails.
+
+    What happens to the servers on fc1/3 and fc1/5?
+exhibits:
+  - id: ft
+    title: { en: "NPV1 FLOGI table before the failure" }
+    body: |
+      ```text
+      NPV1# show npv flogi-table
+      --------------------------------------------------------------------------------
+      SERVER                                                                  EXTERNAL
+      INTERFACE VSAN FCID             PORT NAME               NODE NAME       INTERFACE
+      --------------------------------------------------------------------------------
+      fc1/3     10   0x210008 21:00:00:24:ff:4a:10:51 20:00:00:24:ff:4a:10:51 fc1/1
+      fc1/4     10   0x210009 21:00:00:24:ff:4a:10:52 20:00:00:24:ff:4a:10:52 fc1/2
+      fc1/5     10   0x21000a 21:00:00:24:ff:4a:10:53 20:00:00:24:ff:4a:10:53 fc1/1
+      fc1/6     10   0x21000b 21:00:00:24:ff:4a:10:54 20:00:00:24:ff:4a:10:54 fc1/2
+      Total number of flogi = 4.
+      ```
+body:
+  options:
+    - { id: a, text: { en: "They stay logged in, and their frames move to fc1/2 without any new login." } }
+    - { id: b, text: { en: "They stay offline until fc1/1 comes back, because each server is pinned to the external interface it first used." } }
+    - { id: c, text: { en: "All four servers are logged out, and the NPV switch balances the four new logins on fc1/2." } }
+    - { id: d, text: { en: "NPV1 logs them out, and they must log in to the fabric again; their logins are distributed over the remaining link fc1/2." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      With NP links that are not part of a port channel, each end device is assigned to one NPV-NPIV link at login. If that link fails, the NPV switch logs out the end devices assigned to it, and they must log in again; the logins are distributed over the remaining NPV-NPIV links. The servers on fc1/4 and fc1/6 are not affected.
+  options:
+    a: { en: "Logins survive a member failure only with an F port channel, where they are tied to the port channel interface rather than to one member link." }
+    b: { en: "A server is restricted to specific external interfaces only by a traffic map, and none is configured." }
+    c: { en: "Only the devices assigned to the failed link are logged out; moving other devices is what disruptive load balancing does, and it is not configured." }
+references:
+  - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html

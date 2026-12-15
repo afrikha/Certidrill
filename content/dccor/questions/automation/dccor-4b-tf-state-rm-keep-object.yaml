@@ -1,0 +1,45 @@
+id: dccor-4b-tf-state-rm-keep-object
+objective: "4.2.6"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The configuration in the exhibit manages tenant FINANCE and one application profile on the APIC with the `CiscoDevNet/aci` provider. Management of FINANCE is moving to another team that uses a different tool. FINANCE and its application profile must stay on the APIC unchanged, and Terraform must stop managing them.
+
+    What should the engineer do?
+exhibits:
+  - id: hcl
+    title: { en: "Terraform configuration (excerpt)" }
+    body: |
+      ```text
+      resource "aci_tenant" "finance" {
+        name        = "FINANCE"
+        description = "This tenant is created by terraform"
+      }
+
+      resource "aci_application_profile" "erp" {
+        tenant_dn = aci_tenant.finance.id
+        name      = "ERP"
+      }
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Delete both resource blocks from the configuration and run `terraform apply`." } }
+    - { id: b, text: { en: "Run `terraform destroy -target=aci_tenant.finance`." } }
+    - { id: c, text: { en: "Run `terraform state rm aci_application_profile.erp aci_tenant.finance`, then delete both resource blocks." } }
+    - { id: d, text: { en: "Run `terraform plan -refresh-only`, then delete both resource blocks." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      `terraform state rm` removes the binding between the resource addresses and the remote objects without destroying them: the objects continue to exist but are no longer managed by Terraform. Deleting the resource blocks afterward prevents a later plan from proposing to create the forgotten objects again.
+  options:
+    a: { en: "Objects that are in the state but no longer in the configuration are planned for destruction, so the apply deletes the tenant and its application profile." }
+    b: { en: "`terraform destroy` deprovisions the targeted objects; the tenant would be deleted from the APIC." }
+    d: { en: "Refresh-only mode only updates the state with changes made outside Terraform; deleting the blocks afterward still leads the next apply to destroy the objects." }
+references:
+  - title: "terraform state rm command reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/cli/commands/state/rm
+  - title: "GitHub - CiscoDevNet/terraform-provider-aci: Terraform Cisco ACI provider · GitHub"
+    url: https://github.com/CiscoDevNet/terraform-provider-aci

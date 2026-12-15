@@ -1,0 +1,402 @@
+chapter: 32-fc-zoning-device-alias-npv
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-32-01
+    objective: "3.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage team is creating the zones of VSAN 10 on MDS1. During a rack reorganization next month, several host HBAs will be recabled to other ports of MDS1 or of MDS2, still in VSAN 10. After the moves, the zones must keep allowing the same host-to-array access without being edited.
+
+        Which zone member type should the team use for the hosts?
+    body:
+      options:
+        - { id: a, text: { en: "The fWWN of the switch port that each host uses" } }
+        - { id: b, text: { en: "The interface and switch WWN of each host port" } }
+        - { id: c, text: { en: "The pWWN of each host HBA port" } }
+        - { id: d, text: { en: "The domain ID and port number of each host port" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A pWWN member identifies the N port of the HBA itself, so the zone follows the device to whichever switch port it is connected to in the VSAN. This is why pWWN members (or device aliases, which name a pWWN) are the usual choice for zoning."
+      options:
+        a: { en: "The fWWN is the WWN of the switch port (port-based zoning): a host moved to another port is no longer matched by the zone." }
+        b: { en: "Interface-based zoning ties the member to one interface of one switch, so recabling the HBA to another port breaks the zone." }
+        d: { en: "A domain ID and port number also identify a switch port, not the device, so the zone would no longer match the moved host." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing Zones [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-32-02
+    objective: "3.1.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS2 is an NPV edge switch. Its NP uplinks fc1/1 and fc1/2 connect to F ports of the NPIV core switch MDS1 (domain 0x21) in VSAN 10, and two servers are connected to MDS2. The exhibit shows the name server database of MDS1.
+
+        What do the two entries with the FC4-type npv represent?
+    exhibits:
+      - id: ex1
+        title: { en: "MDS1 name server" }
+        body:
+          en: |
+            ```text
+            MDS1# show fcns database
+            VSAN 10:
+            --------------------------------------------------------------------------
+            FCID TYPE PWWN (VENDOR) FC4-TYPE:FEATURE
+            --------------------------------------------------------------------------
+            0x210100 N 20:01:00:3a:9c:62:11:80 (Cisco) npv
+            0x210200 N 20:02:00:3a:9c:62:11:80 (Cisco) npv
+            0x210101 N 21:00:00:24:ff:4a:10:61 (Qlogic) scsi-fcp:init
+            0x210201 N 21:00:00:24:ff:4a:10:62 (Qlogic) scsi-fcp:init
+            Total number of entries = 4
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The logins that MDS2 performs for itself on each NP uplink, with the fWWN of each NP port as the pWWN" } }
+        - { id: b, text: { en: "Two virtual machines whose virtual HBAs log in through NPIV on a host directly attached to MDS1" } }
+        - { id: c, text: { en: "The E ports of MDS2, registered after MDS2 obtained its own domain ID from MDS1" } }
+        - { id: d, text: { en: "The F ports of MDS2 to which the two servers are connected, registered on behalf of the servers" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "When an NP port comes up, the NPV switch first sends its own internal FLOGI to the core, using the fWWN of the NP port as the pWWN, and registers with the core name server with the FC4-type npv. The server logins that follow are proxied over the same NP links and also receive FCIDs from the core's domain 0x21, as the two scsi-fcp:init entries show."
+      options:
+        b: { en: "Virtual HBAs would register as initiators (scsi-fcp), not with the FC4-type npv, which identifies the internal logins of an NPV switch." }
+        c: { en: "An NPV switch does not join the fabric: it has no domain ID and its uplinks are NP ports, not E ports, as the FCIDs from domain 0x21 confirm." }
+        d: { en: "The server-facing F ports of an NPV switch do not log in to the core; only the NP ports do, and the servers appear as their own initiator entries." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-32-03
+    objective: "3.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Device alias distribution keeps its default settings in a fabric of MDS1, MDS2 and MDS3. On MDS1, an engineer enters `device-alias database` mode, defines HOST5-HBA0 and ARRAY2-SPB1, exits to global configuration mode and ends the session. Later, `show device-alias database` on MDS2 does not list the two names, while `show device-alias database pending` on MDS1 lists them. Nobody else has worked on device aliases.
+
+        Which command should the engineer enter on MDS1 so that the two names can be used on every switch?
+    body:
+      options:
+        - { id: a, text: "`copy running-config startup-config fabric`" }
+        - { id: b, text: "`device-alias distribute`" }
+        - { id: c, text: "`zoneset distribute vsan 10`" }
+        - { id: d, text: "`device-alias commit`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The first device alias command locked the fabric and copied the effective database into a pending database, where the two names still sit. `device-alias commit` overwrites the effective database with the pending one, distributes it through CFS to the other switches and releases the fabric lock."
+      options:
+        a: { en: "Pending changes are not in the running configuration, so saving the running configuration of every switch does not apply or distribute them." }
+        b: { en: "Distribution is already enabled by default; entering the command again only triggers a merge of the effective databases, which do not contain the pending names." }
+        c: { en: "This one-time command distributes the full zone set of VSAN 10. Device aliases are not part of the zone database: CFS distributes them, once committed." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Distributing Device Alias Services [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/distributing_device_alias_services.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-32-04
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four MDS switches are connected by ISLs, and no CFS region is configured on any of them. An engineer adds an NTP server on MDS1 and commits the change. MDS2 and MDS3 receive the new server, but MDS4 does not. The exhibit shows an output collected on MDS4.
+
+        What is the cause?
+    exhibits:
+      - id: ex1
+        title: { en: "MDS4 CFS application" }
+        body:
+          en: |
+            ```text
+            MDS4# show cfs application name ntp
+             Enabled        : No
+             Timeout        : 5s
+             Merge Capable  : Yes
+             Scope          : Physical
+             Region         : Default
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "NTP is distributed with the logical scope, and MDS4 shares no VSAN with MDS1." } }
+        - { id: b, text: { en: "NTP distribution is disabled on MDS4, so MDS4 does not accept NTP distributions from other switches." } }
+        - { id: c, text: { en: "CFS over IP is disabled on MDS4, and CFS needs it to reach switches beyond the first ISL." } }
+        - { id: d, text: { en: "MDS4 belongs to another CFS region than MDS1, so the NTP commit ignores it." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "CFS distribution is enabled or disabled per application, and `Enabled : No` shows that NTP distribution is disabled on MDS4. An application with distribution disabled neither distributes its configuration nor accepts distributions from the other switches, so the commit from MDS1 reached only MDS2 and MDS3. Enabling NTP distribution on MDS4 lets it take part in the next commit."
+      options:
+        a: { en: "The exhibit shows `Scope : Physical`: NTP is distributed to the whole physical fabric, independently of VSANs." }
+        c: { en: "CFS runs over Fibre Channel by default; CFS over IP is only needed for switches without Fibre Channel connectivity, such as NPV switches." }
+        d: { en: "No region is configured and the exhibit shows `Region : Default`, the region 0 that contains every switch of the fabric." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Using the CFS Infrastructure [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/using_the_cfs_infrastructure.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-32-05
+    objective: "3.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two standalone switches will be joined by a new ISL that carries VSAN 10. Both use basic zoning in VSAN 10 with the default merge control and the same default zone policy, and each has an active zone set:
+
+        - MDS1: zone set FABRIC-A with zones HOST1-ARRAY1 and BKP1-TAPE1 (members: the pWWNs of BKP1 and TAPE1)
+        - MDS3: zone set FABRIC-B with zones HOST7-ARRAY2 and BKP1-TAPE1 (members: the pWWNs of BKP1 and TAPE2)
+
+        What happens in VSAN 10 when the ISL comes up?
+    body:
+      options:
+        - { id: a, text: { en: "The merge succeeds, and the active zone set holds four zones, with BKP1-TAPE1 containing the members of both switches." } }
+        - { id: b, text: { en: "The merge succeeds, and the BKP1-TAPE1 zone of the switch whose zone set name has the higher ASCII value replaces the other one." } }
+        - { id: c, text: { en: "The merge fails and the ISL is isolated in VSAN 10, because the two active zone sets have different names." } }
+        - { id: d, text: { en: "The merge fails and the ISL is isolated in VSAN 10, because zone BKP1-TAPE1 has different members on the two switches." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "With merge control allow, the merge rules apply: different zones are combined into the union, but a zone (or zone alias) with the same name and different members makes the merge fail and the ISL is isolated in that VSAN. Here BKP1-TAPE1 contains TAPE1 on MDS1 and TAPE2 on MDS3. Renaming one of the zones or giving both the same members before the ISL comes up avoids the isolation."
+      options:
+        a: { en: "Zones are not combined member by member: a zone name that exists on both sides with different members is a conflict, not a union." }
+        b: { en: "The higher ASCII value only decides the name of the merged zone set when the merge succeeds; it does not resolve a conflict between two zones." }
+        c: { en: "Different zone set names do not prevent a merge: the merged zone set takes one of the names and contains the zones of both switches." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing Zones [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-32-06
+    objective: "3.1.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        MDS2, an MDS 9148V, is being converted into an NPV edge switch for 30 rack servers. Four of its ports will connect to F ports of the NPIV core switch MDS1, an MDS 9396V. The servers are in VSAN 10 or VSAN 20, and the servers of both VSANs must be able to use all four uplinks. The failure of any single uplink must not log any server out of the fabric.
+
+        Which two configurations meet these requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Bundle the four links into one F port channel on MDS1, facing an NP port channel on MDS2, with channel mode active on MDS1." } }
+        - { id: b, text: { en: "Bundle the four links into one F port channel on MDS1, facing an NP port channel on MDS2, with channel mode on on MDS1." } }
+        - { id: c, text: { en: "Enable trunking on the F port channel so that it carries VSANs 10 and 20 between MDS1 and MDS2." } }
+        - { id: d, text: { en: "Keep four individual NP links and enable `npv auto-load-balance disruptive` on MDS2 to move the servers of a failed link." } }
+        - { id: e, text: { en: "Configure the four links as E ports so that MDS2 can trunk VSANs 10 and 20 toward MDS1." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: "With an F port channel, server logins are associated with the port channel interface, not with a member: a member failure does not log the servers out, and Cisco recommends F port channels toward NPV switches for this reason. An F port channel is supported only in Active mode. To let servers of VSANs 10 and 20 use all four links, the F port channel must trunk both VSANs (a TF port channel facing TNP ports)."
+      options:
+        b: { en: "An F port channel is supported only in Active mode; mode on is not an option for an F port channel." }
+        d: { en: "On individual NP links, the servers of a failed link are logged out and must log in again; disruptive load balancing also forces logins to move, which is the opposite of the requirement." }
+        e: { en: "An NPV switch connects to the core only through NP ports and has no domain ID; E ports would make it a fabric switch, not an NPV edge switch." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring Port Channels [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_portchannels.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-32-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        In a fabric of MDS1, MDS2 and MDS3, an administrator on MDS1 has opened a device alias session and an enhanced zoning session in VSAN 30, and both sessions are still open. The team writes a runbook that states where each command that ends or clears these sessions can be entered.
+
+        Where can each command be entered to have its documented effect? Drag each location on the left to the command on the right. Each location can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: owner, text: { en: "Only on MDS1, the switch that holds the lock" } }
+        - { id: any, text: { en: "Also on MDS2, a switch that does not hold the lock" } }
+      targets:
+        - { id: t1, text: "`device-alias commit`" }
+        - { id: t2, text: "`device-alias abort`" }
+        - { id: t3, text: "`clear device-alias session`" }
+        - { id: t4, text: "`no zone commit vsan 30`" }
+        - { id: t5, text: "`clear zone lock vsan 30`" }
+    answer:
+      mapping: { t1: owner, t2: owner, t3: any, t4: owner, t5: any }
+    explanation:
+      correct:
+        en: "In a coordinated CFS session, commit and abort are supported only on the switch where the fabric lock was acquired. To rescue a forgotten session, `clear device-alias session` can be entered from any switch of the fabric: it discards the pending changes and releases the lock. For enhanced zoning, `no zone commit vsan 30` discards the session from the switch where the database was locked, and `clear zone lock vsan 30` is the command for the remote switches where the session lock remains."
+      options:
+        any: { en: "The usual mistake is to think that any switch can commit or abort: only the clear commands work away from the lock holder." }
+    references:
+      - title: "Cisco MDS 9000 Series System Management Configuration Guide, Release 9.x - Using the CFS Infrastructure [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/system-management/cisco-mds-9000-nx-os-system-management-configuration-guide-9x/using_the_cfs_infrastructure.html
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing Zones [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-32-08
+    objective: "3.1.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS2 is an NPV edge switch with three individual NP uplinks, fc1/1, fc1/2 and fc1/3, to the NPIV core switch MDS1, all in VSAN 10. Server SRV7 is connected to fc1/7 and server SRV8 to fc1/8. The exhibit shows the NPV traffic map of MDS2; disruptive load balancing is not enabled. The uplink fc1/1 fails, while fc1/2 and fc1/3 stay up.
+
+        What happens to SRV7?
+    exhibits:
+      - id: ex1
+        title: { en: "MDS2 traffic map" }
+        body:
+          en: |
+            ```text
+            MDS2# show npv traffic-map
+            NPV Traffic Map Information:
+            -----------------------------
+            Server-If    External-If(s)
+            -----------------------------
+            fc1/7        fc1/1
+            fc1/8        fc1/2
+            -----------------------------
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "SRV7 is logged out, then logs in again over fc1/3, the external interface with the fewest logins." } }
+        - { id: b, text: { en: "SRV7 stays logged in, and its frames move to fc1/3 without a new login." } }
+        - { id: c, text: { en: "SRV7 is logged out and cannot log in again until fc1/1 is back up." } }
+        - { id: d, text: { en: "SRV7 and SRV8 are both logged out, and their logins are balanced again over fc1/2 and fc1/3." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A traffic map constrains a server interface to the external interfaces listed for it: the server cannot use any other external interface, even when none of the listed ones is available. fc1/7 is mapped to fc1/1 only, so SRV7 loses its login with fc1/1 and cannot log in over fc1/2 or fc1/3. Mapping fc1/7 to several external interfaces would give it a backup path."
+      options:
+        a: { en: "Relogin over a remaining link is the behavior for servers without a traffic map; a traffic map overrides the default login balancing." }
+        b: { en: "Logins stay up through a link failure only on an F port channel, where they belong to the port channel interface; here the uplinks are individual links." }
+        d: { en: "SRV8 uses fc1/2, which stays up, so it is not affected; and with disruptive load balancing disabled, no working login is moved." }
+    references:
+      - title: "Cisco MDS 9000 Series Interfaces Configuration Guide, Release 9.x - Configuring N Port Virtualization [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-32-09
+    objective: "3.1.7"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        MDS7, a new MDS 9148V that booted MDS NX-OS 9.4 for the first time and holds no device alias, is connected by an ISL to an existing fabric. The switches of that fabric were upgraded from release 8.4 and hold 148 device aliases. The device alias merge fails, and the engineer collects the outputs in the exhibits. The device alias mode and database of the existing fabric must not change.
+
+        Which four steps should the engineer perform on MDS7, in order? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    exhibits:
+      - id: ex1
+        title: { en: "Merge status on MDS7" }
+        body:
+          en: |
+            ```text
+            MDS7# show device-alias merge status
+              Result: Failure
+              Reason: Databases could not be merged due to mode mismatch.
+            ```
+      - id: ex2
+        title: { en: "Device alias status on MDS7 and MDS1" }
+        body:
+          en: |
+            ```text
+            MDS7# show device-alias status
+            Fabric Distribution: Enabled
+            Database:- Device Aliases 0 Mode: Enhanced
+            MDS1# show device-alias status
+            Fabric Distribution: Enabled
+            Database:- Device Aliases 148 Mode: Basic
+            ```
+    body:
+      count: 4
+      actions:
+        - { id: nodist, text: { en: "Enter `no device-alias distribute`." } }
+        - { id: commit, text: { en: "Enter `device-alias commit` so that MDS7 pushes its database to the fabric." } }
+        - { id: basic, text: { en: "Enter `no device-alias mode enhanced`." } }
+        - { id: clear, text: { en: "Enter `clear device-alias session`." } }
+        - { id: dist, text: { en: "Enter `device-alias distribute`." } }
+        - { id: import, text: { en: "Enter `device-alias import fcalias vsan 10`." } }
+        - { id: verify, text: { en: "Enter `show cfs merge status name device-alias` and check the merge result." } }
+    answer:
+      sequence: [nodist, basic, dist, verify]
+    explanation:
+      correct:
+        en: "Since MDS NX-OS 8.5(1), a switch that boots for the first time uses enhanced mode, while upgraded switches that already had device aliases keep basic mode, and fabrics in different modes cannot merge their device alias databases. Cisco's procedure is to disable distribution on the switch, change its mode (`no device-alias mode enhanced` returns to basic), then enable distribution again, which starts a new merge, and finally check the merge status. Changing MDS7 rather than the existing fabric meets the requirement."
+      options:
+        commit: { en: "A blank commit overwrites the device alias database of every switch with the local one: from the empty MDS7 it would wipe the 148 aliases of the fabric. Cisco advises against blank commits to resolve merge failures." }
+        clear: { en: "No session is open; clearing a session releases a forgotten lock and does not change the mode." }
+        import: { en: "Importing fcaliases converts zone aliases into device aliases; it does not resolve a mode mismatch." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Distributing Device Alias Services [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/distributing_device_alias_services.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-32-10
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        MDS1 and MDS3 were standalone switches. Both use basic zoning in VSAN 10, with no fcalias and the default zoning settings (merge control allow, only the active zone set distributed). A new ISL joined them, the zone merge succeeded, and nothing has changed since. The exhibits show the zoning of VSAN 10 on MDS1.
+
+        From MDS1, the engineer must add a new zone, HOST9-ARRAY3, so that HOST9 reaches ARRAY3 while every other host keeps its current access. Which procedure should the engineer use?
+    exhibits:
+      - id: ex1
+        title: { en: "Active zone set on MDS1" }
+        body:
+          en: |
+            ```text
+            MDS1# show zoneset active vsan 10
+            zoneset name FABRIC-B vsan 10
+            zone name HOST1-ARRAY1 vsan 10
+            * fcid 0x210000 [pwwn 21:00:00:e0:8b:05:76:28] [HOST1-HBA0]
+            * fcid 0x210020 [pwwn 50:06:01:60:3c:e0:1a:f3] [ARRAY1-SPA0]
+            zone name HOST7-ARRAY2 vsan 10
+            * fcid 0x230000 [pwwn 21:00:00:24:ff:4a:10:07] [HOST7-HBA0]
+            * fcid 0x230020 [pwwn 50:06:01:60:3c:e0:1a:f5] [ARRAY2-SPA0]
+            ```
+      - id: ex2
+        title: { en: "Full zone set database on MDS1" }
+        body:
+          en: |
+            ```text
+            MDS1# show zoneset vsan 10
+            zoneset name FABRIC-A vsan 10
+            zone name HOST1-ARRAY1 vsan 10
+            pwwn 21:00:00:e0:8b:05:76:28 [HOST1-HBA0]
+            pwwn 50:06:01:60:3c:e0:1a:f3 [ARRAY1-SPA0]
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Create the zone, add it to zone set FABRIC-A, and activate zone set FABRIC-A." } }
+        - { id: b, text: { en: "Create the zone, create zone set FABRIC-B with the new zone as its member, and activate zone set FABRIC-B." } }
+        - { id: c, text: { en: "Enter `zoneset distribute full vsan 10`, create the zone, add it to zone set FABRIC-A, and activate zone set FABRIC-A." } }
+        - { id: d, text: { en: "Enter `zone copy active-zoneset full-zoneset vsan 10`, create the zone, add it to zone set FABRIC-B, and activate zone set FABRIC-B." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Zones learned in a merge are in the active zone set but not in the full zone database of MDS1, which still holds only FABRIC-A with HOST1-ARRAY1. `zone copy active-zoneset full-zoneset vsan 10` copies the merged FABRIC-B, with HOST7-ARRAY2, into the full database. Adding the new zone to that FABRIC-B and activating it then keeps the three zones; Cisco recommends this copy after a merge to avoid later activation problems."
+      options:
+        a: { en: "Activating a zone set replaces the active one: FABRIC-A from the full database has no HOST7-ARRAY2, so HOST7 would lose access to ARRAY2." }
+        b: { en: "FABRIC-B does not exist in the full database of MDS1, so this creates a zone set that holds only the new zone; activating it removes HOST1-ARRAY1 and HOST7-ARRAY2." }
+        c: { en: "Full zone set distribution only sends the local full database with each activation; FABRIC-A still lacks HOST7-ARRAY2, so the activation removes it." }
+    references:
+      - title: "Cisco MDS 9000 Series Fabric Configuration Guide, Release 9.x - Configuring and Managing Zones [Cisco MDS 9000 NX-OS and SAN-OS Software]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html

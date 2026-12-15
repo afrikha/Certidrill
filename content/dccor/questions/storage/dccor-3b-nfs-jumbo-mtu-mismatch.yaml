@@ -1,0 +1,45 @@
+id: dccor-3b-nfs-jumbo-mtu-mismatch
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    ESXi hosts behind fabric interconnect FI-A use an MTU of 9000 on their NFS VMkernel interfaces, and the NAS uses 9000 on its NFS interface. The hosts mount the NFS datastore and list its files, but copying large virtual disks stalls. The exhibit shows the N9K-1 interfaces on the path.
+
+    What should the engineer change?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-1 interface configuration (excerpt)" }
+    body: |
+      ```text
+      interface Ethernet1/1
+        description FI-A
+        switchport mode trunk
+        switchport trunk allowed vlan 3003
+        mtu 9216
+      interface Ethernet1/12
+        description NAS1-e0a
+        switchport mode trunk
+        switchport trunk allowed vlan 3003
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Remove mtu 9216 from Ethernet1/1 so both ports use the same value." } }
+    - { id: b, text: { en: "Add mtu 9216 to Ethernet1/12." } }
+    - { id: c, text: { en: "Mount the datastore over UDP so large packets are fragmented." } }
+    - { id: d, text: { en: "Set the system jumbo MTU of N9K-1 to 9000." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Ethernet1/12 has no mtu command, so it uses the system default of 1500 bytes and drops the frames larger than its MTU. Small NFS operations fit in 1500-byte frames, while large reads and writes use jumbo frames and stall. Setting the system jumbo MTU (9216 by default) on Ethernet1/12 makes the whole path carry 9000-byte packets.
+  options:
+    a: { en: "Returning Ethernet1/1 to 1500 would make the ports consistent but would drop the hosts' jumbo frames on that port too." }
+    c: { en: "The frames are dropped by the switch port because of its MTU; changing the NFS transport does not change the MTU of Ethernet1/12, and NFSv4 does not use UDP." }
+    d: { en: "Changing the system jumbo MTU does not change Ethernet1/12, which has no mtu command and keeps the 1500-byte default." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Basic Interface Parameters [Cisco Nexus 9000 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_basic_interface_parameters_93x.html
+  - title: "FlexPod Datacenter Zero Trust Framework Design Guide - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flexpod_zero_trust_design.html

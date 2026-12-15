@@ -1,0 +1,330 @@
+chapter: 13-vpc-rstp-lacp
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-13-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Access switch ACC-2 bundles its two uplinks to leaf N9K-5 in an LACP port channel with mode active. On N9K-5, where `feature lacp` is enabled, an engineer configures Ethernet1/1-2 with `channel-group 30` and no other keyword.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The links form an LACP port channel, because NX-OS sets the channel mode to active once LACP is enabled." } }
+        - { id: b, text: { en: "The links form an LACP port channel, because the default channel mode passive answers the LACP packets of ACC-2." } }
+        - { id: c, text: { en: "The links do not form a port channel, because the N9K-5 ports use the static mode on and send no LACP packets." } }
+        - { id: d, text: { en: "N9K-5 rejects the command, because the channel-group command needs the mode keyword when LACP is enabled." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The mode keyword of `channel-group` is optional, and the NX-OS default channel mode is on: a static bundle that neither sends nor answers LACP packets. Cisco's compatibility table states that on facing active cannot form a port channel, because LACP runs on one side only. The engineer must enter `channel-group 30 mode active` (or passive) on N9K-5."
+      options:
+        a: { en: "Enabling `feature lacp` only makes the active and passive modes available; it does not change the default channel mode, which stays on." }
+        b: { en: "Passive is not the default: it must be configured explicitly. A port left without a mode keyword is in mode on." }
+        d: { en: "The syntax is `channel-group number [force] [mode {on | active | passive}]`: the mode is optional, and omitting it selects mode on." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring Port Channels [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_port_channels_93x.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-13-02
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Switches N9K-1 and N9K-2 form the new vPC domain 30. N9K-1 has the lower system MAC address and `role priority 200` in its vPC domain. N9K-2 has `role priority 100`. Both switches boot at the same time, and the vPC peer link comes up.
+
+        Which switch becomes the vPC primary?
+    body:
+      options:
+        - { id: a, text: { en: "N9K-1, because the lower system MAC address decides the election" } }
+        - { id: b, text: { en: "N9K-2, because the lower role priority value decides the election" } }
+        - { id: c, text: { en: "N9K-1, because the higher role priority value decides the election" } }
+        - { id: d, text: { en: "N9K-2, because the higher system MAC address decides the election" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "When a role priority is configured, the peer with the lowest role priority value is elected primary, so N9K-2 (100) wins over N9K-1 (200). The system MAC address is only the default criterion, and then the lowest MAC address wins. Once elected, the role is sticky: a reloaded former primary does not take its role back automatically."
+      options:
+        a: { en: "The lowest MAC address decides only when the role priorities do not separate the peers; here the role priorities differ." }
+        c: { en: "A lower role priority value is preferred, as for most Cisco priority values used in elections such as the bridge priority." }
+        d: { en: "When the MAC address decides, the lowest one wins, not the highest; and here the role priority decides first." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-13-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Spine N9K-1 and leaf N9K-3 run Rapid PVST+ with the default Bridge Assurance setting, and neither switch has a global spanning tree port type default. A new trunk joins N9K-1 Ethernet1/49 to N9K-3 Ethernet1/49. The engineer configures `spanning-tree port type network` on N9K-1 Ethernet1/49 only, and that port stays in the blocking state. Bridge Assurance must protect this link.
+
+        Which change fixes the problem?
+    body:
+      options:
+        - { id: a, text: { en: "Configure `spanning-tree port type normal` on N9K-1 Ethernet1/49" } }
+        - { id: b, text: { en: "Configure `spanning-tree port type edge trunk` on N9K-1 Ethernet1/49" } }
+        - { id: c, text: { en: "Configure `spanning-tree guard loop` on N9K-3 Ethernet1/49" } }
+        - { id: d, text: { en: "Configure `spanning-tree port type network` on N9K-3 Ethernet1/49" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "Bridge Assurance is enabled by default but runs only on spanning tree network ports, and both ends of the link must run it. N9K-3 Ethernet1/49 is a normal port (the default type), so it does not send BPDUs every hello as Bridge Assurance requires, and N9K-1 blocks its network port. Making N9K-3 Ethernet1/49 a network port too lets both ends exchange BPDUs, and the port resumes normal transitions."
+      options:
+        a: { en: "A normal port does not run Bridge Assurance: the link would forward, but the requirement that Bridge Assurance protects it would not be met." }
+        b: { en: "Edge ports are for hosts only. An edge trunk toward another switch skips the spanning tree transitions and can create a bridging loop." }
+        c: { en: "Loop Guard on a normal port does not make it a Bridge Assurance port, so N9K-1 still receives no Bridge Assurance BPDUs and keeps blocking." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Layer 2 Switching Configuration Guide, Release 10.6(x) - Configuring STP Extensions Using Cisco NX-OS [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/layer-2-switching/cisco-nexus-9000-series-nx-os-layer-2-switching-configuration-guide-106x/m-configuring-stp-extensions.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-13-04
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Leaf switches N9K-1 and N9K-2 are vPC peers that route the server VLANs and peer with the core by OSPF. After N9K-2 reloads for maintenance, the peer adjacency forms and its vPC member ports come up at once, before its routing has converged. For several seconds, traffic that servers hash toward N9K-2 is dropped.
+
+        Which vPC domain command prevents these drops after the next reload?
+    body:
+      options:
+        - { id: a, text: { en: "`delay restore`, so that the vPC stays down on the reloaded peer for a set time" } }
+        - { id: b, text: { en: "`auto-recovery`, so that the reloaded peer waits for its reload delay first" } }
+        - { id: c, text: { en: "`peer-gateway`, so that each peer routes frames sent to the router MAC of the other" } }
+        - { id: d, text: { en: "`peer-switch`, so that both peers send BPDUs as one spanning tree root" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "The delay restore timer keeps the vPC down on the restored peer after a reload, once the peer adjacency is established, so that routing tables can converge before the vPC passes traffic again. Its interface-vlan option delays the SVIs in the same way."
+      options:
+        b: { en: "Auto-recovery addresses another case: both peers reloaded and only one returns. It lets that peer bring up its vPCs without a peer; it does not hold back a peer that rejoins a working domain." }
+        c: { en: "Peer-gateway solves hosts that send frames to the physical router MAC of one peer; it does not delay the vPC while routing converges." }
+        d: { en: "Peer-switch only changes how spanning tree sees the pair; the drops come from routing convergence, not from spanning tree." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-13-05
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        vPC 20 connects access switch ACC-1 to N9K-1 (vPC primary) and N9K-2 (vPC secondary). Both peers allow VLANs 10-30 on the vPC 20 trunk and on the peer link. An engineer created VLAN 30 with the `vlan 30` command on N9K-1 but forgot to create it on N9K-2.
+
+        What happens to the traffic of ACC-1?
+    body:
+      options:
+        - { id: a, text: { en: "vPC 20 is suspended on N9K-2 for all its VLANs, and ACC-1 uses only its links to N9K-1." } }
+        - { id: b, text: { en: "VLAN 30 forwards on the vPC 20 links to N9K-1, and VLANs 10-29 forward on both peers." } }
+        - { id: c, text: { en: "VLAN 30 passes no traffic on vPC 20 or the peer link, and VLANs 10-29 keep forwarding." } }
+        - { id: d, text: { en: "All VLANs keep forwarding, and the missing VLAN is only reported as a warning." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "A VLAN configured on only one vPC peer does not pass traffic over the vPC or the peer link: it is suspended, and Cisco requires every vPC VLAN to exist on both peers. The vPC itself stays up, so VLANs 10-29 keep forwarding on both peers."
+      options:
+        a: { en: "The whole vPC is suspended on the secondary for a mismatch of a parameter that must be identical, such as the MTU; here only the missing VLAN is affected." }
+        b: { en: "Cisco states that such a VLAN passes no traffic over the vPC at all, not even on the links of the peer where it exists." }
+        d: { en: "The VLAN does not keep forwarding: it is suspended until it is created on both peers." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-13-06
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        N9K-1 and N9K-2 are vPC peers, and vPC 20 connects access switch ACC-1. Before a change window, an engineer classifies six settings that the change will modify, according to Cisco's vPC compatibility rules. The settings apply to the vPC 20 port channel unless stated otherwise.
+
+        Drag each category on the left to the setting on the right. Each category can be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: must, text: { en: "Must be identical on both peers: a mismatch suspends the vPC fully or partly" } }
+        - { id: should, text: { en: "Should be identical on both peers: a mismatch can cause undesirable traffic behavior" } }
+      targets:
+        - { id: t1, text: { en: "Native VLAN of the trunk" } }
+        - { id: t2, text: { en: "Root Guard" } }
+        - { id: t3, text: { en: "BPDU Guard" } }
+        - { id: t4, text: { en: "Spanning tree port priority" } }
+        - { id: t5, text: { en: "Loop Guard" } }
+        - { id: t6, text: { en: "DHCP snooping configuration of the switch" } }
+    answer:
+      mapping: { t1: must, t2: must, t3: should, t4: should, t5: must, t6: should }
+    explanation:
+      correct:
+        en: "Cisco's list of parameters that must be identical includes the trunk settings (native VLAN, allowed VLANs, native VLAN tagging) and, among the spanning tree interface settings, the port type, Loop Guard and Root Guard. BPDU Guard, BPDU Filter, port cost and port priority are interface settings that should be identical, like security features such as DHCP snooping: their mismatch does not suspend the vPC. The trap is to treat all spanning tree guards alike: Root Guard and Loop Guard are in the first list, BPDU Guard in the second."
+      options:
+        should: { en: "Choosing this category for Root Guard or Loop Guard is the usual mistake: only BPDU Guard, BPDU Filter, cost, link type and priority are in the should-be-identical list." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-13-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer proposes the configuration in the exhibit for N9K-1, the first switch of a new vPC domain; N9K-2 would receive the mirror configuration with 192.168.255.2. A reviewer rejects the proposal.
+
+        Which statement explains the rejection?
+    exhibits:
+      - id: ex1
+        title: { en: "Proposed N9K-1 configuration" }
+        body:
+          en: |
+            ```text
+            feature vpc
+            feature lacp
+            feature interface-vlan
+            vrf context VPC-KA
+            vlan 10-20,999
+            interface Vlan999
+              vrf member VPC-KA
+              ip address 192.168.255.1/30
+              no shutdown
+            vpc domain 10
+              peer-keepalive destination 192.168.255.2 source 192.168.255.1 vrf VPC-KA
+            interface port-channel1
+              switchport mode trunk
+              switchport trunk allowed vlan 10-20,999
+              spanning-tree port type network
+              vpc peer-link
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The peer-keepalive must use the management VRF and mgmt0; a user-defined VRF is not supported for keepalive messages." } }
+        - { id: b, text: { en: "The keepalive messages would cross the vPC peer link, so a peer-link failure would also cut the keepalive between the peers." } }
+        - { id: c, text: { en: "The peer link is a network port, so Bridge Assurance would block VLAN 999 and the keepalive messages would never arrive." } }
+        - { id: d, text: { en: "The vPC domain has no role priority, so the peers cannot elect a primary and the peer link never comes up." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "VLAN 999, which holds the keepalive SVI, is allowed on port-channel 1, the vPC peer link, and Cisco states that the peer link itself must not carry the peer-keepalive messages. The keepalive exists to tell a failed peer link from a failed peer: if both fail together while both switches run, the secondary assumes the primary is down and both act as primary (dual-active). The keepalive needs its own Layer 3 path, for example a dedicated routed port in VRF VPC-KA."
+      options:
+        a: { en: "Cisco recommends a separate VRF for the keepalive; the management VRF is only the default when no VRF is configured." }
+        c: { en: "Cisco recommends the network port type on the peer link so that Bridge Assurance runs there; it does not block a VLAN that both peers carry and that receives BPDUs." }
+        d: { en: "Without a role priority, the lowest MAC address elects the primary; a role priority is optional." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-13-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        N9K-1 (vPC primary) and N9K-2 (vPC secondary) use the default vPC timers, and auto-recovery is not configured. N9K-1 suddenly loses power: the vPC peer link goes down, and no more peer-keepalive messages arrive on N9K-2.
+
+        Which four events occur on N9K-2, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: wait, text: { en: "During the timeout, N9K-2 checks for peer-keepalive messages from N9K-1 and receives none." } }
+        - { id: prim, text: { en: "N9K-2 becomes the vPC primary and keeps its vPC member ports up." } }
+        - { id: detect, text: { en: "N9K-2 detects that all the links of the vPC peer link are down." } }
+        - { id: susp, text: { en: "N9K-2 suspends its vPC member ports and the SVIs of the vPC VLANs." } }
+        - { id: hold, text: { en: "During the hold-timeout, N9K-2 ignores peer-keepalive messages." } }
+        - { id: reload, text: { en: "N9K-2 waits for the auto-recovery reload delay before it brings up its vPCs." } }
+        - { id: probe, text: { en: "N9K-2 sends peer-keepalive messages over the peer link to confirm the failure." } }
+    answer:
+      sequence: [detect, hold, wait, prim]
+    explanation:
+      correct:
+        en: "The hold-timeout starts when the vPC peer link goes down; during it the secondary takes no action on keepalive messages, which avoids false positives. The timeout then starts: the secondary checks for keepalive hellos from the primary, and if none arrives by its end, it takes the primary role. As the new primary, N9K-2 keeps its vPC member ports forwarding."
+      options:
+        susp: { en: "The secondary suspends its vPC ports only when it still receives a keepalive message during the timeout, which proves that the primary is alive." }
+        reload: { en: "Auto-recovery applies when a switch reloads and its peer does not return; here N9K-2 keeps running and is not configured with it." }
+        probe: { en: "Keepalive messages never use the vPC peer link, which is down anyway." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-13-09
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        WAN router R1 connects to vPC peers N9K-1 and N9K-2 through vPC 40, which carries VLAN 100. Both peers have an SVI in VLAN 100 and `peer-gateway` in their vPC domain. R1 must form OSPF adjacencies with both peers over VLAN 100 on vPC 40. R1 must also exchange multicast traffic with the data center, routed with PIM sparse mode.
+
+        Which two actions meet the requirements? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Configure `layer3 peer-router` in the vPC domain of both peers." } }
+        - { id: b, text: { en: "Enable PIM on the VLAN 100 SVIs, because `layer3 peer-router` also supports PIM over vPC 40." } }
+        - { id: c, text: { en: "Configure `peer-switch` in the vPC domain, so that R1 sees both peers as one OSPF neighbor." } }
+        - { id: d, text: { en: "Connect R1 to each peer with a dedicated Layer 3 link and run PIM on those links." } }
+        - { id: e, text: { en: "Keep `peer-gateway` only, because it already lets R1 form OSPF adjacencies over vPC 40." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: "Peering directly over a vPC, where the router forms adjacencies with the SVIs of both peers, requires `layer3 peer-router` in the vPC domain, configured on both peers. This Layer 3 over vPC model supports unicast only: when Layer 3 multicast is required, Cisco says that the peering must use dedicated Layer 3 links. The two actions together meet both requirements."
+      options:
+        b: { en: "Layer 3 over vPC is not supported for Layer 3 multicast traffic, so PIM must not run over vPC 40." }
+        c: { en: "Peer-switch makes both peers appear as one spanning tree root; it has no effect on routing adjacencies." }
+        e: { en: "Peer-gateway only routes frames sent to the other peer's router MAC; Cisco's direct-peering model also requires `layer3 peer-router`." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-13-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        N9K-1 (vPC primary) and N9K-2 (vPC secondary) run MST in the same region, with VLANs 10-29 in instance 1, and the vPC domain uses the default settings. Their vPCs carry VLANs 10-39. During a change window, an engineer adds the line `instance 2 vlan 30-39` to the MST configuration of N9K-1 and leaves the MST configuration submode with `exit`. The same change on N9K-2 is planned for later.
+
+        Which two statements describe the vPCs until N9K-2 receives the change? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Only VLANs 30-39 are suspended on the vPCs of both peers, and VLANs 10-29 keep forwarding." } }
+        - { id: b, text: { en: "N9K-1 suspends its vPC member ports, because the mismatch was introduced on N9K-1." } }
+        - { id: c, text: { en: "N9K-1 keeps forwarding on its vPC member ports." } }
+        - { id: d, text: { en: "Both peers keep all their vPCs up, and the mismatch appears only in the type-2 consistency status." } }
+        - { id: e, text: { en: "N9K-2 suspends its vPC member ports, including for VLANs 10-29." } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: "`exit` commits the MST change, so the region configuration (VLAN-to-instance mapping) now differs between the peers, and the MST region configuration is a parameter that must be identical. With the graceful consistency check, enabled by default, a mismatch introduced in a working vPC suspends only the links of the secondary, whichever peer received the change. The per-VLAN consistency check, which would bring down only the inconsistent VLANs, does not apply to MST, so N9K-2 suspends its vPC links for all their VLANs."
+      options:
+        a: { en: "This is the per-VLAN consistency check, and Cisco states that it does not apply to MST VLANs." }
+        b: { en: "The graceful consistency check always suspends the secondary's links, not those of the peer where the change was made." }
+        d: { en: "The MST region configuration is in the must-be-identical list, not among the type 2 parameters that only produce a warning." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 10.6(x) - Configuring vPCs [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/interfaces/cisco-nexus-9000-series-nx-os-interfaces-configuration-guide-release-106x/m_configuring_vpcs_9x.html
+      - title: "Cisco Nexus 9000 Series NX-OS Layer 2 Switching Configuration Guide, Release 10.6(x) - Configuring MST Using Cisco NX-OS [Cisco Nexus 9000 Series Switches]"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/layer-2-switching/cisco-nexus-9000-series-nx-os-layer-2-switching-configuration-guide-106x/m-configuring-mst.html

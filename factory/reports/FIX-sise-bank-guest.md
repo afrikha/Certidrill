@@ -1,0 +1,48 @@
+# FIX-sise-bank-guest — correction pass, SISE question bank, domain `guest`
+
+Date: 2026-12-15. Scope: the 102 files of `content/sise/questions/guest/` (68 `sise-3a-*`, 34 `sise-3b-*`). Ids, objectives, types, difficulty and `status: draft` unchanged; no file created or deleted.
+
+Sources (fetched on 2026-12-15 with WebFetch, and read in full from the copies downloaded from www.cisco.com the same day): ISE 3.5 Administrator Guide chapters Guest and Secure WiFi, Segmentation, Secure Access, Maintain and Monitor; tech notes 113362, 213920, 215931, 217457, 220405; Catalyst 9300 IOS XE 17.18 Security Configuration Guide, Web-Based Authentication.
+
+URLs used below:
+- GUEST = https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_guest.html
+- SEG = https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_segmentation.html
+- MM = https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_maintain_monitor.html
+- TN113362 = https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/113362-config-web-auth-ise-00.html
+- TN213920 = https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9800-series-wireless-controllers/213920-central-web-authentication-cwa-on-cata.html
+- WBA1718 = https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/sec/b_1718_sec_9300_cg/configuring_web_based_authentication.html
+
+## Changed files
+
+- `sise-3a-cwa-dacl-entries.yaml`: the correct option said HTTP **and HTTPS** are permitted so the switch can redirect; HTTPS interception for the CWA redirect is not supported (WBA1718) while TN113362 uses it. Option c is now HTTP only. The explanation states the conflict. The second reference is now WBA1718 (TN113362, WBA1718).
+- `sise-3a-cwa-port-acl-open.yaml`: removed `permit tcp any any eq 443` from the switch redirect ACL exhibit; the correct dACL option and the explanation no longer list HTTPS (TN113362, WBA1718).
+- `sise-3a-called-station-contains.yaml`: the stem said the AAA policy sends only the SSID as Called-Station-ID, but the explanation still claimed that the access point MAC address is present. That claim is not documented. The stem now states what Live Logs show: the AP MAC address with the SSID name appended. The explanation follows the stem (TN213920).
+- `sise-3a-session-timeout-precedence.yaml`: option c ("the lower of the two values") was also correct: the profile value of 3600 was lower than the 28800 remaining. New values: login at 16:00, 7200 s remaining, profile 14400. The exhibit line `Session-Timeout = 3600` was not seen on a Cisco page, so it is replaced by prose ("RADIUS Session-Timeout attribute set to 14400 in its Advanced Attributes Settings") (GUEST, SEG).
+- `sise-3a-guest-location-timezone.yaml`: option a (From first login) also prevented "Guest active time period not yet started". The stem now requires that sponsors keep choosing the start time, and the explanation of a is updated (GUEST, Guest Locations note and From First-login note).
+- `sise-3a-endpoint-purge-purgedate.yaml`: the stem asked for removal "on the evening after the show", but the purge job runs daily at 3:00 a.m. The stem now says "at the same time once the show has ended" (MM).
+- `sise-3a-ise-wired-lwa-login-html.yaml`: the explanation said that the switch returns login.html "for any web request"; it now avoids that claim (the guide says the file is returned for HTTPS requests) (GUEST, Wired NAD with Local WebAuth Process).
+- `sise-3a-remember-me-reports.yaml`: the explanation now says the portal user ID is used in "some reports", as the guide words it (GUEST, Guest Remember Me).
+- `sise-3a-gt-retire-guest-type.yaml`: the explanation of option b no longer depends on the self-contradictory guide statement about guest type changes applying to existing accounts (Q-sise-3a doubt 4) (GUEST, Disable a Guest Type).
+- `sise-3a-aup-periodic-hotspot.yaml`, `sise-3a-cwa-mab-user-not-found.yaml`, `sise-3a-gt-sim-logins-redirect.yaml`, `sise-3a-guest-flow-condition.yaml`, `sise-3a-guest-posture-rules.yaml`, `sise-3a-hotspot-guestflow-terminate.yaml`, `sise-3a-lwa-sequence-stores.yaml`: the condition value "UseCase EQUALS GuestFlow" is now "UseCase EQUALS Guest Flow", the value in the Guest_Flow smart condition (SEG; GUEST hotspot note). This matches sise-3b. Cisco's quoted text `NetworkAccess:UseCase=GuestFlow` is kept where it is quoted.
+- `sise-3a-gt-max-devices-auto-register.yaml`, `sise-3a-hotspot-access-code-reappear.yaml`: exhibit labels are now Automatically Register Guest Devices / Allow Guests to Register Devices, and Include an AUP Page / Require an Access Code (GUEST).
+- `sise-3b-sp-fqdn-dns.yaml`: the exhibit label "Fully qualified domain names (FQDN) and host names" does not exist. It is now "Fully Qualified Domain Name (FQDN)"; HTTPS Port, Certificate Group tag, Authentication Method and Idle Timeout are written as in the guide (GUEST, Portal Settings for Sponsor Portals).
+- `sise-3b-sg-other-conditions-all.yaml`: removed the "Status: Enabled" line (the guide has a Disable Sponsor Group setting, not a Status field); the stem now says the group is enabled; "Other conditions" label as in the guide (GUEST, Sponsor Group Settings).
+- `sise-3b-sg-multiple-groups-combine.yaml`: "Import" / "Random" rows replaced by the guide labels under Sponsor Can Create: "Multiple guest accounts assigned to specific guests (Import)", "Limit to batch of", "Multiple guest accounts to be assigned to any guests (Random)" (GUEST).
+- `sise-3b-login-rate-limit.yaml`: labels "Require an Access Code", "Allow Guests to Create their Own Accounts" (GUEST, Login Page Settings).
+- `sise-3b-ps-employee-inherit.yaml`: labels HTTPS Port, Authentication Method, "Employees Using this Portal as Guests Inherit Login Options and Dynamic Endpoint Group Assignment from" (GUEST).
+- `sise-3b-ps-purge-group-global.yaml`: the purpose was "make lobby visitors accept the AUP again each day", the same goal as sise-3a-aup-periodic-hotspot, where Cisco's method is Endpoints.LastAUPAcceptanceHours. The purpose is now removing lobby devices from the database after one day. Labels HTTPS Port / Endpoint Identity Group (GUEST, Portal Settings: purge applied globally to the group; periodic AUP acceptance).
+
+Checks: `npm run -s content:validate -- --cert sise` gives 681 files, 0 problem(s), 0 warning(s); with `--prefix sise-3`: 102 files, 0 problem(s), 0 warning(s). `CERT=sise npx tsx factory/validate.ts --prefix sise-3` gives 102 files, 0 problem(s).
+
+## Not confirmed / left as is
+
+- **HTTPS interception, Catalyst 9800 questions** (`sise-3a-wlc-https-intercept-stop`, `-wlc-webauth-http-enable`, `-wlc-global-param-map`, `-wlc-policy-profile-cwa`, `-wlc-flex-redirect-acl`, `-wlc-redirect-acl-failure`, `-cwa-portal-cert-trust`): these test the 9800 controller's `intercept-https-enable` / Web Auth intercept HTTPS, which TN213920 documents (not recommended: it costs CPU and always produces a certificate error). The WBA1718 note covers the Catalyst 9300 switch only, so they are kept. `sise-3a-cwa-coa-missing` keeps `ip http secure-server` in its exhibit; the answer does not depend on it.
+- **Hotspot pair** `sise-3a-hotspot-guestflow-terminate` / `sise-3b-hotspot-guest-flow-reauth`: both rest on the GUEST note "The Hotspot Guest portal supports both Reauthenticate and Terminate CoA types. You can use Network Access: UseCase EQUALS Guest Flow ... only when the Reauthenticate CoA type is chosen". They are opposite answers for opposite constraints: keep Terminate, so match the endpoint identity group; keep Guest Flow, so choose Reauthenticate. Each is right for its stem. Kept: different objectives (3.2.1 / 3.3.1).
+- **Other hotspot questions**: `sise-3a-hotspot-access-code-reappear` (the code reappears only after the MAC address leaves the group) and `sise-3b-pt-hotspot-access-code` (enable the code) test different decisions. `sise-3a-aup-periodic-hotspot` is now the only question on periodic AUP acceptance.
+- **"Purge Endpoints in this Identity Group when they Reach __ Days"**: the guide lists it in a Portal Settings description shared by guest and My Devices portals; it is kept on the Hotspot portal exhibit (`sise-3b-ps-purge-group-global`) as the 3b writer read it.
+- **Guide capitalization**: the guide writes some labels in two cases (for example "Maximum failed login attempts before rate limiting" and "Maximum Failed Login Attempts Before Rate Limiting"). Lowercase forms that the guide also uses were kept.
+- **Guest Remember Me**: the guide paragraph contradicts itself (the username is "not available" for reconnections, yet "ISE keeps the portal user ID, and uses it in some reporting"). The question only claims what the last sentence and the Logging setting say.
+- **Q-sise-3a doubts 2, 3, 5, 6, 7** (RADIUS/CoA ports, garbled default-rule table, `fail` vs `failure` page keyword, EWA with several portal IPs, patch-5 default purge rules): no question depends on them; unchanged. The `ip admission proxy http failure page file` form is the one in the ISE guest chapter's NAD procedure.
+- **Q-sise-3b doubts**: the default sponsor groups' "Guest_Portal_Sequence" wording and the approval restriction to AD/LDAP sponsor portals are not used by any answer. TN215931 (title checked: "ISE Guest Account Management - Cisco") is only a second reference.
+- `sise-3a-cwa-dacl-entries` and `sise-3a-cwa-port-acl-open` both deal with the CWA dACL (what to permit vs. adding one); they test different decisions and were kept.
+- All reference titles were checked against the fetched pages and are full page titles; none changed.

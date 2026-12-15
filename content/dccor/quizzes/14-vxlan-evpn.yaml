@@ -1,0 +1,372 @@
+chapter: 14-vxlan-evpn
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-14-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A hosting provider must give each of its customers several isolated Layer 2 segments. It will soon need more than 10,000 segments in one data center, so it plans a VXLAN fabric on Nexus 9000 switches instead of a VLAN-based design.
+
+        Which statement describes the segment identifier that VXLAN uses?
+    body:
+      options:
+        - { id: a, text: { en: "A 12-bit VLAN ID carried in the VXLAN header, so the fabric is still limited to 4,096 segments" } }
+        - { id: b, text: { en: "A 16-bit VXLAN network identifier, which allows about 65,000 segments" } }
+        - { id: c, text: { en: "A 24-bit VXLAN network identifier, which allows about 16 million segments" } }
+        - { id: d, text: { en: "A 32-bit VXLAN network identifier, which allows about 4 billion segments" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The VXLAN header carries a 24-bit VXLAN network identifier (VNI or VNID), so up to about 16 million segments can coexist in one administrative domain. A VLAN ID has only 12 bits, which caps a VLAN design at 4,096 VLANs. On a VTEP, the locally significant VLAN is mapped to a fabric-wide VNI.
+      options:
+        a: { en: "The 12-bit VLAN ID and its limit of 4,096 values are exactly what VXLAN removes: the VLAN stays local to the switch and the VNI identifies the segment in the fabric." }
+        b: { en: "The VNI is not a 16-bit field; 65,000 segments would be the capacity of a 16-bit identifier, not of VXLAN." }
+        d: { en: "The VXLAN header is 8 bytes, but the VNI inside it is 24 bits, not 32; the rest of the header is flags and reserved bits." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Overview [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_overview.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-14-02
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer configures interface nve1 on a new leaf, N9K-3, of a VXLAN fabric that uses MP-BGP EVPN as its control plane. The leaf must learn the MAC and IP addresses behind the other VTEPs from BGP EVPN routes, not from the source of received VXLAN packets.
+
+        Which command under interface nve1 meets this requirement?
+    body:
+      options:
+        - { id: a, text: "host-reachability protocol bgp" }
+        - { id: b, text: "ingress-replication protocol bgp" }
+        - { id: c, text: "member vni 50001 associate-vrf" }
+        - { id: d, text: "global suppress-arp" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `host-reachability protocol bgp` makes BGP the mechanism that advertises and learns host reachability for the NVE interface. Without it, the VTEP falls back to flood and learn: remote MAC-to-VTEP mappings are learned from the data plane.
+      options:
+        b: { en: "`ingress-replication protocol bgp` builds the list of VTEPs that receive BUM traffic of a VNI from type 3 routes; it does not select how hosts are learned." }
+        c: { en: "`member vni ... associate-vrf` binds an L3VNI to a tenant VRF for routing between VTEPs; it does not change how remote hosts are learned." }
+        d: { en: "`global suppress-arp` lets the VTEP answer ARP requests from its cache. That cache is filled from BGP EVPN routes, but the command does not enable BGP learning itself." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Overview [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_overview.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-14-03
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A research lab connects storage servers to several leaves of a VXLAN EVPN fabric. The servers use jumbo frames with an MTU of 9000 bytes, and their traffic between leaves is VXLAN-encapsulated. The lab wants to know the minimum MTU that every underlay link between the VTEPs must support so that full-size server packets are never lost.
+
+        What is the smallest MTU that meets the requirement?
+    body:
+      options:
+        - { id: a, text: "9000 bytes" }
+        - { id: b, text: "9050 bytes" }
+        - { id: c, text: "9100 bytes" }
+        - { id: d, text: "9216 bytes" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          VXLAN adds 50 bytes of overhead to each frame, so the transport MTU must be the overlay MTU plus 50 bytes: 9000 + 50 = 9050 bytes. Cisco's example is the same rule with a 1500-byte overlay, which needs at least 1550 bytes in the transport network.
+      options:
+        a: { en: "With 9000 bytes in the underlay, a 9000-byte server packet plus the 50 bytes of VXLAN encapsulation no longer fits, so full-size packets are lost." }
+        c: { en: "9100 bytes would add the 50-byte overhead twice. VXLAN encapsulates a packet once between two VTEPs, so 9050 bytes is the minimum." }
+        d: { en: "9216 bytes is the value Cisco recommends on every underlay interface, and it works, but it is not the smallest value that carries 9000-byte packets." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-14-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Leaf N9K-2 of a VXLAN BGP EVPN fabric with a PIM underlay uses the NVE configuration shown in the exhibit. The fabric does not use Tenant Routed Multicast.
+
+        Which statement describes how N9K-2 forwards broadcast, unknown unicast and multicast (BUM) traffic?
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-2 configuration" }
+        body: |
+          ```text
+          interface nve1
+            no shutdown
+            source-interface loopback1
+            host-reachability protocol bgp
+            global mcast-group 239.1.1.1 L2
+            member vni 50001 associate-vrf
+            member vni 10010
+            member vni 10020
+              mcast-group 239.1.1.20
+            member vni 10030
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "All three L2VNIs use group 239.1.1.1, because the global group takes precedence over a group configured under a VNI." } }
+        - { id: b, text: { en: "VNI 10020 uses group 239.1.1.20, and VNIs 10010 and 10030 use ingress replication because they have no mcast-group line." } }
+        - { id: c, text: { en: "VNI 10020 uses group 239.1.1.20, and VNIs 10010, 10030 and the L3VNI 50001 use group 239.1.1.1." } }
+        - { id: d, text: { en: "VNI 10020 uses group 239.1.1.20, and VNIs 10010 and 10030 use group 239.1.1.1." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `global mcast-group 239.1.1.1 L2` assigns the group to every L2VNI of the NVE interface. A `mcast-group` under a member VNI overrides the global setting for that VNI only, so VNI 10020 uses 239.1.1.20 and VNIs 10010 and 10030 inherit 239.1.1.1.
+      options:
+        a: { en: "The precedence is the other way round: the per-VNI group is there to override the global configuration." }
+        b: { en: "A VNI without its own group inherits the global group. Ingress replication is used only where `ingress-replication protocol bgp` is configured." }
+        c: { en: "The `L2` keyword applies the group to L2VNIs. An L3 group is used only for Tenant Routed Multicast, which this fabric does not run, and an L3VNI carries routed unicast traffic." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-14-05
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        By mistake, two servers were given the same IP address, 172.16.10.50, in VLAN 10 of a VXLAN BGP EVPN fabric. One server is attached to leaf N9K-1 and the other to leaf N9K-3, and both send traffic continuously, so the address appears alternately behind each leaf. The leaves use the default duplicate host detection settings.
+
+        How do the leaves handle the address?
+    body:
+      options:
+        - { id: a, text: { en: "After 5 moves within 30 seconds, the address is flagged as a duplicate and held down for 180 seconds; it is never frozen." } }
+        - { id: b, text: { en: "After 5 moves within 180 seconds, the address is flagged as a duplicate and held down for 30 seconds; repeated hold-downs freeze it." } }
+        - { id: c, text: { en: "Nothing is detected: each new type 2 route replaces the previous one, and the address keeps moving between the two leaves." } }
+        - { id: d, text: { en: "After 5 moves within 180 seconds, ARP suppression is disabled for the VNI, and ARP requests for the address are flooded again." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          NX-OS counts host moves: by default, 5 moves within 180 seconds mark the IP or MAC address as a duplicate and start a 30-second hold-down that checks whether the duplication persists. When the hold-down repeats too often, the entry is permanently frozen and a syslog message is generated.
+      options:
+        a: { en: "The two timers are swapped: the detection window is 180 seconds and the hold-down is 30 seconds, and repeated hold-downs do freeze the entry." }
+        c: { en: "Host mobility uses newer type 2 routes for real moves, but NX-OS also counts the moves and flags an address that moves too often as a duplicate." }
+        d: { en: "Duplicate detection acts on the address entry (hold-down, then freeze); it does not change the ARP suppression setting of the VNI." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-14-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        In a VXLAN BGP EVPN fabric with symmetric IRB, host H1 (172.16.10.20, VLAN 10, L2VNI 10010) is attached to leaf N9K-1, and host H2 (172.16.20.30, VLAN 20, L2VNI 10020) is attached to leaf N9K-3. Both VLANs belong to VRF TENANT-A, whose L3VNI is 50001. VLAN 20 is not configured on N9K-1. N9K-1 already holds the MAC/IP route of H2 and the router MAC of N9K-3. H1 sends an IP packet to H2.
+
+        Which four steps deliver the packet, in order? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: egress, text: { en: "N9K-3 decapsulates the packet, selects VRF TENANT-A from VNI 50001, routes the packet into VLAN 20 and sends it to the MAC address of H2." } }
+        - { id: arp, text: { en: "N9K-1 floods an ARP request for 172.16.20.30 to every VTEP that hosts L2VNI 10020." } }
+        - { id: ingress, text: { en: "N9K-1 receives the frame of H1, addressed to the anycast gateway MAC, and looks up 172.16.20.30 in VRF TENANT-A." } }
+        - { id: bridge, text: { en: "N9K-3 decapsulates the packet and bridges it in VLAN 20 based on its inner destination MAC address." } }
+        - { id: underlay, text: { en: "The spines forward the packet on its outer IP header toward the VTEP address of N9K-3." } }
+        - { id: encap, text: { en: "N9K-1 encapsulates the packet with VNI 50001 and the router MAC of N9K-3 as inner destination MAC address." } }
+        - { id: asym, text: { en: "N9K-1 encapsulates the packet with VNI 10020 and the MAC address of H2 as inner destination MAC address." } }
+    answer:
+      sequence: [ingress, encap, underlay, egress]
+    explanation:
+      correct:
+        en: |
+          In symmetric IRB, the ingress VTEP sees the anycast gateway MAC, routes in the tenant VRF and encapsulates the packet with the L3VNI, using the egress VTEP's router MAC as inner destination MAC. The underlay only forwards on the outer IP header. The egress VTEP maps the L3VNI to the VRF, routes again into the destination VLAN and rewrites the frame with the host's MAC address. Each VTEP therefore needs only its local L2VNIs plus the L3VNI.
+      options:
+        arp: { en: "In symmetric IRB the ingress VTEP does not need the ARP entry of a remote host; N9K-1 does not even host L2VNI 10020." }
+        asym: { en: "Encapsulating with the destination L2VNI and the host MAC is asymmetric IRB, which would require VLAN 20 and L2VNI 10020 on N9K-1." }
+        bridge: { en: "The packet arrives with the L3VNI and the router MAC of N9K-3, so N9K-3 must route it in the VRF, not bridge it." }
+    references:
+      - title: "RFC 9135: Integrated Routing and Bridging in Ethernet VPN (EVPN)"
+        url: https://www.rfc-editor.org/rfc/rfc9135.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-14-07
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Leaf N9K-4 was added to an iBGP VXLAN BGP EVPN fabric. Hosts in VLAN 30 on N9K-4 can reach their anycast gateway and the VLAN 30 hosts on other leaves, but they cannot reach hosts in other subnets of VRF TENANT-A behind other leaves. On the other leaves, VRF TENANT-A uses L3VNI 50001 carried by VLAN 999. On N9K-4, the Vlan30 and Vlan999 SVIs, the BGP sessions to the spine route reflectors and the anycast gateway MAC are configured exactly as on the other leaves. The exhibit shows the rest of the VXLAN configuration of N9K-4.
+
+        Which two changes are required on N9K-4? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-4 configuration" }
+        body: |
+          ```text
+          vlan 30
+            vn-segment 10030
+          vlan 999
+            vn-segment 50001
+          vrf context TENANT-A
+            rd auto
+            address-family ipv4 unicast
+              route-target both auto
+              route-target both auto evpn
+          interface nve1
+            no shutdown
+            source-interface loopback1
+            host-reachability protocol bgp
+            member vni 10030
+              ingress-replication protocol bgp
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `suppress-arp` under member vni 10030 of interface nve1." } }
+        - { id: b, text: { en: "Add `vni 50001` under vrf context TENANT-A." } }
+        - { id: c, text: { en: "Add `send-community extended` under the L2VPN EVPN address family of the spine neighbors." } }
+        - { id: d, text: { en: "Add `member vni 50001 associate-vrf` under interface nve1." } }
+        - { id: e, text: { en: "Replace `ingress-replication protocol bgp` with `mcast-group 239.1.1.30` under member vni 10030." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Routing between VTEPs needs the L3VNI on both sides of the binding: `vni 50001` under the VRF context associates VRF TENANT-A with the L3VNI, and `member vni 50001 associate-vrf` adds that L3VNI to the NVE interface. Mapping VLAN 999 to VNI 50001 alone does neither. Bridging in VLAN 30 already works, which shows that the L2VNI, the BUM replication and the EVPN sessions are fine.
+      options:
+        a: { en: "ARP suppression only answers ARP requests locally; it does not create the VRF-to-L3VNI binding that routed traffic needs." }
+        c: { en: "The remote VLAN 30 hosts are already installed from type 2 routes, which are imported by route target; the extended communities are therefore already sent and received." }
+        e: { en: "Ingress replication and a multicast group are two ways to carry BUM traffic of the L2VNI; bridging works, and neither choice affects routed traffic." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-14-08
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Border leaves N9K-B1 and N9K-B2 are standalone VTEPs (not a vPC pair) in an iBGP VXLAN BGP EVPN fabric whose spines are route reflectors. Each border leaf receives a default route from its own WAN router in VRF EXT and advertises it into the fabric as a type 5 route. The leaves are configured to install two equal-cost iBGP paths in VRF EXT, but every leaf installs only one border leaf as next hop for 0.0.0.0/0. The exhibit shows the VRF configuration, identical on both border leaves.
+
+        What should the engineer change?
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-B1 and N9K-B2 configuration" }
+        body: |
+          ```text
+          vrf context EXT
+            vni 50100
+            rd 65001:100
+            address-family ipv4 unicast
+              route-target both auto
+              route-target both auto evpn
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace the auto route targets with `route-target both 65001:100` and `route-target both 65001:100 evpn` on both border leaves." } }
+        - { id: b, text: { en: "Configure `advertise-pip` under the L2VPN EVPN address family of BGP on both border leaves." } }
+        - { id: c, text: { en: "Replace `rd 65001:100` with `rd auto` in VRF EXT on both border leaves." } }
+        - { id: d, text: { en: "Configure `retain route-target all` under the L2VPN EVPN address family of BGP on both spines." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Both border leaves advertise 0.0.0.0/0 with the same route distinguisher, so the route reflectors see two paths for the same EVPN prefix, select one best path and reflect only that one. Cisco requires unique route distinguishers on border nodes, preferably with `rd auto`, which combines each switch's BGP router ID with the VRF ID. The two routes then stay distinct and the leaves can install both next hops.
+      options:
+        a: { en: "Route targets control which VRFs import a route, and the routes are already imported. Identical manual route targets would not make the two routes distinct." }
+        b: { en: "`advertise-pip` is for vPC VTEPs that share a virtual address; these standalone border leaves already advertise their own VTEP address." }
+        d: { en: "`retain route-target all` is needed on eBGP spines that host no VNIs. In iBGP the route reflectors already reflect the routes, and the problem is that they see only one prefix." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN BGP EVPN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_bgp_evpn.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-14-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Border leaves N9K-B1 and N9K-B2 form a vPC VTEP pair. Their loopback1, the NVE source, has the primary address 10.0.1.21 on N9K-B1, 10.0.1.22 on N9K-B2, and the secondary address 10.0.1.200 on both. Loopback0 (10.0.0.21 and 10.0.0.22) is the BGP router ID and update source. Server SRV-1 is dual-attached to both border leaves through a vPC, and each border leaf has its own eBGP session to a different WAN router in VRF PROD. The engineer then configures `advertise-pip` in BGP and `advertise virtual-rmac` under nve1 on both border leaves.
+
+        Drag the address on the left to the BGP next hop it is used for on the right. Each address may be used once, more than once, or not at all.
+    body:
+      reuse: true
+      items:
+        - { id: lo0b1, text: "10.0.0.21" }
+        - { id: lo0b2, text: "10.0.0.22" }
+        - { id: pipb1, text: "10.0.1.21" }
+        - { id: pipb2, text: "10.0.1.22" }
+        - { id: vip, text: "10.0.1.200" }
+      targets:
+        - { id: t1, text: { en: "Type 2 route for SRV-1, after the change" } }
+        - { id: t2, text: { en: "Type 5 route for a prefix learned only by N9K-B1 from its WAN router, after the change" } }
+        - { id: t3, text: { en: "Type 5 route for a prefix learned only by N9K-B2 from its WAN router, after the change" } }
+        - { id: t4, text: { en: "Type 5 routes of the WAN prefixes, before the change" } }
+    answer:
+      mapping: { t1: vip, t2: pipb1, t3: pipb2, t4: vip }
+    explanation:
+      correct:
+        en: |
+          A vPC VTEP pair normally advertises everything with the shared secondary address (VIP), so before the change the WAN prefixes point to 10.0.1.200 and traffic can reach the border leaf that lacks the route. With `advertise-pip` and `advertise virtual-rmac` configured together, type 5 routes use the primary address (PIP) of the loopback1 of the border leaf that originates them, while type 2 routes, such as the one for the vPC-attached server, keep the VIP.
+      options:
+        lo0b1: { en: "Loopback0 is the BGP update source, but the next hop of EVPN routes is the VTEP address of the NVE source loopback, not the router ID loopback." }
+        lo0b2: { en: "Loopback0 is the BGP update source, but the next hop of EVPN routes is the VTEP address of the NVE source loopback, not the router ID loopback." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure vPC Multi-Homing [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vpc_multihoming.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-14-10
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A VXLAN fabric of Nexus 9000 leaves carries broadcast, unknown unicast and multicast (BUM) traffic over a PIM ASM underlay with an anycast RP on the spines. Each of its 400 L2VNIs has its own multicast group today. To reduce the multicast state of the underlay, the team plans to map the L2VNIs of several tenants to eight shared groups. Leaves N9K-7 and N9K-8 host different sets of VNIs, and some of their VNIs would share a group.
+
+        Which three statements about this plan are true? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Fewer groups save control plane resources, but a leaf also receives the BUM traffic of the other VNIs that share a group with its own." } }
+        - { id: b, text: { en: "Sharing a group merges the VNIs into one Layer 2 segment, so hosts of different tenants receive each other's broadcasts." } }
+        - { id: c, text: { en: "A leaf forwards BUM traffic received on a shared group only when its VNI matches a local segment, which keeps the tenants isolated." } }
+        - { id: d, text: { en: "Each VNI keeps its own group, because NX-OS accepts a multicast group under only one member VNI of the NVE interface." } }
+        - { id: e, text: { en: "Leaves that use the same group for different VNIs should have at least one VNI in common, such as one VNI configured on both N9K-7 and N9K-8." } }
+        - { id: f, text: { en: "The shared groups must use PIM SSM, because an ASM group cannot carry the traffic of more than one VNI." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Cisco describes the trade-off directly: several segments can share one group to conserve control plane resources, at the cost of sending one tenant's packets to the others that share the group. The VTEP checks the VNID of each packet and forwards it only when it matches a local segment, so Layer 2 isolation is kept. The configuration guidelines add that VTEPs using the same group with different VNIs should have at least one VNI in common, so that NVE peer discovery occurs and underlay multicast traffic is forwarded correctly.
+      options:
+        b: { en: "The segments stay separate: a packet whose VNID does not match a local segment is not forwarded to local hosts." }
+        d: { en: "Several VNIs can share the same group; Cisco's examples even assign one group to all L2VNIs with `global mcast-group`." }
+        f: { en: "The multicast underlay for VXLAN BUM traffic uses PIM ASM or PIM BiDir, and one ASM group can serve several VNIs." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Configure VXLAN [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_configuring_vxlan_93x.html
+      - title: "Cisco Nexus 9000 Series NX-OS VXLAN Configuration Guide, Release 10.6(x) - Overview [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-106x/m_overview.html

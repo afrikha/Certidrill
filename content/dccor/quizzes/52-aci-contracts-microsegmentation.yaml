@@ -1,0 +1,340 @@
+chapter: 52-aci-contracts-microsegmentation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-52-01
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a Cisco ACI tenant of an insurance company, VRF `Prod` uses the default enforced mode. The endpoints of EPG `Clients` must open HTTPS connections to the web servers of EPG `Portal`. The engineer creates contract `HTTPS` with a subject whose filter matches TCP destination port 443.
+
+        How should the two EPGs use the contract?
+    body:
+      options:
+        - { id: a, text: { en: "EPG `Clients` provides the contract, and EPG `Portal` consumes it." } }
+        - { id: b, text: { en: "EPG `Portal` provides the contract, and EPG `Clients` consumes it." } }
+        - { id: c, text: { en: "Both EPGs provide the contract, so that the filter applies in both directions." } }
+        - { id: d, text: { en: "Neither EPG uses it, because EPGs of the same VRF need no contract." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The EPG that offers the service provides the contract, and the EPG that opens the connections consumes it. Filters are written from the consumer's point of view: destination port 443 is matched from `Clients` (consumer) to `Portal` (provider), and the default subject options also permit the replies.
+      options:
+        a: { en: "With the roles reversed, destination port 443 would be matched from `Portal` to `Clients`, which permits the opposite of what is needed." }
+        c: { en: "A contract needs a consumer side; two providers create no rule between the EPGs. Both directions come from the subject options, not from a second provider." }
+        d: { en: "In an enforced VRF, unicast traffic between different EPGs is denied until a contract permits it, even inside one VRF." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+      - title: "Contracts in the ACI fabric security policy model | Security Policies | Cisco APIC Security Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/security-configuration/cisco-apic-security-configuration-guide-62x/security-policies-62x/contracts-in-the-aci-fabric-security-policy-model.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-52-02
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer creates EPG `Batch` in application profile `Finance` of an enforced VRF. The EPG neither provides nor consumes any contract, and no other security feature is configured on it or on the VRF.
+
+        Which unicast traffic can the endpoints of EPG `Batch` exchange?
+    body:
+      options:
+        - { id: a, text: { en: "Traffic with the endpoints of any other EPG that uses the same bridge domain" } }
+        - { id: b, text: { en: "Traffic with the endpoints of any other EPG of application profile `Finance`" } }
+        - { id: c, text: { en: "Traffic with the other endpoints of EPG `Batch` only" } }
+        - { id: d, text: { en: "No unicast traffic at all, until a contract is applied to the EPG" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Cisco ACI uses an allow-list model between EPGs: in an enforced VRF, an EPG needs a contract to exchange unicast traffic with another EPG. Endpoints of the same EPG communicate freely by default, because intra-EPG isolation is Unenforced unless it is changed.
+      options:
+        a: { en: "Sharing a bridge domain gives Layer 2 forwarding, not permission: traffic between two EPGs still needs a contract." }
+        b: { en: "An application profile only groups EPGs; it does not permit traffic between them." }
+        d: { en: "Intra-EPG traffic needs no contract, so the endpoints of `Batch` can already talk to each other." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-52-03
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The application servers of EPG `App` open TCP connections to a database that listens on TCP port 5432 in EPG `DB`. EPG `DB` provides contract `SQL`, and EPG `App` consumes it. The subject of `SQL` keeps its default options, and no other traffic must be permitted between the EPGs.
+
+        Which filter entry should the subject use?
+    body:
+      options:
+        - { id: a, text: { en: "EtherType IP, IP protocol TCP, destination port 5432, source port Unspecified" } }
+        - { id: b, text: { en: "EtherType IP, IP protocol TCP, source port 5432, destination port Unspecified" } }
+        - { id: c, text: { en: "EtherType Unspecified, IP protocol TCP, destination port 5432, source port Unspecified" } }
+        - { id: d, text: { en: "EtherType IP, IP protocol UDP, destination port 5432, source port Unspecified" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Filters are defined for the consumer-to-provider direction, so the entry matches TCP to destination port 5432. Apply Both Directions and Reverse Filter Ports are enabled by default, so the provider-to-consumer direction is programmed with the ports reversed and the database replies from source port 5432 are permitted.
+      options:
+        b: { en: "Source port 5432 describes the replies of the database, not the connections opened by the consumer, so the connections to the database would not match." }
+        c: { en: "When EtherType is Unspecified, the entry matches all EtherTypes and the other fields cannot be entered, so it would permit all traffic." }
+        d: { en: "The database listens on TCP, so a UDP entry does not match its connections." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-52-04
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In VRF `Prod`, application profile `Payroll` contains EPGs `Pay-Web` and `Pay-DB`, and application profile `CRM` contains EPGs `CRM-Web` and `CRM-DB`. To reuse one object, the engineer created contract `DB-Access` with the default scope: both DB EPGs provide it and both Web EPGs consume it. An audit finds that `Pay-Web` can reach `CRM-DB`. The team wants to keep a single contract.
+
+        Which scope should `DB-Access` use?
+    body:
+      options:
+        - { id: a, text: { en: "Application Profile" } }
+        - { id: b, text: { en: "VRF" } }
+        - { id: c, text: { en: "Tenant" } }
+        - { id: d, text: { en: "Global" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With the Application Profile scope, a contract programs rules only between EPGs of the same application profile, so reusing it in `Payroll` and `CRM` creates no crosstalk between them. With the default VRF scope, every consumer of the contract can reach every provider of the same VRF, which is why `Pay-Web` reaches `CRM-DB`.
+      options:
+        b: { en: "VRF is the default scope that causes the problem: all consumers and providers of the contract in the VRF are paired." }
+        c: { en: "The Tenant scope is wider than VRF, so it would still pair `Pay-Web` with `CRM-DB`." }
+        d: { en: "Global is the widest scope, across tenants, so it cannot remove the crosstalk inside one VRF." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-52-05
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retail company places 40 self-service kiosks in EPG `Kiosk`, in one bridge domain subnet of an enforced VRF. EPG `Kiosk` consumes contract `Portal-Access`, which EPG `Portal` provides. A security review requires that the kiosks never communicate with each other, while access to `Portal` keeps working.
+
+        What should the engineer configure?
+    body:
+      options:
+        - { id: a, text: { en: "Set Preferred Group Member to Excluded on EPG `Kiosk`." } }
+        - { id: b, text: { en: "Change the scope of contract `Portal-Access` to Application Profile." } }
+        - { id: c, text: { en: "Make EPG `Kiosk` provide and consume an intra-EPG contract that matches all IP traffic." } }
+        - { id: d, text: { en: "Set Intra EPG Isolation to Enforced on EPG `Kiosk`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Intra-EPG isolation, Unenforced by default, denies all communication between the endpoints of the EPG when it is set to Enforced. It does not change the contracts of the EPG, so the kiosks still reach `Portal` through `Portal-Access`.
+      options:
+        a: { en: "Excluded is already the default for an EPG, and the preferred group only concerns traffic between EPGs, not traffic inside one EPG." }
+        b: { en: "The scope decides which EPGs a contract pairs; it has no effect on traffic between endpoints of the same EPG." }
+        c: { en: "An intra-EPG contract permits the traffic its filters match; a filter for all IP traffic would let the kiosks talk to each other." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Intra-EPG Isolation Enforcement and Cisco ACI [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-intra-epg-isolation-enforcement.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-52-06
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A hospital runs Cisco ACI with APIC Release 6.2 and -EX or later leaf switches. VRF `Clinical` is enforced and uses ingress policy enforcement. Four requests reach the network team:
+
+        - The contract that EPG `NTP` provides must be consumed by every EPG of the VRF, including the L3Out external EPGs and the EPGs created later, without adding zoning rules each time an EPG is created.
+        - The imaging database servers, spread over three bridge domains of the VRF, must share one security policy whatever their subnet.
+        - The VMware virtual machines of base EPG `App` that run a given guest operating system must receive a different policy, in the same bridge domain and without moving them to another port group.
+        - SSH toward EPG `Mgmt` must be denied from every EPG, although existing contracts permit all IP traffic to `Mgmt` and must stay unchanged.
+
+        Drag each Cisco ACI feature on the left to the request that it meets on the right. Each feature can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: vzany, text: { en: "vzAny (EPG Collection for VRF)" } }
+        - { id: esg, text: { en: "Endpoint security group (ESG)" } }
+        - { id: useg, text: { en: "Microsegmented (uSeg) EPG" } }
+        - { id: taboo, text: { en: "Taboo contract" } }
+        - { id: pref, text: { en: "Preferred group" } }
+        - { id: master, text: { en: "Contract inheritance (EPG Contract Master)" } }
+      targets:
+        - { id: t1, text: { en: "Every EPG of the VRF consumes the `NTP` contract" } }
+        - { id: t2, text: { en: "One policy for database servers in three bridge domains" } }
+        - { id: t3, text: { en: "A different policy for VMs of `App` by guest operating system" } }
+        - { id: t4, text: { en: "SSH denied toward `Mgmt` despite permit-all contracts" } }
+    answer:
+      mapping: { t1: vzany, t2: esg, t3: useg, t4: taboo }
+    explanation:
+      correct:
+        en: |
+          vzAny represents every EPG of the VRF, L3Out external EPGs included, so one consumer relationship covers future EPGs without new rules. An ESG belongs to a VRF rather than to a bridge domain, so it can group endpoints from several subnets. A uSeg EPG classifies the VMs of its base EPG by VM attributes such as the operating system, in the same bridge domain, and the VMs stay in the base EPG port group. A taboo contract only denies, and its priority (5) beats the permits of regular contracts (7 and above).
+      options:
+        pref: { en: "Preferred group members talk to each other without any contract; it cannot make EPGs consume the `NTP` contract or deny SSH." }
+        master: { en: "Contract inheritance copies the contracts of a master EPG to another EPG; it does not cover every EPG of the VRF, saves no TCAM and denies nothing." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Microsegmentation with Cisco ACI [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-microsegmentation.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-52-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A university reviews a security design for VRF `Research` in its Cisco ACI fabric, which runs APIC Release 6.2 on -EX or later leaf switches. The VRF is enforced, with ingress policy enforcement. Each item below describes a configuration and the behavior that the designer expects from it.
+
+        Which three items are supported and behave as described? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "EPG `Web2` uses EPG `Web1` as its EPG Contract Master, so a contract that `Web1` consumes later is also applied to `Web2`." } }
+        - { id: b, text: { en: "EPG `Web2` uses EPG `Web1` as its EPG Contract Master, so a contract that `Web2` consumes later is also applied to `Web1`." } }
+        - { id: c, text: { en: "ESG `Storage` uses IP subnet selectors for subnets of bridge domains `BD-1` and `BD-2`, so it holds the storage servers of both subnets." } }
+        - { id: d, text: { en: "uSeg EPG `Web-Win` is in bridge domain `BD-2` while its base EPG `Web` is in `BD-1`, so it can classify VMs of both bridge domains." } }
+        - { id: e, text: { en: "ESG `Storage` provides a contract that vzAny of VRF `Research` consumes, so every group of the VRF reaches the storage servers." } }
+        - { id: f, text: { en: "ESG `Storage` provides a contract that uSeg EPG `App-Linux` consumes, so only the Linux VMs of `App` reach the storage servers." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          An EPG inherits the contracts of its EPG Contract Master, including contracts added to the master later. An ESG is tied to a VRF, not to a bridge domain, so IP subnet selectors can gather endpoints of several bridge domains. ESGs support contracts with other ESGs, L3Out external EPGs, in-band EPGs and vzAny, which represents all EPGs and ESGs of the VRF.
+      options:
+        b: { en: "Inheritance works only from the master to the EPG that refers to it: a contract added to `Web2` is not added to `Web1`." }
+        d: { en: "A uSeg EPG must be in the same bridge domain as its base EPG; it classifies only endpoints of that bridge domain." }
+        f: { en: "Contracts between ESGs and application EPGs or uSeg EPGs are not supported." }
+    references:
+      - title: "Contracts for endpoint security groups | Endpoint Security Groups | Cisco APIC Security Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/security-configuration/cisco-apic-security-configuration-guide-62x/endpoint-security-groups-62x/contracts.html
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-52-08
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A media company moves VRF `Media` of its Cisco ACI fabric (APIC Release 6.2, -EX or later leaf switches) from EPGs to endpoint security groups. EPG `Web` consumes contract `Web-App`, which EPG `App` provides; both EPGs are in VRF `Media`. The engineer must move this relationship to ESGs `Web-ESG` and `App-ESG` without losing the communication between the web and application servers at any point of the change, apart from the brief disruption that Cisco documents when an EPG is matched to an ESG.
+
+        Which five steps should the engineer perform? To answer, move the appropriate steps from the list of steps to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: review, text: { en: "Review the provider and consumer contract relationships of EPGs `Web` and `App`." } }
+        - { id: create, text: { en: "Create `Web-ESG` and `App-ESG` in VRF `Media`, each with an EPG selector that matches its EPG." } }
+        - { id: newc, text: { en: "Create a contract with the filters of `Web-App`; `App-ESG` provides it and `Web-ESG` consumes it." } }
+        - { id: verify, text: { en: "Verify that the web servers reach the application servers through the new ESG contract." } }
+        - { id: remove, text: { en: "Remove EPGs `Web` and `App` as consumer and provider of contract `Web-App`." } }
+        - { id: mixed, text: { en: "Create a contract that `App-ESG` provides and EPG `Web` consumes, to bridge the two models." } }
+        - { id: taboo, text: { en: "Associate a taboo contract with `App-ESG` to block the EPGs that are not migrated yet." } }
+    answer:
+      sequence: [ review, create, newc, verify, remove ]
+    explanation:
+      correct:
+        en: |
+          After reviewing the existing relationships, the engineer creates the ESGs with EPG selectors: each ESG inherits the contracts of its EPG, so `Web-App` keeps permitting the traffic. The replacement contract with the same filters is then applied between the ESGs and checked, and only after this check are the legacy EPG relationships removed from `Web-App`.
+      options:
+        mixed: { en: "Contracts between ESGs and application EPGs are not supported; during a migration, the EPG selector and its contract inheritance keep the traffic flowing." }
+        taboo: { en: "ESGs do not support taboo contracts, and the migration needs no deny rule." }
+    references:
+      - title: "EPG-to-ESG migration strategy | Endpoint Security Groups | Cisco APIC Security Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/security-configuration/cisco-apic-security-configuration-guide-62x/endpoint-security-groups-62x/esg-migration-strategy-52x.html
+      - title: "ESG selectors | Endpoint Security Groups | Cisco APIC Security Configuration Guide, Release 6.2(x) - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/security-configuration/cisco-apic-security-configuration-guide-62x/endpoint-security-groups-62x/about-selectors.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-52-09
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        EPG `VDI` uses a VMware VDS VMM domain. The ESXi hosts are blade servers that are not directly connected to the leaf switches: their uplinks go to a pair of intermediate blade switches, which connect to the leaves. After Intra EPG Isolation is set to Enforced on EPG `VDI`, two virtual desktops on the same ESXi host can no longer reach each other, but two virtual desktops on different hosts of the same blade enclosure still can.
+
+        What should the engineer do so that isolation also applies between hosts?
+    body:
+      options:
+        - { id: a, text: { en: "Enable proxy ARP on EPG `VDI`, so that the leaf answers the ARP requests between the desktops." } }
+        - { id: b, text: { en: "Check Allow Micro-Segmentation on EPG `VDI`, so that the APIC creates an isolated port group." } }
+        - { id: c, text: { en: "Configure the private VLANs used by EPG `VDI` on the intermediate blade switches." } }
+        - { id: d, text: { en: "Set the policy control enforcement direction of the VRF to Egress, so that the egress leaf drops the traffic." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          For an isolated EPG, ACI programs a private VLAN port group on the VDS: the VDS blocks traffic between VMs of the same host, and the leaf drops intra-EPG traffic that it receives on the secondary VLAN. Cisco requires the private VLANs to be configured on blade switches that sit between the ESXi hosts and the leaves; otherwise these switches forward the traffic between hosts themselves and it never reaches the leaf.
+      options:
+        a: { en: "Proxy ARP is needed when isolated endpoints must still communicate through the leaf; it does not stop traffic that the blade switches forward locally." }
+        b: { en: "Allow Micro-Segmentation is the base EPG setting for uSeg EPGs on a VDS; it does not configure the intermediate switches." }
+        d: { en: "The enforcement direction only chooses which leaf applies the policy; a leaf that never receives the traffic cannot drop it." }
+    references:
+      - title: "Cisco ACI Virtualization Guide, Release 6.2(x) - Intra-EPG Isolation Enforcement and Cisco ACI [Cisco Application Policy Infrastructure Controller (APIC)] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/virtualization/cisco-aci-virtualization-guide-62x/ACI-Virtualization-Guide-62x-intra-epg-isolation-enforcement.html
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-52-10
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        VRF `Prod` of a bank's Cisco ACI fabric (APIC Release 6.2, -EX or later leaf switches) is enforced, and the preferred group is disabled. Two contracts exist, both with VRF scope:
+
+        - `Web-DB`: EPG `DB` provides it and EPG `Web` consumes it. Its only subject permits traffic with the default filter, which matches any traffic.
+        - `No-SSH`: EPG `DB` provides it and vzAny of VRF `Prod` consumes it. Its only subject uses a deny action and a filter that matches TCP destination port 22. The deny priority stays at its default level.
+
+        A penetration test shows that endpoints of EPG `App` cannot open SSH sessions to `DB`, but endpoints of EPG `Web` can. `Web` only needs TCP port 1433 toward `DB`, and the access of the other EPGs must not change.
+
+        Which two changes block SSH from `Web` to `DB`? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add a subject with a deny action and the TCP destination port 22 filter to contract `Web-DB`." } }
+        - { id: b, text: { en: "Make vzAny provide contract `No-SSH` and EPG `DB` consume it." } }
+        - { id: c, text: { en: "Change the scope of contract `No-SSH` from VRF to Tenant." } }
+        - { id: d, text: { en: "Replace the default filter of `Web-DB` with a filter that matches TCP destination port 1433." } }
+        - { id: e, text: { en: "Enable the preferred group on the VRF and include EPGs `Web` and `DB` in it." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A rule between two specific EPGs wins over a vzAny rule: the `Web-DB` permit (EPG to EPG with the default filter, priority 9) beats the `No-SSH` deny (vzAny to EPG with a specific filter, priority 14), which is why only `Web` escapes the deny. A deny subject in `Web-DB` creates an EPG-to-EPG rule with a specific filter, at a priority at least as high as the permit, and deny wins a tie. A filter limited to TCP 1433 stops `Web-DB` from matching SSH, so SSH from `Web` falls to the vzAny deny.
+      options:
+        b: { en: "With the roles reversed, the deny matches traffic from `DB` toward TCP port 22 of the other EPGs, and it no longer blocks SSH from `App` to `DB`." }
+        c: { en: "The scope only decides which EPGs the contract can pair; it does not change the priority of the rule, so the `Web-DB` permit still wins." }
+        e: { en: "A preferred group permit (priority 20) is weaker than the contract rules, so it blocks nothing, and it would let members talk without contracts." }
+    references:
+      - title: "Cisco ACI Contract Guide White Paper"
+        url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html

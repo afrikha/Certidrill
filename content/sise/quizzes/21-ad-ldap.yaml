@@ -1,0 +1,338 @@
+chapter: 21-ad-ldap
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sise-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Join point CORP lists the Active Directory group VPN-Staff on its Groups tab, and the authorization rule VPN-Full matches that group. An AD administrator deleted VPN-Staff by mistake and created a new group with the same name and the same members. Since then, VPN-Full never matches, although the users still authenticate against CORP.
+
+        What should the engineer do in ISE?
+    body:
+      options:
+        - { id: a, text: { en: "On the Authentication Domains tab of CORP, check Use all Active Directory domains for authentication." } }
+        - { id: b, text: { en: "On the Groups tab of CORP, click Update SID Values so that ISE stores the SID of the new group." } }
+        - { id: c, text: { en: "On the Advanced Settings tab of CORP, check Use Kerberos for Plain Text Authentications." } }
+        - { id: d, text: { en: "On the Attributes tab of CORP, add the memberOf attribute so that ISE reads group names as text." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          ISE matches Active Directory groups by their security identifier (SID), not by their name. A group that is deleted and created again with the same name gets a new SID, so the entry stored on the Groups tab no longer matches anyone. Cisco's procedure is to click Update SID Values so that the new group's SID is assigned.
+      options:
+        a: { en: "Authentication domains decide where ISE searches and authenticates accounts; the users already authenticate, and the problem is the stale group SID." }
+        c: { en: "Kerberos for plain-text authentications changes how passwords are checked, not how groups are matched in authorization." }
+        d: { en: "Group conditions use the groups configured on the Groups tab, matched by SID; adding an attribute does not repair the stale group entry used by VPN-Full." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sise-qz-21-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A test lab keeps some old 802.1X devices that support only EAP-MD5. Their accounts are in the Active Directory domain example.com, and ISE1 is joined to that domain through join point CORP. The lab manager asks whether ISE can check these devices' credentials against CORP.
+
+        Which answer is correct?
+    body:
+      options:
+        - { id: a, text: { en: "Yes, if Use Kerberos for Plain Text Authentications is checked on CORP, because EAP-MD5 is then sent to AD as a Kerberos request." } }
+        - { id: b, text: { en: "No, but an LDAP identity source pointed at the domain controllers of example.com can validate EAP-MD5." } }
+        - { id: c, text: { en: "No; Active Directory does not support EAP-MD5 in ISE, so CORP cannot validate these credentials, while the ISE internal user store can." } }
+        - { id: d, text: { en: "Yes, if the accounts are direct members of a group that is selected on the Groups tab of CORP." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In Cisco's table of authentication protocols and identity sources, EAP-MD5 (like CHAP) is supported by the internal user database (and by an ODBC source) but by neither Active Directory nor LDAP. These devices can therefore be validated against internal users, or moved to a method that AD supports, but not against CORP.
+      options:
+        a: { en: "Kerberos for plain-text authentications applies to PAP and EAP-GTC; it does not add EAP-MD5 support to a join point." }
+        b: { en: "LDAP supports only plain-text password methods (PAP, EAP-GTC) and certificate retrieval; EAP-MD5 is not supported either." }
+        d: { en: "Group membership is used for authorization after authentication; it cannot make an unsupported authentication method work." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 3
+  - id: sise-qz-21-03
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deployment has a PAN and three PSNs. PSN1 and PSN2 have authenticated users against join point CORP (example.com) for months. PSN3 was registered to the deployment yesterday; it uses the same NTP and DNS servers as the other PSNs and the same firewall rules. Users whose RADIUS requests reach PSN1 or PSN2 authenticate, but users whose requests reach PSN3 fail against CORP.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Open join point CORP, click Submit again so that its configuration is replicated to PSN3, and wait for the next synchronization." } }
+        - { id: b, text: { en: "Put the three PSNs in a node group and check Enable MAR Cache Distribution so that PSN3 shares the cache of the other PSNs." } }
+        - { id: c, text: { en: "In the join/leave table of CORP, select PSN3, click Join, and enter an AD account allowed to create its machine account." } }
+        - { id: d, text: { en: "Run Test User for All Join Points on PSN1 so that PSN1 copies its machine account credentials to PSN3." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The join point configuration is saved for the whole deployment, but the join itself is per node: each node gets its own machine account and must be joined explicitly. PSN3 has never been joined to example.com, so it cannot authenticate users against CORP until the engineer selects it in the join/leave table and clicks Join.
+      options:
+        a: { en: "PSN3 already has the join point configuration, which is deployment-wide; Cisco states that the join must still be done explicitly for each node." }
+        b: { en: "MAR cache distribution shares the list of machines that passed machine authentication; it does not join a node to the domain." }
+        d: { en: "Test User only checks an authentication or lookup on the node you select; each node that joins has its own machine account, created by its own join." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 4
+  - id: sise-qz-21-04
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During an Active Directory hardening project, administrators removed Authenticated Users from the Pre-Windows 2000 Compatible Access group of example.com. Since then, users fail authentication against the ISE join point CORP. The security team refuses to add Authenticated Users back to that group or to disable the hardening project's other changes.
+
+        What should the AD administrator do so that ISE can authenticate the users again?
+    body:
+      options:
+        - { id: a, text: { en: "Grant ISE the Read Remote Access Information permission on the relevant users or the OUs that contain them." } }
+        - { id: b, text: { en: "Have ISE leave and rejoin example.com with the Store credentials option checked." } }
+        - { id: c, text: { en: "Add the ISE machine accounts to the Domain Admins group of example.com." } }
+        - { id: d, text: { en: "Check Use Kerberos for Plain Text Authentications on the Advanced Settings tab of CORP." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A joined ISE node is a member of Authenticated Users, which Pre-Windows 2000 Compatible Access contains by default; removing it causes authentication failures. Cisco recommends keeping that membership, and when it must be removed, granting ISE the Read Remote Access Information permission on the relevant users or their folders.
+      options:
+        c: { en: "Domain Admins membership is far beyond what ISE needs and is not the documented fix; the missing right is read access to the users' remote access information." }
+        b: { en: "A new join creates or reuses the machine account with the same group memberships, so the missing read permission is still missing." }
+        d: { en: "Kerberos for plain-text authentications changes the password check for PAP and EAP-GTC; it does not give ISE the read access that the hardening removed." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sise-qz-21-05
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has PSN-PAR1 and PSN-PAR2 in Paris and PSN-MTL1 and PSN-MTL2 in Montreal. All wired users authenticate through one authentication rule that uses the LDAP identity source LDAP-CORP. To keep LDAP traffic local, the Paris PSNs must use ldap-par1 and then ldap-par2, and the Montreal PSNs must use ldap-mtl1 and then ldap-mtl2. The rule must keep LDAP-CORP as its only identity source.
+
+        What should the engineer configure on LDAP-CORP?
+    body:
+      options:
+        - { id: a, text: { en: "On the Connection tab, check Specify server for each ISE node and set a primary and a secondary server for each PSN." } }
+        - { id: b, text: { en: "On the Connection tab, set ldap-par1 as primary and ldap-mtl1 as secondary, and select Always Access Primary Server First." } }
+        - { id: c, text: { en: "On the Connection tab, set ldap-par1 as primary and ldap-mtl1 as secondary, and select Failback to Primary Server After." } }
+        - { id: d, text: { en: "On the Directory Organization tab, set a Subject Search Base for Paris users and a Group Search Base for Montreal users." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Specify server for each ISE node displays a table of the deployment's nodes, in which each PSN gets its own primary and secondary LDAP servers and ports. One LDAP identity source can then send the Paris PSNs to the Paris servers and the Montreal PSNs to the Montreal servers.
+      options:
+        b: { en: "One primary and one secondary server apply to every PSN, so the Montreal PSNs would also query ldap-par1 first." }
+        c: { en: "Failback only decides when ISE returns to the primary after a failover; all PSNs would still share the same primary and secondary servers." }
+        d: { en: "Search bases choose the subtrees that hold users and groups; they do not choose which server a PSN contacts." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sise-qz-21-06
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        ISE1 and ISE2 have been joined to example.com through join point CORP for a year. Last month, the security team applied a new security baseline to every domain controller, all running Windows Server 2022. Since then, the ISE dashboard has shown an Active Directory alarm reporting that ISE could not update its machine account password. Users still authenticate today, and the Diagnostic Tool reports no DNS, clock or firewall problem.
+
+        Which change prevents an authentication outage?
+    body:
+      options:
+        - { id: a, text: { en: "Grant ISE the Read Remote Access Information permission on the OUs that contain the user accounts." } }
+        - { id: b, text: { en: "Change the domain controllers' Network access: Restrict clients allowed to make remote calls to SAM policy so that it allows ISE." } }
+        - { id: c, text: { en: "Configure preferred domain controllers in Advanced Tuning so that ISE selects the domain controllers least affected by the baseline." } }
+        - { id: d, text: { en: "Enable Failed Authentication Protection on CORP with a maximum lower than the domain lockout threshold." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          ISE changes its machine account password at regular intervals. On Windows Server 2016 and later, the Network access: Restrict clients allowed to make remote calls to SAM policy can block that change, which raises the password update alarm; once the password is not updated, ISE no longer authenticates users through Active Directory. The policy must allow ISE to update its machine account password.
+      options:
+        a: { en: "Read Remote Access Information is Cisco's workaround when Authenticated Users is removed from Pre-Windows 2000 Compatible Access; it does not let ISE change its own machine account password." }
+        c: { en: "The baseline was applied to every domain controller, so choosing other domain controllers does not remove the restriction on remote SAM calls." }
+        d: { en: "Failed Authentication Protection stops sending a user's authentications to AD before that user is locked out; it has nothing to do with the ISE machine account." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 7
+  - id: sise-qz-21-07
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A research institute stores all user accounts in a directory server that is not Active Directory. ISE1 uses it through the LDAP identity source LDAP-RES, with Enable Password Change checked, and the directory grants grace logins after a password expires. Wireless users must authenticate with 802.1X against LDAP-RES, change an expired password while connecting, and never send their password outside a TLS tunnel. The institute has no PKI for client certificates, and IT can configure any EAP method that ISE supports on the supplicants.
+
+        Which two EAP methods meet the requirements? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "PEAP with inner EAP-MSCHAPv2" } }
+        - { id: b, text: { en: "PEAP with inner EAP-GTC" } }
+        - { id: c, text: { en: "EAP-FAST with inner EAP-MSCHAPv2" } }
+        - { id: d, text: { en: "EAP-FAST with inner EAP-GTC" } }
+        - { id: e, text: { en: "EAP-TLS with a certificate authentication profile that uses LDAP-RES" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          ISE authenticates against LDAP by binding with the user's DN and plain-text password, so only plain-text methods such as EAP-GTC work, and the LDAP Enable Password Change setting applies to EAP-GTC for network access (and PAP for device administration), when the account still has grace logins. EAP-GTC carried inside the PEAP or EAP-FAST tunnel keeps the password inside TLS and meets every requirement.
+      options:
+        a: { en: "MS-CHAPv2 never sends the plain-text password, so ISE cannot validate it with an LDAP bind; PEAP-MSCHAPv2 against LDAP always fails." }
+        c: { en: "The inner method is still MS-CHAPv2, which LDAP identity sources do not support, whatever the outer tunnel." }
+        e: { en: "EAP-TLS needs client certificates, which the institute does not have, and a certificate-based method cannot change an expired password." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sise-qz-21-08
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        ISE1 is joined to corp.example.com through join point CORP. The forest of corp.example.com trusts other forests, and CORP's authentication domains are already restricted to the domains the company uses. The security team lists the requirements below for CORP.
+
+        Match each requirement with the CORP setting that meets it. Each setting can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: drop, text: { en: "Identity resolution: Drop the request" } }
+        - { id: proceed, text: { en: "Identity resolution: Proceed with available domains" } }
+        - { id: allforests, text: { en: "Identity resolution: Search in all the \"Authentication Domains\" sections" } }
+        - { id: rewrite, text: { en: "Identity rewrite rule" } }
+        - { id: lockout, text: { en: "Enable Failed Authentication Protection" } }
+        - { id: dialin, text: { en: "Enable dial-in check" } }
+        - { id: kerberos, text: { en: "Use Kerberos for Plain Text Authentications" } }
+      targets:
+        - { id: t1, text: { en: "If a global catalog that ISE needs for the authentication domains is unreachable, a username without domain markup must fail instead of being resolved in the remaining domains." } }
+        - { id: t2, text: { en: "A username without domain markup must be searched in the authentication domains of the trusted forests too, not only in the joined forest." } }
+        - { id: t3, text: { en: "A user whose AD dial-in permission is set to deny must be rejected." } }
+        - { id: t4, text: { en: "A username entered as LAB\\jdoe must reach Active Directory as jdoe@lab.example.com." } }
+        - { id: t5, text: { en: "ISE must stop sending a user's authentications to AD before the account reaches the domain lockout threshold." } }
+    answer:
+      mapping: { t1: drop, t2: allforests, t3: dialin, t4: rewrite, t5: lockout }
+    explanation:
+      correct:
+        en: |
+          The second identity resolution setting applies when ISE cannot reach every global catalog it needs: Drop the request fails the authentication, while Proceed with available domains continues. Search in all the "Authentication Domains" sections extends the search for names without markup to the authentication domains of all trusted forests (the default searches only the joined forest). Enable dial-in check rejects users whose dial-in permission is denied. An identity rewrite rule such as LAB\[IDENTITY] rewritten as [IDENTITY]@lab.example.com turns NetBIOS form into UPN form. Failed Authentication Protection compares badPwdCount with a maximum lower than the AD threshold and stops sending the user's authentications at that maximum.
+      options:
+        proceed: { en: "Proceed with available domains is the opposite choice: ISE goes on with the domains it can reach, which the first requirement forbids." }
+        kerberos: { en: "Kerberos for plain-text authentications replaces MS-RPC for PAP and EAP-GTC password checks; it meets none of the listed requirements." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sise-qz-21-09
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A user connects with PEAP (EAP-MSCHAPv2) and enters LAB\jdoe. The authentication rule uses join point CORP itself, not a scope or a sequence. On CORP, an identity rewrite rule changes LAB\[IDENTITY] into [IDENTITY]@lab.example.com, and Enable Failed Authentication Protection is checked. The matching authorization rule uses a CORP group.
+
+        Which four actions does ISE perform, and in which order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: rewrite, text: { en: "Apply the first CORP identity rewrite rule that matches the username." } }
+        - { id: badpwd, text: { en: "Compare the account's badPwdCount with the maximum configured on CORP." } }
+        - { id: auth, text: { en: "Validate the user's MS-CHAPv2 credentials with a domain controller." } }
+        - { id: groups, text: { en: "Retrieve the user's groups and attributes for the authorization policy." } }
+        - { id: strip, text: { en: "Strip the start of the username up to the last occurrence of the separator." } }
+        - { id: bind, text: { en: "Bind to a domain controller with the user's DN and password." } }
+    answer:
+      sequence: [ rewrite, badpwd, auth, groups ]
+    explanation:
+      correct:
+        en: |
+          Identity rewrite rules are applied to the username before it is passed to Active Directory for searches, authentication and authorization queries, the first matching rule winning. With Failed Authentication Protection, Cisco states that ISE compares the account's badPwdCount with the configured maximum before authenticating the user, and drops the request instead of sending it to AD when the maximum is reached. The MS-CHAPv2 credentials are then validated against a domain controller, and groups and attributes are retrieved after the successful authentication for the authorization rule.
+      options:
+        strip: { en: "Stripping a prefix up to the last separator is an option of the LDAP identity source (Directory Organization tab), not of a join point." }
+        bind: { en: "A bind with the user's DN and password is how an LDAP identity source authenticates; MS-CHAPv2 never sends the plain-text password, so it cannot be used here." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html
+
+  # ------------------------------------------------------------------ 10
+  - id: sise-qz-21-10
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer must join ISE1 to corp.example.com, the forest root domain of a forest that also contains emea.corp.example.com. The exhibit shows the pre-join checklist that the AD team filled in. The engineer will join with the account shown and will not check Specify Organizational Unit.
+
+        Which three conditions must be corrected before the join can succeed? Choose three.
+    exhibits:
+      - id: checklist
+        title: { en: "Pre-join checklist for ISE1 and corp.example.com" }
+        body: |
+          ```text
+          DNS         ISE1 uses dns1/dns2.corp.example.com; they answer forward, reverse
+                      and SRV queries for the DCs, GCs and KDCs of corp.example.com
+          Time        ISE1 and all DCs synchronize with ntp1.corp.example.com
+          DCs         ISE1 reaches the DCs of corp.example.com through a firewall that
+                      translates their addresses to 198.51.100.10-198.51.100.12 (static NAT)
+          GC          gc1.corp.example.com, the only GC of corp.example.com, was retired;
+                      gc1.emea.corp.example.com is a GC reachable from ISE1
+          Account     svc-isejoin, in emea.corp.example.com, entered as
+                      svc-isejoin@emea.corp.example.com; rights to search, create and
+                      modify computer objects; "User must change password at next logon"
+                      set after a password reset
+          Computer    Account ISE1 pre-created in OU=NAC,DC=corp,DC=example,DC=com;
+                      SAM name matches the ISE1 hostname
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "The DNS servers that ISE1 uses for corp.example.com" } }
+        - { id: b, text: { en: "The address translation between ISE1 and the domain controllers" } }
+        - { id: c, text: { en: "The absence of a global catalog server in corp.example.com" } }
+        - { id: d, text: { en: "The use of a join account from emea.corp.example.com in UPN form" } }
+        - { id: e, text: { en: "The password change required at next logon for svc-isejoin" } }
+        - { id: f, text: { en: "The pre-created ISE1 computer account outside CN=Computers" } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: |
+          ISE does not support Active Directory domain controllers behind NAT, so the translated addresses must go. At least one global catalog server must be operational and reachable in the domain that ISE joins; a GC in another domain of the forest does not meet this prerequisite. The join account must be valid and must not be set to change its password at next logon.
+      options:
+        a: { en: "These DNS servers resolve forward and reverse queries and answer SRV queries for DCs, GCs and KDCs, which is exactly what Cisco requires." }
+        d: { en: "An account from another domain or subdomain is allowed for the join when it is entered in UPN notation, as here." }
+        f: { en: "A pre-created computer account whose SAM name matches the ISE hostname is found during the join and reused; Specify Organizational Unit is then not needed." }
+    references:
+      - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Asset Visibility [Cisco Identity Services Engine] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_asset_visibility.html

@@ -1,0 +1,52 @@
+id: sise-2b-closed-from-lowimpact
+objective: "2.4.3"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The access ports of SW1, a Catalyst 9300 with IBNS 2.0, run low impact mode with the configuration shown in the exhibit. The rest of LOW_IMPACT_POLICY only deactivates the template after a successful authentication and restarts authentication after failures. The ports must now move to closed mode: no traffic from an endpoint may pass before 802.1X or MAB succeeds.
+
+    Which two changes are required? Choose two.
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      interface GigabitEthernet1/0/21
+       switchport access vlan 20
+       switchport mode access
+       access-session host-mode multi-auth
+       access-session port-control auto
+       mab
+       dot1x pae authenticator
+       service-policy type control subscriber LOW_IMPACT_POLICY
+      policy-map type control subscriber LOW_IMPACT_POLICY
+       event session-started match-all
+        10 class always do-until-failure
+         10 authorize
+         20 activate service-template LOW_IMPACT_TEMPLATE
+         30 authenticate using mab
+         40 authenticate using dot1x
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Add access-session closed to the interface." } }
+    - { id: b, text: { en: "Change the host mode to access-session host-mode multi-host." } }
+    - { id: c, text: { en: "Remove the authorize and activate service-template actions from the session-started event." } }
+    - { id: d, text: { en: "Change port control to access-session port-control force-unauthorized." } }
+    - { id: e, text: { en: "Remove dot1x pae authenticator from the interface." } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: "An IBNS 2.0 port allows preauthentication access unless access-session closed is configured, so that command is needed. The policy itself also gives access at session start: the authorize action with LOW_IMPACT_TEMPLATE authorizes every new session with the ACL before any method runs. Both must change for the port to pass nothing before 802.1X or MAB succeeds."
+  options:
+    b: { en: "Multi-host would admit every host behind the first authenticated one, which weakens enforcement instead of closing the port." }
+    d: { en: "force-unauthorized keeps the port unauthorized whatever the authentication result, so no endpoint would ever get access." }
+    e: { en: "Without the authenticator role, the port cannot run 802.1X, and supplicant endpoints would fall back to MAB." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Identity Control Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_identity_control_policies.html
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring Identity Service Templates [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_identity_service_templates.html

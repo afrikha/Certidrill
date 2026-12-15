@@ -1,0 +1,44 @@
+id: dccor-4c-dlb-disable-no-drop
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    N9K-5 is a modular Nexus 9500 switch whose line cards support the `set dlb-disable` action. qos-group 3 is the no-drop class that carries RoCEv2, and the RDMA application is sensitive to out-of-order delivery. The engineer applies policy ROCE-IN to the ingress interfaces (exhibit).
+
+    What does the `set dlb-disable` action achieve?
+exhibits:
+  - id: out
+    title: { en: "N9K-5 output" }
+    body: |
+      ```text
+      N9K-5# show policy-map ROCE-IN
+
+
+        Type qos policy-maps
+        ====================
+
+        policy-map type qos ROCE-IN
+          class  ROCE
+            set qos-group 3
+            set dlb-disable
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It makes qos-group 3 a no-drop class without a network-qos policy." } }
+    - { id: b, text: { en: "It disables ECN marking for qos-group 3 so that only PFC handles its congestion." } }
+    - { id: c, text: { en: "It moves the class from flowlet to per-packet dynamic load balancing on the front-panel uplinks." } }
+    - { id: d, text: { en: "It excludes qos-group 3 from the dynamic load balancing that the line cards use by default on their internal links." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      DLB-based hashing is enabled by default on all internal links of a line card. When congestion occurs on internal links and PFC is applied, no-drop traffic may then be delivered out of order. Adding `set dlb-disable` next to `set qos-group` disables DLB at the qos-group level for the no-drop class, which protects reordering-sensitive applications.
+  options:
+    a: { en: "No-drop behavior is defined by `pause pfc-cos` in the network-qos policy; the QoS policy only classifies the traffic into qos-group 3." }
+    b: { en: "ECN marking is configured with WRED or AFD in the queuing policy; `set dlb-disable` does not affect it." }
+    c: { en: "Per-packet load balancing sprays packets over several paths and increases reordering; `set dlb-disable` does the opposite for the class." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html

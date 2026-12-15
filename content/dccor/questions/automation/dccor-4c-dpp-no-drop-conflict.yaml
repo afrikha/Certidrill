@@ -1,0 +1,40 @@
+id: dccor-4c-dpp-no-drop-conflict
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Leaf switch N9K-6 runs the network-qos policy in the exhibit for its RoCEv2 traffic. To speed up short flows, an engineer wants Dynamic Packet Prioritization (DPP) to send the first packets of each new flow of this class to qos-group 7. The switch rejects `dpp set-qos-group 7` under class c-8q-nq3.
+
+    Why?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-6 network-qos policy" }
+    body: |
+      ```text
+      policy-map type network-qos AI-NQ
+        class type network-qos c-8q-nq3
+          mtu 9216
+          pause pfc-cos 3
+      system qos
+        service-policy type network-qos AI-NQ
+      ```
+body:
+  options:
+    - { id: a, text: { en: "A DPP-enabled queue cannot be a no-drop queue, and class c-8q-nq3 already has `pause pfc-cos 3`." } }
+    - { id: b, text: { en: "DPP is enabled only with `hardware qos dynamic-packet-prioritization` commands, never inside a network-qos policy." } }
+    - { id: c, text: { en: "DPP can redirect the first packets of a flow only to qos-group 0." } }
+    - { id: d, text: { en: "DPP prioritizes the last packets of each flow, which conflicts with ECN marking." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      DPP is enabled on a queue with `dpp set-qos-group` under a network-qos class, but a DPP-enabled queue cannot be a no-drop queue: `pause pfc-cos` and `dpp` cannot be enabled on the same queue. The lossless RoCEv2 class therefore cannot use DPP.
+  options:
+    b: { en: "The `hardware qos dynamic-packet-prioritization` commands only tune the age period and the maximum number of packets; DPP itself is enabled with `dpp set-qos-group` in a network-qos class." }
+    c: { en: "Cisco's example maps DPP to qos-group 7; the target class is not restricted to qos-group 0." }
+    d: { en: "DPP prioritizes the first packets of every new flow (120 by default), then the rest of the flow returns to its normal class." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Network QoS [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-network-qos.html

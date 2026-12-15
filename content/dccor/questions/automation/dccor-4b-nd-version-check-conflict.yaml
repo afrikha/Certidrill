@@ -1,0 +1,38 @@
+id: dccor-4b-nd-version-check-conflict
+objective: "4.2.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A Python script renames a template in an Orchestration schema of Nexus Dashboard while operators also work in the GUI. The exhibit shows the script; `s` is an authenticated `requests.Session`, and the GET returned `_updateVersion` 12. The PUT fails with HTTP 400 and the message "Update failed, object version in the DB has changed, refresh your client and retry". The script must never overwrite a change made by someone else.
+
+    What should the script do?
+exhibits:
+  - id: script
+    title: { en: "Python script (excerpt)" }
+    body: |
+      ```python
+      url = f"https://{nd}/mso/api/v1/schemas/{schema_id}"
+      schema = s.get(url).json()
+      schema["templates"][0]["displayName"] = "WEB-PROD"
+      r = s.put(url + "?enableVersionCheck=true", json=schema)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Set `_updateVersion` to 13 in the payload and send the same PUT again." } }
+    - { id: b, text: { en: "Remove `?enableVersionCheck=true` from the URL and send the same PUT again." } }
+    - { id: c, text: { en: "Send the change as a PATCH without the `_updateVersion` field." } }
+    - { id: d, text: { en: "GET the schema again, apply the rename to the new copy, and PUT it with `enableVersionCheck=true`." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      With `enableVersionCheck=true`, the PUT or PATCH must carry the `_updateVersion` read by the GET; the API then tries to create the next version and fails if another API call or a GUI user changed the schema in the meantime. The safe reaction is to refresh the schema, reapply the change on top of the current version and send it again with the version check.
+  options:
+    a: { en: "The payload must carry the version value read from the GET; the API increments the version itself, and guessing a value would bypass the refresh of the other user's change." }
+    b: { en: "Without the version check, Nexus Dashboard does not track the update, and the PUT can overwrite the change made by someone else." }
+    c: { en: "The version check works only when the payload carries the `_updateVersion` value from the GET; without it, the change can overwrite other updates." }
+references:
+  - title: "Cisco Nexus Dashboard - Templates Overview and Operations for ACI Fabrics, Release 4.3.1 - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/templates-overview-and-operations.html

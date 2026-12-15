@@ -1,0 +1,49 @@
+id: dccor-5a-aci-taboo-direction
+objective: "5.1.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    EPG `Web` and EPG `App` share Contract1, which permits all IP traffic between them. An engineer then associates a taboo contract with EPG `Web`. Its only subject contains a filter that matches SSH. The exhibit shows the resulting zoning rules on leaf Leaf101, where class ID 32775 is EPG `Web`, class ID 16390 is EPG `App`, and filter 5 is the SSH filter.
+
+    Which statement describes the traffic between the two EPGs after the change?
+exhibits:
+  - id: zr
+    title: { en: "Leaf101 zoning rules" }
+    body: |
+      ```text
+      Leaf101# show zoning-rule scope 2850817
+      +---------+--------+--------+----------+----------------+---------+---------+-------------------+----------+----------------------+
+      | Rule ID | SrcEPG | DstEPG | FilterID |      Dir       |  operSt |  Scope  |        Name       |  Action  |       Priority       |
+      +---------+--------+--------+----------+----------------+---------+---------+-------------------+----------+----------------------+
+      |   4211  |   0    | 16386  | implicit |    uni-dir     | enabled | 2850817 |                   |  permit  |   any_dest_any(16)   |
+      |   4208  |   0    |   0    | implicit |    uni-dir     | enabled | 2850817 |                   | deny,log |   any_any_any(21)    |
+      |   4222  |   0    |   0    | implarp  |    uni-dir     | enabled | 2850817 |                   |  permit  |  any_any_filter(17)  |
+      |   4221  |   0    |   15   | implicit |    uni-dir     | enabled | 2850817 |                   | deny,log | any_vrf_any_deny(22) |
+      |   4243  |   0    | 49158  | implicit |    uni-dir     | enabled | 2850817 |                   |  permit  |   any_dest_any(16)   |
+      |   4205  |   0    | 32775  |    5     |    uni-dir     | enabled | 2850817 |                   |   deny   |    black_list(5)     |
+      |   4244  | 16390  | 32775  |    57    | uni-dir-ignore | enabled | 2850817 | tenant1:Contract1 |  permit  |    fully_qual(7)     |
+      |   4216  | 32775  | 16390  |    57    |     bi-dir     | enabled | 2850817 | tenant1:Contract1 |  permit  |    fully_qual(7)     |
+      +---------+--------+--------+----------+----------------+---------+---------+-------------------+----------+----------------------+
+      ```
+body:
+  options:
+    - { id: a, text: { en: "All traffic, SSH included, is still permitted, because the Contract1 permit rules are evaluated before the taboo rule." } }
+    - { id: b, text: { en: "SSH sent from `App` endpoints to `Web` endpoints is denied; the other traffic between the EPGs is still permitted." } }
+    - { id: c, text: { en: "SSH is denied in both directions between the EPGs, and the other traffic is still permitted." } }
+    - { id: d, text: { en: "All traffic between the EPGs is denied, because a taboo contract replaces the other contracts of the EPG." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      A taboo contract denies the traffic matched by its filters when it is destined to the EPG that the taboo is associated with: rule 4205 denies filter 5 from any class ID (0) to `Web` (32775). Its priority black_list(5) is higher than fully_qual(7) of the Contract1 rules, so SSH toward `Web` is dropped while the rest of Contract1 keeps working.
+  options:
+    a: { en: "Taboo rules have priority 5, which is higher than regular contract rules, so the SSH deny is applied first." }
+    c: { en: "The taboo contract only protects the EPG it is associated with; SSH from `Web` to `App` is still permitted by Contract1." }
+    d: { en: "A taboo contract only denies the traffic matched by its own filters; it does not remove the permits of the other contracts." }
+references:
+  - title: "Cisco ACI Contract Guide White Paper - Cisco"
+    url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
+  - title: "Taboo contracts | Security Policies | Cisco APIC Security Configuration Guide, Release 6.2(x) - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/aci/apic/6x/security-configuration/cisco-apic-security-configuration-guide-62x/security-policies-62x/taboos.html

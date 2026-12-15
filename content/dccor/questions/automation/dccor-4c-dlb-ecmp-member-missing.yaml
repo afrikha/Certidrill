@@ -1,0 +1,37 @@
+id: dccor-4c-dlb-ecmp-member-missing
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Leaf switch N9K-3, a Nexus 9300-GX2 switch, has four routed uplinks, Ethernet1/49 to Ethernet1/52, one to each spine switch; they form the ECMP group toward the other leaf switches. The engineer entered the configuration in the exhibit and reloaded the switch. `show hardware profile dlb` lists the configured interfaces in the applied interface list, but RoCEv2 flows are still placed on the uplinks by the static hash, and `show routing hash` still predicts their path.
+
+    Why is DLB not used for this ECMP group?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-3 configuration" }
+    body: |
+      ```text
+      N9K-3(config)# hardware profile dlb
+      N9K-3(config-dlb)# dlb-interface Eth1/49,Eth1/50,Eth1/51
+      N9K-3(config-dlb)# mode flowlet
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Flowlet mode works only when `hardware profile spectrum-x` is also enabled." } }
+    - { id: b, text: { en: "Ethernet1/52 is not in the DLB interface list, so the switch uses regular ECMP for the whole group." } }
+    - { id: c, text: { en: "DLB ECMP groups must be built from port-channels, not from routed physical interfaces." } }
+    - { id: d, text: { en: "DLB applies only to flows that are pinned with the `static-pinning` command." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      DLB is enabled for an ECMP group only when all members of the group are in the DLB-enabled interface list. If one or more members are missing, regular ECMP is used for that group. The fix is to replace the list with one that includes Ethernet1/52 and reload the switch, because the interface list takes effect only after a reload.
+  options:
+    a: { en: "Spectrum-X adaptive routing is an optional feature for NVIDIA NICs; flowlet DLB does not require it." }
+    c: { en: "On CloudScale switches, DLB ECMP members can only be Layer 3 physical interfaces; port-channels cannot be members." }
+    d: { en: "Static pinning is optional and overrides the DRE-based selection for chosen source ports; DLB works without it." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - Configure Dynamic Load Balancing [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m-configure-dynamic-load-balancing.html

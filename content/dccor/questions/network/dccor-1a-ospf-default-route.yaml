@@ -1,0 +1,46 @@
+id: dccor-1a-ospf-default-route
+objective: "1.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Border leaf N9K-7 runs Cisco NX-OS 10.6 and has a static default route toward an Internet edge firewall. The engineer redistributes static routes into OSPF with the configuration in the exhibit. The other switches of the fabric learn 198.51.100.0/24 as an external route, but none of them learns a default route from N9K-7, although the route map permits it.
+
+    Which change makes N9K-7 advertise the default route?
+exhibits:
+  - id: cfg
+    title: { en: "N9K-7 configuration" }
+    body: |
+      ```text
+      ip route 0.0.0.0/0 203.0.113.1
+      ip route 198.51.100.0/24 203.0.113.1
+      !
+      ip prefix-list EDGE seq 5 permit 0.0.0.0/0
+      ip prefix-list EDGE seq 10 permit 198.51.100.0/24
+      !
+      route-map STATIC-TO-OSPF permit 10
+        match ip address prefix-list EDGE
+      !
+      router ospf UNDERLAY
+        router-id 10.0.0.7
+        redistribute static route-map STATIC-TO-OSPF
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `redistribute static route-map STATIC-TO-OSPF` with `redistribute static`" } }
+    - { id: b, text: { en: "Add `default-information originate` under router ospf UNDERLAY" } }
+    - { id: c, text: { en: "Add `area 0.0.0.0 range 0.0.0.0/0` under router ospf UNDERLAY" } }
+    - { id: d, text: { en: "Add `distance 1` under router ospf UNDERLAY" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Since NX-OS 7.0(3)I7(6), redistributing a default route into OSPF is not enough to advertise it: the `default-information originate` command is required. Without `always`, the command originates the default route only while it exists in the RIB, which is the case here through the static route.
+  options:
+    a: { en: "On NX-OS, redistribution into OSPF takes a route map, and this route map already permits 0.0.0.0/0; the route map is not what blocks the default route." }
+    c: { en: "The `area range` command summarizes intra-area routes on an ABR; it does not originate an external default route." }
+    d: { en: "The OSPF administrative distance affects which source N9K-7 installs in its own routing table; it does not make OSPF advertise the default route." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Unicast Routing Configuration Guide, Release 10.6(x) - OSPFv2 [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/unicast-routing-configuration/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide/m_configuring_ospfv2.html

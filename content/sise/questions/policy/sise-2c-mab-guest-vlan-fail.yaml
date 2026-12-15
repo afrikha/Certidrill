@@ -1,0 +1,40 @@
+id: sise-2c-mab-guest-vlan-fail
+objective: "2.5.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A camera without a supplicant connects to Gi1/0/15 on SW1. Its MAC address is registered in ISE, and the MAB authorization rule returns the profile CAMERAS. ISE Live Logs show no request from the camera, and after 802.1X times out the camera always ends up in guest VLAN 80. The exhibit shows the interface configuration.
+
+    Which change makes SW1 obtain the authorization of the camera from ISE?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      interface GigabitEthernet1/0/15
+       switchport mode access
+       switchport access vlan 20
+       authentication event no-response action authorize vlan 80
+       authentication event fail action authorize vlan 90
+       authentication port-control auto
+       dot1x pae authenticator
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Add authentication open to the interface." } }
+    - { id: b, text: { en: "Add dot1x timeout tx-period 5 to the interface." } }
+    - { id: c, text: { en: "Add mab to the interface." } }
+    - { id: d, text: { en: "Add authentication host-mode multi-auth to the interface." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "MAC authentication bypass is enabled per port with the mab command. When it is enabled and 802.1X times out while waiting for an EAPOL response, the switch tries to authorize the client with MAB: it sends ISE an Access-Request built from the MAC address, and grants access if authorization succeeds. Without mab, the port only has 802.1X, so a client that never answers EAP goes to the guest VLAN and ISE never sees it."
+  options:
+    a: { en: "Open access lets the camera send traffic before authentication, but SW1 still sends no MAB request, so ISE never authorizes it." }
+    b: { en: "A shorter tx-period only makes 802.1X time out sooner; without MAB the camera still lands in the guest VLAN." }
+    d: { en: "The host mode sets how many clients the port authenticates; it does not add MAB as a method." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring IEEE 802.1x Port-Based Authentication [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/sec/b_1718_sec_9300_cg/configuring_ieee_802_1x_port_based_authentication.html

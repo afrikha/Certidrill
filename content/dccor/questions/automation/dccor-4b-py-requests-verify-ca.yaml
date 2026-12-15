@@ -1,0 +1,45 @@
+id: dccor-4b-py-requests-verify-ca
+objective: "4.2.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The script in the exhibit collects data from N9K-11 through NX-API. The NX-API certificate of every switch is signed by the company CA, whose certificate is saved as `ca.pem` next to the script. An audit requires the script to refuse to send credentials to any device whose server certificate is not signed by that CA.
+
+    Which change meets the requirement?
+exhibits:
+  - id: script
+    title: { en: "Python script" }
+    body: |
+      ```python
+      import json
+      import requests
+
+      url = 'https://192.0.2.61/ins'
+      headers = {'content-type': 'application/json-rpc'}
+      payload = [{"jsonrpc": "2.0", "method": "cli",
+                  "params": {"cmd": "show clock", "version": 1}, "id": 1}]
+      response = requests.post(url, data=json.dumps(payload), headers=headers,
+                               auth=('netops', password), verify=False).json()
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Replace `verify=False` with `verify='ca.pem'`." } }
+    - { id: b, text: { en: "Add `cert=('client.crt', 'client.key')` and keep `verify=False`." } }
+    - { id: c, text: { en: "Change the URL to `http://192.0.2.61/ins`." } }
+    - { id: d, text: { en: "Change the content type to `application/json` and keep `verify=False`." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      With `verify=False`, the script skips the validation of the NX-API server certificate. Passing the path of the CA certificate that signed the NX-API certificates in `verify` makes `requests` validate the server certificate against that CA and raise an SSL error when validation fails.
+  options:
+    b: { en: "`cert` presents a client certificate to the switch for client authentication; with `verify=False` the server certificate is still not checked." }
+    c: { en: "Plain HTTP removes TLS completely, so there is no server certificate to check and the credentials travel in clear text." }
+    d: { en: "The content type selects the message format; it has no effect on certificate validation." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Programmability Guide, Release 10.6(x) - NX-API CLI [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html
+  - title: "Advanced Usage — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/advanced/

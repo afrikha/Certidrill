@@ -1,0 +1,41 @@
+id: dccor-3b-pnfs-requires-nfsv41
+objective: "3.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    An HPC team exports a scratch file system that supports pNFS from Linux server mds1, and node hpc-node12 mounts it with the entries in the exhibit.
+
+    How does hpc-node12 read file data from /scratch?
+exhibits:
+  - id: cfg
+    title: { en: "Export on mds1 and mount entry on hpc-node12" }
+    body: |
+      ```text
+      # /etc/exports on mds1
+      /srv/scratch  198.51.100.0/24(rw,sync,pnfs)
+
+      # /etc/fstab on hpc-node12
+      mds1.example.com:/srv/scratch  /scratch  nfs  vers=4.0  0 0
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Directly from the storage devices, after it gets a layout from mds1" } }
+    - { id: b, text: { en: "From the storage devices, after the MOUNT service returns their addresses" } }
+    - { id: c, text: { en: "Through mds1 with regular NFS reads, because pNFS requires NFSv4.1 or later" } }
+    - { id: d, text: { en: "It cannot read data, because the export refuses NFSv4.0 mounts" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      pNFS is an optional feature of NFSv4.1: the Linux pnfs export option enables it only when the protocol level is NFSv4.1 or higher. A pNFS server must still support normal NFSv4.1 access to every file, so a client without pNFS reads through the server; with vers=4.0 the node gets no layouts and reads through mds1.
+  options:
+    a: { en: "Layouts are pNFS objects defined in NFSv4.1; an NFSv4.0 mount cannot request them." }
+    b: { en: "NFSv4 does not use the MOUNT protocol, and storage device addresses come from layouts, not from mountd." }
+    d: { en: "The pnfs option enables the extension for NFSv4.1 and later clients; it does not turn the export into a pNFS-only export." }
+references:
+  - title: "exports(5) - Linux manual page"
+    url: https://man7.org/linux/man-pages/man5/exports.5.html
+  - title: "RFC 8881: Network File System (NFS) Version 4 Minor Version 1 Protocol"
+    url: https://www.rfc-editor.org/rfc/rfc8881.html

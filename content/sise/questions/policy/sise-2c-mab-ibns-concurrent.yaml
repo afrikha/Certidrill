@@ -1,0 +1,45 @@
+id: sise-2c-mab-ibns-concurrent
+objective: "2.5.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    SW1 applies the control policy in the exhibit. A laptop with an 802.1X supplicant connects. Its MAC address is also known to ISE, so both MAB and 802.1X succeed, and MAB finishes first.
+
+    Which result does SW1 keep for the laptop?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration (excerpt)" }
+    body: |
+      ```text
+      policy-map type control subscriber CONCURRENT_DOT1X_MAB_WEBAUTH
+       event session-started match-all
+        10 class always do-until-failure
+         10 authenticate using mab priority 20
+         20 authenticate using dot1x priority 10
+         30 authenticate using webauth parameter-map WEBAUTH_DEFAULT priority 30
+       event authentication-success match-all
+        10 class DOT1X
+         10 terminate MAB
+         20 terminate webauth
+        20 class MAB
+         10 terminate webauth
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The MAB result, because MAB succeeded first and ends the other methods" } }
+    - { id: b, text: { en: "The 802.1X result, because 802.1X has priority and its success ends MAB" } }
+    - { id: c, text: { en: "Both results, because a concurrent policy keeps one session per method" } }
+    - { id: d, text: { en: "Neither result, until the restart timer of the policy expires" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "All three methods start together, and the lowest priority number (10, dot1x) is the highest priority; when several methods succeed, the highest-priority one is honoured. On 802.1X success, the DOT1X class terminates MAB and webauth, while MAB success only terminates webauth. A concurrent policy must explicitly terminate lower-priority methods like this."
+  options:
+    a: { en: "MAB has priority 20, lower than dot1x; its success terminates only webauth." }
+    c: { en: "The policy terminates the lower-priority methods once a higher-priority method succeeds." }
+    d: { en: "A restart timer applies when all methods fail; here both MAB and 802.1X succeed." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.18.x (Catalyst 9300 Switches) - Configuring Identity Control Policies [Cisco Catalyst 9300 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-18/configuration_guide/sec/b_1718_sec_9300_cg/configuring_identity_control_policies.html

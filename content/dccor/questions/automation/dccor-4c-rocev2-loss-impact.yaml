@@ -1,0 +1,28 @@
+id: dccor-4c-rocev2-loss-impact
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An architect compares a front-end network, where most applications use TCP, with the inter-GPU back-end network of an AI cluster, where the GPUs exchange data with RoCEv2. She explains why the back-end network must avoid packet drops much more strictly.
+
+    Why does one dropped packet degrade RoCEv2 performance more than TCP performance?
+body:
+  options:
+    - { id: a, text: { en: "Each lost RoCEv2 packet makes the leaf switch send a congestion notification packet that pauses every class on the link." } }
+    - { id: b, text: { en: "RoCEv2 packets carry no checksum, so the receiving NIC cannot tell a lost packet from a corrupted one." } }
+    - { id: c, text: { en: "The leaf switch keeps a copy of every RoCEv2 packet and must resend it from its buffer, which blocks the egress queue." } }
+    - { id: d, text: { en: "UDP cannot detect or resend the lost packet, so the RDMA layer waits for a timeout and resends the whole operation or every later packet." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      TCP retransmits only the lost segments. RoCEv2 runs over UDP, which has no retransmission, so the RDMA layer waits for a timeout and then retransmits the entire RDMA operation or all packets after the lost one. This delays the collective operation for every GPU of the job and adds load to the network.
+  options:
+    a: { en: "Congestion notification packets are sent by the receiving NIC after it gets ECN-marked packets; they do not pause traffic classes, which is the role of PFC." }
+    b: { en: "Packet integrity is not the issue described by Cisco: the problem is that UDP has no mechanism to detect and retransmit a lost packet." }
+    c: { en: "Switches do not retransmit packets; recovery is left to the RDMA layer on the end hosts." }
+references:
+  - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html

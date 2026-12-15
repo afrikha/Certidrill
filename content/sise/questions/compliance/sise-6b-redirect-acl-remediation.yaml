@@ -1,0 +1,42 @@
+id: sise-6b-redirect-acl-remediation
+objective: "6.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Unknown and NonCompliant wired sessions on SW1 receive a redirect to the Client Provisioning portal of ISE-PSN1 (10.10.10.21) with the redirect ACL shown in the exhibit, and a downloadable ACL that permits DNS, DHCP, ISE-PSN1 and the remediation server 10.10.20.15. When NonCompliant users click the Link remediation to http://10.10.20.15/help, they get the Client Provisioning portal instead of the help page.
+
+    Which change to the redirect ACL fixes the problem?
+exhibits:
+  - id: acl
+    title: { en: "SW1 redirect ACL" }
+    body: |
+      ```text
+      ip access-list extended ACL_POSTURE_REDIRECT
+       deny udp any any eq domain
+       deny udp any eq bootpc any
+       deny tcp any host 10.10.10.21 eq 8443
+       deny tcp any host 10.10.10.21 eq 8905
+       deny udp any host 10.10.10.21 eq 8905
+       permit tcp any any eq www
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Append deny ip any host 10.10.20.15 after the permit tcp any any eq www entry." } }
+    - { id: b, text: { en: "Insert permit tcp any host 10.10.20.15 eq www at the top of the ACL." } }
+    - { id: c, text: { en: "Insert deny ip any host 10.10.20.15 before the permit tcp any any eq www entry." } }
+    - { id: d, text: { en: "Replace permit tcp any any eq www with permit ip any any." } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "In a redirect ACL, traffic matching a permit entry is redirected to the portal and traffic matching a deny entry is not redirected. Entries are evaluated in order, so the remediation server must be denied before the entry that redirects all HTTP traffic, as the existing entries already do for DNS, DHCP and the PSN ports."
+  options:
+    a: { en: "HTTP traffic to 10.10.20.15 matches permit tcp any any eq www first, so it is still redirected; a deny entry placed after it is never reached for that traffic." }
+    b: { en: "A permit entry marks the traffic for redirection, so the help page would still be replaced by the portal." }
+    d: { en: "Permitting all IP traffic would redirect even more traffic, including the remediation server." }
+references:
+  - title: "Configure Cisco ISE 3.1 Posture with Linux - Cisco"
+    url: https://www.cisco.com/c/en/us/support/docs/security/identity-services-engine/217818-configure-cisco-ise-3-1-posture-with-lin.html
+  - title: "Cisco Identity Services Engine Administrator Guide, Release 3.5 - Compliance [Cisco Identity Services Engine] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/ise/3-5/admin_guide/b_ise_admin_3_5/b_ISE_admin_compliance.html

@@ -38,8 +38,10 @@ TOPIC_WEIGHTS = {"ccna": {
 # Other certifications: equal weight per topic unless set here.
 TOPIC_WEIGHT = TOPIC_WEIGHTS.get(cert, {})
 # Pipeline file of each wave (default: wave 2).
-WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4"}
-NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi")
+WAVE = {"encor": "cisco3", "enarsi": "cisco4", "scor": "cisco4", "sise": "cisco5", "dccor": "cisco5"}
+NETWORK = cert in ("ccna", "ccst-net", "encor", "enarsi", "sise")
+# Data center: NX-OS (Nexus 9000) is the CLI of the exam, not IOS XE.
+NXOS = cert in ("dccor",)
 
 
 def questions():
@@ -111,6 +113,8 @@ if mode == "write":
             s += f"\n{TYPES} Model files for `dragdrop` and `ordering`: grep `type: dragdrop` / `type: ordering` in `content/aif-c01/questions/` (format only). Use exhibits (```` ```text ```` blocks: `show` output, configuration, logs, command or tool output, code) in about a third of the questions where the topic allows, as BRIEF-CISCO rule 5–6 says.\n"
         if t.startswith("C-") and NETWORK:
             s += "\nIOS XE commands in ```` ```text ```` blocks with the device prompt; every command, keyword and default value checked on the Cisco command reference or configuration guide.\n"
+        elif t.startswith("C-") and NXOS:
+            s += "\nNX-OS commands in ```` ```text ```` blocks with the device prompt (`N9K-1(config-if)#`); every command, keyword, feature name and default value checked on the Cisco Nexus 9000 NX-OS configuration guide or command reference for the release the profile names.\n"
         elif t.startswith("C-"):
             s += "\nEvery command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.\n"
         s += (f"\nCurrent names and retired products: last bullet of `factory/profiles/{cert}.md`. Verify facts on {DOCS} with WebFetch (today is {TODAY}); "

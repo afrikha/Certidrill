@@ -1,0 +1,49 @@
+id: dccor-4c-pfcwd-queue-shutdown
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    Users report that a training job stalls whenever it uses GPU-NODE-23, which is connected to Ethernet1/23 of leaf switch N9K-1. qos-group 3 is the no-drop class that carries RoCEv2. The exhibit shows the per-queue section of a command output collected on N9K-1.
+
+    What does the output indicate?
+exhibits:
+  - id: out
+    title: { en: "N9K-1 output (per-queue section)" }
+    body: |
+      ```text
+      N9K-1# show queuing pfc-queue interface ethernet 1/23 detail
+      +----------------------------------------------------+
+      | QOS GROUP 3 [Shutdown] PFC [YES] PFC-COS [3]
+      +----------------------------------------------------+
+      |                               |  Stats             |
+      +----------------------------------------------------+
+      |                       Shutdown|                   1|
+      |                       Restored|                   0|
+      |             Total pkts drained|                   0|
+      |             Total pkts dropped|                   0|
+      |   Total pkts drained + dropped|                   0|
+      |         Aggregate pkts dropped|                   0|
+      |     Total Ingress pkts dropped|                1924|
+      | Aggregate Ingress pkts dropped|                1924|
+      +----------------------------------------------------+
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The PFC watchdog shut the stuck no-drop queue of qos-group 3 and drops its traffic, because the device on Ethernet1/23 keeps sending pause frames." } }
+    - { id: b, text: { en: "qos-group 3 is not configured as a no-drop class on Ethernet1/23, so the switch tail-drops its traffic each time the egress queue fills." } }
+    - { id: c, text: { en: "WRED with ECN has reached its maximum threshold on qos-group 3 and now drops every packet in that queue that is not ECN-capable." } }
+    - { id: d, text: { en: "The PFC watchdog restored the queue after the auto-restore interval, and the counters show the drops before the restore." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      The `show queuing pfc-queue` command displays PFC watchdog statistics. The queue of qos-group 3, a PFC class with PFC-COS 3, is in the Shutdown state with one shutdown event and no restore, and the ingress drop counters account for the packets dropped by the watchdog. The watchdog shuts a no-drop queue that is not drained within its interval, which is what happens when a misbehaving host keeps sending pause frames (a PFC storm).
+  options:
+    b: { en: "The output shows PFC [YES] and PFC-COS [3]: qos-group 3 is a no-drop class on this interface." }
+    c: { en: "This command reports the PFC watchdog, not WRED; WRED counters appear in `show queuing interface`." }
+    d: { en: "The Restored counter is 0 and the queue state is [Shutdown], so the queue has not been restored." }
+references:
+  - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
