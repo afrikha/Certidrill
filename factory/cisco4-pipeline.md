@@ -108,6 +108,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | FIX-enarsi-course-3 | ch33, 34, 41-44, 46 corrigés ; ch45, quiz 33-46 et profil sans changement ; 1 explication de la banque corrigée (enarsi-4c-sla-multi-verify-commands) ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 | FIX-enarsi-course-2 | ch17, 18, 19, 21, 22, 23, 31 corrigés ; ch32 et les 8 quiz sans changement ; aucune question de la banque modifiée ; validate 0/0, check-cert 0, check-quiz 22 fichiers 0/0 |
 | QZ-scor-32 (quiz) | 10 questions (3.4.1 ×6, 3.6.1 ×4 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-31 (quiz) | 10 questions (3.1.1 ×2, 3.2.1 ×3, 3.3.1 ×5 ; 8 single, 1 multi, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -201,3 +202,8 @@ Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code)
 - La phrase CWPP/CNAPP du chapitre est sourcée sur Microsoft Learn, un chemin non accepté par lib/vendors.ts : la resourcer ou la retirer.
 - Le datasheet Secure Workload ajoute une étape de décommissionnement des politiques.
 - Pour la relecture humaine : les questions Q2, Q7 et Q10 sont proches des questions d'examen blanc scor-3b-mcd-egress-forwarding et scor-3b-mcd-proxy-required.
+- QZ-scor-31 (pour FIX-scor-course ch31) :
+- Les pages d'aide Secure Access (Cloud Malware, App Discovery) répondent encore 503.
+- La notion de « risk score per app » d'App Discovery n'est pas formulée ainsi dans le data sheet, qui parle de « risk information such as web reputation score ».
+- Les cellules « Shared » de Microsoft (contrôles réseau en PaaS, postes clients en SaaS) ne sont confirmées par aucune page acceptée.
+- La question Q10 suppose le déchiffrement activé pour le DLP en temps réel. C'est le prérequis indiqué par le chapitre 43, pas par le data sheet.
