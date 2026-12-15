@@ -73,6 +73,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-enarsi-16 (quiz) | 10 questions (1.10.1 x3, 1.10.2 x7; 6 single, 2 multi, 1 dragdrop, 1 ordering: the agent reported 7 single), check-quiz 0/0 |
 | QZ-enarsi-15 (quiz) | 10 questions (1.9.3, 1.9.5, 1.9.6), check-quiz 0/0; chapter 15 tip flagged |
 | QZ-enarsi-18 (quiz) | 10 questions (1.11.1, 1.11.2, 1.11.4), check-quiz 0/0; chapter remarks in report |
+| QZ-enarsi-19 (quiz) | 10 questions (1.11.3, 1.11.5), check-quiz 0/0; ge = le doubt logged |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -124,3 +125,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - enarsi ch15 (FIX-course, from QZ-enarsi-15): the 1.9.3 exam tip 'raise the delay on the primary path' to create a feasible successor is doubtful (the FD keeps its historical minimum unless the route goes active); reword, e.g. 'lower the neighbor's reported distance'. Default EIGRP maximum-paths 4 sourced from show outputs and tech note 16406 only.
 - enarsi ch16 (from QZ-enarsi-16): OSPFv3 router ID on an IPv6-only router is contradictory (auto-selected per the IPv6 command reference vs process stays down until router-id is set); the chapter does not address it, no answer depends on it.
 - enarsi ch18 (FIX-course, from QZ-enarsi-18): trap 'after no bgp default ipv4-unicast, a neighbor you forget to activate reaches Established' unconfirmed (a neighbor active in no family may not open a session): reword; table row 'IPv6-address neighbor not activated under IPv4 unicast' unconfirmed; private ASN range 64512-65534 per RFC 6996 (command reference says 65535): chapter right.
+- QZ-enarsi-19: the chapter's 'ge 24 le 24' and bank question enarsi-1a-rm-prefix-list-ge-le rely on ge equal to le, which Cisco's written formula (strict signs) does not confirm. FIX-bank layer3 / FIX-course: find a Cisco example with ge = le, or reword to avoid relying on it.
