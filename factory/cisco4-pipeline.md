@@ -121,6 +121,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-61 (quiz) | 10 questions (6 single, 2 multi, 1 ordering, 1 dragdrop ; le rapport de l'agent compte 5 single), check-quiz 0/0 |
 | QZ-scor-63 (quiz) | 10 questions (6.5.1 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0, contenu défensif vérifié |
 | FIX-scor-bank-sse | 110 questions relues, 8 modifiées (dont scor-4a-sia-iot-decryption-sources : nouvelle réponse avec profil sans déchiffrement, pages 121155 et 120333) ; validate 0/0 sur scor-4 ; 98 titres de référence vérifiés |
+| QZ-scor-62 (quiz) | 10 questions (6.3.1 ×5, 6.4.1 ×5 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -302,3 +303,11 @@ Ajouts possibles au chapitre :
 - Préciser que le résolveur interne transmet quand même les requêtes tunnelées au serveur autoritaire de l'attaquant (Talos 2016). Limiter le port 53 aux résolveurs est donc nécessaire, mais pas suffisant sans sécurité DNS en amont.
 - Ajouts possibles : le déchiffrement TLS de Secure Firewall ne couvre que les protocoles TLS, donc SSH, SCP et SFTP restent opaques ; la technique T1114.003 (règles de transfert d'e-mails).
 Note de l'orchestrateur : l'agent a lu la page Secure Access des catégories de menace avec curl (HTTP 200), car WebFetch répondait 503.
+- QZ-scor-62 (pour FIX-scor-course ch62), ajouts utiles à l'examen :
+- `force-unauthorized` ;
+- les sous-commandes `port` et `ignore server-key` de dynamic-author ;
+- Open1x prime sur `authentication port-control` ;
+- Send Message-Authenticator activé par défaut côté ISE ;
+- remplacement possible du port CoA par équipement ;
+- Termination-Action : RADIUS-Request garde la connectivité pendant la réauthentification, DEFAULT met fin à la session. La tâche commune Reauthentication d'ISE dit pourtant l'inverse pour RADIUS-Request (0).
+Le type de CoA d'une quarantaine ANC et le port CoA par défaut du switch ne sont pas documentés.
