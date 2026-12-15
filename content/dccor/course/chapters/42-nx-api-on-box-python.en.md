@@ -18,11 +18,11 @@ N9K-1(config)# exit
 N9K-1# show nxapi
 ```
 
-- Since NX-OS 9.2(1), NX-API listens on **HTTPS port 443**; **HTTP port 80 is disabled** unless you configure `nxapi http port 80`. `no nxapi http` disables HTTP again. Weak ciphers and TLSv1 are disabled by default.
+- NX-API listens on **HTTPS port 443**; **HTTP port 80 is disabled** unless you configure `nxapi http port 80`. The 10.6 guide contradicts itself on whether NX-API is enabled by default, so configure `feature nxapi` explicitly rather than rely on a default. `no nxapi http` disables HTTP again. Weak ciphers and TLSv1 are disabled by default.
 - `nxapi use-vrf` selects the VRF NGINX listens in (default, management or a named VRF). `nxapi certificate httpscrt certfile …`, `nxapi certificate httpskey keyfile …` and `nxapi certificate enable` replace the default self-signed certificate; `nxapi certificate sudi` and `nxapi certificate trustpoint` are alternatives.
 - Requests use **HTTP basic authentication** against the switch's AAA; each command runs with the user's role. After the first successful authentication NX-API returns an **`nxapi_auth` cookie** valid **600 seconds**; sending it back avoids a full authentication (PAM) for every request. `nxapi idle-timeout` (1–1440 minutes, default 10) invalidates idle sessions.
 - Applications running on the switch (natively or in the Guest Shell) reach NX-API through a **UNIX domain socket**.
-- Commands run in VSH sessions with a **5-minute** command timeout ("Back-end processing error." if exceeded); `system server session cmd-timeout` raises it (60 to 3600 seconds).
+- Commands run in VSH sessions with a **5-minute** command timeout ("Back-end processing error." if exceeded). One passage of the guide calls this limit fixed, while its table of NX-API management commands documents `system server session cmd-timeout` (60 to 3600 seconds, from 10.2(3)F) to raise it.
 
 The **NX-API Developer Sandbox** is a web page served by the switch (browse to its management address): type CLI commands, choose a method (NXAPI-CLI, NXAPI-REST (DME) or RESTCONF (Yang)) and a message format, and it shows the equivalent request payload and Python, Java, JavaScript or Go code. Clicking **Send** applies the commands to the switch. The DME model can also be browsed with **Visore** (`https://` management address followed by `/visore.html`).
 
@@ -37,7 +37,7 @@ An NX-API CLI request carries these elements:
 | --- | --- |
 | `version` | NX-API version (`1.0`, older examples show `0.1`) |
 | `type` | `cli_show` (structured output; error if the command has no XML output), `cli_show_array` (same, every table returned as an array; recommended over `cli_show` since 9.3(3)), `cli_show_ascii` (raw text, for scripts that parse text), `cli_conf` (configuration commands), `bash` (Bash commands; needs `feature bash-shell`) |
-| `input` | One or more commands separated by ` ; ` (spaces around the semicolon). Do not mix types: a `show` command is not accepted in `cli_conf`. Up to 10 consecutive show commands (the 11th and later are ignored); no interactive commands |
+| `input` | One or more commands separated by ` ; ` (spaces around the semicolon). Do not mix types: a `show` command is not accepted in `cli_conf`. A maximum of 10 consecutive show commands is supported; no interactive commands |
 | `output_format` | `xml` or `json` |
 | `chunk` | `0` (no) or `1`: chunked output for large show commands (only the first show command is chunked; two concurrent chunk sessions) |
 | `sid` | Session ID used to request the next chunk; `clear` abandons pending chunk requests |
@@ -94,7 +94,7 @@ A JSON request and its response, as in the programmability guide:
 
 NX-OS produces **XML natively**; JSON output is **converted from XML** on the switch. Consequences that questions test:
 
-- If the output exceeds **1 MB**, NX-API returns **XML** even when JSON was requested (or use chunking).
+- If the output exceeds **1 MB**, NX-API returns **XML** even when JSON was requested. For chunked output the guide is inconsistent ("only XML" in one passage, JSON chunks concatenated into a valid JSON object in another).
 - With `cli_show` the pipe (`| include`) is not supported in structured output; it works with ASCII output (`cli_show_ascii`).
 - The response's HTTP content-type header says whether the body is XML or JSON.
 

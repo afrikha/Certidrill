@@ -50,7 +50,7 @@ ansible_password: "{{ vault_nxos_password }}"
 | State | Effect |
 | --- | --- |
 | `merged` (default) | Adds or updates the listed items; everything else is left alone |
-| `replaced` | Replaces the configuration of each listed item; other items are untouched |
+| `replaced` | Replaces the configuration subsection of each listed item with the one in the task: attributes of a listed item that the task leaves out are removed (the Network Resource Modules example removes an omitted IP address). Other items are untouched |
 | `overridden` | Makes the device match the task exactly: unlisted items are removed or reset (for `nxos_vlans`, all VLANs including VLAN 1). Use with caution |
 | `deleted` | Removes the listed items |
 | `gathered` | Reads the device configuration and returns it as structured data |
@@ -145,16 +145,17 @@ terraform destroy
 
 | Command | What it does |
 | --- | --- |
-| `terraform init` | Initializes the working directory: downloads and installs the providers the configuration references, records their versions in the dependency lock file |
+| `terraform init` | Initializes the working directory: downloads and installs the providers the configuration references, records their versions in the dependency lock file; `-upgrade` ignores the lock file and installs the newest versions the constraints allow |
 | `terraform validate` | Checks that the configuration is syntactically valid and consistent, without contacting the provider APIs or remote state |
-| `terraform fmt` | Rewrites the files in the canonical format |
-| `terraform plan` | Compares the configuration with the **state** and the real objects and shows the changes, without making any; `-out=FILE` saves the plan |
+| `terraform fmt` | Rewrites the files in the canonical format; `-check` only reports unformatted files (non-zero exit status) without rewriting them |
+| `terraform plan` | Compares the configuration with the **state** and the real objects and shows the changes, without making any; `-out=FILE` saves the plan; `-destroy` previews what `terraform destroy` would remove |
 | `terraform apply` | Makes the changes after asking for confirmation (unless `-auto-approve`); with a saved plan file it applies that plan without prompting |
 | `terraform destroy` | Removes every resource the configuration manages (alias of `terraform apply -destroy`), after confirmation |
+| `terraform show` | Displays a state or saved plan file in human-readable form (`-json` for machine-readable output) |
 
 **State** maps the resources in the configuration to real objects. By default it is a local file, **`terraform.tfstate`** (previous version in `terraform.tfstate.backup`); a team stores it in a shared backend. Before an operation, Terraform refreshes the state from the real infrastructure, so `plan` reveals **drift**: a change made by hand on the switch appears as a difference to correct.
 
-> **Exam trap.** Terraform knows only what is in its state: an object created by hand is invisible to it until imported, and `terraform destroy` deletes everything that the state lists. Running `apply` twice with unchanged files makes no change: the plan is empty.
+> **Exam trap.** Terraform knows only what is in its state: an object created by hand is invisible to it until imported (an `import` block gives the object's ID and the resource address, with a matching resource block), and `terraform destroy` deletes everything that the state lists. Running `apply` twice with unchanged files makes no change: the plan is empty. And Terraform does not roll back a partially completed `apply`: fix the error and apply again.
 
 <!-- section: evaluate | objectives: 4.2.1, 4.2.2, 4.2.6 -->
 ## Choosing between Ansible, Python and Terraform

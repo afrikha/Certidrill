@@ -11,7 +11,7 @@ Training a large model spreads one job across hundreds of GPUs that exchange gra
 | RoCE (v1, 2010) | InfiniBand transport directly over Ethernet | One Layer 2 domain only |
 | RoCEv2 (2014) | InfiniBand transport inside UDP, inside IP, inside Ethernet | Routable across a Layer 3 fabric |
 
-RoCEv2 is the transport for AI back-end networks on Nexus 9000. Its transport assumes almost no loss: a dropped packet forces retransmission and stalls the collective operation (AllReduce, AllGather, ReduceScatter, AlltoAll) that every GPU is waiting on. RoCEv2 therefore needs a **lossless** Ethernet fabric, which Cisco builds with ECN and PFC together.
+RoCEv2 always uses UDP destination port **4791**; only the UDP source port may vary with the NIC implementation, which leaves little entropy for hashing (Cisco white paper "Addressing the Challenges of AI/ML Infrastructure"). RoCEv2 is the transport for AI back-end networks on Nexus 9000. Its transport assumes almost no loss: a dropped packet forces retransmission and stalls the collective operation (AllReduce, AllGather, ReduceScatter, AlltoAll) that every GPU is waiting on. RoCEv2 therefore needs a **lossless** Ethernet fabric, which Cisco builds with ECN and PFC together.
 
 AI data centers usually separate several networks:
 
@@ -140,14 +140,14 @@ AI traffic is made of a few very large flows, so classic ECMP on the 5-tuple has
 
 | Technique | Principle |
 | --- | --- |
-| RoCEv2-aware hashing | Adds fields of the InfiniBand Base Transport Header (such as destination queue pair) to the hash |
+| RoCEv2-aware hashing | Identifies flows by the InfiniBand destination queue pair (a user-defined field) instead of the 5-tuple, so one GPU pair's traffic can use several paths |
 | Dynamic load balancing, flowlet (default DLB mode) | Moves a flow to a less-loaded path during a pause between bursts, which avoids reordering |
 | Dynamic load balancing, per-packet | Sprays packets over all paths; the NICs must reorder |
 | Policy-driven DLB | A QoS policy applies a DLB action (for example `set dlb-disable`) to selected traffic |
 
 In Cisco's tests, per-packet DLB delivered a 37.5% and flowlet DLB an 18.6% bus-bandwidth gain over ECMP. Cisco is a steering member of the Ultra Ethernet Consortium and positions the N9000 Series as Ultra Ethernet-ready.
 
-Nexus Dashboard 4.3.1 automates all of this with its **AI Data Center VXLAN EVPN** and **AI/ML routed** fabric types. The AI QoS and queuing policy offers 800G, 400G, 100G and 25G templates or a user-defined one, and pre-configures queuing and PFC on intra-fabric links. For host ports, you enable PFC and QoS in the interface policy. The user-defined defaults use DSCP 26 for RoCEv2 and 48 for CNP, WRED from 950 KB to 3000 KB with 7% drop probability, and a 100 ms PFC watchdog. The fabric's telemetry then shows ECN marks and PFC pause frames per interface.
+Nexus Dashboard 4.3.1 automates all of this with its **AI VXLAN EVPN** (also called AI Data Center VXLAN EVPN) and **AI Routed** (eBGP-based Clos) fabric types. The AI QoS and queuing policy offers 800G, 400G, 100G and 25G templates or a user-defined one, and pre-configures queuing and PFC on intra-fabric links. For host ports, you enable PFC and QoS in the interface policy. The user-defined defaults use DSCP 26 for RoCEv2 and 48 for CNP, WRED from 950 KB to 3000 KB with 7% drop probability, and a 100 ms PFC watchdog. The fabric's telemetry then shows ECN marks and PFC pause frames per interface.
 
 > **Exam tip.** The DSCP value itself is a design choice: the CVD uses 24 and Nexus Dashboard proposes 26. What matters is that the switches and the NICs classify RoCEv2 and CNP traffic with the same values.
 

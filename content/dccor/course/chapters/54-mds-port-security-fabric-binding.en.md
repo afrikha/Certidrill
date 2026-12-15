@@ -59,7 +59,7 @@ The host pWWN may log in only on fc1/1, the storage pWWN only on the port whose 
 
 Activation is **rejected** when the configuration database has missing or conflicting entries compared with the active database, when auto-learning was enabled before the activation, when PortChannel members do not have the same security, or when the configuration database is empty but the active one is not. Review with `diff`, then fix the entries or use `force`.
 
-**Auto-learning** saves the manual work of a first deployment. While it is on, devices already logged in and new devices are added to the active database as learned entries. Learning never overrides a configured binding: if fc1/1 is bound to one pWWN, a new pWWN on fc1/1 is denied even in learning mode. No entry is learned on a shut-down port, and learned entries on a port are cleared when you shut it down while learning is on.
+**Auto-learning** saves the manual work of a first deployment. While it is on, devices already logged in and new devices are added to the active database as learned entries. Learning never overrides a configured binding: if fc1/1 is bound to one pWWN, a new pWWN on fc1/1 is denied even in learning mode. A device that is in no entry, logging in on a port that is in no entry, is permitted only while auto-learning is enabled; with learning off, it is denied. No entry is learned on a shut-down port, and learned entries on a port are cleared when you shut it down while learning is on.
 
 The usual first deployment on one switch, without CFS:
 
@@ -79,7 +79,7 @@ The usual first deployment on one switch, without CFS:
 
 - The first change creates a **pending database** and **locks** the feature in the VSAN; no other user can change it. `show cfs lock` shows the lock.
 - `port-security commit vsan <id>` distributes the pending database and releases the lock; `port-security abort vsan <id>` discards it and releases the lock.
-- Activation and auto-learning changes are only **remembered actions** until the commit. Commit after each operation: after activation, and after changing auto-learning.
+- Activation and auto-learning changes are only **remembered actions** until the commit. Commit after each operation: after activation, and after changing auto-learning. If one commit carries both the activation and the disabling of auto-learning, they are consolidated: nothing is learned, the active database holds only the configured entries, and the devices already logged in that are not in it are logged out. This equals an activation with auto-learning disabled.
 - Learned entries are local and are not distributed. When you disable learning and commit, the learned entries of every switch become static entries of an active database that is identical on all switches.
 - `clear port-security database auto-learn` and `clear port-security statistics` act on the local switch only and take no lock.
 
@@ -117,7 +117,7 @@ A host tried three times to log in on fc1/2, which is not in its binding. The ot
 Fabric binding allows ISLs only with the switches listed in the fabric binding database, so an unauthorized switch cannot join the fabric or disrupt it. It is set per VSAN; other VSANs keep accepting ISLs with any switch, subject to their other policies. The Exchange Fabric Membership Data (**EFMD**) protocol makes sure the list of authorized switches is identical on all switches.
 
 - The list holds **sWWNs**, each with an optional **domain ID**. A switch whose sWWN is missing, or that uses another domain ID than the one listed, sees its ISL **isolated** in that VSAN.
-- **FICON** VSANs require the sWWN and the persistent domain ID of every switch, and fabric binding is mandatory there. **Fibre Channel** VSANs require the sWWN only; the domain ID is optional.
+- **FICON** VSANs require the sWWN and the persistent domain ID of every switch, and fabric binding is mandatory there. For **Fibre Channel** VSANs, the configuration guide requires the sWWN only and makes the domain ID optional; the MDS command reference also says that the persistent domain ID must be specified with the sWWN. Listing the domain ID avoids depending on either reading.
 - Fabric binding is disabled by default and must be enabled on **every** participating switch. Disabling it discards its configuration.
 - It is **not distributed by CFS**: configure it on each switch.
 - Licensing: Advantage or Premier tier for open systems VSANs; no license for FICON VSANs from NX-OS 9.4(1a).
@@ -134,7 +134,7 @@ MDS1# fabric-binding database copy vsan 10
 MDS1# copy running-config startup-config
 ```
 
-The first sWWN may join VSAN 10 with any domain ID; the second only with domain 11. Activation overwrites the active database with the configuration database. It is refused when an entry conflicts with the current fabric, for example a logged-in switch that the new list would deny; `fabric-binding activate vsan 10 force` overrides. After activation, switches that violate the active database are logged out, and switches denied earlier are reset. You cannot disable fabric binding in a FICON-enabled VSAN.
+The first sWWN has no domain ID, which the configuration guide's FC procedure treats as any domain (its output shows "Any"); the second may join only with domain 11. Activation overwrites the active database with the configuration database. It is refused when an entry conflicts with the current fabric, for example a logged-in switch that the new list would deny; `fabric-binding activate vsan 10 force` overrides. After activation, switches that violate the active database are logged out, and switches denied earlier are reset. You cannot disable fabric binding in a FICON-enabled VSAN.
 
 ```text
 MDS1# show fabric-binding violations
@@ -171,4 +171,4 @@ The two features are independent and complement each other. On an E or TE port, 
 - `port-security activate vsan <id>` also starts auto-learning; disable learning to enforce learned entries, then `port-security database copy vsan <id>`.
 - Activation is rejected on conflicts or while auto-learning is on; `force` can log out devices; a port shut after a denied login needs `no shutdown`.
 - With `port-security distribute`, changes are pending and locked until `port-security commit vsan <id>`; learned entries are not distributed.
-- Fabric binding: sWWN list (domain ID optional in FC, required in FICON), enable on every switch, no CFS, violating ISLs isolated, `force` to activate despite conflicts.
+- Fabric binding: sWWN list (domain ID required in FICON; optional in FC according to the configuration guide), enable on every switch, no CFS, violating ISLs isolated, `force` to activate despite conflicts.

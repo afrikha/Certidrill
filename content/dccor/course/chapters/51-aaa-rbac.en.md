@@ -28,7 +28,7 @@ N9K-1(config)# aaa accounting default group TAC-DC
 | --- | --- |
 | Console and default authentication | Local |
 | Accounting | Local, log of 250 KB |
-| `tacacs-server deadtime` | 0 (no dead-time); range 1 to 1440 minutes |
+| TACACS+ dead-time interval | 0 minutes (no dead-time); the guide writes the command both as `tacacs-server dead-time` and `tacacs-server deadtime`, with ranges starting at 0 or 1, up to 1440 minutes |
 | `aaa user default-role` | Enabled: a remote user without a role gets the default role |
 | Fallback to local | Enabled when **all servers are unreachable** |
 
@@ -64,7 +64,7 @@ N9K-1(config-role)# exit
 N9K-1(config)# username ops1 password Ex4mplePwd role NOC-L2
 ```
 
-- Rules are applied in **descending order**: rule 3 before rule 2 before rule 1. When a permit and a deny match the same command, the higher-numbered rule wins.
+- Rules are applied in **descending order**: rule 3 before rule 2 before rule 1. When a permit and a deny match the same command, the higher-numbered rule wins. A partial match does not stop the evaluation: it continues until an exact match, and without one the most precise rule is chosen.
 - A rule can match a command, read or read-write for everything, a feature, a feature group (such as the default `L3` group) or an SNMP OID.
 - For a user with several roles, a permit in any role wins over a deny in another.
 - The default interface, VLAN and VRF policies permit all. `vlan policy deny` restricts the role to the listed VLANs.
@@ -86,7 +86,7 @@ APIC RBAC combines three elements. A **role** groups privileges (such as `fabric
 
 > **Exam trap.** Assigning a role to an APIC user is not enough. The user also needs at least one **security domain**, or the user sees nothing. An unauthorized read returns "DN/Class Not Found", and an unauthorized write returns HTTP 401.
 
-Since 6.0(1), these settings are under **Admin > AAA**, with Authentication (default settings, login domains, providers), Security (security domains, roles, RBAC rules) and Users (local, remote). **Login domains** select the realm: local, LDAP, RADIUS, TACACS+, RSA, SAML, DUO or OAuth 2. In the GUI, the user picks the domain from a drop-down list. In REST, the user name takes the form `apic:Domain\user`. If the providers of a login domain are unreachable, APIC does not fall back to local users unless configured to. The built-in **fallback** login domain always authenticates locally, for example `apic#fallback\\admin`, and Cisco warns not to change it. Since 4.2(4), APIC can lock out an account after repeated failed logins (unreachable servers do not count).
+Since 6.0(1), these settings are under **Admin > AAA**, with Authentication (default settings, login domains, providers), Security (security domains, roles, RBAC rules) and Users (local, remote). **Login domains** select the realm: local, LDAP, RADIUS, TACACS+, RSA, SAML, DUO or OAuth 2. In the GUI, the user picks the domain from a drop-down list. In REST, the user name takes the form `apic:Domain\user`. If the providers of a login domain are unreachable, APIC does not fall back to local users unless configured to. The built-in **fallback** login domain always authenticates locally. The guide gives two strings: `APIC#fallback\\username` for the REST API, GUI and CLI, and `apic:fallback\\username` for the REST API and GUI only (not the CLI). Cisco warns not to change this login domain. Since 4.2(4), APIC can lock out an account after repeated failed logins, local or remote; only incorrect passwords count, not failures caused by an unreachable AAA server, and a lockout on one APIC applies to the whole cluster.
 
 Remote servers return one AV pair for RADIUS, TACACS+ and LDAP alike:
 
@@ -149,7 +149,7 @@ MDS1(config-role)# exit
 MDS1(config)# role commit
 ```
 
-The role above may configure zoning only in VSANs 10 to 14 and 21 to 30. Users in a VSAN-restricted role cannot change E ports, only F or FL ports. The guide states that the VSAN policy needs the ENTERPRISE_PKG license. Role names, rules and VSAN policies are distributed through Cisco Fabric Services (CFS) when distribution is enabled with `role distribute`. The first change locks the fabric. `role commit` applies the pending database to all switches, and `role abort` discards it. `show role` displays `Vsan policy: permit (default)` for untouched roles.
+The role above may configure zoning only in VSANs 10 to 14 and 21 to 30. Users in a VSAN-restricted role cannot change E ports, only F or FL ports. The guide states that the VSAN policy needs the ENTERPRISE_PKG license. Role names, rules and VSAN policies are distributed through Cisco Fabric Services (CFS) when distribution is enabled with `role distribute` (disabled by default). The first change locks the fabric. `role commit` applies the pending database to all switches, and `role abort` discards it. `show role` displays `Vsan policy: permit (default)` for untouched roles.
 
 > **Exam tip.** On MDS, the VSAN is the unit of delegation, like the organization on UCS and the security domain on APIC. A question about "an operator who may change zoning only for VSAN 20" calls for `vsan policy deny` plus `permit vsan 20` in a custom role.
 

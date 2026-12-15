@@ -7,7 +7,7 @@ The **Embedded Event Manager (EEM)** monitors events on the device and runs acti
 
 - You configure policies on the supervisor; EEM pushes each one to the right module and keeps event logs on the supervisor. Configuring EEM requires the **network-admin** role; NX-OS supports up to 500 policies.
 - NX-OS ships **system policies** whose names start with two underscores (`__ethpm_link_flap`, `__pfm_tempev_major`…); `show event manager system-policy` lists them. A **user policy** for the same event runs its actions **after** the system policy actions.
-- An **override policy** (`event manager applet NAME override __system-policy`) replaces the event or the actions of a system policy. Always include an event statement: an override without one overrides every event of the system policy, and an override with an event but no action triggers nothing and reports no failure.
+- An **override policy** (`event manager applet NAME override __system-policy`) replaces the event or the actions of a system policy. Always include an event statement: an override without one overrides every event of the system policy, and an override with an event but no action triggers nothing and reports no failure. When a system policy is overridden several times with the same event, only the last policy runs.
 - Policies are written in the CLI (**applets**) or in a **VSH script** copied to `bootflash://eem/user_script_policies` and activated with `event manager policy NAME`.
 - **Environment variables** (`event manager environment NAME "value"`, name up to 29 characters, value up to 39) hold common values such as a server address; actions use them as `$NAME`.
 
@@ -99,7 +99,7 @@ N9K-1(config-schedule)# time daily 01:00
 
 `$(SWITCHNAME)` and `$(TIMESTAMP)` give each backup a unique name. `show scheduler schedule` shows the type, last execution and execution count; `show scheduler logfile` shows each job's status and output. A job can also run a script: `python bootflash:///scripts/test.py` in the job, with `time start now repeat 0:0:4` to run it every four minutes.
 
-> **Exam tip.** EEM reacts to **events**, the scheduler to **time**. EEM's `event timer cron` can also act on time, but only the scheduler keeps a job log and authenticates the job owner.
+> **Exam tip.** EEM reacts to **events**, the scheduler to **time**. EEM's `event timer cron` can also act on time, but only the scheduler keeps a per-run log with the job status and user (EEM only archives the output of the `show` commands its actions run) and authenticates the job owner.
 
 <!-- section: bash-shell | objectives: 4.1.3 -->
 ## Bash Shell

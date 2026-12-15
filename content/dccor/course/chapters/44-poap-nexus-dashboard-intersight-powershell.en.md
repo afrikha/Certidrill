@@ -27,6 +27,8 @@ If no offer or script is found, POAP alternates between USB and DHCP discovery u
 | User class (RFC 3004) | Option 77 in DHCPv4 and option 15 in DHCPv6, value `Cisco-POAP` |
 | Secure POAP (from 10.2(3)F) | Option 43 (IPv4) and option 17 (IPv6), an HTTPS script server and SUDI authentication |
 
+The guide is not consistent about HTTPS: its setup steps say that the script server is TFTP or HTTP and that "HTTPS is not supported", while its secure POAP section replaces that server with an HTTPS server. Read HTTPS as a secure POAP feature only.
+
 > **Exam trap.** POAP does not provision a switch that already has a startup configuration. The exception is perpetual POAP: with `boot poap enable`, a reload triggers POAP even when a startup configuration exists. Remove it with `no boot poap enable`.
 
 <!-- section: poap-script-operations | objectives: 4.2.3 -->
@@ -78,7 +80,7 @@ The REST API is reachable from the GUI: the help menu offers a **REST API Tool**
 | Cluster rule | Value |
 | --- | --- |
 | Primary nodes | 1 or 3 |
-| Secondary nodes | Up to 3, added only at deployment |
+| Secondary nodes | Up to 3; the 4.3.x guide says they are added at cluster deployment, not to an existing cluster, but also that worker nodes can be added later (without raising the validated scale) |
 | Standby nodes | Up to 2, physical clusters only |
 | Form factors | Physical appliance, VMware ESX, RHEL KVM, AWS, and Nutanix since 4.2(1); one form factor per cluster |
 | Single-node cluster | Cannot be extended: back up, redeploy, restore |
@@ -127,7 +129,7 @@ Get-IntersightOrganizationOrganization -Name default
 Get-IntersightFirmwareRunningFirmware -Type adaptor -Top 1000 -Skip 0
 ```
 
-Cmdlets follow the verb-noun pattern `Get-Intersight` plus the managed object name, with matching `New-`, `Set-` and `Remove-` cmdlets. One call returns at most 10,000 objects. Use `-Top` and `-Skip` to page through more. Generic cmdlets such as `Get-IntersightManagedObject` take an object type and return JSON.
+Cmdlets follow the verb-noun pattern `Get-Intersight` plus the managed object name, with matching `New-`, `Set-` and `Remove-` cmdlets. One call returns at most 10,000 objects. Use `-Top` and `-Skip` to page through more. Generic cmdlets such as `Get-IntersightManagedObject` take an object type and return the objects in JSON format; the README pipes the result to `ConvertFrom-Json` to get a PowerShell object, while the specific cmdlets (`Get-IntersightServerProfile -Name …`) return objects whose properties can be read directly.
 
 | Need | Tool |
 | --- | --- |

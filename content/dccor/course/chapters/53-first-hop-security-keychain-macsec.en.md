@@ -10,15 +10,15 @@ First-hop security runs on the switch that faces the end nodes. Every feature be
 | DHCP snooping | Rogue DHCP servers | Global **and** per VLAN, trust per port | ing-redirect |
 | Dynamic ARP Inspection (DAI) | ARP spoofing, cache poisoning | Per VLAN, trust per port | `arp-ether` |
 | IP Source Guard (IPSG) | IP and MAC source spoofing | Per Layer 2 interface | `ipsg` (size 0 by default) |
-| IPv6 RA Guard | Rogue router advertisements | Policy on interface or VLAN | ing-redirect |
-| DHCPv6 Guard | Rogue DHCPv6 servers and relays | Policy on interface or VLAN | ing-redirect |
-| IPv6 Snooping | Spoofed IPv6 addresses, ND attacks | Policy on interface or VLAN | ing-redirect |
+| IPv6 RA Guard | Rogue router advertisements | Policy on interface or VLAN | ing-redirect carving, then ifacl (port policies) or FHS (VLAN policies) |
+| DHCPv6 Guard | Rogue DHCPv6 servers and relays | Policy on interface or VLAN | ing-redirect carving, then ifacl (port policies) or FHS (VLAN policies) |
+| IPv6 Snooping | Spoofed IPv6 addresses, ND attacks | Policy on interface or VLAN | ing-redirect carving, then ifacl (port policies) or FHS (VLAN policies) |
 
 TCAM carving with `hardware access-list tcam region <region> <size>` takes effect only after `copy running-config startup-config` and a reload; the DAI configuration is refused until `arp-ether` is in effect. Cloud Scale 9300-X switches need no carving for IPSG.
 
 > **Exam trap.** These features check traffic entering the first-hop switch: DAI performs no egress checking, and RA Guard and IPv6 Snooping work in the ingress direction only. They protect the local switch's hosts: a host on a switch without DAI can still poison caches in the same VLAN.
 
-DHCP snooping, DAI and FHS are not supported on Nexus 9500 -R, -RX or -R2 line cards. DHCP snooping is not supported on VXLAN VLANs and does not work with DHCP relay on the same switch, because relay takes precedence.
+DHCP snooping, DAI and FHS are not supported on Nexus 9500 -R, -RX or -R2 line cards. DHCP snooping is not supported on VXLAN VLANs and does not work with DHCP relay on the same switch, because relay takes precedence. The exception is DAI: from 10.1(1), `ip dhcp relay dai` builds the binding database from the relay process (Nexus 9300-FX only, IPv4 only, no vPC, no IPSG).
 
 <!-- section: dhcp-snooping-dai-ipsg | objectives: 5.1.3 -->
 ## DHCP snooping, DAI and IP Source Guard
@@ -218,7 +218,7 @@ The primary session has no peer and stays **Pending**; the fallback session prot
 
 | Guideline | Detail |
 | --- | --- |
-| Interfaces | Layer 2 ports, Layer 3 routed ports, port-channel **member ports** (not the port-channel interface, regular or vPC) |
+| Interfaces | Layer 2 ports, Layer 3 routed ports, port channels. Since 9.3(1), MACsec is configured on the port-channel **member ports**, not on the port-channel interface (regular or vPC) |
 | Flow control | Link-level flow control and **PFC** are not supported with MACsec |
 | Licensing | Security license, consumed once a MACsec keychain is applied to an interface |
 | Disable | `macsec shutdown` (global) keeps the configuration |
@@ -233,4 +233,4 @@ The primary session has no peer and stays **Pending**; the fallback session prot
 - RA Guard (`host`, `router`), DHCPv6 Guard (`client`, `server`) and IPv6 Snooping (`glean`, `inspect`, `guard`) are policies on interfaces or VLANs.
 - Keychains: key ID 0–65535 (OSPFv2 0–255), lifetimes infinite and UTC by default; overlap them; classic, `macsec` and `tcp` types are not interchangeable.
 - BGP TCP-AO: `ao` with a TCP keychain, send-id equal to the peer's recv-id, 15 minutes overlap.
-- MACsec: MKA only, CKN and CAK in a `macsec` keychain, key-server priority 16, default GCM-AES-XPN-256 and `should-secure`, fallback CKN distinct, member ports only, no PFC.
+- MACsec: MKA only, CKN and CAK in a `macsec` keychain, key-server priority 16, default GCM-AES-XPN-256 and `should-secure`, fallback CKN distinct, configured on port-channel member ports, no PFC.
