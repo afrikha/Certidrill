@@ -1,0 +1,40 @@
+id: enarsi-3a-acl-earlier-entry-matches
+objective: "3.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    ACL SRV-IN is applied inbound on the router interface that faces the user subnets. The jump host 10.20.5.15 must reach the server 10.50.1.10 over SSH, but its connections time out. Other users of 10.20.0.0/16 must still be unable to use SSH. The exhibit shows the ACL.
+
+    Which change fixes the problem?
+exhibits:
+  - id: acl
+    title: { en: "R1 output" }
+    body: |
+      ```text
+      R1# show ip access-lists SRV-IN
+      Extended IP access list SRV-IN
+          10 deny tcp 10.20.0.0 0.0.255.255 any eq 22 (214 matches)
+          20 permit tcp host 10.20.5.15 host 10.50.1.10 eq 22
+          30 permit ip any any (8812 matches)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Delete entry 30 so that the router evaluates entry 20 for the SSH traffic" } }
+    - { id: b, text: { en: "Apply SRV-IN outbound instead of inbound on the same interface" } }
+    - { id: c, text: { en: "Add `5 permit tcp host 10.20.5.15 host 10.50.1.10 eq 22` to SRV-IN" } }
+    - { id: d, text: { en: "Run `ip access-list resequence SRV-IN 10 10` so that entry 20 moves up" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "Entries are tested in order and the first match decides. The jump host's SSH packets match the broader deny in entry 10, which is why entry 20 never shows a match counter. An entry with sequence number 5 is placed before entry 10, so the jump host is permitted while the rest of 10.20.0.0/16 is still denied."
+  options:
+    a: { en: "Entry 10 matches the SSH packets before entries 20 and 30 are reached; deleting entry 30 would only make the implicit deny drop all other traffic." }
+    b: { en: "The direction does not change the order of the entries: entry 10 would still match first." }
+    d: { en: "Resequencing renumbers the entries but keeps their order, so entry 10 still matches first." }
+references:
+  - title: "Security and VPN Configuration Guide, Cisco IOS XE 17.x - IP Access List Entry Sequence Numbering [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-acl-seq-num.html
+  - title: "Harden IOS Devices"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html

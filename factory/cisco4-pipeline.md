@@ -38,6 +38,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-enarsi-2a (questions) | 46 questions, validate 0 |
 | Q-enarsi-2c (questions) | 45 questions, validate 0 |
 | Q-enarsi-3c (questions) | 34 questions, validate 0 |
+| Q-enarsi-3a (questions) | 46 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -55,3 +56,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-enarsi-2a: LDP session-protection default duration contradictory on Cisco pages (86400 s vs infinite); no question depends on it. FIX-course: check how ch21 states it.
 - enarsi ch23 (FIX-course, from Q-enarsi-2c): the command reference says ip nhrp shortcut is enabled by default since IOS XE 16.6.2; ch23's phase 3 failure cause 'ip nhrp shortcut missing on the spoke' must become 'no ip nhrp shortcut configured' or note the default. Also contradictory defaults: NHRP max-send, map multicast dynamic, network-id, IPsec transform mode; no answer depends on them.
 - enarsi ch34 (FIX-course, from Q-enarsi-3c): Cisco documents the 'guard' security level rejecting RA and DHCPv6 server messages only for the legacy IPv6 snooping policy, not for SISF device-tracking policies as ch34 says; reword.
+- Q-enarsi-3a: 'aaa authorization config-commands' default contradictory across Cisco pages (plus RADIUS 1645/1812 already logged); no answer relies on either. FIX-course: check how ch31 states it.
