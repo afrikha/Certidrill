@@ -102,6 +102,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-dccor-13 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dccor-17 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-dccor-14 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
+| Q-dccor-5a | 55 (5.1.1–5.1.5 : 11 chacun), 0 problème |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -164,3 +165,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - Q-dccor-5c : la référence de commandes MDS se contredit sur l'obligation d'un domain ID pour le fabric binding dans les VSAN Fibre Channel ; 5 questions suivent le guide (facultatif) → FIX-dccor-bank-security les réécrit pour qu'aucune réponse n'en dépende (voir factory/reports/Q-dccor-5c.md).
 - QZ-dccor-17 : Q7 et Q8 recoupent en partie les questions de la banque sur la résolution/le déploiement immédiat (immediacy) → FIX-dccor-course partie 1 vérifie qu'elles testent une autre décision.
 - QZ-dccor-14 : Q10 recoupe en partie une réponse de la banque → FIX-dccor-course partie 1 vérifie qu'elle teste une autre décision.
+- Q-dccor-5a : passages Cisco contradictoires (orthographe du dead-time TACACS+, MACsec sur port-channel, portée des contrats inter-VRF) ; aucune réponse n'en dépend.

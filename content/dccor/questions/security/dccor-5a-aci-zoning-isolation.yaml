@@ -1,0 +1,46 @@
+id: dccor-5a-aci-zoning-isolation
+objective: "5.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The exhibit shows the zoning rules of VRF scope 2850817 on leaf switch Leaf101. In this VRF, class ID 32774 is EPG `App` and class ID 32775 is EPG `Web`. Filter 67 matches TCP traffic to destination port 22, and filter 68 matches the reverse direction.
+
+    Which statement describes the traffic that these rules allow for EPG `App`?
+exhibits:
+  - id: zr
+    title: { en: "Leaf101 zoning rules" }
+    body: |
+      ```text
+      Leaf101# show zoning-rule scope 2850817
+      +---------+--------+--------+----------+----------------+---------+---------+-------------------+----------+----------------------+
+      | Rule ID | SrcEPG | DstEPG | FilterID |      Dir       |  operSt |  Scope  |        Name       |  Action  |       Priority       |
+      +---------+--------+--------+----------+----------------+---------+---------+-------------------+----------+----------------------+
+      |   4250  |   0    |   0    | implicit |    uni-dir     | enabled | 2850817 |                   | deny,log |   any_any_any(21)    |
+      |   4246  |   0    |   0    | implarp  |    uni-dir     | enabled | 2850817 |                   |  permit  |  any_any_filter(17)  |
+      |   4208  |   0    |   15   | implicit |    uni-dir     | enabled | 2850817 |                   | deny,log | any_vrf_any_deny(22) |
+      |   4247  |   0    | 32777  | implicit |    uni-dir     | enabled | 2850817 |                   |  permit  |   any_dest_any(16)   |
+      |   4231  | 32774  | 32774  | implicit |    uni-dir     | enabled | 2850817 |                   | deny,log |   class-eq-deny(2)   |
+      |   4244  | 32774  | 32775  |    68    | uni-dir-ignore | enabled | 2850817 | tenant1:Contract1 |  permit  |    fully_qual(7)     |
+      |   4222  | 32775  | 32774  |    67    |     bi-dir     | enabled | 2850817 | tenant1:Contract1 |  permit  |    fully_qual(7)     |
+      +---------+--------+--------+----------+----------------+---------+---------+-------------------+----------+----------------------+
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Endpoints in `App` cannot communicate with each other, but `Web` endpoints can reach `App` endpoints on TCP port 22." } }
+    - { id: b, text: { en: "Endpoints in `App` can communicate with each other, because endpoints of the same EPG never need a contract." } }
+    - { id: c, text: { en: "All traffic sourced from `App` is dropped, including the replies to `Web`, because priority 2 is evaluated before priority 7." } }
+    - { id: d, text: { en: "Endpoints in `Web` cannot communicate with each other, because rule 4231 applies to both EPGs of Contract1." } }
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |
+      Rule 4231, from class ID 32774 to the same class ID with priority class-eq-deny(2), is the rule that Cisco ACI creates when intra-EPG isolation is enforced on EPG `App`. Rules 4222 and 4244 still implement Contract1 between `Web` and `App` with the TCP port 22 filters, so `App` endpoints remain reachable from `Web`.
+  options:
+    b: { en: "No contract is needed inside an EPG by default, but intra-EPG isolation adds the class-eq-deny rule that blocks traffic between `App` endpoints." }
+    c: { en: "A zoning rule only applies when the source and destination class IDs match; rule 4231 matches only traffic from `App` to `App`, not traffic to `Web`." }
+    d: { en: "Rule 4231 uses class ID 32774 as both source and destination, so it concerns only EPG `App`; nothing isolates `Web` endpoints." }
+references:
+  - title: "Cisco ACI Contract Guide White Paper"
+    url: https://www.cisco.com/c/en/us/products/collateral/networking/cloud-networking/application-centric-infrastructure/contract-guide.html
