@@ -51,6 +51,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-1c (questions) | 66 questions, validate 0; concepts domain complete |
 | Q-scor-2a (questions) | 56 questions, validate 0 |
 | Q-scor-2b (questions) | 56 questions, validate 0 |
+| Q-scor-3b (questions) | 48 questions, validate 0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -80,3 +81,4 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - Q-scor-1c: Cisco's zero trust white paper (workforce/workplace/workloads) and its Zero Trust Architecture Guide (different pillars) disagree; only the white-paper definitions are tested, no question maps a product to an area.
 - Q-scor-2a: the 7.6 FTD guides contradict each other on bridge groups with clustering; no question relies on it.
 - Q-scor-2b: Cisco's product page now says 'Cisco Cloud Control' while docs and the exam say 'Security Cloud Control' (FIX-course: mention the new name once in ch21/ch26 if confirmed); cdFMC version and maintenance-window facts come from a release-dependent page.
+- Q-scor-3b: Secure Access help pages (Cloud Malware, SaaS API rules) answered 503 during the run; the CASB questions rest on the Secure Access data sheet. FIX-bank cloud: recheck them against the help pages.
