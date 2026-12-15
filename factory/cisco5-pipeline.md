@@ -74,6 +74,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-1e | done: 50 questions (1.10.1 25, 1.11.1 25), single 37 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/25/13, 14 exhibits, validate 0 problems, all draft |
 | Q-dccor-2d | done: 46 questions (2.4.1), single 33 / multi 8 / dragdrop 3 / ordering 2, validate 0 problems, all draft; IMM firmware facts from a CVD and a white paper (Intersight Help Center unreadable) |
 | Q-dccor-2b | done: 36 questions (2.2.2-2.2.5 9 each), single 26 / multi 6 / dragdrop 3 / ordering 1, difficulty 9/18/9, 10 exhibits, validate 0 problems, all draft |
+| FIX-sise-bank-architecture | done: 15 of 68 questions changed (1 rewritten on a new decision, 14 edited); MnT promotion, Extra Small VM and ZTP keys no longer decide any answer; validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
