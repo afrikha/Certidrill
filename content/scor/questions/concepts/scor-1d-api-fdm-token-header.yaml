@@ -1,0 +1,43 @@
+id: scor-1d-api-fdm-token-header
+objective: "1.10.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    FTD1 is managed locally with the device manager. An engineer runs the login part of an automation script, shown in the exhibit. The token request returns status 200, but the last line raises KeyError: 'X-auth-access-token'.
+
+    What should the engineer change?
+exhibits:
+  - id: code
+    title: { en: "ftd_login.py" }
+    body: |
+      ```text
+      import os
+      import requests
+
+      FTD = "https://ftd1.example.com/api/fdm/latest"
+      body = {"grant_type": "password", "username": "admin",
+              "password": os.environ["FTD_PASSWORD"]}
+      r = requests.post(f"{FTD}/fdm/token", json=body,
+                        verify="/etc/ssl/certs/example-ca.pem", timeout=10)
+      r.raise_for_status()
+      token = r.headers["X-auth-access-token"]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Change grant_type to client_credentials and pass the user name and password with auth=." } }
+    - { id: b, text: { en: "Send the request to /api/fmc_platform/v1/auth/generatetoken with an empty body." } }
+    - { id: c, text: { en: "Read the DOMAIN_UUID header first, because the token header is returned only once the domain is known." } }
+    - { id: d, text: { en: "Read the token with r.json()[\"access_token\"] and send it in an Authorization: Bearer header." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "The device manager (FDM) API uses OAuth: a POST to /fdm/token with grant_type password, a user name and a password returns a JSON body with access_token, expires_in, token_type, refresh_token and refresh_expires_in. The script must read access_token from that body and send it on every call in an Authorization: Bearer header. The X-auth-access-token response header belongs to the management center API."
+  options:
+    a: { en: "The FDM token endpoint uses the password grant for this login; client_credentials with Basic authentication is how the Cisco Secure Access API issues tokens." }
+    b: { en: "generatetoken is the Firewall Management Center endpoint; FTD1 is managed by the device manager, whose API is under /api/fdm/." }
+    c: { en: "DOMAIN_UUID is a header of the management center token response; the FDM response carries the token in its JSON body, not in any header." }
+references:
+  - title: "Cisco Secure Firewall Threat Defense REST API Guide - Authenticating Your REST API Client Using OAuth [Cisco Secure Firewall Threat Defense] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/firepower/ftd-api/guide/ftd-rest-api/auth-ftd-rest-api.html

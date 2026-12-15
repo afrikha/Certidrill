@@ -1,0 +1,44 @@
+id: scor-1d-api-fdm-session-churn
+objective: "1.10.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A script checks 200 host names on FTD1, which is managed with the device manager, with the code in the exhibit. While the script runs, administrators are repeatedly logged out of the device manager web interface.
+
+    What is the cause, and what should the engineer change?
+exhibits:
+  - id: code
+    title: { en: "check_hosts.py (extract)" }
+    body: |
+      ```text
+      def get_token():
+          body = {"grant_type": "password", "username": "admin",
+                  "password": os.environ["FTD_PASSWORD"]}
+          r = requests.post(f"{FTD}/fdm/token", json=body, verify=CA, timeout=10)
+          r.raise_for_status()
+          return r.json()["access_token"]
+
+      for name in host_names:
+          headers = {"Authorization": f"Bearer {get_token()}"}
+          r = requests.get(f"{FTD}/object/networks", headers=headers,
+                           params={"filter": f"name:{name}"}, verify=CA, timeout=10)
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The filter parameter locks matching objects for editing; remove it and filter the results in Python instead." } }
+    - { id: b, text: { en: "Each token is an HTTPS session shared with web logins, so old sessions are ended; reuse one token until it expires." } }
+    - { id: c, text: { en: "The requests carry no Accept header, so each call opens a web session; add Accept: application/json to the headers." } }
+    - { id: d, text: { en: "Password-granted tokens end the sessions of users with the same role; request a custom token for each call instead." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The script requests a new password-granted token for every host name. Each device manager API token counts as an HTTPS login session, shared with the web interface, and there can be at most 5 active HTTPS sessions: when the limit is exceeded, the oldest session expires, whether it is a web login or a token. Cisco warns that a token per call causes session churn; the script should get one token and reuse it until it expires, then refresh it."
+  options:
+    a: { en: "A filter such as name:SRV-WEB is a documented GET option that only selects which objects are returned; it does not lock anything." }
+    c: { en: "The Accept header only states the response format; sessions are created by the token requests, one per loop iteration." }
+    d: { en: "Tokens do not end other users' sessions by role; a custom token per call would still create one session per call and cause the same churn." }
+references:
+  - title: "Cisco Secure Firewall Threat Defense REST API Guide - Authenticating Your REST API Client Using OAuth [Cisco Secure Firewall Threat Defense] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/security/firepower/ftd-api/guide/ftd-rest-api/auth-ftd-rest-api.html

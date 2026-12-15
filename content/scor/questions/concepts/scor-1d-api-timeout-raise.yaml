@@ -1,0 +1,40 @@
+id: scor-1d-api-timeout-raise
+objective: "1.10.1"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A nightly job runs the code in the exhibit against FTD1, which is managed with the device manager. Some nights the job never finishes. On other nights it stops with KeyError: 'items' after FTD1 answers with an error object instead of a list.
+
+    Which two changes address these problems? (Choose two.)
+exhibits:
+  - id: code
+    title: { en: "nightly_export.py (extract)" }
+    body: |
+      ```text
+      r = requests.get(f"{FTD}/object/networks", headers=headers,
+                       verify=CA)
+      data = r.json()
+      for obj in data["items"]:
+          print(obj["name"])
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Add timeout=10 to the requests.get() call." } }
+    - { id: b, text: { en: "Replace verify=CA with verify=False to avoid certificate checks." } }
+    - { id: c, text: { en: "Call r.raise_for_status() before r.json()." } }
+    - { id: d, text: { en: "Add params={\"limit\": 1000} to return all objects in one page." } }
+    - { id: e, text: { en: "Replace r.json() with r.text so that error bodies are not decoded." } }
+answer: { optionIds: [a, c] }
+explanation:
+  correct:
+    en: "Without a timeout, Requests waits for an answer indefinitely, which explains the nights when the job never ends; timeout=10 raises a Timeout exception when no bytes arrive for 10 seconds. A JSON error object decodes without problem, so a successful r.json() does not prove that the call succeeded: raise_for_status() raises HTTPError on 4xx and 5xx answers before the script looks for items."
+  options:
+    b: { en: "verify=False removes server authentication and exposes the job to man-in-the-middle attacks; it fixes neither the hang nor the error handling." }
+    d: { en: "limit changes how many objects a successful GET returns; it does not stop the job from hanging or from parsing an error body." }
+    e: { en: "r.text is a string, so data[\"items\"] would still fail; the error must be detected from the status code." }
+references:
+  - title: "Quickstart — Requests 2.34.2 documentation"
+    url: https://requests.readthedocs.io/en/latest/user/quickstart/
