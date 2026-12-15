@@ -1,0 +1,384 @@
+chapter: 45-ai-networking
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dccor-qz-45-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Leaf switch N9K-2 runs PFC for the no-drop class that carries RoCEv2. Its no-drop queue toward a GPU node has crossed the xOFF threshold, and N9K-2 is now sending pause frames for that priority to the spine switch.
+
+        At which point does N9K-2 stop pausing the spine switch?
+    body:
+      options:
+        - { id: a, text: { en: "When the queue drains below the WRED minimum threshold of the class" } }
+        - { id: b, text: { en: "When the queue drains below the xON threshold of the class" } }
+        - { id: c, text: { en: "When the 100-ms PFC watchdog interval of the queue expires" } }
+        - { id: d, text: { en: "When the spine switch returns a congestion notification packet" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A no-drop queue has two PFC thresholds. Above xOFF, the switch sends pause frames for that priority to its upstream neighbor. When the buffer drains and falls below xON, the pause frames stop and the neighbor resumes sending that class.
+      options:
+        a: { en: "The WRED thresholds control ECN marking of the queue. They do not start or stop PFC pause frames." }
+        c: { en: "The PFC watchdog checks whether a no-drop queue drains at all. When a queue stays stuck, the watchdog drops its packets. It does not end a normal pause cycle." }
+        d: { en: "CNPs are sent by the receiving NIC to the traffic source as part of ECN. Switches do not exchange them to end a pause." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dccor-qz-45-02
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A network architect explains to the server team why the AI back-end fabric combines ECN and PFC instead of relying on only one of them.
+
+        Which statement correctly compares the two mechanisms?
+    body:
+      options:
+        - { id: a, text: { en: "ECN pauses the upstream switch hop by hop, and PFC tells the source of each congested flow to lower its rate." } }
+        - { id: b, text: { en: "ECN and PFC both act hop by hop, but ECN pauses all classes of a link while PFC pauses one priority." } }
+        - { id: c, text: { en: "ECN signals in the 802.1p bits of the VLAN tag, and PFC signals in the IP header of each data packet." } }
+        - { id: d, text: { en: "ECN slows the sources of the marked flows end to end, and PFC stops one priority on a single link, hop by hop." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          ECN works end to end: a congested switch marks packets in the IP header, the receiving NIC returns a congestion notification packet, and the sender lowers the rate of that flow. PFC works per hop: the congested switch pauses one priority on the link to its directly attached neighbor, and the pause can propagate toward the source.
+      options:
+        a: { en: "The roles are reversed. Pause frames belong to PFC, and rate reduction at the source belongs to ECN." }
+        b: { en: "ECN is not hop by hop, and pausing all classes of a link is the behavior of the classic Ethernet PAUSE frame, not of ECN." }
+        c: { en: "ECN uses the two least-significant bits of the IP ToS (Traffic Class) byte. PFC uses pause frames on the link, not a field of each data packet." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 3
+  - id: dccor-qz-45-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A GPU NIC sends a RoCEv2 packet on an untagged routed port of leaf switch N9K-1. The back-end network is a BGP routed fabric without VXLAN. An engineer analyzes the packet to see which fields the switches use for classification, ECN marking and load balancing.
+
+        Which four headers does the packet carry, in order from the outermost to the innermost? To answer, move the appropriate headers from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: ip, text: { en: "IP header, with the DSCP and ECN fields" } }
+        - { id: tcp, text: { en: "TCP header, with the sequence and acknowledgment numbers" } }
+        - { id: ib, text: { en: "InfiniBand transport header, with the destination queue pair" } }
+        - { id: eth, text: { en: "Ethernet header" } }
+        - { id: roce, text: { en: "RoCEv2 header, with the RoCE version and the RDMA operation" } }
+        - { id: udp, text: { en: "UDP header, with destination port 4791" } }
+    answer:
+      sequence: [eth, ip, udp, ib]
+    explanation:
+      correct:
+        en: |
+          RoCEv2 carries the InfiniBand transport inside UDP, inside IP, inside Ethernet, which is what makes it routable. The switches classify on the DSCP of the IP header and mark ECN in the same byte. The UDP destination port is always 4791, so 5-tuple hashing has little entropy, and RoCEv2-aware hashing reads the destination queue pair of the InfiniBand header.
+      options:
+        tcp: { en: "RoCEv2 runs over UDP, not TCP. Reliability comes from the InfiniBand transport that UDP carries." }
+        roce: { en: "RoCEv2 has no dedicated header of its own: it reuses the InfiniBand transport inside standard UDP, IP and Ethernet headers." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+      - title: "Cisco Data Center Networking Solutions: Addressing the Challenges of AI/ML Infrastructure - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-addressing-ai-ml-network-challenges.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dccor-qz-45-04
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A back-end network connects 32 GPU nodes, each with eight back-end ports, in a rail-optimized design: port N of every node connects to leaf switch N, and each of the eight leaf switches connects to every spine switch. All switches are Nexus 9364D-GX2A switches, with a latency of about 1.5 microseconds each. A GPU sends data out of back-end port 2 of node 5 to a GPU reached through back-end port 7 of node 20.
+
+        Which path does the traffic take, and about how much switch latency does it add?
+    body:
+      options:
+        - { id: a, text: { en: "Leaf 2 only, which adds about 1.5 microseconds" } }
+        - { id: b, text: { en: "Leaf 2 and leaf 7 over a direct leaf-to-leaf link, which adds about 3 microseconds" } }
+        - { id: c, text: { en: "Leaf 2, one spine switch and leaf 7, which adds about 4.5 microseconds" } }
+        - { id: d, text: { en: "Leaf 2, two spine switches and leaf 7, which adds about 6 microseconds" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          In a rail-optimized design, traffic between ports of the same rail crosses a single leaf switch. Port 2 and port 7 are on different rails, so the traffic crosses the rail boundary through the spine layer: leaf 2, one spine, leaf 7. Three switches at about 1.5 microseconds each give about 4.5 microseconds, the maximum end-to-end latency Cisco gives for this two-tier fabric.
+      options:
+        a: { en: "Leaf 2 connects only port 2 of each node. A single-hop path exists only when both GPUs use the same rail, which is not the case here." }
+        b: { en: "In a two-tier spine-leaf fabric, leaf switches connect only to spine switches, never directly to each other." }
+        d: { en: "In a two-tier fabric, every leaf connects to every spine, so a path never crosses two spine switches." }
+    references:
+      - title: "Cisco Nexus 9000 Series Switches for AI Clusters White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/nexus-9000-series-switches-ai-clusters-wp.html
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 5
+  - id: dccor-qz-45-05
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A GPU cloud provider builds a new RoCEv2 back-end fabric on new Nexus 9000 switches and wants Cisco Nexus Dashboard 4.3.1 to provision it, including the AI QoS and queuing policy. Several customers share the fabric, and the traffic of each customer must stay in its own isolated network, as the Cisco blueprint for AI networks recommends for multitenant designs.
+
+        Which fabric type should the provider select?
+    body:
+      options:
+        - { id: a, text: { en: "AI Routed" } }
+        - { id: b, text: { en: "AI VXLAN EVPN" } }
+        - { id: c, text: { en: "Routed" } }
+        - { id: d, text: { en: "Classic LAN" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The Cisco blueprint recommends an MP-BGP EVPN VXLAN network when the AI fabric must serve several tenants, because VXLAN keeps their networks separate. In Nexus Dashboard 4.3.1, the AI VXLAN EVPN type (AI Data Center VXLAN EVPN) builds a VXLAN EVPN fabric optimized for AI with RoCEv2, and the new switches make it a greenfield deployment, which the AI types require.
+      options:
+        a: { en: "AI Routed builds an eBGP-based CLOS fabric optimized for AI. It fits a single-tenant routed back end, not the tenant separation that VXLAN provides." }
+        c: { en: "Routed builds a BGP-based CLOS fabric but is not one of the AI types, and it does not provide VXLAN tenant separation." }
+        d: { en: "Classic LAN automates a traditional two- or three-tier Ethernet network, not the AI-optimized spine-leaf fabric the blueprint calls for." }
+    references:
+      - title: "Cisco Nexus Dashboard - Creating Fabrics and Fabric Groups, Release 4.3.1 - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/creating-lan-aci-fabrics-and-fabric-groups.html
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dccor-qz-45-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        An architect writes the congestion-management requirements for the RoCEv2 queue of the Nexus 9000 switches in an AI back-end fabric. The queue carries a few long RDMA transfers and many short control exchanges.
+
+        Drag each mechanism on the left to the requirement it meets on the right. Each mechanism can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: wred, text: { en: "WRED with ECN" } }
+        - { id: afd, text: { en: "AFD with ECN" } }
+        - { id: pfc, text: { en: "PFC (pause pfc-cos)" } }
+        - { id: apfc, text: { en: "Asymmetric PFC (pause pfc-cos receive)" } }
+        - { id: pfcwd, text: { en: "PFC watchdog" } }
+        - { id: flowlet, text: { en: "Flowlet dynamic load balancing" } }
+      targets:
+        - { id: t1, text: { en: "Every flow of the egress queue receives congestion signals as soon as the queue depth crosses a configured threshold." } }
+        - { id: t2, text: { en: "Only the long, high-bandwidth flows of the queue receive congestion signals, while short flows stay unmarked." } }
+        - { id: t3, text: { en: "The class loses no packet when its egress queue fills faster than the senders slow down." } }
+        - { id: t4, text: { en: "A NIC that keeps the class paused cannot leave that class frozen across the fabric." } }
+    answer:
+      mapping: { t1: wred, t2: afd, t3: pfc, t4: pfcwd }
+    explanation:
+      correct:
+        en: |
+          WRED with ECN marks the packets of the queue by depth, between its minimum and maximum thresholds, whatever flow sent them. AFD identifies elephant flows and marks only them, leaving mice flows unmarked. PFC makes the class no-drop by pausing the directly attached sender when the queue reaches xOFF. The PFC watchdog detects a no-drop queue that does not drain and drops its packets, which breaks a PFC storm.
+      options:
+        apfc: { en: "With pause pfc-cos receive, the switch honors pause frames it receives but never sends any, so it cannot protect its own congested queue from loss." }
+        flowlet: { en: "Flowlet DLB moves flows to less-loaded uplinks between bursts. It spreads load, but it neither signals congestion nor prevents drops in a full queue." }
+    references:
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Network QoS [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-network-qos.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dccor-qz-45-07
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Leaf switch N9K-4 applies the queuing policy in the exhibit under `system qos` as an output policy. The ingress policy places RoCEv2 traffic in qos-group 3 and congestion notification packets in qos-group 7, and the network-qos policy defines qos-group 3 as the only no-drop class. Every RoCEv2 packet leaves the GPU NICs with an ECN-capable codepoint.
+
+        Which two statements are true? (Choose two.)
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-4 queuing policy" }
+        body: |
+          ```text
+          policy-map type queuing AI-8Q-OUT
+            class type queuing c-out-8q-q7
+              priority level 1
+            class type queuing c-out-8q-q3
+              bandwidth remaining percent 60
+              random-detect minimum-threshold 150 kbytes maximum-threshold 3000 kbytes drop-probability 7 weight 0 ecn
+            class type queuing c-out-8q-q-default
+              bandwidth remaining percent 40
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Queue q7 is served first, and q3 and q-default share the bandwidth that q7 leaves in a 60:40 ratio." } }
+        - { id: b, text: { en: "Queue q3 always receives at least 60 percent of the link bandwidth, even while q7 is busy." } }
+        - { id: c, text: { en: "With 1,000 KB in q3, the switch marks some q3 packets with Congestion Experienced and forwards them." } }
+        - { id: d, text: { en: "With 100 KB in q3, the switch marks 7 percent of the q3 packets with Congestion Experienced." } }
+        - { id: e, text: { en: "Because q7 is a strict-priority queue, the switch sends PFC pause frames for its class when q7 fills." } }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          `priority level 1` maps q7 to a strict-priority queue, which receives its share first; the other queues use only the remaining bandwidth, here split 60 and 40. With the `ecn` keyword, WRED marks a share of the ECN-capable packets once the queue passes the 150-KB minimum threshold, and the marked packets are forwarded, not dropped.
+      options:
+        b: { en: "`bandwidth remaining percent` divides the bandwidth left after the strict-priority queue is served, so 60 percent is not a share of the whole link." }
+        d: { en: "Below the 150-KB minimum threshold, WRED marks nothing. The 7 percent drop probability applies between the two thresholds." }
+        e: { en: "Strict priority is a scheduling choice. A class becomes no-drop only through `pause pfc-cos` in the network-qos policy, and here that is qos-group 3 only." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dccor-qz-45-08
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Every switch of an AI back-end fabric applies policy AI-CLASSIFY, which matches DSCP 24 and sets qos-group 3, and an egress queuing policy with WRED and the `ecn` keyword on q3. No device in the path rewrites DSCP values. A capture on the link from leaf switch N9K-2 to GPU-NODE-9, the receiver of a training flow, shows RoCEv2 packets whose IP ToS byte is either 0x62 or 0x63.
+
+        Which two statements are true? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Both kinds of packets carry DSCP 24, so AI-CLASSIFY placed all of them in qos-group 3." } }
+        - { id: b, text: { en: "The packets with 0x63 carry DSCP 25, so AI-CLASSIFY left them in the default qos-group." } }
+        - { id: c, text: { en: "The packets with 0x62 are not ECN-capable, so a congested q3 would drop them instead of marking them." } }
+        - { id: d, text: { en: "The packets with 0x63 crossed a q3 queue that had reached at least its WRED minimum threshold." } }
+        - { id: e, text: { en: "GPU-NODE-9 must answer the packets with 0x62 with CNPs, because ECT(0) asks for congestion feedback." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The DSCP occupies the six high-order bits of the ToS byte and ECN the two low-order bits. 0x62 is 011000 10, which is DSCP 24 with ECT(0), and 0x63 is 011000 11, which is DSCP 24 with Congestion Experienced. Both match AI-CLASSIFY, and the CE packets were marked by a switch whose WRED-with-ECN queue was at or above its minimum threshold.
+      options:
+        b: { en: "The ECN bits are not part of the DSCP. Setting CE changes only the two low-order bits, so 0x63 still carries DSCP 24." }
+        c: { en: "The low-order bits 10 are ECT(0), an ECN-capable codepoint, so WRED with ECN marks these packets instead of dropping them." }
+        e: { en: "The receiver sends a congestion notification packet only for packets marked CE (11). ECT(0) only says that the transport is ECN-capable." }
+    references:
+      - title: "RFC 3168: The Addition of Explicit Congestion Notification (ECN) to IP | RFC Editor"
+        url: https://www.rfc-editor.org/rfc/rfc3168
+      - title: "Cisco Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-data-center-networking-blueprint-for-ai-ml-applications.html
+
+  # ------------------------------------------------------------------ 9
+  - id: dccor-qz-45-09
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        GPU-NODE-01 is connected to Ethernet1/1 of leaf switch N9K-1. Policy AI-CLASSIFY sets qos-group 3 for RoCEv2, and policy AI-8Q-OUT runs WRED with ECN on q3. The spine-facing interfaces have the same PFC commands as Ethernet1/1. During incast toward GPU-NODE-01, telemetry shows ECN-marked packets on q3 and the senders slow down, but the largest bursts still overflow q3 and RoCEv2 packets are lost. No interface of N9K-1 sends PFC pause frames. The exhibit shows the relevant part of the configuration.
+
+        Which change makes the RoCEv2 class lossless?
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-1 configuration (excerpt)" }
+        body: |
+          ```text
+          policy-map type network-qos AI-NQ
+            class type network-qos c-8q-nq3
+              mtu 9216
+              pause pfc-cos 3
+          system qos
+            service-policy type queuing output AI-8Q-OUT
+          interface Ethernet1/1
+            service-policy type qos input AI-CLASSIFY
+            priority-flow-control mode on
+            priority-flow-control watch-dog-interval on
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Replace `priority-flow-control mode on` with `priority-flow-control mode auto` on every interface." } }
+        - { id: b, text: { en: "Apply `service-policy type network-qos AI-NQ` to Ethernet1/1 and to every spine-facing interface." } }
+        - { id: c, text: { en: "Add `pause pfc-cos 3` to class `c-out-8q-q3` of the queuing policy AI-8Q-OUT." } }
+        - { id: d, text: { en: "Add `service-policy type network-qos AI-NQ` under `system qos`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The no-drop class is defined by the network-qos policy, and a network-qos policy takes effect only when it is applied globally under `system qos`. AI-NQ exists but is not applied, so qos-group 3 is not a no-drop class and the switch never generates pause frames for it. Because changing the system network-qos policy is disruptive, the change belongs in a maintenance window.
+      options:
+        a: { en: "Mode auto enables PFC only if DCBXP negotiation with the peer succeeds. It would not create the missing no-drop class, and it could disable PFC toward NICs that do not negotiate." }
+        b: { en: "A network QoS policy is applied globally on the system, under `system qos`, not as an interface service policy." }
+        c: { en: "The `pause pfc-cos` command belongs in a network-qos class. Queuing classes handle scheduling, bandwidth and WRED/ECN." }
+    references:
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Network QoS [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-network-qos.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configuring Priority Flow Control [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-priority-flow-control.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dccor-qz-45-10
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The GPU NICs of an AI fabric mark RoCEv2 traffic with DSCP 24 and congestion notification packets (CNPs) with DSCP 48. Leaf switch N9K-3 applies AI-CLASSIFY on its interfaces and AI-8Q-OUT under `system qos` (exhibit), and its network-qos policy makes qos-group 3 the no-drop class. During AllReduce phases, telemetry shows ECN-marked packets on q3, yet the senders lower their rates late and PFC pause frames are frequent. The team wants N9K-3 to follow the Cisco validated design for AI/ML networks.
+
+        What should the engineer change?
+    exhibits:
+      - id: cfg
+        title: { en: "N9K-3 QoS configuration (excerpt)" }
+        body: |
+          ```text
+          class-map type qos match-any RDMA
+            match dscp 24
+            match dscp 48
+          policy-map type qos AI-CLASSIFY
+            class RDMA
+              set qos-group 3
+          policy-map type queuing AI-8Q-OUT
+            class type queuing c-out-8q-q7
+              priority level 1
+            class type queuing c-out-8q-q3
+              bandwidth remaining percent 60
+              random-detect minimum-threshold 150 kbytes maximum-threshold 3000 kbytes drop-probability 7 weight 0 ecn
+            class type queuing c-out-8q-q-default
+              bandwidth remaining percent 40
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add a network-qos class with `pause pfc-cos 7`, so that the CNPs become lossless as well." } }
+        - { id: b, text: { en: "Raise the WRED minimum threshold of q3, so that fewer packets are marked and fewer CNPs are sent." } }
+        - { id: c, text: { en: "Set qos-group 7 for both DSCP values, so that all RDMA traffic uses the strict-priority queue." } }
+        - { id: d, text: { en: "Match DSCP 48 in a separate class that sets qos-group 7, so that CNPs use the strict-priority queue." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Class RDMA is match-any, so CNPs (DSCP 48) land in qos-group 3 with the RoCEv2 data. There they wait behind data in q3, can be paused by PFC and are delivered late, so the senders react late and the queues reach xOFF. The validated design classifies CNPs separately into qos-group 7, which uses strict-priority queue 7, while RoCEv2 stays in no-drop qos-group 3.
+      options:
+        a: { en: "The classification is unchanged, so the CNPs would still share q3 with the data. Making another class no-drop does not speed up their delivery." }
+        b: { en: "A higher minimum threshold delays ECN marking, so the senders slow down even later and PFC has to act more often, the opposite of the DCQCN intent." }
+        c: { en: "RoCEv2 data must stay in the no-drop class. Moving it to qos-group 7 removes PFC protection, and bulk data in a strict-priority queue would take bandwidth from every other queue." }
+    references:
+      - title: "Cisco Validated Design for Data Center Networking Blueprint for AI/ML Applications - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cvd-for-data-center-networking-blueprint-for-ai.html
+      - title: "Cisco Nexus 9000 Series NX-OS Quality of Service Configuration Guide, Release 10.6(x) - Configure Queuing and Scheduling [Cisco Nexus 9000 Series Switches] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/configuration/qos/cisco-nexus-9000-series-nx-os-quality-of-service-configuration-guide-106x/m-configuring-queuing-and-scheduling.html
