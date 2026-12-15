@@ -3,13 +3,13 @@ Cisco UCS Manager is the management software embedded in a pair of fabric interc
 <!-- section: building-blocks | objectives: 2.2.2 -->
 ## The UCS Manager domain
 
-A **UCS domain** is a pair of fabric interconnects with everything attached to them. The FIs are the access layer for all servers and form a high-availability cluster for UCS Manager: one FI holds the **primary** role, the other the **subordinate** role, while each FI carries the traffic of its own fabric (A or B).
+A **UCS domain** is a pair of fabric interconnects with everything attached to them. The FIs are the access layer for all servers and form a high-availability cluster for UCS Manager: one FI holds the **primary** role, the other the **subordinate** role. These roles concern management only: both FIs forward data, each for its own fabric (A or B), and the IOM cabling described below spreads the traffic across both.
 
 | Component | Role |
 | --- | --- |
 | Fabric interconnects | Switching and management for the domain; current models in the 6.0 guides: UCS 6454, 64108, 6536, 6652, 6664 and the Fabric Interconnects 9108 100G (UCS X-Series Direct, built into an X9508 chassis) |
 | I/O module (IOM), or Intelligent Fabric Module (IFM) in an X9508 chassis | Connects a chassis to the FIs; behaves as a remote line card of the FI |
-| Chassis | UCS X9508 (supported by UCS Manager from 4.3(2a)) or the older 5108 blade chassis |
+| Chassis | UCS X9508 (supported by UCS Manager from release 4.3(2); the 4.3 release notes list it as new hardware in 4.3(2b)) or the older 5108 blade chassis |
 | Rack servers | C-Series servers connected directly to the FIs or through a fabric extender (FEX) |
 
 Each chassis has two IOMs: **IOM 1 connects to FI A and IOM 2 to FI B**, never cross-connected, because each IOM acts as a line card of one FI. Upstream, both FIs connect to the LAN (usually with port channels to a pair of Nexus switches in vPC) and to the SAN.
@@ -54,7 +54,7 @@ Peer Fabric interconnect Mgmt0 IPv4 Address: 192.0.2.12
 Apply and save the configuration (select 'no' if you want to re-enter)? (yes/no): yes
 ```
 
-The system name gets a suffix per fabric (FI-A and FI-B), which is also the CLI prompt. Verify the cluster over SSH:
+The prompt "Peer Fabric interconnect Mgmt0 IPv4 Address" asks, in the words of the guide's procedure step, for "the IP address for the management port on the subordinate fabric interconnect": the mgmt0 address of this second FI (192.0.2.12 here), not that of FI A. The system name gets a suffix per fabric (FI-A and FI-B), which is also the CLI prompt. Verify the cluster over SSH:
 
 ```text
 FI-A# show cluster state
@@ -114,7 +114,7 @@ By default, all FI ports are unconfigured. You give each one a role:
 | Appliance port | Directly attached NAS or appliance (Ethernet end-host mode only) |
 | Monitor port | Analyzer for traffic monitoring |
 
-**Unified ports** can run Ethernet or Fibre Channel: ports 1 to 16 on the 6454 and 64108 (Fibre Channel ports form a contiguous block starting at port 1), ports 33 to 36 on the 6536 (Fibre Channel through breakout cables), ports 1 and 2 on X-Series Direct. Changing the **port mode** (Ethernet to FC or back) deletes the port configuration and reboots the FI, so it needs a maintenance window; changing the **port type** (server to uplink, for example) does not reboot the FI.
+**Unified ports** can run Ethernet or Fibre Channel. On the 6454 and 64108, the first 16 ports are unified and are converted to Fibre Channel in groups (the slider moves from left to right, so FC ports form a block starting at port 1). On X-Series Direct, unified ports 1 and 2 carry Fibre Channel through breakout cables. For the 6536, the UCS Manager 6.0 guide contradicts itself: its port description and FC breakout procedure use ports 33 to 36 with four-port breakout cables (the range the IMM port policy page also gives), while a note on the same page says that unified port capability is restricted to the first 16 ports; check the hardware installation guide of the model before you plan FC ports on a 6536. Changing the **port mode** (Ethernet to FC or back) deletes the port configuration and reboots the FI, so it needs a maintenance window; changing the **port type** (server to uplink, for example) does not reboot the FI.
 
 Each FI has an Ethernet and a Fibre Channel **switching mode**:
 

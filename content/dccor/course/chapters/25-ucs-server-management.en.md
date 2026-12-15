@@ -1,4 +1,4 @@
-Sub-topic 2.2.e names server pools and boot policies, and both only make sense through the object that uses them: the **service profile**, the software definition of a server that UCS Manager applies to a blade. This chapter covers service profiles and their identity pools, server pools and the policies that fill them automatically, boot policies, and service profile templates with the maintenance policy that controls when changes reboot a server. Exam items ask which object makes a profile portable, how a new blade ends up in the right pool with a profile, why a server boots from the wrong device, and what happens to forty servers when someone edits an updating template. Facts follow the Cisco UCS Manager 4.3 Server Management Guide and Administration Guide. Topic 2.2 names the blade chassis; B-Series blades and the 5108 chassis are end of sale since 2025-12-31, new blade deployments use the X-Series (chapter 26), and UCS Manager itself manages X9508 chassis since release 4.3(2a).
+DCCOR objective 2.2.5 names server pools and boot policies, and both only make sense through the object that uses them: the **service profile**, the software definition of a server that UCS Manager applies to a blade. This chapter covers service profiles and their identity pools, server pools and the policies that fill them automatically, boot policies, and service profile templates with the maintenance policy that controls when changes reboot a server. Exam items ask which object makes a profile portable, how a new blade ends up in the right pool with a profile, why a server boots from the wrong device, and what happens to forty servers when someone edits an updating template. Facts follow the Cisco UCS Manager 4.3 Server Management Guide and Administration Guide. Topic 2.2 names the blade chassis; B-Series blades and the 5108 chassis are end of sale since 2025-12-31, new blade deployments use the X-Series (chapter 26), and UCS Manager itself manages X9508 chassis since release 4.3(2).
 
 <!-- section: service-profiles | objectives: 2.2.5 -->
 ## Service profiles and server identity
@@ -82,9 +82,9 @@ UCS-A /org/boot-policy/san/san-image/path* # commit-buffer
 
 Cisco recommends **SAN boot** because it gives the most service profile mobility: when a profile moves to another blade, the new blade boots the same operating system image from the same LUN and appears to the network as the same server. SAN boot requires that the domain reach the array and that a boot LUN exist; the vHBA's WWPN must be zoned and masked on the array (chapter 24).
 
-> **Exam trap.** A boot order with a SAN LUN and a local disk can boot from the **local disk** if the operating system or logical volume manager is configured incorrectly (Cisco's example: Linux LVM with default names picks the volume with the lowest SCSI ID). Remove local disks from the boot order, or scrub them, when the design is boot from SAN.
+> **Exam trap.** A boot order with a SAN LUN and a local disk can boot from the **local disk** if the operating system or logical volume manager is configured incorrectly (Cisco's example: Linux LVM with default names picks the volume with the lowest SCSI ID). Cisco's tip names the cause, not a single fix: the operating system and its volume manager must be set up so that the intended SAN LUN is the device that boots, and the actual boot order (below) shows which device the server really uses.
 
-The **actual** boot order applied to a server is shown in its Boot Order Details area (General tab), which is where you compare the configured and actual order. A change to a boot policy used by an updating service profile template may propagate to every server created from it, and re-association is then triggered automatically to rewrite the boot order in the BIOS.
+The **actual** boot order applied to a server is shown in its Boot Order Details area (General tab), which is where you compare the configured and actual order. A change to a boot policy used by an updating service profile template may propagate to every server created from it, and re-association is then triggered automatically to rewrite the boot order in the BIOS. A named boot policy is referenced, not copied: Reboot on Boot Order Change acts on every server that uses the policy, so editing the named policy itself also reaches profiles created from an initial template. The initial-template rule covers changes made to the template, not to the named policies that its profiles use.
 
 <!-- section: service-profile-templates | objectives: 2.2.5 -->
 ## Service profile templates and the maintenance policy
@@ -96,6 +96,8 @@ A **service profile template** creates many service profiles with the same vNICs
 | Profiles created from it | Bound to the template, inherit all properties | Bound to the template, inherit all properties |
 | Later template changes | **Not** propagated (unbind and rebind a profile to pick them up) | Propagated automatically to every bound profile |
 | Pool IDs on Reset | Lowest available ID of a sequential pool | Might try to keep the same ID |
+
+One template change does **not** reach existing profiles, even with an updating template: if you change the UUID suffix pool assigned to an updating template, UCS Manager does not change the UUID already assigned to the service profiles created from it. To give such a profile a UUID from the new pool, use **Reset UUID** (Actions area of the profile's General tab), which is offered when the profile comes from an updating template, names a UUID suffix pool, and has a UUID that is not derived from the server hardware. Reset MAC Address and Reset WWPN do the same for a vNIC or a vHBA.
 
 ```text
 UCS-A# scope org /
@@ -119,7 +121,7 @@ Some changes to a service profile or an updating template (for example deleting 
 | **Immediate** | As soon as the change is saved |
 | **User Ack** | Pending until a user with administrator privileges acknowledges it (Pending Activities) |
 | **Timer Automatic** | In the next maintenance window of a schedule (one-time or recurring occurrences) |
-| **On Next Boot** | With User Ack or Timer Automatic: a reboot, shutdown or reset of the host also applies the pending change |
+| **On Next Boot** | With User Ack or Timer Automatic: a reboot, shutdown or reset of the host also applies the pending change, if a host OS reboot goes through BIOS POST (an ESXi Quick Boot, a software-only restart, does not) |
 
 The **soft shutdown timer** (150, 300 or 600 seconds, or Never) sets how long UCS Manager waits before a hard shutdown. The maintenance policy does **not** defer the initial association of a profile, the final disassociation, decommissioning, re-acknowledging or resetting a server; nor does it stop a profile from being deleted or a firmware upgrade from being installed directly without a policy.
 
@@ -132,5 +134,5 @@ The **soft shutdown timer** (150, 300 or 600 seconds, or Never) sets how long UC
 - Pools: UUID suffix, MAC, WWNN, WWPN, IP (ext-mgmt replacement, iSCSI), IQN; Default (random) or Sequential assignment.
 - Server pools can be filled manually or by server pool policies with qualifications; an autoconfiguration policy creates and associates a profile from a template for matching new servers; server discovery policy is Immediate or User Acknowledged.
 - Boot policies override the BIOS boot order; named policies are preferred; Legacy or UEFI (UEFI only on M7 and later); local, virtual media, LAN (PXE), SAN (primary and secondary) and iSCSI devices; SAN boot gives the most mobility.
-- Initial templates: one-time copy (unbind and rebind to refresh). Updating templates: every change propagates to bound profiles.
+- Initial templates: one-time copy (unbind and rebind to refresh). Updating templates: changes propagate to bound profiles, except a new UUID suffix pool, which needs Reset UUID on each profile.
 - The maintenance policy (Immediate, User Ack, Timer Automatic, On Next Boot) controls when disruptive changes reboot servers, but not initial association, disassociation, decommission, re-acknowledge or reset.

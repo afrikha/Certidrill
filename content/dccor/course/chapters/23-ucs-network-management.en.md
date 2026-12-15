@@ -1,4 +1,4 @@
-Sub-topic 2.2.c asks you to manage the LAN side of a UCS domain from Cisco UCS Manager: VLANs, identity pools and policies, vNIC templates and quality of service. UCS Manager runs on the fabric interconnect pair: you define named VLANs, MAC pools, policies and templates once, and service profiles consume them. Exam items give a requirement (keep a VLAN off one uplink, change the VLANs of 40 servers at once, keep a vNIC up when fabric A fails, give storage traffic a no-drop class) and ask which object, setting or order of operations meets it. This chapter follows the Cisco UCS Manager 4.3 Network Management Guide (GUI and CLI). The B-Series blades and the 5108 chassis are end of sale since 2025-12-31, but topic 2.2 still names these UCS Manager objects.
+DCCOR objective 2.2.3 asks you to manage the LAN side of a UCS domain from Cisco UCS Manager: VLANs, identity pools and policies, vNIC templates and quality of service. UCS Manager runs on the fabric interconnect pair: you define named VLANs, MAC pools, policies and templates once, and service profiles consume them. Exam items give a requirement (keep a VLAN off one uplink, change the VLANs of 40 servers at once, keep a vNIC up when fabric A fails, give storage traffic a no-drop class) and ask which object, setting or order of operations meets it. This chapter follows the Cisco UCS Manager 4.3 Network Management Guide (GUI and CLI). The B-Series blades and the 5108 chassis are end of sale since 2025-12-31, but topic 2.2 still names these UCS Manager objects.
 
 <!-- section: switching-modes-uplinks | objectives: 2.2.3 -->
 ## Ethernet switching mode, uplinks and pinning
@@ -86,9 +86,9 @@ The **network control policy** is referenced by vNICs:
 | LLDP | Transmit and Receive, each enabled or disabled |
 | Action on Uplink Fail | **link-down** by default: the vEthernet interface goes down when its uplink (border port) fails, so host teaming fails over; **warning** keeps the link up |
 | MAC Security (forge) | **Allow** any source MAC; **Deny** accepts only the first MAC learned (port security). Use Allow for a VMware ESX installation and for NIC teaming |
-| MAC Register Mode | Native VLAN only by default; All VLANs recommended when a trunking driver runs on the host in promiscuous mode |
+| MAC Registration Mode | MAC addresses are installed on the native VLAN only by default; the other setting registers them on all VLANs of the vNIC, for hosts that run a trunking driver (the GUI and CLI guides word the recommended case differently, promiscuous mode or not) |
 
-**Ethernet adapter policies** tune the host side of the adapter (queues, interrupts, RSS, offloads). The **default vNIC behavior policy** (root only) is **None** (no vNIC unless you define one) or **HW Inherit** (UCS Manager creates vNICs from the adapter when a service profile defines none).
+**Ethernet adapter policies** tune the host side of the adapter (queues, interrupts, RSS, offloads). The **default vNIC behavior policy** (root only) is **None** (no vNIC unless you define one) or **HW Inherit** (UCS Manager creates vNICs from the adapter when a service profile defines none); the Network Management Guide adds that HW Inherit is used when you do not specify a default vNIC behavior policy.
 
 A **LAN connectivity policy** packages the vNICs of a server, so that a user with only `ls-compute` privileges can add network connections to service profiles (creating the policy takes `admin`, `ls-server` or `ls-network`). A service profile uses either a LAN connectivity policy or locally defined vNICs, never both: adding the policy **erases** the existing local vNIC configuration.
 
@@ -148,9 +148,9 @@ UCS-A /eth-server/qos/eth-classified* # set weight 5
 UCS-A /eth-server/qos/eth-classified* # commit-buffer
 ```
 
-A **QoS policy** (`create qos-policy`, then `create egress-policy`) maps a vNIC or vHBA to a class with `set prio`: Platinum, Gold, Silver or Bronze for vNICs, FC for vHBAs only (a vNIC cannot use a policy whose priority is fc). **Host control** `full` lets the host's CoS marking stand; `none` (UCS Manager controls) applies the class's CoS. `set rate` limits the average rate (default `line-rate`) with a burst size. The policy reaches a vNIC through its vNIC template.
+A **QoS policy** (`create qos-policy`, then `create egress-policy`) maps a vNIC or vHBA to a class with `set prio`: Platinum, Gold, Silver or Bronze for vNICs, FC for vHBAs only (a vNIC cannot use a policy whose priority is fc). **Host control** (`set host-cos-control {full | none}` in the egress policy, no effect on vHBAs) `full` lets the host's CoS marking stand; `none` (UCS Manager controls) applies the class's CoS. `set rate` limits the average rate (default `line-rate`) with a burst size. The policy reaches a vNIC through its vNIC template.
 
-> **Exam trap.** If you delete a QoS policy in use, or disable a class that a policy uses, the affected vNICs fall back to the class configured with CoS 0 or, if none, to Best Effort: traffic keeps flowing with the wrong priority, and no error stops it.
+> **Exam trap.** If you delete a QoS policy in use, the affected vNICs and vHBAs are assigned to Best Effort. If you disable a class that a policy uses, they also leave that class: in most cases they land in Best Effort, and the GUI and CLI guides word the CoS 0 exception differently (a class configured with CoS 0 may be used instead). Either way, traffic keeps flowing with a priority you did not plan, and no error stops the change.
 
 <!-- section: key-points -->
 ## Key points
@@ -161,4 +161,4 @@ A **QoS policy** (`create qos-policy`, then `create egress-policy`) maps a vNIC 
 - MAC pools: blocks of up to 1,000, prefix 00:25:B5, Default (random) or Sequential assignment, fabric-specific pools recommended.
 - Network control policy: CDP and LLDP, Action on Uplink Fail (link-down by default), MAC Security Allow/Deny, MAC registration on the native VLAN by default.
 - vNIC templates: initial (one-time copy) vs updating (changes propagate), fabric failover in end-host mode only, primary/secondary redundancy pairs, MTU 1500-9000 within the class MTU.
-- QoS: six configurable lanes (Platinum, Gold, Silver, Bronze, Best Effort, Fibre Channel); Best Effort and Fibre Channel always on; QoS policies select the class; deleted or disabled classes fall back to CoS 0 or Best Effort.
+- QoS: six configurable lanes (Platinum, Gold, Silver, Bronze, Best Effort, Fibre Channel); Best Effort and Fibre Channel always on; QoS policies select the class; vNICs of a deleted policy or a disabled class lose their class and fall back (Best Effort in most cases).

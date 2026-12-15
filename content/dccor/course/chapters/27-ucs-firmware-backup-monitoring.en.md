@@ -36,7 +36,7 @@ Standalone C-Series servers are not upgraded by UCS Manager. Cisco provides the 
 2. **Install Chassis Firmware**: chassis components, through chassis firmware packages.
 3. **Install Server Firmware**: blade and integrated rack servers, through their **host firmware packages**; each server reboots according to its **maintenance policy**.
 
-Infrastructure comes first; the stages never run at the same time. **Prepare for Firmware Install** stages images in the backup slots ahead of time, so the maintenance window only covers activation.
+To bring all components to the same package version, Cisco requires Install Infrastructure Firmware first and Install Server Firmware afterwards; the stages are independent, so they can run in different maintenance windows. **Prepare for Firmware Install** stages images in the backup slots ahead of time, so the maintenance window only covers activation.
 
 **Fabric interconnects.** Auto Install reboots the **subordinate** automatically. The **primary** reboots only after a user acknowledges it in **Pending Activities**; otherwise the upgrade waits indefinitely. Before acknowledging, check that all IOMs are up and the data paths are back, or servers are rediscovered:
 
@@ -57,7 +57,7 @@ The **Evacuate** option (off by default) fails traffic over to the peer before e
 | --- | --- |
 | None, or immediate | All associated servers reboot **at the same time**, right away |
 | User ack | Nothing happens until an administrator acknowledges each server in Pending Activities; a manual reboot does **not** apply the firmware |
-| User ack with **On Next Boot** | Applied at acknowledgment **or** at the next manual reboot |
+| User ack (or timer-automatic) with **On Next Boot** | Also applied at the next reboot, shutdown or reset of the host, if a host OS reboot goes through BIOS POST (an ESXi Quick Boot does not) |
 | Timer-automatic | Applied in the scheduled maintenance window |
 
 Before an upgrade, Cisco's checklist sets the default maintenance policy to user ack and needs 20 percent free bootflash (faults above 70 percent; Auto Install stops above 80 percent).
@@ -76,7 +76,7 @@ A backup saves the **management plane** only, with no traffic impact and no incr
 | System configuration | XML | Users, roles, locales | Import |
 | Logical configuration | XML | Service profiles, VLANs, VSANs, pools, policies | Import |
 
-With **Preserve Identities**, an all configuration or logical configuration backup keeps the identities already taken from pools (MAC, WWNN, WWPN, UUID).
+**Preserve Identities** remains selected for all configuration and system configuration backups. An all configuration backup then keeps the identities taken from pools (vNIC MACs, vHBA WWPNs, WWNN, UUIDs) and the identities of chassis, FEXes and rack servers with user labels; a system configuration backup keeps only the chassis, FEX and rack server identities and user labels. Selected for a logical configuration backup, it keeps the pool identities.
 
 A full state backup restores only a system on the same version (same release train), with that version's bundles still present. Backups go to **SCP** or **SFTP** (FTP or TFTP raise an insecure-configuration fault). From 4.2(3d), a **Password Encryption Key** must be set before any backup or import; from 6.0(2b), 6454, 64108 and 6536 domains also need a primary (AES) encryption key. Backups are created in Admin > All > General tab > Backup Configuration; rerunning one with the same file name overwrites the file.
 
@@ -116,11 +116,11 @@ UCS Manager calls SPAN **traffic monitoring**. The destination decides the sessi
 | Session | Sources | Destination |
 | --- | --- | --- |
 | Ethernet | Uplink Ethernet port, Ethernet or uplink port channel, VLAN, service profile vNIC or vHBA, FCoE port, unified uplink, VSAN | An **unconfigured** Ethernet port |
-| Fibre Channel | FC uplink port, FC or SAN port channel, VSAN, service profile vHBA, FC storage port | An FC uplink port; on 6400, 6500 and 6600 interconnects, an unconfigured **Ethernet** port, where the FC traffic arrives as FCoE |
+| Fibre Channel | FC uplink port, FC or SAN port channel, VSAN, service profile vHBA, FC storage port | On 6400, 6500 and 6600 interconnects, an unconfigured **Ethernet** port, where the FC traffic arrives encapsulated (the guides disagree on whether an FC uplink port can serve as destination on other models) |
 
 - All sources must be on the **same fabric interconnect** as the destination, so a session monitors **one fabric**. To follow a vNIC through a fabric failover, build two sessions, one per fabric, with two analyzers.
 - A session is **disabled** when created and must be enabled.
-- Up to **16 sessions** are stored but only **4 are active** per interconnect; a bidirectional source counts as two.
+- Up to **16 sessions** can be stored, and only a few can be active at the same time. The GUI guide says four, with a bidirectional session counting as two (two bidirectional or three mixed sessions); the CLI guide counts directions differently from 4.3(4a). Disable the sessions you do not use.
 - A vNIC can be monitored in the **receive** direction only. A vHBA can be the source of an Ethernet session or of an FC session, not both.
 - From UCS Manager 4.3(4a), a session can be **ERSPAN** (GRE toward an IP destination, through an origin interface with an IP address on each interconnect). The type cannot change after creation, and packet truncation is disabled by default.
 
@@ -143,7 +143,7 @@ Monitor33  Enabled           Up           Active
 <!-- section: intersight-monitoring | objectives: 2.6.1 -->
 ## Monitoring with Cisco Intersight
 
-Intersight runs as **SaaS**, a **connected virtual appliance** or a **private (air-gapped) virtual appliance**. A UCS Manager domain connects through its **device connector** (Admin > All > Device Connector), is claimed with its **device ID** and **claim code**, and runs in **Read-only** or **Allow Control** mode. **Intersight Managed Mode (IMM)** is chosen instead at the initial setup of the interconnects; switching modes erases the configuration. UCS Manager needs the Intersight connection and licenses for M7 and M8 servers.
+Intersight runs as **SaaS**, a **connected virtual appliance** or a **private (air-gapped) virtual appliance**. A UCS Manager domain connects through its **device connector** (Admin > All > Device Connector), is claimed with its **device ID** and **claim code**, and runs in **Read-only** mode (the domain cannot be configured through Intersight, which still manages and monitors it: inventory and alarms keep flowing) or **Allow Control** mode (full configuration through Intersight). **Intersight Managed Mode (IMM)** is chosen instead at the initial setup of the interconnects; switching modes erases the configuration. UCS Manager needs the Intersight connection and licenses for M7 and M8 servers.
 
 **Alarms.** Intersight turns endpoint faults into alarms:
 
@@ -172,7 +172,7 @@ Acknowledging an alarm (Account Administrator) does not change its severity or t
 - Update writes the backup slot without a reboot; activate sets the startup version and reboots unless Set Startup Version Only is chosen. Interconnects and UCS Manager are only activated.
 - Auto Install: infrastructure, then chassis, then servers. The subordinate interconnect reboots automatically; the primary waits for a user acknowledgment. Prepare for Firmware Install stages images in advance.
 - Direct upgrade order: UCS Manager, IOMs (Set Startup Version Only), subordinate, primary. Direct server upgrades only on unassociated servers.
-- A host firmware package change reboots every associated server at once unless the maintenance policy is user ack or a maintenance window; with user ack alone, a manual reboot does not apply it.
+- A host firmware package change reboots every associated server at once unless the maintenance policy is user ack or a maintenance window; with user ack alone, a manual reboot does not apply it (On Next Boot changes that, for reboots that go through BIOS POST).
 - Full state backups (binary) are restored through initial setup on the same version; XML backups (all, system, logical configuration) are imported with Merge or Replace. Use SCP or SFTP and set the encryption keys.
-- UCS traffic monitoring: one fabric per session, disabled when created, 16 stored and 4 active, vNIC receive direction only, ERSPAN from 4.3(4a).
+- UCS traffic monitoring: one fabric per session, disabled when created, up to 16 stored and only a few active, vNIC receive direction only, ERSPAN from 4.3(4a).
 - Intersight: device connector and claim code; critical and major faults become Critical alarms; Essentials is required from M7.

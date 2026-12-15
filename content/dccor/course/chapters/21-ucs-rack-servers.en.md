@@ -30,7 +30,7 @@ Cisco IMC offers a web GUI, an SSH-based CLI and an XML-based API; almost every 
 | Shared LOM / Shared LOM Extended | LAN-on-motherboard ports (Extended adds the adapter card ports); only on some servers |
 | Shared OCP / Shared OCP Extended | The OCP adapter ports (Extended also listens on the VIC ports); C225 M6, C245 M6, C220 M7, C240 M7 |
 
-**NIC redundancy** is None (Dedicated only), **active-standby** (failover to another port) or **active-active** (all ports used at the same time). Defaults depend on the hardware: a C220 M7 with a VIC and an OCP card ships in Shared OCP Extended with active-active redundancy, DHCP and IPv4 enabled; without VIC and OCP card the default is Dedicated with redundancy None.
+**NIC redundancy** is None (Dedicated only), **active-standby** (failover to another port) or **active-active** (all ports used at the same time). Defaults depend on the hardware: a C220 M7 with a VIC and an OCP card ships in Shared OCP Extended with active-active redundancy (the only redundancy setting Shared OCP Extended accepts), DHCP and IPv4 enabled; without VIC and OCP card the default is Dedicated with redundancy None.
 
 > **Exam trap.** A server cabled only on its dedicated management port but left in a shared NIC mode cannot be reached: set the NIC mode to Dedicated (and redundancy to None) in the F8 utility.
 
@@ -51,7 +51,7 @@ Three connectivity modes:
 | SingleConnect (sideband) | VIC to FEX to FI | VIC to FEX to FI |
 | Dual-wire management (shared LOM) | LOM port to FEX | VIC to FI |
 
-Dual-wire management works only with Cisco VIC adapters and is not supported on the Cisco UCS 6536 FI. With Direct Connect and SingleConnect, management and data share the VIC ports.
+Dual-wire management works only with Cisco VIC adapters and is not supported on the Cisco UCS 6536 FI. It is also a per-model option: the 4.3 integration guide lists the C220 M5, C240 M5, C220 M6 and C240 M6 as dual-wire capable, but not the C220 M7, C240 M7 or any M8 server, which support only SingleConnect and Direct Connect. With Direct Connect and SingleConnect, management and data share the VIC ports.
 
 Before you connect a server:
 
@@ -72,7 +72,7 @@ Once discovered, a rack server is managed like a blade server: it receives a ser
 <!-- section: management-modes | objectives: 2.1.1 -->
 ## Choosing a management mode
 
-Fabric-attached servers can also be managed from the cloud. In **Intersight Managed Mode** (IMM), the FIs and their servers are managed by Cisco Intersight instead of UCS Manager. The IMM documentation lists the supported hardware: UCS-FI-6454, UCS-FI-64108, UCS-FI-6536 and UCSX-S9108-100G fabric interconnects with B-Series M5 and M6, C-Series M5 to M8 and X-Series M6 to M8 servers. The mode is chosen during the **initial setup of the FIs**: UCSM Managed Mode (UMM) or IMM. Switching between them requires erasing the configuration and starting over from the initial setup, and servers in IMM need at least an Intersight Essentials license.
+Fabric-attached servers can also be managed from the cloud. In **Intersight Managed Mode** (IMM), the FIs and their servers are managed by Cisco Intersight instead of UCS Manager. The IMM documentation lists the supported hardware: UCS-FI-6454, UCS-FI-64108, UCS-FI-6536 and UCSX-S9108-100G fabric interconnects with B-Series M5 and M6, C-Series M5 to M8 and X-Series M6 to M8 servers. The UCSX-S9108-100G (UCS X-Series Direct) is the exception for rack servers: in IMM it does not support FEXes, rack servers or additional chassis. The mode is chosen during the **initial setup of the FIs**: UCSM Managed Mode (UMM) or IMM. Switching between them requires erasing the configuration and starting over from the initial setup, and servers in IMM need at least an Intersight Essentials license.
 
 | Mode | Where the server is managed | Fabric interconnects |
 | --- | --- | --- |
@@ -92,8 +92,8 @@ Cisco's recent data sheets steer new deployments toward Intersight: the C240 M8 
 - First setup: F8 utility (default `admin` / `password`, change forced) or DHCP with the six-MAC range preconfigured.
 - NIC modes: Dedicated (redundancy None), Cisco Card, Shared LOM (Extended), Shared OCP (Extended); redundancy None, active-standby or active-active.
 - KVM, virtual media and Serial over LAN for remote work; HUU for the bootloader firmware; Device Connector to claim the server in Intersight (ISM).
-- UCS Manager integration: Direct Connect, SingleConnect, Dual-wire (not on the 6536); factory-default Cisco IMC, server ports, one VIC port per FI, same cable speed.
+- UCS Manager integration: Direct Connect, SingleConnect, Dual-wire (not on the 6536, not on C220/C240 M7 or M8 servers); factory-default Cisco IMC, server ports, one VIC port per FI, same cable speed.
 - Connection policy Auto Acknowledged (default) or User Acknowledged; rack server discovery policy under Equipment, Global Policies.
-- UMM or IMM is chosen at FI initial setup; changing it means erasing the configuration; M8 is the last generation that supports UMM.
+- IMM rack servers attach to 6454, 64108 or 6536 FIs, not to the UCSX-S9108-100G. UMM or IMM is chosen at FI initial setup; changing it means erasing the configuration; M8 is the last generation that supports UMM.
 
 Sources: [Cisco IMC GUI Configuration Guide, Release 6.0: Overview](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/sw/gui/config/guide/6_0/b-cisco-ucs-c-series-imc-gui-configuration-guide-m7-and-later-rack-servers-release-6-0/m_gui_overview.html), [Network-Related Settings](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/sw/gui/config/guide/6_0/b-cisco-ucs-c-series-imc-gui-configuration-guide-m7-and-later-rack-servers-release-6-0/m-configuring-network-related-settings.html), [C220 M7 Installation Guide: Installing the Server](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c/hw/C220M7/install/b-c220-m7-installation-guide/m-installing.html), [C-Series Integration with UCS Manager 4.3: Overview](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c-series_integration/ucsm4-3/b_c-series-integration_ucsm4-3/m_lbmr1_c_integ_overview-4-3.html), [Direct Connect Mode](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/c-series_integration/ucsm4-3/b_c-series-integration_ucsm4-3/m_lbmr1_directconnect.html), [About Intersight Managed Mode](https://www.cisco.com/c/en/us/td/docs/unified_computing/Intersight/b_Intersight_Managed_Mode_Configuration_Guide/m_review_about_imm.html).

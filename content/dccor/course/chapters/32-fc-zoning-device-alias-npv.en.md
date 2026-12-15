@@ -18,7 +18,7 @@ CFS is enabled on the switch by default (`cfs distribute`), but distribution is 
 2. Changes go to the pending database only; they are not in the running configuration yet.
 3. `commit` distributes the pending database, applies it on every switch and **releases the lock**; `abort` discards it and also releases the lock.
 
-Commit and abort work only on the switch that holds the lock. If an administrator leaves without committing, another switch cannot change that application: `show cfs lock` shows the owner, and an administrator can clear the session (for example `clear device-alias session`). Enhanced zoning uses the same lock-and-commit logic per VSAN, with `zone commit vsan 10` and `clear zone lock vsan 10`. When two fabrics join, the **CFS merge** compares the application databases.
+Commit and abort work only on the switch that holds the lock. If an administrator leaves without committing, another switch cannot change that application: `show cfs lock` shows the owner, and an administrator can clear the session (for example `clear device-alias session`, which the device alias page allows from any switch in the fabric: the pending changes are discarded and the fabric lock is released). Enhanced zoning uses the same lock-and-commit logic per VSAN, with `zone commit vsan 10`. To release a stuck zoning lock, Cisco recommends `no zone commit vsan 10` (configuration mode) on the switch where the database was locked first; if locks remain on remote switches, `clear zone lock vsan 10` (EXEC mode) on those switches. When two fabrics join, the **CFS merge** compares the application databases.
 
 ```text
 MDS1# show cfs application
@@ -71,7 +71,7 @@ MDS1(config)# zoneset activate name FABRIC-A vsan 10
 
 **Smart zoning** (disabled by default, `zone smart-zoning enable vsan 10`) lets one zone hold many initiators and targets without allowing initiator-to-initiator or target-to-target traffic. Device types come from the name server or are set per member (`init`, `target`, `both`); it works with pWWN, FCID, fcalias and device alias members.
 
-**Zone merge.** When an ISL comes up, both switches merge their active zone sets for each VSAN. Under the default `merge-control allow`, the result is the union. The link is **isolated** for that VSAN if the same zone name has different members, or if settings such as the default zone policy differ. With `zone merge-control restrict vsan 10`, the databases must be identical.
+**Zone merge.** When an ISL comes up, both switches merge their active zone sets for each VSAN. Under the default `merge-control allow`, the result is the union. The link is **isolated** for that VSAN if the same zone name has different members, or if settings such as the default zone policy differ. With `zone merge-control restrict vsan 10`, the databases must be identical. To recover an isolated link, the guide offers three options: import the neighbor's active zone set and replace the local one (`zoneset import interface fc1/13 vsan 10`, in EXEC mode), export the local database to the neighbor (`zoneset export vsan 10`), or fix the full zone set by hand, activate it and bring the link up again. Run import and export from a single switch, or the link can isolate again. After a successful merge, the zones learned from the neighbor are in the active zone set but not in the running configuration: Cisco recommends `zone copy active-zoneset full-zoneset vsan 10` (EXEC mode) on the switch to avoid later activation problems, because activating the old full zone set would replace the merged active zone set. The copy deletes all fcalias configuration.
 
 ```text
 MDS1# show zoneset active vsan 10
@@ -114,7 +114,7 @@ MDS1(config-zone)# member device-alias HOST1-HBA0
 <!-- section: npv-npiv | objectives: 3.1.8 -->
 ## NPV and NPIV
 
-**NPIV** (N Port ID Virtualization) lets one N port log in several times and receive **several FCIDs**, one per virtual machine or per virtual HBA. It is a feature of the switch that accepts the logins, typically the **core**: `feature npiv`, enabled by default from MDS NX-OS 8.4(2). After an upgrade to 8.4(2) or later, a switch on which NPIV was disabled keeps it disabled.
+**NPIV** (N Port ID Virtualization) lets one N port log in several times and receive **several FCIDs**, one per virtual machine or per virtual HBA. It is a feature of the switch that accepts the logins, typically the **core**: `feature npiv`. The 9.x NPV page says that NPIV is enabled by default from MDS NX-OS 8.4(2) and that a switch upgraded with NPIV disabled keeps it disabled, while one procedure line on the same page still calls the disabled state the default: on an NPV edge, `show npv status` reports it on its first line (`npiv is enabled`); on a core, enable `feature npiv` explicitly rather than assume either state.
 
 **NPV** (N Port Virtualization) is a mode of the **edge** switch. An NPV switch does **not** join the fabric: it has **no domain ID** and looks like a host to the core and like a switch to its servers. Its uplinks are **NP ports** (proxy N ports) connected to F ports of an **NPIV-enabled core**. When an NP port comes up, the NPV switch first logs itself in (with the NP port fWWN as its pWWN), then proxies each server login to the core, so all servers receive FCIDs from the core's domain.
 
@@ -137,13 +137,20 @@ On MDS2, an NPV edge switch whose uplink fc1/1 connects to MDS1 (domain 0x21), t
 
 ```text
 MDS2# show npv status
+
 npiv is enabled
+
 External Interfaces:
-Interface: fc1/1, VSAN: 10, FCID: 0x210100, State: Up
-Number of External Interfaces: 1
+====================
+  Interface: fc1/1, VSAN: 10, FCID: 0x210100, State: Up
+
+  Number of External Interfaces: 1
+
 Server Interfaces:
-Interface: fc1/7, VSAN: 10, NPIV: No, State: Up
-Number of Server Interfaces: 1
+==================
+  Interface: fc1/7, VSAN: 10, NPIV: No, State: Up
+
+  Number of Server Interfaces: 1
 ```
 
 `show npv flogi-table` on the edge lists each server login with its FCID and the external interface it uses; on the core, `show fcns database` lists the NPV switch's own logins (FC-4 type npv) and the servers behind it, all with FCIDs from the core's domain. On a Nexus 9000 (N9K-1), FC NPV mode applies to the whole switch and is enabled with `install feature-set fcoe-npv` then `feature-set fcoe-npv`.
@@ -157,4 +164,4 @@ Number of Server Interfaces: 1
 - Zoning: zones in zone sets, one active zone set per VSAN, default zone deny, hard zoning in hardware. Changes apply at activation (and at `zone commit` in enhanced mode). Prefer pWWN or device alias members and single-initiator single-target or smart zoning.
 - Enhanced zoning adds a fabric-wide lock, commit and fabric-wide default zone policy. Merge allow gives the union; conflicting zones or policies isolate the ISL for that VSAN.
 - A device alias maps one name to one pWWN, fabric-wide, distributed by CFS and committed; an fcalias lives in one VSAN's zone database and accepts any member type. Enhanced device alias mode (default from 8.5(1)) updates zones when a pWWN changes.
-- NPIV: several FCIDs per F port, on the core, enabled by default from 8.4(2). NPV: edge mode without a domain ID, NP ports toward an NPIV core, no local switching, zoning on the core; `feature npv` erases the configuration and reboots.
+- NPIV: several FCIDs per F port, on the core; its default state is worded two ways in the 9.x guide, so check it rather than assume it. NPV: edge mode without a domain ID, NP ports toward an NPIV core, no local switching, zoning on the core; `feature npv` erases the configuration and reboots.

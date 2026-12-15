@@ -54,7 +54,7 @@ Domain ID              WWN
 0x21(33)    20:01:00:0d:ec:08:60:c1 [Local]
 ```
 
-With both switches at priority 128, the other switch won because its WWN is lower. To make MDS1 principal and pin its domain ID:
+With both switches at priority 128, the other switch won because its WWN is lower. To make MDS1 principal and pin its domain ID to the value it already uses:
 
 ```text
 MDS1(config)# fcdomain priority 2 vsan 10
@@ -66,10 +66,10 @@ MDS1(config)# fcdomain restart vsan 10
 
 | Domain ID type | Behavior |
 | --- | --- |
-| Preferred (default type) | The switch requests the ID but accepts another one if it is taken; applied only after a disruptive restart |
-| Static | The switch accepts only this ID; if it is not granted, its interfaces are **isolated**; applied after a disruptive or nondisruptive restart |
+| Preferred (default type) | The switch requests the ID but accepts another one if it is taken; applied at runtime only after a disruptive restart |
+| Static | The switch accepts only this ID; if it is not granted, its interfaces are **isolated** |
 
-The **allowed domain ID list** (default 1 to 239) limits the IDs a principal grants.
+The **allowed domain ID list** (default 1 to 239) limits the IDs a principal grants. When a static ID takes effect is worded two ways in the 9.x guide (after a disruptive or nondisruptive restart in one sentence, "a disruptive restart is required to apply most configuration changes, including manually assigned domain IDs" in another): plan a disruptive restart, in a maintenance window, whenever a switch must change its domain ID. A priority change applies after either type of restart.
 
 **Restarts.** `fcdomain restart vsan 10` is **nondisruptive**: it sends build fabric (BF) frames and only affects the local switch. `fcdomain restart disruptive vsan 10` sends **RCF** (reconfigure fabric) frames and disrupts traffic on **all** switches of the VSAN.
 
@@ -167,14 +167,14 @@ On a Nexus 9000, SAN switching exists only on the N9K-C93180YC-FX, N9K-C93360YC-
 <!-- section: san-port-channels | objectives: 3.1.2 -->
 ## SAN port channels
 
-A **SAN port channel** bundles up to **16** links, possibly on different modules, into one logical ISL or F to NP uplink (numbers 1 to 256). Frames are spread per flow (src-dst-id) or per exchange (src-dst-ox-id, the default). A member failure does not change FSPF routing.
+A **SAN port channel** bundles up to **16** links, possibly on different modules, into one logical ISL or F to NP uplink (numbers 1 to 256). Frames are spread per flow (src-dst-id) or per exchange (src-dst-ox-id, the default). The choice is an attribute of each VSAN, set in the VSAN database (`vsan 20 loadbalancing src-dst-id`), so two VSANs on the same port channel can balance differently. A member failure does not change FSPF routing.
 
 | Mode | Behavior |
 | --- | --- |
-| **Active** (default from MDS NX-OS 8.4(1)) | The port channel protocol negotiates with the peer; members come up automatically; an incompatible member is **isolated** |
+| **Active** | The port channel protocol negotiates with the peer; members come up automatically; an incompatible member is **isolated** |
 | On | No protocol; members must be shut and unshut by hand when added; an incompatible member is **suspended** |
 
-F port channels (toward an NPV switch or a UCS fabric interconnect) support **Active** only.
+F port channels (toward an NPV switch or a UCS fabric interconnect) support **Active** only. The 9.x guide says that the default mode changed from On to Active in MDS NX-OS 8.4(1), but some of its procedure steps and examples still show On as the default: always configure `channel mode active` (or On) explicitly and check it with `show port-channel database`.
 
 Members must match the port channel's **compatibility parameters**: speed, mode, rate mode, port VSAN, trunk mode, allowed VSAN list, and the same remote switch. `channel-group 10 force` copies the port channel parameters onto a new member.
 
@@ -193,7 +193,7 @@ Interface                 Total Ports        Oper Ports        First Oper Port
 port-channel 10                2                 2                  fc1/13
 ```
 
-`show port-channel database` adds the channel mode and each member's state, and `show port-channel consistency` explains why a member does not join.
+`show port-channel database` adds the channel mode and each member's state, and `show port-channel consistency` displays the consistency status of the members.
 
 > **Exam trap.** Port channeling and trunking are different things that work together: a port channel adds bandwidth and resilience between the same two switches, while trunking carries several VSANs. A TE port channel does both.
 
@@ -206,4 +206,4 @@ port-channel 10                2                 2                  fc1/13
 - FCID = domain, area, port (8 bits each); persistent FCIDs are on by default; FCIDs can repeat across VSANs.
 - FLOGI database: local logins. FCNS: distributed name server for the whole VSAN, with FC-4 type and feature. RSCNs tell registered hosts to query the name server again.
 - VSAN 1 is the default, 4094 the isolated VSAN, 2 to 4093 for users; each VSAN runs its own fabric services. Trunking (TE, EISL) carries several VSANs: on plus auto is recommended.
-- SAN port channels: up to 16 members, Active mode by default from 8.4(1) (incompatible member isolated; On mode suspends it), F port channels Active only, matching compatibility parameters.
+- SAN port channels: up to 16 members, Active or On mode set explicitly (Active isolates an incompatible member, On suspends it), F port channels Active only, matching compatibility parameters.

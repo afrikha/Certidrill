@@ -8,12 +8,12 @@ Cisco MDS NX-OS consists of **two images**: the **kickstart** image (selected by
 The upgrade is driven by `install all`, which must reference kickstart and system images of the **same release**. Two commands come first:
 
 ```text
-MDS1# show incompatibility-all system bootflash:m9700-sf4ek9-mz.9.2.1.bin
+MDS1# show incompatibility system bootflash:m9700-sf4ek9-mz.9.2.1.bin
 MDS1# show install all impact system bootflash:m9700-sf4ek9-mz.9.2.1.bin
 MDS1# install all kickstart m9700-sf4ek9-kickstart-mz.9.2.1.bin system m9700-sf4ek9-mz.9.2.1.bin
 ```
 
-`show incompatibility-all` lists configured features that the target release does not support; `show install all impact` shows, per module, whether the upgrade will be disruptive. `install all` repeats the check and asks for confirmation. Cisco's example on a dual-supervisor director:
+`show incompatibility system` (some passages of the guide write `show incompatibility-all system`) lists configured features that the target release does not support; `show install all impact` shows, per module, whether the upgrade will be disruptive. `install all` repeats the check and asks for confirmation. Cisco's example on a dual-supervisor director:
 
 ```text
 Compatibility check is done:
@@ -72,10 +72,9 @@ MDS modules contain **Electronic Programmable Logic Devices (EPLDs)** that imple
 ```text
 MDS1# show version module 1 epld
 MDS1# show version epld m9000-pkg3.9.4.5.epld
-MDS1# install all epld bootflash:m9000-pkg3.9.4.5.epld parallel module 6
 ```
 
-The commands show the EPLDs running on a module, show the versions in a bundle, and upgrade one module (here a director's standby supervisor). With `module all fan-module all xbar all`, `install all epld` upgrades every component in sequence, the active supervisor last after a switchover.
+The commands show the EPLDs running on a module and the versions in a bundle. The upgrade itself is started with an `install` command whose exact form Cisco writes in several ways: the 9.4(5) release notes use `install all epld` with the bundle and a module selection, a tech note uses `install module 1 epld` on 64 Gbps fabric switches, and the keywords for fabric modules and the bundle file name are also spelled two ways. Take the syntax from the release notes of the bundle you install, and remember the behavior: one module at a time, or every component in sequence with the active supervisor last after a switchover.
 
 > **Exam trap.** A nondisruptive NX-OS upgrade does not upgrade EPLDs, and an EPLD upgrade of a switching module always interrupts its ports. Plan EPLD upgrades in a maintenance window, one fabric (A or B) at a time.
 
@@ -90,8 +89,8 @@ The MDS **Switched Port Analyzer (SPAN)** copies Fibre Channel traffic to a **SP
 | Direction | Ingress (Rx), egress (Tx) or both per source interface; a **VSAN source is spanned in the ingress direction only** |
 | VSAN source | Includes the ports whose **port VSAN** matches (a TE port with another port VSAN is excluded); interfaces and VSANs cannot share a session |
 | Filters | Session VSAN filters (`source filter vsan 1-2`) apply to all sources; without a filter, traffic from all active VSANs of the interface is spanned |
-| Sessions | Up to 16 per switch, one destination each; sessions may share an SD port |
-| SD port | Transmits only, ignores BB_credits, has no port VSAN, needs no device attached; fixed speed (no `auto`); shutting it down stops every session that uses it |
+| Sessions | Up to 16 per switch, one destination each, and at most three sessions with the same egress (Tx) source port; sessions may share an SD port, and two sessions may share a source if one spans it in the ingress direction and the other in the egress direction |
+| SD port | Transmits only, ignores BB_credits, needs no device attached; fixed speed (no `auto`; the supported speeds differ by platform and are worded inconsistently in the guide); shutting it down stops every session that uses it |
 
 On MDS 9700 directors the session is configured as a **monitor session**, and its default state is shut:
 
@@ -107,9 +106,9 @@ MDS1(config-monitor)# destination interface fc2/9
 MDS1(config-monitor)# no shut
 ```
 
-Verify with `show monitor session all`; a session is active only when a source and the SD port are up.
+Verify with `show monitor session all`, which replaces `show span session` on MDS 9700 directors; a session is active only when a source and the SD port are up.
 
-**Remote SPAN (RSPAN)** sends the copy to an analyzer on another MDS switch: a dedicated **SPAN tunnel (ST) port** on the source switch feeds a Fibre Channel tunnel that ends on an SD port of the destination switch. Every switch on the path must be an MDS switch with trunking, a VSAN interface, the Fibre Channel tunnel feature and IP routing enabled (the last two are disabled by default).
+**Remote SPAN (RSPAN)** sends the copy to an analyzer on another MDS switch: a dedicated **SPAN tunnel (ST) port** on the source switch feeds a Fibre Channel tunnel that ends on an SD port of the destination switch. Every switch on the path must be an MDS switch with trunking, a VSAN interface, the Fibre Channel tunnel feature and IP routing enabled (the last two are disabled by default). This applies to fabric switches: MDS 9700 directors do not support ST ports, and on them RSPAN is replaced by **Remote Monitor**.
 
 > **Exam trap.** A VSAN configured as a SPAN source never gives you the egress traffic, and in an IVR topology the egress of a source port is not captured either: span the ingress of the ports at both ends of the flow in one session.
 
@@ -120,18 +119,18 @@ Cisco Nexus Dashboard (4.x) manages MDS SAN fabrics alongside LAN fabrics, with 
 
 | Function | Where | What it gives you |
 | --- | --- | --- |
-| Fabric Overview metrics | Fabric Overview of a SAN fabric | CPU, memory, traffic, temperature and power of switches; for MDS running NX-OS 9 and later, performance data is polled with **NX-API** (enabled automatically if needed); SNMP for NX-OS 8 and earlier |
-| Congestion Analysis | Fabric Overview, Congestion Analysis | Slow drain statistics per switch and port: **TxWait%** and Peak TxWait%, drops, credit loss recovery, over-utilization, port monitor events; 24 hours by default, history up to two weeks; a topology view colors congested links |
+| Fabric Overview metrics | Fabric Overview of a SAN fabric | CPU, memory, traffic, temperature and power of switches |
+| Congestion Analysis | Fabric Overview, Congestion Analysis | Slow drain statistics per switch and port: **TxWait%** and Peak TxWait%, drops, credit loss recovery, over-utilization, port monitor events; the last 24 hours by default, history up to two weeks with the date picker; a topology view colors congested links. For MDS switches running NX-OS 9 and later, this performance monitoring data is polled with **NX-API** for the FC ports (the feature is enabled automatically if it is not already enabled); SNMP is used for NX-OS 8 and earlier |
 | SAN Insights | Analyze, SAN Insights | Flow analytics per initiator-target-LUN (**ITL**, SCSI) or initiator-target-namespace (**ITN**, NVMe): IOPS, throughput, **exchange completion time (ECT)**, **data access latency (DAL)**, compared to a baseline |
 | Host Path Redundancy | Analyze, Host Path Redundancy | Checks that each host enclosure reaches its storage through redundant paths; can run automatically every 24 hours |
 | Event Analytics | Analyze, Event Analytics, Alarms, Alarm Policies | Alarm policies, including SAN Insights anomaly policies on ITL or ITN flows |
 
-**SAN Insights** is the AI-powered part: MDS switches stream flow metrics to Nexus Dashboard (SAN Telemetry Streaming, compact GPB). Nexus Dashboard **trains an ECT baseline per flow** (training time frame 7 days by default, retrained every 14 days by default), then shows the **percentage deviation** of the current ECT from that baseline and classifies it with low, medium and high thresholds. Prerequisites:
+**SAN Insights** is the AI-powered part: MDS switches stream flow metrics to Nexus Dashboard (SAN Telemetry Streaming, compact GPB). Nexus Dashboard **trains an ECT baseline per flow** (the training period is seven days by default and is repeated periodically; the 4.3.1 page words the recalibration interval in more than one way), then shows the **percentage deviation** of the current ECT from that baseline and classifies it with low, medium and high thresholds. Prerequisites:
 
 - Enable SAN Insights in **Admin, System Settings, Feature Management**.
 - Configure one **persistent IP address** per receiving node, synchronize clocks with NTP, and license the switches.
 
-The wizard is under **Manage, Fabrics**, SAN fabric, **Actions, Configure SAN Insights**: pick the switches, the receiver, the subscription (SCSI, NVMe or both) and a query type per switch: **host** (ports facing initiators), **storage** (ports facing targets) or **ISL**. Do not install both host and storage queries for the same flows: Nexus Dashboard does not deduplicate ITLs, so metrics would be counted twice. Commit pushes the CLI to the switches; some views take up to two hours to show data.
+The wizard is under **Manage, Fabrics**, SAN fabric, **Actions, Configure SAN Insights**: pick the switches, the receiver, the subscription (SCSI, NVMe or both) and a query type per switch: **host** (ports facing initiators), **storage** (ports facing targets) or **ISL**. Only one query type is supported per switch, and the ISL query belongs only on switches that have storage connected (storage-edge switches). Do not install both host and storage queries for the same flows: Nexus Dashboard does not deduplicate ITLs, so metrics would be counted twice. Commit pushes the CLI to the switches; some views take up to two hours to show data.
 
 | Requirement | Tool |
 | --- | --- |
@@ -145,9 +144,9 @@ The wizard is under **Manage, Fabrics**, SAN fabric, **Actions, Configure SAN In
 <!-- section: key-points -->
 ## Key points
 
-- MDS NX-OS: kickstart plus system image of the same release; check `show incompatibility-all` and `show install all impact`, then `install all`.
+- MDS NX-OS: kickstart plus system image of the same release; check `show incompatibility system` and `show install all impact`, then `install all`.
 - Dual-supervisor directors upgrade without traffic loss; single-supervisor fabric switches keep forwarding but lose the control plane for about 80 seconds (stable fabric, default FSPF timers, no pending CFS commit).
 - Never ISSU two FCIP-connected switches at the same time.
 - EPLD bundles match the running release; an EPLD upgrade power cycles the module (fabric switch: the whole switch). Director supervisors: standby first, then switchover.
-- SD ports transmit only, have no port VSAN and a fixed speed; VSAN sources are ingress only; MDS 9700 uses `monitor session`, shut by default; RSPAN uses an ST port and a Fibre Channel tunnel.
+- SD ports transmit only and use a fixed speed; VSAN sources are ingress only; MDS 9700 uses `monitor session`, shut by default; RSPAN (fabric switches) uses an ST port and a Fibre Channel tunnel, replaced by Remote Monitor on MDS 9700.
 - Nexus Dashboard: Congestion Analysis (TxWait%), SAN Insights (ITL/ITN, ECT and DAL against a learned baseline), Host Path Redundancy, alarm policies.
