@@ -66,6 +66,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | QZ-sise-42-profiler-probes | done: 10 questions (4.2.1), single 7 / multi 1 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-63-posture-work-center | done: 10 questions (6.3.1), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
 | QZ-sise-51-byod-functionality | done: 10 questions (5.1.1 x4, 5.1.2 x3, 5.1.3 x3), single 6 / multi 2 / dragdrop 1 / ordering 1, check-quiz 0 problems 0 warnings, all draft |
+| QZ-sise-43-coa-endpoint-identity | done: 10 questions (4.3.1 x7, 4.4.1 x3), single 6 / multi 3 / dragdrop 1, check-quiz 0 problems 0 warnings, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -107,3 +108,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - For FIX-sise-course: chapter 27 uses named ACLs with Filter-ID while the IOS XE 17.15 switch guide describes Filter-ID with numbered ACLs (QZ-sise-27 report); check the chapter wording.
 - For FIX-sise-bank-policy: sise-2c-pol-filter-id-suffix uses a named ACL (GUEST-WIRED.in) with Filter-ID, while the IOS XE 17.15 guide says Filter-ID supports only numbered IP ACLs (1-199, 1300-2699); check on current IOS XE and rework if needed.
 - SISE PRA wording: the base ISE 3.5 guide says a failed periodic reassessment 'resets' the posture lease; the 'invalidates' wording is patch 5 only. For FIX-sise-bank-compliance (sise-6b-pra-continue) and FIX-sise-course (chapter 63): use the base 3.5 wording.
+- For FIX-sise-course: chapter 43's profiler CoA list should quote the Endpoint Delete exception action (CoA when the endpoint is deleted or reassigned to Unknown from the edit page) and add the guide's use case on the static flag of a dynamic endpoint whose group changes (QZ-sise-43 report).
