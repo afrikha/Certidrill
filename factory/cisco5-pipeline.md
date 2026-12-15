@@ -13,5 +13,6 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Run | Result |
 |---|---|
 | Orchestrator | wave 5 set up (SISE + DCCOR); cisco_tasks.py: WAVE map and NXOS flag; point carried over from PR #57 fixed (`scor-5c-ev-ioc-timing`, explanation of option d). R-cisco-9 and R-cisco-10 launched |
+| R-cisco-9 (research) | done 2026-12-15: SISE v1.2 (minor update, first test 2026-08-27, v1.1 retired 2026-08-26), no newer version announced; 7 domains 10/25/15/15/15/10/10 %, 27 topics and 12 lettered sub-topics, 90 min, English (Japanese on some pages, no French), US$300; question count and pass score not published; write for ISE 3.5; no new documentation host needed (DevNet ISE API pages redirected on 2026-12-15). A-sise launched (questionCount 55-65 hypothesis as ENARSI, bank 683) |
 
 ## Review / FIX notes
