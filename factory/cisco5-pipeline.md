@@ -73,6 +73,7 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 | Q-dccor-1c | done: 59 questions (1.5.1 25, 1.6.1 25, 1.7.1 9), validate 0 problems, all draft; 11 exhibits (NIST cloud model questions in prose, cite the nvlpubs PDF) |
 | Q-dccor-1e | done: 50 questions (1.10.1 25, 1.11.1 25), single 37 / multi 8 / dragdrop 3 / ordering 2, difficulty 12/25/13, 14 exhibits, validate 0 problems, all draft |
 | Q-dccor-2d | done: 46 questions (2.4.1), single 33 / multi 8 / dragdrop 3 / ordering 2, validate 0 problems, all draft; IMM firmware facts from a CVD and a white paper (Intersight Help Center unreadable) |
+| Q-dccor-2b | done: 36 questions (2.2.2-2.2.5 9 each), single 26 / multi 6 / dragdrop 3 / ordering 1, difficulty 9/18/9, 10 exhibits, validate 0 problems, all draft |
 
 ## Review / FIX notes
 - DCCOR hosts: none added. The optional registry.terraform.io renders its docs with JavaScript (not readable by WebFetch) and the Cisco Terraform providers are readable under github.com/ciscodevnet/ (accepted path); www.powershellgallery.com and 1.ieee802.org are also optional, not added. developer.cisco.com doc pages redirect to the DevNet home page (2026-12-15): cite the cisco.com NX-OS Programmability Guide 10.6(x) and the APIC REST API Configuration Guide instead.
@@ -119,3 +120,4 @@ Started 2026-12-15 (owner, after wave 4 was merged: "15% consommé"; standing in
 - Quiz sise 62: Q6 (client provisioning rules evaluated top to bottom) and Q8 (a posture rule of type Agent does not match a stealth-mode agent) rest on indirect ISE 3.5 wording; the full client provisioning section could not be read. Check on review.
 - Quiz sise 71: Q7 (enable above the shell profile Maximum Privilege is refused) and Q9 (EXEC authorization before EXEC accounting START) are inferred from the ISE guide definition, the 9300 guide and RFC 8907, not stated on one Cisco page. Check on review.
 - For FIX-dccor-bank-network: dccor-1e Nexus Dashboard assurance and Analysis Hub questions may overlap dccor-1d (1.9.1), written in parallel; Cisco guides contradict themselves on YANG depth and on adding secondary Nexus Dashboard nodes (no answer may depend on them).
+- For FIX-dccor-bank-compute: a dccor-2b boot question's answer (remove the local disk from the boot order to fix a boot LVM problem) is inferred; no Cisco page gives that fix. Confirm or rework so the answer rests on a documented boot-order rule.
