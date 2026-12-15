@@ -113,6 +113,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-34 (quiz) | 10 questions (3.7.1 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-41 (quiz) | 10 questions (4.1.1 ×2, 4.3.1 ×8 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-43 (quiz) | 10 questions (4.4.1 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-42 (quiz) | 10 questions (4.2.1 ×6, 4.5.1 ×4 ; 6 single, 2 multi, 2 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -243,3 +244,12 @@ Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code)
 - EDM : le modèle ne contient que des valeurs d'exemple (limite 10 Ko, pas de données réelles) ; un identifiant ne rejoint une classification qu'une fois à l'état Data Indexed.
 - Le payload Secure ICAP et l'option de blocage de tous les fichiers protégés par mot de passe sont en controlled availability.
 - La page AI Governance contient un reste éditorial (« not sure what this is? »).
+- QZ-scor-42 (pour FIX-scor-course ch42) :
+- Déchiffrement global : le piège du chapitre est faux. D'après la page 119690, le réglage n'agit que sur l'IPS du pare-feu, pas sur le SWG, et le désactiver ne désactive pas les fonctions concernées : il les rend moins efficaces.
+- Certificats des pages de notification : contradiction entre les pages 119816/119856 (le certificat signé par la CA d'entreprise ne sert pas aux notifications) et 119805/120240 (l'un ou l'autre convient). La présenter comme contradiction documentée.
+- « Échantillons de domaines sûrs utilisés par les malwares » : la phrase n'est sourcée nulle part ; la sourcer ou la retirer.
+- Ajouts possibles sur les listes Do Not Decrypt (120111, 120240).
+- « Maximum Security » n'est pas un nom de profil IPS Cisco.
+
+Pour FIX-scor-bank-sse : la page 119694 dit que Disable Decryption for Specific Sources ne concerne que l'IPS et n'affecte pas le SWG. La question `scor-4a-sia-iot-decryption-sources` s'appuie sur la lecture large ; la page 121155 recommande plutôt un profil de sécurité sans déchiffrement pour les règles dont la source est un IoT ou une imprimante. La revoir.
+- Test du seed (orchestrateur) : il échoue tant que tous les quiz SCOR n'existent pas, car le seed valide tout le contenu (« every chapter with objectives has a quiz »). Il sera lancé pour les deux certifications à la fin des quiz SCOR. Le premier essai a été jugé réussi à tort, à cause d'un filtre grep trop étroit.
