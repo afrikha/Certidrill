@@ -9,6 +9,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 - 2026-12-15 scor: documentation hosts for Cisco security products outside www.cisco.com (Secure Access, Secure Endpoint, XDR, Secure Email Threat Defense, Security Cloud Control / Multicloud Defense), Duo, Splunk, OWASP GenAI, CIS benchmarks, eBPF, Kubernetes security, OASIS CTI, CSA added to lib/vendors.ts (cisco), each checked live.
 - SCOR tasks carry a defensive-content-only line (BRIEF-CISCO CCNA Cybersecurity rule).
 - FIX-enarsi-course is run as three parallel agents with disjoint scopes, as in wave 3: part 1 = chapters 00, 11-16 and their quizzes; part 2 = chapters 17-19, 21-23, 31, 32 and their quizzes; part 3 = chapters 33, 34, 41-46, their quizzes and factory/profiles/enarsi.md. Each part applies the Review / FIX notes about its chapters. Reports factory/reports/FIX-enarsi-course-{1,2,3}.md.
+- FIX-scor-course is run as three parallel agents with disjoint scopes: part 1 = chapters 00, 11-16, 21-23 and their quizzes; part 2 = chapters 24-26, 31-34, 41-43 and their quizzes; part 3 = chapters 51-54, 61-64, their quizzes and factory/profiles/scor.md. Each part applies the Review / FIX notes about its chapters (defensive-content rule unchanged). Reports factory/reports/FIX-scor-course-{1,2,3}.md.
 
 ## Runs
 | Run | Result |
@@ -66,7 +67,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | Q-scor-5b (questions) | 48 questions (5.3.1 posture, 5.4.1 endpoint protection and detection; commit message 733d4c10 wrongly says MDM), validate 0; endpoint domain complete (165) |
 | Q-scor-6a (questions) | 63 questions, validate 0 |
 | Q-scor-6b (questions) | 62 questions, validate 0; SCOR bank complete: 1102 questions (the Q tasks sum to 1102 against bankTotal 1103, as for ENCOR) |
-
+| QZ-scor (27 quizzes), FIX-scor-bank-* (6 domains) | queued 2026-12-15 (bank complete: 1102 questions); FIX-scor-course held in factory/cisco4hold.txt until they finish |
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
 - enarsi ch44 (FIX-course): IP SLA UDP jitter default inter-packet interval given as 10 ms and 20 ms in two Cisco guides; chapter states no default (same conflict seen in ENCOR ch43).
