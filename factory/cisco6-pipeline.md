@@ -17,9 +17,11 @@ Started 2026-12-15, after wave 5 was merged (PR #58), under the owner's standing
 | R-cisco-11 | OK : 350-901 AUTOCOR v2.0 (1er test 03/02/2026), code proposé autocor ; sources sauvegardées |
 | C-ensdwi-2+3 | OK : chapitres 14, 21, 22, 31, 32, 33, 34, 35 (EN), check-cert sans problème sur leur périmètre |
 | C-ensdwi-5 | OK : chapitres 44, 45, 51, 52 (EN), check-cert sans problème sur leur périmètre |
+| C-ensdwi-1 | OK : chapitres 00, 11, 12, 13 (EN), check-cert sans problème sur leur périmètre |
 
 ## Review / FIX notes
 - ENSDWI Umbrella vs Secure Access : les guides Catalyst SD-WAN documentent à la fois l'intégration Cisco Umbrella et l'intégration Cisco Secure Access (depuis 20.13.1 / 17.13.1a) ; R-cisco-12 confirme qu'Umbrella n'est pas renommé côté SD-WAN, alors que le profil ENCOR parle de « Secure Access DNS Defense (formerly Umbrella DNS) ». Décision orchestrateur : écrire les deux noms tels que les guides SD-WAN les emploient ; aucune réponse ne doit dépendre du choix entre ces noms.
 - ENSDWI 1.3.b IaaS et 1.3.c Colocation : le guide Cloud OnRamp 26.x n'a plus de chapitre IaaS ni Colocation ; le chapitre 14 les enseigne d'après le guide Cisco le plus récent qui les documente, en nommant sa version, et aucune réponse ne dépend d'un détail absent des guides actuels.
 - C-ensdwi-2/3 : sources Cisco contradictoires, non enseignées comme faits d'examen (VRRP défaut/départage, distance BGP locale 200 vs 20, nombre de Controllers 8 vs 12, TLOC extension sur LTE, mode switch et CDB). Aucune question ne doit en dépendre ; à revoir en passe FIX.
 - C-ensdwi-5 : les deux descriptions Cisco du NAT fallback divergent (historique 17.x et procédure 26.x) ; aucune question ne doit dépendre de la différence.
+- C-ensdwi-1 : le titre du chapitre 13 dans course.yaml mentionne encore les subregions, que Cisco a retirées depuis 20.15.1 / 17.15.1a ; le chapitre les présente comme retirées (remplacées par les tunnel groups ou affinity groups). Titre à revoir en passe FIX.
