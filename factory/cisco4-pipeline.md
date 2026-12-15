@@ -94,6 +94,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-13 (quiz) | 10 questions on 1.5.1 (6 single, 2 multi, 1 dragdrop, 1 ordering), check-quiz 0/0 |
 | QZ-scor-11 (quiz) | 10 questions (1.1.1 x5, 1.4.1 x5; 5 single, 2 multi, 2 dragdrop, 1 ordering: the agent reported 6 single), check-quiz 0/0 |
 | FIX-enarsi-bank-layer3 | 17 of 239 layer3 questions fixed (ge 24 le 24 prefix lists, distance bgp checked on the command reference, ...), validate 0/0; IPv6-only bgp router-id left as an inference |
+| FIX-enarsi-bank-security | 26 of 137 security files changed (12 content fixes; copp-http-https-ports near-duplicate rewritten as an HSRPv1/VRRP hello question; reference titles), validate 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
