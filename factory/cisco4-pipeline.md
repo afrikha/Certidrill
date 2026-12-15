@@ -111,6 +111,7 @@ Started 2026-12-15 (owner: "Continue avec les certifications suivantes. Agis en 
 | QZ-scor-31 (quiz) | 10 questions (3.1.1 ×2, 3.2.1 ×3, 3.3.1 ×5 ; 8 single, 1 multi, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-33 (quiz) | 10 questions (3.5.1 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 | QZ-scor-34 (quiz) | 10 questions (3.7.1 ; 5 single, 3 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
+| QZ-scor-41 (quiz) | 10 questions (4.1.1 ×2, 4.3.1 ×8 ; 6 single, 2 multi, 1 ordering, 1 dragdrop), check-quiz 0/0 |
 
 ## Review / FIX notes
 - enarsi ch22 (FIX-course): NHRP holdtime default contradictory on Cisco pages (7200, 600 or 2400 s); chapter states no default. Settle on the IOS XE 17.x command reference or keep it out of questions.
@@ -221,3 +222,18 @@ Les chapitres 21 (2 293 mots) et 23 (2 740 mots, dont beaucoup de blocs de code)
 - Le mécanisme `_wo_version` des arguments write-only de Terraform peut être ajouté.
 - PodSecurityPolicy : la FAQ PSS dit seulement « deprecated » ; la suppression en 1.25 ne vient que du chapitre, à sourcer.
 - La procédure de déploiement de PSA est sur une page kubernetes.io hors des chemins acceptés.
+- QZ-scor-41 (pour FIX-scor-course ch41) :
+- Chemin de menu : le chapitre indique Admin > Subscription, la page 120500 indique Admin > Licensing. Vérifier.
+- DTLS : DTLS et TLS doivent partir de la même IP d'origine, sinon la connexion repasse en TLS avec un débit bien plus faible (120766). L'ajouter.
+- Conditions de l'ECMP (154996) à ajouter :
+  - l'ECMP ne fonctionne qu'à l'intérieur d'un même groupe de tunnels ;
+  - les groupes configurés en NAT ne le prennent pas en charge pour l'accès privé ;
+  - chaque tunnel doit avoir une IP ou un port UDP source unique ;
+  - en mode sans état, un flux peut revenir par un autre tunnel.
+- Posture : les délais de 5 et 15 min ne s'appliquent pas à la ZTA mobile (118919).
+- Les profils IPS et de sécurité au niveau de la règle sont incompatibles avec les règles d'accès privé dont la source est un appareil enrôlé ZTA (120556).
+- « L'action ne peut plus être changée après enregistrement » n'est pas confirmé par la page Rule Action 120547.
+- Paramètres IPsec (120435), ajouts facultatifs :
+  - la PFS peut empêcher le renouvellement des clés ;
+  - la fragmentation IP n'est pas prise en charge ;
+  - la fragmentation IKE est activée.
