@@ -1,0 +1,42 @@
+id: enarsi-1a-rm-sequence-order
+objective: "1.2.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    R3 redistributes EIGRP AS 100 into OSPF. EIGRP routes tagged 110 originate in OSPF and must not be redistributed back into OSPF by R3. The exhibit shows the route map; routes tagged 110 still appear in OSPF as external routes originated by R3.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "R3 configuration" }
+    body: |
+      ```text
+      route-map EIGRP-TO-OSPF permit 10
+       set tag 100
+      route-map EIGRP-TO-OSPF deny 20
+       match tag 110
+      !
+      router ospf 1
+       redistribute eigrp 100 subnets route-map EIGRP-TO-OSPF
+      ```
+body:
+  options:
+    - { id: a, text: { en: "EIGRP route tags cannot be matched when routes are redistributed into OSPF" } }
+    - { id: b, text: { en: "Sequence 10 has no match command, so it matches every route before sequence 20 is evaluated" } }
+    - { id: c, text: { en: "A deny entry is evaluated only if it is the last entry of the route map" } }
+    - { id: d, text: { en: "`set tag 100` replaces tag 110 before sequence 20 checks the tag" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "Entries are evaluated in ascending sequence order and evaluation stops at the first match. Sequence 10 has no match command, so every route, including those tagged 110, matches it and is redistributed with tag 100. The deny entry must come first, for example as sequence 5, or the permit must be renumbered after it."
+  options:
+    a: { en: "`match tag` works on redistributed EIGRP routes; it is the standard way to stop routes from coming back." }
+    c: { en: "A deny entry is evaluated in sequence order like any other entry; it does not have to be last." }
+    d: { en: "Evaluation never reaches sequence 20 for these routes; set commands do not change what a later entry sees because the route has already matched." }
+references:
+  - title: "Configure Route Maps Applied with Redistribution Command"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/49111-route-map-bestp.html
+  - title: "Configure Routing Protocol Redistribution"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html

@@ -1,0 +1,48 @@
+id: enarsi-1a-lp-dmvpn-hub-split-horizon
+objective: "1.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    In a single-hub DMVPN, SPOKE1 and SPOKE2 form EIGRP adjacencies with HUB over Tunnel0. HUB learns both spoke LANs, but neither spoke learns the LAN of the other spoke. The exhibit shows the EIGRP configuration of HUB.
+
+    Which change on HUB fixes the problem?
+exhibits:
+  - id: cfg
+    title: { en: "HUB configuration" }
+    body: |
+      ```text
+      HUB# show running-config | section router eigrp
+      router eigrp WAN
+       !
+       address-family ipv4 unicast autonomous-system 100
+        !
+        af-interface Tunnel0
+         hello-interval 20
+         hold-time 60
+        exit-af-interface
+        !
+        topology base
+        exit-af-topology
+        network 10.0.0.0
+        network 172.16.0.0
+       exit-address-family
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Under `af-interface Tunnel0`, add `no next-hop-self`" } }
+    - { id: b, text: { en: "Under `af-interface Tunnel0`, add `passive-interface`" } }
+    - { id: c, text: { en: "Under `af-interface Tunnel0`, add `no split-horizon`" } }
+    - { id: d, text: { en: "Configure `eigrp stub connected` on both spokes" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "HUB learns both spoke LANs on Tunnel0 and would have to advertise them back out of the same interface, which split horizon forbids. In named mode, `no split-horizon` under the af-interface of Tunnel0 lets HUB advertise each spoke's LAN to the other spokes."
+  options:
+    a: { en: "`no next-hop-self` keeps the originating spoke as next hop for spoke-to-spoke traffic, but split horizon still stops HUB from advertising the routes at all." }
+    b: { en: "A passive interface sends no hellos, so HUB would lose every adjacency on Tunnel0." }
+    d: { en: "Stub routing changes what the spokes advertise and how queries are handled; it does not lift split horizon on HUB." }
+references:
+  - title: "IP Routing Configuration Guide, Cisco IOS XE 17.x - EIGRP [Cisco IOS XE 17]"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-routing/b-ip-routing/m_ire-enhanced-igrp.html

@@ -1,0 +1,38 @@
+id: enarsi-1a-lp-allowas-in-count
+objective: "1.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Sites A and B use AS 65020 and connect to the same provider (AS 64500). CE2 at site B has `neighbor 198.51.100.1 allowas-in` toward the provider and now receives site A's prefixes, except those in prefix list BACKUP-NETS. CE1 at site A applies route map TO-ISP, shown in the exhibit, outbound to the provider. The provider only prepends its own AS.
+
+    Why are the BACKUP-NETS prefixes missing on CE2?
+exhibits:
+  - id: cfg
+    title: { en: "CE1 configuration" }
+    body: |
+      ```text
+      CE1# show running-config | section route-map
+      route-map TO-ISP permit 10
+       match ip address prefix-list BACKUP-NETS
+       set as-path prepend 65020 65020 65020
+      route-map TO-ISP permit 20
+      ```
+body:
+  options:
+    - { id: a, text: { en: "`allowas-in` accepts the local AS only once in an AS_PATH" } }
+    - { id: b, text: { en: "Their AS_PATH contains AS 65020 four times, more than the three occurrences that `allowas-in` accepts by default" } }
+    - { id: c, text: { en: "An AS_PATH that has been prepended is invalid on eBGP sessions" } }
+    - { id: d, text: { en: "CE2 needs `soft-reconfiguration inbound` to accept routes with a prepended AS_PATH" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: "The BACKUP-NETS prefixes leave CE1 with AS_PATH 65020 65020 65020 65020 and reach CE2 as 64500 65020 65020 65020 65020. Without a number, `allowas-in` accepts the local AS up to three times, so these routes still fail the loop check. `allowas-in 4` (the range is 1 to 10) would accept them."
+  options:
+    a: { en: "The default is three occurrences, which is why the other site A prefixes, with AS 65020 once, are accepted." }
+    c: { en: "Prepending is a normal way to lengthen a path; only the loop check rejects these routes." }
+    d: { en: "Soft reconfiguration stores received updates; it does not change which routes pass the AS_PATH loop check." }
+references:
+  - title: "Configure Allowas-in Feature in BGP"
+    url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/112236-allowas-in-bgp-config-example.html
