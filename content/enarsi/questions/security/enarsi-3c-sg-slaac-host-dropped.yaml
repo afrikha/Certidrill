@@ -1,0 +1,51 @@
+id: enarsi-3c-sg-slaac-host-dropped
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    GigabitEthernet1/0/5 of SW1 connects to a small unmanaged switch with two hosts. Host A gets its address from the DHCPv6 server and reaches the network. Host B uses SLAAC, and all its traffic is dropped by SW1. The exhibit shows the policies on GigabitEthernet1/0/5.
+
+    Why is the traffic of host B dropped?
+exhibits:
+  - id: out
+    title: { en: "SW1 output" }
+    body: |
+      ```text
+      SW1# show ipv6 source-guard policy SRC-GUARD
+      Source guard policy SRC-GUARD configuration:
+        validate address
+      Policy SRC-GUARD is applied on the following targets:
+      Target               Type  Policy               Feature        Target range
+      Gi1/0/5              PORT  SRC-GUARD            Source guard   vlan all
+      SW1# show device-tracking policy GLEAN-DHCP
+      Device-tracking policy GLEAN-DHCP configuration:
+        security-level guard
+        device-role node
+        NOT gleaning from Neighbor Discovery
+        gleaning from DHCP6
+        NOT gleaning from ARP
+        NOT gleaning from DHCP4
+        NOT gleaning from protocol unkn
+      Policy GLEAN-DHCP is applied on the following targets:
+      Target               Type  Policy               Feature        Target range
+      Gi1/0/5              PORT  GLEAN-DHCP           Device-tracking vlan all
+      ```
+body:
+  options:
+    - { id: a, text: { en: "Source guard policy SRC-GUARD denies traffic from autoconfigured global addresses" } }
+    - { id: b, text: { en: "The guard security level drops the Neighbor Solicitations that host B sends for duplicate address detection" } }
+    - { id: c, text: { en: "validate address permits only sources that are link-local addresses" } }
+    - { id: d, text: { en: "Without gleaning from Neighbor Discovery, host B's address never enters the binding table" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "Source guard forwards only data traffic whose source address has a binding table entry. GLEAN-DHCP learns addresses only from DHCPv6, so host B's SLAAC address, which is announced with Neighbor Discovery, is never bound and its traffic is dropped. Gleaning from Neighbor Discovery would let SLAAC hosts in."
+  options:
+    a: { en: "The output shows only validate address; deny global-autoconf is not configured in SRC-GUARD." }
+    b: { en: "The output shows that NDP is not gleaned at all; the drop is source guard's, because no binding exists for host B." }
+    c: { en: "validate address checks sources against the binding table; permit link-local is a separate option that allows link-local sources." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html

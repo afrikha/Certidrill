@@ -1,0 +1,42 @@
+id: enarsi-3c-dhcp-relay-acl
+objective: "3.4.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The DHCPv6 server 2001:db8:20::5 sits in a remote data center. R1, the gateway of VLAN 10, relays DHCPv6 for the hosts and is connected to GigabitEthernet1/0/48 of SW1. After the configuration in the exhibit is applied, the hosts of VLAN 10 no longer obtain DHCPv6 addresses. The DHCPv6 server logs show that it still answers the relayed requests.
+
+    What is the cause?
+exhibits:
+  - id: cfg
+    title: { en: "SW1 configuration" }
+    body: |
+      ```text
+      SW1(config)# ipv6 access-list DHCP-SERVERS
+      SW1(config-ipv6-acl)# permit host 2001:db8:20::5 any
+      SW1(config-ipv6-acl)# exit
+      SW1(config)# ipv6 dhcp guard policy SERVER-SIDE
+      SW1(config-dhcp-guard)# device-role server
+      SW1(config-dhcp-guard)# match server access-list DHCP-SERVERS
+      SW1(config-dhcp-guard)# exit
+      SW1(config)# interface GigabitEthernet1/0/48
+      SW1(config-if)# ipv6 dhcp guard attach-policy SERVER-SIDE
+      ```
+body:
+  options:
+    - { id: a, text: { en: "The default preference limits of the server role drop advertisements from a remote server" } }
+    - { id: b, text: { en: "The server role accepts only messages from servers in the same VLAN as the clients" } }
+    - { id: c, text: { en: "The access list must permit the clients' addresses, because it matches the destination of the replies" } }
+    - { id: d, text: { en: "The server messages reach VLAN 10 from the relay R1, whose address the access list does not permit" } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: "match server access-list checks that the advertised DHCPv6 server or relay address is permitted. On VLAN 10, the Advertise and Reply messages are delivered by the relay agent R1, so the access list must permit R1's address as well as, or instead of, the remote server's."
+  options:
+    a: { en: "The default preference limits are 255 (maximum) and 0 (minimum), which permit every server preference." }
+    b: { en: "The server role does not require the server to be on the VLAN; a relay on the uplink is a normal design." }
+    c: { en: "The check is on the server or relay address that sends the messages, not on the clients." }
+references:
+  - title: "Security Configuration Guide, Cisco IOS XE 17.15.x (Catalyst 9300 Switches) - Configuring IPv6 First Hop Security [Cisco Catalyst 9300 Series Switches]"
+    url: https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-15/configuration_guide/sec/b_1715_sec_9300_cg/configuring_ipv6_first_hop_security.html
